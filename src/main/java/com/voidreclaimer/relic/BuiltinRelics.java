@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.relic.RelicDesign;
 import com.voidreclaimer.api.relic.RelicShape;
+import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -29,6 +30,7 @@ public final class BuiltinRelics {
     private static final double LARGE = 6_000.0;
     private static final double HUGE = 12_000.0;
     private static final float WRECKED = 0.35f;
+    private static final float CRASHED = 0.5f;
 
     public static final ResourceKey<LootTable> SMALL_LOOT = loot("small");
     public static final ResourceKey<LootTable> MEDIUM_LOOT = loot("medium");
@@ -61,14 +63,23 @@ public final class BuiltinRelics {
         // The unclear ones: an AI's shell on a ship's frame, and a ship's plates on an AI's. Only their logs say which they are.
         design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, mind(true), SHIP_HULL, 24, 38);
         design(designs, "lattice", Relics.SHIP, 2, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, ship(true), MIND_ARRAY, 20, 34);
+        // The ships that never got off.
+        crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
+        crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, MEDIUM_PRIZE, ship(true), 24, 36);
         return designs;
+    }
+
+    private static void crashed(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, int weight, ResourceKey<LootTable> loot, ResourceKey<LootTable> prize,
+                                Map<String, BlockState> palette, int shortest, int longest) {
+        designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)), new RelicDesign(RuinedEarth.DIMENSION, Relics.SHIP, weight, SMALL, RelicDesign.ANY_DISTANCE, CRASHED, loot,
+                Optional.of(prize), palette, new RelicDesign.Shape(SHIP_HULL.getId(), shortest, longest)));
     }
 
     private static void design(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,
                                ResourceKey<LootTable> loot, ResourceKey<LootTable> prize, Map<String, BlockState> palette, Supplier<RelicShape> shape, int shortest, int longest) {
         ResourceLocation built = ((DeferredHolder<?, ?>) shape).getId();
         designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)),
-                new RelicDesign(kind, weight, from, RelicDesign.ANY_DISTANCE, WRECKED, loot, Optional.of(prize), palette, new RelicDesign.Shape(built, shortest, longest)));
+                new RelicDesign(RelicDesign.DEEP_SPACE, kind, weight, from, RelicDesign.ANY_DISTANCE, WRECKED, loot, Optional.of(prize), palette, new RelicDesign.Shape(built, shortest, longest)));
     }
 
     private static Map<String, BlockState> ship(boolean core) {

@@ -149,7 +149,7 @@ public final class RelicSalvageGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void oneLockerHoldsTheWrecksPrize(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        Relics.Entry entry = Relics.designs(space.registryAccess()).stream().filter(known -> known.id().getPath().equals("stone_wreck")).findFirst().orElseThrow();
+        Relics.Entry entry = Relics.designs(space).stream().filter(known -> known.id().getPath().equals("stone_wreck")).findFirst().orElseThrow();
         BlockPos at = new BlockPos(200_400, 300, 8);
         NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
             for (long seed = 0; seed < 40; seed++) {

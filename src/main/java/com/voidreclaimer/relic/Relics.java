@@ -5,6 +5,7 @@ import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.relic.RelicDesign;
 import com.voidreclaimer.api.relic.RelicShape;
 import com.voidreclaimer.asteroid.AsteroidChunkGenerator;
+import com.voidreclaimer.earth.RuinedEarthChunkGenerator;
 import com.voidreclaimer.registry.ModRegistries;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,6 +58,11 @@ public final class Relics {
         return access.registryOrThrow(VoidReclaimerRegistries.RELIC).entrySet().stream()
                 .map(entry -> new Entry(entry.getKey().location(), entry.getValue()))
                 .sorted(Comparator.comparing(Entry::id)).toList();
+    }
+
+    /** The designs that lie in {@code level}. */
+    public static List<Entry> designs(ServerLevel level) {
+        return designs(level.registryAccess()).stream().filter(entry -> entry.design().dimension().equals(level.dimension())).toList();
     }
 
     /** The design that lies at {@code spot}, {@code distance} blocks from spawn, or null if none can. */
@@ -128,13 +134,16 @@ public final class Relics {
     }
 
     /** Writes this chunk's share of its region's wreck. */
-    public static void place(WorldGenLevel level, ChunkAccess chunk, RelicField field) {
+    public static void place(WorldGenLevel level, ChunkAccess chunk, @Nullable RelicField field) {
+        if (field == null) {
+            return;
+        }
         ChunkPos pos = chunk.getPos();
         RelicField.Spot spot = field.in(field.regionOf(pos.getMinBlockX()), field.regionOf(pos.getMinBlockZ()));
         if (spot == null || Math.abs(spot.at().getX() - pos.getMiddleBlockX()) > REACH || Math.abs(spot.at().getZ() - pos.getMiddleBlockZ()) > REACH) {
             return;
         }
-        Entry entry = designOf(spot, field.distance(spot.at()), designs(level.registryAccess()));
+        Entry entry = designOf(spot, field.distance(spot.at()), designs(level.getLevel()));
         if (entry != null) {
             write(level, entry, BUILT.computeIfAbsent(spot.seed() ^ entry.id().hashCode(), key -> build(spot, entry)),
                     at -> at.getX() >> 4 == pos.x && at.getZ() >> 4 == pos.z);
@@ -144,6 +153,7 @@ public final class Relics {
     /** Where the wrecks of {@code level} lie, or null if it has none. */
     @Nullable
     public static RelicField fieldOf(ServerLevel level) {
-        return level.getChunkSource().getGenerator() instanceof AsteroidChunkGenerator generator ? generator.relics() : null;
+        var generator = level.getChunkSource().getGenerator();
+        return generator instanceof AsteroidChunkGenerator space ? space.relics() : generator instanceof RuinedEarthChunkGenerator earth ? earth.relics() : null;
     }
 }

@@ -46,7 +46,7 @@ final class RelicCommand {
         }
         Vec3 here = source.getPosition();
         List<RelicField.Spot> spots = field.near((int) here.x, (int) here.z, range);
-        List<Relics.Entry> designs = Relics.designs(level.registryAccess());
+        List<Relics.Entry> designs = Relics.designs(level);
         spots.stream().limit(MOST_LISTED).forEach(spot -> {
             Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
             String name = entry == null ? "nothing can lie here" : entry.id().getPath() + " (" + entry.design().kind().getPath() + ")";
