@@ -1,3 +1,0 @@
-## Signal Mapper
-- A sensor module at Starship, when relays arrive. A small map on the HUD, under the signal bars, shows coverage round the body: your relays, lit or dark, what the lit ones reach, and the seat you are linked from, at a seat's reach. It is the picture a Holo Projector's network map draws, sent every two seconds. An ion storm blinds it, as it does any sensor.
-- **Decided alone:** the map is on the HUD and not on a projector, because a module goes where the body goes, and a projector already has a network map. It stays up for as long as the module is fitted. The price is a placeholder, and so is the icon.

@@ -33,6 +33,18 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Mending ship blocks:** the Repair Arm can't, because a ship block has no condition. It would need a record of what a crash broke, near Sable #1636.
 - **An Uplink aboard a ship:** a body standing on a moving ship can link and be left behind, where a seat would ride with it. A passenger is refused; a body just standing there is not.
 - **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen; repeated deaths minting starter Drone parts; the death card bypassing the relay network; rams shattering rock is one tag line.
+- **Steering feel on screen:** a debug readout of the wanted turn, the real spin and the thrusters' authority per axis would make tuning `maxRate`, `stopSeconds` and `settle` quick once the Helm uses this.
+- **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
+- **Drones that go home to charge:** a low drone with a Station Core in reach could fly there, top up and carry on. It would need a new phase in each job, so it is left out for now.
+- **Charging pad:** a small block that charges drones in range, far cheaper than a Station Core, for dark bases. `HelperChargeEvent` already allows it.
+- **Answer the calls page:** https://claude.ai/artifact/HpVmL1mtRYJ2oTGufppbro has the ending, the climate shield, the Data Monolith, ore veins, the old Mass Driver order, and most of the small ideas from this run. The ideas below are the ones not on it.
+- **Drifting purple specks in deep space:** blotchy particles drift around a body in deep space, seen in many shots, in front of walls too. They are not weather (calm at the time), not a mob effect (none active), not a worn body (a new one has them) and nothing in our code spawns them. Earth's white ones are Acid Drizzle. They come and go, and they are real particles: with none alive, none show. They didn't appear when `/vrphoto particles` was first run, so what makes them is still unknown. That command names them by class the next time they do.
+- **Addons can still fill a tool's hand:** NeoForge's `ItemHandlerHelper.giveItemToPlayer` goes round `Inventory.add`, so it can fill the hand that holds a tool, and locked slots too. Nothing of ours calls it. (T14's review)
+- **`ShipMotion`'s map never shrinks:** an entry for a gone ship keeps its last few poses for the session. Small, and only worth clearing on a world unload, if at all. (T14's review)
+- **`ModuleStats` is one field off the codec's limit of 16:** the next spec on it has to go somewhere else, as the light pattern did, or the record has to be split.
+- **`scene ship` runs dry:** its jets hold 16,000 FE with nothing recharging them, so a long flight tumbles. A small generator on it would make it a better test ship.
+- **Ponder scenes are the one approved polish item nobody has picked up.** They need schematics, so they are bigger than the rest.
+- **What the audit found, not fixed:** the Drone's six removable sections (dome, four rotors, claw) change nothing on its model, because it has one model and no socket bones. The Mech's pelvis stays when taken off: `"pelvis": ["root"]` under `socket_parts` would hide it, since `root` carries the chest. The Titan's drive hull (`root`) stays when the neck comes off, which also matters for saucer separation.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -68,6 +80,19 @@ Choices taken alone during unattended stretches, each the safest reversible defa
 - **Design for the Planetary Grid (Spire, part 6, unbuilt when written):** a plain item, one to a stack, Replicator recipe in Tools behind Earthfall. Level attachments only reach clients in that level, so the item carries the map: `inventoryTick` copies `EarthRestoration.map` into a data component when it differs, which works in deep space too with no new packet. Held in either hand, a GUI layer (`GuiGraphics.fill` only) draws the 4 x 4 map at the right edge with north up, restored cells green and the rest ash, the player's own sector outlined when on Earth, and "n of 16" under it; the tooltip gives the count. No CC peripheral: it is an item with no block, and the Spire already reads the planet.
 - **Bio-Nutrient Slurry:** the recipe's ingredients (Purified Water, Fine Carbon Powder, Ashen Slag: only nebula and Earth materials exist before the first pulse, so nothing grown), unheated, and 250 mB in and out ("Spire, part 1").
 - **Spire tower:** the old block becomes the controller rather than an inert leftover (old Spires face north, so a player may need to rebuild around or re-place one); the 5 x 5 x 9 shape with four pillars and no top ring; the default frame set (the launch frame's); the 256-block view distance ("Spire, part 2").
+- **Per-axis dampening costs no extra energy:** the trim comes with a held key, which already pays 2 energy a second against braking's 1, so `ThrusterFlight.isBraking` and the dampener sound stay as they were: nothing is charged or heard for it.
+- **Helper battery:** capacity 2400, flight 1 and work 0.5 a tick, sun 1.2 at full light (0.8 in deep space), Core 4 a tick within 32 blocks (its own `helper.coreRange`, not the 8-block `station.range`), fading below 10% to 25% power at empty; a flat drone slows and never stops; a Core's charge is free and works for anyone's drone; drones charge passively and do not seek a Core ("Helper drones, part 5").
+- **Ship miniature:** the projector shows its own ship or the nearest within 64 blocks, with no way to pick another; a ship over 4096 blocks shows only the blocks copied first, not a scaled-down whole; Create's moving parts are left out, so a ship made mostly of them looks thin.
+- **Map:** the radius of 64 and a new picture every 5 seconds; it shows each column's highest block, so a roof hides what is under it and a far rock above a station hides the station; only what is already loaded is drawn; a map on a ship is its deck plan with no dust or dots; a 17th map in view waits for a free texture; which entities get a dot.
+- **Leave Shell is H:** free in vanilla and in this mod. It wakes at once, with no confirmation.
+- **Shells have numbers, not names:** "Shell 2, 120 blocks off: 100%". The number is its place on the player's list and does not change.
+- **Signal numbers, placeholders:** seat 1024, relay 2048; Dyson tiers +2048, +16,384, +262,144 and +20,000,000 on every node; static in the outer 0.25 of a range, 0.1 at a station; the 1.5 times at a station counts the Dyson bonus too.
+- **Shell and seat prices, placeholders:** seat 40/30/20/40 dust and 60 s; Drone 30/30/20/20, 60 s; Mech 60/60/40/40, 120 s; Ship 200/200/100/100, 300 s.
+- **A shell holds the basic body,** with the sections of its chassis and few modules; anything more goes on after the first link. There is no shell for the Shuttle or the Titan, and a shell cannot be folded up again.
+- **Seat charge numbers, placeholders:** 0.5 energy a second, a third of full sunlight; twice that at a station. "At a station" uses the same range as the Replicator's bonus, 8 blocks of a Station Core, measured from where the main body was left.
+- **Where the mirror stands:** on top of the seat, whatever its size, so a big main body overhangs it. A proper seat model can set this later.
+- **Seat, before the picker:** right-click links to the newest idle shell on the list. The picker replaces this.
+- **A seat is a full block for now:** there is no model yet, so nothing sits in it; the mirror comes next.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -1283,6 +1308,666 @@ The tower model's place and height over the frame.
 
 ## Tool: hot swap in your own window
 - `tools/client-test/quick.sh window [world]` starts the client in a real window, joined to the world, with the debug port open. `quick.sh swap`, from any terminal or from Claude Code, then replaces changed method bodies in it in about 3 s. In the window, `./gradlew processResources` then F3+T brings in assets.
+
+## Afterburner
+- The Afterburner is a utility module for Core Mk II and up. Checked on a real client: a Mech holds 21 m/s in a burn against 14 without, and the server never corrected it. Hold sprint while thrusting for +50% top speed, up to 5 s, at 16 energy a second, so a full burn costs 80. Top speed fades back over a second after a burn, so a body isn't stopped dead. The server runs the clock and the client only says the key is held; the new `afterburner` spec on `ModuleStats` lets a datapack module do the same.
+- **Decided alone:** it uses the sprint key rather than a new one, since sprint does nothing in flight, and it goes in a utility mount. A burn heats it and rest cools it, so a short burn needs a short rest; one held to the end locks it until it is cold (20 s). Two don't add up; the strongest counts. It raises only top speed, not thrust. The stats and the price (50/30/20/30 for 90 s at Expansion) are placeholders to tune.
+- **Not done:** no flame or sound yet, and the icon is a placeholder.
+- A burn raises how fast a body flies, not how hard it is: a crash goes by the body's own top speed (`aBurnDoesNotSoftenAHit`), so a head-on hit in a burn is worse, not softer.
+
+## Mouse steering's maths
+- `ship/AimController`, pure and not wired to the Helm yet: `Direct` (Space Engineers' rate steering, the owner's default) and `Aimed` (the nose swings to the look, with inertia) behind one interface, so both can be compared. Both give a torque for `ThrustAllocator`, limited by what the ship can stop at 20 ticks a second. `Authority.of` reads the thrusters and the inverse inertia.
+- Tests: `AimControllerTest`, including a ship in free space where a request acts a tick late, so the aim is checked for overshoot across strengths from 0.2 to 400 radians per second squared.
+
+## Toxic Air Filter
+- The Toxic Air Filter is a utility module that keeps Earth's toxic air off a body completely while it has Filter Cartridges to burn from the inventory. One lasts 10 minutes in the open, and it burns only while the air reaches the body, so a roof saves it. With none left the air gets in, and the action bar says so. A new `air_filter` spec names the kinds it stops, and `#void_reclaimer:air_filters` is what it burns, so a datapack can add both.
+- **Decided alone:** it fits a Drone (tier 1), at the Starship milestone like the portal. The prices (40/30/30/20 for 90 s, and 6/2/2/6 for 4 cartridges in 20 s) and the 10 minutes are placeholders to tune. The icons are placeholders.
+
+## Airship kit, part 1: envelope and hull
+- The Airship Envelope and Gondola Hull, from the Replicator at Earthfall. The envelope is one block rather than sixteen colours, and it holds Aeronautics' gas and weighs next to nothing through its tag; the hull is half weight through Sable's.
+- A burner under a shell of the cloth makes a real Aeronautics balloon (`aBurnerFillsOurEnvelope`). **Not done:** no flight on a client yet, so nobody has seen one lift, or how it looks. Prices and textures are placeholders.
+
+## Airship kit, part 2: the propeller
+- The Airship Propeller, from the Replicator at Earthfall: Aeronautics' own propeller code with our numbers, 1.5 times an Andesite Propeller's push and airflow, so it follows whatever a player sets theirs to. It needs air and a turning shaft, and it is flown as theirs are, with no Helm. It has a CC peripheral.
+- **Placeholder:** it borrows the Andesite Propeller's model and blades.
+- It first landed with no blades on any normal client: Aeronautics' renderer draws nothing while Flywheel can, and it had no Flywheel visual. The T14 caught that. `AirshipPropellerVisual` fixes it.
+
+## Airship kit, part 3: the Bio Engine
+- A stronger Earth-only engine: twice a Chemical Thruster's push, on Purified Water at 0.6 or Bio-Nutrient Slurry at full, through the new data map `bio_engine_fuel`. It takes a shaft and a throttle as a Chemical Thruster does, and it only fires on ruined Earth. CC reads it as one.
+- **Decided alone:** it is unlocked at Earthfall with a high price, since no milestone comes later yet and its fuels already need the Spire's chain. It is a thruster, so a Helm can drive it: the owner's "no Helm adapter" was about propellers and lift. Numbers and textures are placeholders.
+
+## Fix: the 3D view cut off parts of the body
+- The panel behind the body wrote depth at z 0, so anything over 50 GUI units behind the focus failed the depth test: a flat slice that grew with zoom. `AssemblyScreen` now clears depth before it draws the body, and draws the Explode button again after it. Seen in a client on the full Ship, before and after.
+
+## A picked-up item leaves the tool's hand alone
+- A tool module works only with an empty hand, and the first free slot is often the selected one, so the first item a Tractor Beam drew in landed in the hand and switched the Beam off. Found on its first use in a real client. A new item now passes over that slot while a tool is active, and takes it only when nothing else is free, so nothing is ever refused for this. The Harvester and anything else that drops items into the inventory gain the same.
+- `whatABeamDrawsInLeavesTheHandEmpty` covers all three cases. The older Beam tests called `TractorBeam.draw` directly, past the check on the hand, which is how this got through.
+- First uses in a real client: the Mining Laser broke rock at 8 blocks, the Tractor Beam drew items from 14, the Repair Arm mended three sections for dust and energy.
+
+## A body's size is what's drawn
+- `BodyBounds` measured a composed rig to each section's pivot plus a block, ignored turned cubes, and counted exhaust flames. It now follows `BodyPartsLayer`: each fitted section's model at its bone, cubes turned as GeckoLib turns them, and no `fx_` bones. A Ship reads 21.4 long instead of 15.4, and a Titan 61.6 instead of 67.1, which match the fit test. So lengths a second in `/vrphoto handling` change, and views that fit a body sit a little further back from a Ship. Test: `BodyBoundsTest`.
+- `docs/design/hit-boxes.md` and `plans.md` now hold the old PC's notes for later: merging the Ship's tiny boxes if collision costs too much, the Titan hull's boxes for separation, and the crash order for main-body wrecks.
+
+## Bodies crash
+- A body flying into something loses the speed that went into it, whatever stopped it, and the client says how much (`BodyCrashPayload`). The server takes that up to 1.5 times top speed. Under 5 blocks a second nothing happens. Above it the body is hurt, growing with the square of the speed over 5, and a head-on hit at top speed destroys it and leaves a wreck, as the owner chose. It uses vanilla's `flyIntoWall` damage.
+- A big body also breaks the world's blocks it hit, weakest first, by speed and the square root of its mass, up to 32 a hit. A Ship at top speed breaks iron blocks and not obsidian. Blocks drop as usual. The `void_reclaimer:crash_proof` tag keeps a block out of it, and `BodyCrashEvent` lets a part soften a hit.
+- **Decided alone:** a small body breaks nothing, as the page only asked about big ones. A ship's blocks aren't broken here: they go with ship crashes, because removing a block with a constraint can hang the server. Rock is in the `crash_proof` tag, because breaking it needs a drill (`CLAUDE.md` core design 6), and so are portal frames, Spire columns and launch pads. The owner may want rams to shatter rock: that is one tag line.
+- From the T14's review: a crash waits for the end of the client's tick, so the move that reached the wall gets to the server first; a fast body broke nothing without that. A winch pulling a long body into its anchor doesn't count, a cobweb or soul sand isn't a crash, and a free fall that vanilla charges for isn't charged twice. A body that can barely move goes by the safe speed, so it isn't destroyed at 6 blocks a second.
+
+## Bodies and ships push each other
+- A big body that runs into a ship shoves it: the client says what speed the body lost, the server finds the ship by its own boxes, and it passes the speed on as a hit that doesn't bounce, so a ship is never thrown faster than the body that hit it. Holding thrust against a hull keeps pushing, like a tug. A ship that moves into a still big body shoves it out of the way, up to 5 blocks a second: faster than that it still goes through, and a parked shell isn't moved at all. `ShipPushedEvent` lets an addon stop a push.
+- A body stopped by a moving ship keeps the hull's speed along the contact, so what it lost is the speed the two closed at, for the push and for the crash alike. Holding thrust against a hull presses at thrust level and tugs it, instead of the body stopping dead at each touch and hitting harder each time. The T14 caught that one on a client, along with a shove that gave up for good.
+- The client's own reading of a hull's speed is noisy, because its poses are smoothed: the T14 saw it read 0.0037 for a hull doing 0.47, which threw a ship and hurt a Titan. So the client now says how fast the body was going that way, and the server takes off the hull's real speed at the contact, for the push and the crash. The client's reading only costs a small stutter in the body's own speed.
+- **Decided alone:** one unit of body mass counts for 10 of a ship's (`bodyPushMass`), so a Titan of about 70 is a ship of 700, and 0 turns pushing off. A ship that hits a body moves on as it was: nothing pushes back on a ship. Small bodies are Sable's own collision, as they were.
+- A body against a hull keeps the hull's speed as measured over the last five ticks (`body/ShipMotion`), since one tick's change on a client is noisy, and a body that took it at its word dropped off the hull in pulses.
+
+## Debug tool: body remove takes modules too
+- `/void_reclaimer body remove <player> <socket>` has existed since Phase 5b but was on no list. It now tab-completes sockets and can take one module off (`<kind> <index>`), and it is in the debug tools list. Test: `theRemoveCommandTakesOffASectionOrOneModule`.
+- `docs/design/plans.md` holds the owner's answers from the build plans page.
+- `docs/debug-commands.md` lists every debug command, photo key, test scene and script, read from the real command tree. Before this, `dust locate`, `asteroid locate`, `core charge`, `link wake`, `link force`, `sky sectors` and all of `holo` were on no list a session reads. `DebugCommandsListedTest` fails if a new one is missing.
+
+## A small body model beside the Body tab
+- The owner asked for a smaller 3D model alongside the full-screen editor. There is no room inside the panel, so it stands in the margin beside it, and only when that margin is at least 96 GUI pixels wide: seen at smaller GUI scales and hidden otherwise (`SidePreview`). Drag to turn it and scroll to zoom, as in the editor, whose drawing it shares (`BodyStage`). Tests: `SidePreviewTest`. Seen in a client at both sizes.
+
+## Colour for whole-model bodies
+- Only the composed Ship painted its casing and accent, while the Drone, Mech, Shuttle and Titan showed the same buttons and ignored them. The owner's choice: those four take one colour over the whole model (`Cosmetics.tint`, white is none, saved, older saves read as none). The Body tab shows a Colour row for them, with the casing chip and per-section paint hidden, because neither does anything there. Materials need a mask per body: art, for later.
+
+## Fix: text that ran off its panel
+- "Over the mass budget: slower and hungrier." was cut off at the panel's edge, and the Trail row leaves no room for a second line. It now reads "Too heavy: slower, hungrier". The mass line above it is already red.
+- A locked recipe's hint ran across the queue and off the screen. It now wraps to two lines in its row, and in full in the box under the list.
+
+## Docs: the calls page answers
+- `docs/design/plans.md` now holds the owner's answers on the Titan's tool mounts, the Titan shell, hit boxes, the Titan Core Kit and the Drone.
+
+## The chair stays turned for a client that arrives late: done
+- Found in the first real-client crossing: a pilot who came through a portal seated had the back of the chair filling the screen, until they stood up and sat down again. The turn was a one-off animation sent when the pilot sat, which a client not yet holding that Helm never got. The same held for a relog in the chair.
+- The Helm now sends whether the chair is turned with its block entity data, and the animation follows that. Nothing is added to the save: the turn is worked out from who sits there, every tick.
+- **Tests:** `theChairsTurnGoesOutWithTheHelm`, fault-checked. **Seen in a client:** a seated Drone through the gate and back, and a relog in the chair: a clear view each time.
+
+## CI runs on main, not on pull requests
+- The owner's rule: a PR merges once `tools/verify.sh` passes, with no wait. CI runs the full set after the merge, on a clean machine with real saves. `tools/land.sh` merges at once. The `changes` job and the draft and partial runs have gone with the pull request trigger. `gh workflow run build.yml --ref <branch>` still runs it by hand on a risky branch.
+
+## CI: GameTests run once
+- The owner chose this on the calls page. 12 of 306 GameTest jobs hung before #180 and 0 of 130 since, so a hang now fails the run, after a thread dump (`tools/timed.sh`), rather than running again.
+
+## Restart tests side by side on CI
+- The five restart tests in `build.yml` each run on their own machine, so one no longer waits for the others. They took 4m24 in a row, the longest job of a pull request. Coverage is the same. A failure in one does not cancel the rest.
+
+## CI: `runData` runs once
+- The retry loop round `runData` is gone: `RenderClassesFirstMixin` ended the deadlock it was there for, with 20 of 118 `main` runs failed or hung before it and 0 of 30 after. CI keeps the 5-minute `timeout` and the thread dump, so a hang now fails the build with its classes in the log, and a re-run no longer hides it (rule 8).
+
+## Test: every core can be bought in a smaller body
+- Dust is paid in full when a job starts, so a body can only buy what it can hold. `everyCoreCanBeBoughtInASmallerBody` checks each size class's core against the biggest smaller body: the Titan's core section costs 1,200 and a smaller body holds 1,400.
+- **Known issue:** the Titan Core Kit costs 1,650, so it can't be bought until you own a Titan, while its three parts bought one at a time cost 1,840. The test covers single parts; it can cover kits once the price is decided.
+
+## Design: the level of danger
+- The owner replaced "no hazards except time" with environmental danger on 2026-11-01: `docs/design/plans.md`, "Danger". Docs only; nothing is built.
+- This answers two entries under "Ideas for the owner", what can destroy a shell and hazards, and the open hazards question under "Decisions pending".
+
+## Wake in a shell from the death screen
+- The death screen has a card for each of your shells beside the spawn and the charged Backup Cores, as the owner chose. A shell card respawns you at the free spawn in a new Drone and links you to the shell at once, so that Drone is the body you come back to. If the link fails you stay in the Drone and are told why. Test: `aPlayerWakesInTheShellTheyChose`.
+- Cards that don't fit the screen are left out: at GUI scale 3 that is about four. On a narrow window the Respawn and Title Screen buttons move right of the cards.
+- **Known issues:** a card can offer a shell whose copy on disk turned out old after a crash; picking it says so and leaves you in the Drone. A marker whose wreck goes while its owner is offline stays, which only a dedicated server can reach.
+
+## The debris belt around Earth
+- A band of rocks over Earth from y 180 up, thinning with each sector restored and gone on a healed planet. A body now comes out of the portal on the far side of the planet at y 300, as the owner chose, and fights its way down, with a message telling it to keep its thrusters powered, since fall damage applies without power, and that the way back is the gate in the middle. Ships and items still arrive at the gate.
+- **Decided alone:** it isn't weather, because it is always there, so it is its own small class on the same rocks. A Drone's safe descent is its own hover: there is no landing module yet.
+
+## Debug tool: a body's handling in numbers
+- `/vrphoto handling [all]` prints a body's mass, top speed, lengths a second, acceleration, braking, time to top speed and stopping distance, for yours or every built-in body (`debug/HandlingReadout`). From the flight research. It is a client command, not `/void_reclaimer debug handling` as first named, because a body's length is only known to the model. Test: `HandlingReadoutTest`.
+- Fixed the Shuttle's comment in `BuiltinBodies`, which said scale 3.
+
+## A debug command to set a ship moving
+- `debug shipspeed <x> <y> <z>` sets the speed of the ship nearest you, in blocks a second along the world's axes, to try a ship in motion with nothing on it to drive it. `0 0 0` stops it. It would have saved a throwaway class in the review of bodies pushing ships.
+
+## The owner settled the pending decisions (2026-11-01)
+- All 43 items under "Decisions pending" were answered on one page: https://claude.ai/artifact/5vvSYR3vyTo3S6q7fHUbXn. Every default stands except three, all built: a ship's hull is a roof, Leave Shell takes two presses, toxic air wears a body and cannot kill. The next fold can empty that section of what came before this date.
+- A list of decisions goes on a page like that from now on, with multiple-choice examples on each item (the owner's preference). The module options are on one too: https://claude.ai/artifact/PXMVuZsNbJqhSc9pRAHA83.
+
+## Deflector
+- The Deflector is a utility module for a Mech or larger, on Core Mk II and up. A debris rock that reaches the body costs 6 energy instead of health, with a spark and a clang, until there isn't enough energy to pay for the next one. A new `deflector` spec on `ModuleStats` lets a datapack module do the same.
+- **Decided alone:** it only stops rocks. It is called from `DebrisRock` rather than a `BodyCrashEvent` listener, because that event can't tell a rock from a crash. The cost and the price (60/40/30/40 for 120 s at Expansion) are placeholders to tune, and the icon is a placeholder.
+
+## Docs: the Danger and ideas page answers
+- `docs/design/plans.md` now holds the owner's answers on the body wreck, crashes, toxic air, storms, landing without a module, Titan tool mounts, Shuttle and Titan shells, the Titan hit box and braking. Nothing is built.
+
+## A full basic Drone flies at full speed
+- The Drone Hull's mass budget goes from 1.6 to 2.2. A Drone with every basic part weighed 2.1, which cut its top speed from 10 to 7.6 m/s. The owner chose this on the calls page. Test: `aBasicBodyFitsItsMassBudget`.
+
+## Fix: a Drone's parts come off its model
+- All six removable Drone sections changed nothing on the model, which was one piece. A placeholder split of the Mining Probe now gives them parts: the side pods and rear nozzles for the rotors, the top plate and antennas for the dome, and the arms for the claw. The owner chose this on the build plans page, with new art later. A starter Drone looks the same, because it has every section.
+
+## Helper drones keep out of big bodies
+- A drone looks for big bodies every 10 ticks and counts their boxes as solid, so a body parked across its route is flown round like a wall, and a body parked on its target leaves it waiting. Test: `aDroneKeepsOutOfABigBody`.
+
+## Dust Compressor
+- Three utility modules that hold more of every dust kind with no inventory rows: Mk I +600, Mk II +1200, Mk III +2400. A Ship with its storage mounts full holds 1400, so with a Mk I it can now pay a Titan Core Kit's 1650 metallic.
+- **Defaults chosen (safest, reversible):** the owner gave the +600. The higher tiers double it, each needs the matching core (Mk II, III, IV), and they unlock at Expansion, the Starship milestone and the Titan's unlock. Prices (60/60/40/40, 140/140/90/90, 320/320/200/200) and masses are placeholders. The bonus for one chosen kind is its own PR, because a body's dust capacity is one number for every kind today.
+- Placeholder art: `textures/item/dust_compressor_mk1.png` to `mk3.png`. There are no module models, so they don't show on a body yet.
+
+## Per-axis dampening
+- With the dampener on, a held thrust key now also brakes whatever drift is off the thrust's direction, at the dampener's rate, and leaves the axis being thrust along to the thrust. Velocity follows the nose through a turn, as in Space Engineers. With no key held it brakes everything, as before; with the dampener off or no power nothing changes.
+- A pair of keys counts as one direction, the diagonal between them, so there is no view frame in the rule: `FlightPhysics.trimDrift` works from the thrust alone. On ruined Earth a fall counts as drift while a key is held.
+- Tests: six in `FlightPhysicsTest`, `aHeldKeyBrakesTheDriftOffTheNose` in `FlightGameTests`.
+
+## Fracturing asteroids
+- 48 blocks drilled within a 32-block cube split the rock: a slab of up to 48 blocks comes away as a real ship and drifts straight out at 1 to 3 blocks a second, with a crack of sound. At most 12 loose pieces are loaded at once, so ships stay few, and past that rocks stop splitting. The count is lost on a restart, which only means a rock holds out a little longer. Numbers are in config.
+- From the T14's review: the first version cut a ball around the hole and pushed it into the rock, so a piece from a pit stayed wedged. It now cuts a slab that has a clear way out, and the test checks that it leaves. If there is no way out the count stands. `RockFractureEvent` lets an addon stop it. The Harvester doesn't count: it takes blocks whole.
+
+## GameTest runs start clean of entities
+- `tools/gametest.sh` removes the world's entities and forced chunks before a run, so a wreck or shell left by a failed run can't decide the next one. That was behind the `respawnAtChosenCoreSpendsACharge` flake (#342) and a test that looked slow and was really stopping behind its own leftovers. Blocks stay, and a restart test's second half keeps everything.
+
+## GameTests let go of chunks between batches
+- Every forced test area kept about 625 half-made chunks in memory for the whole run, and the remote control tests took a fresh world past 10 GB (66,000 chunks, about 17 million sections). `GameTestBatchChunkMixin` releases all forced chunks as each batch starts, when every test before it has finished. An earlier try made things worse because each unloading chunk was written and the data filled the heap. So no test run writes half-made chunks now (`GameTestChunkSaveMixin`): no test touches them and the generator makes them again the same way. Restart tests keep their chunks. `main`'s GameTests now get the 10 GB heap too (they were overriding it).
+- It also ends forced chunks carrying over between local runs, an entry under "Ideas for the owner".
+
+## Gyro Stabiliser
+- A utility module, tier 3, Ship and up, at Starship. It adds 0.2 to a body's turn rate with no thrust lost, and the wear of the section holding it fades that: a Ship goes from 45 to about 75 degrees a second, a Shuttle from 123 to about 176, and a Titan from 15 to about 27. Any module can carry a `stabiliser` spec.
+- **Decided alone:** the size of the bonus and the price are first guesses, and the icon is a placeholder.
+
+## Reaction Wheel Gyroscope
+- The spike is done: `RigidBodyHandle.applyTorqueImpulse` turns a ship with no push, and it works in the ship's own frame, unlike the velocities Sable reports. The Gyroscope is now a block as well as a material. A Helm tells it the turn it wants, and it turns the ship on any axis for Forge Energy, wherever it sits, so a ship with no thrusters at all can steer. Off-centre thrust stays as it was: a Gyroscope adds to it, and the Helm counts it in its authority. It has a CC peripheral.
+- It gives a turn rate, not a torque: 12 degrees per second squared on a very light ship, half that at 1,000 mass (`gyroTurn`, `gyroTurnMass`), out of the ship's own inertia, so one feels alike whatever the ship's shape, and a big ship wants several. A fixed torque flung a small ship about and did nothing to a big one.
+- It keeps enough energy to stop what it started, because nothing else slows a ship in space, and it will always brake. The reserve goes by all the energy on the ship at one wheel's rate, since stopping costs the same however many wheels share it, and below it a wheel does nothing but brake: the T14's probe found a turn across the spin and an uneven pair of wheels both spending it. The Helm runs a wheel directly, so it never acts on last tick's order. A held turn key at the Helm now stops speeding up at 90 degrees a second (`helmKeyRate`), as the mouse already did. That goes for thrusters too.
+- **Decided alone:** 20 FE/t from an 8,000 FE buffer, 20 seconds of turning. All first guesses in config. Only a Helm drives it, so no redstone control. The block texture is a placeholder.
+
+## Handoff for the new PC
+- `HANDOFF.md` now describes this PC and where the stack stands. A run on `main` is no longer cancelled by the next merge, so each merge gets its answer.
+
+## The Mech's dust sensors sit on its head, small
+- The owner's choice: both sensors move from the shoulders to the top of the head at half size, and turn with it. A body rig's mount can now say `scale` (`BodyRigSpec.Mount`, default 1), for art and for datapacks. A second sensor still does nothing until a module gives that mount a purpose.
+
+## Helm speed cap: a taper and a held key
+- A key's push now fades out over the last few blocks a second under the cap, so a ship eases up to it rather than hitting it, and `aHeldKeyStopsAtTheSpeedCap` holds the throttle down against it. The cap tests restore the config after their batch, so one that fails can't leave every later ship in the run capped at 1.
+
+## Debug tool: what the Helm's steering is doing
+- `/void_reclaimer debug helm [player]` (`debug/HelmTrace`, pure) prints the last two seconds of steering: the mouse, the wanted turn, the real spin, the thrusters' authority and the lag from asking to turning. Suggested by the Helm review, asked for by the owner. It settles whether mouse packets stutter and whether thrusters lag more than the controller assumes. Tests: `HelmTraceTest`, `theHelmDebugReadoutSaysWhatHappened`.
+
+## Fix: the Helm's pitch and roll keys were reversed
+- `ThrustAllocator` asked for the opposite torque on two axes, so arrow up lowered the nose and Q and E were swapped; yaw was right. The test accepted either direction. The HUD's coverage and spin readout carried the same flip, and both are fixed. Tests name the jets that must open, `pitchAndRollOpenTheJetsThatTurnTheShipThatWay` and `theHudSaysTheTurnsTheShipCanReallyMake`.
+
+## Helm ships have a speed cap
+- 100 blocks a second by default, in config (`ship.helmSpeedCap`). At the cap the keys stop adding speed and can still steer, and a ship over it is held down by its own thrusters, dampener on or off (`ThrustAllocator.underCap`, `overCap`). A ship on redstone has no cap, and a ship with no thrusters to slow it stays over it. Test: `aHelmHoldsItsShipToTheSpeedCap`.
+
+## Helm steering: the mouse turns the ship
+- The owner's choice: direct mouse steering by default, with the aim-style controller as a second mode to compare. `ship/AimController` (pure) turns the pilot's keys, mouse and look into a torque. The client sends raw mouse movement (`PilotMouse`). In direct steering the mouse no longer turns the view, which follows the nose every frame (`ShipCamera`); Free Look (Left Alt, held) gives it back, and at the Helm that key does not open the module wheel. A new key, unbound by default, switches modes.
+- Keys beat the steering on their axis. The steering also stops a spin, so it replaces the RCS hold's torque. Force and turn go through the allocator together, so a ship that steers with its main engines still turns under full thrust. One empty Helm tick repeats the last mouse movement, because client and server ticks do not line up.
+
+## Helper drones, part 5: the battery: done
+- Drones carry a small battery. Flying, digging and gathering spend it; sunlight and a Station Core within 32 blocks fill it. Below 10% a drone's speed and work fade smoothly, down to a quarter at empty. It never stops: a flat drone in the dark crawls on, because time is the only hazard.
+- The numbers keep the open sky close to the old behaviour. Flying costs 1 a tick and deep space's sun gives 0.8, so a drone flying non-stop in the open takes about 10 minutes to run low and then settles at about 80% speed. In the dark, a full battery lasts about 2 minutes of flight.
+- Right-click and photo mode's overlay show the battery; so does the item's tooltip. Taking a drone back keeps its charge. A full drone's item has no battery component, so full drones stack.
+- A drone saved before this loads full and works; its whole-number dig count still reads.
+- `HelperChargeEvent` lets an addon add a way to charge. The Station Core's peripheral gains `getDronesCharging()`.
+- A drone reads the same sun as a body (`EnergyTicker.sunExposure`), so a ship's hull shades it too, and so does anything high above it: sky light falls straight down the whole column.
+- **Tests:** `HelperBatteryTest` (unit, 8); `HelperBatteryGameTests` (8: flat and full speed, flight spends and sun fills, dark then a Core, a flat miner, an old save, the item, the event, the status line); `aFlatCollectorGathersSlowly`; the drone under a hull in `aShipsHullShadesABodyFromTheSun` (Aeronautics suite); the peripheral's method list. Each was fault-checked and fails with its own message.
+- **Known limits:** a drone does not go to a Core by itself, it only charges in range; the range is measured to the Core, not the station's hull; a Core is checked on the station list, which refreshes once a second.
+- **Seen in a client:** the overlay's battery, the item's tooltip, and a flat drone crawling and carrying on. The `drones` test scene sits under something between y 700 and 1400 (sky light 0 there, 15 a few chunks away), so its drones get no sun and show what a dark base does.
+
+## Blocks stop a big body, as pure logic
+- `BodyBoxes.resolve(body, blocks, velocity)` returns the part of a move a body can have among blocks, and flight does not call it yet. The body slides along what it hits, and the move is never longer than asked. With nothing in the way it returns the same velocity, so free flight isn't rounded.
+- A box that starts a tick inside something can go no deeper into anything than it started. That's per box, so a body too big for a tunnel can still go along it. `BodyBoxesResolveTest` covers this, the joins of a wall, a thin block, a stop 29,999,000 blocks out and a Titan at a wall.
+- Known limits: a body with buried boxes thin on all three axes can stick, and until the heading step, turning into a wall gives a box that much room (`docs/design/hit-boxes.md`).
+
+## Big bodies stop at other bodies
+- Step 5 of `docs/design/hit-boxes.md`. A big body now hits other players' bodies and shells, a big one by its own boxes and anything smaller by its vanilla box. `BodyCollisionEvent` fires when a body's move is cut short, which crash damage will use. Bodies pushing ships and helper drones steering round big bodies are still to come. Test: `aBigBodyStopsAtOtherBodies`.
+- From the T14's review: another body is found by how far the longest chassis reaches, then judged by its real boxes, because a Shuttle used to fly 30 blocks into a Titan's saucer before its vanilla box was in range (`aShuttleStopsAtATitansNoseFarFromItsVanillaBox`). A Drone or Mech now stops at a big body too (`aDroneStopsAtATitansNose`): the design says bodies hit other bodies, and this was the safest reading while the owner was away. One crash is one `BodyCollisionEvent` with the whole speed lost, not two halves over two ticks, which crash damage needs. Ship blocks far from every box are dropped before the box tests, and a ship's scale is read.
+- **Known issues:** a moving ship still passes through a body until it meets the body's vanilla box, since the check runs only when the body itself moves. That goes with bodies pushing ships. Pushes under about 3e-4 blocks are dropped by `Entity.move`, and a big body with no thrusters has its pushes rolled back by the speed check until step 8.
+
+## Hit box data
+- `Socket.boxes` is optional data: a list of `at` and `size` at scale 1, so a section that comes off takes its boxes with it. The Ship has 29, the Titan 19 and the Shuttle 14, and the Drone and Mech stay their vanilla box.
+- `body/BodyBoxes` is pure: where a body's boxes are for its feet, yaw, pitch and scale, a common copy of the model's turn (a test keeps the two the same), and a box-against-box test that gives the shortest way out. Nothing reads any of it yet, so nothing changes in play.
+
+## Boxes match the model
+- `BodyBoxFitTest` reads the boxes from the chassis and the model from its `.geo.json`, placed as GeckoLib draws it, turned cubes included. Every box sits on its own section, every cube is near a box, and the boxes have the model's outline. New art or a moved box fails it. It covers all three big bodies. The Ship is read part by part, as `BodyPartsLayer` draws it, because `BodyBounds` stops at each section's pivot and reads it 6 blocks short.
+
+## Big bodies stop at walls
+- Step 3 of `docs/design/hit-boxes.md`: flight now uses a big body's hit boxes against blocks (`body/BoxCollision`, `BodyBoxes.resolve`), so a Ship, Shuttle or Titan stops where its model meets a wall and slides along it. Small bodies keep their vanilla box. Ships and other bodies don't collide yet. The overlay shows how many blocks the last check read and how long it took. Test: `aBigBodyStopsAtAWallItsVanillaBoxWouldMiss`.
+- **Known issue until steps 6 and 7:** the view turns a big body at once, so turning can still swing its nose into rock.
+
+## Hit boxes: the server hears a body's heading
+- The flying client sends where a big body points while it lags its view, and a last word when it catches up (`BodyHeadingPayload`). The server holds that to 1.5 times the body's rate, with no more than 20 ticks counted, and syncs it to everyone but the flyer (`ModAttachments.BODY_HEARD`), so other clients draw it, other bodies stop at it and the box overlay shows it. Test: `theServerHoldsAHeardHeadingToTheBodysRate`.
+- The server looks at a big body's boxes every 10 ticks: 0.5 blocks or more into something for 2 seconds sends it back to where it was last clear (`aBodyHeldDeepInAWallGoesBack`), and a body that has never been clear there is left alone, so a chassis fitted in a tunnel isn't punished. Creative bodies are exempt, as from the speed check. The speed check now allows for a turn's pushes, so a thrusterless body turning off a wall is not rolled back.
+- From the T14's review: the first word of a turn starts from where the body pointed, not the view, which has already moved by then. That had a quick flick pull a Titan back from a wall it never touched. The client repeats itself once a second while lagging, ships don't count in the overlap check because one can move into a body by itself, and only one step counts per tick.
+- **Known issues:** a block placed inside your own boxes, by the Nanite Swarm or a falling Earthfall rock, can cost one pull-back of up to two seconds of flight. Other players see a turning body step at 20 Hz, with no smoothing.
+
+## A body's heading and the turn test, as pure logic
+- `BodyHeading` steps toward the view at `turnRate / mass × 2400` degrees a second, held between 6 and 120, and eases in over the last few degrees. A basic Ship turns at 64, a Shuttle at 62 and a Titan at 24. The Drone and Mech follow the view exactly. Flight and the renderer don't use it yet.
+- `BodyBoxes.turnPush` and `BodyHeading.turn` decide whether a turn fits: no push, a push of up to 0.25 blocks a tick, part of the turn, or none. A body already in something can turn out of it, and can't turn deeper. `BodyHeadingTest` covers these, a wedged body, a corner, the seam at 180 degrees and random turns.
+- The numbers are a starting guess for the owner to feel. Known limit: a turn starts at full rate, with no spin-up.
+
+## Docs: the plan for big-body hit boxes
+- `docs/design/hit-boxes.md` holds the old PC's research: where collision runs, how Sable collides entities, the box lists for each body, and the PR order. Nothing is built.
+
+## Big bodies stop at ships
+- Step 4 of `docs/design/hit-boxes.md`. A big body now hits ships as well as blocks, level or turned: each body box is carried into the ship's own coordinates to find its blocks, and each comes back as a box turned with the ship (`BoxCollision.ships`). The ship doesn't move yet when hit. Test: `aBigBodyStopsAtAShip`.
+
+## Spike: the client can read a turned ship
+- The riskiest part of the hit box plan works: the client finds a ship through Sable's public API and reads its blocks through its pose, level or tilted, at about 0.2 µs a point. The results are in `docs/design/hit-boxes.md`, and the code was thrown away as planned.
+- **Known issue:** `/vrphoto handling` reads a Ship as 15.4 long when it is about 21, because `BodyBounds` measures a composed rig to each section's pivot.
+
+## Big bodies turn with weight
+- Steps 6 and 7 of `docs/design/hit-boxes.md`. The view turns at once and a Ship, Shuttle or Titan follows as fast as its parts and mass let it (`body/BodyTurning`), thrust goes where the nose points, and a turn into something pushes the body away, then stops. The model and cockpit follow the heading, and a small marker on the HUD shows where the nose is while it catches up. The numbers are a first guess, in the `bodyTurning` config: half a turn takes a Ship about 2.8 s and a Titan about 7.4 s. Test: `aBigBodyTurnsWithWeightAndThrustFollowsTheNose`.
+- Half turns are the owner's numbers: Shuttle 1.5 s, Ship 4 s, Titan 12 s, and a heavier load takes longer. `theBuiltInBodiesTakeTheOwnersTimeToTurn` holds them to that; the easing at the end of a turn adds a little more. `/vrphoto handling` shows degrees a second and the time for a half turn.
+- From the T14's review: a body moved more than 16 blocks in a tick starts again at its view, and screens that pose a body draw it as they say, not at its heading.
+- **Known issues:** the heading lives on the client that flies, so other players and the overlay see the view until step 8. A Helm pilot's ship is unchanged. The model turns about its feet while the cockpit camera starts at the eyes, so at steep pitch the camera leaves the cockpit, about 13 blocks on a Titan at 60 degrees; the view did this before heading too.
+
+## Debug tool: see a big body's hit boxes
+- Photo mode's overlay (O, `/vrphoto overlay true`) now draws each big body's boxes, green when free and red inside a block, with a line for where it points, and says how many touch in a shot's text. Step 2 of `docs/design/hit-boxes.md`. Nothing stops a player yet, and it doesn't see ships yet. Tests: `theBoxOverlayShowsABigBodyAndWhatItTouches`, `aBoxHasItsEightCornersWhereItsSidesAre`.
+
+## Holo-displays, part 7: the ship miniature: done
+`/void_reclaimer holo <pos> ship`, CC `setShip`, CogScript `holo.ship`. Tests: `HoloMeshTest`, `HoloShipsTest`, `aShipMiniatureIsSavedAndTheLastWriterWins`, and the mode in `theHoloProjectorIsAPeripheral` and `cogScriptWritesToTheProjector`.
+
+**Seen in a client:** a projector next to the `station` test scene showed the ship turning in cyan, 47 blocks as 488 vertices, with the core standing on its deck, and looked at every 2 seconds without meshing again. That look is what found the only bug here: a first check that overflowed a `long` and never ran, which no test on the server could catch. **Not seen:** a ship that changes while it is shown, a ship in flight, a ship over 4096 blocks, a projector standing on the ship it shows.
+
+## Holo-displays, part 8: the map: done
+All faults caught: `holo.map`, `setMap`, re-sending an unchanged picture and the picture going into the save, in GameTests; 7 more in unit tests.
+
+`/void_reclaimer holo <pos> map`, CC `setMap`, CogScript `holo.map`. With this every part of the plan is built. Tests: `HoloMapImageTest`, `HoloMapsTest`, `aMapShowsTheBlocksAroundItAndOnlyResyncsOnAChange`, `theMapGoesWithTheBlocksUpdateNotItsSave`, and the mode in `theHoloProjectorIsAPeripheral` and `cogScriptWritesToTheProjector`.
+
+**Seen in a client:** a map of the arena scene: north up, east right, a red bar in the right corner, and one white dot and two cyan ones for the player and the two Remote Shells there. **Not seen:** the dust tint in a real cloud, a ship's amber dot, a map on a ship, more than 16 maps at once, a map on ruined Earth.
+
+**Placeholders:** the dot colours and size, the plain map colours with no cyan wash.
+
+## Hull Plating
+- Hull Plating Mk I to III are utility modules: +2, +6 and +20 hearts at 0.5, 2 and 6 mass, at tiers 1, 3 and 4, so a Drone can wear a Mk I. A new `plating` spec on `ModuleStats` carries the health, so a datapack module can do the same, and it fades with the wear of the section holding it.
+- **Decided alone:** three tiers, like the Dust Compressor, because one number can't suit a Drone and a Titan. The stats and prices are placeholders to tune: 40/20/10/0 for 60 s at Diversified, 120/60/30/20 for 150 s at Starship, 300/160/80/60 for 300 s at Titan unlock.
+- **Known issue:** plating does not soften a crash, because `BodyCrash` takes a share of max health, so more health means a bigger hit by the same share. It only helps against flat damage.
+- **Not done:** bulking the body up on its model. Item icons are placeholders.
+
+## A ship's hull keeps the drizzle off
+- The owner's answer on the decisions page. Acid Drizzle now looks straight up as well as at the heightmap, because a ship's blocks are in its plot and no heightmap sees them. Toxic air stays non-lethal, also the owner's answer: it wears a body's parts and never takes health, as Acid Drizzle does today. Test: `aShipsHullKeepsTheDrizzleOff`.
+
+## Ion Drive
+- A thruster module for the Ship, Shuttle and Titan, plain data: 0.02 thrust and 32 blocks a second. A body goes as fast as its best thruster, so one among stronger engines lifts their top speed to what the size class allows, 40 blocks a second on a Ship against 30 on Mk I engines, and the drive adds almost no push. The numbers, price and icon are first guesses.
+
+## The Ion Shield Upgrade, for Relays and Seats
+- An item used on a Relay or an Uplink Seat, at Expansion. A link from a shielded seat through nothing but shielded relays doesn't feel an ion storm; one relay without on the chain lets the storm in, as the owner chose. The block keeps the item and drops it when it breaks, the readout and CC say so (`isShielded`), and the relay list keeps it for relays that aren't loaded. Any item in `#void_reclaimer:ion_shield_upgrades` works.
+- **Decided alone:** the best chain wins, so a storm thins a bare chain and the shielded one, if there is one, carries on at full strength. A seat tells the link once a second, and one that has unloaded stays as it last said. An Uplink Module's seat counts as bare: it is on a body, and the body module does that job. The price is a placeholder, and so is the icon.
+
+## Ion Shielding, the body module
+- A utility module, tier 2, at Expansion, when ion storms begin: on the body at the far end of a link it keeps the storm off the signal, so a weak link holds and the signal reads as under a clear sky. A broken section stops it. The Relay and Seat upgrade is the next PR. Any datapack module can carry an `ion_shield` spec, with a `share` of the loss it stops.
+- **Decided alone:** it covers a link in use, the one the once-a-second check reads. A seat picking a parked shell in a storm reads it unshielded, because the list can't see what is fitted to a shell that isn't loaded, so a weak shell can be refused and still hold once linked. It keeps the link up and leaves sensors and the HUD to the storm. The price is a placeholder, and so is the icon.
+
+## The Replicator shows what a recipe takes
+- The box under the recipe list shows each item a recipe takes and how many you hold, red when short, and Replicate stays off until you have them. JEI shows them too. Test: `heldCountsEverySlot`.
+- From the old PC's review: the Output label shows `+N` when a cancel pushes the output past its nine slots, and `link census` counts queued items and the output, so a queue doesn't read as items vanishing.
+
+## Replicator recipes can take items
+- A recipe's optional `inputs` are taken from the inventory when the job is queued, with the dust, by item or tag. A job saves the exact items it took (`ReplicatorJob.items`), so a cancel gives back the same ones, wear and names included, and what doesn't fit waits in the output. Nothing is taken unless the whole recipe can be paid (`RecipeInputs`). Jobs saved before this load with no items.
+- The screen and JEI don't show inputs yet, and no built-in recipe uses them. Tests: `RecipeInputsTest`, `aRecipeTakesItemsAndACancelGivesTheSameOnesBack`.
+- From the old PC's review: an unreadable item no longer wipes the queue. `ModCodecs.eachOnItsOwn` (moved from `LinkState`) keeps every job and output item it can read, and logs the rest. `tools/verify.sh` now fails on stale `src/generated` rather than printing a note, because that would turn `main` red. A blueprint never takes items.
+
+## A JEI category for fan freezing
+- JEI now lists `void_reclaimer:freezing` recipes, with the input, an arrow, the results and how it is done, so a datapack's freezing recipes show up too. The Encased Fan and the Powder Snow Bucket are its catalysts, so a lookup on either finds it.
+
+## Key directions pinned
+- `KeyRotationTest` works out which way each rotation key really moves a ship, for all four Helm facings: the jets a key opens give a torque, the torque a spin, and the spin moves the nose or the right wing. It takes no sign from the code it checks, so the reversed pitch and roll keys cannot come back. One test covers the allocator alone, another the steering the Helm uses.
+
+## Tools: landing checks the commit being merged
+- Right after a push GitHub's API can still give the PR's old head, so `tools/land.sh` checked a commit that had passed and merged one that had not, which is how #327 landed on a failed verify. It now reads the head from git and tells GitHub to merge only that commit. Main passed 445 of 445 twice after it, so nothing was broken.
+- `respawnAtChosenCoreSpendsACharge` failed once under load because the core wasn't placed, and it didn't check. It now says why if that happens again.
+
+## Tools: landing keeps worktrees
+- `tools/land.sh` deletes the merged branch itself. `gh pr merge --delete-branch` also removed any clean worktree on that branch, which took a whole checkout with its worlds and build.
+
+## `land.sh` asks whether a branch passed
+- CI no longer gates a merge, so `tools/verify.sh` records each commit that passes on a clean tree and `tools/land.sh` refuses a code PR with work that has not passed, here or on a stack above it (`tools/verified.sh`, tested by `tools/test_verified.sh`). Docs-only PRs need nothing.
+
+## Landing Module
+- The Landing Module is a utility module: always on, with no power needed. It stops fall damage and, wherever there is gravity, eases a fall from the body's top speed at 24 blocks up to 3 blocks a second at the ground, so a landing is no crash. A new `lander` spec on `ModuleStats` lets a datapack module do the same. A body without one is warned while the portal draws it in, and the arrival message says which it is.
+- **Decided alone:** it fits a Drone's one utility mount (tier 1), at the Starship milestone like the Portal Frame, for 40/30/20/20 and 60 s, all to tune. A section worn right out takes its module with it. The brake reads the ground straight under the body's middle, so a big body over an edge can still clip it.
+- Checked on a real client: a Drone holding full down-thrust from y 120 landed on 12 of 12 health, and so did one falling with its dampener off. Without the module the same landing left it on nothing. A trip through a real portal gave the warning and the arrival message.
+- **Not done:** the icon is a placeholder, and there's no sound or flame for the brake.
+
+## Leaving a shell takes two presses
+- The owner's answer on the decisions page. The first press of Leave Shell asks, the second within 3 seconds leaves, and the key does nothing out of a shell. Tests: `LeaveConfirmTest`. Not seen in a client.
+
+## A lighter deep space
+- `space/BarrenChunkGenerator`, under both of our generators, gives each section its one biome outright and skips the decoration pass when there is nothing to place. Vanilla started every section from plains, grew its palette to write the real biome, and read all 254 sections back. A dimension with lakes, features or structures still gets vanilla's pass.
+- Ruined Earth's terrain writes straight into sections, as vanilla's noise generator does, and updates its heightmaps once a column.
+- A profile of a GameTest run put these at about 50% of the sampled CPU. Sharing the main suite between three servers was tried and dropped: 57 s against 55 s on one, because each server starts cold and they use up the CPU. Compiling with C1 only (92 s) and ParallelGC (55 s against 51 s) were slower too.
+
+## Remote control: link events
+- `ShellLinkEvent.Pre` (cancellable, before anything changes), `.Started` and `.Ended` with a `Reason` (left, signal lost, body lost). An end cannot be stopped, and a listener that throws cannot stop or undo a move. Tests: `LinkEventGameTests` (4), and the reason in `aShellOutOfRangeLosesItsSignal`, mutation-checked.
+
+## Remote control: leaving a shell, and static
+- The Leave Shell key (H) wakes the player, and static draws over the view as a link nears the edge of its signal. Test: `theLeaveKeyWakesYou`, mutation-checked. The static is client code and has not been seen in a real client.
+
+## Remote control: the shell list
+- The player file now keeps one entry per shell for good (`LinkState.KnownShell`: newest link number, last place, wreck, gone). It closes two gaps the review found: a stale copy that turns up after its outbox has ended now removes itself, and a shell or an emptied wreck destroyed for good cannot come back. `/void_reclaimer link shells <player>` prints the list. Tests: `LinkLedgerGameTests` (10) and four in `LinkStateTest`, all mutation-checked.
+- Review fixes: two copies of a shell can load together after a crash, and the level keeps the first and refuses the second, which then vanishes at the next save. If the older came first, it removed itself as stale and the newer was gone with it: a whole body lost. `Links.onEntityJoin` now settles the clash as the second copy arrives, the newer stays, with or without the owner, and an old copy removes itself only when the newer body is proven or the shell is gone (`Links.replaced`) (`aNewerShellWinsAClash`, a restart test, on CI; two more in `LinkLedgerGameTests`). Also: an old copy dying changes nothing on record, a link cannot lower the list's number, a wreck that is gone cannot be salvaged again, one bad entry costs only that entry (with a log line), emptying a wreck saves to `level.dat` too, and a throw while putting a shell back no longer stops a wake.
+- Saves from before this have no entries; an outbox still running hands over to the list when it ends.
+
+## Known issues
+- **A clash with a copy in a chunk that is unloading** cannot be seen, so the level refuses the newer copy and it is lost. It needs a crash and that exact moment. The older copy then stays as a rollback: it no longer removes itself on the list's word alone. It also takes no link, so getting that body back would need a command (none yet).
+- **An old copy can stay visible:** in another dimension, or until the newer copy's chunk loads, an old copy stands in the world and refuses links.
+- **A shell destroyed with its owner offline** can still come back from a running outbox: the list is in the player file, so it cannot hear of it. Only a dedicated server can reach this.
+
+## Remote control: the picker
+- Right-clicking a seat opens a list of the player's shells, with how far off each is and how strong the signal is there. One out of range or wrecked is shown and cannot be picked. This replaces the stand-in that took the newest idle shell. Tests: `thePickerListsWhatIsLeftAndSaysWhatCanBeReached`, `aPickRunsTheSeatsOwnChecks`, mutation-checked. The screen is client code and has not been seen in a real client.
+
+## Remote control: reaching a far shell
+- `link/ShellReach`: a link by id finds the shell from the player's list, loads the 3 x 3 chunks round it with a ticket that ends by itself, and moves the player when the shell turns up. Nothing changes before that. New results: `NOT_FOUND`, `TIMED_OUT` (10 seconds), `WAITING` (one wait per player). `/void_reclaimer link reach <player> <id>` asks for it by hand. Tests: `LinkReachGameTests` (7), mutation-checked.
+
+## Remote control: signal in play
+- A seat refuses a shell its signal does not reach, and a link from a seat ends when it goes out of range: the player wakes and the shell stays, ready to link again. The strength reaches the client for the HUD (`LINK_SIGNAL`), and CC gets `getRange`. Tests: `LinkSignalGameTests` (6), mutation-checked.
+- There are no relays or bridges yet, so a seat's reach is its own. A debug link has no signal rules.
+
+## Remote control: signal range
+- `link/SignalMath` and `link/RelayGraph`, pure, not used yet: how far a seat or relay reaches at a Dyson tier, what a seat at a station gains (the owner's 1.5 times range and later static), the strength at a distance, and the best chain through relays and portal bridges. Tests: `SignalMathTest`, `RelayGraphTest`, `theSignalRulesReadTheConfig`, mutation-checked below.
+
+## Client sweep of what nobody had seen
+- Went through the features nobody had seen in a real client. It found four faults that no headless test could: the Tractor Beam switching itself off at its first item, a pilot's camera falling behind their ship at speed, the Helm's chair blocking the pilot's view, and the launch scene being unable to fire. The sky eras, hover, the Helm's HUD, cockpit views, the launch complex, helper drones, a real CC computer and propeller blades all worked. Docking and ships through the portal are still unseen.
+
+## Goggle tooltips on the machines
+- With Create's goggles, the Electrolyzer shows its progress and three tanks, the Spinner its progress and what it holds, and the Cloud Siphon the cloud's density, its energy and what it holds, under what the goggles already say of speed and stress. They tell clients twice a second, which they had no reason to before.
+- **Decided alone:** the Mass Driver Base is left out, because nothing moves its `progress` or `launches` yet. The Quantum Receiver is left out too: Create's own generator lines say what it does.
+
+## The machines turn
+- The Electrolyzer, Spinner, Cloud Siphon, Kinetic Drive Base and Quantum Receiver now show a cross-shaped shaft on both end faces, turning at the block's speed and the right way. The blocks themselves stay plain cubes, so nothing else about them changes. A plain block entity renderer draws it, whether Flywheel is on or not. It looks like what it is, a placeholder until the owner's art, and uses Create's axis texture.
+
+## A destroyed main body stays as a wreck
+- A main body that dies stays where it died as a wreck, with its inventory, armor, offhand, sections, modules and what it paid into the Replicator queue, and the player goes on in a new starter Drone with full energy (`Links.leaveWreck`). The body is in the outbox before it leaves the player, so a crash at any point leaves it in one place: `aMainBodyWreckOutlivesACrash` proves that with a real crash. Nothing falls on the floor. With the keepInventory game rule nothing is left behind, and a body that cannot be saved falls apart as before.
+- A wreck that was one when last seen comes back from its outbox as a wreck, for shells too: before, a lost shell came back whole after a crash.
+- `MainBodyWreckedEvent` fires once it is done.
+- From the T14's review: a body lost in Earth's void leaves its wreck at the bottom of the world, and the void can't kill a wreck or a parked shell, or everything in it was gone for good. A crafting grid open at death goes in the wreck, unless the inventory is full, when it falls. An item from a removed mod stays in a wreck when salvaged.
+- **Known issues:** the HUD marker still clears on arrival, and the wreck doesn't drift yet; both come next, with the shell cards on the death screen.
+
+## Fix: the Mech's thruster pods stayed when an arm came off
+- The pods hang off the chest in the model and were listed under no socket, so nothing hid them. Each now goes with its upper arm, by the owner's choice. The old flame trail still starts at a fixed spot behind the body; tying it to installed thrusters is a separate idea.
+
+## Docs: the old PC's RAM is faulty
+- MemTest86 found one bit stuck on around 23 GB in, which explains the JVM crashes and the corrupted `Namg` key. `HANDOFF.md` records it.
+
+## Mining Laser
+- A tool module, tier 2, Mech and up. It grinds asteroid rock to dust as the drill does, from 16 blocks off (`laserReach`), at half the drill's speed and three times its energy a block (`laserEnergy`). The reach goes with the tool: on while it is active, off the moment it isn't. It counts as a drill for fractures, so long-range mining still cracks a rock.
+- **Decided alone:** the reach is for any block while it is the active tool, since a block interaction range has no way to name one kind. It is a tool, so it only works with an empty hand. The price and icon are placeholders, and it draws no beam yet.
+
+## Fix: mirrored parts lost their accent glow
+- A mirrored part is drawn with a negative scale, which turns its faces inside out, and the accent pass culls: so one wing, and every even hull and hardpoint, had no glow. `BodyRenderer` now reverses the corners of a mirrored part's faces. The wings keep their accent edge, on both sides, by the owner's choice.
+
+## The utility mount
+- A new mount kind for always-on modules: `ModuleKind.UTILITY`, last in the list because the network sends a kind by its place. Nothing goes in it yet; the first modules come next.
+- **Default chosen (safest, reversible):** the owner gave no number, so each body's core section offers 1 on the Drone and Mech, 2 on the Ship and Shuttle and 3 on the Titan. Core sections, because a body always has one. Saved bodies get the mounts with no migration: a section's stats are a default component in code, not in the save.
+
+## Design: the new modules
+- The owner's picks for 22 module decisions are in `docs/design/plans.md`, "New modules". Docs only; nothing is built. Decision pages use checkboxes from now on, so an item can take several options (the owner's preference).
+
+## Test: every rig faces where it looks
+- `BodyRigNoseTest` reads the front and back of all five rigs from the models themselves and checks the nose against `BodyLook.turn`, so a rig built backwards fails here rather than in flight. From the flight research; the owner chose to add it. Caught flipping the Titan's yaw.
+
+## Fix: the orbit camera spun near 180 degrees
+- While the middle button was held, a yaw that wrapped from +179 to -179 left the previous yaw on the far side, so the blend between ticks spun nearly a whole circle. The held branch now keeps both on one side, as the release branch did. Test: `holdingTheCameraPastHalfWayRoundDoesNotSpinTheBlend`, which failed before the fix.
+
+## Debug tool: base only and accent only in photo mode
+- K in photo mode (`/vrphoto paint all|base|accent`) draws a body's parts with one of their two passes, to see which one a fault in the paint comes from. A whole-model rig's own body has no accent mask, so there it changes only the modules. From the bug tracing.
+
+## Fix: Drone, Shuttle and Titan pitched backwards
+- A rig built facing +Z was turned by its 180 degree yaw after the pitch, not before, so looking down pointed its nose up. The composed Ship faces the other way and was right. `BodyLook.turn` applies the rig's yaw first. Test: `BodyLookTurnTest`, which fails on the old order.
+
+## The last sector ends the planet's story
+- Restoring the last sector now reaches a new milestone, `restoration`, with a toast and a log entry for every player wherever they are, through a new criterion `sectors_restored`, and fires `PlanetRestoredEvent` once, for an addon that wants its own ending. A datapack can use the criterion at any count.
+- **Decided alone:** this is the safest reading of "the 100% victory state": it adds no screen, no credits and no change to the world, and the log text is a placeholder. A real ending is the owner's to write.
+- **Not built:** the climate shield. Phase 14 names it, and nothing anywhere says what it is.
+
+## Plating soaks up harm
+- A crash or a flare takes a share of a body's health under its plating, not of all of it, so plating is real protection and doesn't just make the same share bigger. A head-on hit at top speed that would destroy a body leaves it its plating. Debris rocks follow when they land.
+
+## Ponder scenes for the Spinner, Cloud Siphon and Chemical Thruster
+- Hold W over any of the three. `tools/ponder_structures.py` writes every scene's structure, so a layout is plain data that can be read and changed without a game.
+
+## Ponder scenes
+- Hold W over the Electrolyzer to watch how it is used. Its motor, shaft, pipes and tanks come in one at a time with a line for each, and the words give no amounts, since those are config values. Client-only, so there is no GameTest; it was watched through in a real client.
+
+## Big bodies stay in orbit
+- The owner's call on the hit box page. A Ship or Titan body can't go down to Earth, and the portal says to take a Shuttle. A size class's `stays_in_orbit` sets it, so a datapack can change it. It only stops the way down, so nobody is stranded. It has to land before hit boxes collide with blocks, or those bodies would just hit the frame. Ship blocks crossing a gate are a separate thing and don't change. Test: `bigBodiesStayInOrbitAndAShuttleGoesDown`.
+
+## Items can't travel through the Replicator queue
+- The owner's call. A job that took items remembers which body paid (`ReplicatorJob.paidBy`), and only that body can cancel it, so queueing in a shell and cancelling at home no longer moves items for free. If the paying shell has gone or is a wreck, any body can cancel, so a job can't be stuck for good. Jobs with no items cancel anywhere. Finished results and the output still follow the mind. Tests: `onlyTheBodyThatPaidCanCancelAJobThatTookItems`, `aCancelFromAnotherBodyIsRefused`.
+
+## Queued items don't escape death
+- A queued job's items used to survive a death with the mind. Now a body's jobs that took items end when it dies, and the dust comes back. The main body's items drop with its inventory, unless `keepInventory` is on. A shell that dies while you're in it keeps them in its wreck. The owner's yes, from the old PC's review.
+- From the old PC's review of this: moving items between a player file and a chunk can lose them in a crash, because the two save apart. So they go in the shell's snapshot before the job ends, and the outbox holds them. A shell scrapped or killed by a command leaves the job alone, and any body can cancel it. `onDrops` runs last, so a mod that cancels the drops leaves the job alone.
+- Tests: `aDyingBodyDropsWhatItsJobsTook`, `aWreckKeepsWhatItsShellsJobsTook`, `aLostBodyTakesOnlyItsOwnJobsThatTookItems`, and the restart test `aShellsQueuedItemsOutliveACrash`, which CI runs.
+
+## RCS Jets
+- A thruster module, tier 2, at Expansion, for the side of flying a thruster slot was missing. With thrust held and the dampener on, drift off the nose goes much faster, so velocity swings onto the nose. The side and vertical keys push harder, by how much of what is held is off the nose. The jets add little on the nose itself. Both are data on the thruster spec, `side_brake` and `side_thrust`, and wear fades them.
+- **Decided alone:** any size can carry them. The numbers and the price are first guesses, and the icon is a placeholder. They do nothing for a ship at a Helm: the RCS Thruster block is for that.
+
+## Test: a recovery with no seat is checked at once
+- `recoveryAsksForASeatInReachAndNoOutbox` waited 30 ticks for a note that any level save may refresh, so another test's save could fail it. A request is queued in the tick it is made, so it now asks `ShellRecovery.waiting` straight away.
+
+## Signal bars on the HUD
+- While the mind is in a shell, four bars in the top right corner show how strong the link is, red at the last one (`client/hud/SignalBarsLayer`). A link made by a debug command has no signal rules, so it shows all four.
+
+## Relay block, part 1
+- The Relay is a block now: it runs on Forge Energy at 20 FE/t from a 2000 FE buffer and goes dark without it, and a level keeps a saved list of its relays. Right-click reads it, and it has a CC peripheral. It does not carry a signal yet: that is the next PR, then keeping its ship loaded, then the holo network map and HUD signal bars. Recipe: 60/45/30/60 dust, 90 s, Starship milestone. `docs/design/plans.md` has the rules.
+- **Defaults chosen (safest, reversible):** a dark relay needs a second of energy (400 FE) to restart, so a short supply cycles instead of flipping the block every tick. A row goes only when a loaded chunk shows the relay is not there, so an unloaded relay stays listed as last seen. The readout is on the action bar. The list is not synced to clients: nothing on the client reads it yet.
+- **Found by a test:** a ship removed with a relay aboard left its row behind for good, because no block breaks when a ship is removed. Rows now name their ship, and a Sable observer drops them on `REMOVED`, not on `UNLOADED`: `aRelayGoesWithItsShip` and `aShipThatUnloadsKeepsItsRelays`. The restart test's list includes a row aboard a real ship.
+- **Fault checks:** 21 faults, all caught. The first pass missed two, which is why `aShipThatUnloadsKeepsItsRelays` exists and `aRelayGoesWithItsShip` ticks the old plot by hand: the restart test cannot see an unload, because the list is saved first, and a removed ship's plot had stopped ticking by itself.
+- **Known issues:** `/clone` copies a relay's id, and two blocks with one id share a row. An unloaded relay keeps its last state, so one that lost its power with its chunk still reads lit. Placeholder art: `textures/block/relay.png` and `relay_lit.png`.
+
+## The network on a Holo Projector
+- A Holo Projector can show a map of its dimension's relays: lit and dark ones, the projector itself, and what the lit ones reach, zoomed out to show them all (`setNetworkMap()`, `/void_reclaimer holo <pos> network`). It uses the map mode the projector already has, so saved projectors stay readable and the renderer did not change.
+- **Defaults chosen (safest, reversible):** the map shows every relay in the dimension, whoever built it, because relays have no owner. It shows reach as plain range, so it doesn't yet say which relays a seat can really get to; the owner's Signal Mapper module is the place for that.
+
+## Relay block, part 3: it keeps its ship loaded
+- A lit Relay aboard a ship holds that ship loaded, so a relay ship stays on the network with nobody near it. It lets go when it goes dark, when it is broken and when it moves to another ship. Test: `aLitRelayHoldsItsShip`.
+- **Default chosen (safest, reversible):** a dark relay does not hold its ship, so a ship whose power has run out unloads like any other, and its relay stays listed as dark. It cannot wake itself: something has to come back to it.
+
+## Relay block, part 2: it carries the signal
+- A lit Relay now passes an Uplink Seat's signal on, through `RelayGraph`, which until now was given no relays. It reaches `link.relayRange` plus the Dyson bonus, in its own dimension. The picker, the out-of-range refusal and the once-a-second link check all read it. The readout and the CC peripheral (`getRange()`) show the reach. Test: `aLitRelayCarriesTheSignal`.
+- **Default chosen (safest, reversible):** an unloaded relay carries the signal as it was last seen, so a network does not fall apart when the player leaves a base. It uses no energy while unloaded, which is free reach for as long as its chunk is unloaded.
+
+## Remote control: the Remote Shell
+- Three items, Drone, Mech and Ship, that unfold into the basic body of their chassis, and the Replicator recipes for them and the Uplink Seat. Remote control can now be reached in survival. Tests: `aRemoteShellUnfoldsIntoItsBody`, `theSeatAndTheShellsCanBeMade`, mutation-checked.
+- Placeholders: the shells use the Body Blueprint's icon.
+
+## Repair Arm
+- A tool module, tier 2: it mends the most worn section of a shell of yours you point it at within 16 blocks (`repairArmReach`), or else of your own body, one section a use, a second apart, for the Body tab's dust and 20 energy (`repairArmEnergy`). A shell is the one body the Body tab can't reach.
+- **Not built, and why:** helper drones have no health and ship blocks no condition, so there is nothing yet for it to repair on either. Mending a ship's broken blocks would need a record of what a crash broke, which is a decision for the owner, along with how that goes near Sable #1636.
+- **Decided alone:** the price and icon are placeholders.
+
+## The Replicator looks in the offhand and armor
+- A part held in the offhand read as missing, although milestones already counted it. A recipe's items now come from the main inventory, then the offhand, then armor, on the screen too. Test: `aRecipeLooksInTheOffhandAndArmorLast`.
+
+## Fresh worlds for restart tests
+- `tools/restart-test.sh` deletes the suite's world before it starts, so what a failed run leaves behind cannot decide the next one. Two of the four failed runs of `aNewerShellWinsAClash` came from that.
+- Workflow: a stack of branches gets one full `tools/verify.sh all` on its top branch, and CI checks each branch as it lands (`HANDOFF.md`).
+
+## Rig audit
+- `BodyRigBonesTest` checks every whole-model rig both ways: a bone with cubes is hidden by some socket or is one of the core's, and a section that can come off has something to hide. A bone in neither fails, and so does a known gap that has been fixed but not taken off the test's list.
+
+## Fix: the Mech pelvis and Titan drive hull come off the model
+- Both stayed on the model after their section was removed, as the rig audit found. Their `root` bones are now listed under `socket_parts`. Seen on a Mech with no pelvis.
+- `socket_parts` promised to hide a bone without its children, but GeckoLib's `setHidden` hides them too, so `root` would have taken the whole body with it. `BodyLook.hideAlone` makes it true. This also fixes a Titan with no neck, which lost its saucer. Test: `aBoneHiddenAloneKeepsItsChildren`.
+
+## Running Lights
+- A cosmetic module at Diversified. Fitted, it sets the body's whole accent glow blinking, and it draws a small strip of lamps at its mount. Used in the hand it goes through Pulse, Double flash, Beacon and Steady. The pattern is a `light_pattern` data component, so a recipe or an addon can give any other.
+- **Decided alone:** the pattern is chosen in the hand and not in the Body tab, so there is no new screen. It lives in its own component, not on `ModuleStats`, because that record is close to the codec's limit of 16 fields. A whole-model rig (Drone, Mech, Shuttle, Titan) has no accent mask of its own, so there only the lamps and other modules blink; only the Ship blinks all over. Those rigs had no cosmetic mount, so each gets one for the lamps. Brass Trim and the Cogwheel Crown still don't draw there: they are modelled for the composed body, a variant per chassis, and would all show at once. The model and textures are placeholders. Wear doesn't touch them: they are looks only.
+- **Known issue:** on a client the lamps showed on the Drone, Mech and Titan, and the Ship's whole accent glow followed the pulse. The Shuttle's lamps didn't show in the one shot taken of them, though by the model's numbers the mount sits on the hull, so they want a look on a client. The rig offsets are first guesses for the owner to place.
+
+## A pilot stays with a ship at a Helm's top speed
+- At 100 blocks a second, the default cap, a ship could reach a chunk that wasn't ticking yet, and a seat in one doesn't tick. Its pilot stopped there, and the pilot's tickets with them, so the chunks ahead never got ready, the ship flew on alone and was unloaded, and the seat went with it, leaving the pilot in empty space. It happened after about 100 s of flight on a client. The seat now carries its pilot and their tickets from the same server tick that moves it (`aPilotGoesWithTheirShipIntoAChunkThatIsNotTicking`).
+
+## A pilot stays with their ship at speed
+- The first real flight from a Helm found the pilot's camera falling behind the ship: 3 to 12 blocks at 13 to 20 blocks a second, enough to lose sight of the hull. The server only sends a seat's position once a second, and the client drew the seat from that while drawing the hull from its own copy of the ship. The client now keeps the seat at the Helm itself, and ignores the server's old position while on a ship. The seat was always right on the server, so no GameTest could see this.
+- The same flight found the chair blocking the view: `turn_180` ended and the chair dropped back to its rest pose, which puts the backrest in front of the pilot. It now holds the turn while someone sits, and turns back when they leave.
+
+## Orders for a shell
+- The picker has three buttons on each shell in signal: hold, follow and come back. A shell told to follow keeps 24 blocks off (`link.followDistance`), and one told to come back stops close enough to join (three quarters of `link.rejoinRange`) and holds. It flies as its body can, by its own hit boxes, holds its own chunks while it moves, and stops if its owner leaves the level. An order lasts until a link: a shell that has been flown holds.
+- **Decided alone:** any shell takes orders, not only a half, since a half is an ordinary shell. An order uses no energy, so it never strands a shell. A main body parked at a seat or Uplink is a mirror and takes none. The buttons give no sign of the current order yet. An order needs the player out of a link, like the picker.
+- Fixes from the T14's review: a moving shell tells the list where it is every quarter of a second, so a link or the next order can find it, and it holds its chunks further ahead, which a Shuttle at 40 blocks a second needs. The list can get a moment ahead of the chunk on disk in a crash, but the two are saved together, so that window is small: a shell lost that way shows as not found rather than being lost.
+
+## Remote Shell prices are a config choice
+- The owner's request: shells cost well under the parts inside, and scrapping one gives those parts back. `link.shellPrices` in the mods menu picks CHEAP (the first prices), REDUCED, PARTS (the default) or PREMIUM. Each has its own recipes, kept or dropped by a new recipe condition, so the Replicator, JEI and salvage follow by themselves. A change needs a restart or `/reload`.
+
+## Recovering an old shell copy
+- The owner's rule: the picker offers it. An old copy that stands refused tells its owner's list where it is. Once a link has looked where the list said and found nothing, the picker shows "old copy, recover?" with a second click to confirm, so a healthy shell stays pickable. `ShellRecovery` loads the newer copy's chunks first: a shell that is still there is left alone. Otherwise the old copy takes a number above the list's and is the shell; a lost copy that turns up later gives way to it. Tests: `anOldCopyComesBackWhenTheNewerOneIsLost`, `recoveryLeavesAHealthyShellAlone`, `recoveryOfACopyThatHasGoneChangesNothing`, `recoveryAsksForASeatInReachAndNoOutbox`, `aLinkDuringTheWaitEndsRecovery`, the restart test `anOldCopyIsRecovered` with two real saved states, and the list through a save.
+
+## Known issues
+- **A newer copy that moved from where the list says** cannot be found by recovery. If it loads later it loses to the recovered copy and is gone. That is the owner's choice, and the confirmation warns of it.
+
+## Parked shells take no harm
+- The owner's rule: a parked shell cannot be hurt. Only a command that ignores invulnerability reaches one, and it leaves a wreck. Sneak-use scraps your own idle shell into a wreck to loot; a stranger cannot, and a plain use does nothing. Tests: `aParkedShellTakesNoHarmButACommandReachesIt`, `sneakUseScrapsYourOwnShellAndNoOneElses`, both mutation-checked.
+
+## Test: the rig audit covers the Ship
+- `theComposedShipHasABoneAndACapForEverySocket` checks that every Ship socket has a bone to draw its section and a cap for when it is empty, and that no other cubes exist. The Ship had nothing to fix. The owner chose to add it.
+
+## Ships crash
+- A ship that loses more than 5 blocks a second along its way in one tick has hit something: the hull blocks that met the world's blocks, and those world blocks, break weakest first by the same rule as a body's crash, using the ship's mass, up to 32 a hit. The Helm and Station Core can go at high enough speed. The `crash_proof` tag and `ShipCrashEvent` keep a block.
+- It reads a ship's speed each tick (`ship/ShipCrash`) and looks for what it hit only on an impact, so it costs next to nothing, and nothing touches Sable's collision callbacks.
+- **From the T14's review:** the first version gave every block Sable's callback. That let ships pass through solid blocks, because Sable's fragile callback drops the contact for anything that isn't fragile, and it turned off collider culling. Tests now check that a crashing ship stops at the wall.
+- **Known issues:** a block on a ship holding a constraint is not treated specially (Sable #1636): list such blocks in `crash_proof`.
+
+## A ship hitting a ship
+- A crash now breaks blocks on another ship as it does in the world: the weakest first, by speed and mass, on both hulls. A ship counts as crashing whenever its speed changes that hard in a tick, so a light ship rammed by a heavy one breaks too, not only the one that stopped.
+
+## Ships through the portal keep what they hold: done
+- Found in the first real-client crossing: a ship came out with no fuel, no charge and empty chests. The copy of each block entity never loaded, because the saved data had no id for `BlockEntity.loadStatic` to read, and every one was skipped with a line in the log. The arriving block now loads the data itself, as `/clone` does.
+- A ship with something docked stays behind and the crew is told to release it. A clamp keeps its visitor's blocks by where they lie in the ship's plot, which means nothing on the far side, and could have pulled a piece off an unrelated ship.
+- A ship does keep its speed. It looks stopped on Earth because the gate stands on the ground: gravity sets it down within a second or so, and it stops there.
+- **Tests:** the crossing test carries a chest of diamonds and reads the speed as the ship comes out; `aShipWithSomethingDockedStaysBehind`. Fault-checked.
+- **Seen in a client:** a seated Drone through the gate and back on the `ship` scene: fuel and charge kept both ways, the motor and engine still joined, the pilot seated throughout.
+
+## Test: the picker's request from a seat on a ship
+- A review suspected `PickShellPayload` would refuse a seat on a ship, because its block position is in the ship's plot. `aSeatAboardAShipHoldsItAndWakesYouByIt` now links through that payload, and it passes, so the server side is fine. The picker screen's own distance check was not tried on a ship in a client.
+
+## A Ship holds enough to buy a Titan Core Kit
+- The Ship Keel gets one storage mount, on the underside. With Mk II pods a Ship now holds 1,700 of each dust, up from 1,400, which covers the kit's 1,650. The owner chose to raise what a Ship holds on the calls page. Other bodies don't change. `everyCoreCanBeBoughtInASmallerBody` now covers kits too.
+
+## A body keeps track of a ship before it touches it
+- The pulses when a body pushes a ship were still there after #364, smaller: on a client, W on a 918-mass ship gave 8 stops over 1 b/s and 17 pushes in 24 s, with `kept` reading 0 on some ticks against a hull doing 3.8 b/s. A ship's history was only written while one of a body's boxes was already at the hull, so a body that dropped off for more than five ticks came back with none, fell back on the one-tick change, which a client's smoothing can leave at nothing, and stopped dead on a moving hull. It then fell behind and did the same again.
+- A flying body now notes every ship within 64 blocks every tick (`ShipMotion.watch`, from `BoxCollision.move`), so a ship always has its five ticks by the time they touch.
+- `aBodyKeepsTrackOfAShipBeforeTouchingIt` and `aShipWatchedFromAfarKeepsItsSpeedAtTheFirstTouch`.
+
+## The Shuttle shell
+- `Remote Shell: Shuttle` unfolds into a basic Shuttle, at the Starship milestone like the Ship's. The owner chose it on the ideas page. Prices follow `link.shellPrices`: 490 metallic, 365 silicate, 200 ice and 280 carbon at the default, which is what its parts cost. Item art is the shared placeholder.
+- **Known issue:** a Titan shell at parts price would cost 4,172 metallic, and no body holds more than 1,400, so it could not be bought. Its price is the owner's call.
+
+## A lost signal counts down
+- The owner's rule: a link that loses its signal stands for 5 seconds (`link.signalGrace`), with full static and a flashing count on the HUD, and a signal back in time keeps it. Tests: `aLostSignalGivesYouTimeToComeBack`, `aLostSignalCountsDownThenEnds`.
+
+## Signal Mapper
+- A sensor module at Starship, when relays arrive. A small map on the HUD, under the signal bars, shows coverage round the body: your relays, lit or dark, what the lit ones reach, and the seat you are linked from, at a seat's reach. It is the picture a Holo Projector's network map draws, sent every two seconds. An ion storm blinds it, as it does any sensor.
+- **Decided alone:** the map is on the HUD and not on a projector, because a module goes where the body goes, and a projector already has a network map. It stays up for as long as the module is fitted. The price is a placeholder, and so is the icon.
+
+## Bigger bodies are faster
+- Every preset topped out at 10 m/s, so big bodies looked slow. A size class now multiplies the best thruster's top speed (`speed_factor`) up to a limit (`max_speed`, default 40). With Mk I thrusters that gives the owner's numbers: Drone 10, Mech 14, Titan 20, Ship 30, Shuttle 40. A body over its mass budget still loses speed. The limit stays at 40 until chunk loading has been measured at speed.
+
+## Solar Core
+- Solar Core Mk I to IV are a core variant per tier: twice the plain core's solar charge on 60% of its energy store, at the same tier and mass. A new `dyson_solar` field on the `core` spec adds 25% of that for each Dyson tier, so a datapack core can do the same.
+- **Decided alone:** the price is about 1.5 times the plain core's, and each comes at the same step as its plain core except the Mk I, at Diversified. The prices and the 25% are placeholders to tune. The icons are placeholders.
+
+## Debug tool: the speedway test scene
+- `/void_reclaimer scene speedway` builds nine lit gates down +z: a straight for top speed, a slalom for handling and a straight to stop in. The first gate starts the clock, and each gate says its split and speed in chat (`debug/GateTimer`, `debug/Speedway`). Going round a gate ends the run; the first gate restarts it. Nothing is saved. From the flight research. Tests: `GateTimerTest`, `aFlightThroughTheSpeedwayIsTimed`.
+
+## Fix: the start-up race in dev runs
+- CI on #286 failed with `Found unused register callbacks`: a start-up race in Registrate that the retry loop used to hide, until #267 removed it. Mods are constructed in parallel, and an addon's callback that arrives between two steps of Create registering the same entry is orphaned. Dev runs throw on that; production only logs it. `runData` and `runClient` now start with one thread (`oneStartThread` in `build.gradle`), so nothing races.
+- **Known issue:** on a player's game the orphaned callback is dropped silently, so an addon's hook on one Create entry could rarely go missing. We can't set that for players without changing load order for every mod.
+
+## Storm Scanner
+- The Storm Scanner is a sensor module for Core Mk II and up. On the HUD it adds a "Weather forming" countdown for the last five minutes before the next storm is picked, the strength of a storm on its line, and a small mark towards each debris rock nearby, on the screen's edge when it's out of view. An ion storm blinds it like the Dust Sensor. The tag `void_reclaimer:modules/storm_scanner` says what counts, so a datapack can add one.
+- A second sensor of the same kind is now refused at install, as the plans say, since each is a different job. Bodies built before this keep what they have.
+- **Decided alone:** "earlier warning" is the five minutes before a kind is picked, so it can't say which kind. The price (30/30/20/40 for 90 s at Expansion) is a placeholder to tune, and so is the icon.
+
+## Fix: a ship's hull now shades a body from the sun
+- Sunlight read sky light, which cannot see a ship, so a body inside a ship charged as if in the open. A ray now finds a solid hull overhead (`Ships.hullOverhead`), and the body gets no sun there; glass lets it through. Test: `aShipsHullShadesABodyFromTheSun`.
+
+## Tools: GameTests get 8 GB
+- The Aeronautics suite peaks at 5.6 GB, and the T14 ran out of memory at the old 6 GB default.
+- `aDyingBodyDropsWhatItsJobsTook` clears the area first: an entity can be saved in the test world, so it counted an earlier run's drops as well as its own.
+
+## Tools: GameTest servers side by side on the Omen
+- `tools/test-slots.sh` says how many servers a machine runs at once: four on the Omen, one anywhere else, as the owner asked. `tools/gametest.sh` waits for a slot, and each world has its own lock, so `tools/restart-test.sh` no longer needs the shared one.
+- `tools/verify.sh` runs the two suites at the same time where there is more than one slot.
+
+## Earth's air thickens as sectors heal
+- The owner's Round two answer, never built until now. Air over a ruined planet has half its full pressure and gains the rest as sectors are restored, so a balloon or a propeller works better the more of the planet is healed.
+- Every reader in Sable, Aeronautics, Simulated and Create Propulsion goes through `DimensionPhysicsData.getAirPressure` and nothing reads the data behind it (checked in the jars), so one mixin there does it, with nothing to send to a client and nothing to repair after a datapack reload. The readout (G in photo mode) shows the air on Earth.
+- **Decided alone:** `earth.thinAir` 0.5 is a first guess. Create Propulsion thrusters gain from thin air, since they push harder at lower pressure; that is its own rule and is left as it is.
+
+## Fix: the thruster trail came from thin air
+- The trail started at a fixed spot behind the body. It now comes from each installed thruster, read from where the model really draws it (`ThrusterExhaust`), so a removed part takes its trail with it and a body with no thruster makes none. In first person and behind a screen the mounts are not known, so it falls back on the old spot. From the owner's playtest notes. Test: `ThrusterExhaustTest`.
+
+## Titan separation, part 1: two bodies in one
+- A chassis can now be a part of a bigger body (`half_of`, the rig it is drawn with). `titan_drive` is the neck and all that hangs from it, and `BodySplit` parts a body in two and puts it back, keeping every part. The saucer gets two thruster mounts of its own, since all of a Titan's engines were on the drive half. There is no way to split in the game yet: that is the next PR.
+
+## Titan separation, part 2: apart and together
+- The separation key (J, `Links.separate`) takes a whole Titan apart where it stands: the player stays in the saucer with the cargo and the drive half is an ordinary Remote Shell on the spot, with no item. Pressed with the half within 32 blocks (`link.rejoinRange`), from either side, it joins them: what the half carried waits among the body's parts. Health and energy are shared out by size, so joining gives back what there was and a split heals nothing.
+- A crash at any point leaves each half in one place: the half reaches the outbox before it leaves the player, and the shell is marked gone in the same write that puts its parts back (`aSeparatedHalfOutlivesACrash`).
+- `BodySeparationEvent` lets an addon stop either. `body separate <player>` presses the key from a command.
+- **Decided alone:** the cargo stays with the player, since a half holds no items until it is flown. A Titan in a shell can't come apart, only a main body. A part fitted in the half's place stops the join rather than being lost. The half starts with the energy it can hold, taken from the player. J is the key.
+- Fixes from the T14's review: vanilla zeroes any speed under 0.003 a tick before travel, so a heavy body under thrusters could not start from rest, and the half never moved; `LivingEntityTravelMixin` now lifts that in thruster flight, for every body. The half had a third of its thrust through overload, so 15 of the saucer's budget moved to the neck: the whole Titan is the same, and each half is within its budget. The key checks everything before it wakes the player.
+- **Decided alone:** the half has no core, as the design says, so it runs on the no-core store of 100, about a minute of thrust. A neck alone can come apart as a half and can't fly, and nothing is lost.
+
+## The Titan shell
+- `Remote Shell: Titan` unfolds into a basic Titan at the Dyson tier 3 milestone, like the Titan itself. The owner chose this on the build plans page: it takes a real Saucer, Neck and Bridge as items, plus a dust fee, because its parts cost 4,172 metallic and no body holds more than 1,400. The fee follows `link.shellPrices`: 1,400 metallic, 1,030 silicate, 670 ice and 900 carbon at the default. The premium setting can't go higher, so it takes longer instead. Item art is the shared placeholder. Test: `theTitanShellTakesTheCoreSectionsAndAFeeABodyCanHold`.
+
+## A Titan holds the most by a large margin
+- The owner's call: the same pods hold more on a bigger body. A size class's `storage_factor` multiplies what its pods hold, and the Titan's is 4, so it holds 5,000 of each dust with Mk II pods, against a Ship's 1,700. Other sizes stay at 1. Test: `theTitanHoldsTheMostByALargeMargin`.
+- `docs/design/plans.md` holds the owner's answers from the hit box page.
+
+## Four tool mounts on the Titan
+- Two under the saucer and two under the drive hull, so each half keeps tools after separation. The owner chose this on the calls page. The Shuttle stays without.
+
+## Fixes to weather, belt and toxic air
+- Fixes from the T14's review: a worn-out section still carries its load and gathers dust at three quarters (health, reach, stability and turn still go), and thrusters at nothing in an old save limp at three quarters instead of stranding the body; a storm already on its way runs out in an empty level, so a link lost to one can be made again; rocks weigh 0.5, so the fastest stops at stone; a wall covers a body right behind it; a rock can't start inside a block; the blocks in `CrashRules.HOLDS_A_CONSTRAINT` are in `crash_proof`, which also protects them from ships; a rock's hit goes by the health under plating.
+- Decided alone: the first landing stays manual. The owner's rule is a landing module for the automatic brake (`docs/design/plans.md`), so holding down to the ground at top speed is a crash, and the arrival message now says so. The T14 builds the landing module next.
+
+## Toxic air and Acid Drizzle are one hazard
+- As the owner decided, the drizzle is now one kind in the shared weather system, `toxic_air`, which never stops. It wears every section under the open sky, thinner with each sector restored, and a roof or a ship's hull keeps it off, at 0.01 condition a minute, so 100 minutes outdoors on a fresh body. It never takes health, and `SpaceWeatherEvent.Exposed` is where a filter will stop it. The config `earth.acidWearPerMinute` has gone: the rate is in the file. Weather kinds can now be `always`.
+- A section worn right out gives nothing until it is repaired, as the owner chose. **Decided alone:** only the environment can do that, and flying and tools stop at 1%. The last section that can still move a body stops at 1% too, whatever is wearing it: with no thrust in deep space there is no way home and no dust to repair it.
+- The research's "likely bug", a body inside a ship on Earth counting as outdoors, isn't one: `AcidDrizzle.underOpenSky` also clips upward, and Sable carries that onto ships.
+
+## Tractor Beam
+- A tool module, tier 2. While it is the active tool it draws in loose items within 16 blocks (`tractorReach`), for 2 energy a second while there are any (`tractorEnergy`), and leaves one just dropped. Used on a ship, it tugs the ship toward the body, half a block a second each use, up to 5 blocks a second, for 2 energy a tug, on ships up to 200 mass (`tractorMostMass`).
+- **Decided alone:** those numbers are first guesses, and the price and icon are placeholders. The spike the owner asked for came down to the impulse `ship/ShipPush` needed, and that route is tested on a turned ship. A tug goes on the ship's middle, so it never spins a ship.
+
+## Remote control: the seat's charge
+- While the mind is away the main body gains energy from its seat, faster at a station. It is worked out at the wake from the time the link took, because the main body is not in the world to tick. Config: `link.seatCharge`, `link.stationCharge`. Tests: `aSeatChargesTheMainBody`, `aSeatAtAStationChargesFaster`, `aLinkWithNoSeatChargesNothing`, `SeatChargeTest` (5), mutation-checked.
+
+## Remote control: the mirror
+- While someone is linked from a seat it shows their main body: a `BodyHost` with the role MIRROR, built from the link's copy, never saved, unhurt by anything short of a command, and rebuilt within a second if it goes. A wake or a broken seat removes it. Tests: `aSeatShowsTheMainBodyWhileLinked`, `aBrokenSeatTakesItsMirrorAndLeavesTheLink`, mutation-checked.
+
+## Uplink Module
+- A seat a body carries, for the Ship, Shuttle and Titan, in a utility mount: the Uplink key (U) opens the picker, and the link runs from where the body stands at a seat's range, with a seat's signal and charge. The body stays there as a mirror, rebuilt when its chunk is loaded and never saved, as at a seat. The price is a placeholder, and so is the icon.
+- What makes a module an Uplink is the tag `void_reclaimer:uplink_modules`, so a datapack can add one.
+- **Decided alone:** the Uplink is a key rather than a module-wheel action, the parked body is as safe as a body in a seat (a mirror takes no weather), and U is the key.
+
+## Remote control: the Uplink Seat, part 1
+- The block, its CC peripheral (`getSeatId`, `isOccupied`, `getOccupant`), and a link that remembers its seat (`Link.seat`). Right-click takes the player to the newest shell on their list that stands ready. Tests: `UplinkSeatGameTests` (4), `theUplinkSeatIsAPeripheral`, two in `LinkStateTest`, mutation-checked.
+- Placeholders: the seat uses the Station Core's textures. It has no recipe on purpose: remote control stays out of survival until the Remote Shell (PR 14).
+
+## Remote control: the wake chain
+- A wake goes to where the main body was left, else to a listed Backup Core with no charge spent, else to the deep space spawn. A seat aboard a ship holds the ship loaded while it is in use and keeps the link's record of the main body's place current, so a wake lands by the ship. Tests: `LinkWakeGameTests` (3) and `aSeatAboardAShipHoldsItAndWakesYouByIt`, mutation-checked.
+- `aRefusedWakeChangesNothingHoweverOftenItIsAsked` now refuses by an unreadable main body: a locked dimension no longer refuses a wake, it starts the chain. What it checks is the same.
+
+## Space weather: the shared system
+- One datapack registry, `void_reclaimer:space_weather`, with two code registries for what shelters a body and what weather does, so a hazard is one file and at most one small effect. A level's clock runs only while someone is there, 2 to 3 hours between storms by default, then a warning and the storm, shown on the HUD. `SpaceWeatherEvent` says when each step happens and lets a part reduce or stop what reaches a body. `/void_reclaimer weather status|start|stop`.
+- No kind of weather ships yet: the hazards come next, each in its own PR. Test pack: `test_storm`, `test_cover`.
+- Rock or a hull between a body and the sun counts as cover (`sun_line`), through `level.clip`, which Sable carries onto ships. Deep space's sun for this is where the sky draws it (`space/DeepSpaceSun`), near the zenith.
+- From the T14's review: starting a storm over another ends that one first and honours a listener's no, a kind with no warning says it has started, turning weather off clears it, and a file naming an effect that doesn't exist is logged once.
+
+## Debris storms
+- Rocks fly at a body from 32 to 48 blocks off, at most 24 around one body, for a minute or two. They are unsaved entities, never real blocks, on the hit box code: a rock takes 4% of a body's health and breaks a block only if it is weak enough by the crash rule, so glass goes and stone stands. `BodyCrashEvent` covers it, which is where a Deflector will stop one. A parked shell takes no harm, and rocks come only near a player. Placeholder look: a cobblestone item.
+
+## Solar flares and ion storms
+- The first two kinds of weather, as data files on the shared system, both after the Expansion milestone. A solar flare warns for 45 seconds, then hurts a body in a clear line to the sun, by up to 5% of health and 2% of energy a second. Rock or a hull is cover. An ion storm, in deep space and on Earth, takes up to 60% of a remote link's signal, so a strong link gets through thinner and a weak one is lost after the 5-second warning. The HUD shows static and the Dust Sensor goes quiet.
+- **Decided alone:** a storm goes by the weather at the far end of a link, where the shell is. Numbers are first guesses, in the files.
+
+## Wreck Finder
+- A sensor module, tier 1: a dot on or at the edge of the screen for each of your wrecks and shells in this level, amber and cyan, with how far off the nearest four are. The list says where each was last seen, and one that is loaded says for itself, so a drifting wreck is marked where it has got to. An ion storm blinds it, as it does the Storm Scanner.
+- **Decided alone:** it comes at Diversified, the milestone before Expansion, since a player can lose a body long before Core Mk II. The price is a placeholder, and so is the icon. Derelict relics wait until they exist.
+
+## A wreck drifts, and its marker stays
+- A main body's wreck drifts in space at 0.3 blocks a second in a random direction, only while it is loaded, and stops against a block. The HUD marker follows it and stays until the wreck has been emptied, as the Danger page asked; a marker with no wreck still clears on arrival. Only the newest wreck has a marker: older ones wait for the Wreck Finder.
+- Test: `aWreckDriftsAndItsMarkerStaysUntilItIsEmptied`.
+
+## A salvaged wreck isn't doubled by a crash
+- A wreck salvaged in part and then lost to a crash came back with what the player had taken still in it: 14 diamonds from 7, at any age of wreck, since the items leave in a player file saved at once and the wreck's chunk isn't. A salvage now makes a new generation of the wreck, so any older copy gives way, and the outbox holds what's left with the real body, marked as made so its parts aren't counted twice. A Titan's wreck comes back the size it was. Three restart tests cover a wreck never saved, saved once and saved twice, in CI.
+- With its owner offline a wreck can't be salvaged: their list isn't in memory to be told, and it could come back full when they log in. That only happens on a server.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

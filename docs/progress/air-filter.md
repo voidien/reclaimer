@@ -1,3 +1,0 @@
-## Toxic Air Filter
-- The Toxic Air Filter is a utility module that keeps Earth's toxic air off a body completely while it has Filter Cartridges to burn from the inventory. One lasts 10 minutes in the open, and it burns only while the air reaches the body, so a roof saves it. With none left the air gets in, and the action bar says so. A new `air_filter` spec names the kinds it stops, and `#void_reclaimer:air_filters` is what it burns, so a datapack can add both.
-- **Decided alone:** it fits a Drone (tier 1), at the Starship milestone like the portal. The prices (40/30/30/20 for 90 s, and 6/2/2/6 for 4 cartridges in 20 s) and the 10 minutes are placeholders to tune. The icons are placeholders.

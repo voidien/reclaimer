@@ -1,5 +1,0 @@
-## Landing Module
-- The Landing Module is a utility module: always on, with no power needed. It stops fall damage and, wherever there is gravity, eases a fall from the body's top speed at 24 blocks up to 3 blocks a second at the ground, so a landing is no crash. A new `lander` spec on `ModuleStats` lets a datapack module do the same. A body without one is warned while the portal draws it in, and the arrival message says which it is.
-- **Decided alone:** it fits a Drone's one utility mount (tier 1), at the Starship milestone like the Portal Frame, for 40/30/20/20 and 60 s, all to tune. A section worn right out takes its module with it. The brake reads the ground straight under the body's middle, so a big body over an edge can still clip it.
-- Checked on a real client: a Drone holding full down-thrust from y 120 landed on 12 of 12 health, and so did one falling with its dampener off. Without the module the same landing left it on nothing. A trip through a real portal gave the warning and the arrival message.
-- **Not done:** the icon is a placeholder, and there's no sound or flame for the brake.
