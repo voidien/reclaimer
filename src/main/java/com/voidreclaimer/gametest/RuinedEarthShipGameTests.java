@@ -48,7 +48,16 @@ public final class RuinedEarthShipGameTests {
     /** A Chemical Thruster with its nozzle down lifts its ship against Earth's gravity: the ship climbs instead of falling. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aThrusterShipClimbsAgainstEarthGravity(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(95_000, 200, 3_000);
+        climbs(helper, new BlockPos(95_000, 200, 3_000), "void_reclaimer:chemical_thruster", com.voidreclaimer.registry.ModFluids.NEBULITE_PROPELLANT.source().get());
+    }
+
+    /** The Bio Engine does what a thruster does, on Earth, on the fuel the Spire runs on. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBioEngineClimbsOnSlurry(GameTestHelper helper) {
+        climbs(helper, new BlockPos(99_000, 200, 3_000), "void_reclaimer:bio_engine", com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get());
+    }
+
+    private static void climbs(GameTestHelper helper, BlockPos pos, String engine, net.minecraft.world.level.material.Fluid fuel) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
         earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -68,10 +77,10 @@ public final class RuinedEarthShipGameTests {
             log.addAll(command(server, earth, pos, "setblock " + x + " " + (y + 1) + " " + z + " create:creative_motor[facing=down]"));
             // A creative motor turns at 16 rpm until scrolled up; the thruster wants its full 256 to lift against gravity.
             log.addAll(command(server, earth, pos, "data merge block " + x + " " + (y + 1) + " " + z + " {ScrollValue:256}"));
-            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:chemical_thruster[facing=down]"));
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " " + engine + "[facing=down]"));
             var thruster = (com.voidreclaimer.ship.ChemicalThrusterBlockEntity) earth.getBlockEntity(pos);
             log.add("filled " + thruster.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(
-                    com.voidreclaimer.registry.ModFluids.NEBULITE_PROPELLANT.source().get(), 4000),
+                    fuel, 4000),
                     net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE));
             helper.runAfterDelay(10, () -> {
                 log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));

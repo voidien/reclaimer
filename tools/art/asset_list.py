@@ -191,6 +191,9 @@ block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block w
       tile='no', notes='All six faces use this one texture now.')
 block('airship_envelope', 'block/airship_envelope.png', 'pale patched canvas with a stitched seam')
 block('gondola_hull', 'block/gondola_hull.png', 'dark oiled planks with brass rivets at the corners')
+block('bio_engine_side', 'block/bio_engine_side.png', 'brass engine casing with green glass tubes', tile='no')
+block('bio_engine_back', 'block/bio_engine_back.png', 'brass plate with a shaft hole in the middle', tile='no')
+block('bio_engine_nozzle', 'block/bio_engine_nozzle.png', 'dark nozzle with a green glow in its throat', tile='no')
 block('relay', 'block/relay.png', 'dark andesite casing with a small unlit signal dish in the center', tile='no')
 block('relay_lit', 'block/relay_lit.png', 'the same andesite casing with the signal dish glowing cyan', tile='no')
 block('electrolyzer_side', 'block/electrolyzer_side.png', 'machine side: copper tank with glass window showing bubbling water',

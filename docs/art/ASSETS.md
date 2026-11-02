@@ -216,7 +216,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (19)
+### Blocks (22)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -229,6 +229,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | tether_anchor | `block/tether_anchor.png` | 16x16 | no | art drop 1 (redo optional) | heavy andesite anchor block with a brass ring in the middle | All six faces use this one texture now. |
 | airship_envelope | `block/airship_envelope.png` | 16x16 | yes | placeholder | pale patched canvas with a stitched seam |  |
 | gondola_hull | `block/gondola_hull.png` | 16x16 | yes | placeholder | dark oiled planks with brass rivets at the corners |  |
+| bio_engine_side | `block/bio_engine_side.png` | 16x16 | no | placeholder | brass engine casing with green glass tubes |  |
+| bio_engine_back | `block/bio_engine_back.png` | 16x16 | no | placeholder | brass plate with a shaft hole in the middle |  |
+| bio_engine_nozzle | `block/bio_engine_nozzle.png` | 16x16 | no | placeholder | dark nozzle with a green glow in its throat |  |
 | relay | `block/relay.png` | 16x16 | no | placeholder | dark andesite casing with a small unlit signal dish in the center |  |
 | relay_lit | `block/relay_lit.png` | 16x16 | no | placeholder | the same andesite casing with the signal dish glowing cyan |  |
 | electrolyzer_side | `block/electrolyzer_side.png` | 16x16 | no | RD art (promoted) | machine side: copper tank with glass window showing bubbling water | Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends (Create draws the turning shaft). |

@@ -20,6 +20,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |
 | `BodySeparationEvent` (`Apart`, `Together`) | NeoForge event, cancellable | A body coming apart or going back together; cancel and nothing changes |
 | `half_of` on a chassis | Datapack field | Marks a chassis as the part that can fly apart from the body named: its core socket is that part's root, and the art is that body's rig |
+| `void_reclaimer:bio_engine_fuel` | Data map on fluids (`api.ship.ThrusterFuel`) | What a Bio Engine burns: `thrust` and `burn`, as `thruster_fuel` is for a Chemical Thruster |
 | `void_reclaimer:module` `afterburner` spec | Part of the module data component (`api.body.ModuleStats.Afterburner`) | On module items: `speed_factor`, `burn_seconds`, `cooldown_seconds`, `energy_per_second`. The strongest on a body counts. Run by `flight.Afterburners` |
 | `void_reclaimer:module` `lander` spec | Part of the module data component (`api.body.ModuleStats.Lander`) | On module items: `brake_height` and `touchdown_speed`. No fall damage, and a fall held down near the ground, with no power needed. The highest brake on a body counts. Run by `flight.Landers` |
 | `void_reclaimer:tool_module_type` | Code registry (`api.body.ToolModuleType`) | What a tool module does (`use`, `breakSpeed`); items name one with the `void_reclaimer:tool_module` component |

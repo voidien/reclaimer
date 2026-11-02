@@ -47,6 +47,9 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.ship.IonThrusterBlockEntity>> ION_THRUSTER = BLOCK_ENTITIES.register("ion_thruster",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.ship.IonThrusterBlockEntity::new, ModBlocks.ION_THRUSTER.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.voidreclaimer.ship.BioEngineBlockEntity>> BIO_ENGINE = BLOCK_ENTITIES.register("bio_engine",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.ship.BioEngineBlockEntity::new, ModBlocks.BIO_ENGINE.get()).build(null));
+
     public static final Supplier<BlockEntityType<com.voidreclaimer.ship.AirshipPropellerBlockEntity>> AIRSHIP_PROPELLER = BLOCK_ENTITIES.register("airship_propeller",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.ship.AirshipPropellerBlockEntity::new, ModBlocks.AIRSHIP_PROPELLER.get()).build(null));
 

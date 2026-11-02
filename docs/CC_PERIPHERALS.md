@@ -119,6 +119,7 @@ Read-only. A computer sets the throttle the way a player does: with redstone (`r
 | | `getSpeed()` | shaft speed in RPM |
 | | `getTanks()` | its fuel tank: `{ { name, amount, capacity } }` in mB |
 | Ion Thruster, RCS Thruster | `getThrottle()`, `getForce()`, `isFiring()` | as above |
+| Bio Engine | the same functions as a Chemical Thruster | it is one, with its own fuels, and it only fires on ruined Earth |
 | Airship Propeller | `isActive()`, `getThrust()`, `getAirflow()` | whether it is turning fast enough, and what it gives at this speed before the air's pressure |
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
