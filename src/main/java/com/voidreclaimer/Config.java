@@ -216,6 +216,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue EARTH_ACID_DRIZZLE;
     public static final ModConfigSpec.IntValue MONOLITH_FE_PER_TICK;
     public static final ModConfigSpec.IntValue MONOLITH_FE_BUFFER;
+    public static final ModConfigSpec.IntValue MONOLITH_LOGS;
     public static final ModConfigSpec.DoubleValue EARTH_THIN_AIR;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_HEIGHT;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_EDGE;
@@ -405,6 +406,7 @@ public final class Config {
         MONOLITH_FE_PER_TICK = BUILDER.comment("Forge Energy a Data Monolith uses each tick. Without it the Monolith goes dark.")
                 .defineInRange("monolithFePerTick", 40, 0, 1_000_000);
         MONOLITH_FE_BUFFER = BUILDER.comment("Forge Energy a Data Monolith holds.").defineInRange("monolithFeBuffer", 8000, 1, 100_000_000);
+        MONOLITH_LOGS = BUILDER.comment("Logs a player needs in the Logs tab to set a Data Monolith. None are used up.").defineInRange("monolithLogs", 6, 0, 1000);
         EARTH_WIND_SPEED = BUILDER
                 .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts ships and the flying body (the dampener holds). 0 switches it off.")
                 .defineInRange("windSpeed", 1.5, 0.0, 20.0);

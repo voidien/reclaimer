@@ -1,0 +1,17 @@
+{
+  "block": "void_reclaimer:monolith_stone",
+  "layers": [
+    {
+      "half": 2,
+      "height": 16
+    },
+    {
+      "half": 1,
+      "height": 6
+    },
+    {
+      "half": 0,
+      "height": 2
+    }
+  ]
+}

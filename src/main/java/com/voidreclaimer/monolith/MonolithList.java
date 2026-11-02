@@ -19,13 +19,15 @@ public record MonolithList(List<Entry> monoliths) {
     /**
      * One Monolith.
      *
-     * @param pos where its block is
-     * @param lit whether it had power when last seen
+     * @param pos    where its block is
+     * @param lit    whether it had power when last seen
+     * @param raised whether its whole shape has been filled
      */
-    public record Entry(BlockPos pos, boolean lit) {
+    public record Entry(BlockPos pos, boolean lit, boolean raised) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BlockPos.CODEC.fieldOf("pos").forGetter(Entry::pos),
-                Codec.BOOL.optionalFieldOf("lit", false).forGetter(Entry::lit)
+                Codec.BOOL.optionalFieldOf("lit", false).forGetter(Entry::lit),
+                Codec.BOOL.optionalFieldOf("raised", false).forGetter(Entry::raised)
         ).apply(instance, Entry::new));
 
         public int sector() {

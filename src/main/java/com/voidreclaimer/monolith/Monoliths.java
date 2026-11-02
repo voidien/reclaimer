@@ -1,20 +1,47 @@
 package com.voidreclaimer.monolith;
 
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.monolith.MonolithShape;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.registry.ModAttachments;
+import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 
 /** Where Data Monoliths stand: one to a sector, on healed ground, and each calls villagers to its own sector. */
 public final class Monoliths {
+    /** The shape every Monolith is raised from. A pack changes it by replacing this file. */
+    public static final ResourceKey<MonolithShape> SHAPE = ResourceKey.create(VoidReclaimerRegistries.MONOLITH_SHAPE, VoidReclaimer.id("monolith"));
+    /** Five wide for most of its height, then three, then a spire: about 500 blocks by the owner's choice of 5 by 5 by 24. */
+    public static final MonolithShape BUILT_IN = new MonolithShape(VoidReclaimer.id("monolith_stone"),
+            List.of(new MonolithShape.Layer(16, 2), new MonolithShape.Layer(6, 1), new MonolithShape.Layer(2, 0)));
     private static final String REFUSED = "message.void_reclaimer.monolith.";
 
     private Monoliths() {}
+
+    /** The shape in force. Both sides have it: the registry is synced. */
+    public static MonolithShape shape(Level level) {
+        return level.registryAccess().registryOrThrow(VoidReclaimerRegistries.MONOLITH_SHAPE).getOptional(SHAPE).orElse(BUILT_IN);
+    }
+
+    /** The cells of the shape still to fill around the Monolith at {@code pos}, relative to it, from the bottom up. */
+    public static List<BlockPos> left(Level level, BlockPos pos) {
+        MonolithShape shape = shape(level);
+        Block block = BuiltInRegistries.BLOCK.get(shape.block());
+        return shape.cells().stream().filter(cell -> !level.getBlockState(pos.offset(cell)).is(block)).toList();
+    }
 
     public static MonolithList of(ServerLevel level) {
         return level.getData(ModAttachments.MONOLITHS);
@@ -37,18 +64,23 @@ public final class Monoliths {
     }
 
     /**
-     * Why a Monolith can't stand at {@code pos}, as a language key, or null if it can. Both sides ask, and only the server knows what stands in
-     * a sector, so a client may place one for a moment before the server takes it back.
+     * Why {@code player} can't set a Monolith at {@code pos}, or null if they can. Both sides ask, and only the server knows what stands in a
+     * sector, so a client may place one for a moment before the server takes it back.
      */
     @Nullable
-    public static String refusal(Level level, BlockPos pos) {
+    public static Component refusal(Level level, BlockPos pos, @Nullable Player player) {
         if (!RuinedEarth.is(level)) {
-            return REFUSED + "not_earth";
+            return Component.translatable(REFUSED + "not_earth");
         }
         int sector = Sectors.at(pos.getX(), pos.getZ());
         if (sector == Sectors.NONE || !SectorMap.of(level).isRestored(sector)) {
-            return REFUSED + "not_healed";
+            return Component.translatable(REFUSED + "not_healed");
         }
-        return level instanceof ServerLevel server && in(server, sector).isPresent() ? REFUSED + "taken" : null;
+        if (level instanceof ServerLevel server && in(server, sector).isPresent()) {
+            return Component.translatable(REFUSED + "taken");
+        }
+        int logs = player == null ? 0 : player.getData(ModAttachments.REPLICATOR).unlocked().size();
+        int needed = Config.MONOLITH_LOGS.get();
+        return player == null || player.isCreative() || logs >= needed ? null : Component.translatable(REFUSED + "logs", needed, logs);
     }
 }

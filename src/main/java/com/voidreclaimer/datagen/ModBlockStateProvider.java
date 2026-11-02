@@ -78,6 +78,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(ModBlocks.RELAY.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(state.getValue(com.voidreclaimer.link.RelayBlock.LIT) ? relayLit : relay).build());
         simpleBlockItem(ModBlocks.RELAY.get(), relay);
+        simpleBlockWithItem(ModBlocks.MONOLITH_STONE.get(), cubeAll(ModBlocks.MONOLITH_STONE.get()));
         var monolith = models().cubeAll("data_monolith", modLoc("block/data_monolith"));
         var monolithLit = models().cubeAll("data_monolith_lit", modLoc("block/data_monolith_lit"));
         getVariantBuilder(ModBlocks.DATA_MONOLITH.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
