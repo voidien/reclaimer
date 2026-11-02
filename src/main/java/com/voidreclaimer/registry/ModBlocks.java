@@ -90,6 +90,12 @@ public final class ModBlocks {
             com.voidreclaimer.ship.HelmBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GREEN).strength(2.5f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** The chair's upper half: nothing to see or hit, only something for a click to find. No item: a Helm makes its own. */
+    public static final DeferredBlock<com.voidreclaimer.ship.HelmTopBlock> HELM_TOP = BLOCKS.registerBlock("helm_top",
+            com.voidreclaimer.ship.HelmTopBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GREEN).strength(2.5f, 6.0f).sound(SoundType.COPPER).noCollission().noLootTable()
+                    .replaceable().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+
     /** The heart of a station: assembles its hull into a Sable ship, names it, holds a shared chest. */
     public static final DeferredBlock<com.voidreclaimer.station.StationCoreBlock> STATION_CORE = BLOCKS.registerBlock("station_core",
             com.voidreclaimer.station.StationCoreBlock::new,

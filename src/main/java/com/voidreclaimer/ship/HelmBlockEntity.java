@@ -54,6 +54,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     /** In the data clients get, never in the save: the chair follows whoever is sitting, and that is worked out every tick. */
     public static final String CHAIR_TURNED = "chair_turned";
     /** Held: the chair rests facing whoever walks up to it, so if it went back when the turn ended, its backrest would stand in front of the pilot. */
+    /** Ticks between looks at the block above, for the top of the chair. */
+    private static final int TOP_TICKS = 20;
     private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -210,6 +212,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, HelmBlockEntity helm) {
         if (!(level instanceof ServerLevel server)) {
             return;
+        }
+        if (level.getGameTime() % TOP_TICKS == 0) {
+            HelmBlock.growTop(level, pos);
         }
         Player pilot = helm.pilot();
         if ((pilot != null) != helm.chairTurned) {
