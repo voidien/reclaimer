@@ -201,5 +201,6 @@
       ]
     }
   ],
+  "trim": false,
   "walks": true
 }

@@ -56,6 +56,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:thruster_fuel` | Data map on fluids (`api.ship.ThrusterFuel`: `thrust` multiplier, `burn` mB per tick at full throttle) | What a fluid is worth in a Chemical Thruster; only listed fluids enter its tank. `data/<ns>/data_maps/fluid/thruster_fuel.json` |
 | `void_reclaimer:asteroids` | Chunk generator type (`asteroid.AsteroidChunkGenerator`) | A flat-generator subclass; a dimension can use it with the flat `settings` object |
 | `#void_reclaimer:asteroid_blocks` | Block tag | Blocks only the drill and harvester can break |
+| `#void_reclaimer:modules/trim` | Item tag | Modules a chassis with `"trim": false` refuses at install |
 | `#void_reclaimer:modules/dust_sensor` | Item tag | Items that work as a Dust Sensor in a sensor slot |
 | `#void_reclaimer:modules/storm_scanner` | Item tag | Items that work as a Storm Scanner in a sensor slot |
 | `void_reclaimer:module` `stabiliser` spec | Part of the module data component (`api.body.ModuleStats.Stabiliser`) | On module items: `turn_rate` adds to the body's turn rate, and fades with the wear of the section holding it |

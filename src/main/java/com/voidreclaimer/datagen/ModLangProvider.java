@@ -663,8 +663,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("light_pattern.void_reclaimer.double_flash", "Double flash");
         add("light_pattern.void_reclaimer.beacon", "Beacon");
         add("light_pattern.void_reclaimer.steady", "Steady");
-        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic. Shown on the body once body models arrive.");
-        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic. Shown on the body once body models arrive.");
+        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Ship.");
+        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Ship.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
         add("tooltip.void_reclaimer.module.dyson_solar", "+%s%% solar per Dyson tier");
@@ -848,6 +848,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_such_mount", "That section has no such mount.");
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
+        add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Ship wears it.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
@@ -933,11 +934,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to queue the Replicator jobs for any parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
-        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a Ship's cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
-        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Ship's cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
         add("replicator.void_reclaimer.description.core_mk2", "A larger core with more energy and faster solar charging. Lets you install tier 2 parts.");
         add("replicator.void_reclaimer.description.core_mk3", "A core with far more energy. Required before the tier 3 Ship and Shuttle parts can be installed.");

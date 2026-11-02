@@ -24,6 +24,8 @@ public final class ModTags {
     public static final TagKey<Item> SLURRY_FEED = ItemTags.create(VoidReclaimer.id("spire/slurry_feed"));
     /** Sensors that mark the nearest block of each ore. */
     public static final TagKey<Item> ORE_PROSPECTOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/ore_prospector"));
+    /** Modules shown on a composed body: a chassis with {@code "trim": false} refuses them. */
+    public static final TagKey<Item> TRIM_MODULES = ItemTags.create(VoidReclaimer.id("modules/trim"));
 
     /** Fitted to a Relay or an Uplink Seat, these items keep ion storms off it. */
     public static final TagKey<Item> ION_SHIELD_UPGRADES = ItemTags.create(VoidReclaimer.id("ion_shield_upgrades"));
