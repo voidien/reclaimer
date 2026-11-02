@@ -74,6 +74,11 @@ public final class Artifacts {
     public static ItemStack roll(ItemStack base, int tier, List<Entry> traits, RandomSource random) {
         List<Entry> good = pick(traits, base, true, ArtifactRolls.buffs(tier), random);
         List<Entry> bad = pick(traits, base, false, ArtifactRolls.debuffs(random), random);
+        return make(base, tier, good, bad);
+    }
+
+    /** {@code base} as an artifact of {@code tier} with these traits, or as it is with none. */
+    public static ItemStack make(ItemStack base, int tier, List<Entry> good, List<Entry> bad) {
         if (good.isEmpty() && bad.isEmpty()) {
             return base;
         }

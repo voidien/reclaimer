@@ -364,6 +364,19 @@ public final class ModCommands {
                                                 .then(Commands.argument("z", DoubleArgumentType.doubleArg())
                                                         .executes(ctx -> shipSpeed(ctx.getSource(), new net.minecraft.world.phys.Vec3(DoubleArgumentType.getDouble(ctx, "x"),
                                                                 DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z"))))))))
+                        .then(Commands.literal("artifact")
+                                .then(Commands.argument("item", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(com.voidreclaimer.relic.Artifacts.bases(Integer.MAX_VALUE).stream()
+                                                .map(net.minecraft.core.registries.BuiltInRegistries.ITEM::getKey), builder))
+                                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, com.voidreclaimer.relic.ArtifactRolls.ANCIENT))
+                                                .executes(ctx -> artifact(ctx.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "item"),
+                                                        IntegerArgumentType.getInteger(ctx, "tier"), ""))
+                                                .then(Commands.argument("traits", StringArgumentType.greedyString())
+                                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                                com.voidreclaimer.relic.Artifacts.traits(ctx.getSource().registryAccess()).stream().map(entry -> entry.id().getPath()),
+                                                                builder.createOffset(builder.getStart() + builder.getRemaining().lastIndexOf(' ') + 1)))
+                                                        .executes(ctx -> artifact(ctx.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "item"),
+                                                                IntegerArgumentType.getInteger(ctx, "tier"), StringArgumentType.getString(ctx, "traits")))))))
                         .then(Commands.literal("chunks")
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())
@@ -699,6 +712,40 @@ public final class ModCommands {
     private static java.util.List<net.minecraft.resources.ResourceLocation> moduleItems() {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet().stream()
                 .filter(id -> com.voidreclaimer.body.Parts.module(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id))) != null).toList();
+    }
+
+    /** Gives the player an artifact of {@code tier}, with the traits in {@code names}, or rolled ones when that is blank. A bare id is ours. */
+    private static int artifact(CommandSourceStack source, net.minecraft.resources.ResourceLocation id, int tier, String names) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var base = new net.minecraft.world.item.ItemStack(items.get(items.containsKey(id) ? id : VoidReclaimer.id(id.getPath())));
+        if (com.voidreclaimer.body.Parts.module(base) == null && com.voidreclaimer.body.Parts.section(base) == null) {
+            source.sendFailure(Component.literal(id + " is not a part"));
+            return 0;
+        }
+        var traits = com.voidreclaimer.relic.Artifacts.traits(source.registryAccess());
+        net.minecraft.world.item.ItemStack stack;
+        if (names.isBlank()) {
+            stack = com.voidreclaimer.relic.Artifacts.roll(base, tier, traits, player.getRandom());
+        } else {
+            var good = new java.util.ArrayList<com.voidreclaimer.relic.Artifacts.Entry>();
+            var bad = new java.util.ArrayList<com.voidreclaimer.relic.Artifacts.Entry>();
+            for (String name : names.trim().split("\\s+")) {
+                var wanted = name.contains(":") ? net.minecraft.resources.ResourceLocation.tryParse(name) : VoidReclaimer.id(name);
+                var trait = traits.stream().filter(entry -> entry.id().equals(wanted)).findFirst();
+                if (trait.isEmpty()) {
+                    source.sendFailure(Component.literal("no trait " + name));
+                    return 0;
+                }
+                (trait.get().trait().good() ? good : bad).add(trait.get());
+            }
+            stack = com.voidreclaimer.relic.Artifacts.make(base, tier, good, bad);
+        }
+        var artifact = com.voidreclaimer.relic.Artifact.of(stack);
+        net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(player, stack.copy());
+        source.sendSuccess(() -> Component.empty().append(stack.getHoverName()).append(artifact == null ? ": nothing fitted it"
+                : ": " + artifact.good() + ", " + artifact.bad() + ", " + artifact.multipliers()), false);
+        return 1;
     }
 
     /** Fits a module from nothing in the first mount that takes it, by the same rules as the Body tab. */

@@ -67,7 +67,7 @@ Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), 
 | `link force <player> <shell>` | Links to a shell by selector, with no seat or signal |
 | `link reach <player> <shell>` | Links by shell id, wherever it is, loading its chunks first |
 | `link wake <player>` | Ends the link and wakes the player |
-| `link census <player>` | Counts everything carried, in the Replicator's queue and output, and lying nearby, and what changed since the last count |
+| `link census <player>` | Counts everything carried, in the Replicator's queue and output, and lying nearby, and what changed since the last count. A kind is the item with its components: a stack that isn't plain shows with a mark after its id, so an artifact swapped for a plain part is a change |
 
 ### Holo Projector
 Writes to a projector with no computer. All start `holo <pos>`:
@@ -98,6 +98,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `debug sit`, `debug sit <player>` | Sits a player at the Helm of a ship within 64 blocks, with no aiming: with `scene ship`, a ship to fly in two commands |
 | `debug helm`, `debug helm <player>` | The last two seconds of a Helm's steering, and the lag from asking to turning |
 | `debug chunks`, `debug chunks <where>` | One chunk's ticket and status, and the state of the queue |
+| `debug artifact <item> <tier> [traits]` | Gives you an artifact of tier 1 to 5, with the traits named, buffs and debuffs in any order, or rolled ones with none named. A bare id is ours. It says what it made |
 
 ## Client commands
 
