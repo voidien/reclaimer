@@ -84,6 +84,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 ### Readouts
 | Command | What it does |
 |---|---|
+| `debug sit`, `debug sit <player>` | Sits a player at the Helm of a ship within 64 blocks, with no aiming: with `scene ship`, a ship to fly in two commands |
 | `debug helm`, `debug helm <player>` | The last two seconds of a Helm's steering, and the lag from asking to turning |
 | `debug chunks`, `debug chunks <where>` | One chunk's ticket and status, and the state of the queue |
 
@@ -101,6 +102,7 @@ All start with `/vrphoto`, and they run on the client.
 | `overlay true\|false` | Ship, thruster, helper drone and rotation overlays, and big bodies' hit boxes: green free, red in a block, with a line for where the body points |
 | `paint all\|base\|accent` | Draws parts with one of their two passes |
 | `time freeze\|step\|slow\|normal` | Drives the server's tick manager |
+| `particles` | Every particle alive by class, in chat and the log: a class names the mod that made it |
 | `handling`, `handling all` | Mass, speeds, length as drawn, lengths a second, time to top speed and stopping distance, for your body or every built-in one |
 | `shot <name>` | A screenshot and its facts |
 | `sheet <name> [distance]` | Four views |
@@ -169,5 +171,6 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | Script | What it does |
 |---|---|
 | `tools/mcsrc.sh 'text'`, `tools/mcsrc.sh -f Name` | Searches the decompiled Minecraft and NeoForge sources |
+| `python3 tools/ponder_structures.py` | Writes every Ponder scene's structure from the layouts in the script, after changing one |
 
 `tools/progress_fold.py` folds `docs/progress/` into `PROGRESS.md`. It takes no flags, and any argument runs the real fold, so run it only on purpose. The art tools are in `tools/art/README.md`.

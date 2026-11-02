@@ -19,6 +19,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:light_pattern` | Data component (`api.body.LightPattern`) | On a cosmetic module: `name`, `steps` (brightness 0 to 1, looping) and `step_seconds` set the body's accent glow blinking. Running Lights have it as a default, and any fitted module with it does the same |
 | `void_reclaimer:module` `collector` spec | Part of the module data component (`api.body.ModuleStats.Collector`) | On module items: `yield` (items per dust gathered), `energy_per_second`, `outputs` (dust kind id → item id). Run by `dust.Collectors` from `DustTicker` |
 | `void_reclaimer:module` `plating` spec | Part of the module data component (`api.body.ModuleStats.Plating`) | On module items: `health` adds to the body's health and fades with the wear of the section holding it |
+| `void_reclaimer:modules/signal_mapper` | Item tag | Sensors that show coverage on a map on the HUD |
 | `void_reclaimer:modules/wreck_finder` | Item tag | Sensors that mark a player's wrecks and shells on the HUD |
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |
 | `ShipPushedEvent` | NeoForge event, cancellable | A big body is about to push a ship it ran into; cancel and the ship stays as it was |
@@ -34,6 +35,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:holo_projector` | Create registry entry (`create:display_target`) | `compat.create.HoloDisplayTarget`: a Display Link writes to a Holo Projector |
 | CogScript `holo` module | Mixin into Advanced Electricity's `ComputerOS` (`compat.act.HoloScript`) | Programs write to Holo Projectors: `docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md` |
 | `void_reclaimer:tool_module_type` built-ins `drill`, `harvester` | Code registry entries | Mechanical Drill and Matter Harvester: `breakSpeed` on `#void_reclaimer:asteroid_blocks`; the break rules are in `asteroid.Drilling` |
+| `HelperChargeEvent` | Event, mutable charge | About once a second for each Helper Drone: `charge` per tick starts as what sunlight and a Station Core in range give; an addon raises it to add another way to charge a drone |
 | `CollectorPowerEvent` | Event, mutable power | About once a second for each Cloud Siphon: `power` starts as the shaft's (1.0 at 64 RPM, 0 below the minimum speed); an addon (electricity) raises it to run the block without rotation |
 | `void_reclaimer:freezing` recipes | Recipe type (`machine.FreezingRecipe`) | `ingredient`, `results`; run by the Encased Fan type below |
 | `void_reclaimer:freezing` fan type | Create registry entry (`create:fan_processing_type`) | `machine.FreezingFanType`, priority 450, active in powder snow; registered through `MachineSetup.FAN_TYPES` |

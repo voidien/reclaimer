@@ -1,0 +1,2 @@
+## A pilot stays with a ship at a Helm's top speed
+- At 100 blocks a second, the default cap, a ship could reach a chunk that wasn't ticking yet, and a seat in one doesn't tick. Its pilot stopped there, and the pilot's tickets with them, so the chunks ahead never got ready, the ship flew on alone and was unloaded, and the seat went with it, leaving the pilot in empty space. It happened after about 100 s of flight on a client. The seat now carries its pilot and their tickets from the same server tick that moves it (`aPilotGoesWithTheirShipIntoAChunkThatIsNotTicking`).

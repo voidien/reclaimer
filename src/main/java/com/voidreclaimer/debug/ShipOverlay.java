@@ -100,6 +100,6 @@ public final class ShipOverlay {
         String line = String.format(Locale.ROOT, "%s: %d blocks, mass %.0f, %.1f blocks/s, %d thrusters pushing %.0f", name, blocks, kilograms,
                 velocity.length(), thrusters.size(), total);
         shapes.text(centre.add(0, 1, 0), line, BOX);
-        facts.add("Ship " + line);
+        facts.add("Ship " + line + String.format(java.util.Locale.ROOT, ", at %.1f %.1f %.1f", ship.logicalPose().position().x(), ship.logicalPose().position().y(), ship.logicalPose().position().z()));
     }
 }

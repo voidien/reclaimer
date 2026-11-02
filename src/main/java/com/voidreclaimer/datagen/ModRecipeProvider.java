@@ -121,6 +121,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "dust_compressor_mk2", ModItems.DUST_COMPRESSOR_MK2.get(), 1, DustCost.of(140, 140, 90, 90), 180, parts, Milestones.STARSHIP);
         replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, TITAN_UNLOCK);
         replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), 90, parts, Milestones.STARSHIP);
+        replicator(output, "signal_mapper", ModItems.SIGNAL_MAPPER.get(), 1, DustCost.of(30, 30, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         replicator(output, "wreck_finder", ModItems.WRECK_FINDER.get(), 1, DustCost.of(20, 20, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
         replicator(output, "tractor_beam", ModItems.TRACTOR_BEAM.get(), 1, DustCost.of(30, 40, 30, 30), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "rcs_jets", ModItems.RCS_JETS.get(), 1, DustCost.of(30, 20, 10, 20), 60, ReplicatorCategories.MODULES, Milestones.EXPANSION);

@@ -355,6 +355,17 @@ public final class StationGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.energy.EnergyTicker.sunExposure(player) == 0f,
                             "sun " + com.voidreclaimer.energy.EnergyTicker.sunExposure(player) + " under a hull, " + shipsOver(space, pos, player)))
                     .thenExecute(() -> {
+                        // A Helper Drone's battery reads the same sun, from where the drone is.
+                        var drone = com.voidreclaimer.helper.HelperDrone.spawn(space, player.getEyePosition(), com.voidreclaimer.helper.HelperLinks.EMPTY, null);
+                        drone.setBattery(0.5f);
+                        helper.runAfterDelay(50, () -> {
+                            float battery = drone.battery();
+                            drone.discard();
+                            helper.assertTrue(battery == 0.5f, "a drone charged under a hull: " + battery);
+                        });
+                    })
+                    .thenIdle(55)
+                    .thenExecute(() -> {
                         int ground = space.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
                         int sky = space.getBrightness(net.minecraft.world.level.LightLayer.SKY, player.blockPosition());
                         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
@@ -573,6 +584,11 @@ public final class StationGameTests {
                 helper.assertTrue(engine.getSpeed() != 0f, "the engine's shaft is still");
                 helper.assertTrue(engine.tank().getFluidAmount() > 0, "the engine has no fuel");
                 helper.assertTrue(engine.works(), "the engine won't run here, at " + engine.getSpeed() + " RPM");
+                var where = ship.logicalPose().position();
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x(), where.y() + 3.0, where.z());
+                helper.assertTrue(com.voidreclaimer.ship.HelmSeats.sitNearest(player, 16.0), "debug sit found no Helm");
+                helper.assertTrue(player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat, "debug sit left the player on " + player.getVehicle());
+                TestPlayers.remove(player);
                 helper.succeed();
             });
         });

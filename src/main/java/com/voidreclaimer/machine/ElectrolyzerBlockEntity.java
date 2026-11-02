@@ -19,6 +19,8 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
  * water, with full output tanks, or when the {@code electrolyzer} toggle is off.
  */
 public class ElectrolyzerBlockEntity extends KineticBlockEntity {
+    /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
     private final FluidTank water = new FluidTank(Config.ELECTROLYZER_TANK.getDefault(), stack -> stack.is(Fluids.WATER));
     private final FluidTank oxygen = new FluidTank(Config.ELECTROLYZER_TANK.getDefault(), stack -> stack.is(ModFluids.OXYGEN_GAS.source().get()));
     private final FluidTank hydrogen = new FluidTank(Config.ELECTROLYZER_TANK.getDefault(), stack -> stack.is(ModFluids.HYDROGEN_GAS.source().get()));
@@ -80,6 +82,35 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity {
             hydrogen.fill(new FluidStack(ModFluids.HYDROGEN_GAS.source().get(), hydrogenOut), IFluidHandler.FluidAction.EXECUTE);
             setChanged();
         }
+    }
+
+    /** What a client knows of this machine is what the goggles show, so it hears when that changes, about twice a second at most. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level != null && !level.isClientSide) {
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        super.addToGoggleTooltip(tooltip, sneaking);
+        addMachineLines(tooltip);
+        return true;
+    }
+
+    /** What this machine adds to the goggles. Create's own lines reach for client classes, so a test on a server reads only these. */
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        MachineGoggles.progress(tooltip, progress());
+        int capacity = Config.ELECTROLYZER_TANK.get();
+        MachineGoggles.tank(tooltip, net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.water"), water.getFluid(), capacity);
+        MachineGoggles.tank(tooltip, net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.oxygen"), oxygen.getFluid(), capacity);
+        MachineGoggles.tank(tooltip, net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.hydrogen"), hydrogen.getFluid(), capacity);
     }
 
     /** The tank size is a config value, which isn't loaded when the block entity is constructed. */

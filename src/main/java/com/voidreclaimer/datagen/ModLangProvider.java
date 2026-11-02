@@ -123,6 +123,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_portal.crossed", "The ship came through the portal.");
         add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Take a Shuttle down.");
         add("message.void_reclaimer.ship_portal.too_big", "The ship does not fit through the gate.");
+        add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the ship can cross.");
         add("message.void_reclaimer.ship_portal.blocked", "The far side of the portal is not clear for the ship.");
         add("message.void_reclaimer.ship_portal.no_way_back", "The portal leads nowhere for a ship.");
         add("message.void_reclaimer.clamp.docked", "Docked.");
@@ -250,6 +251,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.status.to_source", "Flying to the source. Carrying %s.");
         add("message.void_reclaimer.helper.status.to_destination", "Flying to the destination. Carrying %s.");
         add("message.void_reclaimer.helper.status.waiting", "Waiting: nothing to take or no room to give. Carrying %s.");
+        add("message.void_reclaimer.helper.battery", "Battery %s%%.");
+        add("tooltip.void_reclaimer.helper.battery", "Battery: %s%%");
         add("message.void_reclaimer.helper.status.blocked", "Blocked: no way to its target. It will look again. Carrying %s.");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
@@ -456,6 +459,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.replicator.unknown_recipe", "Unknown design.");
         add("toast.void_reclaimer.log", "New log entry");
         add("jei.void_reclaimer.time", "%s s");
+        add("goggles.void_reclaimer.progress", "Progress: %s%%");
+        add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
+        add("goggles.void_reclaimer.items", "%s x%s");
+        add("goggles.void_reclaimer.density", "Cloud density: %s%%");
+        add("goggles.void_reclaimer.energy", "Energy: %s / %s FE");
+        add("goggles.void_reclaimer.water", "Water");
+        add("goggles.void_reclaimer.oxygen", "Oxygen");
+        add("goggles.void_reclaimer.hydrogen", "Hydrogen");
+        add("jei.void_reclaimer.freezing", "Fan Freezing");
+        add("jei.void_reclaimer.freezing.how", "Fan through Powder Snow");
         add("jei.void_reclaimer.unlock", "Unlocked by: %s");
 
         add("milestone.void_reclaimer.awakening", "Awakening");
@@ -482,6 +495,28 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.diversified.text", "Metal, glass, ice, carbon: enough variety to copy myself. "
                 + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
 
+        add("void_reclaimer.ponder.spinner.header", "Spinning Graphite into Carbon Thread");
+        add("void_reclaimer.ponder.spinner.text_1", "The Spinner runs from a shaft through two opposite sides");
+        add("void_reclaimer.ponder.spinner.text_2", "Hoppers, funnels and belts put High-Purity Graphite in");
+        add("void_reclaimer.ponder.spinner.text_3", "It spins the graphite into Carbon Thread");
+        add("void_reclaimer.ponder.spinner.text_4", "They take the thread back out, and graphite can only go in");
+        add("void_reclaimer.ponder.cloud_siphon.header", "Condensing a Dust Cloud");
+        add("void_reclaimer.ponder.cloud_siphon.text_1", "The Cloud Siphon only works inside a dense dust cloud");
+        add("void_reclaimer.ponder.cloud_siphon.text_2", "A shaft runs it, and it condenses the cloud into that cloud's raw material");
+        add("void_reclaimer.ponder.cloud_siphon.text_3", "The denser the cloud and the faster the shaft, the more it makes");
+        add("void_reclaimer.ponder.cloud_siphon.text_4", "Hoppers, funnels and belts take what it makes. When it is full it waits, and nothing is lost");
+        add("void_reclaimer.ponder.chemical_thruster.header", "Pushing a Ship with a Chemical Thruster");
+        add("void_reclaimer.ponder.chemical_thruster.text_1", "A Chemical Thruster pushes the ship it is built into, away from its nozzle");
+        add("void_reclaimer.ponder.chemical_thruster.text_2", "It needs a shaft turning at its back");
+        add("void_reclaimer.ponder.chemical_thruster.text_3", "Pipes fill it with fuel");
+        add("void_reclaimer.ponder.chemical_thruster.text_4", "Redstone opens the throttle: the stronger the signal, the harder it pushes");
+        add("void_reclaimer.ponder.chemical_thruster.text_5", "A pilot at a Helm sets the throttle too, and off-centre it also turns the ship");
+        add("void_reclaimer.ponder.electrolyzer.header", "Splitting Water with the Electrolyzer");
+        add("void_reclaimer.ponder.electrolyzer.text_1", "The Electrolyzer runs from a shaft through two opposite sides");
+        add("void_reclaimer.ponder.electrolyzer.text_2", "The faster the shaft turns, the faster it works");
+        add("void_reclaimer.ponder.electrolyzer.text_3", "Pipes fill it with Water");
+        add("void_reclaimer.ponder.electrolyzer.text_4", "Each cycle splits the Water into Oxygen Gas and twice as much Hydrogen Gas");
+        add("void_reclaimer.ponder.electrolyzer.text_5", "Pipes draw the gases off. If they aren't drawn off, it stops when it is full");
         add("milestone.void_reclaimer.restoration", "Restoration");
         add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
         add("log.void_reclaimer.restoration.title", "Log: Restoration");
@@ -557,6 +592,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
+        add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
+        add("hud.void_reclaimer.signal_mapper", "±%s m");
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s m");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s m");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
@@ -944,6 +981,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.ion_shield_upgrade", "Use it on a Relay or an Uplink Seat. A link through nothing but shielded relays, from a shielded seat, doesn't feel an ion storm: one without on the chain lets the storm in. It comes back when the block is broken.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
+        add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");

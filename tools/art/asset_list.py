@@ -88,6 +88,7 @@ item(G, 'repair_arm', 'jointed brass arm ending in a small welding tip with a cy
 item(G, 'ion_shield_upgrade', 'small brass ring with a cyan coil set in it and four copper contact pins')
 item(G, 'gyro_stabiliser', 'squat brass gimbal ring with a spinning steel flywheel in its middle')
 item(G, 'ion_shielding', 'thin brass cage around a glowing cyan coil, with a copper earth strap')
+item(G, 'signal_mapper', 'small brass slate with a glowing cyan grid and three bright dots on it')
 item(G, 'storm_scanner', 'small brass dish on a stubby mast with a cyan lightning-shaped needle')
 item(G, 'deflector', 'small dished steel emitter with a cyan ring and a faint shield glow')
 item(G, 'landing_module', 'stubby andesite landing strut with a brass foot and a small downward vent')

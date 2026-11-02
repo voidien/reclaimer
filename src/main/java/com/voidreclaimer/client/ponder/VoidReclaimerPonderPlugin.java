@@ -1,0 +1,23 @@
+package com.voidreclaimer.client.ponder;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.registry.ModBlocks;
+import net.createmod.ponder.api.registration.PonderPlugin;
+import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
+import net.minecraft.resources.ResourceLocation;
+
+/** Our Ponder scenes: hold W over an item to watch how it is used. A scene's words are in the lang provider, under {@code void_reclaimer.ponder}. */
+public final class VoidReclaimerPonderPlugin implements PonderPlugin {
+    @Override
+    public String getModId() {
+        return VoidReclaimer.MOD_ID;
+    }
+
+    @Override
+    public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+        helper.addStoryBoard(ModBlocks.ELECTROLYZER.getId(), "electrolyzer", MachineScenes::electrolyzer);
+        helper.addStoryBoard(ModBlocks.SPINNER.getId(), "spinner", MachineScenes::spinner);
+        helper.addStoryBoard(ModBlocks.CLOUD_SIPHON.getId(), "cloud_siphon", MachineScenes::cloudSiphon);
+        helper.addStoryBoard(ModBlocks.CHEMICAL_THRUSTER.getId(), "chemical_thruster", MachineScenes::chemicalThruster);
+    }
+}

@@ -63,4 +63,13 @@ class HoloNetworkMapTest {
         assertEquals(3, at(image, RADIUS - 1.0, RADIUS - 1.0));
         assertTrue(image.length == HoloMapImage.SIZE * HoloMapImage.SIZE);
     }
+
+    @Test
+    void aNodeWithARangeOfItsOwnReachesThatFarAndNoFurther() {
+        HoloNetworkMap.Colours colours = new HoloNetworkMap.Colours(1, 2, 3, 4);
+        byte[] image = HoloNetworkMap.draw(List.of(new HoloNetworkMap.Node(0.0, 0.0, true, 100.0)), 0.0, 0.0, 400, 300.0, colours);
+        int row = HoloMapImage.pixel(0.0, 400);
+        assertEquals(4, image[row * HoloMapImage.SIZE + HoloMapImage.pixel(80.0, 400)]);
+        assertEquals(0, image[row * HoloMapImage.SIZE + HoloMapImage.pixel(200.0, 400)]);
+    }
 }

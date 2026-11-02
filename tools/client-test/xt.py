@@ -14,8 +14,8 @@ def key(sym, down):
     kc = X.XKeysymToKeycode(d, X.XStringToKeysym(sym.encode())); T.XTestFakeKeyEvent(d, kc, down, 0); X.XFlush(d)
 def tap(sym, hold=0.09, after=0.08):
     key(sym, 1); time.sleep(hold); key(sym, 0); time.sleep(after)
-SYM = {'^': 'asciicircum', ' ': 'space', '/': 'slash', ':': 'colon', '_': 'underscore', '.': 'period', '-': 'minus', '@': 'at', '~': 'asciitilde', '=': 'equal', ',': 'comma', '[': 'bracketleft', ']': 'bracketright', '"': 'quotedbl', '{': 'braceleft', '}': 'braceright'}
-SHIFT = set(':_@~"{}^') | set('ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+SYM = {'(': 'parenleft', ')': 'parenright', '^': 'asciicircum', ' ': 'space', '/': 'slash', ':': 'colon', '_': 'underscore', '.': 'period', '-': 'minus', '@': 'at', '~': 'asciitilde', '=': 'equal', ',': 'comma', '[': 'bracketleft', ']': 'bracketright', '"': 'quotedbl', '{': 'braceleft', '}': 'braceright'}
+SHIFT = set(':_@~"{}^()') | set('ABCDEFGHIJKLMNOPQRSTUVWXYZ')
 a = sys.argv
 if a[1] == 'click':
     T.XTestFakeMotionEvent(d, 0, int(a[2]), int(a[3]), 0); X.XFlush(d); time.sleep(0.2)

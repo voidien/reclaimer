@@ -1,0 +1,166 @@
+package com.voidreclaimer.client.ponder;
+
+import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.scene.Selection;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+
+/** How our machines are used, as Ponder scenes. Amounts and speeds are config values, so the words say what happens and not how much. */
+final class MachineScenes {
+    private MachineScenes() {}
+
+    /** Structure {@code ponder/electrolyzer.nbt}: a motor and shaft from the west, a tank to the south for water, one to the north for gas. */
+    static void electrolyzer(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("electrolyzer", "Splitting Water with the Electrolyzer");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos machine = util.grid().at(2, 1, 2);
+        Selection drive = util.select().fromTo(0, 1, 2, 2, 1, 2);
+        scene.world().showSection(util.select().position(machine), Direction.DOWN);
+        scene.idle(15);
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 1, 1, 2), Direction.EAST);
+        scene.idle(10);
+        scene.overlay().showText(70).text("The Electrolyzer runs from a shaft through two opposite sides").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.WEST));
+        scene.idle(80);
+
+        scene.world().setKineticSpeed(drive, 64f);
+        scene.overlay().showText(60).text("The faster the shaft turns, the faster it works").placeNearTarget()
+                .pointAt(util.vector().topOf(machine));
+        scene.idle(70);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 3, 2, 1, 4), Direction.NORTH);
+        scene.idle(10);
+        scene.overlay().showText(60).text("Pipes fill it with Water").attachKeyFrame().placeNearTarget()
+                .pointAt(util.vector().blockSurface(machine, Direction.SOUTH));
+        scene.idle(70);
+
+        scene.overlay().showText(70).text("Each cycle splits the Water into Oxygen Gas and twice as much Hydrogen Gas").placeNearTarget()
+                .pointAt(util.vector().topOf(machine));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 1, 1), Direction.SOUTH);
+        scene.idle(10);
+        scene.overlay().showText(70).text("Pipes draw the gases off. If they aren't drawn off, it stops when it is full").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.NORTH));
+        scene.idle(80);
+        scene.markAsFinished();
+    }
+
+    /** Structure {@code ponder/spinner.nbt}: a motor and shaft from the west, a chest and hopper above, a hopper and chest below. */
+    static void spinner(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("spinner", "Spinning Graphite into Carbon Thread");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos machine = util.grid().at(2, 2, 2);
+        scene.world().showSection(util.select().position(machine), Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 1, 2, 2), Direction.EAST);
+        scene.idle(10);
+        scene.overlay().showText(70).text("The Spinner runs from a shaft through two opposite sides").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.WEST));
+        scene.idle(80);
+
+        scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 2, 2, 2), 64f);
+        scene.world().showSection(util.select().fromTo(2, 3, 2, 2, 4, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(70).text("Hoppers, funnels and belts put High-Purity Graphite in").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(machine));
+        scene.idle(80);
+
+        scene.overlay().showText(60).text("It spins the graphite into Carbon Thread").placeNearTarget()
+                .pointAt(util.vector().blockSurface(machine, Direction.NORTH));
+        scene.idle(70);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 2, 2, 1, 3), Direction.UP);
+        scene.idle(10);
+        scene.overlay().showText(70).text("They take the thread back out, and graphite can only go in").placeNearTarget()
+                .pointAt(util.vector().blockSurface(machine, Direction.DOWN));
+        scene.idle(80);
+        scene.markAsFinished();
+    }
+
+    /** Structure {@code ponder/cloud_siphon.nbt}: a motor and shaft from the west, a hopper and chest below. */
+    static void cloudSiphon(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("cloud_siphon", "Condensing a Dust Cloud");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos machine = util.grid().at(2, 2, 2);
+        scene.world().showSection(util.select().position(machine), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(70).text("The Cloud Siphon only works inside a dense dust cloud").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(machine));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 1, 2, 2), Direction.EAST);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 2, 2, 2), 64f);
+        scene.overlay().showText(70).text("A shaft runs it, and it condenses the cloud into that cloud's raw material").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.WEST));
+        scene.idle(80);
+
+        scene.overlay().showText(70).text("The denser the cloud and the faster the shaft, the more it makes").placeNearTarget()
+                .pointAt(util.vector().topOf(machine));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 2, 2, 1, 3), Direction.UP);
+        scene.idle(10);
+        scene.overlay().showText(70).text("Hoppers, funnels and belts take what it makes. When it is full it waits, and nothing is lost").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(machine, Direction.DOWN));
+        scene.idle(80);
+        scene.markAsFinished();
+    }
+
+    /** Structure {@code ponder/chemical_thruster.nbt}: a nozzle facing east, a motor behind it, a tank and pipe from the north, a lever on top. */
+    static void chemicalThruster(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("chemical_thruster", "Pushing a Ship with a Chemical Thruster");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos thruster = util.grid().at(3, 1, 2);
+        BlockPos lever = util.grid().at(3, 2, 2);
+        scene.world().showSection(util.select().position(thruster), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(70).text("A Chemical Thruster pushes the ship it is built into, away from its nozzle").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(thruster, Direction.EAST));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().position(2, 1, 2), Direction.EAST);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(2, 1, 2, 3, 1, 2), 64f);
+        scene.overlay().showText(70).text("It needs a shaft turning at its back").placeNearTarget()
+                .pointAt(util.vector().blockSurface(thruster, Direction.WEST));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().fromTo(3, 1, 0, 3, 1, 1), Direction.SOUTH);
+        scene.idle(10);
+        scene.overlay().showText(60).text("Pipes fill it with fuel").attachKeyFrame().placeNearTarget()
+                .pointAt(util.vector().blockSurface(thruster, Direction.NORTH));
+        scene.idle(70);
+
+        scene.world().showSection(util.select().position(lever), Direction.DOWN);
+        scene.idle(10);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.overlay().showText(70).text("Redstone opens the throttle: the stronger the signal, the harder it pushes").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(80);
+
+        scene.overlay().showText(70).text("A pilot at a Helm sets the throttle too, and off-centre it also turns the ship").placeNearTarget()
+                .pointAt(util.vector().topOf(thruster));
+        scene.idle(80);
+        scene.markAsFinished();
+    }
+}

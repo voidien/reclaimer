@@ -28,6 +28,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 @Mod(value = VoidReclaimer.MOD_ID, dist = Dist.CLIENT)
 public final class VoidReclaimerClient {
     public VoidReclaimerClient(IEventBus modBus, ModContainer container) {
+        net.createmod.ponder.foundation.PonderIndex.addPlugin(new com.voidreclaimer.client.ponder.VoidReclaimerPonderPlugin());
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         // Mods > Void Reclaimer > Config: lists the client and common settings.
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
@@ -40,6 +41,7 @@ public final class VoidReclaimerClient {
                 event.register(com.voidreclaimer.registry.ModMenus.BODY_INVENTORY.get(), com.voidreclaimer.client.screen.BodyInventoryScreen::new));
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
+        com.voidreclaimer.client.render.MachineRotorRenderer.init();
         modBus.addListener(VoidReclaimerClient::onRegisterItemColors);
         SensorEchoPayload.clientHandler = ClientSensorController::onEcho;
         com.voidreclaimer.flight.ThrusterFlight.pushed = com.voidreclaimer.client.input.ClientFlightController::onPush;
@@ -49,6 +51,7 @@ public final class VoidReclaimerClient {
         ReplicatorData.clientSyncListener = ClientReplicatorController::onSync;
         BackupCoreBlock.screenOpener = pos -> Minecraft.getInstance().setScreen(new BackupCoreScreen(pos));
         com.voidreclaimer.network.DeathShellsPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onShells;
+        com.voidreclaimer.network.SignalMapperPayload.clientHandler = com.voidreclaimer.client.hud.SignalMapperLayer::onMap;
         com.voidreclaimer.network.WreckFinderPayload.clientHandler = com.voidreclaimer.client.hud.WreckFinderLayer::onMarks;
         com.voidreclaimer.network.ShellListPayload.clientHandler = payload ->
                 Minecraft.getInstance().setScreen(new com.voidreclaimer.client.screen.ShellPickerScreen(payload));
@@ -76,6 +79,11 @@ public final class VoidReclaimerClient {
         }
     }
 
+    /** A machine's turning shaft. */
+    private static <T extends com.simibubi.create.content.kinetics.base.KineticBlockEntity> void machineRotor(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        event.registerBlockEntityRenderer(type, com.voidreclaimer.client.render.MachineRotorRenderer::new);
+    }
+
     private static void onRegisterRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.TEST_STARSHIP.get(), com.voidreclaimer.client.render.TestStarshipRenderer::new);
         event.registerEntityRenderer(com.voidreclaimer.registry.ModEntities.HELM_SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
@@ -87,6 +95,11 @@ public final class VoidReclaimerClient {
                 .factory(com.voidreclaimer.client.render.AirshipPropellerVisual::new)
                 .skipVanillaRender(propeller -> false)
                 .apply();
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.ELECTROLYZER.get());
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.SPINNER.get());
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.CLOUD_SIPHON.get());
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.MASS_DRIVER_BASE.get());
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.QUANTUM_RECEIVER.get());
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HELM.get(), com.voidreclaimer.client.render.HelmRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.LAUNCH_CONTROLLER.get(), com.voidreclaimer.client.render.LaunchComplexRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HOLO_PROJECTOR.get(), com.voidreclaimer.client.render.holo.HoloProjectorRenderer::new);
@@ -119,6 +132,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("weather"), com.voidreclaimer.client.hud.WeatherLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("rock_markers"), com.voidreclaimer.client.hud.RockMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_bars"), com.voidreclaimer.client.hud.SignalBarsLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_mapper"), com.voidreclaimer.client.hud.SignalMapperLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("wreck_finder"), com.voidreclaimer.client.hud.WreckFinderLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("death_marker"), DeathMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("station_markers"), com.voidreclaimer.client.hud.StationMarkerLayer::render);

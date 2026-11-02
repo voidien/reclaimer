@@ -183,6 +183,33 @@ public final class MachineGameTests {
         helper.succeed();
     }
 
+    /** Goggles read what the machine holds, and a client is sent what a tooltip needs. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void gogglesReadAMachinesState(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 2, 1));
+        ServerLevel level = helper.getLevel();
+        level.setBlock(pos, com.voidreclaimer.registry.ModBlocks.ELECTROLYZER.get().defaultBlockState(), 3);
+        var electrolyzer = (com.voidreclaimer.machine.ElectrolyzerBlockEntity) level.getBlockEntity(pos);
+        electrolyzer.waterTank().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1234), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        java.util.List<net.minecraft.network.chat.Component> tooltip = new java.util.ArrayList<>();
+        electrolyzer.addMachineLines(tooltip);
+        String lines = tooltip.stream().map(net.minecraft.network.chat.Component::getString).collect(java.util.stream.Collectors.joining("|"));
+        helper.assertTrue(lines.contains("1234"), "no water in " + lines);
+
+        // A machine sends only when this changes, so an idle one must read the same each time and a change must show.
+        int idle = com.voidreclaimer.machine.MachineGoggles.shown(electrolyzer::addMachineLines);
+        helper.assertTrue(idle == com.voidreclaimer.machine.MachineGoggles.shown(electrolyzer::addMachineLines), "an idle machine read differently, so it would never stop sending");
+        electrolyzer.waterTank().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        helper.assertTrue(idle != com.voidreclaimer.machine.MachineGoggles.shown(electrolyzer::addMachineLines), "a change didn't show, so a client wouldn't hear it");
+
+        BlockPos below = pos.above(2);
+        level.setBlock(below, com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3);
+        var siphon = (com.voidreclaimer.machine.CloudSiphonBlockEntity) level.getBlockEntity(below);
+        helper.assertTrue(siphon.getUpdateTag(level.registryAccess()).contains("density"), "a client is not sent the cloud's density");
+        helper.assertFalse(siphon.saveWithoutMetadata(level.registryAccess()).contains("density"), "the density went to disk: it is sampled again");
+        helper.succeed();
+    }
+
     // ---- Fan freezing ------------------------------------------------------------------------------------
 
     @GameTest(template = "empty", timeoutTicks = 80)

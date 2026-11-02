@@ -131,6 +131,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | ion_shield_upgrade | `item/ion_shield_upgrade.png` | 16x16 | no | placeholder | small brass ring with a cyan coil set in it and four copper contact pins |  |
 | gyro_stabiliser | `item/gyro_stabiliser.png` | 16x16 | no | placeholder | squat brass gimbal ring with a spinning steel flywheel in its middle |  |
 | ion_shielding | `item/ion_shielding.png` | 16x16 | no | placeholder | thin brass cage around a glowing cyan coil, with a copper earth strap |  |
+| signal_mapper | `item/signal_mapper.png` | 16x16 | no | placeholder | small brass slate with a glowing cyan grid and three bright dots on it |  |
 | storm_scanner | `item/storm_scanner.png` | 16x16 | no | placeholder | small brass dish on a stubby mast with a cyan lightning-shaped needle |  |
 | deflector | `item/deflector.png` | 16x16 | no | placeholder | small dished steel emitter with a cyan ring and a faint shield glow |  |
 | landing_module | `item/landing_module.png` | 16x16 | no | placeholder | stubby andesite landing strut with a brass foot and a small downward vent |  |
