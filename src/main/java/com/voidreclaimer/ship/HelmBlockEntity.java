@@ -240,7 +240,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
         }
         double cap = Config.HELM_SPEED_CAP.get();
         double[] throttles = ship.getMassTracker() == null ? ThrustAllocator.throttles(model, frame, input)
-                : ThrustAllocator.throttles(model, frame, ThrustAllocator.underCap(ThrustAllocator.keyForce(frame, input), velocity, cap), turn);
+                : ThrustAllocator.throttles(model, frame, ThrustAllocator.underCap(ThrustAllocator.keyForce(frame, input), velocity, cap, HOLD_RAMP), turn);
         if (settings.dampener()) {
             Vector3d[] hold = ThrustAllocator.holdRequest(frame, input, velocity, spin, settings.dampener(), false, HOLD_DEADBAND, HOLD_RAMP);
             double[] holding = ThrustAllocator.throttles(model, frame, hold[0], turn);
