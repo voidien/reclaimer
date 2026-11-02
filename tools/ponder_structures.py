@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Writes the structures Ponder scenes are built from, into assets/void_reclaimer/ponder/.
+
+A structure is plain data here, so a scene's layout can be read and changed without a game. Run it from the repo root
+after changing one. Each has a 5 x 5 base plate at y 0, which the scene shows with showBasePlate, and its parts above that.
+"""
+import gzip
+import os
+import struct
+
+DATA_VERSION = 3955  # Minecraft 1.21.1
+OUT = 'src/main/resources/assets/void_reclaimer/ponder'
+BASE = {'Name': 'minecraft:smooth_stone'}
+SHAFT = {'Name': 'create:shaft', 'Properties': {'axis': 'x', 'waterlogged': 'false'}}
+MOTOR = {'Name': 'create:creative_motor', 'Properties': {'facing': 'east', 'waterlogged': 'false'}}
+PIPE = {'Name': 'create:fluid_pipe', 'Properties': {'north': 'true', 'south': 'true', 'east': 'false', 'west': 'false',
+                                                    'up': 'false', 'down': 'false', 'waterlogged': 'false'}}
+TANK = {'Name': 'create:fluid_tank', 'Properties': {'bottom': 'true', 'top': 'true', 'shape': 'window'}}
+HOPPER_DOWN = {'Name': 'minecraft:hopper', 'Properties': {'enabled': 'true', 'facing': 'down'}}
+HOPPER_SOUTH = {'Name': 'minecraft:hopper', 'Properties': {'enabled': 'true', 'facing': 'south'}}
+CHEST = {'Name': 'minecraft:chest', 'Properties': {'facing': 'north', 'type': 'single', 'waterlogged': 'false'}}
+LEVER = {'Name': 'minecraft:lever', 'Properties': {'face': 'floor', 'facing': 'north', 'powered': 'false'}}
+
+
+def machine(name):
+    return {'Name': 'void_reclaimer:' + name, 'Properties': {'axis': 'x'}}
+
+
+STRUCTURES = {
+    'electrolyzer': {(2, 1, 2): machine('electrolyzer'), (1, 1, 2): SHAFT, (0, 1, 2): MOTOR,
+                     (2, 1, 3): PIPE, (2, 1, 4): TANK, (2, 1, 1): PIPE, (2, 1, 0): TANK},
+    'spinner': {(2, 2, 2): machine('spinner'), (1, 2, 2): SHAFT, (0, 2, 2): MOTOR, (0, 1, 2): BASE,
+                (2, 3, 2): HOPPER_DOWN, (2, 4, 2): CHEST, (2, 1, 2): HOPPER_SOUTH, (2, 1, 3): CHEST},
+    'cloud_siphon': {(2, 2, 2): machine('cloud_siphon'), (1, 2, 2): SHAFT, (0, 2, 2): MOTOR, (0, 1, 2): BASE,
+                     (2, 1, 2): HOPPER_SOUTH, (2, 1, 3): CHEST},
+    'chemical_thruster': {(3, 1, 2): {'Name': 'void_reclaimer:chemical_thruster', 'Properties': {'facing': 'east'}},
+                          (2, 1, 2): MOTOR, (3, 1, 1): PIPE, (3, 1, 0): TANK, (3, 2, 2): LEVER},
+}
+
+
+def text(value):
+    data = value.encode()
+    return struct.pack('>H', len(data)) + data
+
+
+def tagged(key, value):
+    if isinstance(value, int):
+        return b'\x03' + text(key) + struct.pack('>i', value)
+    if isinstance(value, str):
+        return b'\x08' + text(key) + text(value)
+    if isinstance(value, dict):
+        return b'\x0a' + text(key) + compound(value)
+    if value and isinstance(value[0], int):
+        return b'\x09' + text(key) + b'\x03' + struct.pack('>i', len(value)) + b''.join(struct.pack('>i', i) for i in value)
+    return b'\x09' + text(key) + b'\x0a' + struct.pack('>i', len(value)) + b''.join(compound(i) for i in value)
+
+
+def compound(items):
+    return b''.join(tagged(key, value) for key, value in items.items()) + b'\x00'
+
+
+def write(name, parts):
+    palette = [BASE]
+    blocks = [{'state': 0, 'pos': [x, 0, z]} for x in range(5) for z in range(5)]
+    for pos, block in parts.items():
+        if block not in palette:
+            palette.append(block)
+        blocks.append({'state': palette.index(block), 'pos': list(pos)})
+    height = max(pos[1] for pos in parts) + 1
+    root = {'DataVersion': DATA_VERSION, 'size': [5, height, 5], 'palette': palette, 'blocks': blocks, 'entities': []}
+    os.makedirs(OUT, exist_ok=True)
+    with gzip.GzipFile(os.path.join(OUT, name + '.nbt'), 'wb', mtime=0) as file:
+        file.write(b'\x0a' + text('') + compound(root))
+
+
+if __name__ == '__main__':
+    for structure, contents in STRUCTURES.items():
+        write(structure, contents)
+    print(len(STRUCTURES), 'structures written to', OUT)

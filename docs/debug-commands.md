@@ -170,5 +170,6 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | Script | What it does |
 |---|---|
 | `tools/mcsrc.sh 'text'`, `tools/mcsrc.sh -f Name` | Searches the decompiled Minecraft and NeoForge sources |
+| `python3 tools/ponder_structures.py` | Writes every Ponder scene's structure from the layouts in the script, after changing one |
 
 `tools/progress_fold.py` folds `docs/progress/` into `PROGRESS.md`. It takes no flags, and any argument runs the real fold, so run it only on purpose. The art tools are in `tools/art/README.md`.
