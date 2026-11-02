@@ -169,7 +169,8 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | Script | What it does |
 |---|---|
 | `tools/gametest.sh main\|aero [filter]` | Runs GameTests, prints failures and kills the server |
-| `tools/gametest.sh --tick-rate N main\|aero [filter]` | The same, held at N ticks a second and not flat out, 20 for a normal server's pace (`-PgametestTickRate=N`); the main suite takes about 4 minutes at 20. `VR_TICK_RATE=N` does it too, and reaches `tools/restart-test.sh`. A failure here needs the server to be fast. It can't show a test racing background work: a slower tick gives that work more time, not less |
+| `tools/gametest.sh --tick-rate N main\|aero [filter]` | The same, held at N ticks a second and not flat out, 20 for a normal server's pace (`-PgametestTickRate=N`); the main suite takes about 4 minutes at 20. `VR_TICK_RATE=N` does it too, and reaches `tools/restart-test.sh`. A failure here needs the server to be fast. It can't show a test racing background work: a slower tick gives that work more time, not less. `--chunk-delay` does that |
+| `tools/gametest.sh --chunk-delay N main\|aero [filter]` | The same, with a chunk's main-thread tasks waiting for every Nth tick and a ship's plot chunks not ticking for their first N ticks (`-PgametestChunkDelay=N`), so a test that needs a chunk within so many ticks fails every time, and not one run in fifty. `VR_CHUNK_DELAY=N` does it too, and reaches `tools/restart-test.sh`. A failure here is a test relying on chunks being quick, or a real wait to look at |
 | `tools/restart-test.sh main\|aero <name>` | Runs a test that spans a restart, on a fresh world |
 | `tools/verify.sh [all]` | The checks a branch needs before it merges |
 | `tools/test-slots.sh` | How many GameTest servers this machine runs at once (`VR_GAMETEST_SLOTS` overrides it) |
