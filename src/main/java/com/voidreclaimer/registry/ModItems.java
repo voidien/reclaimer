@@ -199,6 +199,8 @@ public final class ModItems {
     // ---- blocks -------------------------------------------------------------------------------------------
 
     public static final DeferredItem<BlockItem> SCAFFOLD = ITEMS.registerSimpleBlockItem(ModBlocks.SCAFFOLD);
+    public static final DeferredItem<BlockItem> AIRSHIP_ENVELOPE = ITEMS.registerSimpleBlockItem(ModBlocks.AIRSHIP_ENVELOPE);
+    public static final DeferredItem<BlockItem> GONDOLA_HULL = ITEMS.registerSimpleBlockItem(ModBlocks.GONDOLA_HULL);
     public static final DeferredItem<BlockItem> TERRAFORMING_SPIRE = ITEMS.registerSimpleBlockItem(ModBlocks.TERRAFORMING_SPIRE);
     public static final DeferredItem<BlockItem> CHEMICAL_THRUSTER = ITEMS.registerSimpleBlockItem(ModBlocks.CHEMICAL_THRUSTER);
     public static final DeferredItem<BlockItem> ION_THRUSTER = ITEMS.registerSimpleBlockItem(ModBlocks.ION_THRUSTER);

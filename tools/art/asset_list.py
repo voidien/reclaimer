@@ -189,6 +189,8 @@ block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowi
       tile='no', notes='All six faces use this one texture now (cube_all).')
 block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
       tile='no', notes='All six faces use this one texture now.')
+block('airship_envelope', 'block/airship_envelope.png', 'pale patched canvas with a stitched seam')
+block('gondola_hull', 'block/gondola_hull.png', 'dark oiled planks with brass rivets at the corners')
 block('relay', 'block/relay.png', 'dark andesite casing with a small unlit signal dish in the center', tile='no')
 block('relay_lit', 'block/relay_lit.png', 'the same andesite casing with the signal dish glowing cyan', tile='no')
 block('electrolyzer_side', 'block/electrolyzer_side.png', 'machine side: copper tank with glass window showing bubbling water',

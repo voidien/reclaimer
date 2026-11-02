@@ -16,6 +16,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
     @Override
     protected void generate() {
         dropSelf(ModBlocks.SCAFFOLD.get());
+        dropSelf(ModBlocks.AIRSHIP_ENVELOPE.get());
+        dropSelf(ModBlocks.GONDOLA_HULL.get());
         dropSelf(ModBlocks.ASHEN_SLAG.get());
         dropSelf(ModBlocks.PORTAL_FRAME.get());
         dropSelf(ModBlocks.CHEMICAL_THRUSTER.get());

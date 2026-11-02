@@ -91,6 +91,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.dust.no_field", "There are no dust clouds here");
 
         add(ModItems.SCAFFOLD.get(), "Scaffold");
+        add(ModItems.AIRSHIP_ENVELOPE.get(), "Airship Envelope");
+        add(ModItems.GONDOLA_HULL.get(), "Gondola Hull");
         add(ModItems.SALVAGE_TOOL.get(), "Salvage Tool");
 
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
@@ -843,6 +845,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.rotor_arm", "A Drone arm that carries a thruster module. Attach it to the hull.");
         add("replicator.void_reclaimer.description.rotor_arm_mk2", "A better Drone rotor arm: lighter, tougher and turns the Drone faster.");
         add("replicator.void_reclaimer.description.salvage_tool", "Breaks salvageable blocks without drops and gives back half of their dust.");
+        add("replicator.void_reclaimer.description.airship_envelope", "Four blocks of airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
+        add("replicator.void_reclaimer.description.gondola_hull", "Four blocks of light hull for what hangs under an envelope, at half the weight of a normal block.");
         add("replicator.void_reclaimer.description.scaffold", "Eight cheap building blocks. Place them by hand or build with them using the Nanite Swarm.");
         add("replicator.void_reclaimer.description.sensor_dome", "A dome on the Drone with a mount for one sensor module, such as the Dust Sensor.");
         add("replicator.void_reclaimer.description.ship_bow", "The front of a Ship. Adds a little hull strength and dust intake.");

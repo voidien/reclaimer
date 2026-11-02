@@ -88,6 +88,52 @@ public final class RuinedEarthShipGameTests {
         });
     }
 
+    /** A burner under a shell of our cloth makes a real balloon: Aeronautics' own code holds the five by five by five inside. How fast it fills is its business. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBurnerFillsOurEnvelope(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(96_500, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = earth(server);
+        earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            prepare(server, earth, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            List<String> log = new ArrayList<>();
+            log.addAll(command(server, earth, pos, "fill " + (x - 3) + " " + (y + 1) + " " + (z - 3) + " " + (x + 3) + " " + (y + 7) + " " + (z + 3) + " void_reclaimer:airship_envelope hollow"));
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + (y + 1) + " " + z + " minecraft:air"));
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " aeronautics:adjustable_burner"));
+            for (BlockPos arm : List.of(pos.east(), pos.west(), pos.south())) {
+                log.addAll(command(server, earth, pos, "setblock " + arm.getX() + " " + arm.getY() + " " + arm.getZ() + " void_reclaimer:gondola_hull"));
+            }
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + (z - 1) + " minecraft:redstone_block"));
+            helper.runAfterDelay(10, () -> {
+                log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));
+                watch(helper, server, earth, pos, log, () -> balloonState(earth, pos), (first, second, state) -> {
+                    if (!state.contains("a balloon of 126")) {
+                        helper.fail(state + "; setup: " + log);
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        });
+    }
+
+    private static String balloonState(ServerLevel earth, BlockPos pos) {
+        for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(earth).getAllSubLevels()) {
+            if (("vr_test_" + pos.getX()).equals(sub.getName())) {
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(earth, sub)) {
+                    if (earth.getBlockEntity(block) instanceof dev.eriksonn.aeronautics.content.blocks.hot_air.BlockEntityLiftingGasProvider burner) {
+                        var balloon = burner.getBalloon();
+                        return balloon == null ? "a burner with no balloon" : "a balloon of " + balloon.getCapacity();
+                    }
+                }
+                return "no burner on the ship";
+            }
+        }
+        return "no ship";
+    }
+
     /** An Aeronautics wooden propeller on a creative motor pushes its ship through Earth's air (it gives nothing in vacuum). */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aPropellerPushesItsShipInEarthsAir(GameTestHelper helper) {
