@@ -12,7 +12,13 @@ import com.voidreclaimer.registry.ModRecipeTypes;
 import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
 import java.util.Comparator;
+import com.voidreclaimer.api.relic.SalvagedWhole;
+import com.voidreclaimer.registry.ModDataMaps;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,15 +49,26 @@ public final class Salvage {
         ServerLevel level = player.serverLevel();
         BlockPos pos = event.getPos();
         event.setCanceled(true);
+        ItemStack whole = state.getBlock() instanceof SalvagedWhole salvaged ? salvaged.salvaged(level.getBlockEntity(pos)) : ItemStack.EMPTY;
         level.destroyBlock(pos, false, player);
         com.voidreclaimer.body.Wear.onToolUse(player);
+        if (!whole.isEmpty()) {
+            ItemHandlerHelper.giveItemToPlayer(player, whole);
+        }
 
-        DustCost refund = refundFor(level.getRecipeManager(), state.getBlock().asItem(), Config.SALVAGE_REFUND.get().floatValue());
+        DustCost value = valueOf(state.getBlock().asItem());
+        DustCost refund = value != null ? value : refundFor(level.getRecipeManager(), state.getBlock().asItem(), Config.SALVAGE_REFUND.get().floatValue());
         if (!refund.isFree()) {
             DustData dust = player.getData(ModAttachments.DUST);
             player.setData(ModAttachments.DUST, refund.giveTo(dust, DustData.capacity(player)));
             player.syncData(ModAttachments.DUST);
         }
+    }
+
+    /** What {@code item} breaks down into by the data map {@code void_reclaimer:salvage_value}, for what no recipe makes; null if it isn't listed. */
+    @Nullable
+    public static DustCost valueOf(Item item) {
+        return BuiltInRegistries.ITEM.wrapAsHolder(item).getData(ModDataMaps.SALVAGE_VALUE);
     }
 
     /**

@@ -1,14 +1,22 @@
 package com.voidreclaimer.relic;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.api.relic.SalvagedWhole;
+import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModItems;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A wreck's memory, still in its housing. It has no item of its own: what comes out of it is a Data Core, and only the Salvage Tool takes one whole. */
-public class RelicCoreBlock extends BaseEntityBlock {
+public class RelicCoreBlock extends BaseEntityBlock implements SalvagedWhole {
     public static final MapCodec<RelicCoreBlock> CODEC = simpleCodec(RelicCoreBlock::new);
 
     public RelicCoreBlock(Properties properties) {
@@ -28,5 +36,25 @@ public class RelicCoreBlock extends BaseEntityBlock {
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
+    }
+
+    @Override
+    public ItemStack salvaged(@Nullable BlockEntity entity) {
+        return holding(ModItems.DATA_CORE.get(), entity);
+    }
+
+    /** Anything but the Salvage Tool breaks it, and one shard of the memory survives. */
+    @Override
+    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity entity, ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, entity, tool);
+        popResource(level, pos, holding(ModItems.DATA_SHARD.get(), entity));
+    }
+
+    private static ItemStack holding(Item item, @Nullable BlockEntity entity) {
+        ItemStack stack = new ItemStack(item);
+        if (entity instanceof RelicCoreBlockEntity core && core.kind() != null) {
+            stack.set(ModDataComponents.RELIC_KIND.get(), core.kind());
+        }
+        return stack;
     }
 }

@@ -2,6 +2,8 @@ package com.voidreclaimer.datagen;
 
 import com.voidreclaimer.api.ship.ThrusterFuel;
 import com.voidreclaimer.registry.ModDataMaps;
+import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.registry.ModFluids;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
@@ -32,6 +34,13 @@ public final class ModDataMapProvider extends DataMapProvider {
         tfmg(fuels, "lpg", new ThrusterFuel(0.7f, 3f));
         tfmg(fuels, "gasoline", new ThrusterFuel(0.6f, 3f));
         tfmg(fuels, "diesel", new ThrusterFuel(0.5f, 3f));
+        builder(ModDataMaps.SALVAGE_VALUE)
+                .add(ModItems.RELIC_HULL, DustCost.of(2f, 1f, 0f, 0f), false)
+                .add(ModItems.RELIC_SEAT, DustCost.of(0f, 0f, 0f, 2f), false)
+                .add(ModItems.RELIC_CASING, DustCost.of(0f, 1f, 0f, 2f), false)
+                .add(ModItems.RELIC_ARRAY, DustCost.of(1f, 2f, 0f, 0f), false)
+                .add(ModItems.RELIC_LOCKER, DustCost.of(4f, 0f, 0f, 1f), false)
+                .add(ModItems.RELIC_SCRAP, DustCost.of(3f, 0f, 0f, 1f), false);
         builder(ModDataMaps.BIO_ENGINE_FUEL)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.PURIFIED_WATER.source().get()), new ThrusterFuel(0.6f, 3f), false)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.BIO_NUTRIENT_SLURRY.source().get()), new ThrusterFuel(1f, 2f), false);

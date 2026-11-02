@@ -7,6 +7,7 @@ import com.voidreclaimer.api.relic.RelicShape;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -33,6 +34,11 @@ public final class BuiltinRelics {
     public static final ResourceKey<LootTable> MEDIUM_LOOT = loot("medium");
     public static final ResourceKey<LootTable> LARGE_LOOT = loot("large");
     public static final ResourceKey<LootTable> HUGE_LOOT = loot("huge");
+    public static final ResourceKey<LootTable> SHIP_SHARDS = loot("prize/ship_shards");
+    public static final ResourceKey<LootTable> MIND_SHARDS = loot("prize/mind_shards");
+    public static final ResourceKey<LootTable> MEDIUM_PRIZE = loot("prize/medium");
+    public static final ResourceKey<LootTable> LARGE_PRIZE = loot("prize/large");
+    public static final ResourceKey<LootTable> HUGE_PRIZE = loot("prize/huge");
 
     private BuiltinRelics() {}
 
@@ -44,25 +50,25 @@ public final class BuiltinRelics {
     public static Map<ResourceKey<RelicDesign>, RelicDesign> all() {
         Map<ResourceKey<RelicDesign>, RelicDesign> designs = new LinkedHashMap<>();
         // Small, with no core: their logs are shards in their lockers.
-        design(designs, "skiff", Relics.SHIP, 10, SMALL, SMALL_LOOT, ship(false), SHIP_HULL, 10, 20);
-        design(designs, "probe", Relics.MIND, 10, SMALL, SMALL_LOOT, mind(false), MIND_ARRAY, 10, 18);
-        design(designs, "transport", Relics.SHIP, 6, MEDIUM, MEDIUM_LOOT, ship(true), SHIP_HULL, 24, 38);
-        design(designs, "node", Relics.MIND, 6, MEDIUM, MEDIUM_LOOT, mind(true), MIND_ARRAY, 20, 34);
-        design(designs, "ark", Relics.SHIP, 4, LARGE, LARGE_LOOT, ship(true), SHIP_HULL, 48, 62);
-        design(designs, "overseer", Relics.MIND, 4, LARGE, LARGE_LOOT, mind(true), MIND_ARRAY, 44, 60);
-        design(designs, "great_ark", Relics.SHIP, 2, HUGE, HUGE_LOOT, ship(true), SHIP_HULL, 100, 130);
-        design(designs, "great_mind", Relics.MIND, 2, HUGE, HUGE_LOOT, mind(true), MIND_ARRAY, 96, 120);
+        design(designs, "skiff", Relics.SHIP, 10, SMALL, SMALL_LOOT, SHIP_SHARDS, ship(false), SHIP_HULL, 10, 20);
+        design(designs, "probe", Relics.MIND, 10, SMALL, SMALL_LOOT, MIND_SHARDS, mind(false), MIND_ARRAY, 10, 18);
+        design(designs, "transport", Relics.SHIP, 6, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, ship(true), SHIP_HULL, 24, 38);
+        design(designs, "node", Relics.MIND, 6, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, mind(true), MIND_ARRAY, 20, 34);
+        design(designs, "ark", Relics.SHIP, 4, LARGE, LARGE_LOOT, LARGE_PRIZE, ship(true), SHIP_HULL, 48, 62);
+        design(designs, "overseer", Relics.MIND, 4, LARGE, LARGE_LOOT, LARGE_PRIZE, mind(true), MIND_ARRAY, 44, 60);
+        design(designs, "great_ark", Relics.SHIP, 2, HUGE, HUGE_LOOT, HUGE_PRIZE, ship(true), SHIP_HULL, 100, 130);
+        design(designs, "great_mind", Relics.MIND, 2, HUGE, HUGE_LOOT, HUGE_PRIZE, mind(true), MIND_ARRAY, 96, 120);
         // The unclear ones: an AI's shell on a ship's frame, and a ship's plates on an AI's. Only their logs say which they are.
-        design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, mind(true), SHIP_HULL, 24, 38);
-        design(designs, "lattice", Relics.SHIP, 2, MEDIUM, MEDIUM_LOOT, ship(true), MIND_ARRAY, 20, 34);
+        design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, mind(true), SHIP_HULL, 24, 38);
+        design(designs, "lattice", Relics.SHIP, 2, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, ship(true), MIND_ARRAY, 20, 34);
         return designs;
     }
 
     private static void design(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,
-                               ResourceKey<LootTable> loot, Map<String, BlockState> palette, Supplier<RelicShape> shape, int shortest, int longest) {
+                               ResourceKey<LootTable> loot, ResourceKey<LootTable> prize, Map<String, BlockState> palette, Supplier<RelicShape> shape, int shortest, int longest) {
         ResourceLocation built = ((DeferredHolder<?, ?>) shape).getId();
         designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)),
-                new RelicDesign(kind, weight, from, RelicDesign.ANY_DISTANCE, WRECKED, loot, palette, new RelicDesign.Shape(built, shortest, longest)));
+                new RelicDesign(kind, weight, from, RelicDesign.ANY_DISTANCE, WRECKED, loot, Optional.of(prize), palette, new RelicDesign.Shape(built, shortest, longest)));
     }
 
     private static Map<String, BlockState> ship(boolean core) {

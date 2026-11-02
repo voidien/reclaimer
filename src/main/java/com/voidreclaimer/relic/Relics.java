@@ -102,17 +102,29 @@ public final class Relics {
 
     /** Writes the blocks of a wreck that {@code within} allows, with its lockers' loot and its core's kind. */
     public static void write(ServerLevelAccessor level, Entry entry, List<Placed> blocks, Predicate<BlockPos> within) {
+        BlockPos prize = prizeLocker(entry, blocks);
         for (Placed block : blocks) {
             if (within.test(block.at())) {
                 level.setBlock(block.at(), block.state(), Block.UPDATE_CLIENTS);
                 if (block.state().hasBlockEntity()) {
-                    RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), block.at(), entry.design().loot());
+                    RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), block.at(),
+                            block.at().equals(prize) ? entry.design().prize().orElse(entry.design().loot()) : entry.design().loot());
                     if (level.getBlockEntity(block.at()) instanceof RelicCoreBlockEntity core) {
                         core.setKind(entry.design().kind());
                     }
                 }
             }
         }
+    }
+
+    /** The one locker of a wreck that holds its prize: the first, so every chunk of the wreck agrees. */
+    @Nullable
+    private static BlockPos prizeLocker(Entry entry, List<Placed> blocks) {
+        BlockState locker = entry.design().palette().get(RelicShape.LOCKER);
+        if (locker == null) {
+            return null;
+        }
+        return blocks.stream().filter(block -> block.state().is(locker.getBlock())).map(Placed::at).findFirst().orElse(null);
     }
 
     /** Writes this chunk's share of its region's wreck. */
