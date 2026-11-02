@@ -61,16 +61,6 @@ public final class ShipPush {
         }
     }
 
-    /** {@code speed} less what a ship in the way was already doing that way, for a crash as for a push: unchanged if no ship is in the way. */
-    public static Vec3 closing(ServerPlayer player, Vec3 speed) {
-        double length = speed.length();
-        if (length <= 0.0) {
-            return speed;
-        }
-        BoxCollision.ShipContact contact = BoxCollision.shipAhead(player, speed.scale((length + REACH) / length));
-        return contact != null && contact.ship() instanceof ServerSubLevel ship ? closing(ship, contact.point(), speed) : speed;
-    }
-
     /** What a hit on a ship really takes from {@code player}: {@link #closing}, and of that only what a ship of that mass could stop. Unchanged if no ship is in the way. */
     public static Vec3 lostTo(ServerPlayer player, Vec3 speed) {
         double length = speed.length();
