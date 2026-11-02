@@ -48,7 +48,7 @@ public final class SpireCostGameTests {
         ServerLevel earth = SpireGameTests.earth(helper);
         BlockPos pos = new BlockPos(x, 200, 300);
         SpireGameTests.forceChunks(earth, pos, 8, true);
-        helper.runAfterDelay(5, () -> {
+        helper.runAfterDelay(5, () -> NaniteGameTests.whenEntitiesTick(helper, earth, pos, () -> {
             try {
                 SpireTowerGameTests.clear(earth, pos);
                 test.run(earth, SpireTowerGameTests.build(helper, earth, pos), pos);
@@ -56,7 +56,7 @@ public final class SpireCostGameTests {
                 SpireTowerGameTests.clear(earth, pos);
                 SpireGameTests.forceChunks(earth, pos, 8, false);
             }
-        });
+        }));
     }
 
     private static void load(SpireBlockEntity spire) {

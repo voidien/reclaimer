@@ -86,8 +86,7 @@ public final class MainWreckGameTests {
     public static void aBodyLostInTheVoidLeavesAWreckTheVoidCannotTake(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
         BlockPos spot = new BlockPos(50_000, earth.getMinBuildHeight() - 80, 50_000);
-        earth.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, true);
-        helper.runAfterDelay(5, () -> {
+        NaniteGameTests.inEntityTickingArea(helper, earth, spot, 0, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 98_900.5, 300, 0.5);
             player.teleportTo(earth, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0f, 0f);
             player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 7));
@@ -101,7 +100,6 @@ public final class MainWreckGameTests {
                 helper.assertTrue(wreck.role() == HostRole.WRECK, "it is a " + wreck.role());
                 helper.assertTrue(count(wreck.items(), Items.DIAMOND, player.registryAccess()) == 7, "the diamonds went");
                 wreck.discard();
-                earth.setChunkForced(spot.getX() >> 4, spot.getZ() >> 4, false);
                 player.setData(ModAttachments.LINK, LinkState.NONE);
                 TestPlayers.remove(player);
                 helper.succeed();
