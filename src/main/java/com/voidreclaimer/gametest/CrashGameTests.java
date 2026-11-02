@@ -62,6 +62,18 @@ public final class CrashGameTests {
         });
     }
 
+    /** A burn raises the top speed, and the rule goes by the top speed, so a burn must not make the same hit cost less. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBurnDoesNotSoftenAHit(GameTestHelper helper) {
+        inTheOpen(helper, new BlockPos(99_400, 300, 400), BuiltinBodies.SHIP, player -> {
+            double usual = top(player);
+            player.setData(com.voidreclaimer.registry.ModAttachments.AFTERBURNER, new com.voidreclaimer.flight.AfterburnerState(0.5f, true, false, 1.5f));
+            BodyCrash.heard(player, new Vec3(0.0, 0.0, usual));
+            helper.assertTrue(player.isDeadOrDying(), "a burn softened the hit: it survived with " + player.getHealth());
+            player.serverLevel().getEntity(TestEventListeners.WRECKS.get(player.getUUID())).discard();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void underTheSafeSpeedAHitDoesNothing(GameTestHelper helper) {
         inTheOpen(helper, new BlockPos(99_800, 300, 0), BuiltinBodies.SHIP, player -> {
