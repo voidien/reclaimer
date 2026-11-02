@@ -103,7 +103,7 @@ public final class GhostPrint {
             }
             BlockPos at = origin.offset(cell);
             if (level.hasChunkAt(at) && inReach(player, at) && !overBody(at, body) && place(player, item, stone, at)) {
-                Energy.consume(player, Config.NANITE_ENERGY.get().floatValue());
+                com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
                 Replicator.countBlockPlaced(player);
                 placed++;
             }

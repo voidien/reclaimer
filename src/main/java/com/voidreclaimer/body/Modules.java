@@ -1,5 +1,10 @@
 package com.voidreclaimer.body;
 
+import com.voidreclaimer.api.relic.ArtifactStat;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.relic.Artifact;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ToolModuleType;
 import com.voidreclaimer.api.event.ModuleUseEvent;
@@ -56,6 +61,10 @@ public final class Modules {
         if (type == null || NeoForge.EVENT_BUS.post(new ModuleUseEvent(player, tool, type)).isCanceled()) {
             return;
         }
+        if (player.getRandom().nextFloat() < Artifact.multiplier(tool, ArtifactStat.MISFIRE) - 1f) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.artifact.misfire").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
         HitResult hit = player.pick(player.blockInteractionRange(), 1f, false);
         if (type.use(player, tool, hit.getType() == HitResult.Type.BLOCK, sneak)) {
             Wear.onToolUse(player);
@@ -67,8 +76,14 @@ public final class Modules {
         Player player = event.getEntity();
         ToolModuleType type = activeType(player);
         if (type != null) {
-            event.setNewSpeed(type.breakSpeed(player, Bodies.activeTool(player), event.getState(), event.getNewSpeed()));
+            ItemStack tool = Bodies.activeTool(player);
+            event.setNewSpeed(type.breakSpeed(player, tool, event.getState(), event.getNewSpeed()) * Artifact.multiplier(tool, ArtifactStat.WORK_SPEED));
         }
+    }
+
+    /** Pays {@code amount} of energy for using the active tool, as the tool's own traits change it. */
+    public static void spend(ServerPlayer player, float amount) {
+        Energy.consume(player, amount * Artifact.multiplier(Bodies.activeTool(player), ArtifactStat.USE_ENERGY));
     }
 
     /** Whether the body has any tool mounts (for the module wheel key). */

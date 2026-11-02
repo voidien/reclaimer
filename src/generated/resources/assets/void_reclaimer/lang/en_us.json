@@ -661,6 +661,8 @@
   "menu.void_reclaimer.inventory.locked": "Locked: install storage to unlock this row",
   "message.void_reclaimer.aim_steering": "Helm steering: the ship swings to where you look",
   "message.void_reclaimer.air_filter.empty": "Air filter empty: the air is reaching the body",
+  "message.void_reclaimer.artifact.confirm": "Use it again to break down %s",
+  "message.void_reclaimer.artifact.misfire": "It sputters and does nothing",
   "message.void_reclaimer.blueprint.applied": "Blueprint built: nothing missing.",
   "message.void_reclaimer.blueprint.count": "%s× %s",
   "message.void_reclaimer.blueprint.missing": "Blueprint built where possible. Missing: %s",

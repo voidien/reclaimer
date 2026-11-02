@@ -288,6 +288,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("artifact.void_reclaimer.tier.exceptional", "Exceptional %s");
         add("artifact.void_reclaimer.tier.ancient", "Ancient %s");
         add("artifact.void_reclaimer.unknown", "Fit it to learn what it does");
+        add("message.void_reclaimer.artifact.misfire", "It sputters and does nothing");
+        add("message.void_reclaimer.artifact.confirm", "Use it again to break down %s");
         add("artifact.void_reclaimer.good", "+ %s");
         add("artifact.void_reclaimer.bad", "- %s");
         add("milestone.void_reclaimer.shield_thanks", "What They Left");

@@ -51,7 +51,14 @@ public record Artifact(int tier, List<ResourceLocation> good, List<ResourceLocat
         return artifact == null ? 1f : artifact.multipliers().getOrDefault(stat, 1f);
     }
 
-    public Artifact asSeen() {
-        return seen ? this : new Artifact(tier, good, bad, multipliers, true);
+    /** {@code stack} with its traits known, which happens as it is fitted. Anything else comes back as it is. */
+    public static ItemStack seen(ItemStack stack) {
+        Artifact artifact = of(stack);
+        if (artifact == null || artifact.seen()) {
+            return stack;
+        }
+        ItemStack known = stack.copy();
+        known.set(ModDataComponents.ARTIFACT.get(), new Artifact(artifact.tier(), artifact.good(), artifact.bad(), artifact.multipliers(), true));
+        return known;
     }
 }
