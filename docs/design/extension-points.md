@@ -6,7 +6,7 @@ Every new extension point is added here in the same change.
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
-| `void_reclaimer:monolith_shape` | Synced datapack registry (`api.monolith.MonolithShape`) | `block`, `layers` (each `height`, `half`). Replace `void_reclaimer:monolith` to change what a Data Monolith is raised from |
+| `void_reclaimer:monolith_shape` | Synced datapack registry (`api.monolith.MonolithShape`) | `block`, `layers` (each `height`, `half`). Replace `void_reclaimer:monolith` to change what a Data Monolith is raised from. An unknown `block` reads as Monolith Stone. Like any datapack registry, a change needs a world restart, not `/reload` |
 | `MonolithRaisedEvent` | Event (`api.event`) | Once, when a Monolith's shape is full and it starts to call villagers |
 | `#void_reclaimer:prospected` | Block tag | What an Ore Prospector marks: `asteroid_ores` and `rich_rock`, and any block a pack adds |
 | `#void_reclaimer:asteroid_ores`, `#void_reclaimer:rich_rock` | Block tags | Rock only a tool with `ToolModuleType.takesOreWhole` drops, and rock that gives `asteroids.richRockDust` times the dust |

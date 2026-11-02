@@ -253,6 +253,14 @@ public final class MonolithGameTests {
         });
     }
 
+    /** A typo in a pack's shape must not read as air, or every empty cell would count as filled and a Monolith would rise for nothing. */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void aShapeNamingNoBlockTakesMonolithStone(GameTestHelper helper) {
+        var typo = new com.voidreclaimer.api.monolith.MonolithShape(VoidReclaimer.id("no_such_block"), java.util.List.of());
+        helper.assertTrue(Monoliths.fill(typo) == ModBlocks.MONOLITH_STONE.get(), "an unknown block read as " + Monoliths.fill(typo));
+        helper.succeed();
+    }
+
     /** The screen's slots give up a tribute and refuse anything put in, and its numbers read the block. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void theScreenTakesTributesAndShowsTrust(GameTestHelper helper) {
