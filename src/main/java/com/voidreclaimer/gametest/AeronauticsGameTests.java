@@ -894,6 +894,167 @@ public final class AeronauticsGameTests {
         gyroShip(helper, new BlockPos(183_400, 200, 0), new org.joml.Quaterniond().rotateX(Math.PI / 2.0), ship -> turnsAboutItsOwnUp(helper, ship));
     }
 
+    /** A short ship in open space, then {@code act} with it and a big body on its way to it, the body's nose touching. */
+    private static void bodyAtAShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -3; chunks <= 3; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + (x - 1) + " " + (y - 1) + " " + z + " " + (x + 1) + " " + (y + 1) + " " + z + " minecraft:stone");
+            helper.runAfterDelay(5, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    var ship = shipNamed(space, pos);
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(ship.logicalPose().position(), tilt);
+                    ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 0.5, z - 40.5);
+                    com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+                    player.setYRot(0f);
+                    player.setXRot(0f);
+                    Vec3 on = new Vec3(0.0, 0.0, 0.05);
+                    for (double back = 40.0; back > 0.0 && com.voidreclaimer.body.BoxCollision.shipAhead(player, on) == null; back -= 0.05) {
+                        player.setPos(x + 0.5, y + 0.5, z - back);
+                    }
+                    helper.assertTrue(com.voidreclaimer.body.BoxCollision.shipAhead(player, on) != null, "the body never reached the ship");
+                    act.accept(player, ship);
+                    helper.runAfterDelay(10, () -> {
+                        removeShip(server, space, pos);
+                        TestPlayers.remove(player);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    private static Vec3 velocityOf(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        var speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+        return new Vec3(speed.x, speed.y, speed.z);
+    }
+
+    /** A body that runs into a ship shoves it the way it was going, and never faster than it was going. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aBigBodyPushesAShipItHits(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(184_000, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            helper.runAfterDelay(6, () -> {
+                Vec3 speed = velocityOf(ship);
+                helper.assertTrue(speed.z > 0.5, "the ship did not move away from the body: " + speed);
+                helper.assertTrue(speed.z <= 5.01, "it went faster than the body, at 5 blocks a second: " + speed);
+            });
+        });
+    }
+
+    /** The same on a ship turned a quarter of the way round: the push goes the way the body was going, not the way the ship points. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aPushGoesTheWayTheBodyWasGoing(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(185_200, 200, 0), new org.joml.Quaterniond().rotateY(Math.PI / 4.0), (player, ship) -> {
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            helper.runAfterDelay(6, () -> {
+                Vec3 speed = velocityOf(ship);
+                helper.assertTrue(speed.z > 0.5 && Math.abs(speed.x) < speed.z * 0.25, "the ship went the wrong way: " + speed);
+            });
+        });
+    }
+
+    /** A client can't push what isn't there, and a listener can refuse. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aPushNeedsAShipInReachAndCanBeRefused(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(184_400, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            player.addTag(TestEventListeners.NO_SHIP_PUSH);
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            player.removeTag(TestEventListeners.NO_SHIP_PUSH);
+            // Towards it, from a few blocks short: a client can say what it likes, and the body isn't touching.
+            player.setPos(player.getX(), player.getY(), player.getZ() - 6.0);
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            helper.runAfterDelay(6, () -> helper.assertTrue(velocityOf(ship).length() < 0.01, "it moved: " + velocityOf(ship)));
+        });
+    }
+
+    /** Sets a ship off away from the body and has the body catch it, a hair short of the hull, then {@code act}. */
+    private static void catching(GameTestHelper helper, BlockPos pos, double shipSpeed, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
+        bodyAtAShip(helper, pos, new org.joml.Quaterniond(), (player, ship) -> {
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0.0, 0.0, shipSpeed), new org.joml.Vector3d());
+            helper.runAfterDelay(4, () -> {
+                Vec3 on = new Vec3(0.0, 0.0, 0.05);
+                for (int step = 0; step < 200 && com.voidreclaimer.body.BoxCollision.shipAhead(player, on) == null; step++) {
+                    player.setPos(player.position().add(on));
+                }
+                act.accept(player, ship);
+            });
+        });
+    }
+
+    /** The client says how fast the body was going, and it's the server that takes off the hull's speed: a big figure against a ship nearly as fast is a small push. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aPushGoesByTheClosingSpeed(GameTestHelper helper) {
+        catching(helper, new BlockPos(186_000, 200, 0), 4.0, (player, ship) -> {
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            helper.runAfterDelay(4, () -> {
+                double speed = velocityOf(ship).z;
+                helper.assertTrue(speed > 4.2 && speed <= 5.01, "a body at 5 caught a ship at 4 and left it at " + speed);
+            });
+        });
+    }
+
+    /** A hull pulling away can't be pushed, whatever the body says. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aShipPullingAwayIsNotPushed(GameTestHelper helper) {
+        catching(helper, new BlockPos(186_400, 200, 0), 4.0, (player, ship) -> {
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.1));
+            helper.runAfterDelay(4, () -> helper.assertTrue(Math.abs(velocityOf(ship).z - 4.0) < 0.1, "a body at 2 pushed a ship at 4 to " + velocityOf(ship).z));
+        });
+    }
+
+    /** Running up behind a moving hull at a closing speed under the safe one is no crash, however fast the two are going. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aCrashGoesByTheClosingSpeed(GameTestHelper helper) {
+        catching(helper, new BlockPos(187_000, 200, 0), 8.0, (player, ship) -> {
+            float health = player.getHealth();
+            TestPlayers.endSpawnProtection(player);
+            com.voidreclaimer.body.BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.5));
+            helper.assertTrue(player.getHealth() == health, "a closing speed of 2 cost " + (health - player.getHealth()) + " health");
+        });
+    }
+
+    /** A ship that gets deep into a still body shoves it clear over a few ticks, and doesn't stop trying however deep it is. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aMovingShipShovesAStillBody(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(184_800, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            player.setPos(player.getX(), player.getY(), player.getZ() + 0.75);
+            com.voidreclaimer.body.BodyTurning.turn(player);
+            for (int tick = 0; tick < 12; tick++) {
+                player.tickCount++;
+                Vec3 push = com.voidreclaimer.body.BodyTurning.turn(player);
+                helper.assertTrue(push.length() <= 0.2501, "it jumped " + push);
+                player.setPos(player.position().add(push));
+            }
+            helper.assertTrue(com.voidreclaimer.body.BoxCollision.shipAhead(player, Vec3.ZERO) == null, "the body is still in the ship at z " + player.getZ());
+        });
+    }
+
+    /** Catching a moving ship loses only the speed the two close at: the body goes on at the hull's speed, and the hit is no harder than that. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aBodyCatchingAShipLosesOnlyTheClosingSpeed(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(185_600, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(0.0, 0.0, 4.0), new org.joml.Vector3d());
+            helper.runAfterDelay(4, () -> {
+                // The ship has drawn ahead: this is a body catching it, a hair short of the hull, at 10 blocks a second against its 4.
+                Vec3 on = new Vec3(0.0, 0.0, 0.05);
+                for (int step = 0; step < 200 && com.voidreclaimer.body.BoxCollision.shipAhead(player, on) == null; step++) {
+                    player.setPos(player.position().add(on));
+                }
+                Vec3 kept = com.voidreclaimer.body.BoxCollision.move(player, new Vec3(0.0, 0.0, 0.5)).speed();
+                helper.assertTrue(Math.abs(kept.z - 0.2) < 0.05, "it went on at " + kept + " a tick, against a hull doing 0.2");
+            });
+        });
+    }
+
     /** A short ship, a body 10 blocks short of it looking at it, and {@code act}. */
     private static void beamAtAShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
         MinecraftServer server = helper.getLevel().getServer();

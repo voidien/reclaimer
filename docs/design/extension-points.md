@@ -19,6 +19,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:module` `plating` spec | Part of the module data component (`api.body.ModuleStats.Plating`) | On module items: `health` adds to the body's health and fades with the wear of the section holding it |
 | `void_reclaimer:modules/wreck_finder` | Item tag | Sensors that mark a player's wrecks and shells on the HUD |
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |
+| `ShipPushedEvent` | NeoForge event, cancellable | A big body is about to push a ship it ran into; cancel and the ship stays as it was |
 | `BodySeparationEvent` (`Apart`, `Together`) | NeoForge event, cancellable | A body coming apart or going back together; cancel and nothing changes |
 | `half_of` on a chassis | Datapack field | Marks a chassis as the part that can fly apart from the body named: its core socket is that part's root, and the art is that body's rig |
 | `void_reclaimer:bio_engine_fuel` | Data map on fluids (`api.ship.ThrusterFuel`) | What a Bio Engine burns: `thrust` and `burn`, as `thruster_fuel` is for a Chemical Thruster |

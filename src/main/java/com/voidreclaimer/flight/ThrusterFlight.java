@@ -81,8 +81,22 @@ public final class ThrusterFlight {
         return wanted.subtract(kept).add(byVanilla);
     }
 
+    /** How fast {@code speed} was going the way {@code hit} points: nothing if it was going the other way. */
+    private static Vec3 along(Vec3 speed, Vec3 hit) {
+        Vec3 way = hit.normalize();
+        return way.scale(Math.max(0.0, speed.dot(way)));
+    }
+
     /** Hears a body losing more speed than is safe. Installed by the client entrypoint, which keeps this class free of client-only references. */
     public static volatile java.util.function.Consumer<Vec3> crashed = lost -> {};
+
+    /** Hears a big body stopped by something with a ship near it, and how fast it was going that way. Installed by the client entrypoint, as {@link #crashed} is. */
+    public static volatile java.util.function.Consumer<Vec3> pushed = lost -> {};
+
+    /** Too little to tell the server about: a body at rest against a hull loses this much to rounding alone. */
+    private static final double SMALLEST_PUSH = 1.0E-4;
+    /** With no thrust held, too little to be a push: the wind alone leans a body on a hull with about this much. */
+    private static final double SMALLEST_DRIFT = 0.01;
 
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
@@ -96,8 +110,16 @@ public final class ThrusterFlight {
         player.setDeltaMovement(moved.speed());
         player.move(MoverType.SELF, moved.move());
         Vec3 lost = lostToWhatWasHit(player, wanted, moved.speed());
-        if (lost.length() * FlightStats.TICKS_PER_SECOND > Config.CRASH_SAFE_SPEED.get() && !Tether.isRecalling(player)) {
-            crashed.accept(lost);
+        boolean shipNear = lost.lengthSqr() > SMALLEST_PUSH * SMALLEST_PUSH && com.voidreclaimer.body.BoxCollision.nearShip(player);
+        // A client's idea of a hull's speed is a guess from poses it is smoothing out, so against a ship it says how fast the body was going
+        // that way, and the server takes off what the hull was really doing.
+        Vec3 hit = shipNear ? along(wanted, lost) : lost;
+        if (hit.length() * FlightStats.TICKS_PER_SECOND > Config.CRASH_SAFE_SPEED.get() && !Tether.isRecalling(player)) {
+            crashed.accept(hit);
+        }
+        double smallest = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting() ? SMALLEST_PUSH : SMALLEST_DRIFT;
+        if (shipNear && lost.lengthSqr() > smallest * smallest && hit.lengthSqr() > 0.0 && !Tether.isRecalling(player)) {
+            pushed.accept(hit);
         }
         player.calculateEntityAnimation(true);
         calmWalkBob(player);

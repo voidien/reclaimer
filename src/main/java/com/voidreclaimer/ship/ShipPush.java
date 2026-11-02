@@ -1,0 +1,98 @@
+package com.voidreclaimer.ship;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.api.event.ShipPushedEvent;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BoxCollision;
+import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.flight.ThrusterFlight;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/**
+ * A big body pushing a ship it has run into. Flight runs on the client, which says how fast the body was going that way. The server finds the
+ * ship by its own boxes, so a client can only push what its body really touches, takes off what the hull was really doing there, which a client
+ * can only guess at from the poses it smooths out, and passes the rest on as a hit that doesn't bounce: a ship ends up no faster than the body.
+ */
+public final class ShipPush {
+    /** How far past the speed lost to look: the body has stopped against the hull, a hair short of it. */
+    private static final double REACH = 0.1;
+    /** A client's word is held to this much of the body's top speed. */
+    private static final double MOST = 1.5;
+
+    private ShipPush() {}
+
+    /** How fast {@code player}'s body was going into something, in blocks a tick. */
+    public static void heard(ServerPlayer player, Vec3 going) {
+        double perSecond = FlightStats.TICKS_PER_SECOND;
+        double speed = going.length();
+        if (!Double.isFinite(speed) || speed <= 0.0 || !player.isAlive() || player.isSpectator() || !ThrusterFlight.isActive(player)
+                || com.voidreclaimer.tether.Tether.isRecalling(player) || Config.BODY_PUSH_MASS.get() <= 0.0) {
+            return;
+        }
+        double most = FlightStats.of(player).maxSpeed() * MOST;
+        Vec3 capped = speed > most ? going.scale(most / speed) : going;
+        BoxCollision.ShipContact contact = BoxCollision.shipAhead(player, capped.normalize().scale(capped.length() + REACH));
+        if (contact == null || !(contact.ship() instanceof ServerSubLevel ship) || ship.getMassTracker() == null) {
+            return;
+        }
+        Vec3 push = closing(ship, contact.point(), capped);
+        if (push.lengthSqr() == 0.0) {
+            return;
+        }
+        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(player, push)).isCanceled()) {
+            return;
+        }
+        double impulse = shared(Bodies.stats(player).mass() * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass()) * perSecond;
+        Vector3d inShip = new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(push.x, push.y, push.z)).mul(impulse);
+        Vec3 at = ship.logicalPose().transformPositionInverse(contact.point());
+        // Straight on the body: a force group is only read inside a physics tick, and Sable takes this in the ship's own coordinates.
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        if (body != null && body.isValid()) {
+            body.applyImpulseAtPoint(new Vector3d(at.x, at.y, at.z), inShip);
+        }
+    }
+
+    /** {@code speed} less what a ship in the way was already doing that way, for a crash as for a push: unchanged if no ship is in the way. */
+    public static Vec3 closing(ServerPlayer player, Vec3 speed) {
+        double length = speed.length();
+        if (length <= 0.0) {
+            return speed;
+        }
+        BoxCollision.ShipContact contact = BoxCollision.shipAhead(player, speed.scale((length + REACH) / length));
+        return contact != null && contact.ship() instanceof ServerSubLevel ship ? closing(ship, contact.point(), speed) : speed;
+    }
+
+    /** {@code speed} in blocks a tick, less what {@code ship} is doing that way at {@code point}: nothing if the hull is pulling away. */
+    private static Vec3 closing(ServerSubLevel ship, Vec3 point, Vec3 speed) {
+        Vec3 way = speed.normalize();
+        double hull = hullSpeed(ship, point).dot(way) / FlightStats.TICKS_PER_SECOND;
+        return way.scale(Math.max(0.0, speed.length() - hull));
+    }
+
+    /** How fast the hull at {@code point} is moving, in the world, in blocks a second: the ship's speed and what its spin adds there. */
+    private static Vec3 hullSpeed(ServerSubLevel ship, Vec3 point) {
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        if (body == null || !body.isValid()) {
+            return Vec3.ZERO;
+        }
+        Vector3d speed = body.getLinearVelocity(new Vector3d());
+        Vector3d spin = body.getAngularVelocity(new Vector3d());
+        var middle = ship.getMassTracker() == null || ship.getMassTracker().getCenterOfMass() == null ? null : ship.getMassTracker().getCenterOfMass();
+        Vec3 centre = middle == null ? new Vec3(ship.logicalPose().position().x(), ship.logicalPose().position().y(), ship.logicalPose().position().z())
+                : ship.logicalPose().transformPosition(new Vec3(middle.x(), middle.y(), middle.z()));
+        Vector3d arm = new Vector3d(point.x - centre.x, point.y - centre.y, point.z - centre.z);
+        spin.cross(arm);
+        return new Vec3(speed.x + spin.x, speed.y + spin.y, speed.z + spin.z);
+    }
+
+    /** The mass that counts in a hit that doesn't bounce: never more than either of the two. */
+    static double shared(double one, double other) {
+        return one <= 0.0 || other <= 0.0 ? 0.0 : one * other / (one + other);
+    }
+}

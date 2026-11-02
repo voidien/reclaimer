@@ -135,6 +135,65 @@ public final class BoxCollision {
         }
     }
 
+    /** Whether a ship is anywhere {@code body} could reach: the cheap look before a closer one. */
+    public static boolean nearShip(LivingEntity body) {
+        double reach = longestReach(body.level().registryAccess());
+        return SableCompanion.INSTANCE.getAllIntersecting(body.level(), new BoundingBox3d(body.getBoundingBox().inflate(reach))).iterator().hasNext();
+    }
+
+    /** The blocks of the ships near {@code body}, out to {@code margin}. */
+    static List<BodyBoxes.Box> shipsNear(Level level, List<BodyBoxes.Box> body, double margin) {
+        List<BodyBoxes.Box> blocks = new ArrayList<>();
+        List<AABB> reaches = reaches(body, Vec3.ZERO, margin);
+        AABB all = null;
+        for (AABB reach : reaches) {
+            all = all == null ? reach : all.minmax(reach);
+        }
+        if (all != null) {
+            ships(level, all, body, reaches, Vec3.ZERO, margin, blocks);
+        }
+        return blocks;
+    }
+
+    /** A ship a body's boxes would be in, and the middle of the block they'd meet first, in the world. */
+    public record ShipContact(SubLevelAccess ship, Vec3 point) {}
+
+    /** The ship {@code player}'s boxes would be deepest in if they moved by {@code ahead}, if any. */
+    @javax.annotation.Nullable
+    public static ShipContact shipAhead(Player player, Vec3 ahead) {
+        BodyView view = Bodies.view(player);
+        List<BodyBoxes.Box> body = BodyTurning.place(player, view, BodyTurning.of(player));
+        List<BodyBoxes.Box> moved = body.stream().map(box -> box.moved(ahead)).toList();
+        AABB all = null;
+        for (AABB reach : reaches(moved, Vec3.ZERO, MARGIN)) {
+            all = all == null ? reach : all.minmax(reach);
+        }
+        if (all == null) {
+            return null;
+        }
+        ShipContact found = null;
+        double[] best = {0.0};
+        for (SubLevelAccess ship : SableCompanion.INSTANCE.getAllIntersecting(player.level(), new BoundingBox3d(all))) {
+            Pose3dc pose = ship.logicalPose();
+            LongSet seen = new LongOpenHashSet();
+            Vec3[] point = {null};
+            for (BodyBoxes.Box box : moved) {
+                scan(player.level(), inPlot(pose, box, Vec3.ZERO, MARGIN), seen, (pos, part) -> {
+                    BodyBoxes.Box block = onShip(pose, part.move(pos));
+                    double depth = BodyBoxes.deepest(moved, List.of(block));
+                    if (depth > best[0]) {
+                        best[0] = depth;
+                        point[0] = block.bounds().getCenter();
+                    }
+                });
+            }
+            if (point[0] != null) {
+                found = new ShipContact(ship, point[0]);
+            }
+        }
+        return found;
+    }
+
     /** The first body on the line from {@code from} to {@code to}, by its hit boxes, or its vanilla box if it has none; null if none. */
     @javax.annotation.Nullable
     public static LivingEntity bodyOnLine(Level level, Vec3 from, Vec3 to) {
@@ -233,7 +292,7 @@ public final class BoxCollision {
             LongSet seen = new LongOpenHashSet();
             for (BodyBoxes.Box box : body) {
                 scan(level, inPlot(pose, box, velocity, margin), seen, (pos, part) -> {
-                    BodyBoxes.Box block = onShip(pose, part.move(pos));
+                    BodyBoxes.Box block = onShip(pose, ship.lastPose(), part.move(pos));
                     AABB bounds = block.bounds();
                     if (reaches.stream().anyMatch(bounds::intersects)) {
                         blocks.add(block);
@@ -254,6 +313,14 @@ public final class BoxCollision {
             }
         }
         return plot.inflate(margin);
+    }
+
+    /** A block's shape on a ship, as it is now and moving as it moved over the last tick. */
+    static BodyBoxes.Box onShip(Pose3dc pose, Pose3dc last, AABB part) {
+        BodyBoxes.Box block = onShip(pose, part);
+        Vec3 now = pose.transformPosition(part.getCenter());
+        Vec3 was = last.transformPosition(part.getCenter());
+        return new BodyBoxes.Box(block.socket(), block.middle(), block.half(), block.turn(), new Vector3d(now.x - was.x, now.y - was.y, now.z - was.z));
     }
 
     /** A block's shape on a ship, as a box in the world that turns with the ship. */
