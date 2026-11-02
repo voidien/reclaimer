@@ -83,6 +83,7 @@ public class MonolithBlock extends BaseEntityBlock {
                 for (int slot = 0; slot < MonolithBlockEntity.SLOTS; slot++) {
                     Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), monolith.tributes().getStackInSlot(slot));
                 }
+                Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), monolith.archive().getStackInSlot(0));
             }
         }
         super.onRemove(state, level, pos, replacement, moved);

@@ -22,28 +22,37 @@ public class MonolithMenu extends AbstractContainerMenu {
     public static final int HOUSES_ALLOWED = 3;
     public static final int VILLAGERS = 4;
     public static final int SHIELD_READY = 5;
-    private static final int DATA = 6;
+    public static final int ARCHIVE_PERCENT = 6;
+    public static final int ARCHIVE_STATE = 7;
+    public static final int LOGS_READ = 8;
+    public static final int LOGS_ALL = 9;
+    public static final int SHARDS = 10;
+    public static final int DATA = 11;
     /** The button that raises the Climate Shield, once all four pylons are full. */
     public static final int RAISE_SHIELD = 0;
     public static final int SLOT_X = 8;
-    public static final int TRIBUTES_Y = 66;
-    public static final int INVENTORY_Y = 96;
-    public static final int HOTBAR_Y = 154;
+    public static final int TRIBUTES_Y = 78;
+    public static final int INVENTORY_Y = 108;
+    public static final int HOTBAR_Y = 166;
+    public static final int ARCHIVE_X = 152;
+    public static final int ARCHIVE_Y = 49;
     /** A screen can be opened from any stone of the shape, so this is about its height, not an arm's length. */
     private static final double REACH = 40.0;
     private static final int STEP = 18;
     private static final int COLUMNS = 9;
     private static final int INVENTORY_END = MonolithBlockEntity.SLOTS + 27 + COLUMNS;
+    /** The archive's slot comes after the inventory, so a tribute's index is what it always was. */
+    private static final int ARCHIVE_SLOT = INVENTORY_END;
 
     private final BlockPos pos;
     private final ContainerData data;
 
     /** On the client: the slots and numbers arrive from the server. */
     public MonolithMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, new ItemStackHandler(MonolithBlockEntity.SLOTS), new SimpleContainerData(DATA), buffer.readBlockPos());
+        this(id, inventory, new ItemStackHandler(MonolithBlockEntity.SLOTS), new ItemStackHandler(1), new SimpleContainerData(DATA), buffer.readBlockPos());
     }
 
-    public MonolithMenu(int id, Inventory inventory, IItemHandler tributes, ContainerData data, BlockPos pos) {
+    public MonolithMenu(int id, Inventory inventory, IItemHandler tributes, IItemHandler archive, ContainerData data, BlockPos pos) {
         super(ModMenus.MONOLITH.get(), id);
         this.pos = pos;
         this.data = data;
@@ -63,6 +72,12 @@ public class MonolithMenu extends AbstractContainerMenu {
         for (int col = 0; col < COLUMNS; col++) {
             addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
         }
+        addSlot(new SlotItemHandler(archive, 0, ARCHIVE_X, ARCHIVE_Y) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.is(com.voidreclaimer.registry.ModTags.ARCHIVE_ITEMS);
+            }
+        });
         addDataSlots(data);
     }
 
@@ -75,16 +90,21 @@ public class MonolithMenu extends AbstractContainerMenu {
         return data.get(index);
     }
 
-    /** A click with shift takes a tribute, and nothing goes the other way. */
+    /** A click with shift takes a tribute or what's in the archive, and sends a Data Core or shards to the archive. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (index >= MonolithBlockEntity.SLOTS || !slot.hasItem()) {
+        if (!slot.hasItem()) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
+        boolean toArchive = index >= MonolithBlockEntity.SLOTS && index < INVENTORY_END;
+        if (toArchive && !stack.is(com.voidreclaimer.registry.ModTags.ARCHIVE_ITEMS)) {
+            return ItemStack.EMPTY;
+        }
         ItemStack original = stack.copy();
-        if (!moveItemStackTo(stack, MonolithBlockEntity.SLOTS, INVENTORY_END, true)) {
+        boolean moved = toArchive ? moveItemStackTo(stack, ARCHIVE_SLOT, ARCHIVE_SLOT + 1, false) : moveItemStackTo(stack, MonolithBlockEntity.SLOTS, INVENTORY_END, true);
+        if (!moved) {
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {

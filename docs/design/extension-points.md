@@ -9,6 +9,10 @@ Every new extension point is added here in the same change.
 | `#void_reclaimer:shield_cells` | Item tag | What a Shield Pylon takes |
 | `PylonChargedEvent` | Event (`api.event`) | Once, when a pylon is fully charged |
 | `ClimateShieldRaisedEvent` | Event (`api.event`) | Once, when the Climate Shield goes up: the way into what comes after |
+| `void_reclaimer:log_decoded` | Milestone criterion | A relic log: reached once `order` logs of `kind` are decoded, with its text as the milestone's log text |
+| `void_reclaimer:archive_complete` | Milestone criterion | Every relic log has been decoded |
+| `RelicLogDecodedEvent` | Event (`api.event`, cancellable) | A Monolith has finished decoding a log. Cancelled, the core or shards stay |
+| `void_reclaimer:archive_items`, `void_reclaimer:data_shards` | Item tags | What a Monolith's archive takes, and which of those need several to make a log |
 | `void_reclaimer:shield_raised` | Milestone criterion | The Climate Shield is up |
 | `void_reclaimer:house_design` | Datapack registry, server only (`api.monolith.HouseDesign`) | `palette`, `layers` (text, a row at a time), `door`. Villagers pick one at random. An unknown letter leaves that block alone |
 | `void_reclaimer:tribute/village`, `tribute/trusted` | Loot tables | What a village gives: the first once a share, the second once a tribute when trust is high |

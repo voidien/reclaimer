@@ -19,6 +19,7 @@ import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 /** What villages give: food and farm goods, and for one that trusts you, Void Alloy now and then. */
 public record ModTributeLootProvider(HolderLookup.Provider registries) implements LootTableSubProvider {
     private static final float ALLOY_CHANCE = 0.25f;
+    private static final float SHARD_CHANCE = 0.25f;
 
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
@@ -32,7 +33,10 @@ public record ModTributeLootProvider(HolderLookup.Provider registries) implement
                 .add(goods(Items.WHITE_WOOL, 1, 1f, 2f))));
         output.accept(Tributes.TRUSTED, LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
                 .when(LootItemRandomChanceCondition.randomChance(ALLOY_CHANCE))
-                .add(LootItem.lootTableItem(ModMaterials.VOID_ALLOY.get()))));
+                .add(LootItem.lootTableItem(ModMaterials.VOID_ALLOY.get())))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).when(LootItemRandomChanceCondition.randomChance(SHARD_CHANCE))
+                        .add(LootItem.lootTableItem(com.voidreclaimer.registry.ModItems.DATA_SHARD.get())
+                                .apply(net.minecraft.world.level.storage.loot.functions.SetComponentsFunction.setComponent(com.voidreclaimer.registry.ModDataComponents.RELIC_KIND.get(), com.voidreclaimer.relic.Relics.VILLAGE)))));
     }
 
     private static LootItem.Builder<?> goods(Item item, int weight, float least, float most) {

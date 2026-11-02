@@ -1,0 +1,6 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:archive_complete"
+  },
+  "order": 190
+}

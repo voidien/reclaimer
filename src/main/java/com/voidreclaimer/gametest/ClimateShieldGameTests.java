@@ -285,7 +285,7 @@ public final class ClimateShieldGameTests {
                     // The other way: the button on any Monolith's screen.
                     ClimateShield.lower(earth);
                     var inventory = player.getInventory();
-                    var menu = new com.voidreclaimer.monolith.MonolithMenu(1, inventory, new net.neoforged.neoforge.items.ItemStackHandler(9), new net.minecraft.world.inventory.SimpleContainerData(6), pos);
+                    var menu = new com.voidreclaimer.monolith.MonolithMenu(1, inventory, new net.neoforged.neoforge.items.ItemStackHandler(9), new net.neoforged.neoforge.items.ItemStackHandler(1), new net.minecraft.world.inventory.SimpleContainerData(6), pos);
                     helper.assertTrue(menu.clickMenuButton(player, com.voidreclaimer.monolith.MonolithMenu.RAISE_SHIELD), "the Monolith's button did nothing");
                     helper.assertTrue(ClimateShield.isUp(earth), "the Monolith's button did not raise it");
 

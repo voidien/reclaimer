@@ -33,6 +33,8 @@ public final class Relics {
     /** The built-in kinds of wreck, and of logs. */
     public static final ResourceLocation SHIP = VoidReclaimer.id("ship");
     public static final ResourceLocation MIND = VoidReclaimer.id("mind");
+    /** Logs from the villagers themselves, in the shards a trusted village leaves. */
+    public static final ResourceLocation VILLAGE = VoidReclaimer.id("village");
 
     /** Beyond this a chunk can't hold any of its region's wreck, so nothing is worked out for it. */
     private static final int REACH = 190;

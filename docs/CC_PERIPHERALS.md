@@ -198,6 +198,8 @@ Read-only. Its tributes come out through any inventory peripheral.
 | `getTrust()` | how far the villagers here trust you, from 0 to 100 |
 | `getSector()` | the sector it calls villagers to, numbered from 0 |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getLogsDecoded()` | how many relic logs have been decoded, for the whole world |
+| `isDecoding()` | whether it is decoding a log now |
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 
 ## Shield Pylon (`PylonPeripheral`)

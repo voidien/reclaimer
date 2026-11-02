@@ -1,6 +1,6 @@
 # Archive logs: drafts
 
-Ten short entries for the Data Monolith's archive, drafted on the owner's word on 2026-11-02 for them to change as they like. Nothing in the game shows them yet: the owner chose to build decoding along with relics, so these wait for that phase. Relics are wrecks of ships that fled Earth and of earlier AIs, and you learn which is which.
+Ten short entries for the Data Monolith's archive, drafted on the owner's word on 2026-11-02 for them to change as they like, and all now in the game (`docs/design/relics.md`), with their text in `ModLangProvider`. Relics are wrecks of ships that fled Earth and of earlier AIs, and you learn which is which. A last log, "Still Calling", comes once they are all decoded and points to the next act.
 
 The owner's note on the story wins over anything here. What these assume, and the owner hasn't said: the villagers burned their way into the disaster over generations with nobody choosing it, an earlier AI warned them and was shut off, and the player's AI is what came after.
 

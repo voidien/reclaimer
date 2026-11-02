@@ -204,10 +204,11 @@ public final class Replicator {
 
     public static void checkMilestones(ServerPlayer player) {
         ReplicatorData data = trackItems(player, data(player));
+        com.voidreclaimer.relic.Archive archive = com.voidreclaimer.relic.Archives.of(player.server);
         MilestoneContext context = new MilestoneContext(player.getData(ModAttachments.DUST), player.getData(ModAttachments.DUST_COLLECTED), data.blocksPlaced(), DustData.capacity(player),
                 DysonSphereData.of(player.serverLevel()).tier(), java.util.Set.copyOf(data.itemsMade()), java.util.Set.copyOf(data.dimensionsVisited()),
                 com.voidreclaimer.earth.EarthRestoration.map(player.server).count(),
-                com.voidreclaimer.earth.ClimateShield.isUp(player.server));
+                com.voidreclaimer.earth.ClimateShield.isUp(player.server), archive.decoded(), com.voidreclaimer.relic.Archives.complete(player.registryAccess(), archive));
         ReplicatorData updated = data;
         List<ResourceKey<Milestone>> reached = new ArrayList<>();
         for (Milestones.Entry entry : Milestones.all(player.registryAccess())) {

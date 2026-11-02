@@ -30,9 +30,10 @@ Dust, scrap that salvages to dust, schematics that teach old parts only relics g
 - **The Relic Scanner:** a sensor module, expensive to make and to use, as the owner asked (`relic/RelicScanner`). It takes 4 Void Alloy to make, and a ping, on its own key (J), costs `relics.scanEnergy` (40) with `relics.scanCooldown` (60 s) before the next. A ping reaches `relics.scanRange` (12,000 blocks), far past the beacons, and marks the nearest wreck of each size that still has anything to give, which no beacon can tell you. The marks last until the next ping could be sent, and an ion storm blinds them like any sensor's.
 
 ## The archive
-- A wreck gives a **Data Core** or, in the small ones, **Data Shards** in its lockers. Both carry their kind, and four shards of a kind make one log.
-- They wait in storage until you have a Monolith. Then they go in a slot on its screen, and about 5 minutes of the Monolith's power decodes a log. You can leave.
-- **Logs (`void_reclaimer:relic_log`, a synced datapack registry)** come by kind, in story order within a kind, and join the Logs tab. The last log, once all others are decoded, points to the next act.
+- A wreck gives a **Data Core** or, in the small ones, **Data Shards** in its lockers. Both carry their kind, and `relics.shardsALog` (4) shards of a kind make one log. Breaking a core with anything but the Salvage Tool leaves one shard.
+- They wait in storage until you have a Monolith. Then they go in the archive slot on its screen, and `relics.decodeSeconds` (300) of a lit Monolith decodes one. The clock is the world's, so a decode finishes while you're away, and it needs the Monolith lit when it starts and when it ends. Any raised Monolith will do, and what's decoded counts for the whole world (`relic/Archive`, kept on Earth).
+- **A log is a milestone** with a `log_decoded` criterion (its kind and its place in that kind's order), so it comes with a toast and joins the Logs tab, and a pack adds one with a data file. They come by kind, in story order within a kind. A core of a kind with nothing left stays in the slot, and the screen says so.
+- **The last log** has an `archive_complete` criterion: every other log decoded. It points to the next act.
 - The drafts are in `docs/design/lore-drafts.md`. Ship wrecks give the villagers' records and the ships' logs, AI wrecks give the earlier minds', and "What We Tell the Children" comes from a trusted village, as a shard in a tribute, since it can't be in a wreck.
 
 ## Order of work

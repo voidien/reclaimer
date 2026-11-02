@@ -3,6 +3,7 @@ package com.voidreclaimer.replicator;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.milestone.Milestone;
+import com.voidreclaimer.relic.Relics;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +39,8 @@ public final class Milestones {
     public static final ResourceKey<Milestone> RESTORATION = key("restoration");
     public static final ResourceKey<Milestone> CLIMATE_SHIELD = key("climate_shield");
     public static final ResourceKey<Milestone> SHIELD_THANKS = key("shield_thanks");
+    /** The last log, once all the others are decoded. It points to the next act. */
+    public static final ResourceKey<Milestone> ARCHIVE_COMPLETE = key("relic_log_still_calling");
     /** The Dyson Sphere reached skybox tier 1 to 4. Log entries only; no recipe waits on them yet. */
     public static final ResourceKey<Milestone> DYSON_TIER_1 = key("dyson_tier_1");
     public static final ResourceKey<Milestone> DYSON_TIER_2 = key("dyson_tier_2");
@@ -45,6 +48,8 @@ public final class Milestones {
     public static final ResourceKey<Milestone> DYSON_TIER_4 = key("dyson_tier_4");
 
     public static final int STRUCTURE_BLOCKS = 10;
+    /** Relic logs come after everything else, in the order they are reached. */
+    private static final int ARCHIVE_ORDER = 100;
 
     /** The built-in entries, exactly as datagen writes them. */
     public static final Map<ResourceKey<Milestone>, Milestone> BUILTIN = builtin();
@@ -53,6 +58,10 @@ public final class Milestones {
             Comparator.comparingInt((Entry e) -> e.milestone().order()).thenComparing(e -> e.key().location());
 
     private Milestones() {}
+
+    private static void relicLog(Map<ResourceKey<Milestone>, Milestone> map, String name, net.minecraft.resources.ResourceLocation kind, int order) {
+        map.put(key("relic_log_" + name), new Milestone(new MilestoneCriteria.LogDecoded(kind, order), ARCHIVE_ORDER + map.size()));
+    }
 
     public record Entry(ResourceKey<Milestone> key, Milestone milestone) {}
 
@@ -138,6 +147,17 @@ public final class Milestones {
         map.put(RESTORATION, new Milestone(new MilestoneCriteria.SectorsRestored(com.voidreclaimer.earth.Sectors.COUNT), 70));
         map.put(CLIMATE_SHIELD, new Milestone(new MilestoneCriteria.ShieldRaised(), 71));
         map.put(SHIELD_THANKS, new Milestone(new MilestoneCriteria.ShieldRaised(), 72));
+        relicLog(map, "the_count", Relics.SHIP, 1);
+        relicLog(map, "the_furnaces", Relics.SHIP, 2);
+        relicLog(map, "the_forest_trade", Relics.SHIP, 3);
+        relicLog(map, "the_rain", Relics.SHIP, 4);
+        relicLog(map, "the_lots", Relics.SHIP, 5);
+        relicLog(map, "last_burn", Relics.SHIP, 6);
+        relicLog(map, "manifest", Relics.SHIP, 7);
+        relicLog(map, "advisory", Relics.MIND, 1);
+        relicLog(map, "handover", Relics.MIND, 2);
+        relicLog(map, "what_we_tell_the_children", Relics.VILLAGE, 1);
+        map.put(ARCHIVE_COMPLETE, new Milestone(new MilestoneCriteria.ArchiveComplete(), ARCHIVE_ORDER + 90));
         map.put(DYSON_TIER_1, new Milestone(new MilestoneCriteria.DysonTier(1), 100));
         map.put(DYSON_TIER_2, new Milestone(new MilestoneCriteria.DysonTier(2), 101));
         map.put(DYSON_TIER_3, new Milestone(new MilestoneCriteria.DysonTier(3), 102));
