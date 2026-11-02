@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * A probe on its way, saved with its level so it needs nothing loaded to fly.
  *
+ * @param id      fixed when it is fired and given to any shell it carries, so that landing twice after a crash can't make two
  * @param payload what it carries, and empty once that is out and only the chunk is held
  * @param target  where it was aimed
  * @param owner   who gets any shell it carries
@@ -18,9 +19,10 @@ import net.minecraft.world.item.ItemStack;
  * @param spot    where its capsule came down, once it has
  * @param until   when the capsule finishes opening, and after that when the chunk goes
  */
-public record ProbeFlight(ItemStack payload, BlockPos target, Optional<UUID> owner, long landsAt, Optional<BlockPos> spot, long until) {
+public record ProbeFlight(UUID id, ItemStack payload, BlockPos target, Optional<UUID> owner, long landsAt, Optional<BlockPos> spot, long until) {
     public static final Codec<ProbeFlight> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ItemStack.OPTIONAL_CODEC.fieldOf("payload").forGetter(ProbeFlight::payload),
+            UUIDUtil.CODEC.fieldOf("id").forGetter(ProbeFlight::id),
+            ItemStack.OPTIONAL_CODEC.lenientOptionalFieldOf("payload", ItemStack.EMPTY).forGetter(ProbeFlight::payload),
             BlockPos.CODEC.fieldOf("target").forGetter(ProbeFlight::target),
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(ProbeFlight::owner),
             Codec.LONG.fieldOf("lands_at").forGetter(ProbeFlight::landsAt),
@@ -34,14 +36,14 @@ public record ProbeFlight(ItemStack payload, BlockPos target, Optional<UUID> own
     }
 
     ProbeFlight opening(BlockPos where, long opensAt) {
-        return new ProbeFlight(payload, target, owner, landsAt, Optional.of(where), opensAt);
+        return new ProbeFlight(id, payload, target, owner, landsAt, Optional.of(where), opensAt);
     }
 
     ProbeFlight emptied(long holdUntil) {
-        return new ProbeFlight(ItemStack.EMPTY, target, owner, landsAt, spot, holdUntil);
+        return new ProbeFlight(id, ItemStack.EMPTY, target, owner, landsAt, spot, holdUntil);
     }
 
     ProbeFlight hurried(long now) {
-        return new ProbeFlight(payload, target, owner, Math.min(landsAt, now), spot, Math.min(until, now));
+        return new ProbeFlight(id, payload, target, owner, Math.min(landsAt, now), spot, Math.min(until, now));
     }
 }

@@ -172,6 +172,11 @@ public final class ProbeLauncherGameTests {
         launcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
         launcher.setSpeed(Config.PROBE_MIN_RPM.get());
         launcher.setTarget(near);
+        launcher.setOwner(null);
+        String nobody = launcher.fire(null);
+        helper.assertTrue("no_owner".equals(nobody), "with nobody to own the shell it answered " + nobody);
+        helper.assertFalse(launcher.payload().getStackInSlot(0).isEmpty(), "the shell left for nobody");
+        launcher.setOwner(placer);
         String answer = launcher.fire(null);
         helper.assertTrue(answer == null, "it answered " + answer);
         var flight = ProbeFlights.of(helper.getLevel()).stream().filter(f -> f.target().equals(near)).findFirst().orElse(null);
@@ -230,6 +235,7 @@ public final class ProbeLauncherGameTests {
         launcher.casings().setStackInSlot(0, new ItemStack(ModItems.PROBE_CASING.get()));
         launcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
         launcher.setSpeed(Config.PROBE_MIN_RPM.get());
+        launcher.setOwner(player.getUUID());
         helper.assertTrue(launcher.blocked() == null, "it says " + launcher.blocked());
         BlockPos aim = launcher.aim();
         helper.assertTrue(aim.getZ() == at.getZ() && aim.getY() == at.getY() && aim.getX() - at.getX() > launcher.range() - 4.0, "a blind shot goes to " + aim + " from " + at);
@@ -308,9 +314,9 @@ public final class ProbeLauncherGameTests {
                 .thenSucceed();
     }
 
-    /** Aimed into rock it comes down on top, and a Relay lands powered, because nothing out there will power it. */
+    /** Aimed into rock it comes down on top, and a block lands powered, because nothing out there will power it. */
     @GameTest(template = "empty", timeoutTicks = 400)
-    public static void aRelayLandsOnTopOfRock(GameTestHelper helper) {
+    public static void aBlockLandsOnTopOfRock(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos target = new BlockPos(209_400, 300, 8);
         BlockPos above = target.above(2);
@@ -318,13 +324,65 @@ public final class ProbeLauncherGameTests {
             space.setBlock(target, ModBlocks.ASTEROID_SILICATE.get().defaultBlockState(), 3);
             space.setBlock(target.above(), ModBlocks.ASTEROID_SILICATE.get().defaultBlockState(), 3);
             space.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
-            ProbeFlights.launch(space, new ItemStack(ModItems.RELAY.get()), target, null, 1);
+            ProbeFlights.launch(space, new ItemStack(ModItems.CHARGING_PAD.get()), target, null, 1);
             helper.succeedWhen(() -> {
-                helper.assertTrue(space.getBlockState(above).is(ModBlocks.RELAY.get()), "no relay");
-                var relay = (com.voidreclaimer.link.RelayBlockEntity) space.getBlockEntity(above);
-                helper.assertTrue(relay.energy().getEnergyStored() > relay.energyCapacity() / 2, "it landed with " + relay.energy().getEnergyStored() + " FE");
+                helper.assertTrue(space.getBlockState(above).is(ModBlocks.CHARGING_PAD.get()), "nothing landed on the rock");
+                var pad = (com.voidreclaimer.helper.ChargingPadBlockEntity) space.getBlockEntity(above);
+                helper.assertTrue(pad.energy().getEnergyStored() > pad.energy().getMaxEnergyStored() / 2, "it landed with " + pad.energy().getEnergyStored() + " FE");
                 space.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
                 ProbeFlights.forget(space, target);
+            });
+        });
+    }
+
+    /** Where things fall it comes down on the ground, and a Relay lands lit. In a level of its own: a Relay in deep space would be on every test's signal map. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRelayLandsOnTheGround(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos high = helper.absolutePos(new BlockPos(2, 20, 2));
+        ProbeFlights.launch(level, new ItemStack(ModItems.RELAY.get()), high, null, 1);
+        helper.succeedWhen(() -> {
+            // The first solid thing under the sky, which in a test is the roof of its barrier, so the height isn't known.
+            BlockPos ground = BlockPos.betweenClosedStream(high.atY(level.getMinBuildHeight()), high.atY(level.getMaxBuildHeight() - 1))
+                    .filter(spot -> level.getBlockState(spot).is(ModBlocks.RELAY.get())).findFirst().map(BlockPos::immutable).orElse(null);
+            helper.assertTrue(ground != null, "no relay came down");
+            helper.assertTrue(!level.getBlockState(ground.below()).isAir(), "it hangs in the air at " + ground);
+            var relay = (com.voidreclaimer.link.RelayBlockEntity) level.getBlockEntity(ground);
+            helper.assertTrue(relay.energy().getEnergyStored() > relay.energyCapacity() / 2, "it landed with " + relay.energy().getEnergyStored() + " FE");
+            level.setBlock(ground, Blocks.AIR.defaultBlockState(), 3);
+            ProbeFlights.forget(level, high);
+        });
+    }
+
+    /** A listener that throws is an addon's fault: the probe still moves on, or it would land again at every start and take the world with it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFailingListenerCantStopALanding(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos target = new BlockPos(209_800, TestEventListeners.FAILING_PROBE_Y, 8);
+        NaniteGameTests.inLoadedArea(helper, target, 2, () -> {
+            ProbeFlights.launch(space, new ItemStack(Items.STONE), target, null, 1);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(target) && f.delivered()), "it never moved on");
+                space.setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+                ProbeFlights.forget(space, target);
+            });
+        });
+    }
+
+    /** A listener can fire another probe as one lands, and the tick that landed the first must not write over it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aLandingCanFireAnother(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos target = new BlockPos(210_200, TestEventListeners.CHAINED_PROBE_Y, 8);
+        BlockPos next = target.above(TestEventListeners.CHAINED_PROBE_RISE);
+        NaniteGameTests.inLoadedArea(helper, target, 2, () -> {
+            ProbeFlights.launch(space, new ItemStack(Items.STONE), target, null, 1);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(target) && f.delivered()), "the first hasn't landed");
+                helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(next)), "the second was lost");
+                space.setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+                ProbeFlights.forget(space, target);
+                ProbeFlights.forget(space, next);
             });
         });
     }
@@ -333,11 +391,11 @@ public final class ProbeLauncherGameTests {
     @GameTest(template = "empty")
     public static void aFlightSurvivesASave(GameTestHelper helper) {
         var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
-        ProbeFlight flight = new ProbeFlight(new ItemStack(ModItems.DRONE_SHELL.get()), new BlockPos(1, 2, 3), java.util.Optional.of(new UUID(1L, 2L)), 40L, java.util.Optional.of(new BlockPos(1, 5, 3)), 90L);
-        for (ProbeFlight each : java.util.List.of(flight, new ProbeFlight(ItemStack.EMPTY, new BlockPos(1, 2, 3), java.util.Optional.empty(), 40L, java.util.Optional.empty(), 0L))) {
+        ProbeFlight flight = new ProbeFlight(new UUID(5L, 6L), new ItemStack(ModItems.DRONE_SHELL.get()), new BlockPos(1, 2, 3), java.util.Optional.of(new UUID(1L, 2L)), 40L, java.util.Optional.of(new BlockPos(1, 5, 3)), 90L);
+        for (ProbeFlight each : java.util.List.of(flight, new ProbeFlight(new UUID(7L, 8L), ItemStack.EMPTY, new BlockPos(1, 2, 3), java.util.Optional.empty(), 40L, java.util.Optional.empty(), 0L))) {
             var saved = ProbeFlight.CODEC.encodeStart(ops, each).getOrThrow();
             ProbeFlight read = ProbeFlight.CODEC.parse(ops, saved).getOrThrow();
-            helper.assertTrue(ItemStack.isSameItemSameComponents(read.payload(), each.payload()) && read.target().equals(each.target()) && read.owner().equals(each.owner())
+            helper.assertTrue(read.id().equals(each.id()) && ItemStack.isSameItemSameComponents(read.payload(), each.payload()) && read.target().equals(each.target()) && read.owner().equals(each.owner())
                     && read.landsAt() == each.landsAt() && read.spot().equals(each.spot()) && read.until() == each.until(), "it came back as " + read);
         }
         helper.succeed();

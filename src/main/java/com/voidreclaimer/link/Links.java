@@ -663,6 +663,23 @@ public final class Links {
         }
     }
 
+    /**
+     * A shell put in the world from no one's hand: its copy goes in the outbox, on the disk, so that it comes back if a crash takes the world's copy.
+     * The owner has to be here for that. It takes the link's own promise, so it needs no look this session.
+     */
+    public static void landed(BodyHost shell) {
+        ServerPlayer owner = owner(shell);
+        if (owner == null) {
+            return;
+        }
+        CompoundTag tag = saved(BodySnapshot.of(shell), owner);
+        if (tag != null) {
+            owner.setData(ModAttachments.LINK, state(owner).withOutbox(new LinkState.Outbox(shell.getUUID(), shell.epoch(), tag, place(shell), false)));
+            Outboxes.settled(shell.getUUID());
+            saveNow(owner.server);
+        }
+    }
+
     /** A shell destroyed for good: nothing is to bring it back. An old copy is not the shell, so its end changes nothing. */
     static void destroyed(BodyHost shell) {
         ServerPlayer owner = owner(shell);

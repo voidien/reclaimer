@@ -28,6 +28,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public final class TestEventListeners {
     /** A probe aimed straight up by this much is refused. */
     public static final int REFUSED_PROBE_RISE = 77;
+    /** A probe landing at this height makes the listener throw, as a broken addon would. */
+    public static final int FAILING_PROBE_Y = 313;
+    /** A probe landing at this height fires another, that much higher. */
+    public static final int CHAINED_PROBE_Y = 317;
+    public static final int CHAINED_PROBE_RISE = 9;
     /** Where probes have landed. */
     public static final java.util.Set<net.minecraft.core.BlockPos> LANDED_PROBES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Dust gain is replaced by exactly 1 per tick. */
@@ -51,6 +56,12 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onProbeLanded(com.voidreclaimer.api.event.ProbeLandedEvent event) {
         LANDED_PROBES.add(event.pos());
+        if (event.pos().getY() == CHAINED_PROBE_Y) {
+            com.voidreclaimer.probe.ProbeFlights.launch(event.level(), event.payload(), event.pos().above(CHAINED_PROBE_RISE), null, 100_000);
+        }
+        if (event.pos().getY() == FAILING_PROBE_Y) {
+            throw new IllegalStateException("A test listener failing on purpose");
+        }
     }
 
     @SubscribeEvent

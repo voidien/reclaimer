@@ -51,7 +51,7 @@ public class ProbeLauncherBlock extends HorizontalKineticBlock implements IBE<Pr
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer != null && level.getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher) {
+        if (placer != null && !(placer instanceof net.neoforged.neoforge.common.util.FakePlayer) && level.getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher) {
             launcher.setOwner(placer.getUUID());
         }
     }
@@ -59,6 +59,10 @@ public class ProbeLauncherBlock extends HorizontalKineticBlock implements IBE<Pr
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher) {
+            // One a schematic or a command placed has nobody yet, and a computer's shot from it would have nobody to go to.
+            if (!launcher.hasOwner()) {
+                launcher.setOwner(player.getUUID());
+            }
             player.openMenu(launcher, buffer -> buffer.writeBlockPos(pos));
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
