@@ -16,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,11 +34,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * <p>A seat aboard a ship holds the ship loaded while it is in use, and keeps the link's record of the main body's place current,
  * so the player wakes where the ship has got to and never at a position in the ship's own coordinates.
  */
-public class UplinkSeatBlockEntity extends BlockEntity {
+public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable {
     private static final String ID = "seat_id";
+    private static final String ION_SHIELD = "ion_shield";
     private static final int CHECK_TICKS = 20;
 
     private UUID id = UUID.randomUUID();
+    private ItemStack ionShield = ItemStack.EMPTY;
     @Nullable
     private BodyHost mirror;
 
@@ -47,6 +50,17 @@ public class UplinkSeatBlockEntity extends BlockEntity {
 
     public UUID id() {
         return id;
+    }
+
+    @Override
+    public ItemStack ionShield() {
+        return ionShield.copy();
+    }
+
+    @Override
+    public void setIonShield(ItemStack stack) {
+        ionShield = stack.copy();
+        setChanged();
     }
 
     /** The player linked from this seat, if they are online. */
@@ -68,6 +82,7 @@ public class UplinkSeatBlockEntity extends BlockEntity {
         }
         if (check) {
             seat.keepMirror(server);
+            seat.occupant().ifPresent(player -> Links.seatShielded(player, seat.shielded()));
         }
     }
 
@@ -151,6 +166,9 @@ public class UplinkSeatBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putUUID(ID, id);
+        if (!ionShield.isEmpty()) {
+            tag.put(ION_SHIELD, ionShield.save(registries));
+        }
     }
 
     @Override
@@ -159,5 +177,6 @@ public class UplinkSeatBlockEntity extends BlockEntity {
         if (tag.hasUUID(ID)) {
             id = tag.getUUID(ID);
         }
+        ionShield = ItemStack.parseOptional(registries, tag.getCompound(ION_SHIELD));
     }
 }

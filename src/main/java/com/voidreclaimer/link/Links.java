@@ -637,6 +637,13 @@ public final class Links {
         }
     }
 
+    /** What the seat {@code player} is linked from says of its Ion Shield Upgrade. A seat that has unloaded stays as it last said. */
+    static void seatShielded(ServerPlayer player, boolean shielded) {
+        LinkState state = state(player);
+        state.link().filter(link -> link.shielded() != shielded)
+                .ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.withShielded(shielded))));
+    }
+
     /**
      * {@code wreck} has been salvaged in part. The items that left are in a player file, which is saved now, and the wreck's chunk is not, so a
      * crash would bring back a copy with them still in it, whether from the outbox or from the chunk's last save. So a salvage makes a new

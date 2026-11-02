@@ -5,11 +5,17 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Parts;
 import com.voidreclaimer.body.Wear;
+import com.voidreclaimer.registry.ModTags;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
-/** Ion Shielding on a body: what it keeps off the link to that body in an ion storm. */
+/** Ion Shielding: the module on a body, which keeps an ion storm off the link to that body, and the upgrade on a Seat or a Relay. */
 public final class IonShields {
     private IonShields() {}
 
@@ -24,5 +30,31 @@ public final class IonShields {
             }
         }
         return best;
+    }
+
+    /** Whether {@code held} is an Ion Shield Upgrade. */
+    public static boolean isUpgrade(ItemStack held) {
+        return held.is(ModTags.ION_SHIELD_UPGRADES);
+    }
+
+    /** Fits one of {@code held} to {@code block}, which keeps it, or says why not. Server only. */
+    public static void fit(Player player, ItemStack held, IonShieldable block) {
+        if (block.shielded()) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.ion_shield.already"), true);
+            return;
+        }
+        block.setIonShield(held.copyWithCount(1));
+        held.consume(1, player);
+        player.displayClientMessage(Component.translatable("message.void_reclaimer.ion_shield.fitted"), true);
+    }
+
+    /** {@code drops} and the upgrade the block held. It goes with the drops rather than when the block goes, because a ship taking a block aboard is not the block breaking. */
+    public static List<ItemStack> withUpgrade(List<ItemStack> drops, LootParams.Builder params) {
+        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof IonShieldable block && block.shielded()) {
+            List<ItemStack> all = new ArrayList<>(drops);
+            all.add(block.ionShield());
+            return all;
+        }
+        return drops;
     }
 }

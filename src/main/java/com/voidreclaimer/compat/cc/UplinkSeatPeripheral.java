@@ -35,4 +35,10 @@ public final class UplinkSeatPeripheral implements GenericPeripheral {
     public final String getOccupant(UplinkSeatBlockEntity seat) {
         return seat.occupant().map(player -> player.getScoreboardName()).orElse("");
     }
+
+    /** Whether it has an Ion Shield Upgrade. */
+    @LuaFunction(mainThread = true)
+    public final boolean isShielded(UplinkSeatBlockEntity seat) {
+        return seat.shielded();
+    }
 }

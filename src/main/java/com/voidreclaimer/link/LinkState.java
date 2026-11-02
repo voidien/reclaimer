@@ -47,15 +47,17 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param from  where the main body was left
      * @param seat  the id of the Uplink Seat this link started from, if it started from one
      * @param since the game time the link began, which a seat's charge is worked out from
+     * @param shielded whether that seat has an Ion Shield Upgrade, as it last said
      */
-    public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since) {
+    public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded) {
         static final Codec<Link> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("shell").forGetter(Link::shell),
                 Codec.LONG.fieldOf("epoch").forGetter(Link::epoch),
                 CompoundTag.CODEC.fieldOf("home").forGetter(Link::home),
                 Place.CODEC.fieldOf("from").forGetter(Link::from),
                 UUIDUtil.CODEC.optionalFieldOf("seat").forGetter(Link::seat),
-                Codec.LONG.optionalFieldOf("since", 0L).forGetter(Link::since)
+                Codec.LONG.optionalFieldOf("since", 0L).forGetter(Link::since),
+                Codec.BOOL.optionalFieldOf("shielded", false).forGetter(Link::shielded)
         ).apply(instance, Link::new));
 
         public Link(UUID shell, long epoch, CompoundTag home, Place from) {
@@ -66,9 +68,17 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             this(shell, epoch, home, from, seat, 0L);
         }
 
+        public Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since) {
+            this(shell, epoch, home, from, seat, since, false);
+        }
+
         /** The same link, with the main body carried to {@code position}. */
         Link carriedTo(Vec3 position) {
-            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since);
+            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded);
+        }
+
+        Link withShielded(boolean value) {
+            return new Link(shell, epoch, home, from, seat, since, value);
         }
     }
 

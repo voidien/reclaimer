@@ -84,6 +84,7 @@ item(G, 'tractor_beam', 'short brass emitter with a ring of coils and a faint cy
 item(G, 'ion_drive', 'slim andesite drive with a violet glow at a narrow nozzle')
 item(G, 'mining_laser', 'long andesite barrel on a brass mount with a red glow at the muzzle')
 item(G, 'repair_arm', 'jointed brass arm ending in a small welding tip with a cyan spark')
+item(G, 'ion_shield_upgrade', 'small brass ring with a cyan coil set in it and four copper contact pins')
 item(G, 'ion_shielding', 'thin brass cage around a glowing cyan coil, with a copper earth strap')
 item(G, 'storm_scanner', 'small brass dish on a stubby mast with a cyan lightning-shaped needle')
 item(G, 'deflector', 'small dished steel emitter with a cyan ring and a faint shield glow')

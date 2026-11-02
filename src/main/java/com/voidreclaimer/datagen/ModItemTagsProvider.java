@@ -20,6 +20,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
     @Override
     protected void addTags(HolderLookup.Provider provider) {
         tag(ModTags.AIR_FILTERS).add(ModItems.FILTER_CARTRIDGE.get());
+        tag(ModTags.ION_SHIELD_UPGRADES).add(ModItems.ION_SHIELD_UPGRADE.get());
         tag(ModTags.STORM_SCANNER_MODULES).add(ModItems.STORM_SCANNER.get());
         tag(ModTags.WRECK_FINDER_MODULES).add(ModItems.WRECK_FINDER.get());
         tag(ModTags.DUST_SENSOR_MODULES).add(ModItems.DUST_SENSOR.get());

@@ -51,6 +51,72 @@ public final class RelayGameTests {
         return ((TranslatableContents) relay.readout().getContents()).getKey();
     }
 
+    /** An upgrade goes on once, shows in the list and the readout, stays through a save of the block, and comes back when the block breaks. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anIonShieldUpgradeGoesOnOnceAndComesBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(176_400, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            RelayBlockEntity relay = place(level, pos);
+            relay.energy().receiveEnergy(relay.energyCapacity(), false);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 2.5, pos.getY(), pos.getZ() + 0.5);
+            var held = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.ION_SHIELD_UPGRADE.get(), 2);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+            var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+            var state = level.getBlockState(pos);
+            state.useItemOn(player.getMainHandItem(), level, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(relay.shielded() && player.getMainHandItem().getCount() == 1, "fitted: " + relay.shielded() + ", held " + player.getMainHandItem());
+            state.useItemOn(player.getMainHandItem(), level, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(player.getMainHandItem().getCount() == 1, "a second one went on");
+
+            var saved = relay.saveWithoutMetadata(level.registryAccess());
+            RelayBlockEntity again = new RelayBlockEntity(pos, state);
+            again.loadWithComponents(saved, level.registryAccess());
+            helper.assertTrue(again.shielded(), "a save lost the upgrade");
+
+            UUID id = relay.id();
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(row(level, id).filter(RelayList.Entry::shielded).isPresent(), "the list doesn't know: " + row(level, id)))
+                    .thenExecute(() -> {
+                        var drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, relay);
+                        helper.assertTrue(drops.stream().anyMatch(stack -> stack.is(com.voidreclaimer.registry.ModTags.ION_SHIELD_UPGRADES)), "it did not come back: " + drops);
+                        level.removeBlock(pos, false);
+                        level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, Relays.of(level).without(id));
+                        TestPlayers.remove(player);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /** A storm stays out of a chain only if the seat and every relay on it are shielded. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ion_shielding_chain")
+    public static void aShieldedChainKeepsAStormOutAndOneGapLetsItIn(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        MinecraftServer server = space.getServer();
+        UUID id = new UUID(176_800L, 1L);
+        var seat = new com.voidreclaimer.link.LinkState.Place(space.dimension(), new Vec3(176_800.5, 80.5, 0.5), 0f, 0f);
+        Vec3 relaySpot = seat.position().add(com.voidreclaimer.link.Signal.range(server, seat) * 0.5, 0.0, 0.0);
+        var shell = new com.voidreclaimer.link.LinkState.Place(space.dimension(), relaySpot.add(com.voidreclaimer.link.Signal.relayRange(server) * 0.97, 0.0, 0.0), 0f, 0f);
+        BlockPos unloaded = new BlockPos(176_800, 80, 900_000);
+        var shieldedSeat = new com.voidreclaimer.link.Signal.Shielding(0.0, true);
+        Relays.note(space, new RelayList.Entry(id, unloaded, relaySpot, true, Optional.empty()));
+        double clear = com.voidreclaimer.link.Signal.read(server, seat, shell).strength();
+        helper.assertTrue(clear > 0.0, "the shell is out of reach to begin with");
+        space.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, new com.voidreclaimer.weather.WeatherState(Optional.of(VoidReclaimer.id("ion_storm")), 0, 100, 1f, -1));
+        try {
+            helper.assertTrue(!com.voidreclaimer.link.Signal.read(server, seat, shell).reachable(), "the storm left a weak link alone");
+            helper.assertTrue(!com.voidreclaimer.link.Signal.read(server, seat, shell, shieldedSeat).reachable(), "a shielded seat was enough with a bare relay on the chain");
+            Relays.note(space, new RelayList.Entry(id, unloaded, relaySpot, true, Optional.empty(), true));
+            helper.assertTrue(!com.voidreclaimer.link.Signal.read(server, seat, shell).reachable(), "a shielded relay was enough from a bare seat");
+            var kept = com.voidreclaimer.link.Signal.read(server, seat, shell, shieldedSeat);
+            helper.assertTrue(kept.reachable() && Math.abs(kept.strength() - clear) < 1.0E-9, "a shielded chain read " + kept + ", not " + clear);
+        } finally {
+            space.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, com.voidreclaimer.weather.WeatherState.NONE);
+            space.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, Relays.of(space).without(id));
+        }
+        helper.succeed();
+    }
+
     /** Through the same capability any energy mod uses: nothing runs on one tick's energy, and it goes dark when it runs out. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aRelayRunsOnForgeEnergyAndGoesDarkWithoutIt(GameTestHelper helper) {

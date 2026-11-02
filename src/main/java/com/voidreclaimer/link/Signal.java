@@ -34,25 +34,45 @@ public final class Signal {
         return SignalMath.fromConfig().seatRange(DysonSphereData.of(server).tier(), Links.atStation(server, seat));
     }
 
-    /** The signal from a seat at {@code seat} at {@code target}. */
-    public static RelayGraph.Reading read(MinecraftServer server, LinkState.Place seat, LinkState.Place target) {
-        return read(server, seat, target, 0.0);
+    /**
+     * What keeps a storm off a link.
+     *
+     * @param body how much of its loss the body at the far end stops, 0 to 1 ({@link IonShields})
+     * @param seat whether the seat has an Ion Shield Upgrade
+     */
+    public record Shielding(double body, boolean seat) {
+        public static final Shielding NONE = new Shielding(0.0, false);
     }
 
-    /** The same, with {@code shield} of a storm's loss, 0 to 1, kept off by the body at the far end ({@link IonShields}). */
-    public static RelayGraph.Reading read(MinecraftServer server, LinkState.Place seat, LinkState.Place target, double shield) {
+    /** The signal from a seat at {@code seat} at {@code target}. */
+    public static RelayGraph.Reading read(MinecraftServer server, LinkState.Place seat, LinkState.Place target) {
+        return read(server, seat, target, Shielding.NONE);
+    }
+
+    /** The same, with what {@code shielding} keeps off. */
+    public static RelayGraph.Reading read(MinecraftServer server, LinkState.Place seat, LinkState.Place target, Shielding shielding) {
         RelayGraph.Node node = new RelayGraph.Node(new RelayGraph.Place(seat.dimension(), seat.position()), range(server, seat));
         double band = SignalMath.fromConfig().staticBand(Links.atStation(server, seat));
-        RelayGraph.Reading reading = new RelayGraph(relays(server), List.of()).signal(node, new RelayGraph.Place(target.dimension(), target.position()), band);
-        return reading.reachable() ? underStorm(server, target, reading, shield) : reading;
+        RelayGraph.Place far = new RelayGraph.Place(target.dimension(), target.position());
+        RelayGraph.Reading reading = new RelayGraph(relays(server, false), List.of()).signal(node, far, band);
+        ServerLevel level = server.getLevel(target.dimension());
+        double loss = level == null ? 0.0 : com.voidreclaimer.weather.SpaceWeatherTicker.signalLoss(level) * (1.0 - shielding.body());
+        if (!reading.reachable() || loss <= 0.0) {
+            return reading;
+        }
+        RelayGraph.Reading thinned = underStorm(reading, loss);
+        if (!shielding.seat()) {
+            return thinned;
+        }
+        // A chain the storm can't reach: the seat and every relay on it shielded. One relay without goes the way of any other.
+        RelayGraph.Reading kept = new RelayGraph(relays(server, true), List.of()).signal(node, far, band);
+        return kept.strength() > thinned.strength() ? kept : thinned;
     }
 
     /** A storm where the far end is thins the signal, and a link it takes down to nothing is lost, with the usual warning first. */
-    private static RelayGraph.Reading underStorm(MinecraftServer server, LinkState.Place target, RelayGraph.Reading reading, double shield) {
-        ServerLevel level = server.getLevel(target.dimension());
-        double loss = level == null ? 0.0 : com.voidreclaimer.weather.SpaceWeatherTicker.signalLoss(level) * (1.0 - shield);
+    private static RelayGraph.Reading underStorm(RelayGraph.Reading reading, double loss) {
         double strength = SignalMath.underStorm(reading.strength(), loss);
-        return loss <= 0.0 ? reading : strength > 0.0 ? new RelayGraph.Reading(true, strength, reading.hops()) : RelayGraph.Reading.NONE;
+        return strength > 0.0 ? new RelayGraph.Reading(true, strength, reading.hops()) : RelayGraph.Reading.NONE;
     }
 
     /** How far a relay reaches now, in blocks. */
@@ -60,14 +80,14 @@ public final class Signal {
         return SignalMath.fromConfig().relayRange(DysonSphereData.of(server).tier());
     }
 
-    /** Every relay with power, in every level. One that is not loaded counts as it was last seen. */
-    private static List<RelayGraph.Node> relays(MinecraftServer server) {
+    /** Every relay with power, or every one with an Ion Shield Upgrade too, in every level. One that is not loaded counts as it was last seen. */
+    private static List<RelayGraph.Node> relays(MinecraftServer server, boolean shieldedOnly) {
         double range = relayRange(server);
         List<RelayGraph.Node> nodes = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
             if (level.hasData(ModAttachments.RELAYS)) {
                 for (RelayList.Entry entry : Relays.of(level).relays()) {
-                    if (entry.lit()) {
+                    if (entry.lit() && (entry.shielded() || !shieldedOnly)) {
                         nodes.add(new RelayGraph.Node(new RelayGraph.Place(level.dimension(), entry.position()), range));
                     }
                 }
@@ -107,7 +127,7 @@ public final class Signal {
             losing(player, 0);
             return;
         }
-        RelayGraph.Reading reading = read(player.server, link.get().from(), Links.place(player), IonShields.of(player));
+        RelayGraph.Reading reading = read(player.server, link.get().from(), Links.place(player), new Shielding(IonShields.of(player), link.get().shielded()));
         if (reading.reachable()) {
             show(player, (float) reading.strength());
             losing(player, 0);
