@@ -6,6 +6,7 @@ import com.voidreclaimer.api.body.ModuleStats;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.api.body.Socket;
+import com.voidreclaimer.registry.ModTags;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,7 +25,7 @@ public final class BodyRules {
 
     public enum Check {
         OK, NOT_A_SECTION, NOT_A_MODULE, NO_SUCH_SOCKET, WRONG_SOCKET, NO_SECTION, NO_SUCH_MOUNT, WRONG_MOUNT,
-        TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS, REPEATED
+        TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS, REPEATED, NO_TRIM
     }
 
     /** The body after a change, and the items that left it. */
@@ -143,6 +144,10 @@ public final class BodyRules {
         if (mount.index() < 0 || mount.index() >= section.mounts(mount.kind())) {
             return Check.NO_SUCH_MOUNT;
         }
+        // A body that wore one before this rule keeps it until a section changes.
+        if (mount.kind() == ModuleKind.COSMETIC && stack.is(ModTags.TRIM_MODULES) && !view.chassis().trim()) {
+            return Check.NO_TRIM;
+        }
         if (mount.kind() == ModuleKind.CORE) {
             // A weaker core must still carry everything installed.
             if (highestTierExceptCore(view.data()) > module.tier()) {
@@ -200,7 +205,8 @@ public final class BodyRules {
             SectionStats section = Parts.section(sections.getOrDefault(mount.socket(), ItemStack.EMPTY));
             ModuleStats module = Parts.module(stack);
             boolean fits = section != null && module != null && module.kind() == mount.kind()
-                    && mount.index() >= 0 && mount.index() < section.mounts(mount.kind());
+                    && mount.index() >= 0 && mount.index() < section.mounts(mount.kind())
+                    && (chassis.trim() || mount.kind() != ModuleKind.COSMETIC || !stack.is(ModTags.TRIM_MODULES));
             if (fits) {
                 modules.put(mount, stack);
             } else {

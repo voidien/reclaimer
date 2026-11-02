@@ -1,0 +1,5 @@
+{
+  "block": "void_reclaimer:pylon_stone",
+  "layers": [{"height": 1, "half": 1}, {"height": 1, "half": 0}],
+  "open": [[1, 0, 0], [-1, 0, 0]]
+}

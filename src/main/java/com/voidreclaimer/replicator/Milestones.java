@@ -36,6 +36,7 @@ public final class Milestones {
     public static final ResourceKey<Milestone> EARTHFALL = key("earthfall");
     /** Every sector of ruined Earth restored: the end of the planet's story. Log entry only; nothing waits on it. */
     public static final ResourceKey<Milestone> RESTORATION = key("restoration");
+    public static final ResourceKey<Milestone> CLIMATE_SHIELD = key("climate_shield");
     /** The Dyson Sphere reached skybox tier 1 to 4. Log entries only; no recipe waits on them yet. */
     public static final ResourceKey<Milestone> DYSON_TIER_1 = key("dyson_tier_1");
     public static final ResourceKey<Milestone> DYSON_TIER_2 = key("dyson_tier_2");
@@ -134,6 +135,7 @@ public final class Milestones {
                 VoidReclaimer.id("micro_alloy_sheet"))), 50));
         map.put(EARTHFALL, new Milestone(new MilestoneCriteria.DimensionVisited(com.voidreclaimer.earth.RuinedEarth.DIMENSION.location()), 60));
         map.put(RESTORATION, new Milestone(new MilestoneCriteria.SectorsRestored(com.voidreclaimer.earth.Sectors.COUNT), 70));
+        map.put(CLIMATE_SHIELD, new Milestone(new MilestoneCriteria.ShieldRaised(), 71));
         map.put(DYSON_TIER_1, new Milestone(new MilestoneCriteria.DysonTier(1), 100));
         map.put(DYSON_TIER_2, new Milestone(new MilestoneCriteria.DysonTier(2), 101));
         map.put(DYSON_TIER_3, new Milestone(new MilestoneCriteria.DysonTier(3), 102));

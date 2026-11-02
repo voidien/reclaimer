@@ -115,7 +115,7 @@ public final class BuiltinBodies {
                 drive.add(socket);
             }
         }
-        return new Chassis(TITAN_SIZE, "neck", List.copyOf(drive), new Chassis.Cockpit(1.7f, 0.5f, 0f)).asHalfOf("titan");
+        return new Chassis(TITAN_SIZE, "neck", List.copyOf(drive), new Chassis.Cockpit(1.7f, 0.5f, 0f)).asHalfOf("titan").withoutTrim();
     }
 
     private static Map<ResourceKey<Chassis>, Chassis> chassis() {
@@ -127,7 +127,7 @@ public final class BuiltinBodies {
                 socket("rotor_front_right", "hull", 4, 1, -4, "propulsion", ROTOR_ARM),
                 socket("rotor_back_left", "hull", -4, 1, 4, "propulsion", ROTOR_ARM),
                 socket("rotor_back_right", "hull", 4, 1, 4, "propulsion", ROTOR_ARM),
-                socket("tool_claw", "hull", 0, -3, -2, "tools", TOOL_CLAW))));
+                socket("tool_claw", "hull", 0, -3, -2, "tools", TOOL_CLAW))).withoutTrim());
 
         List<Socket> mech = new ArrayList<>();
         mech.add(root("torso", MECH_TORSO, "core"));
@@ -147,7 +147,7 @@ public final class BuiltinBodies {
             mech.add(socket(side + "_shin", side + "_thigh", 0, -6, 0, "legs", SHIN));
             mech.add(socket(side + "_foot", side + "_shin", 0, -6, 0, "legs", FOOT));
         }
-        map.put(MECH, new Chassis(MECH_SIZE, "torso", List.copyOf(mech)).withWalks(true));
+        map.put(MECH, new Chassis(MECH_SIZE, "torso", List.copyOf(mech)).withWalks(true).withoutTrim());
 
         List<Socket> ship = new ArrayList<>();
         ship.add(root("keel", SHIP_KEEL, "core").withBoxes(shipBox(0, 2.815, -2.44, 3, 1.35, 10.88)));
@@ -199,7 +199,7 @@ public final class BuiltinBodies {
                 .withBoxes(shuttleBox(-5, 1.25, -4.7, 1.6, 1.5, 4.6), shuttleBox(-5, 1.25, -0.2, 1.6, 1.5, 4.6)));
         shuttle.add(socket("nacelle_r", "body", -40, 10, -19.2, "propulsion", SHUTTLE_NACELLE)
                 .withBoxes(shuttleBox(5, 1.25, -4.7, 1.6, 1.5, 4.6), shuttleBox(5, 1.25, -0.2, 1.6, 1.5, 4.6)));
-        map.put(SHUTTLE, new Chassis(SHUTTLE_SIZE, "body", List.copyOf(shuttle), new Chassis.Cockpit(2.0f, 0.0f, 0f)));
+        map.put(SHUTTLE, new Chassis(SHUTTLE_SIZE, "body", List.copyOf(shuttle), new Chassis.Cockpit(2.0f, 0.0f, 0f)).withoutTrim());
 
         // The Titan: the saucer is the core. Socket ids are the bones of the art rig (pivots are its positions, in pixels).
         List<Socket> titan = new ArrayList<>();
@@ -220,7 +220,7 @@ public final class BuiltinBodies {
                 titanBox(-11, 19, -17, 5, 5, 10), titanBox(-11, 19, -7.5, 5, 5, 10)));
         titan.add(socket("nacelle_r", "pylon_r", -22, 38, -34, "propulsion", TITAN_NACELLE).withBoxes(titanBox(11, 19, -26.5, 5, 5, 10),
                 titanBox(11, 19, -17, 5, 5, 10), titanBox(11, 19, -7.5, 5, 5, 10)));
-        map.put(TITAN, new Chassis(TITAN_SIZE, "saucer", List.copyOf(titan), new Chassis.Cockpit(1.7f, 0.5f, 0f)));
+        map.put(TITAN, new Chassis(TITAN_SIZE, "saucer", List.copyOf(titan), new Chassis.Cockpit(1.7f, 0.5f, 0f)).withoutTrim());
         map.put(TITAN_DRIVE, driveHalf(titan));
         return Map.copyOf(map);
     }

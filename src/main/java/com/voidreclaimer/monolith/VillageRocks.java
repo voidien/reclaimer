@@ -23,7 +23,7 @@ public final class VillageRocks {
 
     /** One second of the belt over {@code monolith}'s village. */
     public static void second(ServerLevel level, MonolithBlockEntity monolith) {
-        if (level.getRandom().nextDouble() < Config.MONOLITH_ROCKS_A_DAY.get() / SECONDS_A_DAY) {
+        if (!com.voidreclaimer.earth.ClimateShield.isUp(level) && level.getRandom().nextDouble() < Config.MONOLITH_ROCKS_A_DAY.get() / SECONDS_A_DAY) {
             strike(level, monolith);
         }
     }

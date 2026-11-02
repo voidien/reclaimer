@@ -29,10 +29,10 @@ public final class DebrisBelt {
     /** One second of the belt on this player, if they are in it. */
     public static void second(ServerPlayer player) {
         if (!(player.level() instanceof ServerLevel level) || !RuinedEarth.is(level) || player.getY() < Config.EARTH_BELT_FLOOR.get()
-                || player.isCreative() || player.isSpectator()) {
+                || player.isCreative() || player.isSpectator() || ClimateShield.isUp(level)) {
             return;
         }
-        float rocks = EarthAtmosphere.beltRocks(SectorMap.of(level).fraction(), Config.EARTH_BELT_ROCKS.get());
+        float rocks = EarthAtmosphere.beltRocks(SectorMap.of(level).fraction(), Config.EARTH_BELT_ROCKS.get(), Config.EARTH_BELT_LEFT.get());
         if (player.getRandom().nextFloat() < rocks) {
             DebrisRock.aimAt(player);
         }

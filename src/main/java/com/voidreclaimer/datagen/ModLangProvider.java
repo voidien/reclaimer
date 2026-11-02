@@ -20,6 +20,8 @@ public final class ModLangProvider extends LanguageProvider {
 
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.hover", "HOVER");
+        add("hud.void_reclaimer.falling_fast", "FALLING");
+        add("hud.void_reclaimer.falling_engage", "FALLING: SPACE FOR THRUSTERS");
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
@@ -63,6 +65,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.photo_mode", "Photo Mode (drag look, WASD/Space/Shift move, scroll FOV, Q/E roll, G debug, L labels, K paint, O overlay, P freeze, period step, comma slow, T chat, Enter shot)");
         add("screen.void_reclaimer.photo_mode", "Photo mode");
         add("key.void_reclaimer.cloud_scanner", "Toggle Cloud Scanner");
+        add("key.void_reclaimer.signal_map", "Toggle Signal Map");
+        add("message.void_reclaimer.signal_map_on", "Signal map on");
+        add("message.void_reclaimer.signal_map_off", "Signal map off");
         add("key.void_reclaimer.separate", "Separate or Rejoin Body");
         add("message.void_reclaimer.separate.separated", "Separated. The drive half holds here until it is linked.");
         add("message.void_reclaimer.separate.rejoined", "Rejoined.");
@@ -120,6 +125,14 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELAY.get(), "Relay");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
+        add(ModItems.SHIELD_PYLON.get(), "Shield Pylon");
+        add(ModItems.PYLON_STONE.get(), "Pylon Stone");
+        add("message.void_reclaimer.pylon.not_earth", "A Shield Pylon only stands on Earth");
+        add("message.void_reclaimer.pylon.not_corner", "A Shield Pylon stands in a corner sector of the planet");
+        add("message.void_reclaimer.pylon.too_soon", "A Shield Pylon needs every sector healed and a Data Monolith standing");
+        add("message.void_reclaimer.pylon.taken", "This corner already has a Shield Pylon");
+        add("message.void_reclaimer.pylon.unraised", "Shield Pylon: %s of %s blocks left to fill with the Nanite Swarm");
+        add("message.void_reclaimer.pylon.raised", "Shield Pylon raised");
         add("screen.void_reclaimer.monolith.power", "Power: %s%%");
         add("screen.void_reclaimer.monolith.trust", "Trust: %s of %s, %s");
         add("screen.void_reclaimer.monolith.trust.0", "wary");
@@ -555,6 +568,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
         add("log.void_reclaimer.restoration.title", "Log: Restoration");
         add("log.void_reclaimer.restoration.text", "[Placeholder, lore text pending.] Every sector answers. The rain only falls now, and the air holds a hull up without being asked. There is nothing left here that needs an AI to keep it alive.");
+        add("milestone.void_reclaimer.climate_shield", "Climate Shield");
+        add("milestone.void_reclaimer.climate_shield.hint", "Raise the Climate Shield over Earth");
+        add("log.void_reclaimer.climate_shield.title", "Log: Shield");
+        add("log.void_reclaimer.climate_shield.text", "Four pylons hold the sky shut. The rain is only rain now, and nothing falls that I did not throw. I have finished what I was built for, or what I was told I was built for. The pylons are quiet. The return on their carrier wave is not, and none of them sent it.");
         add("milestone.void_reclaimer.earthfall", "Earthfall");
         add("milestone.void_reclaimer.earthfall.hint", "Step through the Atmospheric Portal onto ruined Earth");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
@@ -663,8 +680,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("light_pattern.void_reclaimer.double_flash", "Double flash");
         add("light_pattern.void_reclaimer.beacon", "Beacon");
         add("light_pattern.void_reclaimer.steady", "Steady");
-        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic. Shown on the body once body models arrive.");
-        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic. Shown on the body once body models arrive.");
+        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Ship.");
+        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Ship.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
         add("tooltip.void_reclaimer.module.dyson_solar", "+%s%% solar per Dyson tier");
@@ -848,6 +865,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_such_mount", "That section has no such mount.");
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
+        add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Ship wears it.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
@@ -933,11 +951,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to queue the Replicator jobs for any parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
-        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a Ship's cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
-        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Ship's cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
         add("replicator.void_reclaimer.description.core_mk2", "A larger core with more energy and faster solar charging. Lets you install tier 2 parts.");
         add("replicator.void_reclaimer.description.core_mk3", "A core with far more energy. Required before the tier 3 Ship and Shuttle parts can be installed.");
@@ -1021,6 +1039,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
         add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.data_monolith", "Stands in a healed sector and calls survivors back to it, one to a sector. Set it down and a ghost shows what to fill with Monolith Stone. Runs on Forge Energy.");
+        add("replicator.void_reclaimer.description.shield_pylon", "One of four, in the planet's corner sectors, once every sector is healed and a Data Monolith stands. Set it down and a ghost shows what to fill with Pylon Stone.");
+        add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 1,100.");
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");

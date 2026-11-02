@@ -36,6 +36,10 @@ public final class ModKeyMappings {
     public static final KeyMapping CLOUD_SCANNER = new KeyMapping("key.void_reclaimer.cloud_scanner",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, CATEGORY);
 
+    /** Hides or shows a Signal Mapper's map. */
+    public static final KeyMapping SIGNAL_MAP = new KeyMapping("key.void_reclaimer.signal_map",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
+
     /** Hold to open the module wheel (Left Alt: C is vanilla's save-hotbar key). */
     public static final KeyMapping MODULE_WHEEL = new KeyMapping("key.void_reclaimer.module_wheel",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
@@ -83,6 +87,7 @@ public final class ModKeyMappings {
         event.register(REPLICATOR);
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
+        event.register(SIGNAL_MAP);
         event.register(UNLINK);
         event.register(OPEN_UPLINK);
         event.register(SEPARATE);

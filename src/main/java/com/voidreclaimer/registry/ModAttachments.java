@@ -124,6 +124,12 @@ public final class ModAttachments {
                     .sync(com.voidreclaimer.station.StationList.STREAM_CODEC)
                     .build());
 
+    /** A level's Climate Shield pylons, saved with it so that one in an unloaded chunk still counts. The server's alone. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.monolith.MonolithList>> PYLONS = ATTACHMENT_TYPES.register("pylons",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.monolith.MonolithList.EMPTY)
+                    .serialize(com.voidreclaimer.monolith.MonolithList.CODEC)
+                    .build());
+
     /** A level's Data Monoliths, saved with it so that an unloaded one still holds its sector. The server's alone. */
     public static final Supplier<AttachmentType<com.voidreclaimer.monolith.MonolithList>> MONOLITHS = ATTACHMENT_TYPES.register("monoliths",
             () -> AttachmentType.builder(() -> com.voidreclaimer.monolith.MonolithList.EMPTY)
@@ -147,6 +153,13 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> com.voidreclaimer.weather.WeatherState.NONE)
                     .serialize(com.voidreclaimer.weather.WeatherState.CODEC)
                     .sync(com.voidreclaimer.weather.WeatherState.STREAM_CODEC)
+                    .build());
+
+    /** Ruined Earth level only: whether the Climate Shield is up. Saved with the level and synced to every client in it, for the sky. */
+    public static final Supplier<AttachmentType<Boolean>> CLIMATE_SHIELD = ATTACHMENT_TYPES.register("climate_shield",
+            () -> AttachmentType.builder(() -> false)
+                    .serialize(com.mojang.serialization.Codec.BOOL)
+                    .sync(net.minecraft.network.codec.ByteBufCodecs.BOOL)
                     .build());
 
     /** Ruined Earth level only: which of the three skies is shown. Saved with the level and synced to every client in it. */
