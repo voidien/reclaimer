@@ -87,6 +87,28 @@ class AsteroidVeinsTest {
         assertTrue(found > 1000, "a deep vein should still be there, deep down: " + found);
     }
 
+    /** The surface noise pushes rock out past the smooth shape, and a vein with no depth goes all the way out with it. */
+    @Test
+    void aSurfaceVeinReachesTheRockThatBulgesOut() {
+        AsteroidBody body = body(120.0, DustKinds.ICE);
+        List<AsteroidVein> veins = List.of(vein(List.of(), 0.0, 0.5, 0.0));
+        Random random = new Random(5L);
+        int bulge = 0;
+        int found = 0;
+        for (int i = 0; i < 40_000; i++) {
+            Vec3 way = new Vec3(random.nextDouble() - 0.5, random.nextDouble() - 0.5, random.nextDouble() - 0.5).normalize();
+            Vec3 at = body.center().add(way.scale(120.0 * (1.0 + random.nextDouble() * 0.3)));
+            if (body.contains(at.x, at.y, at.z)) {
+                bulge++;
+                if (AsteroidVeins.at(body, veins, at.x, at.y, at.z) != null) {
+                    found++;
+                }
+            }
+        }
+        assertTrue(bulge > 1000, "no rock past the smooth shape to try: " + bulge);
+        assertTrue(found > bulge / 4, "a surface vein stopped short: " + found + " of " + bulge);
+    }
+
     @Test
     void theShareCurveRunsFromNothingToEverything() {
         assertEquals(1.0, AsteroidVeins.noiseAbove(0.0), 1e-9);
