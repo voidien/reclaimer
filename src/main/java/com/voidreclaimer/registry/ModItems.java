@@ -27,6 +27,7 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> SIGNAL_MAPPER = module("signal_mapper", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> WRECK_FINDER = module("wreck_finder", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> ORE_PROSPECTOR = module("ore_prospector", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
+    public static final DeferredItem<ModuleItem> RELIC_SCANNER = module("relic_scanner", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.3f));
     public static final DeferredItem<ModuleItem> REPAIR_ARM = tool("repair_arm", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "repair_arm");
     public static final DeferredItem<ModuleItem> MINING_LASER = tool("mining_laser", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f).withMinSize(BuiltinBodies.MECH_SIZE), "mining_laser");
     public static final DeferredItem<ModuleItem> TRACTOR_BEAM = tool("tractor_beam", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "tractor_beam");

@@ -80,6 +80,7 @@ item(G, 'uplink_module', 'squat andesite box with a small brass dish on top and 
 item(G, 'toxic_air_filter', 'small brass respirator housing with a slotted grille and a green-tinted glass eye')
 item(G, 'filter_cartridge', 'short pale canister with a pleated paper filter visible at one end')
 item(G, 'wreck_finder', 'small brass compass with an amber needle in a dark casing')
+item(G, 'relic_scanner', 'a long dark antenna with a dish and one amber lamp')
 item(G, 'data_core', 'small dark crystal block in a scarred metal cage, faint cyan glow')
 item(G, 'data_shard', 'jagged dark crystal shard with a faint cyan edge')
 item(G, 'relic_scrap', 'twisted piece of old rusted hull metal')

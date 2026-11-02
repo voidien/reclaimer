@@ -1,0 +1,24 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:modules",
+  "cost": {
+    "void_reclaimer:carbon": 120.0,
+    "void_reclaimer:ice": 60.0,
+    "void_reclaimer:metallic": 120.0,
+    "void_reclaimer:silicate": 120.0
+  },
+  "inputs": [
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "void_reclaimer:void_alloy"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:expansion",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:relic_scanner"
+  },
+  "ticks": 3600
+}
