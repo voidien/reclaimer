@@ -57,7 +57,7 @@ public final class TractorBeam {
             item.hasImpulse = true;
         }
         if (!items.isEmpty()) {
-            Energy.consume(player, Config.TRACTOR_ENERGY.get().floatValue() / (float) FlightStats.TICKS_PER_SECOND);
+            com.voidreclaimer.body.Modules.spend(player, Config.TRACTOR_ENERGY.get().floatValue() / (float) FlightStats.TICKS_PER_SECOND);
         }
         return items.size();
     }
@@ -95,7 +95,7 @@ public final class TractorBeam {
         double step = Math.min(DRAG_STEP, DRAG_TOP - closing) * mass;
         Vector3d inShip = new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(way.x, way.y, way.z)).mul(step);
         body.applyLinearImpulse(inShip);
-        Energy.consume(player, Config.TRACTOR_ENERGY.get().floatValue());
+        com.voidreclaimer.body.Modules.spend(player, Config.TRACTOR_ENERGY.get().floatValue());
         return true;
     }
 }

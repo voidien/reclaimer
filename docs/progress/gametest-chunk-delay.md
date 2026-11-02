@@ -1,5 +1,0 @@
-## GameTests with slow chunks: done
-- `tools/gametest.sh --chunk-delay N main|aero [filter]` (or `-PgametestChunkDelay=N`, or `VR_CHUNK_DELAY=N`, which reaches `tools/restart-test.sh`) makes chunks slow to finish, so a test that needs one within so many ticks fails every time, and not one run in fifty. A chunk's main-thread tasks wait for every Nth tick, and all that are queued run then. Sable makes a ship's plot chunks itself, so they never pass that door: those don't tick for their first N ticks. A run that doesn't ask is unchanged.
-- **Seen:** with the relay test's old race put back, a delay of 80 failed it both times, with the same message and the same 301 ticks as CI. Without a plot delay it passed at any setting, which is how plot chunks turned out to be separate. The fixed test passes at 80.
-- **At a delay of 40:** 3 of 582 main tests and 15 of 87 Aeronautics tests fail. `chunkTasksAreNotLimitedToOnePerTick` has to, since it tests what the delay holds back. The rest are listed in the PR: tests that look for an entity or measure a ship after a fixed wait.
-- **Tests:** `GameTestFilterTest`.

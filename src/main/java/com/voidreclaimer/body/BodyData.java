@@ -197,6 +197,11 @@ public final class BodyData {
         return pending;
     }
 
+    /** Every module fitted, of any kind. */
+    public java.util.Collection<ItemStack> fittedModules() {
+        return modules.values();
+    }
+
     public boolean hasInstalled(ModuleKind kind, Predicate<ItemStack> test) {
         for (Map.Entry<Mount, ItemStack> entry : modules.entrySet()) {
             if (entry.getKey().kind() == kind && test.test(entry.getValue())) {
@@ -221,7 +226,7 @@ public final class BodyData {
 
     public BodyData withSection(String socket, ItemStack stack) {
         Map<String, ItemStack> copy = new LinkedHashMap<>(sections);
-        copy.put(socket, stack);
+        copy.put(socket, com.voidreclaimer.relic.Artifact.seen(stack));
         return new BodyData(coreSocket, copy, modules, activeTool, cosmetics, pending);
     }
 
@@ -231,7 +236,7 @@ public final class BodyData {
 
     public BodyData withModule(Mount mount, ItemStack stack) {
         Map<Mount, ItemStack> copy = new LinkedHashMap<>(modules);
-        copy.put(mount, stack);
+        copy.put(mount, com.voidreclaimer.relic.Artifact.seen(stack));
         return new BodyData(coreSocket, sections, copy, activeTool, cosmetics, pending);
     }
 

@@ -43,6 +43,9 @@ Parts from wrecks, one of a kind, as the owner asked (https://claude.ai/artifact
 - **Traits are data** (`void_reclaimer:artifact_trait`): ten buffs and ten debuffs ship, and a pack adds more. Each says what it adds to which stats (`api.relic.ArtifactStat`).
 - **Rolled once:** a trait's numbers go into the stack as rolled, into the part's own stats where it has them, so every rule of the body picks them up by itself, and a pack changing a trait later doesn't change a part already found.
 - **How often:** one small wreck in four, one medium in two, and every large or huge one.
+- **Tools:** their speed, wear and energy traits are asked for where a tool is used (`Modules.spend`, `Wear.onToolUse`), and an unstable one now and then does nothing. A leaky part drains energy a second while fitted (`relic/ArtifactUse`).
+- **Known by fitting:** the tier shows when you find one, and its traits once it has been fitted, for good. A part's stat lines still show its rolled numbers before that, so a close look can guess.
+- **Breaking one down:** used in the hand, it asks, and a second use within three seconds breaks it down for half its recipe's dust, plus 1 Void Alloy for Exceptional and 3 for Ancient. The second use is so a stray click costs nothing. Sneak isn't used, since a body in flight has none.
 
 ## Finding them
 - **By eye:** a dim blinking amber beacon, seen from far beyond the render distance, within `relics.beaconRange` (2,500 blocks). Every three seconds the server tells each body which wrecks in range still blink, worked out from the field, so nothing has to load, and the client draws each in its real direction (`relic/RelicBeacons`, `client/render/RelicBeaconRenderer`). A blink comes every five seconds, each wreck in its own time. A wreck goes dark when its core is out, or for one with no core, when a locker is opened, so a pack's design with neither blinks for ever. Which have gone dark is saved on the level (`RelicsCleared`).

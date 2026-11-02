@@ -103,8 +103,10 @@ public final class Wear {
     public static void onToolUse(ServerPlayer player) {
         BodyData.Mount mount = Bodies.view(player).activeToolMount();
         if (mount != null) {
-            var type = Parts.toolType(Bodies.activeTool(player));
-            add(player, mount.socket(), Config.WEAR_PER_TOOL_USE.get().floatValue() * (type == null ? 1f : type.wear()), FLOOR_FROM_USE);
+            ItemStack tool = Bodies.activeTool(player);
+            var type = Parts.toolType(tool);
+            add(player, mount.socket(), Config.WEAR_PER_TOOL_USE.get().floatValue() * (type == null ? 1f : type.wear())
+                    * com.voidreclaimer.relic.Artifact.multiplier(tool, com.voidreclaimer.api.relic.ArtifactStat.WEAR), FLOOR_FROM_USE);
         }
     }
 
