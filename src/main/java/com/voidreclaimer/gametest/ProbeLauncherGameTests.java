@@ -219,9 +219,9 @@ public final class ProbeLauncherGameTests {
                 .thenSucceed();
     }
 
-    /** Aimed into rock it comes down on top, and a Relay lands powered, because nothing out there will power it. */
+    /** Aimed into rock it comes down on top, and a block lands powered, because nothing out there will power it. */
     @GameTest(template = "empty", timeoutTicks = 400)
-    public static void aRelayLandsOnTopOfRock(GameTestHelper helper) {
+    public static void aBlockLandsOnTopOfRock(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos target = new BlockPos(209_400, 300, 8);
         BlockPos above = target.above(2);
@@ -229,14 +229,33 @@ public final class ProbeLauncherGameTests {
             space.setBlock(target, ModBlocks.ASTEROID_SILICATE.get().defaultBlockState(), 3);
             space.setBlock(target.above(), ModBlocks.ASTEROID_SILICATE.get().defaultBlockState(), 3);
             space.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
-            ProbeFlights.launch(space, new ItemStack(ModItems.RELAY.get()), target, null, 1);
+            ProbeFlights.launch(space, new ItemStack(ModItems.CHARGING_PAD.get()), target, null, 1);
             helper.succeedWhen(() -> {
-                helper.assertTrue(space.getBlockState(above).is(ModBlocks.RELAY.get()), "no relay");
-                var relay = (com.voidreclaimer.link.RelayBlockEntity) space.getBlockEntity(above);
-                helper.assertTrue(relay.energy().getEnergyStored() > relay.energyCapacity() / 2, "it landed with " + relay.energy().getEnergyStored() + " FE");
+                helper.assertTrue(space.getBlockState(above).is(ModBlocks.CHARGING_PAD.get()), "nothing landed on the rock");
+                var pad = (com.voidreclaimer.helper.ChargingPadBlockEntity) space.getBlockEntity(above);
+                helper.assertTrue(pad.energy().getEnergyStored() > pad.energy().getMaxEnergyStored() / 2, "it landed with " + pad.energy().getEnergyStored() + " FE");
                 space.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
                 ProbeFlights.forget(space, target);
             });
+        });
+    }
+
+    /** Where things fall it comes down on the ground, and a Relay lands lit. In a level of its own: a Relay in deep space would be on every test's signal map. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRelayLandsOnTheGround(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos high = helper.absolutePos(new BlockPos(2, 20, 2));
+        ProbeFlights.launch(level, new ItemStack(ModItems.RELAY.get()), high, null, 1);
+        helper.succeedWhen(() -> {
+            // The first solid thing under the sky, which in a test is the roof of its barrier, so the height isn't known.
+            BlockPos ground = BlockPos.betweenClosedStream(high.atY(level.getMinBuildHeight()), high.atY(level.getMaxBuildHeight() - 1))
+                    .filter(spot -> level.getBlockState(spot).is(ModBlocks.RELAY.get())).findFirst().map(BlockPos::immutable).orElse(null);
+            helper.assertTrue(ground != null, "no relay came down");
+            helper.assertTrue(!level.getBlockState(ground.below()).isAir(), "it hangs in the air at " + ground);
+            var relay = (com.voidreclaimer.link.RelayBlockEntity) level.getBlockEntity(ground);
+            helper.assertTrue(relay.energy().getEnergyStored() > relay.energyCapacity() / 2, "it landed with " + relay.energy().getEnergyStored() + " FE");
+            level.setBlock(ground, Blocks.AIR.defaultBlockState(), 3);
+            ProbeFlights.forget(level, high);
         });
     }
 
@@ -246,7 +265,7 @@ public final class ProbeLauncherGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos target = new BlockPos(209_800, TestEventListeners.FAILING_PROBE_Y, 8);
         NaniteGameTests.inLoadedArea(helper, target, 2, () -> {
-            ProbeFlights.launch(space, new ItemStack(ModItems.RELAY.get()), target, null, 1);
+            ProbeFlights.launch(space, new ItemStack(Items.STONE), target, null, 1);
             helper.succeedWhen(() -> {
                 helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(target) && f.delivered()), "it never moved on");
                 space.setBlock(target, Blocks.AIR.defaultBlockState(), 3);
@@ -262,7 +281,7 @@ public final class ProbeLauncherGameTests {
         BlockPos target = new BlockPos(210_200, TestEventListeners.CHAINED_PROBE_Y, 8);
         BlockPos next = target.above(TestEventListeners.CHAINED_PROBE_RISE);
         NaniteGameTests.inLoadedArea(helper, target, 2, () -> {
-            ProbeFlights.launch(space, new ItemStack(ModItems.RELAY.get()), target, null, 1);
+            ProbeFlights.launch(space, new ItemStack(Items.STONE), target, null, 1);
             helper.succeedWhen(() -> {
                 helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(target) && f.delivered()), "the first hasn't landed");
                 helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(next)), "the second was lost");
