@@ -23,6 +23,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
+        add("message.void_reclaimer.no_rest_needed", "A machine has no need of sleep, and this bed isn't yours.");
         add("message.void_reclaimer.no_planetary_anchor", "No planetary anchor detected. This device needs gravity to function.");
         add("message.void_reclaimer.low_power", "LOW POWER: thrusters, tools and replicator offline.");
         add("message.void_reclaimer.power_restored", "Power restored. Systems online.");

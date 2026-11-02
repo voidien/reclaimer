@@ -7,14 +7,12 @@ import com.voidreclaimer.api.event.VillagerArrivedEvent;
 import com.voidreclaimer.api.monolith.HouseDesign;
 import com.voidreclaimer.earth.AcidDrizzle;
 import com.voidreclaimer.earth.EarthAtmosphere;
-import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -23,7 +21,6 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
@@ -121,14 +118,6 @@ public final class Villagers {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.CONSUME);
             event.getEntity().displayClientMessage(Component.translatable("message.void_reclaimer.survivor.no_trade").withStyle(ChatFormatting.GRAY), true);
-        }
-    }
-
-    /** Beds don't work on Earth, and vanilla's answer is to blow up the one you try: a machine has no need to sleep in a villager's house. */
-    @SubscribeEvent
-    static void onUseBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (RuinedEarth.is(event.getLevel()) && event.getLevel().getBlockState(event.getPos()).is(BlockTags.BEDS)) {
-            event.setUseBlock(TriState.FALSE);
         }
     }
 }
