@@ -109,7 +109,10 @@ public final class Outboxes {
                 return false;
             }
             // What was a wreck when it was last seen is one again: a crash doesn't mend it.
-            if (Links.state(player).known(outbox.shell()).filter(LinkState.KnownShell::wrecked).isPresent()) {
+            if (outbox.made()) {
+                host.get().setRole(HostRole.WRECK);
+                Wrecks.setDrifting(host.get());
+            } else if (Links.state(player).known(outbox.shell()).filter(LinkState.KnownShell::wrecked).isPresent()) {
                 Wrecks.make(host.get());
                 Wrecks.setDrifting(host.get());
             }

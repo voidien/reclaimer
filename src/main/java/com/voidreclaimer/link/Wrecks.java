@@ -61,8 +61,16 @@ public final class Wrecks {
         }
     }
 
-    /** Moves what fits into {@code player}'s inventory. An emptied wreck goes, and takes its outbox with it, or a crash would bring it back full. */
+    /**
+     * Moves what fits into {@code player}'s inventory. An emptied wreck goes, and takes its outbox with it, or a crash would bring it back full;
+     * one that has things left has them, and only them, put in its outbox, for the same reason.
+     */
     static void salvage(ServerPlayer player, BodyHost wreck) {
+        // Their list is not in memory to be told, so taking from their wreck now could bring it back full when they next log in.
+        if (wreck.owner() != null && Links.owner(wreck) == null) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.owner_away"), true);
+            return;
+        }
         HolderLookup.Provider registries = player.registryAccess();
         Inventory inventory = player.getInventory();
         ListTag contents = wreck.items();
@@ -92,6 +100,7 @@ public final class Wrecks {
             wreck.discard();
             player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.empty", taken), true);
         } else {
+            Links.salvaged(wreck);
             player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.left", taken, left.size()), true);
         }
         Links.saveNow(player.getServer());

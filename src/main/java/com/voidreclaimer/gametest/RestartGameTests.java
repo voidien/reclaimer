@@ -232,6 +232,116 @@ public final class RestartGameTests {
         }));
     }
 
+
+    /**
+     * Makes {@code body} a wreck with 7 diamonds and 3 ingots in it, takes the first stack out, and crashes, after {@code saves} saves of the
+     * level in between. Items leave in a player file that is saved at once, and the wreck's chunk may hold it from any time before.
+     */
+    private static void salvageAndCrash(GameTestHelper helper, BlockPos spot, UUID id, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis> body, int saves) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, spot, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, id);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.hasChangedDimension();
+            player.getInventory().clearContent();
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(body), player.getUUID());
+            UUID wreckId = shell.getUUID();
+            helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
+            player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+            player.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3));
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            player.getInventory().clearContent();
+            BodyHost back = (BodyHost) space.getEntity(wreckId);
+            player.setShiftKeyDown(true);
+            back.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(back.role() == HostRole.WRECK, "it did not become a wreck");
+            for (int save = 0; save < saves; save++) {
+                space.save(null, true, false);
+            }
+            // Room for one stack only, so the wreck is left with the rest.
+            for (int slot = 1; slot < 36; slot++) {
+                player.getInventory().setItem(slot, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 64));
+            }
+            back.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(back.items().size() > 0 && !back.isRemoved(), "the wreck is empty");
+            helper.assertTrue(player.getInventory().getItem(0).is(net.minecraft.world.item.Items.DIAMOND), "the first stack was " + player.getInventory().getItem(0));
+            RestartTests.crash();
+        });
+    }
+
+    /** Each item once, in the player or the wreck, and the wreck still the size it was. */
+    private static void onlyOnce(GameTestHelper helper, UUID id, int sections) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, id);
+        LinkState state = Links.state(player);
+        helper.assertTrue(state.shells().size() == 1, "the player knows " + state.shells().size() + " shells");
+        UUID wreckId = state.shells().get(0).shell();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(wreckId) instanceof BodyHost host && host.items().size() > 0 && host.role() == HostRole.WRECK, "the wreck is lost"))
+                .thenIdle(40)
+                .thenExecute(() -> {
+                    BodyHost wreck = (BodyHost) space.getEntity(wreckId);
+                    int diamonds = player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND);
+                    int ingots = player.getInventory().countItem(net.minecraft.world.item.Items.IRON_INGOT);
+                    int parts = 0;
+                    for (int i = 0; i < wreck.items().size(); i++) {
+                        var stack = net.minecraft.world.item.ItemStack.parseOptional(player.registryAccess(), wreck.items().getCompound(i));
+                        diamonds += stack.is(net.minecraft.world.item.Items.DIAMOND) ? stack.getCount() : 0;
+                        ingots += stack.is(net.minecraft.world.item.Items.IRON_INGOT) ? stack.getCount() : 0;
+                        parts += com.voidreclaimer.body.Parts.section(stack) != null ? 1 : 0;
+                    }
+                    helper.assertTrue(diamonds == 7, diamonds + " diamonds, not 7");
+                    helper.assertTrue(ingots == 3, ingots + " ingots, not 3");
+                    helper.assertTrue(parts == sections, parts + " sections in the wreck's items, not " + sections + ": making it again counts them twice");
+                    helper.assertTrue(Bodies.data(wreck).sections().size() == sections, "the wreck lost its body: " + Bodies.data(wreck).sections().size() + " sections, not " + sections);
+                    helper.assertTrue(wreck.role() == HostRole.WRECK, "it came back as a " + wreck.role());
+                })
+                .thenSucceed();
+    }
+
+    private static final BlockPos SALVAGE_SPOT = new BlockPos(77_800, 80, 0);
+    private static final UUID SALVAGE_PLAYER = UUID.nameUUIDFromBytes("vr_salvage_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final BlockPos SAVED_SPOT = new BlockPos(78_200, 80, 0);
+    private static final UUID SAVED_PLAYER = UUID.nameUUIDFromBytes("vr_salvage_saved".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final BlockPos TWICE_SPOT = new BlockPos(78_600, 80, 0);
+    private static final UUID TWICE_PLAYER = UUID.nameUUIDFromBytes("vr_salvage_twice".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /** A Titan's wreck salvaged in part before its chunk has ever been saved. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSalvagedWreckIsNotDoubledByACrashBeforeRestart(GameTestHelper helper) {
+        salvageAndCrash(helper, SALVAGE_SPOT, SALVAGE_PLAYER, BuiltinBodies.TITAN, 0);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSalvagedWreckIsNotDoubledByACrashAfterRestart(GameTestHelper helper) {
+        onlyOnce(helper, SALVAGE_PLAYER, Bodies.preset(BuiltinBodies.TITAN).sections().size());
+    }
+
+    /** The same with the chunk saved once: the outbox is still there, and the chunk's copy is as new. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSalvagedSavedWreckIsNotDoubledBeforeRestart(GameTestHelper helper) {
+        salvageAndCrash(helper, SAVED_SPOT, SAVED_PLAYER, BuiltinBodies.DRONE, 1);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSalvagedSavedWreckIsNotDoubledAfterRestart(GameTestHelper helper) {
+        onlyOnce(helper, SAVED_PLAYER, Bodies.preset(BuiltinBodies.DRONE).sections().size());
+    }
+
+    /** The same with the chunk saved twice: the outbox has gone, as it does in any wreck more than a few minutes old. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSalvagedOldWreckIsNotDoubledBeforeRestart(GameTestHelper helper) {
+        salvageAndCrash(helper, TWICE_SPOT, TWICE_PLAYER, BuiltinBodies.DRONE, 2);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSalvagedOldWreckIsNotDoubledAfterRestart(GameTestHelper helper) {
+        onlyOnce(helper, TWICE_PLAYER, Bodies.preset(BuiltinBodies.DRONE).sections().size());
+    }
+
     private static final UUID JOIN_PLAYER = UUID.nameUUIDFromBytes("vr_join_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final BlockPos WRECK_SPOT = new BlockPos(76_500, 80, 0);
     private static final UUID WRECK_PLAYER = UUID.nameUUIDFromBytes("vr_wreck_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
