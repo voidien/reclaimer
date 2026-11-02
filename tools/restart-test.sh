@@ -31,4 +31,4 @@ elif [ "$first" -ne 0 ]; then
     exit 1
 fi
 echo "== ${name}AfterRestart"
-tools/gametest.sh "$suite" "${name}AfterRestart"
+VR_KEEP_WORLD=1 tools/gametest.sh "$suite" "${name}AfterRestart"

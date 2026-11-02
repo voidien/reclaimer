@@ -1,0 +1,3 @@
+## Deflector
+- The Deflector is a utility module for a Mech or larger, on Core Mk II and up. A debris rock that reaches the body costs 6 energy instead of health, with a spark and a clang, until there isn't enough energy to pay for the next one. A new `deflector` spec on `ModuleStats` lets a datapack module do the same.
+- **Decided alone:** it only stops rocks. It is called from `DebrisRock` rather than a `BodyCrashEvent` listener, because that event can't tell a rock from a crash. The cost and the price (60/40/30/40 for 120 s at Expansion) are placeholders to tune, and the icon is a placeholder.

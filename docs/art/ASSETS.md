@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (29)
+### Tools & modules (33)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -120,6 +120,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_plating_mk3 | `item/hull_plating_mk3.png` | 16x16 | no | placeholder | thick dark layered armour plate with cyan seams |  |
 | afterburner | `item/afterburner.png` | 16x16 | no | placeholder | short flared brass nozzle with an orange glow in its throat |  |
 | uplink_module | `item/uplink_module.png` | 16x16 | no | placeholder | squat andesite box with a small brass dish on top and one cyan signal lamp |  |
+| toxic_air_filter | `item/toxic_air_filter.png` | 16x16 | no | placeholder | small brass respirator housing with a slotted grille and a green-tinted glass eye |  |
+| filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
+| storm_scanner | `item/storm_scanner.png` | 16x16 | no | placeholder | small brass dish on a stubby mast with a cyan lightning-shaped needle |  |
+| deflector | `item/deflector.png` | 16x16 | no | placeholder | small dished steel emitter with a cyan ring and a faint shield glow |  |
 | landing_module | `item/landing_module.png` | 16x16 | no | placeholder | stubby andesite landing strut with a brass foot and a small downward vent |  |
 | brass_trim | `item/brass_trim.png` | 16x16 | no | art drop 1 (redo optional) | decorative curved brass trim plate with rivets (cosmetic part) |  |
 | cogwheel_crown | `item/cogwheel_crown.png` | 16x16 | no | art drop 1 (redo optional) | ring of small brass cogwheels forming a crown (cosmetic part) |  |
@@ -216,7 +220,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (19)
+### Blocks (24)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -229,6 +233,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | tether_anchor | `block/tether_anchor.png` | 16x16 | no | art drop 1 (redo optional) | heavy andesite anchor block with a brass ring in the middle | All six faces use this one texture now. |
 | reaction_wheel_gyroscope_side | `block/reaction_wheel_gyroscope_side.png` | 16x16 | no | placeholder | andesite casing with a brass band round its middle |  |
 | reaction_wheel_gyroscope_end | `block/reaction_wheel_gyroscope_end.png` | 16x16 | no | placeholder | andesite casing with a brass wheel and a cyan hub |  |
+| airship_envelope | `block/airship_envelope.png` | 16x16 | yes | placeholder | pale patched canvas with a stitched seam |  |
+| gondola_hull | `block/gondola_hull.png` | 16x16 | yes | placeholder | dark oiled planks with brass rivets at the corners |  |
+| bio_engine_side | `block/bio_engine_side.png` | 16x16 | no | placeholder | brass engine casing with green glass tubes |  |
+| bio_engine_back | `block/bio_engine_back.png` | 16x16 | no | placeholder | brass plate with a shaft hole in the middle |  |
+| bio_engine_nozzle | `block/bio_engine_nozzle.png` | 16x16 | no | placeholder | dark nozzle with a green glow in its throat |  |
 | relay | `block/relay.png` | 16x16 | no | placeholder | dark andesite casing with a small unlit signal dish in the center |  |
 | relay_lit | `block/relay_lit.png` | 16x16 | no | placeholder | the same andesite casing with the signal dish glowing cyan |  |
 | electrolyzer_side | `block/electrolyzer_side.png` | 16x16 | no | RD art (promoted) | machine side: copper tank with glass window showing bubbling water | Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends (Create draws the turning shaft). |

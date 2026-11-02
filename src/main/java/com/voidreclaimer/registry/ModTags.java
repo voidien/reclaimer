@@ -14,6 +14,12 @@ public final class ModTags {
     public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
     public static final TagKey<Item> DUST_SENSOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/dust_sensor"));
 
+    /** Installed in a sensor slot, these items work as a Storm Scanner. */
+    public static final TagKey<Item> STORM_SCANNER_MODULES = ItemTags.create(VoidReclaimer.id("modules/storm_scanner"));
+
+    /** What a Toxic Air Filter burns. */
+    public static final TagKey<Item> AIR_FILTERS = ItemTags.create(VoidReclaimer.id("air_filters"));
+
     /** Payloads the Kinetic Mass Driver launches as one Dyson Swarm Satellite each. */
     public static final TagKey<Item> DYSON_SATELLITE_PAYLOADS = ItemTags.create(VoidReclaimer.id("dyson/satellite_payloads"));
     /** Payloads the Kinetic Mass Driver launches as one Dyson Shell Truss Module each. */

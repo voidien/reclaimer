@@ -892,6 +892,19 @@ public final class AeronauticsGameTests {
         gyroShip(helper, new BlockPos(183_400, 200, 0), new org.joml.Quaterniond().rotateX(Math.PI / 2.0), ship -> turnsAboutItsOwnUp(helper, ship));
     }
 
+    /** Our cloth is an envelope to Aeronautics and Sable, which go by tags: the names can't drift unseen. */
+    @GameTest(template = "empty")
+    public static void ourAirshipBlocksCountForAeronautics(GameTestHelper helper) {
+        var envelope = com.voidreclaimer.registry.ModBlocks.AIRSHIP_ENVELOPE.get().defaultBlockState();
+        var airtight = net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aeronautics", "airtight"));
+        var superLight = net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sable", "super_light"));
+        var light = net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sable", "light"));
+        helper.assertTrue(envelope.is(airtight), "it holds no gas");
+        helper.assertTrue(envelope.is(superLight), "it weighs as much as a block");
+        helper.assertTrue(com.voidreclaimer.registry.ModBlocks.GONDOLA_HULL.get().defaultBlockState().is(light), "the hull is heavy");
+        helper.succeed();
+    }
+
     /** The debug readout on a ship that has turned: it has to say something a person can tune from. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void theHelmDebugReadoutSaysWhatHappened(GameTestHelper helper) {

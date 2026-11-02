@@ -17,6 +17,10 @@ public final class ModCreativeTabs {
             .displayItems((parameters, output) -> {
                 output.accept(ModItems.DUST_SENSOR.get());
                 output.accept(ModItems.SCAFFOLD.get());
+                output.accept(ModItems.AIRSHIP_ENVELOPE.get());
+                output.accept(ModItems.GONDOLA_HULL.get());
+                output.accept(ModItems.AIRSHIP_PROPELLER.get());
+                output.accept(ModItems.BIO_ENGINE.get());
                 output.accept(ModItems.SALVAGE_TOOL.get());
                 output.accept(ModItems.NANITE_SWARM.get());
                 output.accept(ModItems.BODY_BLUEPRINT.get());
@@ -49,6 +53,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.AFTERBURNER.get());
                 output.accept(ModItems.LANDING_MODULE.get());
                 output.accept(ModItems.UPLINK_MODULE.get());
+                output.accept(ModItems.STORM_SCANNER.get());
+                output.accept(ModItems.DEFLECTOR.get());
+                output.accept(ModItems.TOXIC_AIR_FILTER.get());
+                output.accept(ModItems.FILTER_CARTRIDGE.get());
                 output.accept(ModItems.BRASS_TRIM.get());
                 output.accept(ModItems.COGWHEEL_CROWN.get());
                 output.accept(ModItems.ELECTROLYZER.get());

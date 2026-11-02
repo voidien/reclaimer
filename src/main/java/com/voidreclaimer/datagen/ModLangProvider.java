@@ -91,6 +91,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.dust.no_field", "There are no dust clouds here");
 
         add(ModItems.SCAFFOLD.get(), "Scaffold");
+        add(ModItems.AIRSHIP_ENVELOPE.get(), "Airship Envelope");
+        add(ModItems.GONDOLA_HULL.get(), "Gondola Hull");
+        add(ModItems.AIRSHIP_PROPELLER.get(), "Airship Propeller");
+        add(ModItems.BIO_ENGINE.get(), "Bio Engine");
         add(ModItems.SALVAGE_TOOL.get(), "Salvage Tool");
 
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
@@ -309,10 +313,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.weather.warning", "%s in %s s: take cover");
         add("hud.void_reclaimer.weather.active", "%s, %s s left");
         add("hud.void_reclaimer.weather.unnamed", "Storm");
+        add("hud.void_reclaimer.weather.forming", "Weather forming: %s s");
+        add("hud.void_reclaimer.weather.strength", "%s, strength %s%%");
         add("weather.void_reclaimer.solar_flare", "Solar flare");
         add("weather.void_reclaimer.ion_storm", "Ion storm");
         add("weather.void_reclaimer.debris_storm", "Debris storm");
         add("weather.void_reclaimer.toxic_air", "Toxic air");
+        add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");
         add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
         add("message.void_reclaimer.portal.descent_lander", "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.");
         add("message.void_reclaimer.portal.descent", "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.");
@@ -542,6 +549,16 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LANDING_MODULE.get(), "Landing Module");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
+        add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
+        add(ModItems.DEFLECTOR.get(), "Deflector");
+        add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
+        add(ModItems.FILTER_CARTRIDGE.get(), "Filter Cartridge");
+        add("screen.void_reclaimer.uplink.order.hold", "Hold here");
+        add("screen.void_reclaimer.uplink.order.hold.short", "H");
+        add("screen.void_reclaimer.uplink.order.follow", "Follow me");
+        add("screen.void_reclaimer.uplink.order.follow.short", "F");
+        add("screen.void_reclaimer.uplink.order.come_back", "Come back to me, near enough to join");
+        add("screen.void_reclaimer.uplink.order.come_back.short", "C");
         add(ModItems.BRASS_TRIM.get(), "Brass Trim");
         add(ModItems.COGWHEEL_CROWN.get(), "Cogwheel Crown");
         add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic. Shown on the body once body models arrive.");
@@ -553,6 +570,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.storage", "+%s inventory rows · +%s dust per kind");
         add("tooltip.void_reclaimer.module.plating", "+%s hearts");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
+        add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
+        add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
         add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s m/s");
         add("tooltip.void_reclaimer.module.min_size", "Needs a %s body or larger");
         add("body.void_reclaimer.kind.core", "Core");
@@ -724,6 +743,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_such_mount", "That section has no such mount.");
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
+        add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
         add("message.void_reclaimer.body.required", "The core section and core module can only be replaced, not removed.");
@@ -843,6 +863,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.rotor_arm", "A Drone arm that carries a thruster module. Attach it to the hull.");
         add("replicator.void_reclaimer.description.rotor_arm_mk2", "A better Drone rotor arm: lighter, tougher and turns the Drone faster.");
         add("replicator.void_reclaimer.description.salvage_tool", "Breaks salvageable blocks without drops and gives back half of their dust.");
+        add("replicator.void_reclaimer.description.airship_envelope", "Four blocks of airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
+        add("replicator.void_reclaimer.description.bio_engine", "Twice a Chemical Thruster's push, on Purified Water or, better, Bio-Nutrient Slurry. It needs a turning shaft and a throttle as a thruster does, and it only fires on ruined Earth, where there is air to burn them with.");
+        add("replicator.void_reclaimer.description.airship_propeller", "A propeller half as strong again as an Andesite one. It needs air and a turning shaft, so it does nothing in space, and it is flown as other propellers are, with no Helm.");
+        add("replicator.void_reclaimer.description.gondola_hull", "Four blocks of light hull for what hangs under an envelope, at half the weight of a normal block.");
         add("replicator.void_reclaimer.description.scaffold", "Eight cheap building blocks. Place them by hand or build with them using the Nanite Swarm.");
         add("replicator.void_reclaimer.description.sensor_dome", "A dome on the Drone with a mount for one sensor module, such as the Dust Sensor.");
         add("replicator.void_reclaimer.description.ship_bow", "The front of a Ship. Adds a little hull strength and dust intake.");
@@ -883,6 +907,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 2 hearts and some mass in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 6 hearts and more mass in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
+        add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
+        add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
+        add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
+        add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 20 hearts and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");

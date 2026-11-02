@@ -12,6 +12,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -108,7 +110,12 @@ public class DebrisRock extends Entity implements ItemSupplier {
 
     private void hit(ServerLevel level, LivingEntity body) {
         if (body instanceof ServerPlayer player) {
-            BodyCrash.struck(player, speed(), Config.WEATHER_ROCK_DAMAGE.get());
+            if (Deflectors.stops(player)) {
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 12, 0.3, 0.3, 0.3, 0.1);
+                level.playSound(null, getX(), getY(), getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.6f, 1.6f);
+            } else {
+                BodyCrash.struck(player, speed(), Config.WEATHER_ROCK_DAMAGE.get());
+            }
         }
         end(level);
     }

@@ -120,6 +120,10 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "dust_compressor_mk2", ModItems.DUST_COMPRESSOR_MK2.get(), 1, DustCost.of(140, 140, 90, 90), 180, parts, Milestones.STARSHIP);
         replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, TITAN_UNLOCK);
         replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), 90, parts, Milestones.STARSHIP);
+        replicator(output, "storm_scanner", ModItems.STORM_SCANNER.get(), 1, DustCost.of(30, 30, 20, 40), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        replicator(output, "deflector", ModItems.DEFLECTOR.get(), 1, DustCost.of(60, 40, 30, 40), 120, parts, Milestones.EXPANSION);
+        replicator(output, "toxic_air_filter", ModItems.TOXIC_AIR_FILTER.get(), 1, DustCost.of(40, 30, 30, 20), 90, parts, Milestones.STARSHIP);
+        replicator(output, "filter_cartridge", ModItems.FILTER_CARTRIDGE.get(), 4, DustCost.of(6, 2, 2, 6), 20, parts, Milestones.STARSHIP);
         replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), 60, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), 150, parts, Milestones.STARSHIP);
@@ -261,6 +265,10 @@ public final class ModRecipeProvider extends RecipeProvider {
      * space). Costs are placeholders: lifting parts lean on ice and metal, propellers on carbon, levitite on silicon.
      */
     private static void aeronautics(RecipeOutput output) {
+        replicator(output, "airship_envelope", ModItems.AIRSHIP_ENVELOPE.get(), 4, DustCost.of(20, 10, 0, 10), 20, ReplicatorCategories.PARTS, Milestones.EARTHFALL);
+        replicator(output, "gondola_hull", ModItems.GONDOLA_HULL.get(), 4, DustCost.of(0, 20, 0, 10), 20, ReplicatorCategories.PARTS, Milestones.EARTHFALL);
+        replicator(output, "bio_engine", ModItems.BIO_ENGINE.get(), 1, DustCost.of(160, 120, 80, 120), 120, ReplicatorCategories.PARTS, Milestones.EARTHFALL);
+        replicator(output, "airship_propeller", ModItems.AIRSHIP_PROPELLER.get(), 1, DustCost.of(10, 40, 10, 30), 40, ReplicatorCategories.PARTS, Milestones.EARTHFALL);
         aero(output, "wooden_propeller", 1, DustCost.of(0, 20, 0, 10), 20);
         aero(output, "andesite_propeller", 1, DustCost.of(0, 30, 0, 20), 30);
         aero(output, "smart_propeller", 1, DustCost.of(10, 40, 20, 30), 45);

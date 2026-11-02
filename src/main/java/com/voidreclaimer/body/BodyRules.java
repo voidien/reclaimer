@@ -24,7 +24,7 @@ public final class BodyRules {
 
     public enum Check {
         OK, NOT_A_SECTION, NOT_A_MODULE, NO_SUCH_SOCKET, WRONG_SOCKET, NO_SECTION, NO_SUCH_MOUNT, WRONG_MOUNT,
-        TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS
+        TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS, REPEATED
     }
 
     /** The body after a change, and the items that left it. */
@@ -156,6 +156,11 @@ public final class BodyRules {
             if (needed != null && needed.rank() > view.stats().sizeRank()) {
                 return Check.TOO_SMALL;
             }
+        }
+        // Each sensor is a different job, so a second of the same one has nothing to do. Bodies built before this rule keep theirs.
+        if (mount.kind() == ModuleKind.SENSOR && view.data().modules().entrySet().stream()
+                .anyMatch(entry -> entry.getKey().kind() == ModuleKind.SENSOR && !entry.getKey().equals(mount) && ItemStack.isSameItem(entry.getValue(), stack))) {
+            return Check.REPEATED;
         }
         return Check.OK;
     }

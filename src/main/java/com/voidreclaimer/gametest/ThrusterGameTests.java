@@ -60,6 +60,27 @@ public final class ThrusterGameTests {
         });
     }
 
+    /** It takes only its own fuels, and it won't fire in space however much it has. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBioEngineWontFireInSpace(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(182_800, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.BIO_ENGINE.get().defaultBlockState(), 3);
+            var engine = (com.voidreclaimer.ship.BioEngineBlockEntity) level.getBlockEntity(pos);
+            int propellant = engine.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.NEBULITE_PROPELLANT.source().get(), 1000),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(propellant == 0, "it took " + propellant + " mB of a thruster's fuel");
+            int slurry = engine.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(), 1000),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(slurry == 1000, "it took " + slurry + " mB of slurry");
+            // Asked directly: with no shaft a test engine has no spin, and it would stay still for that reason whatever the rule said.
+            helper.assertTrue(!engine.works(), "it would fire in space");
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
     private static void withThruster(GameTestHelper helper, BlockPos pos, Consumer<ChemicalThrusterBlockEntity> body) {
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);

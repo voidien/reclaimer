@@ -13,9 +13,14 @@ public final class ModDataMaps {
     public static final DataMapType<Fluid, ThrusterFuel> THRUSTER_FUEL =
             DataMapType.builder(VoidReclaimer.id("thruster_fuel"), Registries.FLUID, ThrusterFuel.CODEC).build();
 
+    /** What each fluid is worth in a Bio Engine. Server side only, like the thruster's. */
+    public static final DataMapType<Fluid, ThrusterFuel> BIO_ENGINE_FUEL =
+            DataMapType.builder(VoidReclaimer.id("bio_engine_fuel"), Registries.FLUID, ThrusterFuel.CODEC).build();
+
     private ModDataMaps() {}
 
     public static void register(RegisterDataMapTypesEvent event) {
         event.register(THRUSTER_FUEL);
+        event.register(BIO_ENGINE_FUEL);
     }
 }

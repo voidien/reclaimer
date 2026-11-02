@@ -49,6 +49,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
     public static final ModConfigSpec.DoubleValue LINK_SEAT_RANGE;
+    public static final ModConfigSpec.DoubleValue LINK_FOLLOW_DISTANCE;
     public static final ModConfigSpec.DoubleValue LINK_REJOIN_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_RELAY_RANGE;
     public static final ModConfigSpec.IntValue LINK_RELAY_FE_PER_TICK;
@@ -179,6 +180,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue GYRO_TORQUE;
     public static final ModConfigSpec.IntValue GYRO_FE_PER_TICK;
     public static final ModConfigSpec.IntValue GYRO_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue BIO_ENGINE_THRUST;
+    public static final ModConfigSpec.DoubleValue AIRSHIP_PROPELLER_FACTOR;
+    public static final ModConfigSpec.DoubleValue AIRSHIP_PROPELLER_STRESS;
     public static final ModConfigSpec.DoubleValue RCS_THRUST;
     public static final ModConfigSpec.IntValue RCS_FE_PER_TICK;
     public static final ModConfigSpec.IntValue RCS_FE_BUFFER;
@@ -304,6 +308,7 @@ public final class Config {
 
         BUILDER.comment("Remote control. The ranges are first guesses, all placeholders.").push("link");
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
+        LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
         LINK_REJOIN_RANGE = BUILDER.comment("Blocks between the two halves of a body for the separation key to join them.").defineInRange("rejoinRange", 32.0, 1.0, 1024.0);
         LINK_RELAY_RANGE = BUILDER.comment("Blocks a relay reaches with no Dyson tier.").defineInRange("relayRange", 2048.0, 1.0, 100_000_000.0);
         LINK_RELAY_FE_PER_TICK = BUILDER.comment("Forge Energy a Relay uses each tick. Without it the relay goes dark.")
@@ -495,6 +500,10 @@ public final class Config {
         GYRO_TORQUE = BUILDER.comment("Torque of a Reaction Wheel Gyroscope at full power. One RCS jet a block off centre makes the same.").defineInRange("gyroTorque", 40.0, 0.0, 1_000_000.0);
         GYRO_FE_PER_TICK = BUILDER.comment("Forge Energy per tick a Reaction Wheel Gyroscope uses at full power.").defineInRange("gyroFePerTick", 60, 0, 1_000_000);
         GYRO_FE_BUFFER = BUILDER.comment("Forge Energy a Reaction Wheel Gyroscope can hold.").defineInRange("gyroFeBuffer", 4000, 1, 100_000_000);
+        toggle("bioEngine", "A placed Bio Engine pushes ships on ruined Earth.");
+        BIO_ENGINE_THRUST = BUILDER.comment("Force of a Bio Engine at full throttle on a fuel worth 1: twice a Chemical Thruster's, as a first guess.").defineInRange("bioEngineThrust", 800.0, 0.0, 1_000_000.0);
+        AIRSHIP_PROPELLER_FACTOR = BUILDER.comment("An Airship Propeller's push and airflow, as a share of an Andesite Propeller's.").defineInRange("airshipPropellerFactor", 1.5, 0.0, 1000.0);
+        AIRSHIP_PROPELLER_STRESS = BUILDER.comment("Stress an Airship Propeller puts on a shaft, per RPM.").defineInRange("airshipPropellerStress", 4.0, 0.0, 1000.0);
         toggle("rcsPush", "A placed RCS Thruster pushes ships.");
         RCS_THRUST = BUILDER.comment("Force of an RCS Thruster at full throttle.").defineInRange("rcsThrust", 40.0, 0.0, 1_000_000.0);
         RCS_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an RCS Thruster uses at full throttle.").defineInRange("rcsFePerTick", 20, 0, 1_000_000);
