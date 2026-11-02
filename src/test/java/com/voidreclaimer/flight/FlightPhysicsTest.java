@@ -303,4 +303,43 @@ class FlightPhysicsTest {
         assertEquals(0.0, drift.y, EPS);
         assertEquals(0.2 * FlightPhysics.WIND_COUPLING, drift.z, EPS);
     }
+
+    @Test
+    void sideBrakeTrimsDriftOffTheNoseAndLeavesTheNoseAlone() {
+        FlightStats jets = new FlightStats(1.0, 0.03, 0.04, 0.5, 0.06, 0.0);
+        Vec3 drift = new Vec3(0.3, 0, 0.2);
+        Vec3 plain = FlightPhysics.step(drift, FORWARD, true, true, STARTER);
+        Vec3 trimmed = FlightPhysics.step(drift, FORWARD, true, true, jets);
+        assertEquals(0.26, plain.x, 1e-9);
+        assertEquals(0.20, trimmed.x, 1e-9);
+        assertEquals(plain.z, trimmed.z, 1e-9);
+    }
+
+    @Test
+    void sideBrakeIsTheDampenersAndDoesNothingWithItOff() {
+        FlightStats jets = new FlightStats(1.0, 0.03, 0.04, 0.5, 0.06, 0.0);
+        Vec3 drift = new Vec3(0.3, 0, 0.2);
+        assertVec(FlightPhysics.step(drift, FORWARD, true, false, STARTER), FlightPhysics.step(drift, FORWARD, true, false, jets));
+        assertVec(FlightPhysics.step(drift, Vec3.ZERO, true, true, STARTER), FlightPhysics.step(drift, Vec3.ZERO, true, true, jets));
+    }
+
+    @Test
+    void sideThrustGoesByTheShareOffTheNose() {
+        FlightStats jets = new FlightStats(1.0, 0.03, 0.04, 0.5, 0.0, 0.05);
+        Vec3 right = new Vec3(1, 0, 0);
+        Vec3 full = FlightPhysics.step(Vec3.ZERO, right, true, true, jets, FlightPhysics.CloudDrag.NONE, 0.0, Vec3.ZERO, 1.0);
+        assertEquals(0.08, full.length(), 1e-9);
+        Vec3 half = FlightPhysics.step(Vec3.ZERO, right, true, true, jets, FlightPhysics.CloudDrag.NONE, 0.0, Vec3.ZERO, 0.5);
+        assertEquals(0.055, half.length(), 1e-9);
+        assertEquals(0.03, FlightPhysics.step(Vec3.ZERO, FORWARD, true, true, jets).length(), 1e-9);
+    }
+
+    @Test
+    void theShareOffTheNoseComesFromTheKeys() {
+        assertEquals(0.0, FlightPhysics.sideShare(FlightInput.of(true, false, false, false, false, false)), 1e-9);
+        assertEquals(1.0, FlightPhysics.sideShare(FlightInput.of(false, false, true, false, false, false)), 1e-9);
+        assertEquals(1.0, FlightPhysics.sideShare(FlightInput.of(false, false, false, false, true, false)), 1e-9);
+        assertEquals(Math.sqrt(0.5), FlightPhysics.sideShare(FlightInput.of(true, false, true, false, false, false)), 1e-9);
+        assertEquals(0.0, FlightPhysics.sideShare(FlightInput.of(false, false, false, false, false, false)), 1e-9);
+    }
 }

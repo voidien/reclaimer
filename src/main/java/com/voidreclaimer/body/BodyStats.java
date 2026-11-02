@@ -91,6 +91,8 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
         float thrust = 0f;
         float brake = 0f;
         float topSpeed = 0f;
+        float sideBrake = 0f;
+        float sideThrust = 0f;
         float energyCapacity = NO_CORE_CAPACITY;
         float solarRate = 1f;
         float dysonSolar = 0f;
@@ -107,6 +109,8 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
                 thrust += t.thrust() * e;
                 brake += t.brake() * e;
                 topSpeed = Math.max(topSpeed, t.topSpeed() * e);
+                sideBrake += t.sideBrake() * e;
+                sideThrust += t.sideThrust() * e;
             }
             if (module.core().isPresent()) {
                 energyCapacity = module.core().get().energyCapacity();
@@ -132,7 +136,7 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
         double speedFactor = 1.0 / (1.0 + SPEED_PENALTY * overload);
         double bySize = Math.min(topSpeed * size.speedFactor(), size.maxSpeed());
         FlightStats flight = new FlightStats(mass, thrust * handling, brake * handling,
-                bySize * speedFactor / FlightStats.TICKS_PER_SECOND);
+                bySize * speedFactor / FlightStats.TICKS_PER_SECOND, sideBrake * handling, sideThrust * handling);
         return new BodyStats(sizeKey, size.scale(), size.rank(), mass, budget, coreTier, flight,
                 (float) (1.0 + ENERGY_PENALTY * overload), energyCapacity, solarRate, Math.max(MIN_HEALTH, health), reach,
                 intake, Math.min(MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate, dysonSolar);
