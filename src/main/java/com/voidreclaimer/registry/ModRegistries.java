@@ -66,6 +66,8 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.SIZE_CLASS, SizeClass.CODEC, SizeClass.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CHASSIS, Chassis.CODEC, Chassis.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.SPACE_WEATHER, com.voidreclaimer.api.weather.SpaceWeather.CODEC, com.voidreclaimer.api.weather.SpaceWeather.CODEC);
+        // Server only: chunks are made on the server, and a client only ever sees the blocks.
+        event.dataPackRegistry(VoidReclaimerRegistries.ASTEROID_VEIN, com.voidreclaimer.api.asteroid.AsteroidVein.CODEC);
         // Server only: the pulse runs on the server, so this one is not synced.
         event.dataPackRegistry(VoidReclaimerRegistries.TERRAFORM_PROFILE, com.voidreclaimer.api.terraform.TerraformProfile.CODEC);
     }

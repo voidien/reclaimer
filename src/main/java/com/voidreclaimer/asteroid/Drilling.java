@@ -42,7 +42,7 @@ public final class Drilling {
     /** Whether the player's active tool module is a powered drill, laser or harvester. */
     public static boolean canDig(Player player) {
         ToolModuleType type = Modules.activeType(player);
-        return (grinds(type) || type == ToolModules.HARVESTER.get()) && Energy.canPowerSystems(player);
+        return type != null && (grinds(type) || type == ToolModules.HARVESTER.get() || type.takesOreWhole()) && Energy.canPowerSystems(player);
     }
 
     private static boolean grinds(ToolModuleType type) {
@@ -89,17 +89,25 @@ public final class Drilling {
         ToolModuleType type = Modules.activeType(player);
         Energy.consume(player, (type == ToolModules.MINING_LASER.get() ? Config.LASER_ENERGY : Config.DRILL_ENERGY).get().floatValue());
         Wear.onToolUse(player);
-        if (grinds(type) && state.getBlock() instanceof AsteroidBlock rock) {
-            // The drill grinds the rock to dust: no drop, a refund of the block's own kind.
+        boolean ore = state.is(ModBlocks.ASTEROID_ORES);
+        if (ore && type.takesOreWhole()) {
+            return;
+        }
+        AsteroidBlock rock = state.getBlock() instanceof AsteroidBlock found ? found : null;
+        if (ore || (grinds(type) && rock != null)) {
+            // Ground to dust: no drop, a refund of the block's own kind. Plain rock can come out whole, by the Harvester, and ore only by a tool that takes it whole.
             event.setCanceled(true);
             ServerLevel level = player.serverLevel();
             level.destroyBlock(event.getPos(), false, player);
             Fracture.drilled(level, event.getPos());
-            DustData dust = player.getData(ModAttachments.DUST);
-            DustData gained = dust.add(rock.dustKind(), Config.DRILL_DUST_YIELD.get().floatValue(), DustData.capacity(player));
-            player.setData(ModAttachments.DUST, gained);
-            com.voidreclaimer.dust.DustLedger.record(player, rock.dustKind(), gained.get(rock.dustKind()) - dust.get(rock.dustKind()));
-            player.syncData(ModAttachments.DUST);
+            if (rock != null) {
+                DustData dust = player.getData(ModAttachments.DUST);
+                float yield = Config.DRILL_DUST_YIELD.get().floatValue() * (state.is(ModBlocks.RICH_ROCK) ? Config.RICH_ROCK_DUST.get().floatValue() : 1f);
+                DustData gained = dust.add(rock.dustKind(), yield, DustData.capacity(player));
+                player.setData(ModAttachments.DUST, gained);
+                com.voidreclaimer.dust.DustLedger.record(player, rock.dustKind(), gained.get(rock.dustKind()) - dust.get(rock.dustKind()));
+                player.syncData(ModAttachments.DUST);
+            }
         }
     }
 }

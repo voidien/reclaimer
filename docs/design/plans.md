@@ -75,9 +75,20 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Old Mass Driver ideas:** all four, in this order unless the owner says otherwise: derelict relics, probe launcher, cargo railgun, asteroid tug.
 - **Dampener:** relative to a moving ship, so a pilot who leaves their seat in flight can fly round the outside and back in.
 - **Docking:** a pilot stays seated. **Brass Trim and the Cogwheel Crown:** refused on the Drone, Mech, Shuttle and Titan. **Signal Mapper:** a key hides it. **RCS energy:** stays as it is, with a warning before it runs dry.
-- **Details:** the open detail of each big phase is on https://claude.ai/artifact/XEnhjGF173t3opsa5u3SBL.
 
-**The old Mass Driver blocks (owner, 2026-10-31; not built, each needs its own interview and go-ahead):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. Queued after the airship kit unless the owner moves them.
+**Owner's answers on the next phases (2026-11-02; https://claude.ai/artifact/XEnhjGF173t3opsa5u3SBL):**
+- **Order:** ore veins and the Ore Prospector, then the Data Monolith and villagers.
+- **Ore veins:** common veins show on the surface and the rare one stays hidden. Iron, copper, zinc, gold, coal, lead, nickel and lithium, in different asteroid kinds and sizes. Only the Mining Laser takes ore whole, and rich rock gives 5 times the dust (`docs/design/machines-and-materials.md`).
+- **Void Alloy:** the rare material, deep inside giant asteroids only, for top-tier cores, Titan parts and the Climate Shield. Relics hold some too.
+- **Ore Prospector:** a HUD marker to the nearest vein with its kind and distance, and a ping that quickens as you close in.
+- **Data Monolith:** both beacon and archive. Villagers appear in restored sectors near one and build small houses. They are grateful and wary at first, and trust grows as you heal more. Tributes: food and farm goods, Void Alloy slowly, and logs.
+- **Climate Shield:** four pylons, one toward each corner of the planet, charged by Dyson power and supplies carried by airship. It starts once all 16 sectors are healed and the Monolith stands. Finishing it opens the next act, ends storms and the debris belt over Earth, leaves a shimmer in the sky, and the villagers respond. **Next act:** a hook only, decided later.
+- **Relics:** wrecks of ships that fled Earth and of earlier AIs, and you learn which is which. They hold recipes, dust and old parts, logs and Void Alloy, with no special risk.
+- **Probe launcher:** its own block, firing shells and relays. A shot takes real time, then arrives and loads there. A real flying object may come later.
+- **Cargo railgun:** two linked blocks, with range growing by Dyson tier: shorter than the drones but faster. A hazard can knock a crate off course.
+- **Asteroid tug:** a ship block and a large helper drone, for small rocks up to a config limit. Test heavier and bigger rocks, and take those too if it can be made fast enough. The point is to mine safely at a base and build onto the rock as a station.
+
+**The old Mass Driver blocks (owner, 2026-10-31; answered above, not built):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. They come after the Monolith and the Climate Shield.
 
 **Dev tools approved (owner, 2026-10-31), to build before the link itself:** `PROGRESS.md merge=union` in `.gitattributes`; a two-run restart test helper; `/void_reclaimer link census`; `/void_reclaimer debug chunks`, plus a thread dump when CI's datagen hangs.
 

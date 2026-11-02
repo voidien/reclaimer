@@ -32,6 +32,9 @@ public final class GameTestPack {
     public static final ResourceKey<ToolModuleType> MARKER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "marker"));
     static final Map<UUID, Integer> MARKER_USES = new ConcurrentHashMap<>();
+    /** A mining tool an addon might register: it takes ore whole and is none of ours. */
+    public static final ResourceKey<ToolModuleType> ORE_TAKER = ResourceKey.create(VoidReclaimerRegistries.TOOL_MODULE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "ore_taker"));
     /** A readout kind an addon might register: one line with the number a test put at the projector's position. */
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloReadout<?>> GAUGE = ResourceKey.create(VoidReclaimerRegistries.HOLO_READOUT,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "gauge"));
@@ -46,6 +49,12 @@ public final class GameTestPack {
                 @Override
                 public boolean use(ServerPlayer player, ItemStack module, boolean onBlock) {
                     MARKER_USES.merge(player.getUUID(), 1, Integer::sum);
+                    return true;
+                }
+            }));
+            event.register(VoidReclaimerRegistries.TOOL_MODULE_TYPE, helper -> helper.register(ORE_TAKER, new ToolModuleType() {
+                @Override
+                public boolean takesOreWhole() {
                     return true;
                 }
             }));

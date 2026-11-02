@@ -975,6 +975,8 @@ public final class AeronauticsGameTests {
                 Vec3 speed = velocityOf(ship);
                 helper.assertTrue(speed.z > 0.5, "the ship did not move away from the body: " + speed);
                 helper.assertTrue(speed.z <= 5.01, "it went faster than the body, at 5 blocks a second: " + speed);
+                double most = 5.0 * com.voidreclaimer.Config.BODY_PUSH_MOST.get() + 0.05;
+                helper.assertTrue(speed.z <= most, "one hit gave this light ship " + speed.z + " blocks a second, over the " + most + " it may have");
             });
         });
     }
@@ -1037,6 +1039,44 @@ public final class AeronauticsGameTests {
         catching(helper, new BlockPos(186_400, 200, 0), 4.0, (player, ship) -> {
             com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.1));
             helper.runAfterDelay(4, () -> helper.assertTrue(Math.abs(velocityOf(ship).z - 4.0) < 0.1, "a body at 2 pushed a ship at 4 to " + velocityOf(ship).z));
+        });
+    }
+
+    /** A hit at a speed that would hurt on rock costs nothing here: a ship this light gives way, so the body hardly loses any speed. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aLightShipGivesWayInACrash(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(186_800, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            float health = player.getHealth();
+            TestPlayers.endSpawnProtection(player);
+            com.voidreclaimer.body.BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.75));
+            helper.assertTrue(player.getHealth() == health, "a 15 block a second hit on a ship of mass " + ship.getMassTracker().getMass() + " cost " + (health - player.getHealth()) + " health");
+        });
+    }
+
+    /** Only the share set in config acts where the hit lands. Its own batch, since it changes that setting. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPushSpin")
+    public static void anOffCentreHitTurnsAShipByItsShare(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(187_200, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            double share = com.voidreclaimer.Config.BODY_PUSH_SPIN.get();
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            player.setPos(player.getX() + 1.3, player.getY(), player.getZ());
+            try {
+                com.voidreclaimer.Config.BODY_PUSH_SPIN.set(0.0);
+                com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+                helper.runAfterDelay(2, () -> {
+                    double none = body.getAngularVelocity(new org.joml.Vector3d()).length();
+                    helper.assertTrue(none < 0.01, "a hit with no share in the turn still spun the ship at " + none);
+                    com.voidreclaimer.Config.BODY_PUSH_SPIN.set(1.0);
+                    com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+                    com.voidreclaimer.Config.BODY_PUSH_SPIN.set(share);
+                });
+                helper.runAfterDelay(4, () -> {
+                    double spin = body.getAngularVelocity(new org.joml.Vector3d()).length();
+                    helper.assertTrue(spin > 0.01, "an off-centre hit with its whole share in the turn did not spin the ship: " + spin);
+                });
+            } finally {
+                helper.runAfterDelay(5, () -> com.voidreclaimer.Config.BODY_PUSH_SPIN.set(share));
+            }
         });
     }
 

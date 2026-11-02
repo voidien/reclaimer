@@ -30,6 +30,11 @@ public interface ToolModuleType {
         return use(player, module, onBlock);
     }
 
+    /** Whether this tool breaks asteroid ore free, so it drops; any other tool grinds ore to dust. */
+    default boolean takesOreWhole() {
+        return false;
+    }
+
     /** Mining speed while this module is active and the hand is empty; return {@code speed} to leave it unchanged. */
     default float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
         return speed;

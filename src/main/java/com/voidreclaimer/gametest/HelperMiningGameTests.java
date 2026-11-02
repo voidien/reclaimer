@@ -65,6 +65,8 @@ public final class HelperMiningGameTests {
             }
             BlockPos stone = mine.east(3);
             level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+            BlockPos ore = mine.east(4);
+            level.setBlock(ore, ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
             BlockPos chestPos = pos.west(3);
             chest(level, chestPos);
             HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos).add(0, 2, 0),
@@ -83,8 +85,10 @@ public final class HelperMiningGameTests {
                     })
                     .thenExecuteAfter(120, () -> {
                         helper.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "the drone took a stone that is not asteroid rock");
+                        helper.assertTrue(level.getBlockState(ore).is(ModBlocks.ASTEROID_IRON_ORE.get()), "the drone took ore whole");
                         helper.assertTrue(drone.minePhase() == Mining.Phase.WAITING, "with no rock left the drone should wait: " + drone.minePhase());
                         level.setBlock(stone, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(ore, Blocks.AIR.defaultBlockState(), 3);
                         removeDrones(level, pos);
                     })
                     .thenSucceed();

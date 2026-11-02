@@ -131,6 +131,23 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> ASTEROID_ICE = asteroid("asteroid_ice", DustKinds.ICE, MapColor.ICE);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_CARBON = asteroid("asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_METALLIC = asteroid("asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
+    /** Rock with ore in it. */
+    public static final TagKey<Block> ASTEROID_ORES = BlockTags.create(VoidReclaimer.id("asteroid_ores"));
+    /** Rock that gives more dust when ground up. */
+    public static final TagKey<Block> RICH_ROCK = BlockTags.create(VoidReclaimer.id("rich_rock"));
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_IRON_ORE = asteroid("asteroid_iron_ore", DustKinds.METALLIC, MapColor.RAW_IRON);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_COPPER_ORE = asteroid("asteroid_copper_ore", DustKinds.SILICATE, MapColor.COLOR_ORANGE);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_ZINC_ORE = asteroid("asteroid_zinc_ore", DustKinds.SILICATE, MapColor.COLOR_LIGHT_GRAY);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_GOLD_ORE = asteroid("asteroid_gold_ore", DustKinds.METALLIC, MapColor.GOLD);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_COAL_ORE = asteroid("asteroid_coal_ore", DustKinds.CARBON, MapColor.COLOR_BLACK);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_LEAD_ORE = asteroid("asteroid_lead_ore", DustKinds.CARBON, MapColor.COLOR_GRAY);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_NICKEL_ORE = asteroid("asteroid_nickel_ore", DustKinds.METALLIC, MapColor.METAL);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_LITHIUM_ORE = asteroid("asteroid_lithium_ore", DustKinds.ICE, MapColor.COLOR_LIGHT_BLUE);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_VOID_ALLOY_ORE = asteroid("asteroid_void_alloy_ore", DustKinds.METALLIC, MapColor.COLOR_PURPLE);
+    public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_SILICATE = asteroid("rich_asteroid_silicate", DustKinds.SILICATE, MapColor.STONE);
+    public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_ICE = asteroid("rich_asteroid_ice", DustKinds.ICE, MapColor.ICE);
+    public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_CARBON = asteroid("rich_asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
+    public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_METALLIC = asteroid("rich_asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
 
     /** SU-driven machines of the nebula chains. Their stress impact is registered in {@code MachineSetup}. */
     public static final DeferredBlock<com.voidreclaimer.machine.MachineBlock<com.voidreclaimer.machine.ElectrolyzerBlockEntity>> ELECTROLYZER =

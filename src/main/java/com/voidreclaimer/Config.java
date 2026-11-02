@@ -183,6 +183,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue ASTEROID_MOST_PIECES;
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
+    public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
     public static final ModConfigSpec.BooleanValue COLLECTOR_ENABLED;
     public static final ModConfigSpec.DoubleValue COLLECTOR_YIELD;
 
@@ -201,6 +202,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue AIRSHIP_PROPELLER_FACTOR;
     public static final ModConfigSpec.DoubleValue AIRSHIP_PROPELLER_STRESS;
     public static final ModConfigSpec.DoubleValue BODY_PUSH_MASS;
+    public static final ModConfigSpec.DoubleValue BODY_PUSH_MOST;
+    public static final ModConfigSpec.DoubleValue BODY_PUSH_SPIN;
     public static final ModConfigSpec.DoubleValue RCS_THRUST;
     public static final ModConfigSpec.IntValue RCS_FE_PER_TICK;
     public static final ModConfigSpec.IntValue RCS_FE_BUFFER;
@@ -519,6 +522,8 @@ public final class Config {
         DRILL_ENERGY = BUILDER.comment("Energy per asteroid block broken by either tool.").defineInRange("drillEnergy", 0.5, 0.0, 100.0);
         DRILL_DUST_YIELD = BUILDER.comment("Dust refunded per block by the Mechanical Drill, of the block's own kind.")
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
+        RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
+                .defineInRange("richRockDust", 5.0, 1.0, 1000.0);
         BUILDER.pop();
 
         BUILDER.comment("Block ship thrusters.").push("ships");
@@ -542,6 +547,8 @@ public final class Config {
         AIRSHIP_PROPELLER_FACTOR = BUILDER.comment("An Airship Propeller's push and airflow, as a share of an Andesite Propeller's.").defineInRange("airshipPropellerFactor", 1.5, 0.0, 1000.0);
         AIRSHIP_PROPELLER_STRESS = BUILDER.comment("Stress an Airship Propeller puts on a shaft, per RPM.").defineInRange("airshipPropellerStress", 4.0, 0.0, 1000.0);
         BODY_PUSH_MASS = BUILDER.comment("What one unit of a body's mass counts for against a ship's, whose mass goes by its blocks. 0 stops bodies pushing ships.").defineInRange("bodyPushMass", 10.0, 0.0, 10_000.0);
+        BODY_PUSH_MOST = BUILDER.comment("The most of the speed a body and a ship closed at that one hit can give the ship. Only light ships reach it: it stops a hard landing throwing a balloon.").defineInRange("bodyPushMost", 0.25, 0.0, 1.0);
+        BODY_PUSH_SPIN = BUILDER.comment("How much of a body's hit on a ship acts where it lands, and so turns the ship. The rest goes through the ship's middle. 1 is all of it.").defineInRange("bodyPushSpin", 0.25, 0.0, 1.0);
         toggle("rcsPush", "A placed RCS Thruster pushes ships.");
         RCS_THRUST = BUILDER.comment("Force of an RCS Thruster at full throttle.").defineInRange("rcsThrust", 40.0, 0.0, 1_000_000.0);
         RCS_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an RCS Thruster uses at full throttle.").defineInRange("rcsFePerTick", 20, 0, 1_000_000);

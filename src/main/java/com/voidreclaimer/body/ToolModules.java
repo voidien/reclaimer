@@ -86,6 +86,11 @@ public final class ToolModules {
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
             return state.is(ModBlocks.ASTEROID_BLOCKS) ? LASER_SPEED : speed;
         }
+
+        @Override
+        public boolean takesOreWhole() {
+            return true;
+        }
     });
 
     /** Matter Harvester: takes asteroid rock out whole, as the block item, more slowly than the drill. */

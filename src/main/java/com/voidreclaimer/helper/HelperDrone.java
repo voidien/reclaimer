@@ -451,8 +451,10 @@ public class HelperDrone extends Entity implements GeoEntity {
         tank = left;
     }
 
+    /** What a drone digs: asteroid rock, but not ore, which comes out only under a tool that takes it whole. */
     private static boolean isRock(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos).is(ModBlocks.ASTEROID_BLOCKS);
+        BlockState state = level.getBlockState(pos);
+        return state.is(ModBlocks.ASTEROID_BLOCKS) && !state.is(ModBlocks.ASTEROID_ORES);
     }
 
     /** The asteroid block nearest to {@code centre} within {@code helper.mineRadius} with an open face, or null. */

@@ -48,6 +48,20 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.ASTEROID_ICE.get());
         dropSelf(ModBlocks.ASTEROID_CARBON.get());
         dropSelf(ModBlocks.ASTEROID_METALLIC.get());
+        // Only the Mining Laser gets these: other tools grind ore to dust (see Drilling).
+        dropOther(ModBlocks.ASTEROID_IRON_ORE.get(), net.minecraft.world.item.Items.RAW_IRON);
+        dropOther(ModBlocks.ASTEROID_COPPER_ORE.get(), net.minecraft.world.item.Items.RAW_COPPER);
+        dropOther(ModBlocks.ASTEROID_ZINC_ORE.get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("create:raw_zinc")));
+        dropOther(ModBlocks.ASTEROID_GOLD_ORE.get(), net.minecraft.world.item.Items.RAW_GOLD);
+        dropOther(ModBlocks.ASTEROID_COAL_ORE.get(), net.minecraft.world.item.Items.COAL);
+        dropOther(ModBlocks.ASTEROID_LEAD_ORE.get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("tfmg:raw_lead")));
+        dropOther(ModBlocks.ASTEROID_NICKEL_ORE.get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("tfmg:raw_nickel")));
+        dropOther(ModBlocks.ASTEROID_LITHIUM_ORE.get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("tfmg:raw_lithium")));
+        dropOther(ModBlocks.ASTEROID_VOID_ALLOY_ORE.get(), com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get());
+        dropSelf(ModBlocks.RICH_ASTEROID_SILICATE.get());
+        dropSelf(ModBlocks.RICH_ASTEROID_ICE.get());
+        dropSelf(ModBlocks.RICH_ASTEROID_CARBON.get());
+        dropSelf(ModBlocks.RICH_ASTEROID_METALLIC.get());
     }
 
     @Override

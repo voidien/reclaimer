@@ -6,6 +6,8 @@ Every new extension point is added here in the same change.
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
+| `#void_reclaimer:asteroid_ores`, `#void_reclaimer:rich_rock` | Block tags | Rock only a tool with `ToolModuleType.takesOreWhole` drops, and rock that gives `asteroids.richRockDust` times the dust |
+| `void_reclaimer:asteroid_vein` | Datapack registry, server only (`api.asteroid.AsteroidVein`) | `block`, `kinds` (dust kinds, none means all), `min_radius`, `share`, `width`, `depth` (0 shows on the surface). New chunks only |
 | `void_reclaimer:milestone_criterion_type` | Code registry of `MapCodec<? extends MilestoneCriterion>` | Built-in: `always`, `dust_collected`, `dust_kinds_held` (both count dust *gathered* from clouds and drilling, `MilestoneContext.collected`, not the reserve), `blocks_placed`, `dust_full`, `dyson_tier`, `items_made` (a list of item ids the player must have held) |
 | `void_reclaimer:replicator_category` | Synced datapack registry (`api.replicator.ReplicatorCategory`) | Replicator tabs; `order`, `title` |
 | `void_reclaimer:casing` | Synced datapack registry (`api.body.Casing`) | `order`, `name`, `texture`, `requires` (milestone) |
@@ -30,7 +32,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:module` `lander` spec | Part of the module data component (`api.body.ModuleStats.Lander`) | On module items: `brake_height` and `touchdown_speed`. No fall damage, and a fall held down near the ground, with no power needed. The highest brake on a body counts. Run by `flight.Landers` |
 | `void_reclaimer:module` `deflector` spec | Part of the module data component (`api.body.ModuleStats.Deflector`) | On module items: `energy_per_rock`. Stops debris rocks while there is energy to pay; the cheapest on a body counts. Run by `weather.Deflectors` |
 | `void_reclaimer:module` `air_filter` spec | Part of the module data component (`api.body.ModuleStats.AirFilter`) | On module items: `weather` (the kinds it stops) and `seconds_per_item`. Burns `#void_reclaimer:air_filters` from the inventory while exposed. Run by `weather.AirFilters` on `SpaceWeatherEvent.Exposed` |
-| `void_reclaimer:tool_module_type` | Code registry (`api.body.ToolModuleType`) | What a tool module does (`use`, `breakSpeed`); items name one with the `void_reclaimer:tool_module` component |
+| `void_reclaimer:tool_module_type` | Code registry (`api.body.ToolModuleType`) | What a tool module does (`use`, `breakSpeed`, `takesOreWhole`); items name one with the `void_reclaimer:tool_module` component |
 | `void_reclaimer:holo_readout` | Code registry (`api.holo.HoloReadout`) | A readout a Holo Projector can show: a sampler (world to snapshot, server side) and a pure formatter. The lang key `holo_readout.<namespace>.<path>` names it; lines past 8 or 48 characters are cut |
 | `void_reclaimer:holo_projector` | Create registry entry (`create:display_target`) | `compat.create.HoloDisplayTarget`: a Display Link writes to a Holo Projector |
 | CogScript `holo` module | Mixin into Advanced Electricity's `ComputerOS` (`compat.act.HoloScript`) | Programs write to Holo Projectors: `docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md` |
