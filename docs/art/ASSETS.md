@@ -135,6 +135,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | storm_scanner | `item/storm_scanner.png` | 16x16 | no | placeholder | small brass dish on a stubby mast with a cyan lightning-shaped needle |  |
 | deflector | `item/deflector.png` | 16x16 | no | placeholder | small dished steel emitter with a cyan ring and a faint shield glow |  |
 | landing_module | `item/landing_module.png` | 16x16 | no | placeholder | stubby andesite landing strut with a brass foot and a small downward vent |  |
+| running_lights | `item/running_lights.png` | 16x16 | no | placeholder | short brass strip set with three small round lamps, the middle one lit |  |
 | brass_trim | `item/brass_trim.png` | 16x16 | no | art drop 1 (redo optional) | decorative curved brass trim plate with rivets (cosmetic part) |  |
 | cogwheel_crown | `item/cogwheel_crown.png` | 16x16 | no | art drop 1 (redo optional) | ring of small brass cogwheels forming a crown (cosmetic part) |  |
 
@@ -283,7 +284,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | sun | `environment/sun.png` | 64x64 | no | missing (future) | pixel art distant pale star on transparent background, soft glow, small bright core | Deep space draws vanilla's sun texture now (DeepSpaceEffects). A custom one needs a one-line code change. |
 
-### Body models (GeckoLib) (49)
+### Body models (GeckoLib) (50)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -331,6 +332,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | matter_harvester (module) | `geo/module/matter_harvester.geo.json` | 128x128 tex | art drop 1 (redo optional) | mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill; single body part, boxy Minecraft-style model | matter_harvester, matter_harvester_mount, matter_harvester_cog |
 | mechanical_drill (module) | `geo/module/mechanical_drill.geo.json` | 64x64 tex | art drop 1 (redo optional) | industrial drill module: andesite casing, brass collar, spiral steel drill bit; single body part, boxy Minecraft-style model | mechanical_drill, mechanical_drill_mount |
 | nanite_swarm (module) | `geo/module/nanite_swarm.geo.json` | 64x64 tex | art drop 1 (redo optional) | swirling cloud of tiny silver-cyan nanite specks around a small emitter; single body part, boxy Minecraft-style model | nanite_swarm, nanite_swarm_mount |
+| running_lights (module) | `geo/module/running_lights.geo.json` | 16x16 tex | art drop 1 (redo optional) | short brass strip set with three small round lamps, the middle one lit; single body part, boxy Minecraft-style model | running_lights |
 | salvage_tool (module) | `geo/module/salvage_tool.geo.json` | 64x64 tex | art drop 1 (redo optional) | compact cutting tool with a copper handle and glowing orange cutting edge; single body part, boxy Minecraft-style model | salvage_tool, salvage_tool_mount, salvage_tool_arm |
 | storage_mk1 (module) | `geo/module/storage_mk1.geo.json` | 128x128 tex | art drop 1 (redo optional) | small andesite storage pod with a hatch and brass latches; single body part, boxy Minecraft-style model | storage_mk1, storage_mk1_mount |
 | storage_mk2 (module) | `geo/module/storage_mk2.geo.json` | 128x128 tex | art drop 1 (redo optional) | larger brass storage pod with two hatches and copper bands; single body part, boxy Minecraft-style model | storage_mk2, storage_mk2_mount, storage_mk2_pod |
@@ -358,7 +360,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | `animation.void_reclaimer.ship.low_power` | `animations/body/ship.animation.json` | ship: drooping, cogs winding down |
 | `animation.void_reclaimer.ship.module_work` | `animations/body/ship.animation.json` | ship: tool arm working, cogs spinning |
 
-### Body skins (GeckoLib) (98)
+### Body skins (GeckoLib) (100)
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 

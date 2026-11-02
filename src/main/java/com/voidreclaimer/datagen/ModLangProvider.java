@@ -620,6 +620,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.uplink.order.come_back.short", "C");
         add(ModItems.BRASS_TRIM.get(), "Brass Trim");
         add(ModItems.COGWHEEL_CROWN.get(), "Cogwheel Crown");
+        add(ModItems.RUNNING_LIGHTS.get(), "Running Lights");
+        add("tooltip.void_reclaimer.module.light_pattern", "Pattern: %s");
+        add("light_pattern.void_reclaimer.pulse", "Pulse");
+        add("light_pattern.void_reclaimer.double_flash", "Double flash");
+        add("light_pattern.void_reclaimer.beacon", "Beacon");
+        add("light_pattern.void_reclaimer.steady", "Steady");
         add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic. Shown on the body once body models arrive.");
         add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic. Shown on the body once body models arrive.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
@@ -888,6 +894,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.helm", "The pilot's chair of a block ship. Build it in, sit down, and the movement keys fly the ship through its thrusters: WASD and Space/Shift move it, Q/E roll, the arrow keys pitch and yaw. The ship's nose is the way the chair faces.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to queue the Replicator jobs for any parts you are missing.");
+        add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
         add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");

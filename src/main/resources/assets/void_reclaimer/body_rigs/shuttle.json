@@ -43,6 +43,7 @@
     ]
   },
   "mounts": {
+    "mount_cosmetic_1": {"bone": "body", "offset": [0, 19, -6], "yaw": 0},
     "mount_core_1": {
       "bone": "body",
       "offset": [
