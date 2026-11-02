@@ -1,0 +1,167 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.relic.RelicCoreBlockEntity;
+import com.voidreclaimer.relic.RelicField;
+import com.voidreclaimer.relic.Relics;
+import com.voidreclaimer.salvage.Salvage;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What you do at a wreck: cutting out its core, breaking its hull for dust, and scrap. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class RelicSalvageGameTests {
+    private static final ResourceLocation KIND = ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "a_kind");
+
+    private RelicSalvageGameTests() {}
+
+    private static void core(ServerLevel space, BlockPos at) {
+        space.setBlock(at, ModBlocks.RELIC_CORE.get().defaultBlockState(), 3);
+        ((RelicCoreBlockEntity) space.getBlockEntity(at)).setKind(KIND);
+    }
+
+    private static void salvageTool(ServerPlayer player) {
+        TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.SALVAGE_TOOL.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    /** The Salvage Tool takes a core out whole, with its kind. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theSalvageToolCutsOutACoreWhole(GameTestHelper helper) {
+        BlockPos at = new BlockPos(198_800, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+            try {
+                player.getInventory().clearContent();
+                salvageTool(player);
+                core(space, at);
+                helper.assertTrue(player.gameMode.destroyBlock(at) || space.getBlockState(at).isAir(), "the core did not break");
+                helper.assertTrue(space.getBlockState(at).isAir(), "the core is still there");
+                ItemStack carried = player.getInventory().items.stream().filter(stack -> stack.is(ModItems.DATA_CORE.get())).findFirst().orElse(ItemStack.EMPTY);
+                helper.assertTrue(KIND.equals(carried.get(ModDataComponents.RELIC_KIND.get())), "the Data Core came out as " + carried);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** Anything else breaks a core, and one shard of its kind survives. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anythingElseShattersACore(GameTestHelper helper) {
+        BlockPos at = new BlockPos(199_200, 300, 8);
+        NaniteGameTests.inEntityTickingArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+            try {
+                player.getInventory().clearContent();
+                core(space, at);
+                player.gameMode.destroyBlock(at);
+                helper.assertTrue(space.getBlockState(at).isAir(), "the core is still there");
+                List<ItemEntity> dropped = space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(2.0));
+                helper.assertTrue(dropped.size() == 1 && dropped.get(0).getItem().is(ModItems.DATA_SHARD.get())
+                        && KIND.equals(dropped.get(0).getItem().get(ModDataComponents.RELIC_KIND.get())), "it left " + dropped);
+                dropped.forEach(ItemEntity::discard);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** A hull plate has no recipe to refund, so its value comes from the data map, with no item left behind. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theHullBreaksDownForDust(GameTestHelper helper) {
+        BlockPos at = new BlockPos(199_600, 300, 8);
+        NaniteGameTests.inEntityTickingArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+            try {
+                salvageTool(player);
+                player.setData(ModAttachments.DUST, new DustData(java.util.Map.of()));
+                space.setBlock(at, ModBlocks.RELIC_HULL.get().defaultBlockState(), 3);
+                player.gameMode.destroyBlock(at);
+                float expected = Salvage.valueOf(ModItems.RELIC_HULL.get()).giveTo(new DustData(java.util.Map.of()), 1_000f).get(DustKinds.METALLIC);
+                float got = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+                helper.assertTrue(expected > 0f && got == expected, "gained " + got + ", worth " + expected);
+                helper.assertTrue(space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(2.0)).isEmpty(), "it left an item");
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** A pack can price what it likes, and what isn't listed has no value. */
+    @GameTest(template = "empty")
+    public static void aPackSetsWhatSomethingIsWorth(GameTestHelper helper) {
+        helper.assertTrue(Salvage.valueOf(Items.FLINT) != null, "the pack's value did not load");
+        helper.assertTrue(Salvage.valueOf(Items.DIRT) == null, "dirt has a value");
+        helper.succeed();
+    }
+
+    /** Used, scrap breaks down into dust, and only as much as there is room for. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void scrapBreaksDownUntilThereIsNoRoom(GameTestHelper helper) {
+        BlockPos at = new BlockPos(200_000, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            try {
+                float capacity = DustData.capacity(player);
+                float each = Salvage.valueOf(ModItems.RELIC_SCRAP.get()).giveTo(new DustData(java.util.Map.of()), 1_000f).get(DustKinds.METALLIC);
+                player.setData(ModAttachments.DUST, new DustData(java.util.Map.of()).add(DustKinds.METALLIC, capacity - each * 2.5f, capacity));
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RELIC_SCRAP.get(), 10));
+                ModItems.RELIC_SCRAP.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(player.getMainHandItem().getCount() == 8, "two fit whole, and the stack is now " + player.getMainHandItem().getCount());
+                ModItems.RELIC_SCRAP.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(player.getMainHandItem().getCount() == 8, "scrap went with no room for it");
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** One locker of a wreck holds its prize, and the rest its stores. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void oneLockerHoldsTheWrecksPrize(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        Relics.Entry entry = Relics.designs(space.registryAccess()).stream().filter(known -> known.id().getPath().equals("stone_wreck")).findFirst().orElseThrow();
+        BlockPos at = new BlockPos(200_400, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            for (long seed = 0; seed < 40; seed++) {
+                RelicField.Spot spot = new RelicField.Spot(0, 0, at, seed, 0);
+                List<Relics.Placed> blocks = Relics.build(spot, entry);
+                List<BlockPos> lockers = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).map(Relics.Placed::at).distinct().toList();
+                Relics.write(space, entry, blocks, pos -> true);
+                long prizes = lockers.stream().filter(pos -> entry.design().prize().equals(java.util.Optional.ofNullable(((RandomizableContainerBlockEntity) space.getBlockEntity(pos)).getLootTable()))).count();
+                helper.assertTrue(prizes == 1, prizes + " of " + lockers.size() + " lockers hold the prize at seed " + seed);
+                blocks.forEach(block -> space.setBlock(block.at(), Blocks.AIR.defaultBlockState(), 2));
+            }
+            helper.succeed();
+        });
+    }
+}

@@ -19,7 +19,12 @@ public final class ModDataMaps {
 
     private ModDataMaps() {}
 
+    /** What an item breaks down into, for what no recipe makes: the blocks of a wreck, and scrap. */
+    public static final DataMapType<net.minecraft.world.item.Item, com.voidreclaimer.replicator.DustCost> SALVAGE_VALUE =
+            DataMapType.builder(VoidReclaimer.id("salvage_value"), Registries.ITEM, com.voidreclaimer.replicator.DustCost.CODEC).build();
+
     public static void register(RegisterDataMapTypesEvent event) {
+        event.register(SALVAGE_VALUE);
         event.register(THRUSTER_FUEL);
         event.register(BIO_ENGINE_FUEL);
     }

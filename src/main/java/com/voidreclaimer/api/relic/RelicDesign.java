@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -19,11 +20,12 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * @param maxDistance the furthest from spawn it can lie
  * @param damage      how wrecked it is, from 0 for whole to 1
  * @param loot        what its lockers hold
+ * @param prize       what one of its lockers holds instead, for what comes by the wreck and not by the locker
  * @param palette     what each part is made of; a part it doesn't have is left out
  * @param shape       how it is built
  */
 public record RelicDesign(ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage, ResourceKey<LootTable> loot,
-                          Map<String, BlockState> palette, Shape shape) {
+                          Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape) {
     public static final double ANY_DISTANCE = Double.MAX_VALUE;
 
     /**
@@ -51,6 +53,7 @@ public record RelicDesign(ResourceLocation kind, int weight, double minDistance,
             Codec.DOUBLE.optionalFieldOf("max_distance", ANY_DISTANCE).forGetter(RelicDesign::maxDistance),
             Codec.floatRange(0f, 1f).optionalFieldOf("damage", 0.3f).forGetter(RelicDesign::damage),
             ResourceKey.codec(Registries.LOOT_TABLE).fieldOf("loot").forGetter(RelicDesign::loot),
+            ResourceKey.codec(Registries.LOOT_TABLE).optionalFieldOf("prize").forGetter(RelicDesign::prize),
             Codec.unboundedMap(Codec.STRING, BlockState.CODEC).fieldOf("palette").forGetter(RelicDesign::palette),
             Shape.CODEC.fieldOf("shape").forGetter(RelicDesign::shape)
     ).apply(instance, RelicDesign::new));

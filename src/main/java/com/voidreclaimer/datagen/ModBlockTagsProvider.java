@@ -49,6 +49,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.PROSPECTED).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
         tag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.ASTEROID_SILICATE.get(), ModBlocks.ASTEROID_ICE.get(),
                 ModBlocks.ASTEROID_CARBON.get(), ModBlocks.ASTEROID_METALLIC.get()).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
+        tag(ModBlocks.SALVAGEABLE).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.RELIC_ARRAY.get(),
+                ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get());
         tag(ModBlocks.SALVAGEABLE).add(ModBlocks.SCAFFOLD.get(), ModBlocks.TETHER_ANCHOR.get(), ModBlocks.BACKUP_CORE.get(),
                 ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get());
     }

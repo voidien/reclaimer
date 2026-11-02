@@ -18,9 +18,9 @@ Placed in `applyBiomeDecoration`, after the rock, so a wreck can lie buried in a
 **Telling them apart:** ship wrecks have hulls and seats, AI wrecks have cores and arrays, and a few are unclear until a log says. There is no label and no scan for it.
 
 ## At a relic
-- **Lockers** hold most of the loot, from the design's loot table.
-- **The Data Core** is cut out with the Salvage Tool, which is the only way to take it whole.
-- **The hull** breaks with the Salvage Tool for dust. Blocks with no recipe to refund from get their value from a data map (`void_reclaimer:salvage_value`).
+- **Lockers** hold most of the loot, from the design's loot table. One locker of each wreck holds its prize instead, so what a wreck gives doesn't grow with how many lockers it has.
+- **The Data Core** is cut out with the Salvage Tool, which is the only way to take it whole: anything else breaks it, leaving one Data Shard.
+- **The hull** breaks with the Salvage Tool for dust. Blocks with no recipe to refund from get their value from a data map (`void_reclaimer:salvage_value`). Scrap has a value in the same map, and using it breaks a stack down, as many as fit whole.
 
 ## What they hold
 Dust, scrap that salvages to dust, schematics that teach old parts only relics give, schematics that teach looks (hull paints and trims), rare old parts with a trade-off, and Void Alloy, 1 to 3 in a normal wreck and up to 8 in the biggest. The list of old parts goes to the owner before any are built.

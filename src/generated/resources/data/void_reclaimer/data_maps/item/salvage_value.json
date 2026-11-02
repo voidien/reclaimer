@@ -1,0 +1,27 @@
+{
+  "values": {
+    "void_reclaimer:relic_array": {
+      "void_reclaimer:metallic": 1.0,
+      "void_reclaimer:silicate": 2.0
+    },
+    "void_reclaimer:relic_casing": {
+      "void_reclaimer:carbon": 2.0,
+      "void_reclaimer:silicate": 1.0
+    },
+    "void_reclaimer:relic_hull": {
+      "void_reclaimer:metallic": 2.0,
+      "void_reclaimer:silicate": 1.0
+    },
+    "void_reclaimer:relic_locker": {
+      "void_reclaimer:carbon": 1.0,
+      "void_reclaimer:metallic": 4.0
+    },
+    "void_reclaimer:relic_scrap": {
+      "void_reclaimer:carbon": 1.0,
+      "void_reclaimer:metallic": 3.0
+    },
+    "void_reclaimer:relic_seat": {
+      "void_reclaimer:carbon": 2.0
+    }
+  }
+}

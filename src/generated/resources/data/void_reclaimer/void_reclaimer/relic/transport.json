@@ -29,6 +29,7 @@
       "Name": "void_reclaimer:relic_casing"
     }
   },
+  "prize": "void_reclaimer:relic/prize/medium",
   "shape": {
     "built": "void_reclaimer:ship_hull",
     "max_length": 38,
