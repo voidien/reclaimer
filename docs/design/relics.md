@@ -46,6 +46,7 @@ Parts from wrecks, one of a kind, as the owner asked (https://claude.ai/artifact
 - **How often:** one small wreck in four, one medium in two, and every large or huge one.
 - **Tools:** their speed, wear and energy traits are asked for where a tool is used (`Modules.spend`, `Wear.onToolUse`), and an unstable one now and then does nothing. A leaky part drains energy a second while fitted (`relic/ArtifactUse`).
 - **Known by fitting:** the tier shows when you find one, and its traits once it has been fitted, for good. A part's stat lines still show its rolled numbers before that, so a close look can guess.
+- **Never spent by accident:** a Replicator recipe won't take one as an ingredient, and a Blueprint fits a plain part first, then a used one, and an artifact only when there's nothing else.
 - **Breaking one down:** used in the hand, it asks, and a second press within three seconds breaks it down (a held button stays one press, and the ask is about that one part) for half its recipe's dust, plus 1 Void Alloy for Exceptional and 3 for Ancient. The second use is so a stray click costs nothing. Sneak isn't used, since a body in flight has none.
 
 ## Finding them

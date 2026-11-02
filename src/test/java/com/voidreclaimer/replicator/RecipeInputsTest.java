@@ -85,6 +85,21 @@ class RecipeInputsTest {
     }
 
     @Test
+    void anArtifactIsNeverSpent() {
+        ItemStack artifact = new ItemStack(Items.IRON_INGOT);
+        artifact.set(com.voidreclaimer.registry.ModDataComponents.ARTIFACT.get(), new com.voidreclaimer.relic.Artifact(5, List.of(), List.of(), java.util.Map.of(), false));
+        SizedIngredient iron = SizedIngredient.of(Items.IRON_INGOT, 1);
+        List<ItemStack> slots = inventory(artifact, new ItemStack(Items.IRON_INGOT));
+        assertEquals(1, RecipeInputs.held(slots, iron));
+        RecipeInputs.Plan plan = RecipeInputs.plan(slots, List.of(iron));
+        assertNotNull(plan);
+        plan.take(slots);
+        assertEquals(1, slots.get(0).getCount(), "the artifact went first");
+        assertEquals(0, slots.get(1).getCount());
+        assertEquals(null, RecipeInputs.plan(inventory(artifact), List.of(iron)), "an artifact paid alone");
+    }
+
+    @Test
     void itTakesFromSeveralSlotsAndLeavesTheRest() {
         List<ItemStack> slots = inventory(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.STONE, 5), new ItemStack(Items.IRON_INGOT, 4));
         RecipeInputs.Plan plan = RecipeInputs.plan(slots, List.of(SizedIngredient.of(Items.IRON_INGOT, 3)));
