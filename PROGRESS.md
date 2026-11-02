@@ -2,6 +2,15 @@
 
 ## Ideas for the owner
 Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` rule 10), raised when the stretch ends. Remove an entry once the owner has answered it.
+- **A Receiver's 16,384 SU is cheap (T14's measure):** a Quantum Receiver reaches it at 125 trusses, 6.25% of the shell, so four pylons on one Receiver need 25%. By then all 16 sectors are healed. Raising `earth.pylonStress` would make the Dyson Sphere matter more at the end.
+- **Printing on a preset Mech runs out of energy (T14's measure):** 3.3 cells a second lasts under a minute, then about 2. A pylon is about 28 minutes on a preset Mech, near two hours for four. A cheaper print, or printing as the Replicator charges, would close the gap with the 13 minutes the docs quote at full power.
+- **Climbing a pylon's shaft while looking up doesn't work (T14):** thrust follows the body's own up, so looking up and pressing Space pushes into the wall. It reads as a bug to anyone in a shaft.
+- **Pad on a dark base (T14):** a pad's 4,000 FE won't quite fill one drone from 20% to 90%, about 5,600 FE, so an unfed pad gives up partway.
+- **Run `--chunk-delay 40` on CI weekly or before a release (T14):** new fixed-window tests would show up early. 15 Aero tests already fail it, listed in `docs/progress`/`PROGRESS.md` under "harden-entity-tests".
+- **GameTests for what Create carries should use a real pipe or funnel, not the capability alone (T14):** that's the only reason the pylon's pipe bug got through. Worth a line in `CLAUDE.md`.
+- **The `raised`-style test helper declares success when its body returns:** an async body proves nothing, and my first pump test passed under both faults because of that.
+- **A second fault-free look at near-ghost clicks:** a lever, door, or the top of a Helm can't be used with the Swarm active near a ghost. A cleaner rule would need to know which blocks do something.
+- **More cores than logs:** with ten logs and a wreck every 2,000 blocks a long game finds more cores than logs. More logs, or some use for a spare core, would fix that.
 - **Tell Sable about the plot lookup bug:** any mod assembling ships on Sable 2.0.6 can lose block contents this way. A fix upstream would let us delete `LevelPlotMixin`.
 - **A "lookup trap" debug tool:** a test-only mixin that logs who makes the chunk lookup remember Sable's empty chunk, with the caller. In one passing run it found `HelmSeat.follow` and Create Propulsion's raycast, with no failure needed.
 - **Show the game tick in GameTest failures,** and log when ships are assembled and removed. A flake that depends on two things landing in the same tick is invisible in a CI log today.
@@ -2223,6 +2232,119 @@ All faults caught: `holo.map`, `setMap`, re-sending an unchanged picture and the
 - The Shield no longer rises by itself. Once all four are full, a right-click on any pylon, or the button on any Monolith's screen, raises it.
 - Villagers leave a log in their words, the milestone `shield_thanks`.
 - **Decided alone:** the slurry amount and the batch size, in config and recipe. Void Alloy goes in through the Shield Cell's recipe, not as a third supply of its own. The log's words are for the owner to change.
+
+## A Charging Pad for dark bases: done
+- `charging_pad`: a half block that charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. It costs a fraction of a Station Core and reaches 8 blocks, against the Core's 32. It pays 10 FE a tick for each drone it charges, so an idle pad costs nothing, and two pads in reach of one drone charge it once. A pad on a moving station works, since the pad looks for the drones. Right-click reads it, and it has a CC peripheral.
+- **Placeholders:** `block/charging_pad_top.png`, `block/charging_pad_side.png`, listed in `docs/art/ASSETS.md`.
+- **Prices are placeholders:** 45 dust and 30 s at the Expansion milestone, with the Helper Drone.
+- **Seen in a client:** the half block and its art, and the right-click line. Not seen: a real drone charging at one in a client; the GameTest covers that.
+- **Tests:** `aChargingPadChargesADroneAndPaysForIt`, `theChargingPadIsAPeripheral`, four faults caught, each by its own line.
+
+## Low drones fly off to charge: done
+- Below 20% a Helper Drone leaves its job for the nearest Station Core or Charging Pad with power within 128 blocks, stops inside its reach and goes back at 90%. The job keeps its phase and cargo and takes up where it left off.
+- It isn't a new phase in each job, as the plan had it: a trip sits on top of the job, so `Ferry`, `Mining` and `Collecting` don't change, and nothing new is saved. A drone that loads low just sets off again.
+- If the pad runs dry, unloads or is broken, the drone goes back to work. With nowhere to charge it works on as before, slowing down.
+- **Tests:** `aLowDroneGoesToAPadAndBackToItsJob`, `aLowDroneWithNowhereToGoKeepsWorking`, `aLowDroneStopsAtAStationCore`, `HomeTripTest`, five faults caught.
+- **Not seen in a client:** the tests fly a real drone on a real server, but nobody has watched one.
+
+## GameTests with slow chunks: done
+- `tools/gametest.sh --chunk-delay N main|aero [filter]` (or `-PgametestChunkDelay=N`, or `VR_CHUNK_DELAY=N`, which reaches `tools/restart-test.sh`) makes chunks slow to finish, so a test that needs one within so many ticks fails every time, and not one run in fifty. A chunk's main-thread tasks wait for every Nth tick, and all that are queued run then. Sable makes a ship's plot chunks itself, so they never pass that door: those don't tick for their first N ticks. A run that doesn't ask is unchanged.
+- **Seen:** with the relay test's old race put back, a delay of 80 failed it both times, with the same message and the same 301 ticks as CI. Without a plot delay it passed at any setting, which is how plot chunks turned out to be separate. The fixed test passes at 80.
+- **At a delay of 40:** 3 of 582 main tests and 15 of 87 Aeronautics tests fail. `chunkTasksAreNotLimitedToOnePerTick` has to, since it tests what the delay holds back. The rest are listed in the PR: tests that look for an entity or measure a ship after a fixed wait.
+- **Tests:** `GameTestFilterTest`.
+
+## Blocked ghost cells show red
+- A cell with something in the way now draws in red just outside the block, as the owner chose, where the ghost box used to sit hidden inside it. Every layer shows them, not just the one being filled, since a block on a high layer stops the structure rising just the same. Seen in a client on every side of two blocks. They draw before the ghost, because `debugFilledBox` writes depth and the ghost's skin would hide them.
+
+## Two tests stop relying on quick chunks: done
+- `breakingTheSpireDropsItsCatalysts` and `aBodyLostInTheVoidLeavesAWreckTheVoidCannotTake` looked up an entity after a fixed short wait, in a chunk that may not tick entities yet, so an entity there isn't found. Both could fail on CI. `inEntityTickingArea` now takes a level, the wreck test uses it, and every test in `SpireCostGameTests` waits for its chunk the same way.
+- **A correction to `relay-test-race` in `PROGRESS.md`:** it says a slow run spent the relay's 75 ticks "on the ship's plot starting to tick". That is more than was seen. What is known is that the ship step ran late. A plot chunk comes up at once normally, and Sable makes it itself, so the late step on CI may have had another cause. Charging the relay last removes the race either way.
+- **Still fail at `--chunk-delay 40`, left for now:** 15 Aeronautics tests that measure a ship over a fixed window, so a ship whose blocks start late looks like a ship that didn't move. `aChemicalThrusterPushesItsShip`, `anIonThrusterPushesItsShip`, `anRcsThrusterPushesItsShip`, `anOffCentreRcsThrusterTurnsItsShip`, `aThrusterShipClimbsAgainstEarthGravity`, `aBioEngineClimbsOnSlurry`, `aPropellerPushesHarderInThickerAir`, `aGyroscopeTurnsAShipWithNoThrusters`, `aGyroscopeTurnsATiltedShipAboutItsOwnAxis`, `aSeatedPilotPressingForwardMovesTheShipAhead`, `theRollKeyRollsTheShipThatWay`, `theHelmReadoutFollowsTheShip`, `theChairsTurnGoesOutWithTheHelm`, `theShipSceneIsReadyToFly`, `aPoweredClampDocksATouchingShipAndReleasesItWhenUnpowered`. `chunkTasksAreNotLimitedToOnePerTick` fails there too, as it must: it tests what the delay holds back.
+
+## The Logs tab scrolls
+- It showed the first five logs and could not scroll, so anything after the fifth milestone could not be read. It now scrolls with the wheel, shows where you are, and opens on the newest.
+
+## A pipe reaches a pylon down a tunnel
+- From the T14's end-to-end run on a real Receiver: a pipe on a Pylon Stone shows connected and delivers nothing, because Create's pump only looks for a fluid handler at a block entity. Slurry now goes down a tunnel into the pylon's own block, which the T14 measured at 32,000 mB in under 16 s. The stone no longer offers a fluid handler, so it can't look as if it works. Funnels on a stone are fine: items have no such check.
+- Only two of a pylon's tunnels take its shaft, depending on which way it was placed. With no shaft turning it, the readout says which.
+- The readout is shorter, since it ran off both edges of the screen.
+- `/void_reclaimer debug pylon`, the T14's idea: everything a right-click leaves out, with the live speed, since the saved one stays at 128 while overstressed.
+- **Seen by the T14 on a real Receiver:** the shaft down a tunnel at exactly 16,384 SU, 64 Cells by funnel from a chest with the other 17 left waiting, and the sky bands. The GameTest here runs a real pump.
+
+## Relics: the archive
+- A raised Monolith has an archive slot. A Data Core, or four Data Shards of a kind, decodes into one log in about five minutes, on the world's clock, so you can leave with the chunk unloaded. While it is loaded, a dark Monolith pushes the finish back, so power matters. Any raised Monolith will do.
+- From the T14's review: a shift-click on a dark Monolith changed a slot's stack without marking the block entity, so a chunk unload could lose shards or duplicate a stack. Tribute slots have had this since they were built. Both kinds now write back through their handler. A broken Sealed Core now leaves its shard however it broke, a Create drill or a blast included, and the screen's log count can't read past the total if a pack removes a log.
+- A log is a milestone with a new `log_decoded` criterion, so it comes with a toast and joins the Logs tab, and a pack adds one with a data file.
+- All ten drafted logs are in, by kind and in story order: seven from ship wrecks, two from AI wrecks. "What We Tell the Children" can't be in a wreck, so it is a `village` log, from shards a trusted village now and then leaves in a tribute.
+- **Written for the owner to change:** the last log, "Still Calling", once every other is decoded: a signal on the band the ships used, still asking whether it is safe to come back. It is a hook, and nothing in the game follows it yet.
+- A core of a kind with nothing left stays in the slot, and the screen says so. With ten logs and a wreck every 2,000 blocks, a long game will find more cores than logs.
+- **Decided alone:** a 1 in 4 chance of a shard in each trusted tribute, and that logs are the world's and not a player's.
+
+## Relics: artifacts
+- Parts from wrecks with a tier and rolled traits, as the owner asked. Any tool, thruster, core, storage, sensor or body section but a frame can be one.
+- Five tiers: Worn, Sound, Fine, Exceptional and Ancient, which only huge wrecks give. A tier sets how many buffs it has and how strong they are, and debuffs come by chance, as the owner chose. Ten buffs and ten debuffs ship, as data, and the owner asked for more than the five of each on the page.
+- A part's stats live on its stack, so an artifact's are simply rolled into them, and every rule of the body picks them up. An artifact carries its numbers as rolled.
+- **Decided alone:** the numbers, the odds of each tier by wreck size, 45% for a debuff twice over, the five extra buffs (Mighty, Swift, Capacious, Sturdy, Sunlit) and debuffs (Leaky, Sluggish, Cramped, Frail, Shaded), Ancient as the top tier's name, and that frames and cosmetics can't be artifacts.
+- Tool traits work, traits show once a part has been fitted, and using one in the hand twice within three seconds breaks it down for half its recipe's dust, plus Void Alloy from Exceptional up, as the owner chose. A close look at an unfitted part's stat lines can still guess its traits.
+- **Decided alone:** a second use to confirm, since sneak isn't there in flight; 1 Void Alloy for Exceptional and 3 for Ancient; an unstable tool misfires 5% of uses and costs nothing when it does.
+
+## Relics: beacons
+- A wreck blinks a dim amber point every five seconds, in its real direction, from up to 2,500 blocks off, far past the render distance, so with a wreck in every 2,000-block square there are usually a few to pick from.
+- It goes dark when its core is out, or for a wreck with no core, when a locker is opened. `relic near` says which are dark.
+- **Decided alone:** the amber colour and how often it blinks, and that a wreck stops blinking once you are within 40 blocks.
+
+## Relics: the blocks and items
+- The blocks a wreck is made of: Old Hull Plate, Old Seat, Old Casing, Dead Array, Old Locker and the Sealed Core, and the items Data Core, Data Shard and Scrap. None is made in the Replicator: they come only from wrecks. Nothing places them yet.
+- The locker is a plain 18-slot container filled from a loot table on first look, and takes Create funnels and CC's inventory peripheral through the item capability. No peripheral of its own, and none for the Sealed Core, since saying what it holds would spoil finding out.
+- **Placeholders:** the textures of all six blocks and all three items.
+- **Decided alone:** the names, and that any block in a wreck drops itself except the Sealed Core.
+
+## Relics: crashed on Earth
+- Ships that never got off: a skiff or a transport lying half in the ground, more damaged than those in space. About four on the planet, since it is only 1,024 blocks across, each in its own 512-block square and clear of the arrival ground.
+- Beacons, the Relic Scanner and `relic near` work on Earth with no change, and a design now says where it lies in `dimension`, which defaults to deep space.
+- **Decided alone:** only ship wrecks lie on Earth, at 50% damage, and two designs.
+
+## Relics: wrecks in deep space
+- One wreck in every 2,000-block square, worked out from the world seed alone (`relic/RelicField`), so nothing is saved and a chunk needs to ask only about its own region. They lie within 160 blocks of spawn's height and never within 400 blocks of spawn.
+- Designs are a datapack registry, `void_reclaimer:relic`, and two shapes ship with it: a hollow ship with a deck, bulkheads, seats, engines and fins, and an AI's shell with arms ending in sensor dishes. A design's palette says what each part is made of, so a small wreck has no core by leaving it out, and the two "unclear" designs put an AI's parts on a ship's frame and the reverse.
+- Random damage tears holes through a wreck and scatters the rest, and never touches lockers or a core. At the built-in 35%, about 55% of a ship is left.
+- Wrecks are written after the rock, so one can lie inside an asteroid.
+- Debug: `/void_reclaimer relic near` and `relic build <design>`.
+- **Seen in a client:** a transport, an ark and an overseer, built by command. A wreck in a generated chunk is tested headless, and not yet flown to.
+- **Decided alone:** the ten designs and their sizes, medium from 2,500 blocks out, large from 6,000, huge from 12,000, and two "unclear" designs. The lockers hold only scrap and metal for now.
+
+## Relics: the old parts
+- All six the owner picked, each taught only by a schematic and made in the Replicator with Void Alloy: Runaway Thruster, Ark Cell, Cargo Hold, Cutting Torch, Mind's Eye and Seed Vault. `docs/design/relics.md` has what each does.
+- **Placeholders:** all six textures, and every price.
+- **Decided alone:** the numbers past the owner's page; a Mind's Eye works as a Prospector at twice its range and sends a scanner's marks every 5 seconds; a Seed Vault means twice as fast; and which wrecks teach which.
+
+## Relics: salvage and loot
+- The Salvage Tool cuts a Sealed Core out whole as a Data Core, keeping its kind. Anything else breaks it and leaves one Data Shard.
+- It breaks a wreck's other blocks for dust, from a new data map, `void_reclaimer:salvage_value`, since they have no recipe to refund. Scrap has a value in the same map, and using it breaks down as many as fit whole, so none of it is wasted.
+- One locker of each wreck holds its prize, so the owner's "1 to 3 Void Alloy, up to 8 in the biggest" is what a whole wreck gives, however many lockers it has. A design says its prize in `prize`.
+- **Decided alone:** a small wreck's prize is 1 or 2 shards of its kind and a 1 in 4 chance of one Void Alloy; large wrecks give 2 to 5 alloy. Every dust value is a placeholder: a hull plate is worth 3 dust, so a 450-block transport is worth about 1,300.
+
+## Relics: the Relic Scanner
+- A sensor that pings up to 12,000 blocks on its own key (J), and marks the nearest wreck of each size on the HUD, which a beacon can't tell you: a beacon says where, and this says how big.
+- Expensive, as the owner asked: 4 Void Alloy to make, then 40 energy a ping and a minute between pings.
+- **Placeholders:** its texture, and it borrows the Ore Prospector's ping sound.
+- **Decided alone:** all the numbers, that the ping is on a key since it costs so much, and that it comes at the Expansion milestone with the Ore Prospector.
+
+## Relics: schematics and paints
+- One medium wreck in three holds a schematic, and every large or huge one, as the owner chose. Used once, it teaches for good. It comes up as something you don't know yet, and once you know all that wreck could teach, as Void Alloy.
+- What it teaches is a milestone with a new `taught` criterion that nothing else can reach, so a recipe or a look asking for it comes only from wrecks, and a pack adds one with a data file.
+- The four hull paints the owner picked: Fugitive Rust from ship wrecks, Ark White from the very biggest, Mind Black from AI wrecks, and Hazard Stripes from any.
+- **Placeholders:** the schematic's texture and all four paints.
+- **Decided alone:** a schematic stacks to one, and a funnel at a locker picks from everything, since nobody is looking.
+
+## A rider keeps up with a fast ship: done
+- A client doesn't tick an entity in a chunk it hasn't got yet, and only a vehicle's tick moves its rider, so a ship that outran its chunks left its seat behind and the pilot with it. The camera already went by the hull, but the body, its reach and what it hit did not. `client/RiderTicks` now ticks by hand whatever the local player rides, if the world skipped it.
+- **Seen in a client, on the T14, flying a real seat with a probe:** 100 blocks a second, the Helm's cap, was clean before and after. At 150 the pilot fell up to 26 blocks behind the Helm and the client slowed to about half its ticks. With this the gap stays at the seat's own 0.36, but for a 7.6 once as the ship set off, and the client's ticks hold. At 300 the server itself can't keep up, and that isn't this.
+- **Not covered:** only the local player's vehicle. A body on a deck has no vehicle, and I have no good test of one in a chunk that hasn't arrived yet. Other riders on a client still wait for their chunk.
+- **Tests:** `RiderTicksTest`.
+
+## The search for a ship's block entities has no limit
+- `Ships.blocksOf` stopped 8 chunks from the plot's centre, so on a very long ship a Helm out there lost its seat at a portal and a thruster went dark. It now walks the ship's own loaded chunks, as `StationAssembly.blocksOf` does, as the owner chose. Thrusters, docking and Helm seats all go through it.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
