@@ -194,4 +194,24 @@ public final class LinkOutboxGameTests {
                     });
         });
     }
+
+    /** Someone else's list can't be told while they're away, so their wreck waits for them. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aWreckWaitsForAnOwnerWhoIsAway(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(189_600, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            var wreck = com.voidreclaimer.link.BodyHost.spawn(player.serverLevel(), player.position().add(0.0, 0.0, 2.0), com.voidreclaimer.link.HostRole.WRECK,
+                    com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), java.util.UUID.randomUUID());
+            net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+            items.add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7).save(player.registryAccess()));
+            wreck.setItems(items);
+            wreck.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 0, "it took from a wreck whose owner is away");
+            helper.assertTrue(wreck.items().size() == 1 && !wreck.isRemoved(), "the wreck changed");
+            wreck.discard();
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
 }

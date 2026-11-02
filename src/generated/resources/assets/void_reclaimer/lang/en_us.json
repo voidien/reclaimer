@@ -672,6 +672,7 @@
   "message.void_reclaimer.uplink.taken": "This seat is in use",
   "message.void_reclaimer.wreck.empty": "Salvaged %s stacks: the wreck is empty",
   "message.void_reclaimer.wreck.left": "Salvaged %s stacks; %s more will not fit",
+  "message.void_reclaimer.wreck.owner_away": "Its owner is away: this wreck can't be salvaged until they're back.",
   "milestone.void_reclaimer.awakening": "Awakening",
   "milestone.void_reclaimer.awakening.hint": "Available from the start",
   "milestone.void_reclaimer.diversified": "Diversified",
