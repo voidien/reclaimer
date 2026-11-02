@@ -43,7 +43,7 @@ public final class SignalMapperLayer {
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.level == null || !(mc.getCameraEntity() instanceof Player player) || !SignalMapper.has(player)
+        if (mc.options.hideGui || !com.voidreclaimer.ClientConfig.SIGNAL_MAP.get() || mc.level == null || !(mc.getCameraEntity() instanceof Player player) || !SignalMapper.has(player)
                 || Math.abs(mc.level.getGameTime() - heardAt) > STALE_TICKS || WeatherScramble.of(mc.level) > 0f) {
             return;
         }
