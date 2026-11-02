@@ -62,13 +62,23 @@ public class BodyHost extends LivingEntity {
         setNoGravity(true);
     }
 
+    /** How many blocks up a shell set down by {@link #shellAt} will go to get clear. */
+    private static final int MOST_CLIMB = 64;
+
     public static AttributeSupplier.Builder attributes() {
         return LivingEntity.createLivingAttributes();
     }
 
     /** A new host in {@code level} at full health, wearing {@code body}. */
     public static BodyHost spawn(ServerLevel level, Vec3 where, HostRole role, BodyData body, @Nullable UUID owner) {
+        return spawn(level, where, role, body, owner, null);
+    }
+
+    private static BodyHost spawn(ServerLevel level, Vec3 where, HostRole role, BodyData body, @Nullable UUID owner, @Nullable UUID id) {
         BodyHost host = new BodyHost(ModEntities.BODY_HOST.get(), level);
+        if (id != null) {
+            host.setUUID(id);
+        }
         host.setPos(where);
         host.setRole(role);
         host.owner = owner;
@@ -107,6 +117,19 @@ public class BodyHost extends LivingEntity {
         Vec3 eyes = owner.getEyePosition();
         BodyHost shell = spawn(owner.serverLevel(), eyes, HostRole.SHELL, body, owner.getUUID());
         shell.setPos(eyes.add(owner.getLookAngle().scale(AHEAD * (1.0 + shell.getScale()))));
+        Links.note(shell);
+        return shell;
+    }
+
+    /** A shell set down at {@code where} by no one's hand, moved up clear of any rock a big one would be stuck in. Set down twice, {@code id} keeps it one shell. */
+    public static BodyHost shellAt(ServerLevel level, Vec3 where, BodyData body, @Nullable UUID owner, UUID id) {
+        if (level.getEntity(id) instanceof BodyHost already) {
+            return already;
+        }
+        BodyHost shell = spawn(level, where, HostRole.SHELL, body, owner, id);
+        for (int climb = 0; climb < MOST_CLIMB && !level.noCollision(shell); climb++) {
+            shell.setPos(shell.position().add(0.0, 1.0, 0.0));
+        }
         Links.note(shell);
         return shell;
     }

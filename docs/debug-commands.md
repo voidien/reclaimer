@@ -88,6 +88,8 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `relic near [range]` | The nearest wrecks to you, up to six, with their designs, kinds, how far they lie from you and from spawn, and whether they have gone dark |
 | `relic build <design>` | Builds a wreck of that design 40 blocks ahead of you, a new one each time, to look at it |
 | `debug pylon` | The Shield Pylon of the sector you're in: cells left and in the way, Shield Cells, slurry, charge, its shaft's axis, live RPM, and whether it is overstressed |
+| `debug probes` | Every probe in this level: where it is aimed, what it carries, how far along it is |
+| `debug probes hurry` | Lands them all now, and lets go of any chunk they still hold |
 | `debug village` | The Data Monolith of the sector you're in: power, trust, houses, villagers, how long until the next house and tribute, and any cells with something in the way of its ghost |
 | `debug village raise` | Fills what's left of its shape, so it rises within a second |
 | `debug village power` | Fills its Forge Energy buffer, for a look without a generator |

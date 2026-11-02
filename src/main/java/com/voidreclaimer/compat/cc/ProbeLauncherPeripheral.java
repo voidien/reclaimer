@@ -3,6 +3,7 @@ package com.voidreclaimer.compat.cc;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -35,6 +36,20 @@ public final class ProbeLauncherPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final int getEnergyCapacity(ProbeLauncherBlockEntity launcher) {
         return launcher.energyCapacity();
+    }
+
+    /** True, or false and why it can't fire now. */
+    @LuaFunction(mainThread = true)
+    public final MethodResult canFire(ProbeLauncherBlockEntity launcher) {
+        String blocked = launcher.blocked();
+        return blocked == null ? MethodResult.of(true) : MethodResult.of(false, blocked);
+    }
+
+    /** Fires at its target: true, or false and why it didn't. */
+    @LuaFunction(mainThread = true)
+    public final MethodResult fire(ProbeLauncherBlockEntity launcher) {
+        String blocked = launcher.fire(null);
+        return blocked == null ? MethodResult.of(true) : MethodResult.of(false, blocked);
     }
 
     /** Where it is aimed, or nothing. */

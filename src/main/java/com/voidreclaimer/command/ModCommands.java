@@ -228,6 +228,18 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int probes(CommandSourceStack source) {
+        var level = source.getLevel();
+        var flights = com.voidreclaimer.probe.ProbeFlights.of(level);
+        source.sendSuccess(() -> Component.literal(flights.size() + " probes in this level"), false);
+        for (var flight : flights) {
+            long left = (flight.spot().isPresent() ? flight.until() : flight.landsAt()) - level.getGameTime();
+            String state = flight.delivered() ? "holding its chunk" : flight.spot().isPresent() ? "opening at " + flight.spot().get().toShortString() : "on its way";
+            source.sendSuccess(() -> Component.literal(flight.target().toShortString() + ": " + state + ", " + Math.max(0L, left) + " ticks left, " + flight.payload().getHoverName().getString()), false);
+        }
+        return flights.size();
+    }
+
     private static int pylon(CommandSourceStack source) {
         var level = source.getLevel();
         var pylon = com.voidreclaimer.debug.PylonReadout.pylon(level, net.minecraft.core.BlockPos.containing(source.getPosition()));
@@ -327,6 +339,12 @@ public final class ModCommands {
                                 .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
                                 .then(Commands.literal("down").executes(ctx -> shield(ctx.getSource(), false))))
                         .then(Commands.literal("pylon").executes(ctx -> pylon(ctx.getSource())))
+                        .then(Commands.literal("probes")
+                                .executes(ctx -> probes(ctx.getSource()))
+                                .then(Commands.literal("hurry").executes(ctx -> {
+                                    com.voidreclaimer.probe.ProbeFlights.hurry(ctx.getSource().getLevel());
+                                    return probes(ctx.getSource());
+                                })))
                         .then(Commands.literal("village")
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))
