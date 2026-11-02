@@ -19,7 +19,8 @@ public record WreckFinderPayload(List<WreckFinder.Mark> marks) implements Custom
             ByteBufCodecs.DOUBLE, mark -> mark.at().y,
             ByteBufCodecs.DOUBLE, mark -> mark.at().z,
             ByteBufCodecs.BOOL, WreckFinder.Mark::wreck,
-            (x, y, z, wreck) -> new WreckFinder.Mark(new Vec3(x, y, z), wreck));
+            ByteBufCodecs.BOOL, WreckFinder.Mark::home,
+            (x, y, z, wreck, home) -> new WreckFinder.Mark(new Vec3(x, y, z), wreck, home));
     public static final StreamCodec<ByteBuf, WreckFinderPayload> STREAM_CODEC = MARK.apply(ByteBufCodecs.list()).map(WreckFinderPayload::new, WreckFinderPayload::marks);
 
     /** Client-side receiver, installed by the client entrypoint. Keeps this common class free of client-only references. */

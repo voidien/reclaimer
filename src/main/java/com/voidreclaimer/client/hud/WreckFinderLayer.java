@@ -12,10 +12,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** A Wreck Finder's marks: a dot on or at the edge of the screen for each wreck and shell, with how far off the nearest few are. An ion storm blinds it, as it does any sensor. */
+/** A Wreck Finder's marks: a dot on or at the edge of the screen for each wreck, shell and the home body, with how far off the nearest few are. An ion storm blinds it, as it does any sensor. */
 public final class WreckFinderLayer {
     private static final int WRECK = 0xFFFFB74D;
     private static final int SHELL = 0xFF80DEEA;
+    private static final int HOME = 0xFFC5E1A5;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
     private static final int LABELLED = 4;
@@ -48,11 +49,11 @@ public final class WreckFinderLayer {
         List<int[]> labels = new java.util.ArrayList<>();
         for (int i = 0; i < nearest.size(); i++) {
             WreckFinder.Mark mark = nearest.get(i);
-            int colour = mark.wreck() ? WRECK : SHELL;
+            int colour = mark.home() ? HOME : mark.wreck() ? WRECK : SHELL;
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
             graphics.fill(point.x() - 2, point.y() - 2, point.x() + 2, point.y() + 2, colour);
             if (i < LABELLED) {
-                Component label = Component.translatable(mark.wreck() ? "hud.void_reclaimer.wreck_finder.wreck" : "hud.void_reclaimer.wreck_finder.shell", Math.round(mark.at().distanceTo(eyes)));
+                Component label = Component.translatable(mark.home() ? "hud.void_reclaimer.wreck_finder.home" : mark.wreck() ? "hud.void_reclaimer.wreck_finder.wreck" : "hud.void_reclaimer.wreck_finder.shell", Math.round(mark.at().distanceTo(eyes)));
                 int textWidth = mc.font.width(label);
                 int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
                 int step = point.y() > height / 2 ? -LINE : LINE;

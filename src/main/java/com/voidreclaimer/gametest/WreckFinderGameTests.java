@@ -58,7 +58,10 @@ public final class WreckFinderGameTests {
             player.setData(ModAttachments.LINK, state);
             helper.assertTrue(!WreckFinder.marks(player).isEmpty(), "the shell went missing before the link");
             helper.assertTrue(com.voidreclaimer.link.Links.link(player, shell) == com.voidreclaimer.link.Links.Result.LINKED, "no link");
-            helper.assertTrue(WreckFinder.marks(player).isEmpty(), "it marked the shell the player is in: " + WreckFinder.marks(player));
+            // Its only mark is the body left at home.
+            var flying = WreckFinder.marks(player);
+            helper.assertTrue(flying.size() == 1 && flying.get(0).home() && flying.get(0).at().distanceTo(com.voidreclaimer.link.Links.state(player).link().orElseThrow().from().position()) < 0.01,
+                    "with the player in the shell it marked " + flying);
             helper.assertTrue(com.voidreclaimer.link.Links.wake(player) == com.voidreclaimer.link.Links.Result.WOKEN, "no wake");
             shell = (BodyHost) space.getEntity(known.shell());
             state = com.voidreclaimer.link.Links.state(player);
@@ -66,6 +69,17 @@ public final class WreckFinderGameTests {
             var here = new LinkState.Place(space.dimension(), was, 0f, 0f);
             player.setData(ModAttachments.LINK, state.withKnown(new LinkState.KnownShell(known.shell(), known.epoch(), here, true, false)));
             helper.assertTrue(WreckFinder.marks(player).get(0).wreck(), "a wreck is not marked as one");
+
+            // The death marker points at this wreck already, and low power stops the Finder.
+            var marker = player.getData(ModAttachments.DEATH_MARKER);
+            player.setData(ModAttachments.DEATH_MARKER, new com.voidreclaimer.core.DeathMarker(marker.pos(), java.util.Optional.of(known.shell())));
+            helper.assertTrue(WreckFinder.marks(player).isEmpty(), "a second dot on the death marker's wreck: " + WreckFinder.marks(player));
+            player.setData(ModAttachments.DEATH_MARKER, marker);
+            var energy = player.getData(ModAttachments.ENERGY);
+            player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(0f, energy.capacity(), true));
+            boolean dark = WreckFinder.marks(player).isEmpty();
+            player.setData(ModAttachments.ENERGY, energy);
+            helper.assertTrue(dark, "a Finder ran with no power");
 
             player.setData(ModAttachments.LINK, state.withKnown(new LinkState.KnownShell(known.shell(), known.epoch(), here, false, true)));
             helper.assertTrue(WreckFinder.marks(player).isEmpty(), "it marked one that is gone");
