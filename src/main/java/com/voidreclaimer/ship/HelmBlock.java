@@ -1,6 +1,7 @@
 package com.voidreclaimer.ship;
 
 import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.registry.ModBlocks;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,16 +24,22 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The Helm: the pilot's chair. Right-click to sit; the ship's nose is the way the chair faces. Drawn by GeckoLib from
- * {@code geo/block/helm.geo.json}; the model is a bit taller than a block, so the shape is too.
+ * {@code geo/block/helm.geo.json}. The model is nearly two blocks tall: what stops a body is only the base, and what a look finds is the whole
+ * chair, with {@link HelmTopBlock} in the block above.
  */
 public class HelmBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final com.mojang.serialization.MapCodec<HelmBlock> CODEC = simpleCodec(HelmBlock::new);
-    private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 20, 14);
+    /** What stops a body. */
+    private static final VoxelShape BASE = Block.box(2, 0, 2, 14, 20, 14);
+    /** What a look finds. */
+    private static final VoxelShape CHAIR = Block.box(0, 0, 0, 16, 30.5, 16);
 
     public HelmBlock(Properties properties) {
         super(properties);
@@ -71,7 +78,25 @@ public class HelmBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return forLook(CHAIR, context);
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return BASE;
+    }
+
+    /** {@code shape}, or nothing for someone sitting in a chair: a pilot sits inside it, and looks out through it at the ship. */
+    static VoxelShape forLook(VoxelShape shape, CollisionContext context) {
+        return context instanceof EntityCollisionContext looking && looking.getEntity() != null && looking.getEntity().getVehicle() instanceof HelmSeat
+                ? Shapes.empty() : shape;
+    }
+
+    /** Puts the top of the chair in the block above, if nothing else is there. */
+    static void growTop(Level level, BlockPos pos) {
+        if (level.getBlockState(pos.above()).isAir()) {
+            level.setBlock(pos.above(), ModBlocks.HELM_TOP.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     @Override
