@@ -482,6 +482,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.diversified.text", "Metal, glass, ice, carbon: enough variety to copy myself. "
                 + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
 
+        add("milestone.void_reclaimer.restoration", "Restoration");
+        add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
+        add("log.void_reclaimer.restoration.title", "Log: Restoration");
+        add("log.void_reclaimer.restoration.text", "[Placeholder, lore text pending.] Every sector answers. The rain only falls now, and the air holds a hull up without being asked. There is nothing left here that needs an AI to keep it alive.");
         add("milestone.void_reclaimer.earthfall", "Earthfall");
         add("milestone.void_reclaimer.earthfall.hint", "Step through the Atmospheric Portal onto ruined Earth");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");

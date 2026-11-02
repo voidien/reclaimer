@@ -65,7 +65,8 @@ public final class ObtainabilityGameTests {
     /** A player state that satisfies every built-in criterion kind, to ask whether a milestone can be reached at all. */
     private static MilestoneContext everythingDone() {
         Set<ResourceLocation> items = BuiltInRegistries.ITEM.keySet();
-        return new MilestoneContext(DustData.of(1000, 1000, 1000, 1000), 1000, 100f, 4, items);
+        DustData dust = DustData.of(1000, 1000, 1000, 1000);
+        return new MilestoneContext(dust, dust, 1000, 100f, 4, items, Set.of(), com.voidreclaimer.earth.Sectors.COUNT);
     }
 
     /** The most dust of any kind the biggest body can store: every chassis with Mk II storage pods on all storage mounts. */

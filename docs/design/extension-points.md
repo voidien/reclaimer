@@ -67,6 +67,7 @@ Every new extension point is added here in the same change.
 | `BodyCollisionEvent` | Event | A body hit something in flight: a big body by its hit boxes, or a smaller one against a big body. One crash is one event, with the speed it had, the speed it kept and the part lost. Fires on the client that flies the body |
 | `ShellLinkEvent.Pre` | Event, cancellable | Before a link changes anything; cancelled, the link ends `CANCELLED`. A listener that throws counts as a refusal |
 | `ShellLinkEvent.Started`, `.Ended` | Event | After a link is made, or ended with its `Reason`, and saved. An end cannot be stopped |
+| `PlanetRestoredEvent` | Event | Once, when the last sector of ruined Earth is restored, right after its `SectorRestoredEvent`. The debug command that sets the map does not fire it. | `api.event` |
 | `SectorRestoredEvent` | Event | After a sector of ruined Earth first counts as restored, with its number and the new count |
 | `void_reclaimer:planet_sectors` | Data component (Integer) | One bit per restored sector; any item carrying it is kept up to date only by `PlanetaryGridItem`, and the map layer shows it in either hand |
 | `#void_reclaimer:dyson/satellite_payloads` | Item tag | Items the Mass Driver launches as one Dyson Swarm Satellite each |

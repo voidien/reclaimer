@@ -26,6 +26,7 @@ public final class MilestoneCriteria {
         TYPES.register("dyson_tier", () -> DysonTier.CODEC);
         TYPES.register("items_made", () -> ItemsMade.CODEC);
         TYPES.register("dimension_visited", () -> DimensionVisited.CODEC);
+        TYPES.register("sectors_restored", () -> SectorsRestored.CODEC);
     }
 
     private MilestoneCriteria() {}
@@ -42,6 +43,23 @@ public final class MilestoneCriteria {
 
         @Override
         public MapCodec<Always> codec() {
+            return CODEC;
+        }
+    }
+
+    /** At least {@code count} sectors of ruined Earth restored, by anyone. */
+    public record SectorsRestored(int count) implements MilestoneCriterion {
+        public static final MapCodec<SectorsRestored> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ExtraCodecs.POSITIVE_INT.fieldOf("count").forGetter(SectorsRestored::count)
+        ).apply(instance, SectorsRestored::new));
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return context.sectorsRestored() >= count;
+        }
+
+        @Override
+        public MapCodec<SectorsRestored> codec() {
             return CODEC;
         }
     }

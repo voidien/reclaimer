@@ -119,7 +119,7 @@ Act III, Planetary Genesis (ruined_earth):
 - **11. Ruined Earth:** the dimension and its three-era sky, the Atmospheric Portal, the planetary grid (a sector map, see "Next four stages"), Ashen Slag, smog, Acid Drizzle weather. The drop pod and Industrial Mech were dropped from the plan on 2026-10-31: the portal, hover flight and the Mech body cover arrival.
 - **12. Terraforming Spire:** the multiblock, Purified Water and Bio-Nutrient Slurry inputs, the Atmospheric Catalyst Core (one per sector), the Genesis Pulse that rewrites biomes and blocks in 128 blocks.
 - **13. Data Monolith and villagers:** the Monolith recipe, villagers rebuilding on their own, tributes in its output drawer.
-- **14. Restoration:** per-sector tracking, the Planetary Restoration HUD, the 100% victory state and the climate shield.
+- **14. Restoration:** per-sector tracking (done, `earth/SectorMap`), the Planetary Restoration HUD (done, the Planetary Grid), the 100% victory state (done as a milestone, a log entry and `PlanetRestoredEvent`) and the climate shield (not built: nothing says what it is, so it waits for the owner).
 Parallel tracks, scheduled as they fit:
 - **5b. Body rendering and assembly UI** (GeckoLib, first person). Large and independent; a good break between the Acts.
 - **7b. Aeronautics ships** (Space Thruster, Helm).

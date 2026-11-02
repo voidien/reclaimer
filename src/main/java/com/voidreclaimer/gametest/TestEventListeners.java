@@ -119,6 +119,7 @@ public final class TestEventListeners {
 
     /** Sectors restored, in order. */
     static final List<Integer> SECTORS_RESTORED = new java.util.concurrent.CopyOnWriteArrayList<>();
+    static final java.util.concurrent.atomic.AtomicInteger PLANETS_RESTORED = new java.util.concurrent.atomic.AtomicInteger();
 
     private TestEventListeners() {}
 
@@ -184,6 +185,11 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onSectorRestored(com.voidreclaimer.api.event.SectorRestoredEvent event) {
         SECTORS_RESTORED.add(event.getSector());
+    }
+
+    @SubscribeEvent
+    static void onPlanetRestored(com.voidreclaimer.api.event.PlanetRestoredEvent event) {
+        PLANETS_RESTORED.incrementAndGet();
     }
 
     @SubscribeEvent

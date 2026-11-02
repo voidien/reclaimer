@@ -1,5 +1,6 @@
 package com.voidreclaimer.earth;
 
+import com.voidreclaimer.api.event.PlanetRestoredEvent;
 import com.voidreclaimer.api.event.SectorRestoredEvent;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.server.MinecraftServer;
@@ -25,6 +26,9 @@ public final class EarthRestoration {
         }
         store(earth, after);
         NeoForge.EVENT_BUS.post(new SectorRestoredEvent(earth, sector, after.count()));
+        if (after.count() == Sectors.COUNT) {
+            NeoForge.EVENT_BUS.post(new PlanetRestoredEvent(earth));
+        }
         return true;
     }
 
