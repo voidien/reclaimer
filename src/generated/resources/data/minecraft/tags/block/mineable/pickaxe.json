@@ -20,6 +20,8 @@
     "void_reclaimer:quantum_receiver",
     "void_reclaimer:launch_controller",
     "void_reclaimer:launch_pad",
-    "void_reclaimer:spire_column"
+    "void_reclaimer:spire_column",
+    "void_reclaimer:airship_propeller",
+    "void_reclaimer:bio_engine"
   ]
 }

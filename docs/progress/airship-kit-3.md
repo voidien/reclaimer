@@ -1,0 +1,3 @@
+## Airship kit, part 3: the Bio Engine
+- A stronger Earth-only engine: twice a Chemical Thruster's push, on Purified Water at 0.6 or Bio-Nutrient Slurry at full, through the new data map `bio_engine_fuel`. It takes a shaft and a throttle as a Chemical Thruster does, and it only fires on ruined Earth. CC reads it as one.
+- **Decided alone:** it is unlocked at Earthfall with a high price, since no milestone comes later yet and its fuels already need the Spire's chain. It is a thruster, so a Helm can drive it: the owner's "no Helm adapter" was about propellers and lift. Numbers and textures are placeholders.

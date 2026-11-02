@@ -177,6 +177,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ION_THRUST;
     public static final ModConfigSpec.IntValue ION_FE_PER_TICK;
     public static final ModConfigSpec.IntValue ION_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue BIO_ENGINE_THRUST;
+    public static final ModConfigSpec.DoubleValue AIRSHIP_PROPELLER_FACTOR;
+    public static final ModConfigSpec.DoubleValue AIRSHIP_PROPELLER_STRESS;
     public static final ModConfigSpec.DoubleValue RCS_THRUST;
     public static final ModConfigSpec.IntValue RCS_FE_PER_TICK;
     public static final ModConfigSpec.IntValue RCS_FE_BUFFER;
@@ -490,6 +493,10 @@ public final class Config {
         ION_THRUST = BUILDER.comment("Force of an Ion Thruster at full throttle.").defineInRange("ionThrust", 60.0, 0.0, 1_000_000.0);
         ION_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an Ion Thruster uses at full throttle.").defineInRange("ionFePerTick", 80, 0, 1_000_000);
         ION_FE_BUFFER = BUILDER.comment("Forge Energy an Ion Thruster can hold.").defineInRange("ionFeBuffer", 8000, 1, 100_000_000);
+        toggle("bioEngine", "A placed Bio Engine pushes ships on ruined Earth.");
+        BIO_ENGINE_THRUST = BUILDER.comment("Force of a Bio Engine at full throttle on a fuel worth 1: twice a Chemical Thruster's, as a first guess.").defineInRange("bioEngineThrust", 800.0, 0.0, 1_000_000.0);
+        AIRSHIP_PROPELLER_FACTOR = BUILDER.comment("An Airship Propeller's push and airflow, as a share of an Andesite Propeller's.").defineInRange("airshipPropellerFactor", 1.5, 0.0, 1000.0);
+        AIRSHIP_PROPELLER_STRESS = BUILDER.comment("Stress an Airship Propeller puts on a shaft, per RPM.").defineInRange("airshipPropellerStress", 4.0, 0.0, 1000.0);
         toggle("rcsPush", "A placed RCS Thruster pushes ships.");
         RCS_THRUST = BUILDER.comment("Force of an RCS Thruster at full throttle.").defineInRange("rcsThrust", 40.0, 0.0, 1_000_000.0);
         RCS_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an RCS Thruster uses at full throttle.").defineInRange("rcsFePerTick", 20, 0, 1_000_000);

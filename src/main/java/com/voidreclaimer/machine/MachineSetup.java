@@ -28,6 +28,8 @@ public final class MachineSetup {
             BlockStressValues.IMPACTS.register(ModBlocks.SPINNER.get(), () -> Config.SPINNER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.CLOUD_SIPHON.get(), () -> Config.SIPHON_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.CHEMICAL_THRUSTER.get(), () -> Config.THRUSTER_STRESS.get());
+            BlockStressValues.IMPACTS.register(ModBlocks.AIRSHIP_PROPELLER.get(), () -> Config.AIRSHIP_PROPELLER_STRESS.get());
+            BlockStressValues.IMPACTS.register(ModBlocks.BIO_ENGINE.get(), () -> Config.THRUSTER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.KINETIC_DRIVE_BASE.get(), () -> Config.MASS_DRIVER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.LAUNCH_CONTROLLER.get(), () -> Config.MASS_DRIVER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.TERRAFORMING_SPIRE.get(), () -> Config.SPIRE_STRESS.get());
@@ -51,6 +53,8 @@ public final class MachineSetup {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.CLOUD_SIPHON.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.CHEMICAL_THRUSTER.get(),
+                (entity, side) -> entity.fluids());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.BIO_ENGINE.get(),
                 (entity, side) -> entity.fluids());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.ION_THRUSTER.get(),
                 (entity, side) -> entity.energy());

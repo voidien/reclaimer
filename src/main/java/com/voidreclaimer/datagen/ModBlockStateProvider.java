@@ -15,6 +15,16 @@ public final class ModBlockStateProvider extends BlockStateProvider {
     @Override
     protected void registerStatesAndModels() {
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
+        simpleBlockWithItem(ModBlocks.AIRSHIP_ENVELOPE.get(), cubeAll(ModBlocks.AIRSHIP_ENVELOPE.get()));
+        simpleBlockWithItem(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()));
+        var bioEngine = models().cubeBottomTop("bio_engine", modLoc("block/bio_engine_side"), modLoc("block/bio_engine_back"), modLoc("block/bio_engine_nozzle"));
+        directionalBlock(ModBlocks.BIO_ENGINE.get(), bioEngine);
+        simpleBlockItem(ModBlocks.BIO_ENGINE.get(), bioEngine);
+        // The hub and the blades are the Andesite Propeller's, placeholders until our art.
+        var hub = new net.neoforged.neoforge.client.model.generators.ModelFile.UncheckedModelFile(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aeronautics", "block/andesite_propeller/block"));
+        directionalBlock(ModBlocks.AIRSHIP_PROPELLER.get(), hub);
+        simpleBlockItem(ModBlocks.AIRSHIP_PROPELLER.get(), new net.neoforged.neoforge.client.model.generators.ModelFile.UncheckedModelFile(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aeronautics", "block/andesite_propeller/item")));
         simpleBlockWithItem(ModBlocks.TETHER_ANCHOR.get(), cubeAll(ModBlocks.TETHER_ANCHOR.get()));
         simpleBlockWithItem(ModBlocks.BACKUP_CORE.get(), cubeAll(ModBlocks.BACKUP_CORE.get()));
         machine(ModBlocks.ELECTROLYZER.get(), "electrolyzer");
