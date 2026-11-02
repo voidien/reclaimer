@@ -894,6 +894,69 @@ public final class AeronauticsGameTests {
         gyroShip(helper, new BlockPos(183_400, 200, 0), new org.joml.Quaterniond().rotateX(Math.PI / 2.0), ship -> turnsAboutItsOwnUp(helper, ship));
     }
 
+    /** A short ship, a body 10 blocks short of it looking at it, and {@code act}. */
+    private static void beamAtAShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + (x - 1) + " " + (y - 1) + " " + z + " " + (x + 1) + " " + (y + 1) + " " + z + " minecraft:stone");
+            helper.runAfterDelay(5, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    var ship = shipNamed(space, pos);
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(ship.logicalPose().position(), tilt);
+                    ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 0.5 - 1.62, z - 9.5);
+                    player.setYRot(0f);
+                    player.setXRot(0f);
+                    helper.runAfterDelay(2, () -> {
+                        act.accept(player, ship);
+                        helper.runAfterDelay(10, () -> {
+                            removeShip(server, space, pos);
+                            TestPlayers.remove(player);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    private static Vec3 beamedSpeed(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        var speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+        return new Vec3(speed.x, speed.y, speed.z);
+    }
+
+    /** A tug brings a small ship toward the body, on a ship turned to the side as well, and one tug is a small one. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "tractor")
+    public static void aTractorBeamTugsASmallShip(GameTestHelper helper) {
+        beamAtAShip(helper, new BlockPos(186_800, 200, 0), new org.joml.Quaterniond().rotateY(Math.PI / 6.0), (player, ship) -> {
+            helper.assertTrue(com.voidreclaimer.ship.TractorBeam.drag(player), "it found no ship ahead");
+            helper.runAfterDelay(5, () -> {
+                Vec3 speed = beamedSpeed(ship);
+                helper.assertTrue(speed.z < -0.2 && speed.z > -1.0 && Math.abs(speed.x) < 0.2, "the ship didn't come straight in at about 0.5: " + speed);
+            });
+        });
+    }
+
+    /** A ship over the limit stays where it is. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "tractorHeavy")
+    public static void aTractorBeamWontDragAHeavyShip(GameTestHelper helper) {
+        double before = com.voidreclaimer.Config.TRACTOR_MOST_MASS.get();
+        beamAtAShip(helper, new BlockPos(187_200, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            com.voidreclaimer.Config.TRACTOR_MOST_MASS.set(1.0);
+            boolean dragged = com.voidreclaimer.ship.TractorBeam.drag(player);
+            com.voidreclaimer.Config.TRACTOR_MOST_MASS.set(before);
+            helper.assertTrue(!dragged, "it dragged a ship over the limit");
+            helper.runAfterDelay(5, () -> helper.assertTrue(beamedSpeed(ship).length() < 0.01, "the heavy ship moved: " + beamedSpeed(ship)));
+        });
+    }
+
     /** Our cloth is an envelope to Aeronautics and Sable, which go by tags: the names can't drift unseen. */
     @GameTest(template = "empty")
     public static void ourAirshipBlocksCountForAeronautics(GameTestHelper helper) {
