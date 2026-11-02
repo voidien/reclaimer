@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
  * {@link Bodies} reads it the same way. It floats where it is put, so losing the signal on ruined Earth cannot drop it, and it
  * stays in its dimension: a shell only crosses a portal with the player in it.
  */
-public class BodyHost extends LivingEntity {
+public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body.HandUsable {
     private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(BodyHost.class, EntityDataSerializers.INT);
     /** Blocks ahead per unit of scale, with one to spare: long bodies such as the Shuttle reach far past their hit box. */
     private static final double AHEAD = 4.0;
@@ -230,10 +230,16 @@ public class BodyHost extends LivingEntity {
         return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
+    /** Whether a right-click is for this body: a wreck to salvage, or a shell to scrap with sneak held. */
+    @Override
+    public boolean usedByHand(Player player) {
+        return role() == HostRole.WRECK || role() == HostRole.SHELL && player.isSecondaryUseActive();
+    }
+
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         boolean scrap = role() == HostRole.SHELL && player.isSecondaryUseActive();
-        if (hand != InteractionHand.MAIN_HAND || !scrap && role() != HostRole.WRECK) {
+        if (hand != InteractionHand.MAIN_HAND || !usedByHand(player)) {
             return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer server && !Links.stale(this)) {

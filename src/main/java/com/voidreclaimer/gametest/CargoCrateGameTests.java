@@ -79,6 +79,32 @@ public final class CargoCrateGameTests {
         });
     }
 
+    /** An empty hand with a tool active fires the tool, unless what it points at wants a hand: a crate always does, a wreck too, and a shell only for scrapping. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrateAndAWreckGetAHand(GameTestHelper helper) {
+        BlockPos at = new BlockPos(214_000, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            try {
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+                helper.assertTrue(crate.usedByHand(player), "a crate doesn't want a hand");
+                var shell = com.voidreclaimer.link.BodyHost.spawn(space, Vec3.atCenterOf(at), com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.data(player), player.getUUID());
+                helper.assertFalse(shell.usedByHand(player), "a right-click on a shell doesn't reach the tool");
+                player.setShiftKeyDown(true);
+                helper.assertTrue(shell.usedByHand(player), "a shell can't be scrapped");
+                player.setShiftKeyDown(false);
+                shell.setRole(com.voidreclaimer.link.HostRole.WRECK);
+                helper.assertTrue(shell.usedByHand(player), "a wreck can't be salvaged");
+                shell.discard();
+                crate.discard();
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     /** Nothing can destroy it: what it holds is the only copy. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrateCantBeDestroyed(GameTestHelper helper) {
