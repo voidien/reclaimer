@@ -484,6 +484,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.diversified.text", "Metal, glass, ice, carbon: enough variety to copy myself. "
                 + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
 
+        add("void_reclaimer.ponder.electrolyzer.header", "Splitting Water with the Electrolyzer");
+        add("void_reclaimer.ponder.electrolyzer.text_1", "The Electrolyzer runs from a shaft through two opposite sides");
+        add("void_reclaimer.ponder.electrolyzer.text_2", "The faster the shaft turns, the faster it works");
+        add("void_reclaimer.ponder.electrolyzer.text_3", "Pipes fill it with Water");
+        add("void_reclaimer.ponder.electrolyzer.text_4", "Each cycle splits the Water into Oxygen Gas and twice as much Hydrogen Gas");
+        add("void_reclaimer.ponder.electrolyzer.text_5", "Pipes draw the gases off. If they aren't drawn off, it stops when it is full");
         add("milestone.void_reclaimer.restoration", "Restoration");
         add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
         add("log.void_reclaimer.restoration.title", "Log: Restoration");

@@ -28,6 +28,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 @Mod(value = VoidReclaimer.MOD_ID, dist = Dist.CLIENT)
 public final class VoidReclaimerClient {
     public VoidReclaimerClient(IEventBus modBus, ModContainer container) {
+        net.createmod.ponder.foundation.PonderIndex.addPlugin(new com.voidreclaimer.client.ponder.VoidReclaimerPonderPlugin());
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         // Mods > Void Reclaimer > Config: lists the client and common settings.
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
