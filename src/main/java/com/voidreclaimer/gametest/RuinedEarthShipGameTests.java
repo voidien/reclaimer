@@ -79,6 +79,7 @@ public final class RuinedEarthShipGameTests {
             log.addAll(command(server, earth, pos, "data merge block " + x + " " + (y + 1) + " " + z + " {ScrollValue:256}"));
             log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " " + engine + "[facing=down]"));
             var thruster = (com.voidreclaimer.ship.ChemicalThrusterBlockEntity) earth.getBlockEntity(pos);
+            helper.assertTrue(thruster.works(), "it won't fire on Earth");
             log.add("filled " + thruster.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(
                     fuel, 4000),
                     net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE));
