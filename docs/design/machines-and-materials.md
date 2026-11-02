@@ -47,7 +47,8 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Toggles** (config `machines`): `electrolyzer`, `spinner`, `fanFreezing`, `spoutCasting`, plus `electrolyzerStress`, `spinnerStress`, `minRpm`, `cycleTicks`, `electrolyzerTank`, `electrolyzerWater`, `electrolyzerOxygen`, `electrolyzerHydrogen`, `spinnerThreads`, `castingAmount`. Machine behavior reads its toggle live; recipes read theirs when they load.
 - **Goggle tooltips (done, `machine/MachineGoggles`):** the Electrolyzer, Spinner and Cloud Siphon add their state to what Create's goggles say of speed and stress, and tell clients twice a second.
 - **Ponder scenes (`client/ponder`):** hold W over an item. `MachineScenes` holds the scripts, `VoidReclaimerPonderPlugin` lists them, each has a structure in `assets/void_reclaimer/ponder/`, written by `tools/ponder_structures.py` and its words in the lang provider under `void_reclaimer.ponder`, numbered in the order the script says them. A scene with a word out of order or missing shows the raw key. Amounts and speeds are config values, so the words say what happens and not how much.
-- **Not built:** rotating animations (the blocks are static models). Done: a JEI category for freezing (`compat/jei/FreezingJeiCategory`).
+- **Turning shafts (`client/render/MachineRotorRenderer`):** the machines stay plain cubes, with a cross-shaped shaft standing a little proud of both end faces that turns at the block's speed. A plain block entity renderer draws it, Flywheel or not. Its model uses Create's axis texture until the owner's art.
+- Done: a JEI category for freezing (`compat/jei/FreezingJeiCategory`).
 
 **Decisions after Phase 7 (interview, 2026-10-29)**
 - **Aeronautics:** keep block-built ships as extras (Phase 7b: Space Thruster, Helm; mobile stations, cargo haulers). The Starship stays the player's body (Ship size class). The doc never mentions Aeronautics.
