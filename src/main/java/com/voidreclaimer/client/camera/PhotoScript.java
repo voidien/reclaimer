@@ -113,6 +113,7 @@ public final class PhotoScript {
                         .then(Commands.literal("step").executes(c -> time(PhotoDebug.Time.STEP)))
                         .then(Commands.literal("slow").executes(c -> time(PhotoDebug.Time.TOGGLE_SLOW)))
                         .then(Commands.literal("normal").executes(c -> time(PhotoDebug.Time.RESET))))
+                .then(Commands.literal("particles").executes(c -> particles()))
                 .then(Commands.literal("handling").executes(c -> handling(false))
                         .then(Commands.literal("all").executes(c -> handling(true))))
                 .then(Commands.literal("shot").then(Commands.argument("name", StringArgumentType.word()).executes(c -> {
@@ -181,6 +182,24 @@ public final class PhotoScript {
     }
 
     /** Your body's handling, or every built-in body's: a line each in chat and the log. */
+    /** What particles are alive and whose they are, in chat and the log. */
+    private static int particles() {
+        later(mc -> {
+            List<String> names = new ArrayList<>();
+            ((com.voidreclaimer.mixin.ParticleEngineAccessor) mc.particleEngine).void_reclaimer$particles().values()
+                    .forEach(queue -> queue.forEach(particle -> names.add(particle.getClass().getName())));
+            List<String> lines = com.voidreclaimer.client.debug.ParticleCensus.tally(names);
+            if (lines.isEmpty()) {
+                lines = List.of("No particles alive");
+            }
+            lines.forEach(line -> {
+                mc.gui.getChat().addMessage(Component.literal(line));
+                VoidReclaimer.LOGGER.info("Particles: {}", line);
+            });
+        });
+        return 1;
+    }
+
     private static int handling(boolean all) {
         later(mc -> {
             List<HandlingReadout.Row> rows = new ArrayList<>();
