@@ -15,8 +15,10 @@ import net.minecraft.world.phys.Vec3;
  * chunk need only ask about its own.
  */
 public final class RelicField {
-    /** How far from a region's edge a wreck lies: more than the longest wreck reaches from its middle. */
+    /** How far from a region's edge a wreck lies in open space: more than the longest wreck reaches from its middle. */
     private static final int MARGIN = 220;
+    /** The same on a planet, whose wrecks are short. */
+    private static final int GROUND_MARGIN = 64;
     private static final long SALT = 0x5E1C_0FA7_11EDL;
     private static final int TURNS = 4;
 
@@ -24,7 +26,18 @@ public final class RelicField {
     private final Vec3 spawn;
     private final double clearance;
     private final int region;
+    private final int edge;
     private final int heightRange;
+    /** The ground's height at a column, and whether a wreck can lie there, for a field on a planet; null in open space. */
+    @Nullable
+    private final Ground ground;
+
+    /** A planet under the wrecks: they lie half in the ground, and only where it says. */
+    public interface Ground {
+        int surfaceY(int x, int z);
+
+        boolean holds(int x, int z);
+    }
 
     /**
      * One wreck.
@@ -45,11 +58,22 @@ public final class RelicField {
      * @param heightRange how far above or below spawn a wreck lies
      */
     public RelicField(long worldSeed, Vec3 spawn, double clearance, int region, int heightRange) {
+        this(worldSeed, spawn, clearance, Math.max(region, 2 * MARGIN + 1), MARGIN, heightRange, null);
+    }
+
+    private RelicField(long worldSeed, Vec3 spawn, double clearance, int region, int edge, int heightRange, @Nullable Ground ground) {
         this.seed = worldSeed ^ SALT;
         this.spawn = spawn;
         this.clearance = clearance;
-        this.region = Math.max(region, 2 * MARGIN + 1);
+        this.region = region;
+        this.edge = edge;
         this.heightRange = heightRange;
+        this.ground = ground;
+    }
+
+    /** Crashed wrecks on a planet, each with {@code region} blocks square to itself. */
+    public static RelicField onGround(long worldSeed, Vec3 arrival, double clearance, int region, Ground ground) {
+        return new RelicField(worldSeed + 1L, arrival, clearance, Math.max(region, 2 * GROUND_MARGIN + 1), GROUND_MARGIN, 0, ground);
     }
 
     public int regionOf(int blockCoordinate) {
@@ -61,10 +85,13 @@ public final class RelicField {
     public Spot in(int regionX, int regionZ) {
         long own = Mth.getSeed(regionX, 0, regionZ) ^ seed;
         RandomSource random = RandomSource.create(own);
-        int span = region - 2 * MARGIN;
-        int x = regionX * region + MARGIN + random.nextInt(span);
-        int z = regionZ * region + MARGIN + random.nextInt(span);
-        int y = Mth.floor(spawn.y) + random.nextInt(2 * heightRange + 1) - heightRange;
+        int span = region - 2 * edge;
+        int x = regionX * region + edge + random.nextInt(span);
+        int z = regionZ * region + edge + random.nextInt(span);
+        if (ground != null && !ground.holds(x, z)) {
+            return null;
+        }
+        int y = ground != null ? ground.surfaceY(x, z) : Mth.floor(spawn.y) + random.nextInt(2 * heightRange + 1) - heightRange;
         BlockPos at = new BlockPos(x, y, z);
         return distance(at) < clearance ? null : new Spot(regionX, regionZ, at, random.nextLong(), random.nextInt(TURNS));
     }

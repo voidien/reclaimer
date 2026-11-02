@@ -2,12 +2,17 @@ package com.voidreclaimer.earth;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.Config;
+import com.voidreclaimer.relic.RelicField;
+import com.voidreclaimer.relic.Relics;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.BarrenChunkGenerator;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -32,6 +37,7 @@ public final class RuinedEarthChunkGenerator extends BarrenChunkGenerator {
 
     /** Layers of slag on top of the stone. */
     public static final int SLAG_DEPTH = 3;
+    private static final int RELIC_CLEARANCE = 40;
 
     private volatile long seed;
 
@@ -43,6 +49,28 @@ public final class RuinedEarthChunkGenerator extends BarrenChunkGenerator {
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSetLookup, RandomState randomState, long seed) {
         this.seed = seed;
         return super.createState(structureSetLookup, randomState, seed);
+    }
+
+    /** Where the ships that never got off lie: about four on the planet, clear of the arrival ground. */
+    public RelicField relics() {
+        long world = seed;
+        return RelicField.onGround(world, Vec3.ZERO, RuinedTerrain.LANDING_RADIUS + RELIC_CLEARANCE, Config.RELIC_EARTH_REGION.get(), new RelicField.Ground() {
+            @Override
+            public int surfaceY(int x, int z) {
+                return RuinedTerrain.surfaceY(world, x, z);
+            }
+
+            @Override
+            public boolean holds(int x, int z) {
+                return RuinedTerrain.onPlanet(x, z);
+            }
+        });
+    }
+
+    @Override
+    public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
+        super.applyBiomeDecoration(level, chunk, structures);
+        Relics.place(level, chunk, relics());
     }
 
     @Override

@@ -193,6 +193,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
     public static final ModConfigSpec.IntValue RELIC_BEACON_RANGE;
+    public static final ModConfigSpec.IntValue RELIC_EARTH_REGION;
     public static final ModConfigSpec.IntValue RELIC_SCAN_RANGE;
     public static final ModConfigSpec.DoubleValue RELIC_SCAN_ENERGY;
     public static final ModConfigSpec.IntValue RELIC_SCAN_COOLDOWN;
@@ -599,6 +600,7 @@ public final class Config {
         RELIC_CLEARANCE = BUILDER.comment("No wreck lies this near spawn, in blocks.").defineInRange("clearance", 400.0, 0.0, 100_000.0);
         RELIC_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a wreck lies, in blocks.").defineInRange("heightRange", 160, 0, 1_500);
         RELIC_BEACON_RANGE = BUILDER.comment("How far off a wreck's beacon can be seen, in blocks. About one wreck lies in every 2,000-block square.").defineInRange("beaconRange", 2_500, 0, 20_000);
+        RELIC_EARTH_REGION = BUILDER.comment("The square that holds one crashed wreck on ruined Earth, in blocks. The planet is 1,024 across.").defineInRange("earthRegion", 512, 200, 2_048);
         RELIC_SCAN_RANGE = BUILDER.comment("How far a Relic Scanner's ping reaches, in blocks.").defineInRange("scanRange", 12_000, 100, 100_000);
         RELIC_SCAN_ENERGY = BUILDER.comment("Energy a Relic Scanner's ping costs.").defineInRange("scanEnergy", 40.0, 0.0, 1_000.0);
         RELIC_SCAN_COOLDOWN = BUILDER.comment("Seconds between a Relic Scanner's pings. Its marks last as long.").defineInRange("scanCooldown", 60, 1, 3_600);

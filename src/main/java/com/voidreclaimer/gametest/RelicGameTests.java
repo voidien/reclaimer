@@ -50,7 +50,7 @@ public final class RelicGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         RelicField field = Relics.fieldOf(space);
         helper.assertTrue(field != null, "deep space has no wrecks");
-        List<Relics.Entry> designs = Relics.designs(space.registryAccess());
+        List<Relics.Entry> designs = Relics.designs(space);
         RelicField.Spot spot = wreckWithACore(field, designs);
         Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
         List<Relics.Placed> blocks = Relics.build(spot, entry);
@@ -90,7 +90,7 @@ public final class RelicGameTests {
     public static void distanceDecidesWhatLiesThere(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         RelicField field = Relics.fieldOf(space);
-        List<Relics.Entry> designs = Relics.designs(space.registryAccess()).stream().filter(entry -> entry.id().getNamespace().equals(VoidReclaimer.MOD_ID)).toList();
+        List<Relics.Entry> designs = Relics.designs(space).stream().filter(entry -> entry.id().getNamespace().equals(VoidReclaimer.MOD_ID)).toList();
         boolean great = false;
         for (int rx = -30; rx < 30; rx++) {
             for (int rz = 8; rz < 38; rz++) {
@@ -108,7 +108,7 @@ public final class RelicGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPacksDesignIsBuilt(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        Relics.Entry entry = Relics.designs(space.registryAccess()).stream().filter(known -> known.id().equals(STONE_WRECK)).findFirst().orElse(null);
+        Relics.Entry entry = Relics.designs(space).stream().filter(known -> known.id().equals(STONE_WRECK)).findFirst().orElse(null);
         helper.assertTrue(entry != null, "the pack's design did not load");
         BlockPos at = new BlockPos(198_400, 300, 8);
         NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
@@ -130,7 +130,7 @@ public final class RelicGameTests {
     public static void aWreckGoesDarkWhenItsGivenUpItsCore(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         RelicField field = Relics.fieldOf(space);
-        List<Relics.Entry> designs = Relics.designs(space.registryAccess());
+        List<Relics.Entry> designs = Relics.designs(space);
         RelicField.Spot cored = wreckWithACore(field, designs);
         RelicField.Spot coreless = null;
         for (int rz = 40; coreless == null; rz++) {
@@ -161,7 +161,7 @@ public final class RelicGameTests {
     public static void breakingACorePutsItsWreckOut(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         RelicField field = Relics.fieldOf(space);
-        RelicField.Spot spot = wreckWithACore(field, Relics.designs(space.registryAccess()));
+        RelicField.Spot spot = wreckWithACore(field, Relics.designs(space));
         space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
         space.setChunkForced(spot.at().getX() >> 4, spot.at().getZ() >> 4, true);
         helper.runAfterDelay(5, () -> NaniteGameTests.waitTicking(helper, space, spot.at(), 0, () -> {
@@ -179,7 +179,7 @@ public final class RelicGameTests {
     public static void openingALockerPutsOutACorelessWreck(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         RelicField field = Relics.fieldOf(space);
-        List<Relics.Entry> designs = Relics.designs(space.registryAccess());
+        List<Relics.Entry> designs = Relics.designs(space);
         RelicField.Spot found = null;
         for (int rz = 40; found == null; rz++) {
             RelicField.Spot spot = field.in(74, rz);
@@ -200,6 +200,41 @@ public final class RelicGameTests {
             space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
             helper.succeed();
         }));
+    }
+
+    /** A ship that never got off lies half in the ground on ruined Earth, and only such ships lie there. */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "relic_earth")
+    public static void aCrashedShipLiesOnEarth(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        RelicField field = Relics.fieldOf(earth);
+        helper.assertTrue(field != null, "Earth has no wrecks");
+        List<Relics.Entry> designs = Relics.designs(earth);
+        helper.assertTrue(!designs.isEmpty() && designs.stream().allMatch(entry -> entry.id().getPath().startsWith("crashed_")), "Earth's designs are " + designs.stream().map(Relics.Entry::id).toList());
+        helper.assertTrue(Relics.designs(space(helper)).stream().noneMatch(entry -> entry.id().getPath().startsWith("crashed_")), "a crashed ship in deep space");
+        RelicField.Spot spot = field.near(0, 0, 2_000).get(0);
+        helper.assertTrue(field.near(0, 0, 4_000).size() <= 4, "more than four on the planet: " + field.near(0, 0, 4_000));
+        helper.assertTrue(com.voidreclaimer.earth.RuinedTerrain.onPlanet(spot.at().getX(), spot.at().getZ()), "off the planet at " + spot.at());
+        Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
+        List<Relics.Placed> blocks = Relics.build(spot, entry);
+        SpireGameTests.forceChunks(earth, spot.at(), 1, true);
+        helper.runAfterDelay(5, () -> helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(earth.isLoaded(spot.at()), "the chunk did not load"))
+                .thenExecute(() -> {
+                    int checked = 0;
+                    for (Relics.Placed block : blocks) {
+                        if (Math.abs((block.at().getX() >> 4) - (spot.at().getX() >> 4)) <= 1 && Math.abs((block.at().getZ() >> 4) - (spot.at().getZ() >> 4)) <= 1) {
+                            helper.assertTrue(earth.getBlockState(block.at()).equals(block.state()), entry.id() + " has " + block.state() + " at " + block.at() + ", and found " + earth.getBlockState(block.at()));
+                            checked++;
+                        }
+                    }
+                    helper.assertTrue(checked > 0, "nothing of " + entry.id() + " to check");
+                    SpireGameTests.forceChunks(earth, spot.at(), 1, false);
+                })
+                .thenSucceed());
+    }
+
+    private static ServerLevel space(GameTestHelper helper) {
+        return TestPlayers.deepSpace(helper);
     }
 
     /** The built-in shapes are in their registry, and every built-in design names one. */

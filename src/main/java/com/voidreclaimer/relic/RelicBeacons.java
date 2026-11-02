@@ -35,7 +35,7 @@ public final class RelicBeacons {
             return List.of();
         }
         RelicsCleared cleared = level.getData(ModAttachments.RELICS_CLEARED);
-        List<Relics.Entry> designs = Relics.designs(level.registryAccess());
+        List<Relics.Entry> designs = Relics.designs(level);
         return field.near(from.getX(), from.getZ(), Config.RELIC_BEACON_RANGE.get()).stream()
                 .filter(spot -> !cleared.has(spot.regionX(), spot.regionZ()) && Relics.designOf(spot, field.distance(spot.at()), designs) != null)
                 .limit(MOST_SHOWN).map(RelicField.Spot::at).toList();
@@ -61,7 +61,7 @@ public final class RelicBeacons {
     public static void lockerOpened(ServerLevel level, BlockPos pos) {
         RelicField field = Relics.fieldOf(level);
         RelicField.Spot spot = field == null ? null : wreckAt(field, pos);
-        Relics.Entry entry = spot == null ? null : Relics.designOf(spot, field.distance(spot.at()), Relics.designs(level.registryAccess()));
+        Relics.Entry entry = spot == null ? null : Relics.designOf(spot, field.distance(spot.at()), Relics.designs(level));
         if (entry != null && !entry.design().palette().containsKey(RelicShape.CORE)) {
             level.setData(ModAttachments.RELICS_CLEARED, level.getData(ModAttachments.RELICS_CLEARED).with(spot.regionX(), spot.regionZ()));
         }

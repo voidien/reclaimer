@@ -106,7 +106,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **At one:** open its lockers, cut out its Data Core with the Salvage Tool, and break its hull with the Salvage Tool for dust.
 - **What they hold:** recipes that teach old parts only relics give, and looks such as hull paints and trims. Old parts are rare modules with a trade-off, and scrap that salvages to dust. Void Alloy 1 to 3, up to 8 in the biggest. One-time finds, with always more further out.
 - **The archive:** Data Cores, and Data Shards with several making one log, fed into a slot on a Monolith's screen. About 5 minutes a log on the Monolith's power, and you can leave. Cores wait in storage until you have a Monolith. Logs come by kind, in story order within a kind, and a last log points to the next act.
-- **Also yes:** a test option that delays chunk tasks, Helms over 8 chunks from a ship's centre, helper drones flying home to charge, a cheap charging pad, blocked ghost cells drawn in red, and fixing riders stalling on fast ships.
+- **Also yes:** a test option that delays chunk tasks (done), Helms over 8 chunks from a ship's centre, helper drones flying home to charge, a cheap charging pad, blocked ghost cells drawn in red, and fixing riders stalling on fast ships.
 
 **The old Mass Driver blocks (owner, 2026-10-31; answered above, not built):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. They come after the Monolith and the Climate Shield.
 

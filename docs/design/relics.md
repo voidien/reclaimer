@@ -4,7 +4,7 @@ Wrecks of ships that fled Earth and of earlier AIs, and you learn which is which
 
 ## Where they lie
 - **Deep space:** about one in every 2,000-block square, near the height of spawn. One 2,000-block region holds at most one relic, at a place worked out from the world seed alone (`relic/RelicField`, pure). So a chunk, the beacon list and the Relic Scanner all agree without anything saved, and a relic never depends on which chunk loaded first. Each is a one-time find, and space goes on for ever, so there are always more further out.
-- **Ruined Earth:** crashed, half in the ground. The planet is only 1,024 blocks across, so Earth has its own rate, about four on the planet, and they lie only inside the sectors.
+- **Ruined Earth:** crashed, half in the ground: ships that never got off. The planet is only 1,024 blocks across, so Earth has its own rate, `relics.earthRegion` (512), about four on the planet, clear of the arrival ground. A design says where it lies in `dimension`, and only the crashed ones lie on Earth.
 - **Distance:** a design says how far from spawn it can lie, so small wrecks lie near spawn and bigger, richer ones far out. None lie within the clearance around spawn.
 
 Placed in `applyBiomeDecoration`, after the rock, so a wreck can lie buried in an asteroid. Each chunk writes only its own blocks.
