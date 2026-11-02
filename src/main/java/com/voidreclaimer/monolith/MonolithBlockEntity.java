@@ -56,6 +56,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     private boolean raised;
     private long raisedAt;
     private Village village = Village.NONE;
+    private int villagers;
     private final ContainerData menuData = new ContainerData() {
         @Override
         public int get(int index) {
@@ -63,6 +64,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
                 case MonolithMenu.POWER -> stored * 100 / Math.max(energyCapacity(), 1);
                 case MonolithMenu.TRUST -> trust();
                 case MonolithMenu.HOUSES -> village.finished();
+                case MonolithMenu.VILLAGERS -> villagers;
                 case MonolithMenu.HOUSES_ALLOWED -> housesAllowed();
                 default -> 0;
             };
@@ -140,6 +142,15 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         setChanged();
     }
 
+    /** How many villagers were here at the last look. */
+    public int villagers() {
+        return villagers;
+    }
+
+    void setVillagers(int villagers) {
+        this.villagers = villagers;
+    }
+
     /** The sector this one calls villagers to. */
     public int sector() {
         return Sectors.at(worldPosition.getX(), worldPosition.getZ());
@@ -184,6 +195,9 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         }
         if (runs != lit || level.getGameTime() % NOTE_TICKS == 0) {
             Monoliths.note((ServerLevel) level, new MonolithList.Entry(pos, runs, true));
+        }
+        if (level.getGameTime() % NOTE_TICKS == 0) {
+            Villagers.tick((ServerLevel) level, monolith, level.getGameTime(), runs);
         }
         // Dark, the village carries on as it is, and nothing new goes up.
         if (runs && level.getGameTime() % Config.MONOLITH_BUILD_TICKS.get() == 0) {

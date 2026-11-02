@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -41,13 +42,13 @@ public final class AcidDrizzle {
      * Nothing solid over the top of the body. A heightmap, so a roof counts the moment it is placed, and then a look straight up,
      * because a ship's blocks are in its plot and no heightmap sees them: the owner's rule is that a hull is a roof.
      */
-    public static boolean underOpenSky(ServerPlayer player) {
-        Level level = player.level();
-        if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, player.getBlockX(), player.getBlockZ()) > Mth.ceil(player.getEyeY())) {
+    public static boolean underOpenSky(Entity entity) {
+        Level level = entity.level();
+        if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, entity.getBlockX(), entity.getBlockZ()) > Mth.ceil(entity.getEyeY())) {
             return false;
         }
-        Vec3 eyes = player.getEyePosition();
+        Vec3 eyes = entity.getEyePosition();
         Vec3 top = new Vec3(eyes.x, level.getMaxBuildHeight(), eyes.z);
-        return level.clip(new ClipContext(eyes, top, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS;
+        return level.clip(new ClipContext(eyes, top, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity)).getType() == HitResult.Type.MISS;
     }
 }

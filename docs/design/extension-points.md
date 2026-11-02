@@ -7,6 +7,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
 | `void_reclaimer:house_design` | Datapack registry, server only (`api.monolith.HouseDesign`) | `palette`, `layers` (text, a row at a time), `door`. Villagers pick one at random. An unknown letter leaves that block alone |
+| `VillagerArrivedEvent` | Event (`api.event`) | When a survivor comes to a village, to dress them or give them a trade |
 | `VillageHouseBuiltEvent` | Event (`api.event`) | Each time villagers finish a house, a repair included |
 | `void_reclaimer:monolith_shape` | Synced datapack registry (`api.monolith.MonolithShape`) | `block`, `layers` (each `height`, `half`). Replace `void_reclaimer:monolith` to change what a Data Monolith is raised from. An unknown `block` reads as Monolith Stone. Like any datapack registry, a change needs a world restart, not `/reload` |
 | `MonolithRaisedEvent` | Event (`api.event`) | Once, when a Monolith's shape is full and it starts to call villagers |

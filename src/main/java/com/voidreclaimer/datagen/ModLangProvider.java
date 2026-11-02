@@ -127,6 +127,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.monolith.trust.3", "grateful");
         add("screen.void_reclaimer.monolith.houses", "Houses: %s of %s, %s villagers");
         add("screen.void_reclaimer.monolith.tributes", "Tributes");
+        add("message.void_reclaimer.survivor.no_trade", "They have nothing to trade with a machine");
         add("message.void_reclaimer.monolith.logs", "A Data Monolith needs %s logs to hold, and you have %s");
         add("message.void_reclaimer.monolith.unraised", "Data Monolith: %s of %s blocks left to fill with the Nanite Swarm");
         add("message.void_reclaimer.monolith.not_earth", "A Data Monolith only stands on Earth");
