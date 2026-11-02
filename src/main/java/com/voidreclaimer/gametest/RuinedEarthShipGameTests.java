@@ -48,7 +48,16 @@ public final class RuinedEarthShipGameTests {
     /** A Chemical Thruster with its nozzle down lifts its ship against Earth's gravity: the ship climbs instead of falling. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aThrusterShipClimbsAgainstEarthGravity(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(95_000, 200, 3_000);
+        climbs(helper, new BlockPos(95_000, 200, 3_000), "void_reclaimer:chemical_thruster", com.voidreclaimer.registry.ModFluids.NEBULITE_PROPELLANT.source().get());
+    }
+
+    /** The Bio Engine does what a thruster does, on Earth, on the fuel the Spire runs on. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBioEngineClimbsOnSlurry(GameTestHelper helper) {
+        climbs(helper, new BlockPos(99_000, 200, 3_000), "void_reclaimer:bio_engine", com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get());
+    }
+
+    private static void climbs(GameTestHelper helper, BlockPos pos, String engine, net.minecraft.world.level.material.Fluid fuel) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
         earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -68,10 +77,11 @@ public final class RuinedEarthShipGameTests {
             log.addAll(command(server, earth, pos, "setblock " + x + " " + (y + 1) + " " + z + " create:creative_motor[facing=down]"));
             // A creative motor turns at 16 rpm until scrolled up; the thruster wants its full 256 to lift against gravity.
             log.addAll(command(server, earth, pos, "data merge block " + x + " " + (y + 1) + " " + z + " {ScrollValue:256}"));
-            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:chemical_thruster[facing=down]"));
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " " + engine + "[facing=down]"));
             var thruster = (com.voidreclaimer.ship.ChemicalThrusterBlockEntity) earth.getBlockEntity(pos);
+            helper.assertTrue(thruster.works(), "it won't fire on Earth");
             log.add("filled " + thruster.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(
-                    com.voidreclaimer.registry.ModFluids.NEBULITE_PROPELLANT.source().get(), 4000),
+                    fuel, 4000),
                     net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE));
             helper.runAfterDelay(10, () -> {
                 log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));
@@ -88,10 +98,65 @@ public final class RuinedEarthShipGameTests {
         });
     }
 
+    /** A burner under a shell of our cloth makes a real balloon: Aeronautics' own code holds the five by five by five inside. How fast it fills is its business. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBurnerFillsOurEnvelope(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(96_500, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel earth = earth(server);
+        earth.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            prepare(server, earth, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            List<String> log = new ArrayList<>();
+            log.addAll(command(server, earth, pos, "fill " + (x - 3) + " " + (y + 1) + " " + (z - 3) + " " + (x + 3) + " " + (y + 7) + " " + (z + 3) + " void_reclaimer:airship_envelope hollow"));
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + (y + 1) + " " + z + " minecraft:air"));
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " aeronautics:adjustable_burner"));
+            for (BlockPos arm : List.of(pos.east(), pos.west(), pos.south())) {
+                log.addAll(command(server, earth, pos, "setblock " + arm.getX() + " " + arm.getY() + " " + arm.getZ() + " void_reclaimer:gondola_hull"));
+            }
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + (z - 1) + " minecraft:redstone_block"));
+            helper.runAfterDelay(10, () -> {
+                log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));
+                watch(helper, server, earth, pos, log, () -> balloonState(earth, pos), (first, second, state) -> {
+                    if (!state.contains("a balloon of 126")) {
+                        helper.fail(state + "; setup: " + log);
+                    } else {
+                        helper.succeed();
+                    }
+                });
+            });
+        });
+    }
+
+    private static String balloonState(ServerLevel earth, BlockPos pos) {
+        for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(earth).getAllSubLevels()) {
+            if (("vr_test_" + pos.getX()).equals(sub.getName())) {
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(earth, sub)) {
+                    if (earth.getBlockEntity(block) instanceof dev.eriksonn.aeronautics.content.blocks.hot_air.BlockEntityLiftingGasProvider burner) {
+                        var balloon = burner.getBalloon();
+                        return balloon == null ? "a burner with no balloon" : "a balloon of " + balloon.getCapacity();
+                    }
+                }
+                return "no burner on the ship";
+            }
+        }
+        return "no ship";
+    }
+
     /** An Aeronautics wooden propeller on a creative motor pushes its ship through Earth's air (it gives nothing in vacuum). */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aPropellerPushesItsShipInEarthsAir(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(96_000, 200, 3_000);
+        propellerPush(helper, new BlockPos(96_000, 200, 3_000), "aeronautics:wooden_propeller");
+    }
+
+    /** Ours is Aeronautics' code with our numbers, on a shaft like theirs. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void ourPropellerPushesItsShipInEarthsAir(GameTestHelper helper) {
+        propellerPush(helper, new BlockPos(98_000, 200, 3_000), "void_reclaimer:airship_propeller");
+    }
+
+    private static void propellerPush(GameTestHelper helper, BlockPos pos, String propeller) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
         for (int chunks = -8; chunks <= 8; chunks++) {
@@ -108,7 +173,7 @@ public final class RuinedEarthShipGameTests {
             // A wooden propeller's push is about its rpm (times the air pressure, a third of sea level's up here): the
             // motor's 16 rpm default would barely move the hull; 256 does.
             log.addAll(command(server, earth, pos, "data merge block " + (x - 1) + " " + y + " " + z + " {ScrollValue:256}"));
-            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " aeronautics:wooden_propeller[facing=east]"));
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " " + propeller + "[facing=east]"));
             helper.runAfterDelay(10, () -> {
                 log.add("before assembly: " + kinetics(earth, List.of(pos.west(), pos)));
                 log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));

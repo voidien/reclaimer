@@ -24,6 +24,18 @@ public final class ModBlocks {
     public static final TagKey<Block> SALVAGEABLE = BlockTags.create(VoidReclaimer.id("salvageable"));
 
     /** Cheap, light silicate build block; the first thing the AI can build in the void. */
+    /** Our airship cloth. Aeronautics goes by the tag {@code aeronautics:envelope}: that is what holds its gas and weighs next to nothing. */
+    public static final DeferredBlock<Block> AIRSHIP_ENVELOPE = BLOCKS.registerSimpleBlock("airship_envelope",
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8f).sound(SoundType.WOOL));
+    /** A light hull for what hangs under an envelope: light through the tag {@code sable:light}. */
+    public static final DeferredBlock<Block> GONDOLA_HULL = BLOCKS.registerSimpleBlock("gondola_hull",
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f, 3.0f).sound(SoundType.WOOD));
+    public static final DeferredBlock<com.voidreclaimer.ship.AirshipPropellerBlock> AIRSHIP_PROPELLER = BLOCKS.registerBlock("airship_propeller",
+            com.voidreclaimer.ship.AirshipPropellerBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 3.0f).noOcclusion().sound(SoundType.COPPER));
+    public static final DeferredBlock<com.voidreclaimer.ship.BioEngineBlock> BIO_ENGINE = BLOCKS.registerBlock("bio_engine",
+            com.voidreclaimer.ship.BioEngineBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(3.0f, 6.0f).sound(SoundType.COPPER));
     public static final DeferredBlock<Block> SCAFFOLD = BLOCKS.registerSimpleBlock("scaffold",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.8f).sound(SoundType.COPPER_GRATE));
 

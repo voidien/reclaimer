@@ -35,7 +35,9 @@ public final class ShellReach {
     /** Three chunks by three: a shell can sit on a chunk's edge, and the list only knows where it was at the last save. */
     private static final int RADIUS = 1;
 
-    private record Waiting(UUID player, UUID shell, @Nullable UUID seat, ResourceKey<Level> dimension, ChunkPos chunk, long until, Consumer<Links.Result> then) {}
+    /** @param order what to do with the shell when it turns up, instead of linking */
+    private record Waiting(UUID player, UUID shell, @Nullable UUID seat, ResourceKey<Level> dimension, ChunkPos chunk, long until, Consumer<Links.Result> then,
+                           @Nullable Consumer<BodyHost> order) {}
 
     /** At most one for each player. Lives on the server thread. */
     private static final List<Waiting> WAITING = new ArrayList<>();
@@ -50,12 +52,21 @@ public final class ShellReach {
         request(player, shell, seat, LIMIT_TICKS, then);
     }
 
+    /** Finds {@code shell} for an order: nothing happens to it but {@code order}. {@code then} hears only what stopped it. */
+    static void requestOrder(ServerPlayer player, UUID shell, Consumer<BodyHost> order, Consumer<Links.Result> then) {
+        request(player, shell, null, LIMIT_TICKS, then, order);
+    }
+
     /** {@link #request} with a limit of a test's choosing. */
     public static void request(ServerPlayer player, UUID shell, int limitTicks, Consumer<Links.Result> then) {
         request(player, shell, null, limitTicks, then);
     }
 
     private static void request(ServerPlayer player, UUID shell, @Nullable UUID seat, int limitTicks, Consumer<Links.Result> then) {
+        request(player, shell, seat, limitTicks, then, null);
+    }
+
+    private static void request(ServerPlayer player, UUID shell, @Nullable UUID seat, int limitTicks, Consumer<Links.Result> then, @Nullable Consumer<BodyHost> order) {
         LinkState state = Links.state(player);
         Optional<LinkState.KnownShell> known = state.known(shell).filter(entry -> !entry.gone() && !entry.wrecked());
         if (state.linked()) {
@@ -69,7 +80,7 @@ public final class ShellReach {
         } else {
             LinkState.Place at = known.get().at();
             ChunkPos chunk = new ChunkPos(BlockPos.containing(at.position()));
-            WAITING.add(new Waiting(player.getUUID(), shell, seat, at.dimension(), chunk, player.server.getTickCount() + (long) limitTicks, then));
+            WAITING.add(new Waiting(player.getUUID(), shell, seat, at.dimension(), chunk, player.server.getTickCount() + (long) limitTicks, then, order));
         }
     }
 
@@ -95,7 +106,11 @@ public final class ShellReach {
             end(waiting, Links.Result.CANNOT_REACH);
         } else if (level.getEntity(waiting.shell()) instanceof BodyHost shell && !Links.stale(shell)) {
             WAITING.remove(waiting);
-            Links.requestLink(player, shell, waiting.seat(), waiting.then());
+            if (waiting.order() != null) {
+                waiting.order().accept(shell);
+            } else {
+                Links.requestLink(player, shell, waiting.seat(), waiting.then());
+            }
         } else if (read(level, waiting.chunk())) {
             Links.noteMissing(player, waiting.shell());
             end(waiting, Links.Result.NOT_FOUND);

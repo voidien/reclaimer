@@ -1,0 +1,12 @@
+{
+  "values": {
+    "void_reclaimer:bio_nutrient_slurry": {
+      "burn": 2.0,
+      "thrust": 1.0
+    },
+    "void_reclaimer:purified_water": {
+      "burn": 3.0,
+      "thrust": 0.6
+    }
+  }
+}

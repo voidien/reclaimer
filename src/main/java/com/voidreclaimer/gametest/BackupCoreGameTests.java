@@ -115,6 +115,8 @@ public final class BackupCoreGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
             ServerPlayer respawned = null;
+            // This test ends with a body dying on the core's spot, and a body that dies leaves a wreck, which is in the way of the next run.
+            space.getEntitiesOfClass(com.voidreclaimer.link.BodyHost.class, new net.minecraft.world.phys.AABB(origin).inflate(128.0)).forEach(com.voidreclaimer.link.BodyHost::discard);
             try {
                 BlockPos pos = origin.offset(2, 0, 0);
                 Nanites.Result placed = place(player, pos);

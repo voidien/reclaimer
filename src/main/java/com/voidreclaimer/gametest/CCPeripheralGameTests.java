@@ -407,6 +407,11 @@ public final class CCPeripheralGameTests {
             level.setBlock(rcs, ModBlocks.RCS_THRUSTER.get().defaultBlockState(), 3);
             requireMethods(helper, Lookup.of(level, rcs), "RCS Thruster", "getThrottle", "getForce", "isFiring", "getEnergy", "getEnergyCapacity");
             level.setBlock(rcs, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            BlockPos blades = pos.east(6);
+            var propeller = place(level, blades, ModBlocks.AIRSHIP_PROPELLER.get(), com.voidreclaimer.ship.AirshipPropellerBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, blades), "Airship Propeller", "isActive", "getThrust", "getAirflow");
+            helper.assertTrue(!lua.isActive(propeller) && lua.getThrust(propeller) == 0.0, "a still propeller pushes: " + lua.getThrust(propeller));
+            level.setBlock(blades, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });

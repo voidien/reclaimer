@@ -91,6 +91,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.dust.no_field", "There are no dust clouds here");
 
         add(ModItems.SCAFFOLD.get(), "Scaffold");
+        add(ModItems.AIRSHIP_ENVELOPE.get(), "Airship Envelope");
+        add(ModItems.GONDOLA_HULL.get(), "Gondola Hull");
+        add(ModItems.AIRSHIP_PROPELLER.get(), "Airship Propeller");
+        add(ModItems.BIO_ENGINE.get(), "Bio Engine");
         add(ModItems.SALVAGE_TOOL.get(), "Salvage Tool");
 
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
@@ -546,6 +550,12 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DEFLECTOR.get(), "Deflector");
         add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
         add(ModItems.FILTER_CARTRIDGE.get(), "Filter Cartridge");
+        add("screen.void_reclaimer.uplink.order.hold", "Hold here");
+        add("screen.void_reclaimer.uplink.order.hold.short", "H");
+        add("screen.void_reclaimer.uplink.order.follow", "Follow me");
+        add("screen.void_reclaimer.uplink.order.follow.short", "F");
+        add("screen.void_reclaimer.uplink.order.come_back", "Come back to me, near enough to join");
+        add("screen.void_reclaimer.uplink.order.come_back.short", "C");
         add(ModItems.BRASS_TRIM.get(), "Brass Trim");
         add(ModItems.COGWHEEL_CROWN.get(), "Cogwheel Crown");
         add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic. Shown on the body once body models arrive.");
@@ -849,6 +859,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.rotor_arm", "A Drone arm that carries a thruster module. Attach it to the hull.");
         add("replicator.void_reclaimer.description.rotor_arm_mk2", "A better Drone rotor arm: lighter, tougher and turns the Drone faster.");
         add("replicator.void_reclaimer.description.salvage_tool", "Breaks salvageable blocks without drops and gives back half of their dust.");
+        add("replicator.void_reclaimer.description.airship_envelope", "Four blocks of airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
+        add("replicator.void_reclaimer.description.bio_engine", "Twice a Chemical Thruster's push, on Purified Water or, better, Bio-Nutrient Slurry. It needs a turning shaft and a throttle as a thruster does, and it only fires on ruined Earth, where there is air to burn them with.");
+        add("replicator.void_reclaimer.description.airship_propeller", "A propeller half as strong again as an Andesite one. It needs air and a turning shaft, so it does nothing in space, and it is flown as other propellers are, with no Helm.");
+        add("replicator.void_reclaimer.description.gondola_hull", "Four blocks of light hull for what hangs under an envelope, at half the weight of a normal block.");
         add("replicator.void_reclaimer.description.scaffold", "Eight cheap building blocks. Place them by hand or build with them using the Nanite Swarm.");
         add("replicator.void_reclaimer.description.sensor_dome", "A dome on the Drone with a mount for one sensor module, such as the Dust Sensor.");
         add("replicator.void_reclaimer.description.ship_bow", "The front of a Ship. Adds a little hull strength and dust intake.");

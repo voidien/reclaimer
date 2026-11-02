@@ -17,6 +17,9 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **Earth flight and airships (interview 2026-10-31, owner's answers)**
 - **Thruster ships fly on ruined Earth too** (the owner: airships fit the theme less; smaller thruster ships should fly there); Aeronautics' parts fly there as well, and our own airship kit (envelope, gondola, propeller with our art) is a later slice with its own interview.
+- **Done, airship kit part 1:** the Airship Envelope and Gondola Hull, unlocked at Earthfall. Aeronautics goes by the tag `aeronautics:envelope`, which makes our cloth hold gas and weigh next to nothing with no code; the hull is light through `sable:light`.
+- **Done, airship kit part 2:** the Airship Propeller (`ship/AirshipPropellerBlockEntity`), Aeronautics' propeller code at 1.5 times an Andesite Propeller's push and airflow (`airshipPropellerFactor`), unlocked at Earthfall. It borrows the Andesite Propeller's model until our art.
+- **Done, airship kit part 3:** the Bio Engine (`ship/BioEngineBlockEntity`), twice a Chemical Thruster's push on Purified Water or, better, Bio-Nutrient Slurry (data map `bio_engine_fuel`). It only fires on ruined Earth. It is a thruster in all else, so a Helm can drive it.
 - **Controls:** the Helm is for thruster ships, in space and on Earth; airships stay Create-flown (Aeronautics has no control blocks of its own: propellers spin from shafts, so throttle and steering are redstone, Create links and which propellers you power, which our thrusters also answer to). No Helm adapter for propellers or lift.
 - **Getting there:** materials go through the Atmospheric Portal as items and the ship is built on Earth; no ship crosses the portal yet (the portal-crossing spike stays a separate later step).
 - **Weather:** wind drift only, on ships and the body; no damage, nothing grounded.

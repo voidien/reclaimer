@@ -32,5 +32,8 @@ public final class ModDataMapProvider extends DataMapProvider {
         tfmg(fuels, "lpg", new ThrusterFuel(0.7f, 3f));
         tfmg(fuels, "gasoline", new ThrusterFuel(0.6f, 3f));
         tfmg(fuels, "diesel", new ThrusterFuel(0.5f, 3f));
+        builder(ModDataMaps.BIO_ENGINE_FUEL)
+                .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.PURIFIED_WATER.source().get()), new ThrusterFuel(0.6f, 3f), false)
+                .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.BIO_NUTRIENT_SLURRY.source().get()), new ThrusterFuel(1f, 2f), false);
     }
 }
