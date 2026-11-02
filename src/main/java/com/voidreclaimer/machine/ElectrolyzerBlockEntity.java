@@ -19,6 +19,8 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
  * water, with full output tanks, or when the {@code electrolyzer} toggle is off.
  */
 public class ElectrolyzerBlockEntity extends KineticBlockEntity {
+    /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
     private final FluidTank water = new FluidTank(Config.ELECTROLYZER_TANK.getDefault(), stack -> stack.is(Fluids.WATER));
     private final FluidTank oxygen = new FluidTank(Config.ELECTROLYZER_TANK.getDefault(), stack -> stack.is(ModFluids.OXYGEN_GAS.source().get()));
     private final FluidTank hydrogen = new FluidTank(Config.ELECTROLYZER_TANK.getDefault(), stack -> stack.is(ModFluids.HYDROGEN_GAS.source().get()));
@@ -82,12 +84,16 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity {
         }
     }
 
-    /** What a client knows of this machine is what the goggles show, so it hears twice a second. */
+    /** What a client knows of this machine is what the goggles show, so it hears when that changes, about twice a second at most. */
     @Override
     public void lazyTick() {
         super.lazyTick();
         if (level != null && !level.isClientSide) {
-            sendData();
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
         }
     }
 

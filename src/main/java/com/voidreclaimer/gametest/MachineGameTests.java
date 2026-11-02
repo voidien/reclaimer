@@ -196,6 +196,12 @@ public final class MachineGameTests {
         String lines = tooltip.stream().map(net.minecraft.network.chat.Component::getString).collect(java.util.stream.Collectors.joining("|"));
         helper.assertTrue(lines.contains("1234"), "no water in " + lines);
 
+        // A machine sends only when this changes, so an idle one must read the same each time and a change must show.
+        int idle = com.voidreclaimer.machine.MachineGoggles.shown(electrolyzer::addMachineLines);
+        helper.assertTrue(idle == com.voidreclaimer.machine.MachineGoggles.shown(electrolyzer::addMachineLines), "an idle machine read differently, so it would never stop sending");
+        electrolyzer.waterTank().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        helper.assertTrue(idle != com.voidreclaimer.machine.MachineGoggles.shown(electrolyzer::addMachineLines), "a change didn't show, so a client wouldn't hear it");
+
         BlockPos below = pos.above(2);
         level.setBlock(below, com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3);
         var siphon = (com.voidreclaimer.machine.CloudSiphonBlockEntity) level.getBlockEntity(below);

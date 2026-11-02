@@ -24,6 +24,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * the shaft sets and addons can change through {@link CollectorPowerEvent}. Hoppers, funnels and belts take items out.
  */
 public class CloudSiphonBlockEntity extends KineticBlockEntity {
+    /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
     public static final int SLOTS = 9;
     private static final int SAMPLE_TICKS = 20;
 
@@ -127,12 +129,16 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity {
         power = event.getPower();
     }
 
-    /** What a client knows of this machine is what the goggles show, so it hears twice a second. */
+    /** What a client knows of this machine is what the goggles show, so it hears when that changes, about twice a second at most. */
     @Override
     public void lazyTick() {
         super.lazyTick();
         if (level != null && !level.isClientSide) {
-            sendData();
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
         }
     }
 

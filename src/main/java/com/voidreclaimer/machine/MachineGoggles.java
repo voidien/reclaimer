@@ -7,10 +7,20 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /** The lines a machine adds to Create's goggle tooltip, under what the goggles already say of its speed and stress. */
-final class MachineGoggles {
+public final class MachineGoggles {
     private static final String INDENT = "    ";
 
     private MachineGoggles() {}
+
+    /**
+     * What a machine's goggles would say now, as a number to tell it from what they said before. A client only hears a machine's state for
+     * the goggles, so a machine sends when this has changed: an idle factory says nothing.
+     */
+    public static int shown(java.util.function.Consumer<List<Component>> lines) {
+        List<Component> tooltip = new java.util.ArrayList<>();
+        lines.accept(tooltip);
+        return tooltip.hashCode();
+    }
 
     private static void line(List<Component> tooltip, String key, Object... args) {
         tooltip.add(Component.literal(INDENT).append(Component.translatable("goggles.void_reclaimer." + key, args).withStyle(ChatFormatting.GRAY)));

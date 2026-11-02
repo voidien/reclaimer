@@ -17,6 +17,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * output slot. Hoppers, funnels and belts see {@link #items()}: graphite goes in, thread comes out.
  */
 public class SpinnerBlockEntity extends KineticBlockEntity {
+    /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
     private static final int INPUT = 0;
     private static final int OUTPUT = 1;
 
@@ -76,12 +78,16 @@ public class SpinnerBlockEntity extends KineticBlockEntity {
         }
     }
 
-    /** What a client knows of this machine is what the goggles show, so it hears twice a second. */
+    /** What a client knows of this machine is what the goggles show, so it hears when that changes, about twice a second at most. */
     @Override
     public void lazyTick() {
         super.lazyTick();
         if (level != null && !level.isClientSide) {
-            sendData();
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
         }
     }
 
