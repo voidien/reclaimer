@@ -113,6 +113,12 @@ public final class PhotoScript {
                         .then(Commands.literal("step").executes(c -> time(PhotoDebug.Time.STEP)))
                         .then(Commands.literal("slow").executes(c -> time(PhotoDebug.Time.TOGGLE_SLOW)))
                         .then(Commands.literal("normal").executes(c -> time(PhotoDebug.Time.RESET))))
+                .then(Commands.literal("face").then(Commands.argument("yaw", FloatArgumentType.floatArg())
+                        .then(Commands.argument("pitch", FloatArgumentType.floatArg(-90f, 90f)).executes(c -> {
+                            float yaw = FloatArgumentType.getFloat(c, "yaw"), pitch = FloatArgumentType.getFloat(c, "pitch");
+                            face(Minecraft.getInstance(), yaw, pitch);
+                            return 1;
+                        }))))
                 .then(Commands.literal("particles").executes(c -> particles()))
                 .then(Commands.literal("handling").executes(c -> handling(false))
                         .then(Commands.literal("all").executes(c -> handling(true))))
@@ -198,6 +204,16 @@ public final class PhotoScript {
             });
         });
         return 1;
+    }
+
+    /** Turns the player's own view, as the mouse would: a {@code /tp} to turn would also move a body in flight back to where the server last had it. */
+    private static void face(Minecraft mc, float yaw, float pitch) {
+        if (mc.player != null) {
+            mc.player.setYRot(yaw);
+            mc.player.setXRot(pitch);
+            mc.player.yRotO = yaw;
+            mc.player.xRotO = pitch;
+        }
     }
 
     private static int handling(boolean all) {
