@@ -34,8 +34,13 @@ public final class RelicGameTests {
 
     /** A wreck with a core, well away from anything another test uses. */
     private static RelicField.Spot wreckWithACore(RelicField field, List<Relics.Entry> designs) {
+        return wreckWithACore(field, designs, -60);
+    }
+
+    /** The same in a row of its own: a test that writes near its wreck must not share one with a test that reads a wreck block for block. */
+    private static RelicField.Spot wreckWithACore(RelicField field, List<Relics.Entry> designs, int row) {
         for (int rx = 60; rx < 120; rx++) {
-            RelicField.Spot spot = field.in(rx, -60);
+            RelicField.Spot spot = field.in(rx, row);
             Relics.Entry entry = spot == null ? null : Relics.designOf(spot, field.distance(spot.at()), designs);
             if (entry != null && entry.design().palette().containsKey(RelicShape.CORE)) {
                 return spot;
@@ -276,7 +281,7 @@ public final class RelicGameTests {
     public static void breakingACorePutsItsWreckOut(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         RelicField field = Relics.fieldOf(space);
-        RelicField.Spot spot = wreckWithACore(field, Relics.designs(space));
+        RelicField.Spot spot = wreckWithACore(field, Relics.designs(space), -70);
         space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
         space.setChunkForced(spot.at().getX() >> 4, spot.at().getZ() >> 4, true);
         helper.runAfterDelay(5, () -> NaniteGameTests.waitTicking(helper, space, spot.at(), 0, () -> {
