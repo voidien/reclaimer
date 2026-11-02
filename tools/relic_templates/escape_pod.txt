@@ -1,0 +1,69 @@
+# A small ship's lifeboat: a sealed capsule that kept its shape. One seat, two lockers, a window all round and a dead engine. No core.
+h = void_reclaimer:relic_hull
+c = void_reclaimer:relic_casing
+s = void_reclaimer:relic_seat
+a = void_reclaimer:relic_array
+l = void_reclaimer:relic_locker
+g = minecraft:tinted_glass
+b = minecraft:iron_bars
+
+layer
+|       |
+|   h   |
+|  hhh  |
+|  hhh  |
+|  hhh  |
+|  hhh  |
+|  hhh  |
+|   h   |
+|       |
+layer
+|   c   |
+|  hhh  |
+| h...h |
+| h...h |
+| h...h |
+| h...h |
+| h...h |
+|  hhh  |
+|   c   |
+layer
+|  ccc  |
+| hgggh |
+| h.s.h |
+| h...h |
+| g...g |
+| hl.lh |
+| h...h |
+| hhhhh |
+|  cac  |
+layer
+|  ccc  |
+| hgggh |
+| h...h |
+| g...g |
+| g...g |
+| h...h |
+| h...h |
+| hhhhh |
+|  cac  |
+layer
+|   c   |
+|  hhh  |
+| hhhhh |
+| hhhhh |
+| hh.hh |
+| hhhhh |
+| hhhhh |
+|  hhh  |
+|   c   |
+layer
+|       |
+|       |
+|   h   |
+|  bhb  |
+|  h.h  |
+|  bhb  |
+|   h   |
+|       |
+|       |

@@ -1,0 +1,95 @@
+# A comms buoy: an old mind's ear. A squat base with a locker in it, a thin mast and two rings of antenna, that a wreck built from parts can't be. No core.
+c = void_reclaimer:relic_casing
+a = void_reclaimer:relic_array
+l = void_reclaimer:relic_locker
+b = minecraft:iron_bars
+r = minecraft:lightning_rod
+
+layer
+|  ccc  |
+| ccccc |
+|ccaaacc|
+|ccaaacc|
+|ccaaacc|
+| ccccc |
+|  ccc  |
+layer
+|       |
+|  ccc  |
+| c...c |
+| c.l.c |
+| c...c |
+|  ccc  |
+|       |
+layer
+|       |
+|  ccc  |
+| c...c |
+| c...c |
+| c.l.c |
+|  ccc  |
+|       |
+layer
+|       |
+|  ccc  |
+| ccccc |
+| ccacc |
+| ccccc |
+|  ccc  |
+|       |
+layer x3
+|       |
+|       |
+|       |
+|   a   |
+|       |
+|       |
+|       |
+layer
+|   b   |
+|   b   |
+|   b   |
+|bbbabbb|
+|   b   |
+|   b   |
+|   b   |
+layer x2
+|       |
+|       |
+|       |
+|   a   |
+|       |
+|       |
+|       |
+layer
+|       |
+|  bab  |
+|  aba  |
+|  bab  |
+|  aba  |
+|  bab  |
+|       |
+layer x2
+|       |
+|       |
+|       |
+|   a   |
+|       |
+|       |
+|       |
+layer
+|       |
+|       |
+|   b   |
+|  bab  |
+|   b   |
+|       |
+|       |
+layer
+|       |
+|       |
+|       |
+|   r   |
+|       |
+|       |
+|       |

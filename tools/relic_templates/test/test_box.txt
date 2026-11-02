@@ -1,0 +1,19 @@
+# For a GameTest: lopsided, so a turn shows, with a stair that has to turn too, a room of air, a gap, and a locker, a chest and a core.
+h = void_reclaimer:relic_hull
+c = void_reclaimer:relic_core
+l = void_reclaimer:relic_locker
+k = minecraft:chest
+s = minecraft:oak_stairs[facing=north]
+
+layer
+|hhhhh|
+|hhhhh|
+|hhhhh|
+|hhhhh|
+|h h  |
+layer
+|hl.ch|
+|h...h|
+|hsk.h|
+|hhhhh|
+|     |

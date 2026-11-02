@@ -70,7 +70,7 @@ final class RelicCommand {
         }
         Vec3 ahead = source.getPosition().add(Vec3.directionFromRotation(0f, source.getRotation().y).scale(BUILD_AHEAD));
         RelicField.Spot spot = new RelicField.Spot(0, 0, BlockPos.containing(ahead), level.getRandom().nextLong(), 0);
-        List<Relics.Placed> blocks = Relics.build(spot, entry);
+        List<Relics.Placed> blocks = Relics.build(level.getServer(), spot, entry);
         Relics.write(level, entry, blocks, at -> true);
         source.sendSuccess(() -> Component.literal(design.getPath() + " built at " + spot.at().toShortString() + ", " + blocks.size() + " blocks"), false);
         return 1;

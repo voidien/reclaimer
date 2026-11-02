@@ -185,5 +185,6 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 |---|---|
 | `tools/mcsrc.sh 'text'`, `tools/mcsrc.sh -f Name` | Searches the decompiled Minecraft and NeoForge sources |
 | `python3 tools/ponder_structures.py` | Writes every Ponder scene's structure from the layouts in the script, after changing one |
+| `python3 tools/relic_templates.py` | Writes the relic templates from their text layers in `tools/relic_templates/`, after changing one; `--check` says if any is out of date |
 
 `tools/progress_fold.py` folds `docs/progress/` into `PROGRESS.md`. It takes no flags, and any argument runs the real fold, so run it only on purpose. The art tools are in `tools/art/README.md`.
