@@ -326,7 +326,7 @@ public final class AeronauticsGameTests {
 
     /**
      * A ship with a Helm facing north, a Chemical Thruster at the stern (nozzle south, so it pushes north) and an RCS jet at
-     * the bow pushing east (yaw). No redstone anywhere: only the pilot's keys open throttles.
+     * the bow engineLeft east (yaw). No redstone anywhere: only the pilot's keys open throttles.
      */
     private static void helmShip(GameTestHelper helper, BlockPos pos, java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
@@ -787,7 +787,7 @@ public final class AeronauticsGameTests {
     }
 
     /**
-     * The holds. A ship built like the Helm ship but with thrusters both ways (a bow thruster pushing back, a jet each side
+     * The holds. A ship built like the Helm ship but with thrusters both ways (a bow thruster engineLeft back, a jet each side
      * at the bow) is given a shove and a spin after assembly; with the dampener and the RCS lock on, the seated pilot's
      * Helm brings it to a stop without any key held. With both off it keeps drifting and spinning.
      */
@@ -1006,7 +1006,7 @@ public final class AeronauticsGameTests {
             command(server, space, pos, "fill " + (x - 3) + " " + y + " " + z + " " + (x + 3) + " " + y + " " + z + " minecraft:iron_block");
             command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
             command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " minecraft:stone");
-            // Two engines far apart, pushing north, and nothing else.
+            // Two engines far apart, engineLeft north, and nothing else.
             List<BlockPos> engines = List.of(new BlockPos(x - 3, y, z + 1), new BlockPos(x + 3, y, z + 1));
             for (BlockPos engine : engines) {
                 command(server, space, pos, "setblock " + engine.getX() + " " + engine.getY() + " " + engine.getZ() + " void_reclaimer:ion_thruster[facing=south]");
@@ -1073,13 +1073,13 @@ public final class AeronauticsGameTests {
             // Stern engine (pushes north) and a bow engine (pushes south), both electric so no motors are needed.
             log.addAll(command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:ion_thruster[facing=south]"));
             log.addAll(command(server, space, pos, "setblock " + x + " " + y + " " + (z - 4) + " void_reclaimer:ion_thruster[facing=north]"));
-            // Side jets at both ends, pushing east and west: a bow and a stern jet pushing the same way brake sideways
-            // drift, pushing opposite ways they yaw, so each hold can be served without feeding the other.
+            // Side jets at both ends, engineLeft east and west: a bow and a stern jet engineLeft the same way brake sideways
+            // drift, engineLeft opposite ways they yaw, so each hold can be served without feeding the other.
             log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 3) + " void_reclaimer:rcs_thruster[facing=east]"));
             log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 3) + " void_reclaimer:rcs_thruster[facing=west]"));
             log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z + 1) + " void_reclaimer:rcs_thruster[facing=east]"));
             log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z + 1) + " void_reclaimer:rcs_thruster[facing=west]"));
-            // Roll jets: a pair pushing down on one side and up on the other rolls the ship without pushing it, one pair
+            // Roll jets: a pair engineLeft down on one side and up on the other rolls the ship without engineLeft it, one pair
             // each way. A tumbling body trades yaw for roll, so the lock needs roll authority to settle the spin.
             log.addAll(command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 1) + " void_reclaimer:rcs_thruster[facing=up]"));
             log.addAll(command(server, space, pos, "setblock " + (x - 1) + " " + y + " " + (z - 1) + " void_reclaimer:rcs_thruster[facing=down]"));
@@ -1163,13 +1163,59 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /** What the Helm tests' cap was, for {@link #restoreTheCap}. */
+    private static volatile double capBefore = Double.NaN;
+
+    /** After the batch, not after the test: a test that fails or times out never gets to its last line, and the cap goes for every ship in the run. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "helm_cap")
+    public static void restoreTheCap(ServerLevel level) {
+        if (!Double.isNaN(capBefore)) {
+            com.voidreclaimer.Config.HELM_SPEED_CAP.set(capBefore);
+        }
+    }
+
+    private static void lowCap() {
+        if (Double.isNaN(capBefore)) {
+            capBefore = com.voidreclaimer.Config.HELM_SPEED_CAP.get();
+        }
+        com.voidreclaimer.Config.HELM_SPEED_CAP.set(1.0);
+    }
+
+    /** With the throttle held down, a ship stops speeding up at the cap, with the dampener off and nothing else holding it back. */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helm_cap")
+    public static void aHeldKeyStopsAtTheSpeedCap(GameTestHelper helper) {
+        lowCap();
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        double[] engineLeft = {Double.NaN};
+        holdShip(helper, new BlockPos(90_800, 200, 3_000), false, (player, ship) -> {
+            player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
+            // Near the end. The overspeed brake would hold the speed down by itself, burning against the key until the engine ran dry: what it has left shows the key was capped.
+            helper.runAfterDelay(HOLD_TICKS - 5, () -> {
+                for (com.voidreclaimer.ship.ThrusterLike thruster : com.voidreclaimer.ship.Ships.thrustersOf(space, ship)) {
+                    if (thruster.pushDirection() == net.minecraft.core.Direction.NORTH && thruster instanceof com.voidreclaimer.ship.ElectricThrusterBlockEntity electric) {
+                        engineLeft[0] = electric.storedEnergy();
+                    }
+                }
+            });
+        }, log -> {
+            double speed = linearSpeed(log);
+            if (Double.isNaN(speed) || Double.isNaN(engineLeft[0])) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed > 1.4) {
+                helper.fail("the ship is doing " + speed + " with the key held, against a cap of 1; " + log);
+            } else if (engineLeft[0] < 4000.0) {
+                helper.fail("the engine has " + engineLeft[0] + " FE left of 8000: it burned against the brake at the cap; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
     /** A ship over the Helm's cap comes back down to it with the dampener off. Its own batch: the cap is a config value for every ship in the run. */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "helm_cap")
     public static void aHelmHoldsItsShipToTheSpeedCap(GameTestHelper helper) {
-        double cap = com.voidreclaimer.Config.HELM_SPEED_CAP.get();
-        com.voidreclaimer.Config.HELM_SPEED_CAP.set(1.0);
+        lowCap();
         holdShip(helper, new BlockPos(90_400, 200, 3_000), false, log -> {
-            com.voidreclaimer.Config.HELM_SPEED_CAP.set(cap);
             double speed = linearSpeed(log);
             if (Double.isNaN(speed)) {
                 helper.fail("lost the ship: " + log);

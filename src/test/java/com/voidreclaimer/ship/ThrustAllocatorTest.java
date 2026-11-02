@@ -231,4 +231,13 @@ class ThrustAllocatorTest {
         assertEquals(1.0, ThrustAllocator.overCap(new Vector3d(0, 0, -103), 100, 1).z, EPS);
         assertEquals(0.5, ThrustAllocator.overCap(new Vector3d(0, 0, -100.5), 100, 1).z, EPS);
     }
+
+    @Test
+    void aKeyFadesOutOverTheLastOfTheCap() {
+        Vector3d forward = new Vector3d(0, 0, -1);
+        assertEquals(1.0, ThrustAllocator.underCap(forward, new Vector3d(0, 0, -90), 100, 4).length(), 1e-9, "well under it, all of it");
+        assertEquals(0.5, ThrustAllocator.underCap(forward, new Vector3d(0, 0, -98), 100, 4).length(), 1e-9, "half way up the ramp, half of it");
+        assertEquals(0.0, ThrustAllocator.underCap(forward, new Vector3d(0, 0, -100), 100, 4).length(), 1e-9, "at the cap, none");
+        assertEquals(1.0, ThrustAllocator.underCap(new Vector3d(0, 0, 1), new Vector3d(0, 0, -100), 100, 4).length(), 1e-9, "slowing is never held back");
+    }
 }

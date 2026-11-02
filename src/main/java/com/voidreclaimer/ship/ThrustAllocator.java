@@ -78,13 +78,19 @@ public final class ThrustAllocator {
 
     /** {@code wanted}, in the ship frame, with nothing left that adds to a speed at {@code cap}: at the cap the keys still steer the ship. */
     public static Vector3d underCap(Vector3dc wanted, Vector3dc velocityShipFrame, double cap) {
+        return underCap(wanted, velocityShipFrame, cap, 0.0);
+    }
+
+    /** {@link #underCap(Vector3dc, Vector3dc, double)}, fading the push out over the last {@code ramp} blocks a second, so a ship eases up to the cap instead of hitting it. */
+    public static Vector3d underCap(Vector3dc wanted, Vector3dc velocityShipFrame, double cap, double ramp) {
         Vector3d allowed = new Vector3d(wanted);
         double speed = velocityShipFrame.length();
-        if (speed >= cap && speed > 0.0) {
+        if (speed >= cap - ramp && speed > 0.0) {
             Vector3d along = new Vector3d(velocityShipFrame).div(speed);
             double adding = allowed.dot(along);
             if (adding > 0.0) {
-                allowed.fma(-adding, along);
+                double kept = ramp > 0.0 ? Math.max(0.0, (cap - speed) / ramp) : 0.0;
+                allowed.fma(-adding * (1.0 - kept), along);
             }
         }
         return allowed;
