@@ -156,6 +156,8 @@ The table of extension points is in `docs/design/extension-points.md`.
 - `ShellOrder` (`link`): what a shell nobody is in does (hold, follow, come back). Each is a rule of remote control, not content; an unknown saved order reads as a hold.
 - `ShellLinkEvent.Reason` (`api.event`): why a link ended (left, signal lost, body lost). Each is a rule of remote control, not content.
 - `ShellPrices` (`link`): the settings of the `link.shellPrices` config choice. Each is a preset of recipes, and new prices come from datapack recipes.
+- `RelicScanner.Size` (`relic`): what a Relic Scanner tells apart, read from a design's length. Each is a word on the HUD, not content.
+- `Archives.State` (`relic`): what a Monolith's archive slot is doing, for its screen. Each is a line of text, not content.
 - `ModuleKind` (`api.body`): the mount kinds sections offer (core, thruster, storage, sensor, tool, cosmetic, utility). Each has its own rule in `BodyStats`; new behaviour comes from new modules of these kinds (tools: `ToolModuleType`). Sections themselves are open (socket types are free ids).
 
 ## Conventions

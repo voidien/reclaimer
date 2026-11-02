@@ -101,7 +101,10 @@ public final class Archives {
         return (int) Math.clamp(100L - (done - now) * 100L / Math.max(1L, ticks), 0L, 100L);
     }
 
-    /** Called about once a second by a raised Monolith, lit or not. A dark Monolith holds its place, and finishes once it has power. */
+    /**
+     * Called about once a second by a raised Monolith, lit or not. A loaded dark Monolith pushes its finish back a second, so power matters. The chunk
+     * unloaded, nothing calls this and the clock runs on, which is what lets you leave, the same as a village's houses.
+     */
     public static void tick(ServerLevel level, MonolithBlockEntity monolith, long now, boolean lit) {
         ItemStack held = monolith.archive().getStackInSlot(0);
         ResourceLocation kind = kindOf(held);
@@ -112,6 +115,7 @@ public final class Archives {
             return;
         }
         if (!lit) {
+            monolith.setDecodedAt(monolith.decodedAt() == 0L ? 0L : monolith.decodedAt() + TICKS_PER_SECOND);
             return;
         }
         if (monolith.decodedAt() == 0L) {
@@ -124,7 +128,7 @@ public final class Archives {
                 return;
             }
             monolith.archive().extractItem(0, cost(held), false);
-            level.getServer().getLevel(RuinedEarth.DIMENSION).setData(ModAttachments.ARCHIVE, archive.with(kind));
+            level.getServer().getLevel(RuinedEarth.DIMENSION).setData(ModAttachments.ARCHIVE, archive.at(kind, log.get().order()));
             level.playSound(null, monolith.getBlockPos(), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.8f, 1.4f);
         }
     }

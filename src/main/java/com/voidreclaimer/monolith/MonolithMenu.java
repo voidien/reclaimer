@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
 /** The Monolith's screen: its state in a few lines, and its slots, which a player can empty and nothing can fill. */
@@ -57,7 +58,7 @@ public class MonolithMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.data = data;
         for (int slot = 0; slot < MonolithBlockEntity.SLOTS; slot++) {
-            addSlot(new SlotItemHandler(tributes, slot, SLOT_X + slot * STEP, TRIBUTES_Y) {
+            addSlot(new SavingSlot(tributes, slot, SLOT_X + slot * STEP, TRIBUTES_Y) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
@@ -72,13 +73,32 @@ public class MonolithMenu extends AbstractContainerMenu {
         for (int col = 0; col < COLUMNS; col++) {
             addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
         }
-        addSlot(new SlotItemHandler(archive, 0, ARCHIVE_X, ARCHIVE_Y) {
+        addSlot(new SavingSlot(archive, 0, ARCHIVE_X, ARCHIVE_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(com.voidreclaimer.registry.ModTags.ARCHIVE_ITEMS);
             }
         });
         addDataSlots(data);
+    }
+
+    /**
+     * A shift-click changes a slot's stack in place and then calls {@code setChanged}, which on a plain {@link SlotItemHandler} goes nowhere, so the
+     * block entity never hears of it. Lit, it saves anyway as it draws power. Dark, the change would be lost at the next save: shards gone, or a stack
+     * taken out twice. This writes the stack back through the handler, which marks the block entity.
+     */
+    private static class SavingSlot extends SlotItemHandler {
+        SavingSlot(IItemHandler handler, int index, int x, int y) {
+            super(handler, index, x, y);
+        }
+
+        @Override
+        public void setChanged() {
+            if (getItemHandler() instanceof IItemHandlerModifiable handler) {
+                handler.setStackInSlot(getSlotIndex(), getItem());
+            }
+            super.setChanged();
+        }
     }
 
     @Override

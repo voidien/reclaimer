@@ -34,7 +34,7 @@ public final class RelicScannerGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         space.setData(ModAttachments.RELICS_CLEARED, RelicsCleared.NONE);
         RelicField field = Relics.fieldOf(space);
-        List<Relics.Entry> designs = Relics.designs(space.registryAccess());
+        List<Relics.Entry> designs = Relics.designs(space);
         int range = Config.RELIC_SCAN_RANGE.get();
         List<RelicScanner.Mark> marks = RelicScanner.scan(space, FAR_OUT, range);
         helper.assertTrue(marks.size() == RelicScanner.Size.values().length, "marks of " + marks.size() + " sizes");

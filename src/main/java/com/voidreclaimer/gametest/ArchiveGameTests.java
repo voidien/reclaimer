@@ -79,8 +79,10 @@ public final class ArchiveGameTests {
             helper.assertTrue(monolith.decodedAt() == NOW + decodeTicks(), "it finishes at " + monolith.decodedAt());
             Archives.tick(earth, monolith, NOW + decodeTicks() - 1, true);
             helper.assertTrue(Archives.of(earth.getServer()).total() == 0, "it finished early");
+            long before = monolith.decodedAt();
             Archives.tick(earth, monolith, NOW + decodeTicks(), false);
             helper.assertTrue(Archives.of(earth.getServer()).total() == 0, "it finished in the dark");
+            helper.assertTrue(monolith.decodedAt() > before, "a dark second cost it nothing");
             Archives.tick(earth, monolith, NOW + 2L * decodeTicks(), true);
             helper.assertTrue(Archives.of(earth.getServer()).count(Relics.SHIP) == 1, "decoded " + Archives.of(earth.getServer()).decoded());
             helper.assertTrue(monolith.archive().getStackInSlot(0).getCount() == 1, "the core is not spent: " + monolith.archive().getStackInSlot(0));
@@ -181,6 +183,63 @@ public final class ArchiveGameTests {
             Archives.tick(earth, monolith, NOW + decodeTicks(), true);
             helper.assertTrue(Archives.of(earth.getServer()).count(TestEventListeners.REFUSED_LOG_KIND) == 0, "a refused log went through");
             helper.assertTrue(!monolith.archive().getStackInSlot(0).isEmpty(), "a refused log spent its core");
+        });
+    }
+
+    /** A shift-click on a dark Monolith marks it to save, both ways and on both kinds of slot, or a chunk unload would lose shards or give a stack twice. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "archive_marks")
+    public static void aShiftClickOnADarkMonolithIsSaved(GameTestHelper helper) {
+        monolith(helper, new BlockPos(224, 90, 32), monolith -> {
+            ServerLevel earth = (ServerLevel) monolith.getLevel();
+            ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, 224.5, 90, 40.5);
+            try {
+                player.getInventory().clearContent();
+                var menu = monolith.createMenu(1, player.getInventory(), player);
+                var chunk = earth.getChunkAt(monolith.getBlockPos());
+                monolith.archive().setStackInSlot(0, holding(ModItems.DATA_SHARD.get(), 1, Relics.MIND));
+                player.getInventory().setItem(10, holding(ModItems.DATA_SHARD.get(), 3, Relics.MIND));
+
+                chunk.setUnsaved(false);
+                int fromPack = java.util.stream.IntStream.range(0, menu.slots.size()).filter(i -> menu.slots.get(i).container == player.getInventory() && menu.slots.get(i).getContainerSlot() == 10).findFirst().orElseThrow();
+                menu.quickMoveStack(player, fromPack);
+                helper.assertTrue(monolith.archive().getStackInSlot(0).getCount() == 4, "the slot holds " + monolith.archive().getStackInSlot(0));
+                helper.assertTrue(chunk.isUnsaved(), "shards went in unsaved");
+
+                chunk.setUnsaved(false);
+                player.getInventory().setItem(10, ItemStack.EMPTY);
+                player.getInventory().setItem(11, holding(ModItems.DATA_SHARD.get(), 62, Relics.MIND));
+                for (int slot = 12; slot < 36; slot++) {
+                    player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+                }
+                for (int slot = 0; slot < 11; slot++) {
+                    player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+                }
+                menu.quickMoveStack(player, menu.slots.size() - 1);
+                helper.assertTrue(monolith.archive().getStackInSlot(0).getCount() == 2, "partly out, the slot holds " + monolith.archive().getStackInSlot(0));
+                helper.assertTrue(chunk.isUnsaved(), "a partial take-out went unsaved");
+
+                chunk.setUnsaved(false);
+                player.getInventory().clearContent();
+                monolith.tributes().setStackInSlot(0, new ItemStack(Items.WHEAT, 5));
+                chunk.setUnsaved(false);
+                menu.quickMoveStack(player, 0);
+                helper.assertTrue(monolith.tributes().getStackInSlot(0).isEmpty(), "the tribute stayed");
+                helper.assertTrue(chunk.isUnsaved(), "a tribute came out unsaved");
+                player.getInventory().setItem(10, ItemStack.EMPTY);
+                for (int slot = 0; slot < 36; slot++) {
+                    player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+                }
+                player.getInventory().setItem(11, new ItemStack(Items.WHEAT, 60));
+                monolith.tributes().setStackInSlot(0, new ItemStack(Items.WHEAT, 10));
+                chunk.setUnsaved(false);
+                menu.quickMoveStack(player, 0);
+                helper.assertTrue(monolith.tributes().getStackInSlot(0).getCount() == 6, "partly out, the tribute slot holds " + monolith.tributes().getStackInSlot(0));
+                helper.assertTrue(chunk.isUnsaved(), "a partial tribute went unsaved");
+            } finally {
+                monolith.tributes().setStackInSlot(0, ItemStack.EMPTY);
+                player.getInventory().clearContent();
+                TestPlayers.remove(player);
+            }
         });
     }
 

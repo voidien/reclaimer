@@ -85,7 +85,8 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
                 case MonolithMenu.HOUSES_ALLOWED -> housesAllowed();
                 case MonolithMenu.ARCHIVE_PERCENT -> level == null ? 0 : com.voidreclaimer.relic.Archives.percent(MonolithBlockEntity.this, level.getGameTime());
                 case MonolithMenu.ARCHIVE_STATE -> level instanceof ServerLevel server ? com.voidreclaimer.relic.Archives.state(server, MonolithBlockEntity.this).ordinal() : 0;
-                case MonolithMenu.LOGS_READ -> level instanceof ServerLevel server ? com.voidreclaimer.relic.Archives.of(server.getServer()).total() : 0;
+                case MonolithMenu.LOGS_READ -> level instanceof ServerLevel server ? com.voidreclaimer.relic.Archives.logs(level.registryAccess()).stream()
+                        .filter(log -> com.voidreclaimer.relic.Archives.of(server.getServer()).count(log.kind()) >= log.order()).mapToInt(log -> 1).sum() : 0;
                 case MonolithMenu.LOGS_ALL -> level == null ? 0 : com.voidreclaimer.relic.Archives.logs(level.registryAccess()).size();
                 case MonolithMenu.SHARDS -> archive.getStackInSlot(0).getCount();
                 default -> 0;

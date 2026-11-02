@@ -20,6 +20,12 @@ class ArchiveTest {
     }
 
     @Test
+    void aGapInAPacksOrderCostsNothing() {
+        assertEquals(5, Archive.EMPTY.with(SHIP).at(SHIP, 5).count(SHIP));
+        assertEquals(5, Archive.EMPTY.at(SHIP, 5).at(SHIP, 2).count(SHIP), "it never goes back");
+    }
+
+    @Test
     void itSurvivesASaveWithAKindNoPackKnows() {
         Archive archive = Archive.EMPTY.with(SHIP).with(GONE);
         assertEquals(archive, Archive.CODEC.parse(JsonOps.INSTANCE, Archive.CODEC.encodeStart(JsonOps.INSTANCE, archive).getOrThrow()).getOrThrow());
