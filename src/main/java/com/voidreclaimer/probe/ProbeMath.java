@@ -1,0 +1,38 @@
+package com.voidreclaimer.probe;
+
+/**
+ * The numbers of a Probe Launcher, pure. The owner wants travel to stay the main way around, so a launcher is short and slow as built and only comes
+ * good after many coils. All of it is given the config's numbers, so it can be tested without them.
+ */
+public final class ProbeMath {
+    private static final double SECONDS_PER_TICK = 0.05;
+    private static final double BLOCKS_A_UNIT = 1_000.0;
+
+    private ProbeMath() {}
+
+    /** How far a launcher with {@code coils} fires, in blocks. */
+    public static double range(int coils, double base, double perCoil) {
+        return base + Math.max(0, coils) * perCoil;
+    }
+
+    /** Seconds a shot takes for each thousand blocks, falling evenly from {@code slowest} with no coils to {@code fastest} with all of them. */
+    public static double secondsPerThousand(int coils, int mostCoils, double slowest, double fastest) {
+        double share = mostCoils <= 0 ? 0.0 : Math.min(1.0, Math.max(0, coils) / (double) mostCoils);
+        return slowest + (fastest - slowest) * share;
+    }
+
+    /** How long a shot of {@code distance} blocks flies, in ticks: never no time at all. */
+    public static int flightTicks(double distance, double secondsPerThousand) {
+        return Math.max(1, (int) Math.ceil(distance / BLOCKS_A_UNIT * secondsPerThousand / SECONDS_PER_TICK));
+    }
+
+    /** The Forge Energy a shot of {@code distance} blocks costs. */
+    public static int shotEnergy(double distance, int base, int perThousand) {
+        return base + (int) Math.ceil(distance / BLOCKS_A_UNIT * perThousand);
+    }
+
+    /** Whether a target is within reach. */
+    public static boolean inRange(double distance, double range) {
+        return distance <= range;
+    }
+}

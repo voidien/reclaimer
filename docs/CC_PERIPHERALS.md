@@ -188,6 +188,15 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 | `getRelayCount()` | how many relays this dimension knows |
 
+## Probe Launcher (`ProbeLauncherPeripheral`)
+| Function | Returns |
+|---|---|
+| `getRange()` | how far it fires now, in blocks |
+| `getCoils()` | how many coils are fitted |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getTarget()` | where it is aimed, as `x`, `y` and `z`, or nothing |
+| `setTarget(x, y, z)` | aims it |
+
 ## Charging Pad (`ChargingPadPeripheral`)
 Read-only: a pad does nothing but run, and it pays only for the drones it charges.
 

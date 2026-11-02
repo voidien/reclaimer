@@ -82,6 +82,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.RELAY.get(), relay);
         simpleBlockWithItem(ModBlocks.MONOLITH_STONE.get(), cubeAll(ModBlocks.MONOLITH_STONE.get()));
         simpleBlockWithItem(ModBlocks.PYLON_STONE.get(), cubeAll(ModBlocks.PYLON_STONE.get()));
+        simpleBlockWithItem(ModBlocks.PROBE_LAUNCHER.get(), cubeAll(ModBlocks.PROBE_LAUNCHER.get()));
         simpleBlockWithItem(ModBlocks.RELIC_HULL.get(), cubeAll(ModBlocks.RELIC_HULL.get()));
         simpleBlockWithItem(ModBlocks.RELIC_CASING.get(), cubeAll(ModBlocks.RELIC_CASING.get()));
         simpleBlockWithItem(ModBlocks.RELIC_ARRAY.get(), cubeAll(ModBlocks.RELIC_ARRAY.get()));

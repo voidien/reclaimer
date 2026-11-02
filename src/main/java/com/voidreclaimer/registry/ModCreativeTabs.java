@@ -102,6 +102,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.UPLINK_SEAT.get());
                 output.accept(ModItems.RELAY.get());
                 output.accept(ModItems.CHARGING_PAD.get());
+                output.accept(ModItems.PROBE_LAUNCHER.get());
+                output.accept(ModItems.PROBE_CASING.get());
+                output.accept(ModItems.LAUNCHER_COIL.get());
                 output.accept(ModItems.RELIC_HULL.get());
                 output.accept(ModItems.RELIC_SEAT.get());
                 output.accept(ModItems.RELIC_CASING.get());

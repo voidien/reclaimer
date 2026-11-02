@@ -500,6 +500,29 @@ public final class CCPeripheralGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theProbeLauncherIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(61_040, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.ProbeLauncherPeripheral();
+            var launcher = place(level, pos, ModBlocks.PROBE_LAUNCHER.get(), com.voidreclaimer.probe.ProbeLauncherBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Probe Launcher", "getRange", "getCoils", "getEnergy", "getEnergyCapacity", "getTarget", "setTarget");
+            helper.assertTrue(lua.getCoils(launcher) == 0 && lua.getRange(launcher) == com.voidreclaimer.Config.PROBE_BASE_RANGE.get(), "a fresh launcher reads " + lua.getRange(launcher));
+            helper.assertTrue(lua.getEnergyCapacity(launcher) == com.voidreclaimer.Config.PROBE_FE_BUFFER.get(), "its buffer reads " + lua.getEnergyCapacity(launcher));
+            launcher.coils().setStackInSlot(0, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.LAUNCHER_COIL.get()));
+            launcher.energy().receiveEnergy(500, false);
+            helper.assertTrue(lua.getCoils(launcher) == 1 && lua.getEnergy(launcher) == 500, "it reads " + lua.getCoils(launcher) + " coils and " + lua.getEnergy(launcher) + " FE");
+            helper.assertTrue(lua.getTarget(launcher) == null, "a fresh launcher has a target");
+            lua.setTarget(launcher, 100, 64, -200);
+            helper.assertTrue(new BlockPos(100, 64, -200).equals(launcher.target()), "it aimed at " + launcher.target());
+            var target = lua.getTarget(launcher);
+            helper.assertTrue(target != null && target.get("x").equals(100) && target.get("y").equals(64) && target.get("z").equals(-200), "its target reads " + target);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theDockingClampIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_800, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {

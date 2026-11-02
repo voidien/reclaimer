@@ -199,6 +199,15 @@ public final class Config {
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
+    public static final ModConfigSpec.DoubleValue PROBE_BASE_RANGE;
+    public static final ModConfigSpec.DoubleValue PROBE_RANGE_PER_COIL;
+    public static final ModConfigSpec.DoubleValue PROBE_SLOWEST;
+    public static final ModConfigSpec.DoubleValue PROBE_FASTEST;
+    public static final ModConfigSpec.IntValue PROBE_FE_BUFFER;
+    public static final ModConfigSpec.IntValue PROBE_FE_BASE;
+    public static final ModConfigSpec.IntValue PROBE_FE_PER_THOUSAND;
+    public static final ModConfigSpec.IntValue PROBE_MIN_RPM;
+    public static final ModConfigSpec.DoubleValue PROBE_STRESS;
     public static final ModConfigSpec.IntValue RELIC_BEACON_RANGE;
     public static final ModConfigSpec.DoubleValue RELIC_EYE_ENERGY;
     public static final ModConfigSpec.DoubleValue SEED_VAULT_RANGE;
@@ -611,6 +620,18 @@ public final class Config {
         MACHINE_ORE_SHARE = BUILDER.comment("The share of an ore block's drop a Create drill gets. The Mining Laser gets all of it, and a crash keeps all of it.")
                 .defineInRange("machineOreShare", 0.5, 0.0, 1.0);
         PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);
+        BUILDER.pop();
+
+        BUILDER.comment("The Probe Launcher: short and slow as built, and only good after many coils.").push("probe");
+        PROBE_BASE_RANGE = BUILDER.comment("How far a launcher with no coils fires, in blocks.").defineInRange("baseRange", 250.0, 16.0, 100_000.0);
+        PROBE_RANGE_PER_COIL = BUILDER.comment("How much further each coil takes it, in blocks. With all 12 that is 6,250.").defineInRange("rangePerCoil", 500.0, 0.0, 100_000.0);
+        PROBE_SLOWEST = BUILDER.comment("Seconds a shot takes for each thousand blocks with no coils.").defineInRange("slowest", 30.0, 0.05, 600.0);
+        PROBE_FASTEST = BUILDER.comment("Seconds a shot takes for each thousand blocks with every coil.").defineInRange("fastest", 10.0, 0.05, 600.0);
+        PROBE_FE_BUFFER = BUILDER.comment("Forge Energy a launcher holds.").defineInRange("feBuffer", 40_000, 100, 10_000_000);
+        PROBE_FE_BASE = BUILDER.comment("Forge Energy any shot costs.").defineInRange("feBase", 2_000, 0, 10_000_000);
+        PROBE_FE_PER_THOUSAND = BUILDER.comment("Forge Energy a shot costs for each thousand blocks.").defineInRange("fePerThousand", 5_000, 0, 10_000_000);
+        PROBE_MIN_RPM = BUILDER.comment("The slowest shaft a launcher will fire on.").defineInRange("minRpm", 64, 0, 256);
+        PROBE_STRESS = BUILDER.comment("Stress a launcher takes on its shaft, per RPM.").defineInRange("stress", 32.0, 0.0, 1_024.0);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");
