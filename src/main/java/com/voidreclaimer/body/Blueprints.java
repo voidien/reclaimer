@@ -117,12 +117,30 @@ public final class Blueprints {
     }
 
     private static void install(ServerPlayer player, net.minecraft.world.item.Item item, Installer installer, Map<Item, Integer> missing) {
-        int slot = player.getInventory().findSlotMatchingItem(new ItemStack(item));
-        if (slot < 0 || slot >= player.getInventory().items.size()) {
+        int slot = slotOf(player.getInventory(), item);
+        if (slot < 0) {
             missing.merge(item, 1, Integer::sum);
             return;
         }
         installer.install(slot);
+    }
+
+    /** The slot to fit {@code item} from, or -1: a plain one first, then a used one, and an artifact only when there's nothing else. */
+    private static int slotOf(Inventory inventory, Item item) {
+        ItemStack plain = new ItemStack(item);
+        int best = -1;
+        int bestRank = Integer.MAX_VALUE;
+        for (int slot = 0; slot < inventory.items.size(); slot++) {
+            ItemStack stack = inventory.items.get(slot);
+            if (stack.is(item)) {
+                int rank = ItemStack.isSameItemSameComponents(stack, plain) ? 0 : com.voidreclaimer.relic.Artifact.of(stack) == null ? 1 : 2;
+                if (rank < bestRank) {
+                    best = slot;
+                    bestRank = rank;
+                }
+            }
+        }
+        return best;
     }
 
     private static Component report(Map<Item, Integer> missing) {

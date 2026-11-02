@@ -117,6 +117,33 @@ public final class SectionCareGameTests {
         }
     }
 
+    /** A design can use an artifact in the pack as it says it can, and takes a plain part first. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBlueprintFitsAnArtifactLast(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 73_400.5, 80, 0.5);
+        try {
+            ItemStack blueprint = new ItemStack(ModItems.BODY_BLUEPRINT.get());
+            Blueprints.save(player, blueprint);
+            Blueprint design = blueprint.get(ModDataComponents.BLUEPRINT.get());
+            Bodies.removeSection(player, ARM);
+            ItemStack arm = player.getInventory().getItem(player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.ROTOR_ARM.get())));
+            arm.set(ModDataComponents.ARTIFACT.get(), new com.voidreclaimer.relic.Artifact(3, java.util.List.of(), java.util.List.of(), java.util.Map.of(), false));
+            helper.assertTrue(Blueprints.missing(player, design).isEmpty(), "the artifact doesn't count: " + Blueprints.missing(player, design));
+            Map<Item, Integer> missing = Blueprints.apply(player, design);
+            helper.assertTrue(missing.isEmpty(), "an artifact in the pack is missing: " + missing);
+            helper.assertTrue(com.voidreclaimer.relic.Artifact.of(Bodies.data(player).section(ARM)) != null, "the artifact arm stayed in the pack");
+
+            Bodies.removeSection(player, ARM);
+            player.getInventory().add(new ItemStack(ModItems.ROTOR_ARM.get()));
+            missing = Blueprints.apply(player, design);
+            helper.assertTrue(missing.isEmpty(), "missing with a plain arm: " + missing);
+            helper.assertTrue(com.voidreclaimer.relic.Artifact.of(Bodies.data(player).section(ARM)) == null, "the artifact went on before a plain arm");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void blueprintSavesBuildsAndQueuesMissingParts(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 73_000.5, 80, 0.5);
