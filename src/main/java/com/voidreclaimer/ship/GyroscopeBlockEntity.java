@@ -1,0 +1,165 @@
+package com.voidreclaimer.ship;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.registry.ModBlockEntities;
+import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import org.joml.Matrix3d;
+import org.joml.Vector3d;
+import org.joml.Vector3dc;
+
+/**
+ * A Reaction Wheel Gyroscope: it turns the ship it is built into with no thrust and no thought for where it sits, for Forge Energy, when a
+ * Helm asks. It is the one way to turn a ship that off-centre thrust doesn't give. It changes the ship's spin by a set rate, which it pays for
+ * in torque out of the ship's own inertia, and it keeps enough energy back to stop what it started. The server tick decides the turn; the
+ * physics tick only reads it, as a thruster's does.
+ */
+public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubLevelActor {
+    private static final Vector3dc STILL = new Vector3d();
+    /** Less than this of its power isn't worth a Forge Energy a tick, which is all a tiny throttle would round up to on a ship at rest. */
+    private static final double DEAD_BAND = 0.01;
+
+    private final IEnergyStorage energy = new Energy();
+    private int stored;
+    /** How fast it is changing the ship's spin now, radians per second squared, in the ship's frame. */
+    private volatile Vector3dc turning = STILL;
+    private long commandedAt = Long.MIN_VALUE;
+
+    public GyroscopeBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.GYROSCOPE.get(), pos, state);
+    }
+
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    /** How fast it is changing the ship's spin now, degrees per second squared. */
+    public double turnNow() {
+        return Math.toDegrees(turning.length());
+    }
+
+    /** The most it can change the spin of a ship of {@code mass}, in radians per second squared, with the energy it has. */
+    public double maxTurn(double mass) {
+        return stored > 0 && Config.isEnabled("gyroscopeTurn")
+                ? GyroscopeMath.turn(mass, Math.toRadians(Config.GYRO_TURN.get()), Config.GYRO_TURN_MASS.get()) : 0.0;
+    }
+
+    /**
+     * A Helm's order for this tick, carried out here and not in this block's own tick, so it acts on this tick's order whichever of the two
+     * ticks first. It holds for this tick and the next.
+     *
+     * @param wanted   the turn it wants in the ship's frame, each axis -1 to 1
+     * @param rate     what this Gyroscope gives at full power, radians per second squared
+     * @param shipSpin the ship's spin in the ship's frame, radians per second
+     * @param allStored the Forge Energy in all the ship's Gyroscopes
+     */
+    public void command(Vector3dc wanted, double rate, Vector3dc shipSpin, int allStored) {
+        commandedAt = level == null ? 0 : level.getGameTime();
+        Vector3d affordable = affordable(wanted, rate, shipSpin, allStored);
+        double throttle = Math.min(1.0, affordable.length());
+        if (throttle < DEAD_BAND || !Config.isEnabled("gyroscopeTurn")) {
+            turning = STILL;
+            return;
+        }
+        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(rate, Config.GYRO_FE_PER_TICK.get(), throttle, stored);
+        turning = draw.force() > 0.0 ? affordable.normalize(draw.force()) : STILL;
+        if (draw.energy() > 0) {
+            stored -= draw.energy();
+            setChanged();
+        }
+    }
+
+    /**
+     * {@code wanted}, or only the part of it that brakes if the energy on the ship is down to what stopping takes. All of it, and at one
+     * wheel's rate: stopping costs the same however many wheels share it. Everything else would spend what the brake needs, a turn across
+     * the spin as much as one along it.
+     */
+    private static Vector3d affordable(Vector3dc wanted, double rate, Vector3dc spin, int allStored) {
+        if (GyroscopeMath.maySpinUp(spin.length(), rate, allStored, Config.GYRO_FE_PER_TICK.get())) {
+            return new Vector3d(wanted);
+        }
+        double along = wanted.dot(spin);
+        return along < 0.0 ? new Vector3d(spin).mul(along / spin.lengthSquared()) : new Vector3d();
+    }
+
+    /** Only to stop when no Helm is asking any more: the work is done in {@link #command}. */
+    public static void serverTick(Level level, BlockPos pos, BlockState state, GyroscopeBlockEntity gyro) {
+        if (level.getGameTime() - gyro.commandedAt > 1) {
+            gyro.turning = STILL;
+        }
+    }
+
+    @Override
+    public void sable$physicsTick(ServerSubLevel subLevel, RigidBodyHandle handle, double dt) {
+        Vector3dc now = turning;
+        if (now != STILL && subLevel.getMassTracker() != null) {
+            // The torque that makes this turn on this ship. Sable takes it in the ship's own frame, unlike the velocities it reports, which are the world's.
+            Vector3d torque = new Matrix3d(subLevel.getMassTracker().getInverseInertiaTensor()).invert().transform(new Vector3d(now));
+            if (torque.isFinite()) {
+                handle.applyTorqueImpulse(torque.mul(dt));
+            }
+        }
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt("energy", stored);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stored = Math.max(0, tag.getInt("energy"));
+    }
+
+    /** Takes energy up to the configured buffer; gives none back. */
+    private final class Energy implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = Math.max(0, Math.min(maxReceive, Config.GYRO_FE_BUFFER.get() - stored));
+            if (!simulate && accepted > 0) {
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return Config.GYRO_FE_BUFFER.get();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    }
+}

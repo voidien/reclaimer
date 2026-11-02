@@ -48,6 +48,11 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
+    public static final ModConfigSpec.DoubleValue TRACTOR_REACH;
+    public static final ModConfigSpec.DoubleValue TRACTOR_ENERGY;
+    public static final ModConfigSpec.DoubleValue TRACTOR_MOST_MASS;
+    public static final ModConfigSpec.DoubleValue REPAIR_ARM_ENERGY;
+    public static final ModConfigSpec.DoubleValue REPAIR_ARM_REACH;
     public static final ModConfigSpec.DoubleValue LINK_SEAT_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_FOLLOW_DISTANCE;
     public static final ModConfigSpec.DoubleValue LINK_REJOIN_RANGE;
@@ -177,6 +182,11 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ION_THRUST;
     public static final ModConfigSpec.IntValue ION_FE_PER_TICK;
     public static final ModConfigSpec.IntValue ION_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue GYRO_TURN;
+    public static final ModConfigSpec.DoubleValue GYRO_TURN_MASS;
+    public static final ModConfigSpec.DoubleValue HELM_KEY_RATE;
+    public static final ModConfigSpec.IntValue GYRO_FE_PER_TICK;
+    public static final ModConfigSpec.IntValue GYRO_FE_BUFFER;
     public static final ModConfigSpec.DoubleValue BIO_ENGINE_THRUST;
     public static final ModConfigSpec.DoubleValue AIRSHIP_PROPELLER_FACTOR;
     public static final ModConfigSpec.DoubleValue AIRSHIP_PROPELLER_STRESS;
@@ -304,6 +314,11 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.comment("Remote control. The ranges are first guesses, all placeholders.").push("link");
+        TRACTOR_REACH = BUILDER.comment("How far a Tractor Beam reaches, in blocks.").defineInRange("tractorReach", 16.0, 1.0, 128.0);
+        TRACTOR_ENERGY = BUILDER.comment("Energy a Tractor Beam uses: each second it draws items, and each tug on a ship.").defineInRange("tractorEnergy", 2.0, 0.0, 1000.0);
+        TRACTOR_MOST_MASS = BUILDER.comment("The heaviest ship a Tractor Beam can drag.").defineInRange("tractorMostMass", 200.0, 0.0, 100_000_000.0);
+        REPAIR_ARM_ENERGY = BUILDER.comment("Energy one use of a Repair Arm costs the body using it.").defineInRange("repairArmEnergy", 20.0, 0.0, 100_000.0);
+        REPAIR_ARM_REACH = BUILDER.comment("How far a Repair Arm reaches to a shell, in blocks.").defineInRange("repairArmReach", 16.0, 1.0, 256.0);
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
         LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
         LINK_REJOIN_RANGE = BUILDER.comment("Blocks between the two halves of a body for the separation key to join them.").defineInRange("rejoinRange", 32.0, 1.0, 1024.0);
@@ -493,6 +508,12 @@ public final class Config {
         ION_THRUST = BUILDER.comment("Force of an Ion Thruster at full throttle.").defineInRange("ionThrust", 60.0, 0.0, 1_000_000.0);
         ION_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an Ion Thruster uses at full throttle.").defineInRange("ionFePerTick", 80, 0, 1_000_000);
         ION_FE_BUFFER = BUILDER.comment("Forge Energy an Ion Thruster can hold.").defineInRange("ionFeBuffer", 8000, 1, 100_000_000);
+        toggle("gyroscopeTurn", "A placed Reaction Wheel Gyroscope turns ships.");
+        GYRO_TURN = BUILDER.comment("Degrees per second squared one Reaction Wheel Gyroscope changes a very light ship's spin by. It goes by the ship's own inertia, so shape doesn't matter.").defineInRange("gyroTurn", 12.0, 0.0, 1000.0);
+        GYRO_TURN_MASS = BUILDER.comment("The ship mass at which a Reaction Wheel Gyroscope gives half of gyroTurn: heavier ships want more of them.").defineInRange("gyroTurnMass", 1000.0, 1.0, 100_000_000.0);
+        GYRO_FE_PER_TICK = BUILDER.comment("Forge Energy per tick a Reaction Wheel Gyroscope uses at full power.").defineInRange("gyroFePerTick", 20, 0, 1_000_000);
+        GYRO_FE_BUFFER = BUILDER.comment("Forge Energy a Reaction Wheel Gyroscope can hold: at full power, gyroFeBuffer / gyroFePerTick / 20 seconds of turning.").defineInRange("gyroFeBuffer", 8000, 1, 100_000_000);
+        HELM_KEY_RATE = BUILDER.comment("The fastest a held turn key spins a ship at the Helm, in degrees per second, as the mouse's limit does.").defineInRange("helmKeyRate", 90.0, 1.0, 3600.0);
         toggle("bioEngine", "A placed Bio Engine pushes ships on ruined Earth.");
         BIO_ENGINE_THRUST = BUILDER.comment("Force of a Bio Engine at full throttle on a fuel worth 1: twice a Chemical Thruster's, as a first guess.").defineInRange("bioEngineThrust", 800.0, 0.0, 1_000_000.0);
         AIRSHIP_PROPELLER_FACTOR = BUILDER.comment("An Airship Propeller's push and airflow, as a share of an Andesite Propeller's.").defineInRange("airshipPropellerFactor", 1.5, 0.0, 1000.0);
