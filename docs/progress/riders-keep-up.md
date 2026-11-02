@@ -1,5 +1,0 @@
-## A rider keeps up with a fast ship: done
-- A client doesn't tick an entity in a chunk it hasn't got yet, and only a vehicle's tick moves its rider, so a ship that outran its chunks left its seat behind and the pilot with it. The camera already went by the hull, but the body, its reach and what it hit did not. `client/RiderTicks` now ticks by hand whatever the local player rides, if the world skipped it.
-- **Seen in a client, on the T14, flying a real seat with a probe:** 100 blocks a second, the Helm's cap, was clean before and after. At 150 the pilot fell up to 26 blocks behind the Helm and the client slowed to about half its ticks. With this the gap stays at the seat's own 0.36, but for a 7.6 once as the ship set off, and the client's ticks hold. At 300 the server itself can't keep up, and that isn't this.
-- **Not covered:** only the local player's vehicle. A body on a deck has no vehicle, and I have no good test of one in a chunk that hasn't arrived yet. Other riders on a client still wait for their chunk.
-- **Tests:** `RiderTicksTest`.
