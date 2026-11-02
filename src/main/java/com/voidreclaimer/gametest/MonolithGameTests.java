@@ -9,7 +9,10 @@ import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.link.RelayPower;
 import com.voidreclaimer.monolith.MonolithBlock;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
+import com.voidreclaimer.api.monolith.HouseDesign;
 import com.voidreclaimer.monolith.Monoliths;
+import com.voidreclaimer.monolith.Village;
+import com.voidreclaimer.monolith.VillageBuilder;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.registry.ModBlocks;
@@ -34,7 +37,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: 5, 6, 9, 10, 11, 12 and 13. The test pack replaces the shape with a small one of 9 blocks.
+ * it. Sectors in use here: 0, 5, 6, 9, 10, 11, 12, 13 and 15. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -43,6 +46,7 @@ public final class MonolithGameTests {
     private static final int HEALED = 5;
     private static final int RUINED = 6;
     private static final int Y = 220;
+    private static final int TOWER_Y = 200;
 
     private MonolithGameTests() {}
 
@@ -250,6 +254,104 @@ public final class MonolithGameTests {
             Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
             SpireGameTests.forceChunks(earth, pos, 3, false);
             helper.succeed();
+        });
+    }
+
+    /** A raised Monolith, dark so that only this test moves its village on, with the planet's chunks round it held. */
+    private static void villageAt(GameTestHelper helper, int sector, java.util.function.BiConsumer<ServerLevel, MonolithBlockEntity> test) {
+        ServerLevel earth = earth(helper);
+        BlockPos pos = spot(sector, 0).atY(TOWER_Y);
+        SpireGameTests.forceChunks(earth, pos, 64, true);
+        helper.runAfterDelay(20, () -> {
+            earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
+            Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(monolith.raised(), "it did not rise"))
+                    .thenExecute(() -> test.accept(earth, monolith))
+                    .thenExecute(() -> {
+                        earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                        SpireGameTests.forceChunks(earth, pos, 64, false);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    private static void clearHouse(ServerLevel earth, Village.House house, HouseDesign design) {
+        design.cells().forEach(cell -> earth.setBlock(house.corner().offset(cell.at()), Blocks.AIR.defaultBlockState(), 2));
+    }
+
+    private static HouseDesign designOf(ServerLevel earth, Village.House house) {
+        return earth.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.HOUSE_DESIGN).get(house.design());
+    }
+
+    /** Nobody near: a house goes up at once, the next waits its turn, and the village stops at what trust allows. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void withNobodyNearAHouseGoesUpAtOnce(GameTestHelper helper) {
+        villageAt(helper, 0, (earth, monolith) -> {
+            long now = earth.getGameTime();
+            monolith.setVillage(monolith.village().nextAt(now));
+            VillageBuilder.tick(earth, monolith, now);
+            helper.assertTrue(monolith.village().houses().size() == 1, "no house was begun: " + monolith.village());
+            VillageBuilder.tick(earth, monolith, now);
+            Village.House house = monolith.village().houses().get(0);
+            HouseDesign design = designOf(earth, house);
+            helper.assertTrue(house.finished(), "with nobody near it did not go up at once: " + house);
+            helper.assertTrue(design.cells().stream().allMatch(cell -> earth.getBlockState(house.corner().offset(cell.at())).is(cell.state().getBlock())), "the house isn't what its design says");
+            helper.assertTrue(TestEventListeners.HOUSES_BUILT.contains(house.corner()), "no event for the house");
+
+            VillageBuilder.tick(earth, monolith, now);
+            helper.assertTrue(monolith.village().houses().size() == 1, "a second house began before its turn");
+
+            int allowed = monolith.housesAllowed();
+            long later = now;
+            for (int i = 0; i < allowed * 3; i++) {
+                later += Config.MONOLITH_HOUSE_GAP_TICKS.get();
+                VillageBuilder.tick(earth, monolith, later);
+                VillageBuilder.tick(earth, monolith, later);
+            }
+            helper.assertTrue(monolith.village().houses().size() == allowed, "houses " + monolith.village().houses().size() + " at trust " + monolith.trust() + ", allowed " + allowed);
+            var saved = monolith.saveWithoutMetadata(earth.registryAccess());
+            MonolithBlockEntity loaded = new MonolithBlockEntity(monolith.getBlockPos(), monolith.getBlockState());
+            loaded.loadWithComponents(saved, earth.registryAccess());
+            helper.assertTrue(loaded.village().equals(monolith.village()), "a save lost the village");
+            monolith.village().houses().forEach(built -> clearHouse(earth, built, designOf(earth, built)));
+        });
+    }
+
+    /** Someone near: a block at a time, so it can be watched. Lost blocks send it back to building, and only those are set. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void withSomeoneNearAHouseGoesUpABlockAtATimeAndIsRepaired(GameTestHelper helper) {
+        villageAt(helper, 15, (earth, monolith) -> {
+            BlockPos pos = monolith.getBlockPos();
+            ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 0.5, 80.0, pos.getZ() + 0.5);
+            try {
+                long now = earth.getGameTime();
+                monolith.setVillage(monolith.village().nextAt(now));
+                VillageBuilder.tick(earth, monolith, now);
+                VillageBuilder.tick(earth, monolith, now);
+                VillageBuilder.tick(earth, monolith, now);
+                Village.House house = monolith.village().houses().get(0);
+                HouseDesign design = designOf(earth, house);
+                helper.assertTrue(!house.finished() && house.placed() < design.cells().size(), "it went up with someone watching: " + house);
+                for (int i = 0; i < design.cells().size() + 2 && !monolith.village().houses().get(0).finished(); i++) {
+                    VillageBuilder.tick(earth, monolith, now);
+                }
+                helper.assertTrue(monolith.village().houses().get(0).finished(), "it never finished: " + monolith.village());
+
+                var wall = design.cells().stream().filter(cell -> !cell.state().isAir()).findFirst().orElseThrow();
+                earth.setBlock(monolith.village().houses().get(0).corner().offset(wall.at()), Blocks.AIR.defaultBlockState(), 2);
+                VillageBuilder.tick(earth, monolith, now);
+                helper.assertTrue(!monolith.village().houses().get(0).finished(), "a lost block went unnoticed");
+                for (int i = 0; i < design.cells().size() + 2 && !monolith.village().houses().get(0).finished(); i++) {
+                    VillageBuilder.tick(earth, monolith, now);
+                }
+                helper.assertTrue(earth.getBlockState(monolith.village().houses().get(0).corner().offset(wall.at())).is(wall.state().getBlock()), "the lost block did not come back");
+                clearHouse(earth, monolith.village().houses().get(0), design);
+            } finally {
+                TestPlayers.remove(player);
+            }
         });
     }
 
