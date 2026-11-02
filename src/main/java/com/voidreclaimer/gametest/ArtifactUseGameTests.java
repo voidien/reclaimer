@@ -144,6 +144,63 @@ public final class ArtifactUseGameTests {
         });
     }
 
+    /** A mining tool's only use is the break, so that is what an unstable one fails, and a failed break costs nothing. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anUnstableMinerCanFailABreak(GameTestHelper helper) {
+        body(helper, 208_000, player -> {
+            var space = player.serverLevel();
+            BlockPos target = player.blockPosition().above(2);
+            space.setBlock(target, ModBlocks.ASTEROID_SILICATE.get().defaultBlockState(), 3);
+            TestPlayers.installModule(player, ModuleKind.TOOL, 0, with(new ItemStack(ModItems.MECHANICAL_DRILL.get()), ArtifactRolls.WORN, ArtifactStat.MISFIRE, 2f));
+            float energy = player.getData(ModAttachments.ENERGY).energy();
+            player.gameMode.destroyBlock(target);
+            helper.assertTrue(space.getBlockState(target).is(ModBlocks.ASTEROID_SILICATE.get()), "an unstable drill broke the block");
+            helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() == energy, "a failed break cost energy");
+            TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
+            player.gameMode.destroyBlock(target);
+            helper.assertTrue(space.getBlockState(target).isAir(), "a sound drill left the block");
+        });
+    }
+
+    /** A leak stops at the reserve, as the idle drain does, or a body in the dark could never wake. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLeakStopsAtTheReserve(GameTestHelper helper) {
+        body(helper, 208_400, player -> {
+            TestPlayers.installModule(player, ModuleKind.SENSOR, 0, with(new ItemStack(ModItems.ORE_PROSPECTOR.get()), ArtifactRolls.WORN, ArtifactStat.DRAIN, 1.5f));
+            var full = player.getData(ModAttachments.ENERGY);
+            float reserve = full.capacity() * com.voidreclaimer.Config.ENERGY_RESERVE_FRACTION.get().floatValue();
+            player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(reserve, full.capacity(), false));
+            ArtifactUse.second(player);
+            helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() == reserve, "at the reserve it drained to " + player.getData(ModAttachments.ENERGY).energy());
+            player.setData(ModAttachments.ENERGY, new com.voidreclaimer.energy.EnergyData(reserve + 1f, full.capacity(), false));
+            ArtifactUse.second(player);
+            helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() < reserve + 1f, "above the reserve it stopped draining");
+        });
+    }
+
+    /** A section's own wear trait counts even on a section with no resistance, which is most of them. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrittleSectionWearsFaster(GameTestHelper helper) {
+        body(helper, 208_800, player -> {
+            TestPlayers.installModule(player, ModuleKind.TOOL, 0, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
+            String socket = Bodies.view(player).activeToolMount().socket();
+            ItemStack plain = Bodies.data(player).section(socket);
+            helper.assertTrue(com.voidreclaimer.body.Parts.section(plain).wearResistance() == 0f, "this section has wear resistance");
+            float wearPlain = sectionWear(player, socket);
+            Bodies.store(player, Bodies.data(player).withSection(socket, with(plain.copy(), ArtifactRolls.WORN, ArtifactStat.WEAR, 3f)));
+            float wearBrittle = sectionWear(player, socket);
+            helper.assertTrue(wearPlain > 0f && Math.abs(wearBrittle / wearPlain - 3f) < 0.5f, "plain wore " + wearPlain + " and brittle " + wearBrittle);
+        });
+    }
+
+    private static float sectionWear(ServerPlayer player, String socket) {
+        float before = Wear.condition(Bodies.data(player).section(socket));
+        for (int use = 0; use < 40; use++) {
+            Wear.add(player, socket, 0.002f);
+        }
+        return before - Wear.condition(Bodies.data(player).section(socket));
+    }
+
     /** A leaky part drains energy all the time it is fitted, and only then. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aLeakyPartDrains(GameTestHelper helper) {

@@ -3,6 +3,7 @@ package com.voidreclaimer.body;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.ToolModuleType;
+import com.voidreclaimer.api.relic.ArtifactStat;
 import com.voidreclaimer.nanite.GhostPrint;
 import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.registry.ModBlocks;
@@ -26,6 +27,11 @@ public final class ToolModules {
      * plain right-click on a block still uses the block).
      */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> NANITE_SWARM = TYPES.register("nanite_swarm", () -> new ToolModuleType() {
+        @Override
+        public boolean takes(ArtifactStat stat) {
+            return stat != ArtifactStat.WORK_SPEED;
+        }
+
         @Override
         public boolean use(ServerPlayer player, ItemStack module, boolean onBlock, boolean sneak) {
             if (player.getCooldowns().isOnCooldown(module.getItem())) {
@@ -57,6 +63,11 @@ public final class ToolModules {
     /** Repair Arm: see {@link RepairArm}. */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> REPAIR_ARM = TYPES.register("repair_arm", () -> new ToolModuleType() {
         @Override
+        public boolean takes(ArtifactStat stat) {
+            return stat != ArtifactStat.WORK_SPEED;
+        }
+
+        @Override
         public boolean use(ServerPlayer player, ItemStack module, boolean onBlock, boolean sneak) {
             return RepairArm.use(player, module);
         }
@@ -65,6 +76,11 @@ public final class ToolModules {
     /** Tractor Beam: draws in loose items while active, and a use tugs a small ship: see {@link com.voidreclaimer.ship.TractorBeam}. */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> TRACTOR_BEAM = TYPES.register("tractor_beam", () -> new ToolModuleType() {
         @Override
+        public boolean takes(ArtifactStat stat) {
+            return stat != ArtifactStat.WORK_SPEED;
+        }
+
+        @Override
         public boolean use(ServerPlayer player, ItemStack module, boolean onBlock, boolean sneak) {
             return com.voidreclaimer.ship.TractorBeam.drag(player);
         }
@@ -72,6 +88,11 @@ public final class ToolModules {
 
     /** Salvage Tool: breaks salvageable blocks fast; the refund is in {@link com.voidreclaimer.salvage.Salvage}. */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> SALVAGE = TYPES.register("salvage", () -> new ToolModuleType() {
+        @Override
+        public boolean takes(ArtifactStat stat) {
+            return stat != ArtifactStat.USE_ENERGY;
+        }
+
         @Override
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
             return state.is(ModBlocks.SALVAGEABLE) ? Math.max(speed, SALVAGE_SPEED) : speed;

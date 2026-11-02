@@ -141,7 +141,9 @@ public final class Wear {
             return;
         }
         Map<String, Float> gathered = GATHERED.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
-        float total = gathered.getOrDefault(socket, 0f) + amount * (1f - stats.wearResistance());
+        // Asked here and not rolled into the resistance: most sections have none, and a share of nothing can't get worse.
+        float total = gathered.getOrDefault(socket, 0f) + amount * (1f - stats.wearResistance())
+                * com.voidreclaimer.relic.Artifact.multiplier(section, com.voidreclaimer.api.relic.ArtifactStat.WEAR);
         if (total < STEP) {
             gathered.put(socket, total);
             return;

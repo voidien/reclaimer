@@ -62,6 +62,45 @@ public final class ArtifactGameTests {
         helper.succeed();
     }
 
+    /** Every stat a part can roll changes it: a trait must never land where it does nothing. Runtime stats are asked of the tool. */
+    @GameTest(template = "empty")
+    public static void everyRolledStatDoesSomething(GameTestHelper helper) {
+        List<ArtifactStat> baked = List.of(ArtifactStat.MASS, ArtifactStat.THRUST, ArtifactStat.TOP_SPEED, ArtifactStat.ENERGY_CAPACITY, ArtifactStat.SOLAR, ArtifactStat.STORAGE, ArtifactStat.MAX_HEALTH, ArtifactStat.REACH);
+        List<String> idle = new java.util.ArrayList<>();
+        var bases = Artifacts.bases(ArtifactRolls.ANCIENT);
+        helper.assertTrue(bases.size() > 80, "only " + bases.size() + " bases");
+        for (var item : bases) {
+            ItemStack base = item.getDefaultInstance();
+            for (ArtifactStat stat : baked) {
+                if (Artifacts.applies(stat, base)) {
+                    var entry = new Artifacts.Entry(VoidReclaimer.id("test"), new ArtifactTrait(true, Map.of(stat, 0.5f)));
+                    ItemStack rolled = Artifacts.roll(base, ArtifactRolls.WORN, List.of(entry), RandomSource.create(1L));
+                    if (java.util.Objects.equals(Parts.module(rolled), Parts.module(base)) && java.util.Objects.equals(Parts.section(rolled), Parts.section(base))) {
+                        idle.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath() + " " + stat);
+                    }
+                }
+            }
+        }
+        helper.assertTrue(idle.isEmpty(), idle.size() + " do nothing: " + idle.subList(0, Math.min(8, idle.size())));
+        helper.assertFalse(Artifacts.applies(ArtifactStat.WORK_SPEED, new ItemStack(ModItems.REPAIR_ARM.get())), "a Repair Arm breaks no blocks");
+        helper.assertFalse(Artifacts.applies(ArtifactStat.USE_ENERGY, new ItemStack(ModItems.SALVAGE_TOOL.get())), "a Salvage Tool spends no energy");
+        helper.assertTrue(Artifacts.applies(ArtifactStat.MISFIRE, new ItemStack(ModItems.MECHANICAL_DRILL.get())), "a drill can't misfire");
+        helper.succeed();
+    }
+
+    /** A pack's numbers can't take a stat to nothing or below it, and a tier out of range reads as the nearest one. */
+    @GameTest(template = "empty")
+    public static void aTraitCantTakeAStatBelowItsFloor(GameTestHelper helper) {
+        var entry = new Artifacts.Entry(VoidReclaimer.id("test"), new ArtifactTrait(true, Map.of(ArtifactStat.MASS, -0.5f)));
+        ItemStack rolled = Artifacts.roll(new ItemStack(ModItems.THRUSTER_MK2.get()), ArtifactRolls.ANCIENT, List.of(entry), RandomSource.create(1L));
+        float mass = Artifact.multiplier(rolled, ArtifactStat.MASS);
+        helper.assertTrue(mass == 0.05f, "mass went to " + mass);
+        helper.assertTrue(Parts.module(rolled).mass() > 0f, "the part weighs " + Parts.module(rolled).mass());
+        helper.assertTrue(new Artifact(9, List.of(), List.of(), Map.of(), false).tier() == ArtifactRolls.ANCIENT, "tier 9 stayed");
+        helper.assertTrue(new Artifact(0, List.of(), List.of(), Map.of(), false).tier() == ArtifactRolls.WORN, "tier 0 stayed");
+        helper.succeed();
+    }
+
     /** A debuff doesn't grow with the tier. */
     @GameTest(template = "empty")
     public static void aDebuffStaysAsItIs(GameTestHelper helper) {

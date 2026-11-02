@@ -35,6 +35,7 @@ public record Artifact(int tier, List<ResourceLocation> good, List<ResourceLocat
     public static final StreamCodec<ByteBuf, Artifact> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
     public Artifact {
+        tier = net.minecraft.util.Mth.clamp(tier, ArtifactRolls.WORN, ArtifactRolls.ANCIENT);
         good = List.copyOf(good);
         bad = List.copyOf(bad);
         multipliers = Map.copyOf(multipliers);
