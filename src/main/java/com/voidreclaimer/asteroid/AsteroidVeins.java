@@ -27,7 +27,8 @@ public final class AsteroidVeins {
     public static AsteroidVein at(AsteroidBody body, List<AsteroidVein> veins, double x, double y, double z) {
         double out = body.outwards(x, y, z);
         for (AsteroidVein vein : veins) {
-            if (out <= 1.0 - vein.depth()) {
+            // Surface noise pushes rock out past 1, and a vein with no depth goes all the way out with it.
+            if (vein.depth() <= 0.0 || out <= 1.0 - vein.depth()) {
                 long seed = body.noiseSeed() ^ (vein.block().hashCode() * 0x9E3779B97F4A7C15L);
                 double width = vein.width();
                 if (AsteroidBody.noise(seed, x / width, y / width, z / width) > noiseAbove(vein.share())) {
