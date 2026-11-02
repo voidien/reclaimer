@@ -1,0 +1,3 @@
+## A flaky relay test: done
+- `aRelayListOutlivesARestartBeforeRestart` failed once on CI with "the relay never reached the list". The test charged a relay with 75 ticks of energy, then waited for a ship to assemble, and only then looked for the relay's lit row. A normal run gets there at 33 ticks. A slow one spent the 75 on the ship's plot starting to tick, so the relay had gone dark and no wait could pass. An extra 50 ticks there gave the same failure every time. The game was right; the test now charges the relay last.
+- **Tests:** the same delay passes after the change, and `tools/restart-test.sh main aRelayListOutlivesARestart` passes without it.
