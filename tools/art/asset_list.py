@@ -239,6 +239,7 @@ block('paint_mind_black', 'block/paint_mind_black.png', 'near black casing with 
 block('paint_hazard_stripes', 'block/paint_hazard_stripes.png', 'diagonal yellow and black hazard stripes, a hull paint')
 block('cargo_railgun', 'block/cargo_railgun.png', 'blue-grey steel housing with two long copper rails and a square muzzle')
 block('railgun_catcher', 'block/railgun_catcher.png', 'amber-grey steel housing with a wide padded square throat')
+block('probe_capsule', 'block/probe_capsule.png', 'scorched pale metal plating of a landing pod')
 block('probe_launcher', 'block/probe_launcher.png', 'dark steel housing with a round barrel mouth at the centre')
 block('relic_hull', 'block/relic_hull.png', 'pitted grey ship hull plate, old rivets, scorched and streaked with rust, plain')
 block('relic_seat', 'block/relic_seat.png', 'worn brown seat cushion, cracked, with a grey metal frame')

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "void_reclaimer:block/probe_capsule_0"
+    },
+    "stage=1": {
+      "model": "void_reclaimer:block/probe_capsule_1"
+    },
+    "stage=2": {
+      "model": "void_reclaimer:block/probe_capsule_2"
+    },
+    "stage=3": {
+      "model": "void_reclaimer:block/probe_capsule_3"
+    }
+  }
+}

@@ -67,7 +67,7 @@ Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), 
 | `link force <player> <shell>` | Links to a shell by selector, with no seat or signal |
 | `link reach <player> <shell>` | Links by shell id, wherever it is, loading its chunks first |
 | `link wake <player>` | Ends the link and wakes the player |
-| `link census <player>` | Counts everything carried, in the Replicator's queue and output, and lying nearby, and what changed since the last count |
+| `link census <player>` | Counts everything carried, in the Replicator's queue and output, and lying nearby, and what changed since the last count. A kind is the item with its components: a stack that isn't plain shows with a mark after its id, so an artifact swapped for a plain part is a change |
 
 ### Holo Projector
 Writes to a projector with no computer. All start `holo <pos>`:
@@ -88,6 +88,8 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `relic near [range]` | The nearest wrecks to you, up to six, with their designs, kinds, how far they lie from you and from spawn, and whether they have gone dark |
 | `relic build <design>` | Builds a wreck of that design 40 blocks ahead of you, a new one each time, to look at it |
 | `debug pylon` | The Shield Pylon of the sector you're in: cells left and in the way, Shield Cells, slurry, charge, its shaft's axis, live RPM, and whether it is overstressed |
+| `debug probes` | Every probe in this level: where it is aimed, what it carries, how far along it is |
+| `debug probes hurry` | Lands them all now, and lets go of any chunk they still hold |
 | `debug village` | The Data Monolith of the sector you're in: power, trust, houses, villagers, how long until the next house and tribute, and any cells with something in the way of its ghost |
 | `debug village raise` | Fills what's left of its shape, so it rises within a second |
 | `debug village power` | Fills its Forge Energy buffer, for a look without a generator |
@@ -96,6 +98,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `debug sit`, `debug sit <player>` | Sits a player at the Helm of a ship within 64 blocks, with no aiming: with `scene ship`, a ship to fly in two commands |
 | `debug helm`, `debug helm <player>` | The last two seconds of a Helm's steering, and the lag from asking to turning |
 | `debug chunks`, `debug chunks <where>` | One chunk's ticket and status, and the state of the queue |
+| `debug artifact <item> <tier> [traits]` | Gives you an artifact of tier 1 to 5, with the traits named, buffs and debuffs in any order, or rolled ones with none named. A bare id is ours. It says what it made |
 
 ## Client commands
 
