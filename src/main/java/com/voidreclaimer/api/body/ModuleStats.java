@@ -71,12 +71,18 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
     /**
      * @param energyCapacity energy capacity
      * @param solarRate      sunlight charge multiplier
+     * @param dysonSolar     what each tier of the Dyson Sphere adds to that multiplier, as a share of it
      */
-    public record Core(float energyCapacity, float solarRate) {
+    public record Core(float energyCapacity, float solarRate, float dysonSolar) {
         public static final Codec<Core> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.FLOAT.fieldOf("energy_capacity").forGetter(Core::energyCapacity),
-                Codec.FLOAT.optionalFieldOf("solar_rate", 1f).forGetter(Core::solarRate)
+                Codec.FLOAT.optionalFieldOf("solar_rate", 1f).forGetter(Core::solarRate),
+                Codec.FLOAT.optionalFieldOf("dyson_solar", 0f).forGetter(Core::dysonSolar)
         ).apply(instance, Core::new));
+
+        public Core(float energyCapacity, float solarRate) {
+            this(energyCapacity, solarRate, 0f);
+        }
     }
 
     /**

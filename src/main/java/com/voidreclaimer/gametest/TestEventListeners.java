@@ -190,7 +190,7 @@ public final class TestEventListeners {
             BodyStats s = event.getStats();
             event.setStats(new BodyStats(s.size(), s.scale(), s.sizeRank(), s.mass(), s.massBudget(), s.coreTier(), s.flight(),
                     s.energyUse(), s.energyCapacity(), s.solarRate(), s.maxHealth() + 10f, s.reach(), s.dustIntake(), s.rows(),
-                    s.dustCapacity(), s.stability(), s.turnRate()));
+                    s.dustCapacity(), s.stability(), s.turnRate(), s.dysonSolar()));
         }
     }
 
