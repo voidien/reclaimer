@@ -66,6 +66,37 @@ public final class AeronauticsGameTests {
         helper.succeed();
     }
 
+    /** The search finds a long ship's far end: it used to stop 8 chunks from the plot's centre, where a Helm lost its seat at a portal and a thruster went dark. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aLongShipsFarEndIsFound(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(194_400, 200, 3_000);
+        int length = 320;
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunk = 0; chunk <= (length >> 4) + 1; chunk++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunk, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            for (int z = 0; z <= length; z++) {
+                space.setBlock(pos.south(z), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            }
+            space.setBlock(pos.south(length).above(), com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState(), 3);
+            helper.runAfterDelay(10, () -> {
+                var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, length * 2, null);
+                var ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "it did not assemble: " + gathered.assemblyState());
+                ship.setName("vr_test_" + pos.getX());
+                List<BlockPos> found = new ArrayList<>();
+                com.voidreclaimer.ship.Ships.blocksOf(space, ship).forEach(found::add);
+                helper.assertTrue(found.stream().anyMatch(at -> space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity),
+                        "no Helm in " + found + ", " + new net.minecraft.world.level.ChunkPos(ship.getPlot().getCenterBlock()) + " the plot's centre");
+                removeShip(server, space, pos);
+                helper.succeed();
+            });
+        });
+    }
+
     /** The shipped dimension_physics file keeps a platform from falling in deep space. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void platformStaysPutInDeepSpace(GameTestHelper helper) {

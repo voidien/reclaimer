@@ -4,6 +4,7 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
+import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -26,9 +28,6 @@ import org.joml.Vector3d;
  * same dimension; a block inside the plot belongs to that ship, in the ship's own coordinates.
  */
 public final class Ships {
-    /** The biggest ship we search for thrusters, in chunks from the plot's centre; larger ships keep their far parts dark. */
-    static final int SEARCH_CHUNKS = 8;
-
     private Ships() {}
 
     /** The ship the block at {@code pos} is part of, or null when the block sits in the normal world. */
@@ -92,21 +91,11 @@ public final class Ships {
 
     /** Where the ship's block entities are, in its own coordinates: not its plain blocks, see {@code StationAssembly.blocksOf}. */
     public static Iterable<BlockPos> blocksOf(ServerLevel level, ServerSubLevel ship) {
-        LevelPlot plot = ship.getPlot();
-        ChunkPos min = plot.getChunkMin();
-        ChunkPos max = plot.getChunkMax();
-        ChunkPos centre = new ChunkPos(plot.getCenterBlock());
-        int x0 = Math.max(min.x, centre.x - SEARCH_CHUNKS), x1 = Math.min(max.x, centre.x + SEARCH_CHUNKS);
-        int z0 = Math.max(min.z, centre.z - SEARCH_CHUNKS), z1 = Math.min(max.z, centre.z + SEARCH_CHUNKS);
         List<BlockPos> out = new ArrayList<>();
-        for (int cx = x0; cx <= x1; cx++) {
-            for (int cz = z0; cz <= z1; cz++) {
-                if (!level.hasChunk(cx, cz)) {
-                    continue;
-                }
-                for (BlockEntity entity : level.getChunk(cx, cz).getBlockEntities().values()) {
-                    out.add(entity.getBlockPos());
-                }
+        for (PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            LevelChunk chunk = holder.getChunk();
+            if (chunk != null) {
+                chunk.getBlockEntities().keySet().forEach(out::add);
             }
         }
         return out;
