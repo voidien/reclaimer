@@ -17,6 +17,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * output slot. Hoppers, funnels and belts see {@link #items()}: graphite goes in, thread comes out.
  */
 public class SpinnerBlockEntity extends KineticBlockEntity {
+    /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
     private static final int INPUT = 0;
     private static final int OUTPUT = 1;
 
@@ -74,6 +76,33 @@ public class SpinnerBlockEntity extends KineticBlockEntity {
             inventory.insertItem(OUTPUT, thread(threads), false);
             setChanged();
         }
+    }
+
+    /** What a client knows of this machine is what the goggles show, so it hears when that changes, about twice a second at most. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level != null && !level.isClientSide) {
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        super.addToGoggleTooltip(tooltip, sneaking);
+        addMachineLines(tooltip);
+        return true;
+    }
+
+    /** What this machine adds to the goggles, see {@link ElectrolyzerBlockEntity#addMachineLines}. */
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        MachineGoggles.progress(tooltip, progress());
+        MachineGoggles.items(tooltip, inventory.getStackInSlot(INPUT));
+        MachineGoggles.items(tooltip, inventory.getStackInSlot(OUTPUT));
     }
 
     @Override

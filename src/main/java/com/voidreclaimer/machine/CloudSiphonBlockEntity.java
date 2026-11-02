@@ -24,6 +24,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * the shaft sets and addons can change through {@link CollectorPowerEvent}. Hoppers, funnels and belts take items out.
  */
 public class CloudSiphonBlockEntity extends KineticBlockEntity {
+    /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
     public static final int SLOTS = 9;
     private static final int SAMPLE_TICKS = 20;
 
@@ -127,12 +129,44 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity {
         power = event.getPower();
     }
 
+    /** What a client knows of this machine is what the goggles show, so it hears when that changes, about twice a second at most. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level != null && !level.isClientSide) {
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        super.addToGoggleTooltip(tooltip, sneaking);
+        addMachineLines(tooltip);
+        return true;
+    }
+
+    /** What this machine adds to the goggles, see {@link ElectrolyzerBlockEntity#addMachineLines}. */
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        MachineGoggles.density(tooltip, density);
+        MachineGoggles.energy(tooltip, stored, energy.getMaxEnergyStored());
+        for (int slot = 0; slot < SLOTS; slot++) {
+            MachineGoggles.items(tooltip, inventory.getStackInSlot(slot));
+        }
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.put("inventory", inventory.serializeNBT(registries));
         tag.putFloat("progress", progress);
         tag.putInt("energy", stored);
+        if (clientPacket) {
+            tag.putDouble("density", density);
+        }
     }
 
     @Override
@@ -141,6 +175,9 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity {
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
         progress = tag.getFloat("progress");
         stored = Math.max(0, tag.getInt("energy"));
+        if (clientPacket) {
+            density = tag.getDouble("density");
+        }
     }
 
     /** Takes energy up to the configured buffer; gives none back. Off when the per-tick draw is 0. */

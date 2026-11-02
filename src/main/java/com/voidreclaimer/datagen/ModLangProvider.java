@@ -456,6 +456,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.replicator.unknown_recipe", "Unknown design.");
         add("toast.void_reclaimer.log", "New log entry");
         add("jei.void_reclaimer.time", "%s s");
+        add("goggles.void_reclaimer.progress", "Progress: %s%%");
+        add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
+        add("goggles.void_reclaimer.items", "%s x%s");
+        add("goggles.void_reclaimer.density", "Cloud density: %s%%");
+        add("goggles.void_reclaimer.energy", "Energy: %s / %s FE");
+        add("goggles.void_reclaimer.water", "Water");
+        add("goggles.void_reclaimer.oxygen", "Oxygen");
+        add("goggles.void_reclaimer.hydrogen", "Hydrogen");
         add("jei.void_reclaimer.freezing", "Fan Freezing");
         add("jei.void_reclaimer.freezing.how", "Fan through Powder Snow");
         add("jei.void_reclaimer.unlock", "Unlocked by: %s");
