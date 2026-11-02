@@ -234,8 +234,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
         double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
         double gyroTurn = gyroscopes.stream().mapToDouble(gyroscope -> gyroscope.maxTurn(shipMass)).sum();
         Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn);
+        int gyroEnergy = gyroscopes.stream().mapToInt(GyroscopeBlockEntity::storedEnergy).sum();
         for (GyroscopeBlockEntity gyroscope : gyroscopes) {
-            gyroscope.command(turn, gyroscope.maxTurn(shipMass), spin, gyroTurn);
+            gyroscope.command(turn, gyroscope.maxTurn(shipMass), spin, gyroEnergy);
         }
         double cap = Config.HELM_SPEED_CAP.get();
         double[] throttles = ship.getMassTracker() == null ? ThrustAllocator.throttles(model, frame, input)

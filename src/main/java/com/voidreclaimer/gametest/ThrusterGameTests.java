@@ -53,9 +53,36 @@ public final class ThrusterGameTests {
             helper.assertTrue(gyroscope.maxTurn(Config.GYRO_TURN_MASS.get()) < rate * 0.51, "a heavy ship turns as fast as a light one");
             com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
             helper.assertTrue(gyroscope.turnNow() == 0.0 && gyroscope.storedEnergy() == perTick * 2, "it ran with nobody asking");
-            gyroscope.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, new org.joml.Vector3d(), rate);
-            com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
+            gyroscope.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, new org.joml.Vector3d(), gyroscope.storedEnergy());
             helper.assertTrue(Math.abs(gyroscope.turnNow() - Math.toDegrees(rate)) < 1e-6 && gyroscope.storedEnergy() == perTick, "turn " + gyroscope.turnNow() + ", energy " + gyroscope.storedEnergy());
+            gyroscope.command(new org.joml.Vector3d(0.0, 0.005, 0.0), rate, new org.joml.Vector3d(), gyroscope.storedEnergy());
+            helper.assertTrue(gyroscope.turnNow() == 0.0 && gyroscope.storedEnergy() == perTick, "a ship at rest bled a tiny throttle: " + gyroscope.storedEnergy());
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Stopping costs the same however many wheels share it, so the reserve goes by all the energy on the ship at one wheel's rate. A strong
+     * wheel beside an empty one must not spend what it will need alone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aFullWheelBesideAnEmptyOneKeepsTheShipsReserve(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(182_700, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.GYROSCOPE.get().defaultBlockState(), 3);
+            var strong = (com.voidreclaimer.ship.GyroscopeBlockEntity) level.getBlockEntity(pos);
+            int perTick = Config.GYRO_FE_PER_TICK.get();
+            strong.energy().receiveEnergy(4000, false);
+            double rate = strong.maxTurn(0.0);
+            // Stopping this spin takes 4 s of one wheel, with a quarter to spare: more than the ship has in the first call, though this wheel alone holds it.
+            var spin = new org.joml.Vector3d(0.0, rate * 4.0, 0.0);
+            int needed = (int) (4.0 * 20.0 * perTick * 1.25);
+            strong.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, spin, needed - 1);
+            helper.assertTrue(strong.turnNow() == 0.0, "it spun up on what the ship needs to stop: " + strong.turnNow());
+            strong.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, spin, needed);
+            helper.assertTrue(strong.turnNow() > 0.0, "it held back with enough on the ship");
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
@@ -71,13 +98,20 @@ public final class ThrusterGameTests {
             var gyroscope = (com.voidreclaimer.ship.GyroscopeBlockEntity) level.getBlockEntity(pos);
             gyroscope.energy().receiveEnergy(Config.GYRO_FE_PER_TICK.get() * 10, false);
             double rate = gyroscope.maxTurn(0.0);
+            int low = gyroscope.storedEnergy();
             var spin = new org.joml.Vector3d(0.0, rate * 4.0, 0.0);
-            gyroscope.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, spin, rate);
-            com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
+            gyroscope.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, spin, low);
             helper.assertTrue(gyroscope.turnNow() == 0.0, "it spun up on the energy it needs to stop: " + gyroscope.turnNow());
-            gyroscope.command(new org.joml.Vector3d(0.0, -1.0, 0.0), rate, spin, rate);
-            com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
+            // A key across the spin spends the brake's energy just as well.
+            gyroscope.command(new org.joml.Vector3d(1.0, 0.0, 0.0), rate, spin, low);
+            helper.assertTrue(gyroscope.turnNow() == 0.0, "a turn across the spin spent the reserve: " + gyroscope.turnNow());
+            gyroscope.command(new org.joml.Vector3d(1.0, 1.0, 0.0), rate, spin, low);
+            helper.assertTrue(gyroscope.turnNow() == 0.0, "two keys spent the reserve: " + gyroscope.turnNow());
+            int kept = gyroscope.storedEnergy();
+            helper.assertTrue(kept == low, "it spent " + (low - kept) + " FE doing nothing");
+            gyroscope.command(new org.joml.Vector3d(1.0, -1.0, 0.0), rate, spin, low);
             helper.assertTrue(gyroscope.turnNow() > 0.0, "it won't brake");
+            helper.assertTrue(gyroscope.storedEnergy() < kept, "braking cost nothing");
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });

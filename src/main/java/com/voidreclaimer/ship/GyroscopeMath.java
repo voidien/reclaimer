@@ -21,13 +21,13 @@ public final class GyroscopeMath {
     }
 
     /**
-     * Whether this Gyroscope may add to a spin: only if what it holds still stops the spin. Nothing else slows a ship in space, so one that
-     * spends its last energy turning is left spinning for good.
+     * Whether a ship's Gyroscopes may spend on anything but stopping: only if what they hold still stops the spin. Nothing else slows a ship
+     * in space, so one that spends its last energy turning is left spinning for good.
      *
      * @param spin      how fast the ship spins, radians per second
-     * @param turn      how fast all its Gyroscopes change that, radians per second squared
-     * @param stored    Forge Energy this one holds
-     * @param fePerTick Forge Energy it uses at full power
+     * @param turn      how fast one Gyroscope changes that, radians per second squared
+     * @param stored    the Forge Energy in all the ship's Gyroscopes: stopping costs the same however many share it
+     * @param fePerTick Forge Energy one uses at full power
      */
     public static boolean maySpinUp(double spin, double turn, int stored, int fePerTick) {
         if (turn <= 0.0) {
