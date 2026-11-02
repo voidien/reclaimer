@@ -4,6 +4,7 @@ import com.voidreclaimer.api.event.ProbeFiredEvent;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -42,6 +43,9 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     private static final String TARGET = "target";
     private static final String OWNER = "owner";
     private static final int PUFFS = 24;
+    private static final int TICKS_PER_SECOND = 20;
+    /** The reasons a launcher can't fire, in the order it finds them. */
+    public static final List<String> WHY_NOT = List.of("no_payload", "no_casing", "no_target", "out_of_range", "no_rotation", "no_energy");
 
     private final ItemStackHandler payload = new ItemStackHandler(1) {
         @Override
@@ -99,6 +103,8 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
                 case ProbeMenu.ENERGY_PERCENT -> stored * 100 / Math.max(1, energyCapacity());
                 case ProbeMenu.SPEED -> Math.round(Math.abs(getSpeed()));
                 case ProbeMenu.RANGE -> (int) range();
+                case ProbeMenu.STATUS -> status();
+                case ProbeMenu.FLIGHT_SECONDS -> target == null ? 0 : Math.min(Short.MAX_VALUE, flightTicks(distanceTo(target)) / TICKS_PER_SECOND);
                 default -> 0;
             };
         }
@@ -180,8 +186,18 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return place().distanceTo(Vec3.atCenterOf(spot));
     }
 
+    private int flightTicks(double distance) {
+        return ProbeMath.flightTicks(distance, ProbeMath.secondsPerThousand(coilCount(), COIL_SLOTS, Config.PROBE_SLOWEST.get(), Config.PROBE_FASTEST.get()));
+    }
+
     private int shotEnergy(double distance) {
         return ProbeMath.shotEnergy(distance, Config.PROBE_FE_BASE.get(), Config.PROBE_FE_PER_THOUSAND.get());
+    }
+
+    /** {@link #missing} as a number a menu can carry, 0 when it can fire: the player at a screen is the shell's owner, so what's short is all a screen says. */
+    private int status() {
+        String missing = missing();
+        return missing == null ? 0 : WHY_NOT.indexOf(missing) + 1;
     }
 
     /** Why it can't fire now for a computer, as a word, or null when it can: a shell with nobody to belong to could never be used. */
@@ -225,7 +241,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
             return "refused";
         }
         double distance = distanceTo(target);
-        int ticks = ProbeMath.flightTicks(distance, ProbeMath.secondsPerThousand(coilCount(), COIL_SLOTS, Config.PROBE_SLOWEST.get(), Config.PROBE_FASTEST.get()));
+        int ticks = flightTicks(distance);
         stored -= shotEnergy(distance);
         casings.extractItem(0, 1, false);
         ProbeFlights.launch(server, payload.extractItem(0, 1, false), target, by != null ? by : owner, ticks);
@@ -244,7 +260,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
 
     public void setTarget(@Nullable BlockPos target) {
         this.target = target;
-        setChanged();
+        notifyUpdate();
     }
 
     @Override
