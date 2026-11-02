@@ -126,7 +126,7 @@ public final class ThrusterFlight {
                 cloudDrag(player),
                 weight(player),
                 com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()));
-        return tether(player, next, stats);
+        return tether(player, Landers.brake(player, next, stats.maxSpeed(), weight(player)), stats);
     }
 
     /** The recall winch overrides thrust; otherwise a clipped tether acts as a leash. */

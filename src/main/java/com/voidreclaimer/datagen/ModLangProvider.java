@@ -307,6 +307,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("weather.void_reclaimer.ion_storm", "Ion storm");
         add("weather.void_reclaimer.debris_storm", "Debris storm");
         add("weather.void_reclaimer.toxic_air", "Toxic air");
+        add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
+        add("message.void_reclaimer.portal.descent_lander", "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.");
         add("message.void_reclaimer.portal.descent", "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.");
         add("hud.void_reclaimer.death_marker", "WRECK %sm");
 
@@ -531,6 +533,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_PLATING_MK2.get(), "Hull Plating Mk II");
         add(ModItems.HULL_PLATING_MK3.get(), "Hull Plating Mk III");
         add(ModItems.AFTERBURNER.get(), "Afterburner");
+        add(ModItems.LANDING_MODULE.get(), "Landing Module");
         add(ModItems.BRASS_TRIM.get(), "Brass Trim");
         add(ModItems.COGWHEEL_CROWN.get(), "Cogwheel Crown");
         add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic. Shown on the body once body models arrive.");
@@ -542,6 +545,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.storage", "+%s inventory rows · +%s dust per kind");
         add("tooltip.void_reclaimer.module.plating", "+%s hearts");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
+        add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s m/s");
         add("tooltip.void_reclaimer.module.min_size", "Needs a %s body or larger");
         add("body.void_reclaimer.kind.core", "Core");
         add("body.void_reclaimer.kind.thruster", "Thruster");
@@ -870,6 +874,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.dust_compressor_mk3", "Holds 2400 more of every dust kind in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 2 hearts and some mass in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 6 hearts and more mass in a utility mount. Needs a Core Mk III.");
+        add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 20 hearts and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.tether_anchor", "A block you can clip onto. It keeps you from drifting far away, and holding G recalls you to it.");
