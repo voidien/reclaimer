@@ -7,6 +7,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -129,6 +130,20 @@ public class HelmSeat extends Entity {
         spot = spot.add(0, SEAT_HEIGHT, 0);
         if (spot.distanceToSqr(position()) > 1.0e-8) {
             setPos(spot.x, spot.y, spot.z);
+            carryPassengers();
+        }
+    }
+
+    /**
+     * A seat's own tick moves its passenger, and a seat in a chunk that isn't ticking has none: a ship at a Helm's top speed can reach one
+     * before it is ready. The pilot's tickets are what that chunk is waiting for, so a pilot left behind would part from their ship for good.
+     */
+    private void carryPassengers() {
+        for (Entity passenger : getPassengers()) {
+            positionRider(passenger);
+            if (passenger instanceof ServerPlayer player) {
+                player.serverLevel().getChunkSource().move(player);
+            }
         }
     }
 

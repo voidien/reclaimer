@@ -1659,6 +1659,46 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /**
+     * A ship can reach chunks that aren't ticking yet, at a Helm's top speed in new space, and a seat in one doesn't tick. Its pilot and the
+     * pilot's tickets have to go with it all the same: left behind, they never load the chunks that would let the seat tick again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "seat_far")
+    public static void aPilotGoesWithTheirShipIntoAChunkThatIsNotTicking(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(192_400, 200, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + (x - 1) + " " + y + " " + (z - 2) + " " + (x + 1) + " " + y + " " + (z + 2) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
+            helper.runAfterDelay(5, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    var ship = shipNamed(space, pos);
+                    ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+                    var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+                    // What a chunk that isn't ticking leaves: a pilot and their tickets behind a seat that has gone on. Whether a chunk is
+                    // ticking on a given tick isn't something a test can hold steady, so this is the state itself, and only follow() can mend it.
+                    player.setPos(seat.getX(), seat.getY(), seat.getZ() + 40.0);
+                    space.getChunkSource().move(player);
+                    net.minecraft.core.SectionPos behind = player.getLastSectionPos();
+                    seat.setPos(seat.getX() + 0.5, seat.getY(), seat.getZ());
+                    seat.follow();
+                    helper.assertTrue(player.position().distanceTo(seat.position()) < 3.0, "the pilot is at " + player.position() + ", the seat at " + seat.position());
+                    helper.assertTrue(!player.getLastSectionPos().equals(behind), "the pilot's tickets stayed at " + behind);
+                    helper.assertTrue(player.getLastSectionPos().equals(net.minecraft.core.SectionPos.of(player)), "the pilot's tickets are at " + player.getLastSectionPos() + ", the pilot in " + net.minecraft.core.SectionPos.of(player));
+                    TestPlayers.remove(player);
+                    removeShip(server, space, pos);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** A fuelled, turning, open thruster pushes its ship away from the nozzle, through vacuum. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aChemicalThrusterPushesItsShip(GameTestHelper helper) {
