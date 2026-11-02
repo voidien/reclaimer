@@ -7,6 +7,14 @@ import org.junit.jupiter.api.Test;
 
 class EarthAtmosphereTest {
     @Test
+    void airThickensFromThinToFullAsThePlanetHeals() {
+        assertEquals(0.5, EarthAtmosphere.airShare(0f, 0.5), 1e-9);
+        assertEquals(0.75, EarthAtmosphere.airShare(0.5f, 0.5), 1e-9);
+        assertEquals(1.0, EarthAtmosphere.airShare(1f, 0.5), 1e-9);
+        assertEquals(1.0, EarthAtmosphere.airShare(0f, 1.0), 1e-9, "a setting of 1 keeps the air full");
+    }
+
+    @Test
     void everyRestoredSectorThinsTheDrizzle() {
         SectorMap map = SectorMap.NONE;
         float last = EarthAtmosphere.drizzle(map, 0, 0);

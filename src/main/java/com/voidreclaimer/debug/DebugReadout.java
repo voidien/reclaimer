@@ -159,6 +159,8 @@ public final class DebugReadout {
             lines.add(sample.cloud() == null ? "  no dust cloud" : "  cloud " + sample.cloud().kind() + ", density " + two(sample.density()));
         }
         if (level.dimension().equals(RuinedEarth.DIMENSION)) {
+            lines.add("  air " + two(com.voidreclaimer.earth.EarthAir.share(level)) + " of full, pressure here "
+                    + two(dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData.getAirPressure(level, new org.joml.Vector3d(at.x, at.y, at.z))));
             lines.add("  sky era " + EarthSky.get(level.getServer()) + ", " + com.voidreclaimer.earth.EarthRestoration.map(level.getServer()).count() + " of 16 sectors restored");
         }
         return lines;

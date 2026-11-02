@@ -21,6 +21,7 @@
     "SlotLockMixin",
     "ServerChunkCacheInvoker",
     "LevelPlotMixin",
+    "SablePressureMixin",
     "CogScriptHoloMixin"
   ],
   "client": [

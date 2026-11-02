@@ -9,8 +9,11 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.removeShip;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.shipPosition;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.shipSelector;
 
+import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.EarthWind;
 import com.voidreclaimer.earth.RuinedEarth;
+import com.voidreclaimer.earth.SectorMap;
+import com.voidreclaimer.earth.Sectors;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -156,7 +159,33 @@ public final class RuinedEarthShipGameTests {
         propellerPush(helper, new BlockPos(98_000, 200, 3_000), "void_reclaimer:airship_propeller");
     }
 
+    /** The same hull and propeller twice, in the air of a ruined planet and of a healed one. Its own batch, since the air is the whole planet's. */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "thinAir")
+    public static void aPropellerPushesHarderInThickerAir(GameTestHelper helper) {
+        ServerLevel earth = earth(helper.getLevel().getServer());
+        SectorMap before = SectorMap.of(earth);
+        SectorMap healed = SectorMap.NONE;
+        for (int sector = 0; sector < Sectors.COUNT; sector++) {
+            healed = healed.with(sector);
+        }
+        SectorMap all = healed;
+        EarthRestoration.set(earth, SectorMap.NONE);
+        propellerPush(helper, new BlockPos(100_000, 200, 3_000), "void_reclaimer:airship_propeller", thin -> {
+            EarthRestoration.set(earth, all);
+            propellerPush(helper, new BlockPos(102_000, 200, 3_000), "void_reclaimer:airship_propeller", thick -> {
+                EarthRestoration.set(earth, before);
+                helper.assertTrue(thick > thin * 1.25, "the ship went " + String.format("%.2f", thin) + " blocks in thin air and " + String.format("%.2f", thick) + " in full air");
+                helper.succeed();
+            });
+        });
+    }
+
     private static void propellerPush(GameTestHelper helper, BlockPos pos, String propeller) {
+        propellerPush(helper, pos, propeller, along -> helper.succeed());
+    }
+
+    /** {@code pushed} gets how far the ship went along the propeller's axis. */
+    private static void propellerPush(GameTestHelper helper, BlockPos pos, String propeller, java.util.function.DoubleConsumer pushed) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
         for (int chunks = -8; chunks <= 8; chunks++) {
@@ -183,7 +212,7 @@ public final class RuinedEarthShipGameTests {
                         helper.fail("the propeller moved the ship " + String.format("%.2f", along) + " blocks along its axis, from " + first
                                 + " to " + second + "; kinetics " + state + "; setup: " + log);
                     } else {
-                        helper.succeed();
+                        pushed.accept(along);
                     }
                 });
             });
