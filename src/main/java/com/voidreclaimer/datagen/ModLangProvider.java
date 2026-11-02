@@ -456,6 +456,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.replicator.unknown_recipe", "Unknown design.");
         add("toast.void_reclaimer.log", "New log entry");
         add("jei.void_reclaimer.time", "%s s");
+        add("jei.void_reclaimer.freezing", "Fan Freezing");
+        add("jei.void_reclaimer.freezing.how", "Fan through Powder Snow");
         add("jei.void_reclaimer.unlock", "Unlocked by: %s");
 
         add("milestone.void_reclaimer.awakening", "Awakening");
@@ -557,6 +559,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
+        add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
+        add("hud.void_reclaimer.signal_mapper", "±%s m");
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s m");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s m");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
@@ -937,6 +941,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.ion_shield_upgrade", "Use it on a Relay or an Uplink Seat. A link through nothing but shielded relays, from a shielded seat, doesn't feel an ion storm: one without on the chain lets the storm in. It comes back when the block is broken.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
+        add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");

@@ -14,8 +14,16 @@ public final class HoloNetworkMap {
     /** Room round the furthest relay, so that it isn't on the very edge. */
     private static final double MARGIN = 1.1;
 
-    /** A relay, where it is in the world. */
-    public record Node(double x, double z, boolean lit) {}
+    /**
+     * Something that passes the signal on, where it is in the world.
+     *
+     * @param range how far it reaches, or below 0 for the map's own range: a seat doesn't reach as far as a relay
+     */
+    public record Node(double x, double z, boolean lit, double range) {
+        public Node(double x, double z, boolean lit) {
+            this(x, z, lit, -1.0);
+        }
+    }
 
     /** Packed map colours. */
     public record Colours(int here, int lit, int dark, int reach) {}
@@ -52,7 +60,8 @@ public final class HoloNetworkMap {
         for (Node node : relays) {
             double east = x - node.x();
             double south = z - node.z();
-            if (node.lit() && east * east + south * south <= range * range) {
+            double reach = node.range() < 0.0 ? range : node.range();
+            if (node.lit() && east * east + south * south <= reach * reach) {
                 return true;
             }
         }

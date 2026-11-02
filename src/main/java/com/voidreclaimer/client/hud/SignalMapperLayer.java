@@ -1,0 +1,87 @@
+package com.voidreclaimer.client.hud;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.display.HoloMapImage;
+import com.voidreclaimer.link.SignalMapper;
+import com.voidreclaimer.network.SignalMapperPayload;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.material.MapColor;
+
+/** A Signal Mapper's map: coverage round the body, under the signal bars. An ion storm blinds it, as it does any sensor. */
+public final class SignalMapperLayer {
+    private static final ResourceLocation MAP = VoidReclaimer.id("signal_mapper");
+    private static final int MARGIN = 6;
+    /** Clear of the signal bars above it. */
+    private static final int TOP = 26;
+    private static final int BACKGROUND = 0x70000000;
+    private static final int FRAME = 0x609FE8FF;
+    private static final int TEXT = 0xFF9FE8FF;
+    /** Maps arrive every two seconds: after this the body has lost its Mapper, or the world has changed. */
+    private static final int STALE_TICKS = 100;
+
+    private static DynamicTexture texture;
+    private static SignalMapperPayload waiting;
+    private static int radius;
+    private static long heardAt;
+
+    private SignalMapperLayer() {}
+
+    /** Installed as {@link SignalMapperPayload#clientHandler}. */
+    public static void onMap(SignalMapperPayload payload) {
+        waiting = payload;
+        Minecraft mc = Minecraft.getInstance();
+        heardAt = mc.level == null ? 0 : mc.level.getGameTime();
+    }
+
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || mc.level == null || !(mc.getCameraEntity() instanceof Player player) || !SignalMapper.has(player)
+                || Math.abs(mc.level.getGameTime() - heardAt) > STALE_TICKS || WeatherScramble.of(mc.level) > 0f) {
+            return;
+        }
+        SignalMapperPayload next = waiting;
+        if (next != null) {
+            waiting = null;
+            show(mc, next);
+        }
+        if (texture == null) {
+            return;
+        }
+        int x = graphics.guiWidth() - MARGIN - HoloMapImage.SIZE;
+        graphics.fill(x - 1, TOP - 1, x + HoloMapImage.SIZE + 1, TOP + HoloMapImage.SIZE + 1, BACKGROUND);
+        graphics.renderOutline(x - 1, TOP - 1, HoloMapImage.SIZE + 2, HoloMapImage.SIZE + 2, FRAME);
+        RenderSystem.enableBlend();
+        graphics.blit(MAP, x, TOP, 0f, 0f, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE);
+        RenderSystem.disableBlend();
+        Component label = Component.translatable("hud.void_reclaimer.signal_mapper", radius);
+        graphics.drawString(mc.font, label, x + HoloMapImage.SIZE - mc.font.width(label), TOP + HoloMapImage.SIZE + 3, TEXT);
+    }
+
+    private static void show(Minecraft mc, SignalMapperPayload map) {
+        if (map.image().length != HoloMapImage.SIZE * HoloMapImage.SIZE) {
+            return;
+        }
+        if (texture == null) {
+            texture = new DynamicTexture(HoloMapImage.SIZE, HoloMapImage.SIZE, false);
+            mc.getTextureManager().register(MAP, texture);
+        }
+        radius = map.radius();
+        NativeImage pixels = texture.getPixels();
+        for (int y = 0; y < HoloMapImage.SIZE; y++) {
+            for (int x = 0; x < HoloMapImage.SIZE; x++) {
+                int packed = map.image()[y * HoloMapImage.SIZE + x] & 0xFF;
+                // getColorFromPackedId gives ABGR, which is what NativeImage holds; 0 is clear.
+                pixels.setPixelRGBA(x, y, packed == 0 ? 0 : MapColor.getColorFromPackedId(packed));
+            }
+        }
+        texture.upload();
+    }
+}

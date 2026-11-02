@@ -194,6 +194,51 @@ public final class LinkSignalGameTests {
         });
     }
 
+    /** The map shows the seat a link runs from, by how far a seat reaches, and a lit relay by how far a relay does; a dark one reaches nothing. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSignalMapperShowsTheSeatAndTheRelays(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(149_400, 80, 0);
+        linked(helper, pos, 8.0, (player, id) -> {
+            ServerLevel level = player.serverLevel();
+            var view = Bodies.view(player);
+            var mount = view.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.SENSOR).findFirst().orElseThrow();
+            Bodies.store(player, view.data().withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.DUST_SENSOR.get())));
+            helper.assertTrue(!com.voidreclaimer.link.SignalMapper.has(player), "another sensor counts as a Mapper");
+            Bodies.store(player, view.data().withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SIGNAL_MAPPER.get())));
+            helper.assertTrue(com.voidreclaimer.link.SignalMapper.has(player), "the module did not count");
+
+            var colours = com.voidreclaimer.display.HoloProjectorBlockEntity.NETWORK_COLOURS;
+            int reach = colours.reach() & 0xFF;
+            double seatRange = Signal.range(level.getServer(), new LinkState.Place(level.dimension(), Vec3.atCenterOf(pos), 0f, 0f));
+            double relayRange = Signal.relayRange(level.getServer());
+            var shown = com.voidreclaimer.link.SignalMapper.of(player);
+            int size = com.voidreclaimer.display.HoloMapImage.SIZE;
+            java.util.function.BiFunction<Double, Double, Integer> at = (east, south) -> {
+                int x = com.voidreclaimer.display.HoloMapImage.pixel(east, shown.radius());
+                int y = com.voidreclaimer.display.HoloMapImage.pixel(south, shown.radius());
+                return shown.image()[y * size + x] & 0xFF;
+            };
+            helper.assertTrue(at.apply(shown.radius() * 0.25, shown.radius() * 0.25) == reach, "the seat's reach is not on the map: radius " + shown.radius() + ", seat range " + seatRange);
+
+            UUID lit = new UUID(149_400L, 1L);
+            UUID dark = new UUID(149_400L, 2L);
+            Vec3 litAt = player.position().add(relayRange * 3.0, 0.0, 0.0);
+            Vec3 darkAt = player.position().add(-relayRange * 3.0, 0.0, 0.0);
+            com.voidreclaimer.link.Relays.note(level, new com.voidreclaimer.link.RelayList.Entry(lit, new BlockPos(149_400, 80, 900_000), litAt, true, java.util.Optional.empty()));
+            com.voidreclaimer.link.Relays.note(level, new com.voidreclaimer.link.RelayList.Entry(dark, new BlockPos(149_400, 80, 900_100), darkAt, false, java.util.Optional.empty()));
+            var both = com.voidreclaimer.link.SignalMapper.of(player);
+            int byLit = com.voidreclaimer.display.HoloMapImage.pixel(relayRange * 2.6, both.radius());
+            int byDark = com.voidreclaimer.display.HoloMapImage.pixel(-relayRange * 2.6, both.radius());
+            int row = com.voidreclaimer.display.HoloMapImage.pixel(0.0, both.radius());
+            helper.assertTrue((both.image()[row * size + byLit] & 0xFF) == reach, "a lit relay reaches nothing on the map");
+            helper.assertTrue((both.image()[row * size + byDark] & 0xFF) != reach, "a dark relay reaches something on the map");
+
+            level.setData(ModAttachments.RELAYS, com.voidreclaimer.link.Relays.of(level).without(lit).without(dark));
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            finish(helper, player, level, pos, id);
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theSignalFadesTowardsTheEdge(GameTestHelper helper) {
         BlockPos pos = new BlockPos(148_400, 80, 0);
