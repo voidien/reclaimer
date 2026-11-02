@@ -38,6 +38,9 @@ abstract class GameTestChunkTasksMixin {
     @Inject(method = "waitUntilNextTick", at = @At("TAIL"))
     private void void_reclaimer$workThroughChunkTasks(CallbackInfo ci) {
         MinecraftServer server = (MinecraftServer) (Object) this;
+        if (GameTestFilter.chunkTasksWait(server.getTickCount())) {
+            return; // nothing would run: waiting here would only hand the chunks' worker threads the time this delay is meant to take away
+        }
         long deadline = Util.getNanos() + void_reclaimer$PUMP_NANOS;
         while (Util.getNanos() < deadline) {
             boolean ran = false;

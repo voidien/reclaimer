@@ -10,6 +10,8 @@
     "GameTestServerMixin",
     "GameTestStopMixin",
     "GameTestChunkTasksMixin",
+    "GameTestChunkDelayMixin",
+    "GameTestPlotDelayMixin",
     "ChunkMapAccessor",
     "LevelChunkSectionAccessor",
     "MinecraftServerStorageAccessor",
