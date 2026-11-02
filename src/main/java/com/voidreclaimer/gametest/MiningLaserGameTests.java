@@ -70,8 +70,7 @@ public final class MiningLaserGameTests {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = withLaser(helper, origin);
             BlockPos rock = origin.offset(0, 0, 8);
-            var state = ModBlocks.ASTEROID_BLOCKS;
-            var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getTag(state).orElseThrow().iterator().next().value();
+            var block = ModBlocks.ASTEROID_METALLIC.get();
             space.setBlock(rock, block.defaultBlockState(), 3);
             helper.assertTrue(Drilling.canDig(player), "a laser can't dig");
             ItemStack laser = new ItemStack(ModItems.MINING_LASER.get());
@@ -87,6 +86,29 @@ public final class MiningLaserGameTests {
             helper.assertTrue(!player.getData(ModAttachments.DUST).equals(dust), "it gave no dust, as a drill does");
             float spent = energy - player.getData(ModAttachments.ENERGY).energy();
             helper.assertTrue(Math.abs(spent - Config.LASER_ENERGY.get()) < 0.01, "it spent " + spent);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** The one tool that takes ore whole: it drops the raw ore, and gives no dust for it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLaserTakesOreWhole(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(189_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = withLaser(helper, origin);
+            BlockPos rock = origin.offset(0, 0, 8);
+            space.setBlock(rock, ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
+            DustData dust = player.getData(ModAttachments.DUST);
+            float energy = player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(player.gameMode.destroyBlock(rock), "the laser couldn't break the ore");
+            helper.assertTrue(space.getBlockState(rock).is(Blocks.AIR), "the ore is still there");
+            helper.assertTrue(player.getData(ModAttachments.DUST).equals(dust), "it gave dust for ore it took whole");
+            helper.assertTrue(energy - player.getData(ModAttachments.ENERGY).energy() > 0f, "it spent no energy");
+            var dropped = space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(rock).inflate(2.0));
+            helper.assertTrue(dropped.stream().anyMatch(item -> item.getItem().is(net.minecraft.world.item.Items.RAW_IRON)), "no raw iron, only " + dropped);
+            dropped.forEach(net.minecraft.world.entity.Entity::discard);
             TestPlayers.remove(player);
             helper.succeed();
         });
