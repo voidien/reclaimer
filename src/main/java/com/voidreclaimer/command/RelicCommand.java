@@ -2,6 +2,7 @@ package com.voidreclaimer.command;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.relic.RelicField;
 import com.voidreclaimer.relic.Relics;
 import java.util.List;
@@ -50,8 +51,9 @@ final class RelicCommand {
             Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
             String name = entry == null ? "nothing can lie here" : entry.id().getPath() + " (" + entry.design().kind().getPath() + ")";
             int away = (int) Math.sqrt(spot.at().distToCenterSqr(here));
+            String dark = level.getData(ModAttachments.RELICS_CLEARED).has(spot.regionX(), spot.regionZ()) ? ", dark" : "";
             source.sendSuccess(() -> Component.literal(name + " at " + spot.at().toShortString() + ", " + away + " blocks away, "
-                    + (int) field.distance(spot.at()) + " from spawn"), false);
+                    + (int) field.distance(spot.at()) + " from spawn" + dark), false);
         });
         if (spots.isEmpty()) {
             source.sendFailure(Component.literal("No wreck within " + range + " blocks"));

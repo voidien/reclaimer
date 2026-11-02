@@ -6,6 +6,7 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +42,14 @@ public class RelicCoreBlock extends BaseEntityBlock implements SalvagedWhole {
     @Override
     public ItemStack salvaged(@Nullable BlockEntity entity) {
         return holding(ModItems.DATA_CORE.get(), entity);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel server) {
+            RelicBeacons.coreTaken(server, pos);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     /** Anything but the Salvage Tool breaks it, and one shard of the memory survives. */

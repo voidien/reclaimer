@@ -56,6 +56,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.DeathShellsPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onShells;
         com.voidreclaimer.network.SignalMapperPayload.clientHandler = com.voidreclaimer.client.hud.SignalMapperLayer::onMap;
         com.voidreclaimer.network.WreckFinderPayload.clientHandler = com.voidreclaimer.client.hud.WreckFinderLayer::onMarks;
+        com.voidreclaimer.network.RelicBeaconsPayload.clientHandler = com.voidreclaimer.client.render.RelicBeaconRenderer::onBeacons;
         com.voidreclaimer.network.OreProspectorPayload.clientHandler = com.voidreclaimer.client.hud.OreProspectorLayer::onMarks;
         com.voidreclaimer.network.ShellListPayload.clientHandler = payload ->
                 Minecraft.getInstance().setScreen(new com.voidreclaimer.client.screen.ShellPickerScreen(payload));
