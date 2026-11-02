@@ -4,7 +4,6 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.PylonChargedEvent;
 import com.voidreclaimer.api.monolith.MonolithShape;
-import com.voidreclaimer.earth.ClimateShield;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.machine.MachineMath;
 import com.voidreclaimer.monolith.MonolithList;
@@ -24,19 +23,28 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /**
- * A pylon of the Climate Shield: a ghost until its shape is filled, then it takes its Shield Cells, then a shaft charges it. A Quantum Receiver is
- * the way to turn it, for what it asks in stress. The charge waits if the shaft stops, and when the fourth pylon is full the Shield goes up.
+ * A pylon of the Climate Shield: a ghost until its shape is filled, then it takes its Shield Cells and Bio-Nutrient Slurry, then a shaft charges it.
+ * A Quantum Receiver is the way to turn it, for what it asks in stress. The charge waits if the shaft stops. Once all four are full, a right-click
+ * on a pylon or the button on a Monolith's screen raises the Shield.
  */
 public class PylonBlockEntity extends KineticBlockEntity implements Raised {
     private static final String RAISED = "raised";
     private static final String CELLS = "cells";
     private static final String CHARGE = "charge";
+    private static final String SLURRY = "slurry";
     private static final int LOOK_TICKS = 20;
 
     private final IItemHandler input = new CellInput();
+    private final FluidTank slurry = new FluidTank(Config.PYLON_SLURRY.getDefault(), stack -> stack.is(ModTags.SPIRE_SLURRY)) {
+        @Override
+        protected void onContentsChanged() {
+            setChanged();
+        }
+    };
     private boolean raised;
     private int cells;
     private float charge;
@@ -58,6 +66,18 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
     /** Where Shield Cells go in: any cell a raised pylon still wants, and nothing else, and nothing comes out. */
     public IItemHandler input() {
         return input;
+    }
+
+    /** Bio-Nutrient Slurry going in. It is spent as the pylon charges, all of it by the end. */
+    public FluidTank slurry() {
+        // The size is a config value, which isn't loaded when the block entity is built.
+        slurry.setCapacity(Config.PYLON_SLURRY.get());
+        return slurry;
+    }
+
+    /** Whether it has all it needs to charge. */
+    public boolean supplied() {
+        return raised && cells >= cellsNeeded() && slurry().getFluidAmount() >= slurry().getCapacity();
     }
 
     public int cells() {
@@ -90,7 +110,7 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
 
     /** One tick of the charge with the shaft at {@code rpm}. Public for tests: a shaft with no source stops at once. */
     public void chargeAt(ServerLevel server, float rpm) {
-        if (!raised || cells < cellsNeeded() || charged()) {
+        if (!supplied() || charged()) {
             return;
         }
         float step = MachineMath.progressPerTick(rpm, Config.PYLON_MIN_RPM.get());
@@ -104,9 +124,6 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
             server.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1f, 0.6f);
             Pylons.note(server, new MonolithList.Entry(worldPosition, true, true));
             NeoForge.EVENT_BUS.post(new PylonChargedEvent(server, worldPosition));
-            if (Pylons.allCharged(server)) {
-                ClimateShield.raise(server);
-            }
         }
     }
 
@@ -121,7 +138,7 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
             return Component.translatable("message.void_reclaimer.pylon.unraised", level == null ? 0 : Monoliths.left(level, worldPosition, Pylons.SHAPE).size(),
                     level == null ? 0 : Monoliths.shape(level, Pylons.SHAPE).cells().size()).withStyle(ChatFormatting.GRAY);
         }
-        return Component.translatable("message.void_reclaimer.pylon.state", cells, cellsNeeded(), Math.round(charge() * 100f), Math.round(Math.abs(getSpeed()))).withStyle(ChatFormatting.AQUA);
+        return Component.translatable("message.void_reclaimer.pylon.state", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f), Math.round(Math.abs(getSpeed()))).withStyle(ChatFormatting.AQUA);
     }
 
     @Override
@@ -147,6 +164,7 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
         tag.putBoolean(RAISED, raised);
         tag.putInt(CELLS, cells);
         tag.putFloat(CHARGE, charge);
+        tag.put(SLURRY, slurry.writeToNBT(registries, new CompoundTag()));
     }
 
     @Override
@@ -155,6 +173,7 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
         raised = tag.getBoolean(RAISED);
         cells = tag.getInt(CELLS);
         charge = tag.getFloat(CHARGE);
+        slurry.readFromNBT(registries, tag.getCompound(SLURRY));
     }
 
     /** A cell going in is spent at once: there is nothing to take back out. */

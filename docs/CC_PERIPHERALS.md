@@ -207,6 +207,7 @@ Read-only.
 |---|---|
 | `isRaised()` | whether its whole shape has been filled |
 | `getCells()`, `getCellsNeeded()` | Shield Cells it has taken, and how many it needs |
+| `getSlurry()` | millibuckets of Bio-Nutrient Slurry it holds |
 | `getCharge()` | how far its charge has come, from 0 to 1 |
 | `getSector()` | the corner sector it stands in, numbered from 0 |
 

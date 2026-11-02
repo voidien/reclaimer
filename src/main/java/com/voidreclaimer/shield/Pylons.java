@@ -29,9 +29,9 @@ import net.minecraft.world.level.Level;
 public final class Pylons {
     /** The shape a pylon is raised from. A pack changes it by replacing this file. */
     public static final ResourceKey<MonolithShape> SHAPE = ResourceKey.create(VoidReclaimerRegistries.MONOLITH_SHAPE, VoidReclaimer.id("pylon"));
-    /** Seven wide, then five, then three, 40 tall, with a tunnel in from each side at the bottom for a shaft. */
+    /** Nine wide, then seven, five and three, 60 tall, with a tunnel in from each side at the bottom for a shaft. */
     public static final MonolithShape BUILT_IN = new MonolithShape(VoidReclaimer.id("pylon_stone"),
-            List.of(new MonolithShape.Layer(14, 3), new MonolithShape.Layer(14, 2), new MonolithShape.Layer(12, 1)), tunnels(3));
+            List.of(new MonolithShape.Layer(16, 4), new MonolithShape.Layer(16, 3), new MonolithShape.Layer(16, 2), new MonolithShape.Layer(12, 1)), tunnels(4));
     /** The planet's corners. */
     public static final Set<Integer> CORNERS = Set.of(0, Sectors.GRID - 1, Sectors.COUNT - Sectors.GRID, Sectors.COUNT - 1);
     private static final String REFUSED = "message.void_reclaimer.pylon.";
@@ -76,6 +76,15 @@ public final class Pylons {
         if (!pylon.getLevel().isClientSide() && pylon.takeCell(stack) && !player.getAbilities().instabuild) {
             stack.shrink(1);
         }
+        return true;
+    }
+
+    /** If every pylon is full and the Shield is still down, raises it, by {@code player}'s hand. Says what it did. */
+    public static boolean raiseBy(ServerLevel level, Player player) {
+        if (!allCharged(level) || !ClimateShield.raise(level)) {
+            return false;
+        }
+        player.displayClientMessage(Component.translatable("message.void_reclaimer.pylon.shield_up"), false);
         return true;
     }
 

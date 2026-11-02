@@ -181,7 +181,7 @@ public final class ClimateShieldGameTests {
         });
     }
 
-    /** Nothing happens without its cells or below the slowest shaft. A stopped shaft keeps what was charged, and the fourth full pylon raises the Shield. */
+    /** Nothing happens without its cells and slurry or below the slowest shaft. A stopped shaft keeps what was charged, and the Shield waits for a hand. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void theFourthPylonRaisesTheShield(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
@@ -197,6 +197,13 @@ public final class ClimateShieldGameTests {
                 for (int i = 0; i < pylon.cellsNeeded(); i++) {
                     pylon.takeCell(cell);
                 }
+                pylon.chargeAt(earth, fast);
+                helper.assertTrue(pylon.charge() == 0f, "it charged with no slurry");
+                var bucket = new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(), com.voidreclaimer.Config.PYLON_SLURRY.get());
+                var stone = earth.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos.offset(Monoliths.shape(earth, Pylons.SHAPE).cells().get(0)), null);
+                helper.assertTrue(stone != null, "a pipe can't reach it through a stone");
+                helper.assertTrue(stone.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0, "it took lava");
+                helper.assertTrue(stone.fill(bucket, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == bucket.getAmount(), "it would not take its slurry");
                 pylon.chargeAt(earth, com.voidreclaimer.Config.PYLON_MIN_RPM.get() - 1f);
                 helper.assertTrue(pylon.charge() == 0f, "it charged on too slow a shaft");
                 pylon.chargeAt(earth, fast);
@@ -220,7 +227,27 @@ public final class ClimateShieldGameTests {
                     pylon.chargeAt(earth, fast);
                 }
                 helper.assertTrue(pylon.charged(), "it never finished");
-                helper.assertTrue(ClimateShield.isUp(earth), "the fourth pylon did not raise the Shield");
+                helper.assertFalse(ClimateShield.isUp(earth), "it rose by itself: the owner raises it by hand");
+
+                // By hand, from the last pylon. Twice does nothing: it is up.
+                ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 3.5, pos.getY(), pos.getZ() + 0.5);
+                try {
+                    helper.assertTrue(Pylons.raiseBy(earth, player), "a hand could not raise it");
+                    helper.assertTrue(ClimateShield.isUp(earth), "it does not read as up");
+                    helper.assertFalse(Pylons.raiseBy(earth, player), "it went up twice");
+
+                    // The other way: the button on any Monolith's screen.
+                    ClimateShield.lower(earth);
+                    var inventory = player.getInventory();
+                    var menu = new com.voidreclaimer.monolith.MonolithMenu(1, inventory, new net.neoforged.neoforge.items.ItemStackHandler(9), new net.minecraft.world.inventory.SimpleContainerData(6), pos);
+                    helper.assertTrue(menu.clickMenuButton(player, com.voidreclaimer.monolith.MonolithMenu.RAISE_SHIELD), "the Monolith's button did nothing");
+                    helper.assertTrue(ClimateShield.isUp(earth), "the Monolith's button did not raise it");
+
+                    Replicator.checkMilestones(player);
+                    helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.SHIELD_THANKS), "the villagers' log did not come");
+                } finally {
+                    TestPlayers.remove(player);
+                }
             } finally {
                 earth.setData(ModAttachments.PYLONS, pylons);
                 ClimateShield.lower(earth);

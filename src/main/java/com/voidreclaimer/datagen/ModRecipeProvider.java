@@ -64,7 +64,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                 List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 8), SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 16))), null);
         output.accept(VoidReclaimer.id("replicator/shield_cell"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.SHIELD_CELL.get()), new ItemStack(ModItems.SHIELD_CELL.get())), DustCost.of(120, 90, 60, 90), 60 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 1))), null);
-        output.accept(VoidReclaimer.id("replicator/pylon_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.PYLON_STONE.get(), 16)), DustCost.of(40, 30, 20, 30), 15 * 20,
+        output.accept(VoidReclaimer.id("replicator/pylon_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.PYLON_STONE.get(), 64)), DustCost.of(40, 30, 20, 30), 15 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
         output.accept(VoidReclaimer.id("replicator/monolith_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.MONOLITH_STONE.get(), 16)), DustCost.of(30, 20, 10, 20), 15 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);

@@ -4,6 +4,7 @@ import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.MonolithMenu;
 import com.voidreclaimer.monolith.Trust;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,6 +23,8 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
     private static final int ACCENT = 0xB9A2FF;
     private static final int LINE = 11;
 
+    private Button raise;
+
     public MonolithScreen(MonolithMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = WIDTH;
@@ -29,7 +32,16 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
     }
 
     @Override
+    protected void init() {
+        super.init();
+        raise = addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.monolith.raise_shield"),
+                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MonolithMenu.RAISE_SHIELD)).bounds(leftPos + WIDTH + 4, topPos, 96, 20).build());
+        raise.visible = false;
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        raise.visible = menu.value(MonolithMenu.SHIELD_READY) != 0;
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }

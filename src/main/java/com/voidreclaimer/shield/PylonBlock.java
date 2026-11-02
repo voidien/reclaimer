@@ -91,7 +91,9 @@ public class PylonBlock extends HorizontalKineticBlock implements IBE<PylonBlock
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof PylonBlockEntity pylon) {
-            player.displayClientMessage(pylon.readout(), true);
+            if (!Pylons.raiseBy((ServerLevel) level, player)) {
+                player.displayClientMessage(pylon.readout(), true);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
