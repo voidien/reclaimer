@@ -235,6 +235,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> DOCKING_CLAMP = ITEMS.registerSimpleBlockItem(ModBlocks.DOCKING_CLAMP);
     public static final DeferredItem<BlockItem> UPLINK_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.UPLINK_SEAT);
     public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
+    public static final DeferredItem<BlockItem> CHARGING_PAD = ITEMS.registerSimpleBlockItem(ModBlocks.CHARGING_PAD);
     public static final DeferredItem<BlockItem> RELIC_HULL = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_HULL);
     public static final DeferredItem<BlockItem> RELIC_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SEAT);
     public static final DeferredItem<BlockItem> RELIC_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CASING);

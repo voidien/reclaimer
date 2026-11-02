@@ -1,0 +1,160 @@
+package com.voidreclaimer.helper;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+
+/**
+ * A Charging Pad. It runs on Forge Energy from any energy mod, through the standard capability, and pays per drone it charges, so an idle pad costs
+ * nothing. It looks for the drones itself, which lets a pad on a moving station work where a drone looking for pads in its own chunks would miss it.
+ */
+public class ChargingPadBlockEntity extends BlockEntity {
+    private static final String ENERGY = "energy";
+    /** Ticks between looks for drones. */
+    private static final int LOOK_TICKS = 20;
+
+    private final IEnergyStorage energy = new Energy();
+    private int stored;
+    private int charging;
+
+    public ChargingPadBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.CHARGING_PAD.get(), pos, state);
+    }
+
+    /** Forge Energy input; nothing can be taken out. */
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    public int energyCapacity() {
+        return Config.HELPER_PAD_FE_BUFFER.get();
+    }
+
+    /** Forge Energy it uses each tick for each drone it charges. */
+    public int energyPerTick() {
+        return Config.HELPER_PAD_FE_PER_TICK.get();
+    }
+
+    /** How many drones it charged at its last look. */
+    public int dronesCharging() {
+        return charging;
+    }
+
+    public double range() {
+        return Config.HELPER_PAD_RANGE.get();
+    }
+
+    /** What a right-click says. */
+    public Component readout() {
+        return Component.translatable("message.void_reclaimer.charging_pad.state", stored, energyCapacity(), charging, (long) range()).withStyle(ChatFormatting.AQUA);
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, ChargingPadBlockEntity pad) {
+        if (level.getGameTime() % LOOK_TICKS == 0) {
+            pad.look((ServerLevel) level);
+        }
+    }
+
+    /** Where this pad is in the world, or null in a ship's plot with no ship there any more. */
+    @Nullable
+    private Vec3 place(ServerLevel level) {
+        Vec3 middle = Vec3.atCenterOf(worldPosition);
+        ServerSubLevel ship = Ships.shipAt(level, worldPosition);
+        if (ship != null) {
+            return ship.logicalPose().transformPosition(middle);
+        }
+        return Ships.inPlots(level, worldPosition) ? null : middle;
+    }
+
+    private void look(ServerLevel level) {
+        Vec3 place = place(level);
+        int cost = energyPerTick() * LOOK_TICKS;
+        int served = 0;
+        if (place != null) {
+            double range = range();
+            long until = level.getGameTime() + 2L * LOOK_TICKS;
+            float charge = Config.HELPER_PAD_CHARGE.get().floatValue();
+            for (HelperDrone drone : level.getEntitiesOfClass(HelperDrone.class, new AABB(place, place).inflate(range),
+                    drone -> drone.position().distanceToSqr(place) <= range * range && drone.battery() < 1f)) {
+                if (stored < cost) {
+                    break;
+                }
+                if (drone.chargeFromPad(charge, until)) {
+                    stored -= cost;
+                    served++;
+                }
+            }
+        }
+        if (served > 0) {
+            setChanged();
+        }
+        charging = served;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt(ENERGY, stored);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stored = Math.max(0, tag.getInt(ENERGY));
+    }
+
+    private final class Energy implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = Math.max(0, Math.min(maxReceive, energyCapacity() - stored));
+            if (!simulate && accepted > 0) {
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return energyCapacity();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    }
+}

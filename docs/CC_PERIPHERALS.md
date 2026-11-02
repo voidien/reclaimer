@@ -188,6 +188,16 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 | `getRelayCount()` | how many relays this dimension knows |
 
+## Charging Pad (`ChargingPadPeripheral`)
+Read-only: a pad does nothing but run, and it pays only for the drones it charges.
+
+| Function | Returns |
+|---|---|
+| `getDronesCharging()` | how many drones it charged at its last look, about a second ago |
+| `getRange()` | how far it reaches, in blocks |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getEnergyUse()` | Forge Energy it uses each tick for each drone it charges |
+
 ## Data Monolith (`MonolithPeripheral`)
 Read-only. Its tributes come out through any inventory peripheral.
 

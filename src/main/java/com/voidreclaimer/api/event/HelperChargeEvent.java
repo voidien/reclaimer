@@ -5,8 +5,8 @@ import net.neoforged.bus.api.Event;
 
 /**
  * Fired on the game bus (server side) about once a second for every Helper Drone, to decide what its battery takes in.
- * {@code charge} is per tick and starts as what sunlight and a Station Core in range give; an addon with another way to
- * charge a drone (a charging pad, say) raises it.
+ * {@code charge} is per tick and starts as what sunlight, a Station Core and a Charging Pad in range give; an addon with
+ * another way to charge a drone raises it.
  */
 public class HelperChargeEvent extends Event {
     private final Entity drone;
