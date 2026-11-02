@@ -139,9 +139,22 @@ public final class BodyTurning {
         }
         BodyHeading now = state.now();
         BodyHeading next = now.toward(view.yaw(), view.pitch(), rate);
-        BodyHeading.Turn turn = next.equals(now) ? new BodyHeading.Turn(now, Vec3.ZERO) : now.turn(next, heading -> place(player, body, heading), blocksFor(player, body, now, next));
+        BodyHeading.Turn turn = next.equals(now) ? new BodyHeading.Turn(now, shovedBy(player, body, now)) : now.turn(next, heading -> place(player, body, heading), blocksFor(player, body, now, next));
         player.setData(ModAttachments.BODY_TURN, new State(turn.heading(), now, player.tickCount, level, body.chassis(), at));
         return turn.push();
+    }
+
+    /**
+     * A ship that moves into a still body shoves it along, the way a turn into a wall does. A body in motion needs none of this: its own
+     * move sees the ship. Up to {@link BodyBoxes#MOST_PUSH} a tick: a ship that outruns that goes on through.
+     */
+    private static Vec3 shovedBy(Player player, BodyView body, BodyHeading heading) {
+        if (!BoxCollision.nearShip(player)) {
+            return Vec3.ZERO;
+        }
+        List<BodyBoxes.Box> boxes = place(player, body, heading);
+        List<BodyBoxes.Box> ships = BoxCollision.shipsNear(player.level(), boxes, BodyBoxes.MOST_PUSH);
+        return ships.isEmpty() ? Vec3.ZERO : BodyBoxes.pushOut(boxes, ships).orElse(Vec3.ZERO);
     }
 
     /** Everything near the body where it is and where it would be: a block missing from where it is reads as a body less buried than it is. */

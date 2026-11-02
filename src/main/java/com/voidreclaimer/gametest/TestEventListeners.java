@@ -46,6 +46,14 @@ public final class TestEventListeners {
         event.setCanceled(event.getPlayer().getTags().contains(REFUSE_SEPARATION));
     }
 
+    /** This player's body can't push a ship. */
+    public static final String NO_SHIP_PUSH = "vr_test_no_ship_push";
+
+    @SubscribeEvent
+    static void onShipPushed(com.voidreclaimer.api.event.ShipPushedEvent event) {
+        event.setCanceled(event.getPlayer().getTags().contains(NO_SHIP_PUSH));
+    }
+
     /** Weather does not reach this player. */
     public static final String NO_WEATHER = "vr_test_no_weather";
     /** What weather did, by id, for every level. */

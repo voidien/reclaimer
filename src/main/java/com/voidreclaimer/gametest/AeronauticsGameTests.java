@@ -836,6 +836,99 @@ public final class AeronauticsGameTests {
                 (nose, wing) -> helper.assertTrue(nose.x > 0.1, "moving the mouse right should swing the nose east: " + nose));
     }
 
+    /** A short ship in open space, then {@code act} with it and a big body on its way to it, the body's nose touching. */
+    private static void bodyAtAShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -3; chunks <= 3; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + (x - 1) + " " + (y - 1) + " " + z + " " + (x + 1) + " " + (y + 1) + " " + z + " minecraft:stone");
+            helper.runAfterDelay(5, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    var ship = shipNamed(space, pos);
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(ship.logicalPose().position(), tilt);
+                    ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 0.5, z - 40.5);
+                    com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+                    player.setYRot(0f);
+                    player.setXRot(0f);
+                    Vec3 on = new Vec3(0.0, 0.0, 0.05);
+                    for (double back = 40.0; back > 0.0 && com.voidreclaimer.body.BoxCollision.shipAhead(player, on) == null; back -= 0.05) {
+                        player.setPos(x + 0.5, y + 0.5, z - back);
+                    }
+                    helper.assertTrue(com.voidreclaimer.body.BoxCollision.shipAhead(player, on) != null, "the body never reached the ship");
+                    act.accept(player, ship);
+                    helper.runAfterDelay(10, () -> {
+                        removeShip(server, space, pos);
+                        TestPlayers.remove(player);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    private static Vec3 velocityOf(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        var speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d());
+        return new Vec3(speed.x, speed.y, speed.z);
+    }
+
+    /** A body that runs into a ship shoves it the way it was going, and never faster than it was going. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aBigBodyPushesAShipItHits(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(184_000, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            helper.runAfterDelay(6, () -> {
+                Vec3 speed = velocityOf(ship);
+                helper.assertTrue(speed.z > 0.5, "the ship did not move away from the body: " + speed);
+                helper.assertTrue(speed.z <= 5.01, "it went faster than the body, at 5 blocks a second: " + speed);
+            });
+        });
+    }
+
+    /** The same on a ship turned a quarter of the way round: the push goes the way the body was going, not the way the ship points. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aPushGoesTheWayTheBodyWasGoing(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(185_200, 200, 0), new org.joml.Quaterniond().rotateY(Math.PI / 4.0), (player, ship) -> {
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            helper.runAfterDelay(6, () -> {
+                Vec3 speed = velocityOf(ship);
+                helper.assertTrue(speed.z > 0.5 && Math.abs(speed.x) < speed.z * 0.25, "the ship went the wrong way: " + speed);
+            });
+        });
+    }
+
+    /** A client can't push what isn't there, and a listener can refuse. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aPushNeedsAShipInReachAndCanBeRefused(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(184_400, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            player.addTag(TestEventListeners.NO_SHIP_PUSH);
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            player.removeTag(TestEventListeners.NO_SHIP_PUSH);
+            // Towards it, from a few blocks short: a client can say what it likes, and the body isn't touching.
+            player.setPos(player.getX(), player.getY(), player.getZ() - 6.0);
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            helper.runAfterDelay(6, () -> helper.assertTrue(velocityOf(ship).length() < 0.01, "it moved: " + velocityOf(ship)));
+        });
+    }
+
+    /** A ship that drifts into a still body shoves it along, instead of passing through its nose. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aMovingShipShovesAStillBody(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(184_800, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            player.setPos(player.getX(), player.getY(), player.getZ() + 0.2);
+            com.voidreclaimer.body.BodyTurning.turn(player);
+            player.tickCount++;
+            Vec3 push = com.voidreclaimer.body.BodyTurning.turn(player);
+            helper.assertTrue(push.z < -0.01, "the body was left in the ship: " + push);
+        });
+    }
+
     /** Our cloth is an envelope to Aeronautics and Sable, which go by tags: the names can't drift unseen. */
     @GameTest(template = "empty")
     public static void ourAirshipBlocksCountForAeronautics(GameTestHelper helper) {

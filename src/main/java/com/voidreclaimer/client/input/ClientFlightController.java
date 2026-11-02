@@ -29,6 +29,7 @@ public final class ClientFlightController {
     private static final float HEADING_SAME = 0.05f;
     /** A hit this tick, waiting for the tick to end. */
     private static net.minecraft.world.phys.Vec3 crash;
+    private static net.minecraft.world.phys.Vec3 push;
     private static final int HEADING_AGAIN_TICKS = 20;
     /** The last heading the server was told, or null if it thinks the body points at its view. */
     private static com.voidreclaimer.body.BodyHeading sentHeading;
@@ -73,6 +74,18 @@ public final class ClientFlightController {
         crash = lost;
     }
 
+    /** Installed as {@link ThrusterFlight#pushed}. It waits for the next client tick, like a crash. */
+    public static void onPush(net.minecraft.world.phys.Vec3 lost) {
+        push = lost;
+    }
+
+    private static void reportPush() {
+        if (push != null) {
+            PacketDistributor.sendToServer(com.voidreclaimer.network.BodyPushPayload.of(push));
+            push = null;
+        }
+    }
+
     private static void reportCrash() {
         if (crash != null) {
             PacketDistributor.sendToServer(com.voidreclaimer.network.BodyCrashPayload.of(crash));
@@ -100,6 +113,7 @@ public final class ClientFlightController {
         }
         reportHeading(mc.player);
         reportCrash();
+        reportPush();
         // Vanilla's "Move with WASD" tutorial waits for walking input, which thruster flight replaces, so it would
         // never finish. Its later steps (punch a tree, craft planks) don't fit the mod either: end it.
         if (mc.options.tutorialStep != TutorialSteps.NONE && ThrusterFlight.isActive(mc.player)) {

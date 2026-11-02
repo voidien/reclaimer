@@ -84,6 +84,12 @@ public final class ThrusterFlight {
     /** Hears a body losing more speed than is safe. Installed by the client entrypoint, which keeps this class free of client-only references. */
     public static volatile java.util.function.Consumer<Vec3> crashed = lost -> {};
 
+    /** Hears a big body stopped by something with a ship near it: what it lost is the push. Installed by the client entrypoint, as {@link #crashed} is. */
+    public static volatile java.util.function.Consumer<Vec3> pushed = lost -> {};
+
+    /** Too little to tell the server about: a body at rest against a hull loses this much to rounding alone. */
+    private static final double SMALLEST_PUSH = 1.0E-4;
+
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
         // A big body turns first, so thrust goes where it now points. A push off a wall is a move, not a speed: it stays out of the momentum.
@@ -98,6 +104,9 @@ public final class ThrusterFlight {
         Vec3 lost = lostToWhatWasHit(player, wanted, moved.speed());
         if (lost.length() * FlightStats.TICKS_PER_SECOND > Config.CRASH_SAFE_SPEED.get() && !Tether.isRecalling(player)) {
             crashed.accept(lost);
+        }
+        if (lost.lengthSqr() > SMALLEST_PUSH * SMALLEST_PUSH && com.voidreclaimer.body.BoxCollision.nearShip(player)) {
+            pushed.accept(lost);
         }
         player.calculateEntityAnimation(true);
         calmWalkBob(player);

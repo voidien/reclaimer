@@ -135,6 +135,63 @@ public final class BoxCollision {
         }
     }
 
+    /** Whether a ship is anywhere {@code body} could reach: the cheap look before a closer one. */
+    public static boolean nearShip(LivingEntity body) {
+        double reach = longestReach(body.level().registryAccess());
+        return SableCompanion.INSTANCE.getAllIntersecting(body.level(), new BoundingBox3d(body.getBoundingBox().inflate(reach))).iterator().hasNext();
+    }
+
+    /** The blocks of the ships near {@code body}, out to {@code margin}. */
+    static List<BodyBoxes.Box> shipsNear(Level level, List<BodyBoxes.Box> body, double margin) {
+        List<BodyBoxes.Box> blocks = new ArrayList<>();
+        List<AABB> reaches = reaches(body, Vec3.ZERO, margin);
+        AABB all = null;
+        for (AABB reach : reaches) {
+            all = all == null ? reach : all.minmax(reach);
+        }
+        if (all != null) {
+            ships(level, all, body, reaches, Vec3.ZERO, margin, blocks);
+        }
+        return blocks;
+    }
+
+    /** A ship a body's boxes would be in, and the middle of the block they'd meet first, in the world. */
+    public record ShipContact(SubLevelAccess ship, Vec3 point) {}
+
+    /** The ship {@code player}'s boxes would be deepest in if they moved by {@code ahead}, if any. */
+    @javax.annotation.Nullable
+    public static ShipContact shipAhead(Player player, Vec3 ahead) {
+        BodyView view = Bodies.view(player);
+        List<BodyBoxes.Box> body = BodyTurning.place(player, view, BodyTurning.of(player));
+        List<BodyBoxes.Box> moved = body.stream().map(box -> box.moved(ahead)).toList();
+        ShipContact found = null;
+        double deepest = 0.0;
+        for (AABB reach : reaches(moved, Vec3.ZERO, MARGIN)) {
+            for (SubLevelAccess ship : SableCompanion.INSTANCE.getAllIntersecting(player.level(), new BoundingBox3d(reach))) {
+                Pose3dc pose = ship.logicalPose();
+                LongSet seen = new LongOpenHashSet();
+                for (BodyBoxes.Box box : moved) {
+                    AABB plot = inPlot(pose, box, Vec3.ZERO, MARGIN);
+                    double[] best = {deepest};
+                    Vec3[] point = {null};
+                    scan(player.level(), plot, seen, (pos, part) -> {
+                        BodyBoxes.Box block = onShip(pose, part.move(pos));
+                        double depth = BodyBoxes.deepest(moved, List.of(block));
+                        if (depth > best[0]) {
+                            best[0] = depth;
+                            point[0] = block.bounds().getCenter();
+                        }
+                    });
+                    if (point[0] != null) {
+                        deepest = best[0];
+                        found = new ShipContact(ship, point[0]);
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
     /** The first body on the line from {@code from} to {@code to}, by its hit boxes, or its vanilla box if it has none; null if none. */
     @javax.annotation.Nullable
     public static LivingEntity bodyOnLine(Level level, Vec3 from, Vec3 to) {

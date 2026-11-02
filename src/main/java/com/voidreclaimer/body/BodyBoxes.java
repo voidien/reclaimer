@@ -35,6 +35,7 @@ public final class BodyBoxes {
     private static final double STILL = 1.0E-12;
     /** The furthest a turn can push a body in a tick, in blocks: more than this and the server's speed check could see it. */
     public static final double MOST_PUSH = 0.25;
+    private static final Vec3 FAR_AWAY = new Vec3(0.0, 1.0E6, 0.0);
     /** How many pushes a turn can take to get clear. */
     private static final int PUSHES = 4;
     /** Two pushes this far apart, as the cosine of the angle, are from opposite sides: the body is wedged, and no more pushes will help. */
@@ -371,6 +372,11 @@ public final class BodyBoxes {
             }
         }
         return Optional.empty();
+    }
+
+    /** How to move {@code body} clear of {@code blocks}, if {@link #MOST_PUSH} is enough: a turn from nowhere near them, so all of the overlap counts. */
+    public static Optional<Vec3> pushOut(List<Box> body, List<Box> blocks) {
+        return turnPush(body.stream().map(box -> box.moved(FAR_AWAY)).toList(), body, blocks);
     }
 
     /** The longest way any box, shifted {@code by}, has to go to be no deeper in a block than it started, or null if none has to. */
