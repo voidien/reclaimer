@@ -78,19 +78,8 @@ public final class Relics {
     /** The design that lies at {@code spot}, {@code distance} blocks from spawn, or null if none can. */
     @Nullable
     public static Entry designOf(RelicField.Spot spot, double distance, List<Entry> designs) {
-        List<Entry> here = designs.stream().filter(entry -> entry.design().liesAt(distance)).toList();
-        long total = here.stream().mapToLong(entry -> entry.design().weight()).sum();
-        if (total <= 0) {
-            return null;
-        }
-        long roll = Math.floorMod(RandomSource.create(spot.seed()).nextLong(), total);
-        for (Entry entry : here) {
-            roll -= entry.design().weight();
-            if (roll < 0) {
-                return entry;
-            }
-        }
-        return null;
+        return RelicPick.pick(spot.seed(), designs.stream().filter(entry -> entry.design().liesAt(distance)).toList(),
+                entry -> entry.id().hashCode(), entry -> entry.design().weight());
     }
 
     /** Every block of a wreck, the same every time for the same spot. */
