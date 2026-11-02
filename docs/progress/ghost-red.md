@@ -1,0 +1,2 @@
+## Blocked ghost cells show red
+- A cell with something in the way now draws in red just outside the block, as the owner chose, where the ghost box used to sit hidden inside it. Every layer shows them, not just the one being filled, since a block on a high layer stops the structure rising just the same. Seen in a client on every side of two blocks. They draw before the ghost, because `debugFilledBox` writes depth and the ghost's skin would hide them.
