@@ -77,6 +77,8 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        // Everything up here is seen from inside the sphere.
+        RenderSystem.disableCull();
         FogRenderer.setupNoFog();
 
         drawDome(pose.last().pose(), look);
@@ -91,6 +93,8 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         float b = (look.sunColor() & 0xFF) / 255f;
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(r, g, b, look.sunAlpha());
+        // The texture is black where it isn't sun, so it adds light rather than covering the sky.
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.setShaderTexture(0, SUN_TEXTURE);
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         builder.addVertex(sun, -half, SKY_RADIUS, -half).setUv(0f, 0f);
@@ -102,6 +106,7 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         pose.popPose();
 
         setupFog.run();
+        RenderSystem.enableCull();
         RenderSystem.disableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
