@@ -23,9 +23,10 @@ public final class ModKeyMappings {
     public static final KeyMapping RECALL = new KeyMapping("key.void_reclaimer.recall",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
 
-    /** Leaves a shell and goes home (H for home). */
+    /** Takes a body apart, or joins it to its half. */
     public static final KeyMapping SEPARATE = new KeyMapping("key.void_reclaimer.separate",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+    /** Leaves a shell and goes home (H for home). */
     public static final KeyMapping UNLINK = new KeyMapping("key.void_reclaimer.unlink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 

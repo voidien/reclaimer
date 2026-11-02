@@ -201,6 +201,38 @@ public final class RestartGameTests {
                 .thenSucceed();
     }
 
+    /** A crash right after a join, with the half's old copy on disk: the old copy gives way, so nothing it carried comes twice. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aJoinedHalfStaysGoneAfterACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, HALF_SPOT.offset(400, 0, 0), 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, JOIN_PLAYER);
+            BlockPos at = HALF_SPOT.offset(400, 0, 0);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN));
+            player.hasChangedDimension();
+            helper.assertTrue(Links.separate(player) == Links.Result.SEPARATED, "it did not separate");
+            player.server.saveEverything(true, true, true);
+            helper.assertTrue(Links.separate(player) == Links.Result.REJOINED, "it did not join");
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aJoinedHalfStaysGoneAfterACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, JOIN_PLAYER);
+        BlockPos at = HALF_SPOT.offset(400, 0, 0);
+        helper.assertTrue(!Bodies.data(player).section("neck").isEmpty(), "the player lost the half");
+        NaniteGameTests.inEntityTickingArea(helper, at, 2, () -> helper.runAfterDelay(60, () -> {
+            helper.assertTrue(space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(at).inflate(32.0)).isEmpty(), "the old copy of the half is still here");
+            helper.succeed();
+        }));
+    }
+
+    private static final UUID JOIN_PLAYER = UUID.nameUUIDFromBytes("vr_join_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final BlockPos WRECK_SPOT = new BlockPos(76_500, 80, 0);
     private static final UUID WRECK_PLAYER = UUID.nameUUIDFromBytes("vr_wreck_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
