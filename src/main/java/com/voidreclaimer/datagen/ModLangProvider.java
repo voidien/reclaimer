@@ -550,6 +550,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
+        add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
+        add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s m");
+        add("hud.void_reclaimer.wreck_finder.shell", "Shell %s m");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
         add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that ship is too heavy.");
@@ -914,6 +917,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
+        add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");

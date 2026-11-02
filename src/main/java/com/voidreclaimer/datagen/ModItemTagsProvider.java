@@ -21,6 +21,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
     protected void addTags(HolderLookup.Provider provider) {
         tag(ModTags.AIR_FILTERS).add(ModItems.FILTER_CARTRIDGE.get());
         tag(ModTags.STORM_SCANNER_MODULES).add(ModItems.STORM_SCANNER.get());
+        tag(ModTags.WRECK_FINDER_MODULES).add(ModItems.WRECK_FINDER.get());
         tag(ModTags.DUST_SENSOR_MODULES).add(ModItems.DUST_SENSOR.get());
         tag(ModTags.UPLINK_MODULES).add(ModItems.UPLINK_MODULE.get());
         tag(ModTags.DYSON_SATELLITE_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get());

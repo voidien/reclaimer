@@ -54,6 +54,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LANDING_MODULE.get());
                 output.accept(ModItems.UPLINK_MODULE.get());
                 output.accept(ModItems.STORM_SCANNER.get());
+                output.accept(ModItems.WRECK_FINDER.get());
                 output.accept(ModItems.REPAIR_ARM.get());
                 output.accept(ModItems.TRACTOR_BEAM.get());
                 output.accept(ModItems.DEFLECTOR.get());
