@@ -19,9 +19,9 @@ class TrustTest {
 
     @Test
     void housesRunFromThreeToEight() {
-        assertEquals(3, Trust.houses(0, 3, 8));
-        assertEquals(5, Trust.houses(50, 3, 8));
-        assertEquals(8, Trust.houses(Trust.MOST, 3, 8));
+        assertEquals(3, Trust.scale(0, 3, 8));
+        assertEquals(5, Trust.scale(50, 3, 8));
+        assertEquals(8, Trust.scale(Trust.MOST, 3, 8));
     }
 
     @Test

@@ -226,6 +226,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue MONOLITH_HOUSE_GAP_TICKS;
     public static final ModConfigSpec.DoubleValue MONOLITH_WATCH_RANGE;
     public static final ModConfigSpec.IntValue MONOLITH_VILLAGER_RETURN_TICKS;
+    public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_TICKS;
+    public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_FEWEST;
+    public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_MOST;
+    public static final ModConfigSpec.IntValue MONOLITH_ALLOY_TRUST;
     public static final ModConfigSpec.DoubleValue EARTH_THIN_AIR;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_HEIGHT;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_EDGE;
@@ -427,6 +431,10 @@ public final class Config {
         MONOLITH_BUILD_TICKS = BUILDER.comment("Ticks between blocks of a house going up while someone is near enough to watch.").defineInRange("monolithBuildTicks", 12, 1, 12_000);
         MONOLITH_HOUSE_GAP_TICKS = BUILDER.comment("Ticks from one house to the next. A village that nobody has seen for a long time catches up, a house at a time.").defineInRange("monolithHouseGapTicks", 6000, 1, 10_000_000);
         MONOLITH_VILLAGER_RETURN_TICKS = BUILDER.comment("Ticks after a villager dies before another comes.").defineInRange("monolithVillagerReturnTicks", 24_000, 1, 10_000_000);
+        MONOLITH_TRIBUTE_TICKS = BUILDER.comment("Ticks from one tribute to the next: a Minecraft day.").defineInRange("monolithTributeTicks", 24_000, 1, 10_000_000);
+        MONOLITH_TRIBUTE_FEWEST = BUILDER.comment("Shares of a tribute from a village at no trust. The tribute/village loot table is rolled once a share.").defineInRange("monolithTributeFewest", 1, 0, 64);
+        MONOLITH_TRIBUTE_MOST = BUILDER.comment("Shares of a tribute from a village at full trust.").defineInRange("monolithTributeMost", 6, 0, 64);
+        MONOLITH_ALLOY_TRUST = BUILDER.comment("Trust out of 100 a village needs before it gives Void Alloy.").defineInRange("monolithAlloyTrust", 60, 0, 101);
         MONOLITH_WATCH_RANGE = BUILDER.comment("With nobody this near, in blocks, villagers finish a house at once.").defineInRange("monolithWatchRange", 96.0, 0.0, 1024.0);
         EARTH_WIND_SPEED = BUILDER
                 .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts ships and the flying body (the dampener holds). 0 switches it off.")

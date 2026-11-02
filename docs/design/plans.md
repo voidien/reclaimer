@@ -90,7 +90,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **Owner's answers on the Data Monolith (2026-11-02; https://claude.ai/artifact/KYMTwnpQJ3T6aQsFgZZfMs):**
 - **The Monolith:** a structure printed with the Nanite Swarm, one to a sector, each calling villagers to its own sector. It costs dust, Void Alloy, parts made in Create and the logs you have collected, and it runs on Forge Energy.
-- **The archive:** you carry relic logs to it and it decodes them.
+- **The archive:** you carry relic logs to it and it decodes them. Decoding is built with relics, so the archive stands empty until then. The owner asked me to draft the logs and may send the story: `docs/design/lore-drafts.md`.
 - **Villagers:** vanilla villagers with our building on top, and maybe our own entities later. Houses go up slowly nearby and all at once while you're away, three at first and up to eight as trust grows. Acid Drizzle or a storm can kill them, and more come later. No trading.
 - **Trust:** rises with each sector healed and with the time a Monolith stands. It sets the size of each tribute, opens Void Alloy only once it is high, and sets how many houses. A line on the Monolith's screen shows it.
 - **Tributes:** slots in the Monolith that Create funnels can empty, once a Minecraft day from each village, and they can go straight into the Bio-Nutrient Slurry recipe.
