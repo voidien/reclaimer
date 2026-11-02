@@ -14,6 +14,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue CLOUD_SCANNER;
     public static final ModConfigSpec.BooleanValue SIGNAL_MAP;
     public static final ModConfigSpec.BooleanValue PROSPECTOR_PING;
+    public static final ModConfigSpec.DoubleValue HELM_LOW_SUPPLY;
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
 
@@ -39,6 +40,9 @@ public final class ClientConfig {
         SIGNAL_MAP = BUILDER
                 .comment("Signal Mapper: show its map on the HUD (toggle in game with the signal map key).")
                 .define("signalMap", true);
+        HELM_LOW_SUPPLY = BUILDER
+                .comment("Helm HUD: the share of a ship's energy or fuel under which its row turns amber and says LOW.")
+                .defineInRange("helmLowSupply", 0.25, 0.0, 1.0);
         PROSPECTOR_PING = BUILDER
                 .comment("Ore Prospector: ping faster as a vein comes closer.")
                 .define("prospectorPing", true);

@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.mojang.math.Axis;
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.registry.ModAttachments;
@@ -22,6 +23,7 @@ public final class PilotHudLayer {
     private static final int COLOR_NORMAL = 0x9FE8FF;
     private static final int COLOR_DIM = 0x6F8A99;
     private static final int COLOR_WARNING = 0xFF5050;
+    private static final int COLOR_CAUTION = 0xFFB040;
     private static final int COLOR_SKY = 0xA02C5A8C;
     private static final int COLOR_GROUND = 0xA06B4A2B;
     private static final int COLOR_LINE = 0xFFE8F4FF;
@@ -55,12 +57,10 @@ public final class PilotHudLayer {
         y = row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.pilot.thrusters", readout.thrusters()), COLOR_NORMAL);
         // Supplies: only the kinds the ship carries.
         if (readout.energyCapacity() > 0) {
-            y = row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.pilot.energy", compact(readout.energy()), compact(readout.energyCapacity())),
-                    readout.energy() > 0 ? COLOR_NORMAL : COLOR_WARNING);
+            y = supply(graphics, font, right, y, "hud.void_reclaimer.pilot.energy", readout.energy(), readout.energyCapacity());
         }
         if (readout.fuelCapacity() > 0) {
-            y = row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.pilot.fuel", compact(readout.fuel()), compact(readout.fuelCapacity())),
-                    readout.fuel() > 0 ? COLOR_NORMAL : COLOR_WARNING);
+            y = supply(graphics, font, right, y, "hud.void_reclaimer.pilot.fuel", readout.fuel(), readout.fuelCapacity());
         }
         // The holds.
         y = row(graphics, font, right, y, Component.translatable(settings.rcsLock() ? "hud.void_reclaimer.pilot.rcs_on" : "hud.void_reclaimer.pilot.rcs_off"),
@@ -80,6 +80,23 @@ public final class PilotHudLayer {
     }
 
     /** One right-aligned row; returns the y of the row above. */
+    /** A tank's row: amber and marked LOW before it runs dry, so a pilot has time to do something about it, and red once it has. */
+    private static int supply(GuiGraphics graphics, Font font, int right, int y, String key, double now, double full) {
+        Component line = Component.translatable(key, compact(now), compact(full));
+        if (now <= 0) {
+            return row(graphics, font, right, y, line, COLOR_WARNING);
+        }
+        if (runningLow(now, full, ClientConfig.HELM_LOW_SUPPLY.get())) {
+            return row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.pilot.low", line), COLOR_CAUTION);
+        }
+        return row(graphics, font, right, y, line, COLOR_NORMAL);
+    }
+
+    /** Whether {@code now} of {@code full} is under the share {@code low} and not yet gone. */
+    static boolean runningLow(double now, double full, double low) {
+        return now > 0 && now < full * low;
+    }
+
     private static int row(GuiGraphics graphics, Font font, int right, int y, Component text, int color) {
         graphics.drawString(font, text, right - font.width(text), y, color);
         return y - ROW;

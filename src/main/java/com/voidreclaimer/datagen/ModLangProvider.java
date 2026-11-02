@@ -224,6 +224,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.rcs_off", "RCS lock OFF");
         add("hud.void_reclaimer.pilot.fuel", "FUEL %s/%s mB");
         add("hud.void_reclaimer.pilot.energy", "ENERGY %s/%s FE");
+        add("hud.void_reclaimer.pilot.low", "LOW %s");
         add("hud.void_reclaimer.pilot.thrusters", "THR %s");
         add("hud.void_reclaimer.pilot.heading", "HDG %s");
         add("hud.void_reclaimer.pilot.tilt", "PIT %s ROL %s");

@@ -299,6 +299,7 @@
   "hud.void_reclaimer.pilot.energy": "ENERGY %s/%s FE",
   "hud.void_reclaimer.pilot.fuel": "FUEL %s/%s mB",
   "hud.void_reclaimer.pilot.heading": "HDG %s",
+  "hud.void_reclaimer.pilot.low": "LOW %s",
   "hud.void_reclaimer.pilot.no_ship": "NOT ON A SHIP",
   "hud.void_reclaimer.pilot.no_thrusters": "NO THRUSTERS",
   "hud.void_reclaimer.pilot.rcs_off": "RCS lock OFF",
