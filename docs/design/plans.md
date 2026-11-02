@@ -96,6 +96,10 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Tributes:** slots in the Monolith that Create funnels can empty, once a Minecraft day from each village, and they can go straight into the Bio-Nutrient Slurry recipe.
 - **Left open by the veins:** Create's Mechanical Drill gets half the raw ore per block. A Laser upgrade for helper drones comes later. Ore art waits for a real art pass. A key picks which ore the Prospector's ping follows. Blueprints stay as they are.
 
+**Owner's follow-ups on the Monolith (2026-11-02; https://claude.ai/artifact/CraXfGHMaAhpjM14dipZmi):** the print is a ghost outline you fill by hand, and it needs other resources: Monolith Stone. It is 5 by 5 by 24. Logs: a set number needed, none used up. Decoding is built with relics. Drizzle kills villagers who wander past healed ground, and rocks from the belt break houses. Dark, tributes and new houses stop. The Climate Shield comes next.
+
+**The Climate Shield's details (2026-11-02; https://claude.ai/artifact/D8vTPVYZxzBaNykKbUFkAs, built on the first options while the page was blank):** pylons raised like the Monolith, 7 by 7 by 40, in the corner sectors; 64 Shield Cells each, stacking to one; a Minecraft day's charge; it finishes by itself; villagers gather at the Monolith; the belt keeps a floor until the Shield stands; one log points onward.
+
 **The old Mass Driver blocks (owner, 2026-10-31; answered above, not built):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. They come after the Monolith and the Climate Shield.
 
 **Dev tools approved (owner, 2026-10-31), to build before the link itself:** `PROGRESS.md merge=union` in `.gitattributes`; a two-run restart test helper; `/void_reclaimer link census`; `/void_reclaimer debug chunks`, plus a thread dump when CI's datagen hangs.

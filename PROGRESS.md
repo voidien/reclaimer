@@ -48,6 +48,12 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **One ship broke up in flight and it hasn't happened since:** at 100 b/s, about 1,000 blocks out, a test ship split into four and left its pilot behind. Three more flights of 3,000 blocks each didn't repeat it, with the dampener on and off. That one run flew down a line earlier test ships had been left on, and ships are meant to break when they hit each other, so a leftover ship is the likely cause. That is not proven: the run had no logging.
 - **`debug shipspeed` reads as a crash:** `ShipCrash` sees 0 to 100 in one tick as a 100 b/s hit. It broke nothing in empty space, but a ship next to something could lose blocks.
 - **`scene ship` can get stuck on a wreck:** building again goes back to any ship named Test Ship, so a piece with no Helm, or a ship that has flown off, stops a new one being built. It should only go back to one that still has a Helm.
+- **A print mode for ghosts (from the T14):** four pylons by hand are 40 to 75 minutes of aimed clicking. Hold right-click near a ghost and the Swarm fills the next cell by itself. On the Shield's page.
+- **The Swarm reaching into the pack (from the T14):** it says "No material" with stone in the inventory, and a pylon is 18 stacks. On the Shield's page.
+- **The Helm's hit box (from the T14):** only its one-block base can be clicked, so aiming at what looks like the chair does nothing. On the Shield's page.
+- **Passengers at speed (from the T14):** anything else riding a fast ship stalls as the camera did, since a client won't tick an entity in a chunk it doesn't have yet. The camera fix covers only the pilot.
+- **Helper drones going home to charge, and a charging pad (from the T14).**
+- **A log when the first Monolith rises:** nothing marks the moment, though it is the first thing built on healed ground.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -2124,6 +2130,68 @@ All faults caught: `holo.map`, `setMap`, re-sending an unchanged picture and the
 - The wreck the death marker points at no longer gets a second dot from the Finder on top of it.
 - In low power it marks nothing, like the other sensors that need power.
 - **Tests:** `aFinderMarksShellsWhereTheyAreAndNotTheGone`.
+
+## Cosmetics are for a Ship: done
+- The Drone, Mech, Shuttle and Titan are drawn as one whole model, so Brass Trim and the Cogwheel Crown had nowhere to show. They now refuse both at install, and the Body tab says why on hover. A Ship takes them.
+- It is data: the tag `#void_reclaimer:modules/trim` and the chassis field `"trim": false`, so a pack's chassis takes trim unless it says otherwise. Running Lights are not trim and work on every body.
+- A body that wore one before this keeps it until a section changes, when it goes back to the inventory.
+- **Tests:** `onlyAShipWearsTrim`, fault-checked. **Seen in a client:** on a Drone's cosmetic mount Brass Trim is greyed out and says why, and Running Lights still say "Click to install".
+
+## Earth's sky is drawn at last
+- The dome on ruined Earth has never been drawn, since the Act III slice: its quads faced away from the camera and were culled, so all three sky eras showed the plain fog colour. It's drawn now, and each era has the gradient it was given: rust brown, grey-blue with clouds, and a deep blue.
+- The sun was drawn over the sky as a black square, because its texture is black where it isn't sun. It now adds light, as vanilla's does. Nobody had seen this because of where the sun was at the times anyone looked.
+- Found by accident, while the Climate Shield's shimmer would not show. `SkyLook`'s colours are as they were written, and they haven't been judged by eye until now.
+
+## The Helm warns before a ship runs dry: done
+- RCS Jets stay as they are, as the owner chose: a ship needs a power source. The Helm's ENERGY and FUEL rows now turn amber and say LOW under a quarter full (`helmLowSupply` in the client config), and red at empty as before.
+- **Tests:** `PilotHudLayerTest`. **Seen in a client:** at a `helmLowSupply` of 1.0 the rows read LOW FUEL and LOW ENERGY 8.6k/12k FE in amber.
+
+## One way to find a ship's Helm: done
+- Crossing a portal and docking each had their own search for the Helm nearest a place. The portal now uses `Ships.helmNearest` too, which reads the plot's block entities and does not walk every block of the ship.
+- A Helm more than 8 chunks from the plot's centre is now out of the search, as it already was for docking and thrusters: its pilot still crosses, standing where the seat was, not seated.
+- **Tests:** the Aeronautics suite's portal tests.
+
+## The HUD says when a body is falling: done
+- Past 8 blocks a second down, the flight HUD says FALLING in red, not HOVER. A Mech that walks off a ledge has its thrusters off and had no line at all: it now says FALLING: SPACE FOR THRUSTERS.
+- **Tests:** `FlightPhysicsTest.onlyAFastDescentIsAFall`. **Seen in a client:** a Mech dropped on Ruined Earth: the line sits centred above the hotbar, and Space fired the thrusters.
+
+## R on your own item shows its recipes: done
+- On the Inventory tab, R over an item now reaches JEI, which shows how that item is made. Anywhere else on the tab it still opens the Replicator. The screen took the key first, so JEI never saw it.
+- **Seen in a client:** R over Brass Trim opened its Replicator recipe in JEI.
+
+## A key picks the ore the ping follows: done
+- K walks the Ore Prospector's ping through the ores in reach, nearest first, and back to the nearest of any kind, which is where it starts. The HUD says "Ping follows ..." while one is picked, and a picked ore with none in reach makes the ping wait for one.
+- **Tests:** `OreProspectorLayerTest`. **Seen in a client:** with iron and copper ore in reach, K said "Ping follows Iron Asteroid Ore" on the HUD. The test client has no sound, and `OreProspectorLayerTest` covers only the order K walks, so the ping keeping to the picked ore is unheard: read in the code only.
+
+## Climate Shield, part 3: charging
+- A raised pylon takes 64 Shield Cells, then a shaft charges it, and when the fourth is full the Shield goes up by itself.
+- **Taken from the first options on the Shield's page, unanswered when this was built:** Shield Cells stack to one and each pylon needs 64, so an airship is the quick way; one Minecraft day of turning shaft, waiting if it stops, all four at once; it finishes by itself.
+- **Decided alone:** a Shield Cell's recipe, two for 120/90/60/90 dust and a Void Alloy, which is how the Shield takes Void Alloy: 128 for the planet. The stress, 16,384 SU at 128 RPM, is what makes a Quantum Receiver the way to turn one. Nothing checks where the shaft comes from.
+- **Placeholder:** `item/shield_cell.png`.
+
+## Climate Shield, part 4: the sky and the villagers
+- While the Shield stands, faint bands of pale green drift high in the sky, the lasting mark the owner asked for. For half a Minecraft day after it goes up, villagers walk out to their Monolith.
+- **Taken from the first option on the Shield's page, unanswered when this was built:** they gather at the Monolith, and no more than that.
+
+## Climate Shield, part 2: the pylons
+- Four Shield Pylons, one in each corner sector, once every sector is healed and a Data Monolith stands, as the owner chose. Each is raised like a Monolith, from a ghost, with Pylon Stone.
+- **Taken from the first options on the Shield's page, unanswered when this was built:** built like the Monolith, 7 by 7 by 40, anywhere in a corner sector.
+- A shaft needs to reach the pylon's block, buried in the base, so a shape can now leave cells open: there is a tunnel in from each side.
+- **Decided alone:** a placeholder price at the Restoration milestone, 800/600/400/500 dust, 8 Void Alloy and 16 Micro-Alloy Sheet, and Pylon Stone at 16 for 40/30/20/30 dust and a sheet.
+- **Placeholders:** `block/pylon_stone.png`, `block/shield_pylon.png`.
+
+## Climate Shield, part 1: what it ends
+- The Shield's state: it can start with 16 sectors healed and a raised Monolith, and up, it ends storms and the debris belt over Earth, as the owner chose. Nothing builds it yet: `/void_reclaimer debug shield up` puts it up.
+- The belt used to fade to nothing at 16 sectors, before the Shield could start. It now keeps 15% (`earth.beltLeft`) until the Shield stands, so the Shield ends something you can feel.
+- The milestone `climate_shield` and a log that points onward are the hook for the next act. **Decided alone:** the log's words, in `ModLangProvider`, for the owner to change.
+
+## An unnamed ship in the facts panel: done
+- The "Client sees" line of a debug photo said "null" for a ship with no name. It now says "a ship".
+- **Tests:** `ShipGapTest`.
+
+## A key hides the Signal Mapper's map: done
+- M hides or shows the map on the HUD, and the choice stays over a restart (`signalMap` in the client config). The key does nothing without a Mapper fitted.
+- **Seen in a client:** M hid the map with "Signal map off" and brought it back.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
