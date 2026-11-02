@@ -98,6 +98,7 @@ All start with `/vrphoto`, and they run on the client.
 | `at <x> <y> <z> <yaw> <pitch> [fov]` | Puts the camera there |
 | `focus crosshair`, `focus body`, `focus <x> <y> <z>` | What the camera orbits |
 | `orbit <yaw> <pitch> <distance>` | Moves the camera round the focus |
+| `face <yaw> <pitch>` | Turns your own view, as the mouse would, in or out of photo mode. Use it in a client test: a `/tp` to turn also moves a body in flight back to where the server last had it, many blocks at a ship's speed |
 | `debug true\|false` | The debug layer: hit boxes, chunk borders and a panel of facts |
 | `labels true\|false` | Socket and mount names over the model, with positions in a shot's text file |
 | `overlay true\|false` | Ship, thruster, helper drone and rotation overlays, and big bodies' hit boxes: green free, red in a block, with a line for where the body points |
