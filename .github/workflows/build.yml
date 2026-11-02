@@ -87,6 +87,7 @@ jobs:
           - aCrashKeepsOnlyWhatWasSaved
           - aLinkOutlivesACrash
           - aRelayListOutlivesARestart
+          - aProbeOutlivesARestart
           - aWokenShellOutlivesACrash
           - aShellsQueuedItemsOutliveACrash
           - aMainBodyWreckOutlivesACrash

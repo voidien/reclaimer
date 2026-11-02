@@ -29,6 +29,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class RestartGameTests {
+    private static final BlockPos PROBE_TARGET = new BlockPos(211_000, 300, 8);
+    private static final java.util.UUID PROBE_OWNER = new java.util.UUID(70L, 71L);
+    private static final int PROBE_TICKS = 100_000;
+
     private static final BlockPos SPOT = new BlockPos(75_000, 80, 0);
 
     private RestartGameTests() {}
@@ -402,6 +406,32 @@ public final class RestartGameTests {
                     helper.assertTrue(wreck.items().size() > Bodies.data(wreck).sections().size(), "the sections are not in the wreck");
                     helper.succeed();
                 });
+    }
+
+    /** A probe in flight is saved with its level, and carries on where it was after a restart. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aProbeOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.probe.ProbeFlights.forget(space, PROBE_TARGET);
+        com.voidreclaimer.probe.ProbeFlights.launch(space, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.DRONE_SHELL.get()), PROBE_TARGET, PROBE_OWNER, PROBE_TICKS);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aProbeOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var flight = com.voidreclaimer.probe.ProbeFlights.of(space).stream().filter(each -> each.target().equals(PROBE_TARGET)).findFirst().orElse(null);
+        helper.assertTrue(flight != null, "the flight is gone");
+        helper.assertTrue(flight.payload().is(com.voidreclaimer.registry.ModItems.DRONE_SHELL.get()) && flight.owner().filter(PROBE_OWNER::equals).isPresent(), "it came back as " + flight);
+        helper.assertTrue(flight.landsAt() > space.getGameTime(), "it lands at " + flight.landsAt() + ", now " + space.getGameTime());
+        com.voidreclaimer.probe.ProbeFlights.hurry(space);
+        helper.succeedWhen(() -> {
+            var shells = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(PROBE_TARGET).inflate(8.0));
+            helper.assertFalse(shells.isEmpty(), "no shell landed");
+            helper.assertTrue(PROBE_OWNER.equals(shells.get(0).owner()), "it landed for " + shells.get(0).owner());
+            shells.get(0).discard();
+            com.voidreclaimer.probe.ProbeFlights.forget(space, PROBE_TARGET);
+        });
     }
 
     /** A shell dies with a job running, and the server dies before the wreck reaches the disk: the items must be somewhere, once. */

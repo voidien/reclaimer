@@ -1,5 +1,15 @@
 package com.voidreclaimer.probe;
 
+import com.voidreclaimer.api.event.ProbeFiredEvent;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModBlockEntities;
@@ -29,6 +39,8 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     private static final String COILS = "coils";
     private static final String ENERGY = "energy";
     private static final String TARGET = "target";
+    private static final String OWNER = "owner";
+    private static final int PUFFS = 24;
 
     private final ItemStackHandler payload = new ItemStackHandler(1) {
         @Override
@@ -77,6 +89,8 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     private int stored;
     @Nullable
     private BlockPos target;
+    @Nullable
+    private UUID owner;
     private final ContainerData menuData = new ContainerData() {
         @Override
         public int get(int index) {
@@ -143,6 +157,72 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return ProbeMath.range(coilCount(), Config.PROBE_BASE_RANGE.get(), Config.PROBE_RANGE_PER_COIL.get());
     }
 
+    /** Who placed it: a shot from a computer gets its shell for them. */
+    public void setOwner(@Nullable UUID owner) {
+        this.owner = owner;
+        setChanged();
+    }
+
+    /** Where this is, for a launcher on a ship too. */
+    private Vec3 place() {
+        Vec3 middle = Vec3.atCenterOf(worldPosition);
+        ServerSubLevel ship = level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
+        return ship == null ? middle : ship.logicalPose().transformPosition(middle);
+    }
+
+    private double distanceTo(BlockPos spot) {
+        return place().distanceTo(Vec3.atCenterOf(spot));
+    }
+
+    private int shotEnergy(double distance) {
+        return ProbeMath.shotEnergy(distance, Config.PROBE_FE_BASE.get(), Config.PROBE_FE_PER_THOUSAND.get());
+    }
+
+    /** Why it can't fire now, as a word for a screen or a computer, or null when it can. */
+    @Nullable
+    public String blocked() {
+        if (payload.getStackInSlot(0).isEmpty()) {
+            return "no_payload";
+        }
+        if (casings.getStackInSlot(0).isEmpty()) {
+            return "no_casing";
+        }
+        if (target == null) {
+            return "no_target";
+        }
+        double distance = distanceTo(target);
+        if (!ProbeMath.inRange(distance, range())) {
+            return "out_of_range";
+        }
+        if (Math.abs(getSpeed()) < Config.PROBE_MIN_RPM.get()) {
+            return "no_rotation";
+        }
+        return stored < shotEnergy(distance) ? "no_energy" : null;
+    }
+
+    /** Fires at its target, for {@code by} or whoever placed it. Returns why it didn't, or null when it went. */
+    @Nullable
+    public String fire(@Nullable UUID by) {
+        String blocked = blocked();
+        if (blocked != null || !(level instanceof ServerLevel server)) {
+            return blocked;
+        }
+        ItemStack shot = payload.getStackInSlot(0);
+        if (NeoForge.EVENT_BUS.post(new ProbeFiredEvent(server, worldPosition, shot.copy(), target)).isCanceled()) {
+            return "refused";
+        }
+        double distance = distanceTo(target);
+        int ticks = ProbeMath.flightTicks(distance, ProbeMath.secondsPerThousand(coilCount(), COIL_SLOTS, Config.PROBE_SLOWEST.get(), Config.PROBE_FASTEST.get()));
+        stored -= shotEnergy(distance);
+        casings.extractItem(0, 1, false);
+        ProbeFlights.launch(server, payload.extractItem(0, 1, false), target, by != null ? by : owner, ticks);
+        setChanged();
+        Vec3 from = place();
+        server.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 2.0f, 0.7f);
+        server.sendParticles(ParticleTypes.POOF, from.x, from.y + 0.8, from.z, PUFFS, 0.3, 0.3, 0.3, 0.05);
+        return null;
+    }
+
     /** Where it is aimed, or null. */
     @Nullable
     public BlockPos target() {
@@ -174,6 +254,9 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         if (target != null) {
             tag.put(TARGET, NbtUtils.writeBlockPos(target));
         }
+        if (owner != null) {
+            tag.putUUID(OWNER, owner);
+        }
     }
 
     @Override
@@ -190,6 +273,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
             coils.deserializeNBT(registries, tag.getCompound(COILS));
         }
         target = NbtUtils.readBlockPos(tag, TARGET).orElse(null);
+        owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
     }
 
     /** Takes energy up to its buffer. A shot spends it; nothing else gets it back out. */

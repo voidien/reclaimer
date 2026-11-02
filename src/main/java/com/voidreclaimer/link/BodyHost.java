@@ -62,6 +62,9 @@ public class BodyHost extends LivingEntity {
         setNoGravity(true);
     }
 
+    /** How many blocks up a shell set down by {@link #shellAt} will go to get clear. */
+    private static final int MOST_CLIMB = 64;
+
     public static AttributeSupplier.Builder attributes() {
         return LivingEntity.createLivingAttributes();
     }
@@ -107,6 +110,16 @@ public class BodyHost extends LivingEntity {
         Vec3 eyes = owner.getEyePosition();
         BodyHost shell = spawn(owner.serverLevel(), eyes, HostRole.SHELL, body, owner.getUUID());
         shell.setPos(eyes.add(owner.getLookAngle().scale(AHEAD * (1.0 + shell.getScale()))));
+        Links.note(shell);
+        return shell;
+    }
+
+    /** A shell set down at {@code where} by no one's hand, moved up clear of any rock a big one would be stuck in. */
+    public static BodyHost shellAt(ServerLevel level, Vec3 where, BodyData body, @Nullable UUID owner) {
+        BodyHost shell = spawn(level, where, HostRole.SHELL, body, owner);
+        for (int climb = 0; climb < MOST_CLIMB && !level.noCollision(shell); climb++) {
+            shell.setPos(shell.position().add(0.0, 1.0, 0.0));
+        }
         Links.note(shell);
         return shell;
     }

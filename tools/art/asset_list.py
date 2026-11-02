@@ -236,6 +236,7 @@ block('paint_fugitive_rust', 'block/paint_fugitive_rust.png', 'pitted rust brown
 block('paint_ark_white', 'block/paint_ark_white.png', 'clean pale panels with thin seams, a hull paint')
 block('paint_mind_black', 'block/paint_mind_black.png', 'near black casing with thin blue lines, a hull paint')
 block('paint_hazard_stripes', 'block/paint_hazard_stripes.png', 'diagonal yellow and black hazard stripes, a hull paint')
+block('probe_capsule', 'block/probe_capsule.png', 'scorched pale metal plating of a landing pod')
 block('probe_launcher', 'block/probe_launcher.png', 'dark steel housing with a round barrel mouth at the centre')
 block('relic_hull', 'block/relic_hull.png', 'pitted grey ship hull plate, old rivets, scorched and streaked with rust, plain')
 block('relic_seat', 'block/relic_seat.png', 'worn brown seat cushion, cracked, with a grey metal frame')

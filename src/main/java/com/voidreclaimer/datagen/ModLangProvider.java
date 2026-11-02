@@ -132,6 +132,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
         add(ModItems.PROBE_CASING.get(), "Probe Casing");
         add(ModItems.LAUNCHER_COIL.get(), "Launcher Coil");
+        add(ModBlocks.PROBE_CAPSULE.get(), "Probe Capsule");
+        add("message.void_reclaimer.probe.landed", "A probe has landed at %s %s %s. Its chunk stays loaded for %s seconds.");
         add("screen.void_reclaimer.probe.stats", "%s m, %s RPM, %s%%");
         add("replicator.void_reclaimer.description.probe_launcher", "Fires a Remote Shell or a Relay to a far place. It is short and slow as built and only comes good with many Launcher Coils.");
         add("replicator.void_reclaimer.description.probe_casing", "What a Probe Launcher's payload rides in. One a shot.");

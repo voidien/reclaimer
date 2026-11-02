@@ -26,6 +26,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class TestEventListeners {
+    /** A probe aimed straight up by this much is refused. */
+    public static final int REFUSED_PROBE_RISE = 77;
+    /** Where probes have landed. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> LANDED_PROBES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Dust gain is replaced by exactly 1 per tick. */
     public static final String FIXED_DUST = "vr_test_fixed_dust";
     /** Dust gain is cancelled. */
@@ -38,6 +42,16 @@ public final class TestEventListeners {
 
     /** A log of this kind is refused when it is done. */
     public static final net.minecraft.resources.ResourceLocation REFUSED_LOG_KIND = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "refused");
+
+    @SubscribeEvent
+    static void onProbeFired(com.voidreclaimer.api.event.ProbeFiredEvent event) {
+        event.setCanceled(event.target().equals(event.launcher().offset(0, REFUSED_PROBE_RISE, 0)));
+    }
+
+    @SubscribeEvent
+    static void onProbeLanded(com.voidreclaimer.api.event.ProbeLandedEvent event) {
+        LANDED_PROBES.add(event.pos());
+    }
 
     @SubscribeEvent
     static void onLogDecoded(com.voidreclaimer.api.event.RelicLogDecodedEvent event) {

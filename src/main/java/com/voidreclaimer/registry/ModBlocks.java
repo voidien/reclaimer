@@ -122,6 +122,11 @@ public final class ModBlocks {
             com.voidreclaimer.probe.ProbeLauncherBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.5f, 9.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
 
+    /** What a probe lands in. It opens, and its payload comes out; there is no item, and it drops nothing. */
+    public static final DeferredBlock<com.voidreclaimer.probe.ProbeCapsuleBlock> PROBE_CAPSULE = BLOCKS.registerBlock("probe_capsule",
+            com.voidreclaimer.probe.ProbeCapsuleBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion().noLootTable());
+
     /** The skin of a ship that fled Earth. */
     public static final DeferredBlock<Block> RELIC_HULL = BLOCKS.registerSimpleBlock("relic_hull",
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).strength(4.0f, 9.0f).sound(SoundType.NETHERITE_BLOCK));

@@ -31,6 +31,11 @@ public final class ProbeMath {
         return base + (int) Math.ceil(distance / BLOCKS_A_UNIT * perThousand);
     }
 
+    /** Which stage a capsule shows with {@code left} of its {@code total} ticks to go, from 0 for shut to {@code last} for open. */
+    public static int capsuleStage(long left, int total, int last) {
+        return total <= 0 ? last : (int) Math.max(0L, Math.min(last, (total - left) * (last + 1) / total));
+    }
+
     /** Whether a target is within reach. */
     public static boolean inRange(double distance, double range) {
         return distance <= range;

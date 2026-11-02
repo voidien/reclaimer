@@ -196,6 +196,8 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getTarget()` | where it is aimed, as `x`, `y` and `z`, or nothing |
 | `setTarget(x, y, z)` | aims it |
+| `canFire()` | `true`, or `false` and why not: `no_payload`, `no_casing`, `no_target`, `out_of_range`, `no_rotation` or `no_energy` |
+| `fire()` | fires: `true`, or `false` and why not, which can also be `refused` |
 
 ## Charging Pad (`ChargingPadPeripheral`)
 Read-only: a pad does nothing but run, and it pays only for the drones it charges.

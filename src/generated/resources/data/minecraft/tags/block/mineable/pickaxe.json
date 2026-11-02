@@ -1,6 +1,7 @@
 {
   "values": [
     "void_reclaimer:probe_launcher",
+    "void_reclaimer:probe_capsule",
     "void_reclaimer:relic_hull",
     "void_reclaimer:relic_seat",
     "void_reclaimer:relic_casing",

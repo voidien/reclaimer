@@ -22,12 +22,17 @@ public class RemoteShellItem extends Item {
         super(properties);
     }
 
+    /** The body {@code stack} unfolds into. */
+    public static com.voidreclaimer.body.BodyData bodyOf(ItemStack stack) {
+        ResourceLocation chassis = stack.getOrDefault(ModDataComponents.SHELL_BODY.get(), BuiltinBodies.DRONE.location());
+        return Bodies.preset(ResourceKey.create(BuiltinBodies.DRONE.registryKey(), chassis));
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
-            ResourceLocation chassis = stack.getOrDefault(ModDataComponents.SHELL_BODY.get(), BuiltinBodies.DRONE.location());
-            BodyHost.shellAhead(server, Bodies.preset(ResourceKey.create(BuiltinBodies.DRONE.registryKey(), chassis)));
+            BodyHost.shellAhead(server, bodyOf(stack));
             stack.consume(1, player);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
