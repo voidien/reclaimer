@@ -12,6 +12,11 @@ public final class EarthAtmosphere {
         return map.isRestored(Sectors.at(x, z)) ? 0f : 1f - map.fraction();
     }
 
+    /** How much of its full pressure the air has, given how much of the planet is restored: {@code thin} over a ruined one, all of it over a healed one. */
+    public static double airShare(float restored, double thin) {
+        return thin + (1.0 - thin) * restored;
+    }
+
     /** Rocks a second in the debris belt, given how much of the planet is restored and the config's rate over a ruined one. */
     public static float beltRocks(float restored, double perSecond) {
         return (float) Math.max(0.0, (1.0 - restored) * perSecond);

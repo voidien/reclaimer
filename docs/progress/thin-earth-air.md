@@ -1,0 +1,4 @@
+## Earth's air thickens as sectors heal
+- The owner's Round two answer, never built until now. Air over a ruined planet has half its full pressure and gains the rest as sectors are restored, so a balloon or a propeller works better the more of the planet is healed.
+- Every reader in Sable, Aeronautics, Simulated and Create Propulsion goes through `DimensionPhysicsData.getAirPressure` and nothing reads the data behind it (checked in the jars), so one mixin there does it, with nothing to send to a client and nothing to repair after a datapack reload. The readout (G in photo mode) shows the air on Earth.
+- **Decided alone:** `earth.thinAir` 0.5 is a first guess. Create Propulsion thrusters gain from thin air, since they push harder at lower pressure; that is its own rule and is left as it is.
