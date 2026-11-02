@@ -64,6 +64,27 @@ public final class ShellOrderGameTests {
         });
     }
 
+    /** The fastest shell holds its own chunks all the way, with nothing else holding them, and the list keeps up with it. */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aFastShellOutrunsNothingAndStaysOnTheList(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(182_000, 300, 1_000);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            // The owner is held at the far end, and the shell's own chunks are all that keep it going in between.
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 900.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            BodyHost shell = BodyHost.spawn(space, Vec3.atCenterOf(origin), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHUTTLE), player.getUUID());
+            ShellOrders.give(player, shell.getUUID(), ShellOrder.FOLLOW);
+            helper.runAfterDelay(300, () -> {
+                double flown = shell.position().distanceTo(Vec3.atCenterOf(origin));
+                helper.assertTrue(!shell.isRemoved(), "the shell outran its chunks: " + shell.getRemovalReason() + " after " + flown);
+                helper.assertTrue(flown > 400.0, "it flew " + flown + " in 15 s");
+                var listed = com.voidreclaimer.link.Links.state(player).known(shell.getUUID()).orElseThrow().at().position();
+                helper.assertTrue(listed.distanceTo(shell.position()) < 30.0, "the list says " + listed + ", and it is at " + shell.position());
+                finish(helper, player, shell);
+            });
+        });
+    }
+
     /** Orders fly by the hit boxes: a long body stops at a wall and doesn't go through it. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aBigShellStopsAtAWall(GameTestHelper helper) {

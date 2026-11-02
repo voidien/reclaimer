@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The Uplink Seat's list of shells: one button each, greyed out when it cannot be reached. */
 public final class ShellPickerScreen extends Screen {
-    private static final int WIDTH = 240;
+    private static final int WIDTH = 300;
     private static final int ROW_HEIGHT = 22;
     private static final int ROWS_ON_A_PAGE = 8;
     private static final int TOP_MARGIN = 24;

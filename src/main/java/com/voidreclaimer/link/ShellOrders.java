@@ -27,9 +27,9 @@ import net.minecraft.world.phys.Vec3;
 public final class ShellOrders {
     /** Ends by itself, so an order that is dropped leaves nothing loaded. */
     private static final TicketType<ChunkPos> UNDER_ORDERS = TicketType.create("void_reclaimer_orders", Comparator.comparingLong(ChunkPos::toLong), 40);
-    /** Far enough that a shell at top speed can't leave what it holds between two looks. */
-    private static final int HOLD_RADIUS = 3;
-    private static final int HOLD_TICKS = 10;
+    /** Entity-ticking two chunks out: a Shuttle at 40 blocks a second goes 10 blocks between two looks, so it never reaches the edge. */
+    private static final int HOLD_RADIUS = 4;
+    private static final int HOLD_TICKS = 5;
     /** A shell coming to rest slows by this much of a tick's speed for each block left. */
     private static final double EASE = 0.1;
     private static final double SLOWEST = 0.02;
@@ -65,6 +65,8 @@ public final class ShellOrders {
         }
         if (shell.tickCount % HOLD_TICKS == 0) {
             hold(shell);
+            // The list is how a link and the next order find it: it only hears from a shell at rest when the level saves.
+            Links.note(shell);
         }
         double near = shell.order() == ShellOrder.FOLLOW ? Config.LINK_FOLLOW_DISTANCE.get() : Config.LINK_REJOIN_RANGE.get() * 0.75;
         Vec3 way = owner.position().subtract(shell.position());
@@ -73,6 +75,7 @@ public final class ShellOrders {
             shell.setCruise(Vec3.ZERO);
             if (shell.order() == ShellOrder.COME_BACK) {
                 shell.setOrder(ShellOrder.HOLD);
+                Links.note(shell);
             }
             return;
         }
