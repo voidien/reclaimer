@@ -374,6 +374,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.signal_lost", "Signal lost. The shell stays where it is. [Placeholder, lore text pending.]");
         add("message.void_reclaimer.uplink.no_shell", "No shell to link to");
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
+        add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.relay.dark", "Relay dark: %s / %s FE, needs %s FE/t. Relays in this dimension: %s. Reach when lit: %s blocks");
         add("screen.void_reclaimer.uplink.title", "Uplink");
         add("screen.void_reclaimer.uplink.here", "Shell %s, %s blocks off");
@@ -395,6 +396,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.uplink.failed", "The link failed: %s");
         add("message.void_reclaimer.shell.not_yours", "This shell belongs to someone else");
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
+        add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");
         add("message.void_reclaimer.wreck.left", "Salvaged %s stacks; %s more will not fit");
         add("message.void_reclaimer.wreck.empty", "Salvaged %s stacks: the wreck is empty");
         add("commands.void_reclaimer.link.unknown", "No body called %s");
@@ -563,6 +565,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DEFLECTOR.get(), "Deflector");
         add(ModItems.ION_SHIELDING.get(), "Ion Shielding");
         add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
+        add(ModItems.ION_SHIELD_UPGRADE.get(), "Ion Shield Upgrade");
+        add("message.void_reclaimer.ion_shield.fitted", "Ion Shield Upgrade fitted");
+        add("message.void_reclaimer.ion_shield.already", "This one is shielded already");
         add(ModItems.FILTER_CARTRIDGE.get(), "Filter Cartridge");
         add("screen.void_reclaimer.uplink.order.hold", "Hold here");
         add("screen.void_reclaimer.uplink.order.hold.short", "H");
@@ -920,6 +925,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 6 hearts and more mass in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
         add("replicator.void_reclaimer.description.ion_shielding", "Fit it to a shell and an ion storm can't thin the link to it, so a weak link holds. Goes in a utility mount, and needs a Core Mk II.");
+        add("replicator.void_reclaimer.description.ion_shield_upgrade", "Use it on a Relay or an Uplink Seat. A link through nothing but shielded relays, from a shielded seat, doesn't feel an ion storm: one without on the chain lets the storm in. It comes back when the block is broken.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");

@@ -47,15 +47,17 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param from  where the main body was left
      * @param seat  the id of the Uplink Seat this link started from, if it started from one
      * @param since the game time the link began, which a seat's charge is worked out from
+     * @param shielded whether that seat has an Ion Shield Upgrade, as it last said
      */
-    public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since) {
+    public record Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since, boolean shielded) {
         static final Codec<Link> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("shell").forGetter(Link::shell),
                 Codec.LONG.fieldOf("epoch").forGetter(Link::epoch),
                 CompoundTag.CODEC.fieldOf("home").forGetter(Link::home),
                 Place.CODEC.fieldOf("from").forGetter(Link::from),
                 UUIDUtil.CODEC.optionalFieldOf("seat").forGetter(Link::seat),
-                Codec.LONG.optionalFieldOf("since", 0L).forGetter(Link::since)
+                Codec.LONG.optionalFieldOf("since", 0L).forGetter(Link::since),
+                Codec.BOOL.optionalFieldOf("shielded", false).forGetter(Link::shielded)
         ).apply(instance, Link::new));
 
         public Link(UUID shell, long epoch, CompoundTag home, Place from) {
@@ -66,9 +68,17 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
             this(shell, epoch, home, from, seat, 0L);
         }
 
+        public Link(UUID shell, long epoch, CompoundTag home, Place from, Optional<UUID> seat, long since) {
+            this(shell, epoch, home, from, seat, since, false);
+        }
+
         /** The same link, with the main body carried to {@code position}. */
         Link carriedTo(Vec3 position) {
-            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since);
+            return new Link(shell, epoch, home, new Place(from.dimension(), position, from.yaw(), from.pitch()), seat, since, shielded);
+        }
+
+        Link withShielded(boolean value) {
+            return new Link(shell, epoch, home, from, seat, since, value);
         }
     }
 
@@ -82,19 +92,25 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param body  the shell's body, as a tag
      * @param at    where the shell was put
      * @param saved whether the shell has been through a save of its level already, see {@link Outboxes}
+     * @param made  whether this is a wreck as it stands, its parts already among its items, so that bringing it back makes nothing of them again
      */
-    public record Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved) {
+    public record Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved, boolean made) {
+        public Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved) {
+            this(shell, epoch, body, at, saved, false);
+        }
+
         static final Codec<Outbox> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("shell").forGetter(Outbox::shell),
                 Codec.LONG.fieldOf("epoch").forGetter(Outbox::epoch),
                 CompoundTag.CODEC.fieldOf("body").forGetter(Outbox::body),
                 Place.CODEC.fieldOf("at").forGetter(Outbox::at),
-                Codec.BOOL.optionalFieldOf("saved", false).forGetter(Outbox::saved)
+                Codec.BOOL.optionalFieldOf("saved", false).forGetter(Outbox::saved),
+                Codec.BOOL.optionalFieldOf("made", false).forGetter(Outbox::made)
         ).apply(instance, Outbox::new));
 
         /** Through one save, and {@code position} is where the shell was then. */
         Outbox seenInASave(Vec3 position) {
-            return new Outbox(shell, epoch, body, new Place(at.dimension(), position, at.yaw(), at.pitch()), true);
+            return new Outbox(shell, epoch, body, new Place(at.dimension(), position, at.yaw(), at.pitch()), true, made);
         }
     }
 

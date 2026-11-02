@@ -26,15 +26,21 @@ public record RelayList(List<Entry> relays) {
      * @param position where it is in the world, which moves with a ship
      * @param lit      whether it had power when last seen
      * @param ship     the ship it is aboard, if any
+     * @param shielded whether it has an Ion Shield Upgrade
      */
-    public record Entry(UUID id, BlockPos block, Vec3 position, boolean lit, Optional<UUID> ship) {
+    public record Entry(UUID id, BlockPos block, Vec3 position, boolean lit, Optional<UUID> ship, boolean shielded) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Entry::id),
                 BlockPos.CODEC.fieldOf("block").forGetter(Entry::block),
                 Vec3.CODEC.fieldOf("position").forGetter(Entry::position),
                 Codec.BOOL.optionalFieldOf("lit", false).forGetter(Entry::lit),
-                UUIDUtil.CODEC.lenientOptionalFieldOf("ship").forGetter(Entry::ship)
+                UUIDUtil.CODEC.lenientOptionalFieldOf("ship").forGetter(Entry::ship),
+                Codec.BOOL.optionalFieldOf("shielded", false).forGetter(Entry::shielded)
         ).apply(instance, Entry::new));
+
+        public Entry(UUID id, BlockPos block, Vec3 position, boolean lit, Optional<UUID> ship) {
+            this(id, block, position, lit, ship, false);
+        }
     }
 
     /** A row that cannot be read costs that row alone, and the relay writes it again when it next ticks. */

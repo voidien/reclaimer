@@ -62,6 +62,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.DEFLECTOR.get());
                 output.accept(ModItems.ION_SHIELDING.get());
                 output.accept(ModItems.TOXIC_AIR_FILTER.get());
+                output.accept(ModItems.ION_SHIELD_UPGRADE.get());
                 output.accept(ModItems.FILTER_CARTRIDGE.get());
                 output.accept(ModItems.BRASS_TRIM.get());
                 output.accept(ModItems.COGWHEEL_CROWN.get());

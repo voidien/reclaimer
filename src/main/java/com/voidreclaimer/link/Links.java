@@ -637,6 +637,32 @@ public final class Links {
         }
     }
 
+    /** What the seat {@code player} is linked from says of its Ion Shield Upgrade. A seat that has unloaded stays as it last said. */
+    static void seatShielded(ServerPlayer player, boolean shielded) {
+        LinkState state = state(player);
+        state.link().filter(link -> link.shielded() != shielded)
+                .ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.withShielded(shielded))));
+    }
+
+    /**
+     * {@code wreck} has been salvaged in part. The items that left are in a player file, which is saved now, and the wreck's chunk is not, so a
+     * crash would bring back a copy with them still in it, whether from the outbox or from the chunk's last save. So a salvage makes a new
+     * generation of the wreck: a chunk's copy is older than the outbox, and the outbox holds what's left. The body stays with it, for the size
+     * and the look, marked as made, or making a wreck of it again would count the parts twice.
+     */
+    static void salvaged(BodyHost wreck) {
+        ServerPlayer owner = owner(wreck);
+        if (owner == null) {
+            return;
+        }
+        wreck.setEpoch(wreck.epoch() + 1);
+        CompoundTag tag = saved(BodySnapshot.of(wreck), owner);
+        if (tag != null) {
+            owner.setData(ModAttachments.LINK, state(owner).withOutbox(new LinkState.Outbox(wreck.getUUID(), wreck.epoch(), tag, place(wreck), false, true)).withKnown(seen(wreck)));
+            Outboxes.settled(wreck.getUUID());
+        }
+    }
+
     /** A shell destroyed for good: nothing is to bring it back. An old copy is not the shell, so its end changes nothing. */
     static void destroyed(BodyHost shell) {
         ServerPlayer owner = owner(shell);

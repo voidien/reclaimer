@@ -12,7 +12,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -25,14 +27,16 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * as the block does, wherever a ship takes it, because a position on a ship means nothing. It writes its own row in the {@link RelayList}.
  * While it has power it holds its ship loaded, so the ship can go on drifting and the relay on spending energy with nobody near.
  */
-public class RelayBlockEntity extends BlockEntity {
+public class RelayBlockEntity extends BlockEntity implements IonShieldable {
     private static final String ID = "relay_id";
     private static final String ENERGY = "energy";
+    private static final String ION_SHIELD = "ion_shield";
     private static final int NOTE_TICKS = 20;
 
     private final IEnergyStorage energy = new Energy();
     private UUID id = UUID.randomUUID();
     private int stored;
+    private ItemStack ionShield = ItemStack.EMPTY;
 
     public RelayBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RELAY.get(), pos, state);
@@ -49,6 +53,17 @@ public class RelayBlockEntity extends BlockEntity {
     /** Forge Energy input; nothing can be taken out. */
     public IEnergyStorage energy() {
         return energy;
+    }
+
+    @Override
+    public ItemStack ionShield() {
+        return ionShield.copy();
+    }
+
+    @Override
+    public void setIonShield(ItemStack stack) {
+        ionShield = stack.copy();
+        setChanged();
     }
 
     public int storedEnergy() {
@@ -76,8 +91,9 @@ public class RelayBlockEntity extends BlockEntity {
     /** What a right-click says. */
     public Component readout() {
         boolean lit = isLit();
-        return Component.translatable(lit ? "message.void_reclaimer.relay.online" : "message.void_reclaimer.relay.dark",
+        MutableComponent line = Component.translatable(lit ? "message.void_reclaimer.relay.online" : "message.void_reclaimer.relay.dark",
                 stored, energyCapacity(), energyPerTick(), relaysInLevel(), (long) range()).withStyle(lit ? ChatFormatting.AQUA : ChatFormatting.RED);
+        return shielded() ? line.append(Component.translatable("message.void_reclaimer.relay.shielded")) : line;
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, RelayBlockEntity relay) {
@@ -104,7 +120,7 @@ public class RelayBlockEntity extends BlockEntity {
         }
         Vec3 middle = Vec3.atCenterOf(worldPosition);
         Vec3 place = ship == null ? middle : ship.logicalPose().transformPosition(middle);
-        Relays.note(level, new RelayList.Entry(id, worldPosition, place, lit, Optional.ofNullable(ship).map(ServerSubLevel::getUniqueId)));
+        Relays.note(level, new RelayList.Entry(id, worldPosition, place, lit, Optional.ofNullable(ship).map(ServerSubLevel::getUniqueId), shielded()));
         if (ship != null) {
             if (lit) {
                 ShipTickets.hold(level, ship, id);
@@ -119,6 +135,9 @@ public class RelayBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putUUID(ID, id);
         tag.putInt(ENERGY, stored);
+        if (!ionShield.isEmpty()) {
+            tag.put(ION_SHIELD, ionShield.save(registries));
+        }
     }
 
     @Override
@@ -128,6 +147,7 @@ public class RelayBlockEntity extends BlockEntity {
             id = tag.getUUID(ID);
         }
         stored = Math.max(0, tag.getInt(ENERGY));
+        ionShield = ItemStack.parseOptional(registries, tag.getCompound(ION_SHIELD));
     }
 
     /** Takes energy up to the configured buffer; gives none back. */
