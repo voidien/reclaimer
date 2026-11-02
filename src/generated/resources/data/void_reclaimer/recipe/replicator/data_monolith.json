@@ -1,0 +1,30 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 400.0,
+    "void_reclaimer:ice": 300.0,
+    "void_reclaimer:metallic": 600.0,
+    "void_reclaimer:silicate": 450.0
+  },
+  "inputs": [
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "void_reclaimer:void_alloy"
+      }
+    },
+    {
+      "count": 8,
+      "ingredient": {
+        "item": "void_reclaimer:micro_alloy_sheet"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:earthfall",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:data_monolith"
+  },
+  "ticks": 6000
+}

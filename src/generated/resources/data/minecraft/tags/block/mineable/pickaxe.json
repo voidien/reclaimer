@@ -22,6 +22,7 @@
     "void_reclaimer:launch_pad",
     "void_reclaimer:spire_column",
     "void_reclaimer:reaction_wheel_gyroscope",
+    "void_reclaimer:data_monolith",
     "void_reclaimer:airship_propeller",
     "void_reclaimer:bio_engine"
   ]

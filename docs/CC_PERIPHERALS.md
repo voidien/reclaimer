@@ -188,6 +188,16 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 | `getRelayCount()` | how many relays this dimension knows |
 
+## Data Monolith (`MonolithPeripheral`)
+Read-only. Its tributes come out through any inventory peripheral.
+
+| Function | Returns |
+|---|---|
+| `isOnline()` | whether it has power |
+| `getSector()` | the sector it calls villagers to, numbered from 0 |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getEnergyUse()` | Forge Energy it uses each tick while it runs |
+
 ## Holo Projector (`HoloPeripheral`)
 Lines count from 1. Writing text switches the projector to text and `setSource` to a readout: the last writer wins.
 

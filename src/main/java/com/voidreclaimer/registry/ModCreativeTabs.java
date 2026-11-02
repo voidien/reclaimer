@@ -94,6 +94,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.DOCKING_CLAMP.get());
                 output.accept(ModItems.UPLINK_SEAT.get());
                 output.accept(ModItems.RELAY.get());
+                output.accept(ModItems.DATA_MONOLITH.get());
                 output.accept(ModItems.DRONE_SHELL.get());
                 output.accept(ModItems.MECH_SHELL.get());
                 output.accept(ModItems.SHIP_SHELL.get());

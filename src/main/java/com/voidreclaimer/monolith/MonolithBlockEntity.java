@@ -1,0 +1,187 @@
+package com.voidreclaimer.monolith;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.earth.Sectors;
+import com.voidreclaimer.link.RelayPower;
+import com.voidreclaimer.registry.ModBlockEntities;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+/** A Data Monolith. It runs on Forge Energy from any energy mod and goes dark without it, and its slots hold tributes for a funnel to empty. */
+public class MonolithBlockEntity extends BlockEntity {
+    public static final int SLOTS = 9;
+    private static final String ENERGY = "energy";
+    private static final String TRIBUTES = "tributes";
+    private static final int NOTE_TICKS = 20;
+
+    private final IEnergyStorage energy = new Energy();
+    private final ItemStackHandler tributes = new ItemStackHandler(SLOTS) {
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
+    private final IItemHandler output = new TakeOnly();
+    private int stored;
+
+    public MonolithBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.DATA_MONOLITH.get(), pos, state);
+    }
+
+    public boolean isLit() {
+        return getBlockState().getValue(MonolithBlock.LIT);
+    }
+
+    /** Forge Energy input; nothing can be taken out. */
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    /** The slots themselves, for what a Monolith puts in them. */
+    public ItemStackHandler tributes() {
+        return tributes;
+    }
+
+    /** What pipes and funnels see: they can empty the slots, and nothing can be put in. */
+    public IItemHandler output() {
+        return output;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    public int energyCapacity() {
+        return Config.MONOLITH_FE_BUFFER.get();
+    }
+
+    public int energyPerTick() {
+        return Config.MONOLITH_FE_PER_TICK.get();
+    }
+
+    /** The sector this one calls villagers to. */
+    public int sector() {
+        return Sectors.at(worldPosition.getX(), worldPosition.getZ());
+    }
+
+    /** What a right-click says. */
+    public Component readout() {
+        boolean lit = isLit();
+        return Component.translatable(lit ? "message.void_reclaimer.monolith.online" : "message.void_reclaimer.monolith.dark", stored, energyCapacity(), energyPerTick())
+                .withStyle(lit ? ChatFormatting.AQUA : ChatFormatting.RED);
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, MonolithBlockEntity monolith) {
+        int perTick = monolith.energyPerTick();
+        boolean lit = state.getValue(MonolithBlock.LIT);
+        boolean runs = RelayPower.runs(monolith.stored, lit, perTick, monolith.energyCapacity());
+        if (runs && monolith.stored > 0) {
+            monolith.stored = RelayPower.after(monolith.stored, perTick);
+            monolith.setChanged();
+        }
+        if (runs != lit) {
+            level.setBlock(pos, state.setValue(MonolithBlock.LIT, runs), Block.UPDATE_ALL);
+        }
+        if (runs != lit || level.getGameTime() % NOTE_TICKS == 0) {
+            Monoliths.note((ServerLevel) level, new MonolithList.Entry(pos, runs));
+        }
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt(ENERGY, stored);
+        tag.put(TRIBUTES, tributes.serializeNBT(registries));
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stored = Math.max(0, tag.getInt(ENERGY));
+        if (tag.contains(TRIBUTES)) {
+            tributes.deserializeNBT(registries, tag.getCompound(TRIBUTES));
+        }
+    }
+
+    /** Takes energy up to the configured buffer; gives none back. */
+    private final class Energy implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = Math.max(0, Math.min(maxReceive, energyCapacity() - stored));
+            if (!simulate && accepted > 0) {
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return energyCapacity();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    }
+
+    private final class TakeOnly implements IItemHandler {
+        @Override
+        public int getSlots() {
+            return tributes.getSlots();
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return tributes.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return stack;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return tributes.extractItem(slot, amount, simulate);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return tributes.getSlotLimit(slot);
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return false;
+        }
+    }
+}

@@ -440,6 +440,25 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void theMonolithIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(195_608, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.MonolithPeripheral();
+            var monolith = place(level, pos, ModBlocks.DATA_MONOLITH.get(), com.voidreclaimer.monolith.MonolithBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Data Monolith", "isOnline", "getSector", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+            helper.assertTrue(!lua.isOnline(monolith) && lua.getEnergy(monolith) == 0, "a fresh Monolith reads as running");
+            helper.assertTrue(lua.getEnergyCapacity(monolith) == com.voidreclaimer.Config.MONOLITH_FE_BUFFER.get(), "the Monolith's buffer reads " + lua.getEnergyCapacity(monolith));
+            helper.assertTrue(lua.getEnergyUse(monolith) == com.voidreclaimer.Config.MONOLITH_FE_PER_TICK.get(), "the Monolith's use reads " + lua.getEnergyUse(monolith));
+            helper.assertTrue(lua.getSector(monolith) == com.voidreclaimer.earth.Sectors.NONE, "off the planet it has no sector: " + lua.getSector(monolith));
+            monolith.energy().receiveEnergy(500, false);
+            helper.assertTrue(lua.getEnergy(monolith) == 500, "the Monolith's energy reads " + lua.getEnergy(monolith));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theRelayIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_400, 80, 0);

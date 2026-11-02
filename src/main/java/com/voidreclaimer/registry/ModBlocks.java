@@ -105,6 +105,12 @@ public final class ModBlocks {
             com.voidreclaimer.link.UplinkSeatBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.0f, 8.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** Calls villagers back to a healed sector, on Forge Energy. */
+    public static final DeferredBlock<com.voidreclaimer.monolith.MonolithBlock> DATA_MONOLITH = BLOCKS.registerBlock("data_monolith",
+            com.voidreclaimer.monolith.MonolithBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 12.0f).sound(SoundType.AMETHYST)
+                    .lightLevel(state -> state.getValue(com.voidreclaimer.monolith.MonolithBlock.LIT) ? 10 : 0));
+
     /** Passes an Uplink Seat's signal on, on Forge Energy. */
     public static final DeferredBlock<com.voidreclaimer.link.RelayBlock> RELAY = BLOCKS.registerBlock("relay",
             com.voidreclaimer.link.RelayBlock::new,

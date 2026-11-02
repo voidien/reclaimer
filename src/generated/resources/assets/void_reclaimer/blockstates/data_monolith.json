@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "void_reclaimer:block/data_monolith"
+    },
+    "lit=true": {
+      "model": "void_reclaimer:block/data_monolith_lit"
+    }
+  }
+}

@@ -37,6 +37,7 @@ src/main/java/com/voidreclaimer/
 ├── helper/                       Phase 8: helper drone entity, steering, task logic
 ├── earth/                        Phase 9: ruined_earth keys, Atmospheric Portal
 ├── terraform/                    Phase 10: Terraformer blocks, biome rewrite + chunk resend
+├── monolith/                     the Data Monolith: one to a healed sector, villagers, trust, tributes, the archive
 ├── client/                       client-only (never referenced from common code)
 │   ├── input/                    keybinds, thrust input sampling
 │   ├── hud/                      dust meter, Dust Sensor overlay

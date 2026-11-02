@@ -88,6 +88,14 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Cargo railgun:** two linked blocks, with range growing by Dyson tier: shorter than the drones but faster. A hazard can knock a crate off course.
 - **Asteroid tug:** a ship block and a large helper drone, for small rocks up to a config limit. Test heavier and bigger rocks, and take those too if it can be made fast enough. The point is to mine safely at a base and build onto the rock as a station.
 
+**Owner's answers on the Data Monolith (2026-11-02; https://claude.ai/artifact/KYMTwnpQJ3T6aQsFgZZfMs):**
+- **The Monolith:** a structure printed with the Nanite Swarm, one to a sector, each calling villagers to its own sector. It costs dust, Void Alloy, parts made in Create and the logs you have collected, and it runs on Forge Energy.
+- **The archive:** you carry relic logs to it and it decodes them.
+- **Villagers:** vanilla villagers with our building on top, and maybe our own entities later. Houses go up slowly nearby and all at once while you're away, three at first and up to eight as trust grows. Acid Drizzle or a storm can kill them, and more come later. No trading.
+- **Trust:** rises with each sector healed and with the time a Monolith stands. It sets the size of each tribute, opens Void Alloy only once it is high, and sets how many houses. A line on the Monolith's screen shows it.
+- **Tributes:** slots in the Monolith that Create funnels can empty, once a Minecraft day from each village, and they can go straight into the Bio-Nutrient Slurry recipe.
+- **Left open by the veins:** Create's Mechanical Drill gets half the raw ore per block. A Laser upgrade for helper drones comes later. Ore art waits for a real art pass. A key picks which ore the Prospector's ping follows. Blueprints stay as they are.
+
 **The old Mass Driver blocks (owner, 2026-10-31; answered above, not built):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. They come after the Monolith and the Climate Shield.
 
 **Dev tools approved (owner, 2026-10-31), to build before the link itself:** `PROGRESS.md merge=union` in `.gitattributes`; a two-run restart test helper; `/void_reclaimer link census`; `/void_reclaimer debug chunks`, plus a thread dump when CI's datagen hangs.
