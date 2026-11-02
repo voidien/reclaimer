@@ -245,6 +245,8 @@ public final class ModItems {
     /** A piece of a memory, found in small wrecks. Four of a kind make one log. */
     public static final DeferredItem<net.minecraft.world.item.Item> DATA_SHARD = ITEMS.registerSimpleItem("data_shard");
     /** Twisted metal from a wreck, worth a little dust. */
+    /** Plans from a wreck, teaching one thing, for good, when used. */
+    public static final DeferredItem<com.voidreclaimer.relic.SchematicItem> SCHEMATIC = ITEMS.registerItem("schematic", com.voidreclaimer.relic.SchematicItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
     public static final DeferredItem<com.voidreclaimer.relic.ScrapItem> RELIC_SCRAP = ITEMS.registerItem("relic_scrap", com.voidreclaimer.relic.ScrapItem::new);
     public static final DeferredItem<BlockItem> DATA_MONOLITH = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_MONOLITH);
     public static final DeferredItem<BlockItem> MONOLITH_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.MONOLITH_STONE);

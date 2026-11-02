@@ -103,6 +103,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.DATA_CORE.get());
                 output.accept(ModItems.DATA_SHARD.get());
                 output.accept(ModItems.RELIC_SCRAP.get());
+                output.accept(ModItems.SCHEMATIC.get());
                 output.accept(ModItems.DATA_MONOLITH.get());
                 output.accept(ModItems.MONOLITH_STONE.get());
                 output.accept(ModItems.SHIELD_PYLON.get());

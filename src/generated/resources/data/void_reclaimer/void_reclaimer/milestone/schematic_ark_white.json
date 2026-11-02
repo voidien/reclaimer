@@ -1,0 +1,8 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:taught",
+    "kind": "void_reclaimer:ship",
+    "min_length": 100
+  },
+  "order": 311
+}

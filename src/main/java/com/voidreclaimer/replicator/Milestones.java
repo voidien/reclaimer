@@ -39,6 +39,11 @@ public final class Milestones {
     public static final ResourceKey<Milestone> RESTORATION = key("restoration");
     public static final ResourceKey<Milestone> CLIMATE_SHIELD = key("climate_shield");
     public static final ResourceKey<Milestone> SHIELD_THANKS = key("shield_thanks");
+    /** Hull paints taught by schematics. */
+    public static final ResourceKey<Milestone> PAINT_FUGITIVE_RUST = key("schematic_fugitive_rust");
+    public static final ResourceKey<Milestone> PAINT_ARK_WHITE = key("schematic_ark_white");
+    public static final ResourceKey<Milestone> PAINT_MIND_BLACK = key("schematic_mind_black");
+    public static final ResourceKey<Milestone> PAINT_HAZARD_STRIPES = key("schematic_hazard_stripes");
     /** The last log, once all the others are decoded. It points to the next act. */
     public static final ResourceKey<Milestone> ARCHIVE_COMPLETE = key("relic_log_still_calling");
     /** The Dyson Sphere reached skybox tier 1 to 4. Log entries only; no recipe waits on them yet. */
@@ -50,6 +55,9 @@ public final class Milestones {
     public static final int STRUCTURE_BLOCKS = 10;
     /** Relic logs come after everything else, in the order they are reached. */
     private static final int ARCHIVE_ORDER = 100;
+    private static final int SCHEMATIC_ORDER = 300;
+    /** Ark White comes only from the very biggest ship wrecks. */
+    private static final int HUGE_WRECK = 100;
 
     /** The built-in entries, exactly as datagen writes them. */
     public static final Map<ResourceKey<Milestone>, Milestone> BUILTIN = builtin();
@@ -58,6 +66,10 @@ public final class Milestones {
             Comparator.comparingInt((Entry e) -> e.milestone().order()).thenComparing(e -> e.key().location());
 
     private Milestones() {}
+
+    private static void taught(Map<ResourceKey<Milestone>, Milestone> map, ResourceKey<Milestone> key, Optional<net.minecraft.resources.ResourceLocation> kind, int shortestWreck) {
+        map.put(key, new Milestone(new MilestoneCriteria.Taught(kind, shortestWreck), SCHEMATIC_ORDER + map.size()));
+    }
 
     private static void relicLog(Map<ResourceKey<Milestone>, Milestone> map, String name, net.minecraft.resources.ResourceLocation kind, int order) {
         map.put(key("relic_log_" + name), new Milestone(new MilestoneCriteria.LogDecoded(kind, order), ARCHIVE_ORDER + map.size()));
@@ -147,6 +159,10 @@ public final class Milestones {
         map.put(RESTORATION, new Milestone(new MilestoneCriteria.SectorsRestored(com.voidreclaimer.earth.Sectors.COUNT), 70));
         map.put(CLIMATE_SHIELD, new Milestone(new MilestoneCriteria.ShieldRaised(), 71));
         map.put(SHIELD_THANKS, new Milestone(new MilestoneCriteria.ShieldRaised(), 72));
+        taught(map, PAINT_FUGITIVE_RUST, Optional.of(Relics.SHIP), 0);
+        taught(map, PAINT_ARK_WHITE, Optional.of(Relics.SHIP), HUGE_WRECK);
+        taught(map, PAINT_MIND_BLACK, Optional.of(Relics.MIND), 0);
+        taught(map, PAINT_HAZARD_STRIPES, Optional.empty(), 0);
         relicLog(map, "the_count", Relics.SHIP, 1);
         relicLog(map, "the_furnaces", Relics.SHIP, 2);
         relicLog(map, "the_forest_trade", Relics.SHIP, 3);

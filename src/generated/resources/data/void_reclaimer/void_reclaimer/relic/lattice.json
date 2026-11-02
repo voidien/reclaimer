@@ -29,7 +29,7 @@
       "Name": "void_reclaimer:relic_casing"
     }
   },
-  "prize": "void_reclaimer:relic/prize/medium",
+  "prize": "void_reclaimer:relic/prize/ship_medium",
   "shape": {
     "built": "void_reclaimer:mind_array",
     "max_length": 34,

@@ -1,0 +1,50 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "add": false,
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 3.0,
+                "min": 1.0
+              },
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "void_reclaimer:void_alloy"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "chance": 0.33333334,
+          "condition": "minecraft:random_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "void_reclaimer:roll_schematic",
+              "kind": "void_reclaimer:mind",
+              "length": 40
+            }
+          ],
+          "name": "void_reclaimer:schematic"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "void_reclaimer:relic/prize/mind_medium"
+}
