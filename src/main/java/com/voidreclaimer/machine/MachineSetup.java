@@ -24,6 +24,7 @@ public final class MachineSetup {
 
     public static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            BlockStressValues.IMPACTS.register(ModBlocks.PROBE_LAUNCHER.get(), () -> Config.PROBE_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.ELECTROLYZER.get(), () -> Config.ELECTROLYZER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.SPINNER.get(), () -> Config.SPINNER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.CLOUD_SIPHON.get(), () -> Config.SIPHON_STRESS.get());
@@ -41,6 +42,10 @@ public final class MachineSetup {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.PROBE_LAUNCHER.get(),
+                (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.PROBE_LAUNCHER.get(),
+                (entity, side) -> new net.neoforged.neoforge.items.wrapper.CombinedInvWrapper(entity.payload(), entity.casings()));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.RELIC_LOCKER.get(),
                 (entity, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(entity));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(),

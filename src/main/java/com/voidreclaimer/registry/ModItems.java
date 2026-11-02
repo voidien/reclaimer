@@ -249,6 +249,11 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> UPLINK_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.UPLINK_SEAT);
     public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
     public static final DeferredItem<BlockItem> CHARGING_PAD = ITEMS.registerSimpleBlockItem(ModBlocks.CHARGING_PAD);
+    public static final DeferredItem<BlockItem> PROBE_LAUNCHER = ITEMS.registerSimpleBlockItem(ModBlocks.PROBE_LAUNCHER);
+    /** What a Probe Launcher's payload rides in: one a shot. */
+    public static final DeferredItem<net.minecraft.world.item.Item> PROBE_CASING = ITEMS.registerSimpleItem("probe_casing");
+    /** One more step of range and speed for a Probe Launcher, which starts weak and takes many. */
+    public static final DeferredItem<net.minecraft.world.item.Item> LAUNCHER_COIL = ITEMS.registerSimpleItem("launcher_coil", new net.minecraft.world.item.Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> RELIC_HULL = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_HULL);
     public static final DeferredItem<BlockItem> RELIC_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SEAT);
     public static final DeferredItem<BlockItem> RELIC_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CASING);

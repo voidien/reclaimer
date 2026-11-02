@@ -40,6 +40,7 @@ public final class VoidReclaimerClient {
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) ->
         {
             event.register(com.voidreclaimer.registry.ModMenus.BODY_INVENTORY.get(), com.voidreclaimer.client.screen.BodyInventoryScreen::new);
+            event.register(com.voidreclaimer.registry.ModMenus.PROBE_LAUNCHER.get(), com.voidreclaimer.client.screen.ProbeScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.MONOLITH.get(), com.voidreclaimer.client.screen.MonolithScreen::new);
         });
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);

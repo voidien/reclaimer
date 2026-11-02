@@ -1,0 +1,122 @@
+package com.voidreclaimer.probe;
+
+import com.voidreclaimer.registry.ModMenus;
+import com.voidreclaimer.registry.ModTags;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
+
+/** A Probe Launcher's slots and numbers. */
+public class ProbeMenu extends AbstractContainerMenu {
+    public static final int ENERGY_PERCENT = 0;
+    public static final int SPEED = 1;
+    public static final int RANGE = 2;
+    public static final int DATA = 3;
+    public static final int SLOT_X = 8;
+    public static final int PAYLOAD_Y = 20;
+    public static final int COILS_Y = 42;
+    public static final int INVENTORY_Y = 90;
+    public static final int HOTBAR_Y = 148;
+    public static final int STEP = 18;
+    private static final int COLUMNS = 9;
+    private static final int COIL_ROWS = 2;
+    private static final int COIL_COLUMNS = ProbeLauncherBlockEntity.COIL_SLOTS / COIL_ROWS;
+    private static final int PAYLOAD_SLOT = 0;
+    private static final int CASING_SLOT = 1;
+    private static final int COILS_START = 2;
+    private static final int INVENTORY_START = COILS_START + ProbeLauncherBlockEntity.COIL_SLOTS;
+    private static final int INVENTORY_END = INVENTORY_START + 27 + COLUMNS;
+    private static final double REACH = 8.0;
+
+    private final BlockPos pos;
+    private final ContainerData data;
+
+    /** On the client: the slots and numbers arrive from the server. */
+    public ProbeMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
+        this(id, inventory, new ItemStackHandler(1), new ItemStackHandler(1), new ItemStackHandler(ProbeLauncherBlockEntity.COIL_SLOTS), new SimpleContainerData(DATA), buffer.readBlockPos());
+    }
+
+    public ProbeMenu(int id, Inventory inventory, IItemHandler payload, IItemHandler casings, IItemHandler coils, ContainerData data, BlockPos pos) {
+        super(ModMenus.PROBE_LAUNCHER.get(), id);
+        this.pos = pos;
+        this.data = data;
+        addSlot(new SavingSlot(payload, 0, SLOT_X, PAYLOAD_Y));
+        addSlot(new SavingSlot(casings, 0, SLOT_X + STEP, PAYLOAD_Y));
+        for (int row = 0; row < COIL_ROWS; row++) {
+            for (int col = 0; col < COIL_COLUMNS; col++) {
+                addSlot(new SavingSlot(coils, row * COIL_COLUMNS + col, SLOT_X + col * STEP, COILS_Y + row * STEP));
+            }
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < COLUMNS; col++) {
+                addSlot(new Slot(inventory, COLUMNS + row * COLUMNS + col, SLOT_X + col * STEP, INVENTORY_Y + row * STEP));
+            }
+        }
+        for (int col = 0; col < COLUMNS; col++) {
+            addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
+        }
+        addDataSlots(data);
+    }
+
+    /** A shift-click changes a slot in place, and this writes it back through its handler, so the block entity saves what happened. */
+    private static class SavingSlot extends SlotItemHandler {
+        SavingSlot(IItemHandler handler, int index, int x, int y) {
+            super(handler, index, x, y);
+        }
+
+        @Override
+        public void setChanged() {
+            if (getItemHandler() instanceof IItemHandlerModifiable handler) {
+                handler.setStackInSlot(getSlotIndex(), getItem());
+            }
+            super.setChanged();
+        }
+    }
+
+    public int value(int index) {
+        return data.get(index);
+    }
+
+    /** A click with shift sends a stack to the slot that takes it, or back to the inventory. */
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        Slot slot = slots.get(index);
+        if (!slot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = slot.getItem();
+        ItemStack original = stack.copy();
+        boolean moved;
+        if (index >= INVENTORY_START) {
+            moved = stack.is(ModTags.PROBE_PAYLOADS) ? moveItemStackTo(stack, PAYLOAD_SLOT, PAYLOAD_SLOT + 1, false)
+                    : stack.is(ModTags.PROBE_CASINGS) ? moveItemStackTo(stack, CASING_SLOT, CASING_SLOT + 1, false)
+                    : stack.is(ModTags.LAUNCHER_COILS) && moveItemStackTo(stack, COILS_START, INVENTORY_START, false);
+        } else {
+            moved = moveItemStackTo(stack, INVENTORY_START, INVENTORY_END, true);
+        }
+        if (!moved) {
+            return ItemStack.EMPTY;
+        }
+        if (stack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        return original;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return player.level().getBlockEntity(pos) instanceof ProbeLauncherBlockEntity && pos.distToCenterSqr(player.position()) <= REACH * REACH;
+    }
+}

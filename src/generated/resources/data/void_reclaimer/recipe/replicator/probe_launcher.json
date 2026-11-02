@@ -1,0 +1,16 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 120.0,
+    "void_reclaimer:ice": 60.0,
+    "void_reclaimer:metallic": 200.0,
+    "void_reclaimer:silicate": 120.0
+  },
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:probe_launcher"
+  },
+  "ticks": 3600
+}

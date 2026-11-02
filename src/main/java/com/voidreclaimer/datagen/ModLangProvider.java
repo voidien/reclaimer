@@ -129,6 +129,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CHARGING_PAD.get(), "Charging Pad");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
+        add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
+        add(ModItems.PROBE_CASING.get(), "Probe Casing");
+        add(ModItems.LAUNCHER_COIL.get(), "Launcher Coil");
+        add("screen.void_reclaimer.probe.stats", "%s m, %s RPM, %s%%");
+        add("replicator.void_reclaimer.description.probe_launcher", "Fires a Remote Shell or a Relay to a far place. It is short and slow as built and only comes good with many Launcher Coils.");
+        add("replicator.void_reclaimer.description.probe_casing", "What a Probe Launcher's payload rides in. One a shot.");
+        add("replicator.void_reclaimer.description.launcher_coil", "Takes a Probe Launcher another 500 blocks, and a little faster. It holds twelve.");
         add(ModItems.RELIC_HULL.get(), "Old Hull Plate");
         add(ModItems.RELIC_SEAT.get(), "Old Seat");
         add(ModItems.RELIC_CASING.get(), "Old Casing");

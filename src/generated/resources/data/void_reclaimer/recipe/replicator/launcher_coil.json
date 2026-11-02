@@ -1,0 +1,24 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 60.0,
+    "void_reclaimer:ice": 20.0,
+    "void_reclaimer:metallic": 120.0,
+    "void_reclaimer:silicate": 80.0
+  },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "void_reclaimer:void_alloy"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:launcher_coil"
+  },
+  "ticks": 2400
+}

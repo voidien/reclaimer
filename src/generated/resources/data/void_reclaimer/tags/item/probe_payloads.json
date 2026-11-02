@@ -1,0 +1,9 @@
+{
+  "values": [
+    "void_reclaimer:drone_shell",
+    "void_reclaimer:mech_shell",
+    "void_reclaimer:ship_shell",
+    "void_reclaimer:shuttle_shell",
+    "void_reclaimer:relay"
+  ]
+}

@@ -117,6 +117,11 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 12.0f).sound(SoundType.AMETHYST)
                     .lightLevel(state -> state.getValue(com.voidreclaimer.monolith.MonolithBlock.LIT) ? 10 : 0));
 
+    /** Fires Remote Shells and Relays to far places, once it has enough coils. */
+    public static final DeferredBlock<com.voidreclaimer.probe.ProbeLauncherBlock> PROBE_LAUNCHER = BLOCKS.registerBlock("probe_launcher",
+            com.voidreclaimer.probe.ProbeLauncherBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.5f, 9.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
+
     /** The skin of a ship that fled Earth. */
     public static final DeferredBlock<Block> RELIC_HULL = BLOCKS.registerSimpleBlock("relic_hull",
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).strength(4.0f, 9.0f).sound(SoundType.NETHERITE_BLOCK));

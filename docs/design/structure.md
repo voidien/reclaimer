@@ -38,6 +38,7 @@ src/main/java/com/voidreclaimer/
 ├── earth/                        Phase 9: ruined_earth keys, Atmospheric Portal
 ├── terraform/                    Phase 10: Terraformer blocks, biome rewrite + chunk resend
 ├── shield/                       the Climate Shield's pylons (the Shield itself is earth/ClimateShield)
+├── probe/                        the Probe Launcher: firing Remote Shells and Relays to far places
 ├── relic/                        derelict relics: the wrecks, what's in them, and the archive's decoding (docs/design/relics.md)
 ├── monolith/                     the Data Monolith: one to a healed sector, villagers, trust, tributes, the archive
 ├── client/                       client-only (never referenced from common code)

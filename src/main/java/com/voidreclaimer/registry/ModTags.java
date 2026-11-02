@@ -26,6 +26,10 @@ public final class ModTags {
     public static final TagKey<Item> SLURRY_FEED = ItemTags.create(VoidReclaimer.id("spire/slurry_feed"));
     /** Sensors that mark the nearest block of each ore. */
     public static final TagKey<Item> ORE_PROSPECTOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/ore_prospector"));
+    /** What a Probe Launcher fires. */
+    public static final TagKey<Item> PROBE_PAYLOADS = ItemTags.create(VoidReclaimer.id("probe_payloads"));
+    public static final TagKey<Item> PROBE_CASINGS = ItemTags.create(VoidReclaimer.id("probe_casings"));
+    public static final TagKey<Item> LAUNCHER_COILS = ItemTags.create(VoidReclaimer.id("launcher_coils"));
     /** What a Monolith's archive takes. */
     public static final TagKey<Item> ARCHIVE_ITEMS = ItemTags.create(VoidReclaimer.id("archive_items"));
     /** Pieces of a memory: several make one log. */

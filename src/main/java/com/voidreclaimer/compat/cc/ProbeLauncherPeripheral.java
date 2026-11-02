@@ -1,0 +1,52 @@
+package com.voidreclaimer.compat.cc;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
+import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.GenericPeripheral;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+
+/** Lua functions of the Probe Launcher (CC: Tweaked generic peripheral). */
+public final class ProbeLauncherPeripheral implements GenericPeripheral {
+    @Override
+    public String id() {
+        return VoidReclaimer.id("probe_launcher").toString();
+    }
+
+    /** How far it fires now, in blocks. */
+    @LuaFunction(mainThread = true)
+    public final double getRange(ProbeLauncherBlockEntity launcher) {
+        return launcher.range();
+    }
+
+    /** How many coils are fitted. */
+    @LuaFunction(mainThread = true)
+    public final int getCoils(ProbeLauncherBlockEntity launcher) {
+        return launcher.coilCount();
+    }
+
+    /** Forge Energy in the buffer. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergy(ProbeLauncherBlockEntity launcher) {
+        return launcher.storedEnergy();
+    }
+
+    @LuaFunction(mainThread = true)
+    public final int getEnergyCapacity(ProbeLauncherBlockEntity launcher) {
+        return launcher.energyCapacity();
+    }
+
+    /** Where it is aimed, or nothing. */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Integer> getTarget(ProbeLauncherBlockEntity launcher) {
+        BlockPos target = launcher.target();
+        return target == null ? null : Map.of("x", target.getX(), "y", target.getY(), "z", target.getZ());
+    }
+
+    /** Aims it at a place. */
+    @LuaFunction(mainThread = true)
+    public final void setTarget(ProbeLauncherBlockEntity launcher, int x, int y, int z) {
+        launcher.setTarget(new BlockPos(x, y, z));
+    }
+}
