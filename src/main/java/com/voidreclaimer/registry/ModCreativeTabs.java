@@ -68,6 +68,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FILTER_CARTRIDGE.get());
                 output.accept(ModItems.BRASS_TRIM.get());
                 output.accept(ModItems.COGWHEEL_CROWN.get());
+                output.accept(ModItems.RUNNING_LIGHTS.get());
                 output.accept(ModItems.ELECTROLYZER.get());
                 output.accept(ModItems.SPINNER.get());
                 output.accept(ModItems.CLOUD_SIPHON.get());

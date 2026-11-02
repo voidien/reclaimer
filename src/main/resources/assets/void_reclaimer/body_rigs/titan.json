@@ -42,6 +42,7 @@
     ]
   },
   "mounts": {
+    "mount_cosmetic_1": {"bone": "saucer", "offset": [0, 6, -6], "yaw": 0, "scale": 2.0},
     "mount_core_1": {"bone": "saucer", "offset": [0, 5, -14], "yaw": 0},
     "mount_storage_1": {"bone": "saucer", "offset": [-14, 3, 6], "yaw": 0},
     "mount_storage_2": {"bone": "saucer", "offset": [14, 3, 6], "yaw": 0},

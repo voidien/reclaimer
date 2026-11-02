@@ -60,6 +60,7 @@
     ]
   },
   "mounts": {
+    "mount_cosmetic_1": {"bone": "chest", "offset": [0, 4.0, 3.4], "yaw": 0},
     "mount_core_1": {
       "bone": "chest",
       "offset": [

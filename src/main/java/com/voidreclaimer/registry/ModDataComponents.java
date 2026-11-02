@@ -37,6 +37,10 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> SHELL_BODY = COMPONENTS.registerComponentType("shell_body",
             builder -> builder.persistent(net.minecraft.resources.ResourceLocation.CODEC).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
 
+    /** How Running Lights blink; a default component, so a recipe can give another. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.api.body.LightPattern>> LIGHT_PATTERN = COMPONENTS.registerComponentType("light_pattern",
+            builder -> builder.persistent(com.voidreclaimer.api.body.LightPattern.CODEC).networkSynchronized(com.voidreclaimer.api.body.LightPattern.STREAM_CODEC));
+
     /** A saved body design on a Body Blueprint. */
     public static final Supplier<DataComponentType<com.voidreclaimer.body.Blueprint>> BLUEPRINT = COMPONENTS.registerComponentType(
             "blueprint", builder -> builder.persistent(com.voidreclaimer.body.Blueprint.CODEC)

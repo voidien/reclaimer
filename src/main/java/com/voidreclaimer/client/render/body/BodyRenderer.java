@@ -81,7 +81,8 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
      * @param specMounts   for a whole-model rig: the installed modules to draw, by the bone they follow
      */
     public record Frame(BodyView view, String rig, ResourceLocation rigTexture, Map<String, BodyData.Mount> rigMountBones,
-                        Set<BodyData.Mount> inRigMounts, @Nullable BodyRigSpec spec, Map<String, List<PlacedMount>> specMounts) {
+                        Set<BodyData.Mount> inRigMounts, @Nullable BodyRigSpec spec, Map<String, List<PlacedMount>> specMounts,
+                        java.util.Optional<com.voidreclaimer.api.body.LightPattern> lights) {
         public ResourceLocation modelResource() {
             return spec != null ? spec.model() : com.voidreclaimer.VoidReclaimer.id("geo/body/" + rig + ".geo.json");
         }
@@ -313,14 +314,16 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         if (spec != null) {
             for (BodyData.Mount mount : view.mounts()) {
                 BodyRigSpec.Mount place = spec.mounts().get(BodyLook.rigMountBone(view.data().coreSocket(), mount));
-                if (place != null && !view.data().module(mount).isEmpty() && rigModel.getBone(place.bone()).isPresent()) {
+                // Other cosmetics are modelled for the composed body, a variant per chassis, and on a whole-model rig they would all show at once.
+                boolean drawn = mount.kind() != com.voidreclaimer.api.body.ModuleKind.COSMETIC || view.data().module(mount).has(com.voidreclaimer.registry.ModDataComponents.LIGHT_PATTERN.get());
+                if (drawn && place != null && !view.data().module(mount).isEmpty() && rigModel.getBone(place.bone()).isPresent()) {
                     specMounts.computeIfAbsent(place.bone(), bone -> new java.util.ArrayList<>()).add(new PlacedMount(mount, place));
                 }
             }
         }
         ResourceLocation texture = spec != null ? spec.texture()
                 : BodyTextures.INSTANCE.painted(rig, entity.registryAccess(), cosmetics.casing(view.data().coreSocket()));
-        frame = new Frame(view, rig, texture, rigMountBones, inRig, spec, specMounts);
+        frame = new Frame(view, rig, texture, rigMountBones, inRig, spec, specMounts, com.voidreclaimer.body.BodyLights.of(view.data()));
         if (explode > 0f) {
             measureSpread(rigModel, view, spec);
         }

@@ -85,6 +85,9 @@ public final class ModItems {
 
     /** Cosmetic modules: no stats; drawn in Phase 5b. */
     public static final DeferredItem<ModuleItem> BRASS_TRIM = module("brass_trim", ModuleStats.simple(ModuleKind.COSMETIC, 1, 0f));
+    public static final DeferredItem<ModuleItem> RUNNING_LIGHTS = ITEMS.register("running_lights", () -> new com.voidreclaimer.body.part.RunningLightsItem(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.MODULE.get(), ModuleStats.simple(ModuleKind.COSMETIC, 1, 0.02f))
+            .component(ModDataComponents.LIGHT_PATTERN.get(), com.voidreclaimer.api.body.LightPattern.PULSE)));
     public static final DeferredItem<ModuleItem> COGWHEEL_CROWN = module("cogwheel_crown", ModuleStats.simple(ModuleKind.COSMETIC, 1, 0f));
 
     // ---- Drone sections (tier 1) --------------------------------------------------------------------------

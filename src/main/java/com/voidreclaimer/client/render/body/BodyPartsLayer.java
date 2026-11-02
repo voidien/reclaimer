@@ -202,7 +202,16 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             // Additive: the masks are opaque black with white accents, so a normal layer would paint the part black.
             RenderType accent = RenderType.eyes(BodyTextures.accent(part));
             renderer.reRender(model, poseStack, bufferSource, animatable, accent, bufferSource.getBuffer(accent), partialTick,
-                    LightTexture.FULL_BRIGHT, overlay, 0xFF000000 | cosmetics.accent(paintSocket));
+                    LightTexture.FULL_BRIGHT, overlay, 0xFF000000 | accent(frame, cosmetics.accent(paintSocket), partialTick));
         }
+    }
+
+    /** {@code colour} as it is now: blinking, if the body has Running Lights. */
+    private static int accent(BodyRenderer.Frame frame, int colour, float partialTick) {
+        return frame.lights().map(pattern -> {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            double seconds = (level.getGameTime() + partialTick) / com.voidreclaimer.flight.FlightStats.TICKS_PER_SECOND;
+            return com.voidreclaimer.api.body.LightPattern.dim(colour, pattern.brightness(seconds));
+        }).orElse(colour);
     }
 }

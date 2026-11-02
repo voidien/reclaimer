@@ -91,6 +91,7 @@ item(G, 'ion_shielding', 'thin brass cage around a glowing cyan coil, with a cop
 item(G, 'storm_scanner', 'small brass dish on a stubby mast with a cyan lightning-shaped needle')
 item(G, 'deflector', 'small dished steel emitter with a cyan ring and a faint shield glow')
 item(G, 'landing_module', 'stubby andesite landing strut with a brass foot and a small downward vent')
+item(G, 'running_lights', 'short brass strip set with three small round lamps, the middle one lit')
 item(G, 'brass_trim', 'decorative curved brass trim plate with rivets (cosmetic part)')
 item(G, 'cogwheel_crown', 'ring of small brass cogwheels forming a crown (cosmetic part)')
 

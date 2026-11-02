@@ -16,6 +16,7 @@
     "tool_claw": ["arm_r", "arm_r_x"]
   },
   "mounts": {
+    "mount_cosmetic_1": {"bone": "probe", "offset": [0, 16, 6], "yaw": 0},
     "mount_core_1": {
       "bone": "probe",
       "offset": [

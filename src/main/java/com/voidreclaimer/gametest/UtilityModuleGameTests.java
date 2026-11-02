@@ -119,6 +119,35 @@ public final class UtilityModuleGameTests {
         });
     }
 
+    /** Used in the hand they go through their patterns, and fitted to a body they say how its lights blink, through a save. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void runningLightsChangePatternInTheHandAndBlinkTheBody(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(191_600, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+            helper.assertTrue(com.voidreclaimer.body.BodyLights.of(Bodies.data(player)).isEmpty(), "a body with no lights has a pattern");
+            ItemStack lights = new ItemStack(ModItems.RUNNING_LIGHTS.get());
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, lights);
+            helper.assertTrue(lights.get(ModDataComponents.LIGHT_PATTERN.get()).equals(com.voidreclaimer.api.body.LightPattern.PULSE), "they start as " + lights.get(ModDataComponents.LIGHT_PATTERN.get()));
+            lights.use(player.level(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(lights.get(ModDataComponents.LIGHT_PATTERN.get()).equals(com.voidreclaimer.api.body.LightPattern.DOUBLE_FLASH), "the hand left " + lights.get(ModDataComponents.LIGHT_PATTERN.get()));
+
+            BodyView bare = Bodies.view(player);
+            BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElseThrow();
+            helper.assertTrue(BodyRules.canInstallModule(bare, mount, lights) == BodyRules.Check.OK, "a Drone won't take them: " + BodyRules.canInstallModule(bare, mount, lights));
+            BodyData fitted = bare.data().withModule(mount, lights);
+            Bodies.store(player, fitted);
+            helper.assertTrue(com.voidreclaimer.body.BodyLights.of(Bodies.data(player)).filter(com.voidreclaimer.api.body.LightPattern.DOUBLE_FLASH::equals).isPresent(), "the body says " + com.voidreclaimer.body.BodyLights.of(Bodies.data(player)));
+
+            Tag saved = BodyData.CODEC.encodeStart(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), fitted).getOrThrow();
+            BodyData loaded = BodyData.CODEC.parse(player.registryAccess().createSerializationContext(NbtOps.INSTANCE), saved).getOrThrow();
+            helper.assertTrue(com.voidreclaimer.body.BodyLights.of(loaded).filter(com.voidreclaimer.api.body.LightPattern.DOUBLE_FLASH::equals).isPresent(), "a save lost the pattern: " + com.voidreclaimer.body.BodyLights.of(loaded));
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** Every body has somewhere for one, it takes that and nothing else, and a body wearing one saves and loads. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void everyBodyHasUtilityMounts(GameTestHelper helper) {
