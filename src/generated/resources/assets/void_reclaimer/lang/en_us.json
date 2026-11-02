@@ -327,6 +327,7 @@
   "hud.void_reclaimer.weather.strength": "%s, strength %s%%",
   "hud.void_reclaimer.weather.unnamed": "Storm",
   "hud.void_reclaimer.weather.warning": "%s in %s s: take cover",
+  "hud.void_reclaimer.wreck_finder.home": "Home %s m",
   "hud.void_reclaimer.wreck_finder.shell": "Shell %s m",
   "hud.void_reclaimer.wreck_finder.wreck": "Wreck %s m",
   "item.void_reclaimer.advanced_sensor_unit": "Advanced Sensor Unit",

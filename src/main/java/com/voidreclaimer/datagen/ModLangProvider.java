@@ -632,6 +632,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.signal_mapper", "±%s m");
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s m");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s m");
+        add("hud.void_reclaimer.wreck_finder.home", "Home %s m");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.MINING_LASER.get(), "Mining Laser");
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
