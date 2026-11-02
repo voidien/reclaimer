@@ -41,7 +41,7 @@ public final class BodyCrash {
         if (speed <= safe) {
             return;
         }
-        float damage = (float) (CrashRules.healthShare(speed, top, safe, Config.CRASH_AT_TOP_SPEED.get()) * player.getMaxHealth());
+        float damage = (float) (CrashRules.healthShare(speed, top, safe, Config.CRASH_AT_TOP_SPEED.get()) * Bodies.healthUnderPlating(player));
         boolean big = Bodies.view(player).chassis().sockets().stream().anyMatch(socket -> !socket.boxes().isEmpty());
         BodyCrashEvent event = new BodyCrashEvent(player, speed, damage, big && Config.CRASH_BREAKS_BLOCKS.get());
         if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
@@ -51,6 +51,17 @@ public final class BodyCrash {
             breakBlocks(player, lost, speed, safe);
         }
         if (event.getDamage() > 0f) {
+            player.hurt(player.serverLevel().damageSources().flyIntoWall(), event.getDamage());
+        }
+    }
+
+    /** Something flew into a still body at {@code speed} blocks a second, taking {@code share} of its health: a part can soften this as it can a crash. */
+    public static void struck(ServerPlayer player, double speed, double share) {
+        if (!player.isAlive() || player.isCreative() || player.isSpectator()) {
+            return;
+        }
+        BodyCrashEvent event = new BodyCrashEvent(player, speed, (float) (share * Bodies.healthUnderPlating(player)), false);
+        if (!NeoForge.EVENT_BUS.post(event).isCanceled() && event.getDamage() > 0f) {
             player.hurt(player.serverLevel().damageSources().flyIntoWall(), event.getDamage());
         }
     }
@@ -79,5 +90,10 @@ public final class BodyCrash {
         BlockState state = level.getBlockState(pos);
         float hardness = state.getDestroySpeed(level, pos);
         return hardness >= 0f && hardness <= hardest && !state.is(ModBlocks.CRASH_PROOF);
+    }
+
+    /** Whether something hitting the block at {@code pos} as hard as {@code hardest} breaks it. */
+    public static boolean canBreak(ServerLevel level, BlockPos pos, double hardest) {
+        return !level.getBlockState(pos).isAir() && breaks(level, pos, hardest);
     }
 }

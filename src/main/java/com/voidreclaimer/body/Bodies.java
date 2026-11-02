@@ -177,6 +177,18 @@ public final class Bodies {
         return new BodyView(body, chassis(access, body), compute(body, access), sizes(access), layouts(access));
     }
 
+    /** How much of a body's health is the hull under its plating: harm goes by a share of this, so plating soaks a hit up instead of growing it. */
+    public static float healthUnderPlating(LivingEntity entity) {
+        float plating = 0f;
+        for (ItemStack module : data(entity).modules().values()) {
+            ModuleStats stats = Parts.module(module);
+            if (stats != null && stats.plating().isPresent()) {
+                plating += stats.plating().get().health();
+            }
+        }
+        return Math.max(entity.getMaxHealth() - plating, 1f);
+    }
+
     /** The active tool module, or empty. */
     public static ItemStack activeTool(LivingEntity entity) {
         return view(entity).activeTool();
@@ -220,7 +232,13 @@ public final class Bodies {
                 return chassis;
             }
         }
-        return BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE);
+        return halfOn(access, body.coreSocket()).orElse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE));
+    }
+
+    /** The part of a bigger body whose core socket is {@code socket}: a part has no core section to say what it is. */
+    private static java.util.Optional<Chassis> halfOn(RegistryAccess access, String socket) {
+        return access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).stream().flatMap(net.minecraft.core.Registry::stream)
+                .filter(chassis -> chassis.halfOf().isPresent() && chassis.coreSocket().equals(socket)).findFirst();
     }
 
     static Function<ResourceKey<SizeClass>, SizeClass> sizes(RegistryAccess access) {
