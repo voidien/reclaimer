@@ -121,6 +121,9 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
             if (module.plating().isPresent()) {
                 health += module.plating().get().health() * e;
             }
+            if (module.stabiliser().isPresent()) {
+                turnRate += module.stabiliser().get().turnRate() * e;
+            }
         }
         mass = Math.max(mass, 0.01f);
         budget = Math.max(budget, MIN_BUDGET);
