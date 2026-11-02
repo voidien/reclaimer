@@ -27,6 +27,15 @@ class MonolithShapeTest {
     }
 
     @Test
+    void anOpenCellIsNotOneToFill() {
+        BlockPos tunnel = new BlockPos(1, 0, 0);
+        MonolithShape shape = new MonolithShape(ResourceLocation.fromNamespaceAndPath("test", "stone"), List.of(new MonolithShape.Layer(1, 1)), List.of(tunnel));
+        assertFalse(shape.cells().contains(tunnel));
+        assertFalse(shape.holds(tunnel));
+        assertEquals(7, shape.cells().size());
+    }
+
+    @Test
     void holdsSaysTheSameAsTheCells() {
         List<BlockPos> cells = BUILT_IN.cells();
         for (int x = -4; x <= 4; x++) {

@@ -33,6 +33,7 @@ public final class MachineSetup {
             BlockStressValues.IMPACTS.register(ModBlocks.KINETIC_DRIVE_BASE.get(), () -> Config.MASS_DRIVER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.LAUNCH_CONTROLLER.get(), () -> Config.MASS_DRIVER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.TERRAFORMING_SPIRE.get(), () -> Config.SPIRE_STRESS.get());
+            BlockStressValues.IMPACTS.register(ModBlocks.SHIELD_PYLON.get(), () -> Config.PYLON_STRESS.get());
             // Per RPM, for tooltips; the Receiver's real output scales with the trusses launched (QuantumReceiverBlockEntity).
             BlockStressValues.CAPACITIES.register(ModBlocks.QUANTUM_RECEIVER.get(), () -> Config.RECEIVER_MAX_STRESS.get() / Config.RECEIVER_RPM.get());
             BlockSpoutingBehaviour.BY_BLOCK.register(AllBlocks.DEPOT.get(), new SpoutCasting());
