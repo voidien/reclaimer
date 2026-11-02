@@ -73,6 +73,23 @@ public final class Ships {
                 && level.getBlockState(hit.getBlockPos()).canOcclude();
     }
 
+    /** The ship's Helm whose place in the world is nearest {@code world}, or null: a ship's new plot says nothing about where a block lay in its old one. */
+    @Nullable
+    public static HelmBlockEntity helmNearest(ServerLevel level, ServerSubLevel ship, Vec3 world) {
+        HelmBlockEntity best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos pos : blocksOf(level, ship)) {
+            if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
+                double distance = ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).distanceToSqr(world);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = helm;
+                }
+            }
+        }
+        return best;
+    }
+
     /** Where the ship's block entities are, in its own coordinates: not its plain blocks, see {@code StationAssembly.blocksOf}. */
     public static Iterable<BlockPos> blocksOf(ServerLevel level, ServerSubLevel ship) {
         LevelPlot plot = ship.getPlot();
