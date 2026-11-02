@@ -87,6 +87,19 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.ASTEROID_ICE.get(), cubeAll(ModBlocks.ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_CARBON.get(), cubeAll(ModBlocks.ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_METALLIC.get(), cubeAll(ModBlocks.ASTEROID_METALLIC.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_IRON_ORE.get(), cubeAll(ModBlocks.ASTEROID_IRON_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_COPPER_ORE.get(), cubeAll(ModBlocks.ASTEROID_COPPER_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_ZINC_ORE.get(), cubeAll(ModBlocks.ASTEROID_ZINC_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_GOLD_ORE.get(), cubeAll(ModBlocks.ASTEROID_GOLD_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_COAL_ORE.get(), cubeAll(ModBlocks.ASTEROID_COAL_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_LEAD_ORE.get(), cubeAll(ModBlocks.ASTEROID_LEAD_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_NICKEL_ORE.get(), cubeAll(ModBlocks.ASTEROID_NICKEL_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_LITHIUM_ORE.get(), cubeAll(ModBlocks.ASTEROID_LITHIUM_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_VOID_ALLOY_ORE.get(), cubeAll(ModBlocks.ASTEROID_VOID_ALLOY_ORE.get()));
+        simpleBlockWithItem(ModBlocks.RICH_ASTEROID_SILICATE.get(), cubeAll(ModBlocks.RICH_ASTEROID_SILICATE.get()));
+        simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
+        simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
+        simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));
     }
 
     /** The portal pane: a thin translucent plate, one model per width axis. */

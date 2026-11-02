@@ -55,6 +55,39 @@ public final class AsteroidGameTests {
         throw new IllegalStateException("no " + size + " body near the origin");
     }
 
+    /** The generator and the data agree, on a real chunk: the blocks it placed are the ones the field's veins say, a pack's vein among them. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void veinsAreWhereTheFieldSays(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidBody body = firstBody(fieldOf(space), AsteroidBody.Size.LARGE);
+        var all = space.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.ASTEROID_VEIN);
+        helper.assertTrue(all.stream().anyMatch(vein -> vein.block().equals(net.minecraft.resources.ResourceLocation.parse("minecraft:emerald_ore"))), "the test pack's vein didn't load");
+        var veins = com.voidreclaimer.asteroid.AsteroidVeins.of(body, all.stream().toList());
+        helper.assertTrue(!veins.isEmpty(), "no vein runs through " + body);
+        BlockPos middle = BlockPos.containing(body.center());
+        space.setChunkForced(middle.getX() >> 4, middle.getZ() >> 4, true);
+        helper.runAfterDelay(20, () -> {
+            int ore = 0;
+            int checked = 0;
+            for (int x = middle.getX() & ~15; x < (middle.getX() & ~15) + 16; x++) {
+                for (int z = middle.getZ() & ~15; z < (middle.getZ() & ~15) + 16; z++) {
+                    for (int y = middle.getY() - 16; y <= middle.getY() + 16; y++) {
+                        if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
+                            var vein = com.voidreclaimer.asteroid.AsteroidVeins.at(body, veins, x + 0.5, y + 0.5, z + 0.5);
+                            BlockState found = space.getBlockState(new BlockPos(x, y, z));
+                            BlockState wanted = vein == null ? AsteroidChunkGenerator.blockFor(body.kind()) : net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(vein.block()).defaultBlockState();
+                            helper.assertTrue(found.equals(wanted), "at " + x + " " + y + " " + z + " the field says " + wanted + " and the chunk has " + found);
+                            checked++;
+                            ore += vein == null ? 0 : 1;
+                        }
+                    }
+                }
+            }
+            helper.assertTrue(checked > 500 && ore > 0, "checked " + checked + " blocks, " + ore + " of them ore");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void generatorBuildsTheFieldsBodies(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
@@ -63,7 +96,7 @@ public final class AsteroidGameTests {
         BlockState expected = AsteroidChunkGenerator.blockFor(body.kind());
         space.setChunkForced(middle.getX() >> 4, middle.getZ() >> 4, true);
         helper.runAfterDelay(20, () -> {
-            helper.assertTrue(space.getBlockState(middle).equals(expected), "no " + body.kind() + " rock at the middle of " + body + ", found "
+            helper.assertTrue(space.getBlockState(middle).is(com.voidreclaimer.registry.ModBlocks.ASTEROID_BLOCKS), "no rock at the middle of " + body + ", found "
                     + space.getBlockState(middle));
             double reach = body.maxExtent();
             BlockPos outside = BlockPos.containing(body.center().add(reach + 3, 0, 0));

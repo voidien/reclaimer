@@ -29,6 +29,19 @@ public record AsteroidBody(Vec3 center, double rx, double ry, double rz, Resourc
         return Math.max(rx, Math.max(ry, rz)) * OUTER;
     }
 
+    /** Half-width along its longest axis, before the surface noise. */
+    public double radius() {
+        return Math.max(rx, Math.max(ry, rz));
+    }
+
+    /** How far out (x, y, z) lies: 0 at the middle, and 1 at the smooth shape the surface noise works on. */
+    public double outwards(double x, double y, double z) {
+        double dx = (x - center.x) / rx;
+        double dy = (y - center.y) / ry;
+        double dz = (z - center.z) / rz;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
     /** Whether the block whose center is at (x, y, z) belongs to this body. */
     public boolean contains(double x, double y, double z) {
         double dx = (x - center.x) / rx;

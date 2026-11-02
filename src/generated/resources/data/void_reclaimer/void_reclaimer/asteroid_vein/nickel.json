@@ -1,0 +1,8 @@
+{
+  "block": "void_reclaimer:asteroid_nickel_ore",
+  "kinds": [
+    "void_reclaimer:metallic"
+  ],
+  "min_radius": 30.0,
+  "share": 0.04
+}
