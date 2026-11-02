@@ -69,13 +69,17 @@ public final class EnergyTicker {
      * a ship's hull, which sky light cannot see.
      */
     public static float sunExposure(ServerPlayer player) {
-        Level level = player.level();
+        return sunExposure(player, player.getEyePosition());
+    }
+
+    /** 0..1 sunlight at {@code at} for {@code looker}: anything that runs on sunlight reads the same light as the body. */
+    public static float sunExposure(net.minecraft.world.entity.Entity looker, net.minecraft.world.phys.Vec3 at) {
+        Level level = looker.level();
         if (!level.dimensionType().hasSkyLight()) {
             return 0f;
         }
-        BlockPos eyes = BlockPos.containing(player.getEyePosition());
-        int effective = level.getBrightness(LightLayer.SKY, eyes) - level.getSkyDarken();
-        if (effective <= 0 || com.voidreclaimer.ship.Ships.hullOverhead(level, player.getEyePosition(), player)) {
+        int effective = level.getBrightness(LightLayer.SKY, BlockPos.containing(at)) - level.getSkyDarken();
+        if (effective <= 0 || com.voidreclaimer.ship.Ships.hullOverhead(level, at, looker)) {
             return 0f;
         }
         return Mth.clamp(effective / 15f, 0f, 1f);
