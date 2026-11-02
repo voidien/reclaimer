@@ -1,0 +1,108 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.asteroid.Drilling;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.BodyRules;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.Modules;
+import com.voidreclaimer.body.Parts;
+import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What a Mining Laser does that a drill doesn't, and what it costs. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class MiningLaserGameTests {
+    private MiningLaserGameTests() {}
+
+    private static ServerPlayer withLaser(GameTestHelper helper, BlockPos origin) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+        Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+        var view = Bodies.view(player);
+        BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == ModuleKind.TOOL).findFirst().orElseThrow();
+        ItemStack laser = new ItemStack(ModItems.MINING_LASER.get());
+        helper.assertTrue(BodyRules.canInstallModule(view, mount, laser) == BodyRules.Check.OK, "a Mech refused a laser: " + BodyRules.canInstallModule(view, mount, laser));
+        Bodies.store(player, view.data().withModule(mount, laser));
+        Bodies.store(player, Bodies.data(player).withActiveTool(Bodies.view(player).toolMounts().indexOf(mount)));
+        helper.assertTrue(Modules.activeType(player) == Parts.toolType(laser), "the laser isn't the active tool");
+        return player;
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLaserReachesFarOnlyWhileItIsTheActiveTool(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(188_400, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerPlayer player = withLaser(helper, origin);
+            PlayerTickEvent.Post tick = new PlayerTickEvent.Post(player);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(tick);
+            double reach = player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
+            helper.assertTrue(Math.abs(reach - Config.LASER_REACH.get()) < 0.01, "the reach is " + reach);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT));
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(tick);
+            helper.assertTrue(player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE) < reach - 1.0, "the reach stayed with the tool put away");
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLaserGrindsRockSlowerThanADrillAndForMoreEnergy(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(188_800, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = withLaser(helper, origin);
+            BlockPos rock = origin.offset(0, 0, 8);
+            var state = ModBlocks.ASTEROID_BLOCKS;
+            var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getTag(state).orElseThrow().iterator().next().value();
+            space.setBlock(rock, block.defaultBlockState(), 3);
+            helper.assertTrue(Drilling.canDig(player), "a laser can't dig");
+            ItemStack laser = new ItemStack(ModItems.MINING_LASER.get());
+            ItemStack drill = new ItemStack(ModItems.MECHANICAL_DRILL.get());
+            float laserSpeed = Parts.toolType(laser).breakSpeed(player, laser, block.defaultBlockState(), 1f);
+            float drillSpeed = Parts.toolType(drill).breakSpeed(player, drill, block.defaultBlockState(), 1f);
+            helper.assertTrue(laserSpeed < drillSpeed, "the laser is as fast as the drill: " + laserSpeed + " against " + drillSpeed);
+
+            DustData dust = player.getData(ModAttachments.DUST);
+            float energy = player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(player.gameMode.destroyBlock(rock) || space.getBlockState(rock).isAir(), "the rock stayed");
+            helper.assertTrue(space.getBlockState(rock).is(Blocks.AIR), "the rock is still there");
+            helper.assertTrue(!player.getData(ModAttachments.DUST).equals(dust), "it gave no dust, as a drill does");
+            float spent = energy - player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(Math.abs(spent - Config.LASER_ENERGY.get()) < 0.01, "it spent " + spent);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** A Mech and up: a Drone can't carry one. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDroneCantCarryALaser(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(189_200, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            var view = Bodies.view(player);
+            BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == ModuleKind.TOOL).findFirst().orElseThrow();
+            helper.assertTrue(BodyRules.canInstallModule(view, mount, new ItemStack(ModItems.MINING_LASER.get())) != BodyRules.Check.OK, "a Drone took one");
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+}
