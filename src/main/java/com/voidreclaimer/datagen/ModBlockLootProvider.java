@@ -31,6 +31,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.DOCKING_CLAMP.get());
         dropSelf(ModBlocks.UPLINK_SEAT.get());
         dropSelf(ModBlocks.RELAY.get());
+        dropSelf(ModBlocks.CHARGING_PAD.get());
         dropSelf(ModBlocks.DATA_MONOLITH.get());
         dropSelf(ModBlocks.MONOLITH_STONE.get());
         dropSelf(ModBlocks.SHIELD_PYLON.get());
