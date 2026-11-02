@@ -646,6 +646,7 @@
   "message.void_reclaimer.shell.scrapped": "Shell scrapped. Its contents stay in the wreck.",
   "message.void_reclaimer.ship_portal.blocked": "The far side of the portal is not clear for the ship.",
   "message.void_reclaimer.ship_portal.crossed": "The ship came through the portal.",
+  "message.void_reclaimer.ship_portal.docked": "Release what is docked before the ship can cross.",
   "message.void_reclaimer.ship_portal.no_way_back": "The portal leads nowhere for a ship.",
   "message.void_reclaimer.ship_portal.too_big": "The ship does not fit through the gate.",
   "message.void_reclaimer.spire.already_assembled": "The tower is already assembled.",
