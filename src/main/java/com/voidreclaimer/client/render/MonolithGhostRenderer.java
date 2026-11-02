@@ -8,12 +8,14 @@ import com.voidreclaimer.monolith.Raised;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 
@@ -25,13 +27,18 @@ public class MonolithGhostRenderer<T extends BlockEntity & Raised> implements Bl
     private static final float NEXT = 0.38f;
     private static final float LATER = 0.07f;
     private static final float INSET = 0.04f;
+    private static final float OUTSET = 0.02f;
+    private static final float BLOCKED_RED = 1.0f;
+    private static final float BLOCKED_GREEN = 0.15f;
+    private static final float BLOCKED_BLUE = 0.15f;
+    private static final float BLOCKED = 0.55f;
     private static final int VIEW_DISTANCE = 128;
     /** How long a look at what's left lasts, in ticks: a pylon is thousands of cells, and this runs every frame. */
     private static final int LOOK_TICKS = 5;
     private static final int MOST_REMEMBERED = 8;
 
-    /** A look at a ghost: the height of the layer being filled, and the cells worth drawing. */
-    private record Look(long at, int next, List<BlockPos> cells) {}
+    /** A look at a ghost: the height of the layer being filled, the cells worth drawing, and the cells with something in the way. */
+    private record Look(long at, int next, List<BlockPos> cells, List<BlockPos> blocked) {}
 
     private final Map<BlockPos, Look> looks = new HashMap<>();
 
@@ -43,11 +50,19 @@ public class MonolithGhostRenderer<T extends BlockEntity & Raised> implements Bl
             return;
         }
         Look look = look(monolith);
-        if (look.cells().isEmpty()) {
+        if (look.cells().isEmpty() && look.blocked().isEmpty()) {
             return;
         }
         int next = look.next();
         VertexConsumer buffer = buffers.getBuffer(RenderType.debugFilledBox());
+        // Outside the block in the way, since a ghost box would sit hidden in it, and first, since this render type writes depth and the ghost would hide it.
+        for (BlockPos cell : look.blocked()) {
+            float x = cell.getX();
+            float y = cell.getY();
+            float z = cell.getZ();
+            LevelRenderer.addChainedFilledBoxVertices(pose, buffer, x - OUTSET, y - OUTSET, z - OUTSET, x + 1f + OUTSET, y + 1f + OUTSET, z + 1f + OUTSET,
+                    BLOCKED_RED, BLOCKED_GREEN, BLOCKED_BLUE, BLOCKED);
+        }
         for (BlockPos cell : look.cells()) {
             float x = cell.getX();
             float y = cell.getY();
@@ -67,8 +82,11 @@ public class MonolithGhostRenderer<T extends BlockEntity & Raised> implements Bl
             MonolithShape shape = Monoliths.shape(monolith.getLevel(), monolith.shapeKey());
             List<BlockPos> left = Monoliths.left(monolith.getLevel(), monolith.getBlockPos(), monolith.shapeKey());
             int next = left.isEmpty() ? 0 : left.get(0).getY();
+            Level level = monolith.getLevel();
+            BlockPos origin = monolith.getBlockPos();
+            Map<Boolean, List<BlockPos>> blocked = left.stream().collect(Collectors.partitioningBy(cell -> !level.getBlockState(origin.offset(cell)).canBeReplaced()));
             // Above the layer being filled only the skin shows: the rest would cost a lot and add nothing.
-            look = new Look(now, next, left.stream().filter(cell -> cell.getY() == next || shape.surface(cell)).toList());
+            look = new Look(now, next, blocked.get(false).stream().filter(cell -> cell.getY() == next || shape.surface(cell)).toList(), blocked.get(true));
             looks.put(monolith.getBlockPos(), look);
         }
         return look;
