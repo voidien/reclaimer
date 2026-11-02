@@ -268,6 +268,8 @@ public final class ProbeLauncherGameTests {
         helper.assertTrue(points.stream().noneMatch(point -> point.x() == farBlock.getX()), "the far relay is on the map");
         var sent = ProbeChartPayload.of(from, points);
         helper.assertTrue(sent.marks().equals(points), "the packet's points are " + sent.marks());
+        // Nothing will clear these: they name no real block, and the chunks they name are never loaded.
+        level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, Relays.of(level).without(near).without(far));
         TestPlayers.remove(player);
         helper.succeed();
     }
