@@ -1,0 +1,76 @@
+package com.voidreclaimer.command;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.voidreclaimer.relic.RelicField;
+import com.voidreclaimer.relic.Relics;
+import java.util.List;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
+/** {@code /void_reclaimer relic}: finding wrecks, and building one to look at. */
+final class RelicCommand {
+    private static final int DEFAULT_RANGE = 8_000;
+    private static final int MOST_LISTED = 6;
+    private static final int BUILD_AHEAD = 40;
+
+    private RelicCommand() {}
+
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("relic")
+                .then(Commands.literal("near")
+                        .executes(ctx -> near(ctx.getSource(), DEFAULT_RANGE))
+                        .then(Commands.argument("range", IntegerArgumentType.integer(1, 200_000))
+                                .executes(ctx -> near(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "range")))))
+                .then(Commands.literal("build")
+                        .then(Commands.argument("design", ResourceLocationArgument.id())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
+                                        Relics.designs(ctx.getSource().registryAccess()).stream().map(Relics.Entry::id), builder))
+                                .executes(ctx -> build(ctx.getSource(), ResourceLocationArgument.getId(ctx, "design")))));
+    }
+
+    private static int near(CommandSourceStack source, int range) {
+        ServerLevel level = source.getLevel();
+        RelicField field = Relics.fieldOf(level);
+        if (field == null) {
+            source.sendFailure(Component.literal("No wrecks are placed in this level"));
+            return 0;
+        }
+        Vec3 here = source.getPosition();
+        List<RelicField.Spot> spots = field.near((int) here.x, (int) here.z, range);
+        List<Relics.Entry> designs = Relics.designs(level.registryAccess());
+        spots.stream().limit(MOST_LISTED).forEach(spot -> {
+            Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
+            String name = entry == null ? "nothing can lie here" : entry.id().getPath() + " (" + entry.design().kind().getPath() + ")";
+            int away = (int) Math.sqrt(spot.at().distToCenterSqr(here));
+            source.sendSuccess(() -> Component.literal(name + " at " + spot.at().toShortString() + ", " + away + " blocks away, "
+                    + (int) field.distance(spot.at()) + " from spawn"), false);
+        });
+        if (spots.isEmpty()) {
+            source.sendFailure(Component.literal("No wreck within " + range + " blocks"));
+        }
+        return spots.size();
+    }
+
+    private static int build(CommandSourceStack source, ResourceLocation design) {
+        ServerLevel level = source.getLevel();
+        Relics.Entry entry = Relics.designs(level.registryAccess()).stream().filter(known -> known.id().equals(design)).findFirst().orElse(null);
+        if (entry == null) {
+            source.sendFailure(Component.literal("No design " + design));
+            return 0;
+        }
+        Vec3 ahead = source.getPosition().add(Vec3.directionFromRotation(0f, source.getRotation().y).scale(BUILD_AHEAD));
+        RelicField.Spot spot = new RelicField.Spot(0, 0, BlockPos.containing(ahead), level.getRandom().nextLong(), 0);
+        List<Relics.Placed> blocks = Relics.build(spot, entry);
+        Relics.write(level, entry, blocks, at -> true);
+        source.sendSuccess(() -> Component.literal(design.getPath() + " built at " + spot.at().toShortString() + ", " + blocks.size() + " blocks"), false);
+        return 1;
+    }
+}

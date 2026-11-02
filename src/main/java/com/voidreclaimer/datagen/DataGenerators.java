@@ -39,6 +39,7 @@ public final class DataGenerators {
         generator.addProvider(event.includeServer(), new ModFluidTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(),
                 List.of(new LootTableProvider.SubProviderEntry(ModBlockLootProvider::new, LootContextParamSets.BLOCK),
-                        new LootTableProvider.SubProviderEntry(ModTributeLootProvider::new, LootContextParamSets.EMPTY)), registries));
+                        new LootTableProvider.SubProviderEntry(ModTributeLootProvider::new, LootContextParamSets.EMPTY),
+                        new LootTableProvider.SubProviderEntry(ModRelicLootProvider::new, LootContextParamSets.CHEST)), registries));
     }
 }

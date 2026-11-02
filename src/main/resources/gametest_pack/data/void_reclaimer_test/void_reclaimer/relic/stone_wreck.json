@@ -1,0 +1,13 @@
+{
+  "kind": "void_reclaimer_test:stone",
+  "weight": 1,
+  "min_distance": 90000000.0,
+  "damage": 0.0,
+  "loot": "minecraft:chests/simple_dungeon",
+  "palette": {
+    "hull": {"Name": "minecraft:stone"},
+    "locker": {"Name": "void_reclaimer:relic_locker"},
+    "core": {"Name": "void_reclaimer:relic_core"}
+  },
+  "shape": {"built": "void_reclaimer:ship_hull", "min_length": 12, "max_length": 12}
+}
