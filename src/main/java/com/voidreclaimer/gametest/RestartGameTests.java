@@ -65,7 +65,6 @@ public final class RestartGameTests {
         NaniteGameTests.inLoadedArea(helper, RELAY_SPOT, 1, () -> {
             space.setBlock(RELAY_SPOT, com.voidreclaimer.registry.ModBlocks.RELAY.get().defaultBlockState(), 3);
             var relay = (com.voidreclaimer.link.RelayBlockEntity) space.getBlockEntity(RELAY_SPOT);
-            relay.energy().receiveEnergy(RELAY_CHARGE, false);
             com.voidreclaimer.link.Relays.note(space, new com.voidreclaimer.link.RelayList.Entry(FAR_RELAY, FAR_RELAY_SPOT, Vec3.atCenterOf(FAR_RELAY_SPOT), true, java.util.Optional.empty()));
             var server = space.getServer();
             AeronauticsGameTests.command(server, space, SHIP_RELAY_SPOT, "setblock " + SHIP_RELAY_SPOT.getX() + " " + (SHIP_RELAY_SPOT.getY() - 1) + " " + SHIP_RELAY_SPOT.getZ() + " minecraft:iron_block");
@@ -75,6 +74,8 @@ public final class RestartGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.link.Relays.of(space).find(aboard.id()).isPresent(), "the relay meant for the ship never reached the list"))
                     .thenExecute(() -> AeronauticsGameTests.command(server, space, SHIP_RELAY_SPOT, "sable assemble connected " + SHIP_RELAY_SPOT.getX() + " " + (SHIP_RELAY_SPOT.getY() - 1) + " " + SHIP_RELAY_SPOT.getZ()))
                     .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.link.Relays.of(space).find(aboard.id()).filter(entry -> entry.ship().isPresent()).isPresent(), "the relay never went aboard"))
+                    // Charged last: its 75 ticks of running must not go on the ship's plot starting to tick, which a slow machine takes its time over.
+                    .thenExecute(() -> relay.energy().receiveEnergy(RELAY_CHARGE, false))
                     .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.link.Relays.of(space).find(relay.id()).filter(com.voidreclaimer.link.RelayList.Entry::lit).isPresent(), "the relay never reached the list"))
                     .thenSucceed();
         });
