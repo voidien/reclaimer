@@ -56,7 +56,7 @@ public final class RelicScanner {
             return List.of();
         }
         RelicsCleared cleared = level.getData(ModAttachments.RELICS_CLEARED);
-        List<Relics.Entry> designs = Relics.designs(level.registryAccess());
+        List<Relics.Entry> designs = Relics.designs(level);
         Map<Size, Mark> nearest = new LinkedHashMap<>();
         for (RelicField.Spot spot : field.near(from.getX(), from.getZ(), range)) {
             Relics.Entry entry = cleared.has(spot.regionX(), spot.regionZ()) ? null : Relics.designOf(spot, field.distance(spot.at()), designs);

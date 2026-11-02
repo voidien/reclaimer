@@ -61,6 +61,28 @@ class RelicFieldTest {
     }
 
     @Test
+    void aFieldOnAPlanetKeepsToTheGround() {
+        RelicField.Ground planet = new RelicField.Ground() {
+            @Override
+            public int surfaceY(int x, int z) {
+                return 70;
+            }
+
+            @Override
+            public boolean holds(int x, int z) {
+                return Math.abs(x) < 512 && Math.abs(z) < 512;
+            }
+        };
+        RelicField field = RelicField.onGround(9L, Vec3.ZERO, 0.0, 512, planet);
+        assertEquals(70, field.in(0, 0).at().getY());
+        assertEquals(4, field.near(0, 0, 4_000).size(), "four regions on the planet");
+        for (RelicField.Spot spot : field.near(0, 0, 4_000)) {
+            assertTrue(planet.holds(spot.at().getX(), spot.at().getZ()));
+        }
+        assertEquals(null, field.in(4, 0), "off the planet");
+    }
+
+    @Test
     void theNearestComesFirstAndNothingIsOutOfRange() {
         RelicField field = field(11L);
         List<RelicField.Spot> spots = field.near(30_000, -30_000, 5_000);

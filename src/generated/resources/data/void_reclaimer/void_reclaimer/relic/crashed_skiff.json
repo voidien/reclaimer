@@ -1,0 +1,36 @@
+{
+  "damage": 0.5,
+  "dimension": "void_reclaimer:ruined_earth",
+  "kind": "void_reclaimer:ship",
+  "loot": "void_reclaimer:relic/small",
+  "palette": {
+    "array": {
+      "Name": "void_reclaimer:relic_array"
+    },
+    "hull": {
+      "Name": "void_reclaimer:relic_hull"
+    },
+    "locker": {
+      "Name": "void_reclaimer:relic_locker"
+    },
+    "seat": {
+      "Name": "void_reclaimer:relic_seat",
+      "Properties": {
+        "facing": "north",
+        "half": "bottom",
+        "shape": "straight",
+        "waterlogged": "false"
+      }
+    },
+    "trim": {
+      "Name": "void_reclaimer:relic_casing"
+    }
+  },
+  "prize": "void_reclaimer:relic/prize/ship_shards",
+  "shape": {
+    "built": "void_reclaimer:ship_hull",
+    "max_length": 20,
+    "min_length": 12
+  },
+  "weight": 3
+}
