@@ -190,11 +190,11 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "ship_ventral_fin", ModItems.SHIP_VENTRAL_FIN.get(), 1, DustCost.of(16, 12, 8, 10), 45, parts, starship);
         // Core Mk III opens the Ship's tier 3 sections, Mk IV the Titan's tier 4.
         replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), 180, parts, starship);
-        replicator(output, "core_mk4", ModItems.CORE_MK4.get(), 1, DustCost.of(400, 300, 200, 250), 360, parts, TITAN_UNLOCK);
+        alloyed(output, "core_mk4", ModItems.CORE_MK4.get(), 2, DustCost.of(400, 300, 200, 250), 360, parts);
         replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "solar_core_mk2", ModItems.SOLAR_CORE_MK2.get(), 1, DustCost.of(60, 45, 20, 30), 120, parts, Milestones.EXPANSION);
         replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), 240, parts, starship);
-        replicator(output, "solar_core_mk4", ModItems.SOLAR_CORE_MK4.get(), 1, DustCost.of(600, 450, 300, 380), 420, parts, TITAN_UNLOCK);
+        alloyed(output, "solar_core_mk4", ModItems.SOLAR_CORE_MK4.get(), 3, DustCost.of(600, 450, 300, 380), 420, parts);
 
         // Shuttle sections (a second Ship layout), a little cheaper than the Ship's. Placeholder prices.
         replicator(output, "shuttle_hull", ModItems.SHUTTLE_HULL.get(), 1, DustCost.of(100, 75, 50, 65), 240, parts, starship);
@@ -209,16 +209,17 @@ public final class ModRecipeProvider extends RecipeProvider {
                 new ItemStack(ModItems.SHUTTLE_NOSE.get())), DustCost.of(130, 98, 64, 85), 270, parts, starship);
 
         // Titan sections: about ten times the Ship's, since the Titan is over 60 blocks long. Placeholder prices.
-        replicator(output, "titan_saucer", ModItems.TITAN_SAUCER.get(), 1, DustCost.of(1200, 900, 600, 800), 900, parts, TITAN_UNLOCK);
-        replicator(output, "titan_neck", ModItems.TITAN_NECK.get(), 1, DustCost.of(280, 200, 140, 180), 300, parts, TITAN_UNLOCK);
-        replicator(output, "titan_bridge", ModItems.TITAN_BRIDGE.get(), 1, DustCost.of(360, 260, 180, 240), 360, parts, TITAN_UNLOCK);
-        replicator(output, "titan_sensor_array", ModItems.TITAN_SENSOR_ARRAY.get(), 1, DustCost.of(200, 150, 100, 140), 240, parts, TITAN_UNLOCK);
-        replicator(output, "titan_deflector", ModItems.TITAN_DEFLECTOR.get(), 1, DustCost.of(260, 190, 130, 180), 300, parts, TITAN_UNLOCK);
-        replicator(output, "titan_bay_door", ModItems.TITAN_BAY_DOOR.get(), 1, DustCost.of(340, 250, 170, 230), 360, parts, TITAN_UNLOCK);
-        replicator(output, "titan_pylon", ModItems.TITAN_PYLON.get(), 1, DustCost.of(220, 160, 110, 150), 240, parts, TITAN_UNLOCK);
-        replicator(output, "titan_nacelle", ModItems.TITAN_NACELLE.get(), 1, DustCost.of(300, 220, 150, 200), 300, parts, TITAN_UNLOCK);
-        kit(output, "titan_core_kit", List.of(new ItemStack(ModItems.TITAN_SAUCER.get()), new ItemStack(ModItems.TITAN_NECK.get()),
-                new ItemStack(ModItems.TITAN_BRIDGE.get())), DustCost.of(1650, 1220, 830, 1100), 1500, parts, TITAN_UNLOCK);
+        alloyed(output, "titan_saucer", ModItems.TITAN_SAUCER.get(), 8, DustCost.of(1200, 900, 600, 800), 900, parts);
+        alloyed(output, "titan_neck", ModItems.TITAN_NECK.get(), 2, DustCost.of(280, 200, 140, 180), 300, parts);
+        alloyed(output, "titan_bridge", ModItems.TITAN_BRIDGE.get(), 3, DustCost.of(360, 260, 180, 240), 360, parts);
+        alloyed(output, "titan_sensor_array", ModItems.TITAN_SENSOR_ARRAY.get(), 2, DustCost.of(200, 150, 100, 140), 240, parts);
+        alloyed(output, "titan_deflector", ModItems.TITAN_DEFLECTOR.get(), 2, DustCost.of(260, 190, 130, 180), 300, parts);
+        alloyed(output, "titan_bay_door", ModItems.TITAN_BAY_DOOR.get(), 2, DustCost.of(340, 250, 170, 230), 360, parts);
+        alloyed(output, "titan_pylon", ModItems.TITAN_PYLON.get(), 1, DustCost.of(220, 160, 110, 150), 240, parts);
+        alloyed(output, "titan_nacelle", ModItems.TITAN_NACELLE.get(), 2, DustCost.of(300, 220, 150, 200), 300, parts);
+        output.accept(VoidReclaimer.id("replicator/titan_core_kit"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.TITAN_SAUCER.get()), new ItemStack(ModItems.TITAN_NECK.get()),
+                new ItemStack(ModItems.TITAN_BRIDGE.get())), DustCost.of(1650, 1220, 830, 1100), 1500 * 20, parts, TITAN_UNLOCK,
+                Optional.of(Component.translatable("recipe.void_reclaimer.titan_core_kit")), Optional.empty(), voidAlloy(13)), null);
         kit(output, "ship_core_kit", List.of(new ItemStack(ModItems.SHIP_KEEL.get()), new ItemStack(ModItems.SHIP_BRIDGE.get()),
                 new ItemStack(ModItems.SHIP_BOW.get())), DustCost.of(150, 114, 74, 102), 300, parts, starship);
     }
@@ -248,6 +249,16 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(only, "mech_shell_" + setting, ModItems.MECH_SHELL.get(), 1, mech, mechSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(only, "ship_shell_" + setting, ModItems.SHIP_SHELL.get(), 1, ship, shipSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
         replicator(only, "shuttle_shell_" + setting, ModItems.SHUTTLE_SHELL.get(), 1, shuttle, shuttleSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
+    }
+
+    /** A part of the last tier, unlocked with the Titan: dust and {@code alloy} Void Alloy, from the heart of a giant. */
+    private static void alloyed(RecipeOutput output, String name, ItemLike result, int alloy, DustCost cost, int seconds, ResourceKey<ReplicatorCategory> category) {
+        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(result)), cost, seconds * 20, category, TITAN_UNLOCK, Optional.empty(), Optional.empty(), voidAlloy(alloy));
+        output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
+    }
+
+    private static List<SizedIngredient> voidAlloy(int count) {
+        return List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), count));
     }
 
     private static void kit(RecipeOutput output, String name, List<ItemStack> results, DustCost cost, int seconds,

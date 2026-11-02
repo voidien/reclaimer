@@ -109,6 +109,13 @@ public final class MiningLaserGameTests {
             var dropped = space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(rock).inflate(2.0));
             helper.assertTrue(dropped.stream().anyMatch(item -> item.getItem().is(net.minecraft.world.item.Items.RAW_IRON)), "no raw iron, only " + dropped);
             dropped.forEach(net.minecraft.world.entity.Entity::discard);
+
+            // What the last tier is built from comes out the same way.
+            space.setBlock(rock, ModBlocks.ASTEROID_VOID_ALLOY_ORE.get().defaultBlockState(), 3);
+            helper.assertTrue(player.gameMode.destroyBlock(rock), "the laser couldn't break Void Alloy ore");
+            var alloy = space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(rock).inflate(2.0));
+            helper.assertTrue(alloy.stream().anyMatch(item -> item.getItem().is(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get())), "no Void Alloy, only " + alloy);
+            alloy.forEach(net.minecraft.world.entity.Entity::discard);
             TestPlayers.remove(player);
             helper.succeed();
         });

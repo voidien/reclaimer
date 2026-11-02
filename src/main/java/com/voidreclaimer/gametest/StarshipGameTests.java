@@ -122,11 +122,27 @@ public final class StarshipGameTests {
             helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/titan_saucer")) == ReplicatorLogic.QueueResult.LOCKED,
                     "the Starship milestone must not open the Titan");
             Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.DYSON_TIER_3));
+            helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/titan_saucer")) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a Titan saucer took no Void Alloy");
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get(), 10));
             helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/titan_saucer")) == ReplicatorLogic.QueueResult.QUEUED, "Titan saucer still locked");
             helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/core_mk4")) == ReplicatorLogic.QueueResult.QUEUED, "Core Mk IV still locked");
+            helper.assertTrue(player.getInventory().countItem(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get()) == 0, "the jobs left Void Alloy behind");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /** The last tier is built from what the giants hold. The recipes are data, so this reads what really loaded. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void everyTopTierPartTakesVoidAlloy(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        for (String name : java.util.List.of("core_mk4", "solar_core_mk4", "titan_saucer", "titan_neck", "titan_bridge", "titan_sensor_array", "titan_deflector",
+                "titan_bay_door", "titan_pylon", "titan_nacelle", "titan_core_kit")) {
+            var recipe = (com.voidreclaimer.replicator.ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/" + name)).orElseThrow().value();
+            helper.assertTrue(recipe.inputs().stream().anyMatch(input -> input.test(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get(), input.count()))),
+                    name + " takes no Void Alloy: " + recipe.inputs());
+        }
+        helper.succeed();
     }
 }
