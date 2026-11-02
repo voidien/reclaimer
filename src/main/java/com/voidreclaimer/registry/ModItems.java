@@ -23,6 +23,7 @@ public final class ModItems {
     // ---- modules (mounted on sections) --------------------------------------------------------------------
 
     public static final DeferredItem<ModuleItem> DUST_SENSOR = module("dust_sensor", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
+    public static final DeferredItem<ModuleItem> STORM_SCANNER = module("storm_scanner", ModuleStats.simple(ModuleKind.SENSOR, 2, 0.2f));
     public static final DeferredItem<ModuleItem> SALVAGE_TOOL = tool("salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 1, 0.1f), "salvage");
     public static final DeferredItem<ModuleItem> MECHANICAL_DRILL = tool("mechanical_drill", ModuleStats.simple(ModuleKind.TOOL, 1, 0.2f), "drill");
     public static final DeferredItem<ModuleItem> MATTER_HARVESTER = tool("matter_harvester", ModuleStats.simple(ModuleKind.TOOL, 1, 0.25f), "harvester");

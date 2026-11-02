@@ -179,4 +179,29 @@ public final class WeatherModuleGameTests {
             helper.succeed();
         });
     }
+
+    /** Each sensor is a different job: a second of the same one is refused, and another kind goes on beside it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStormScannerIsItsOwnSensor(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(189_568, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            BodyView view = Bodies.view(player);
+            java.util.List<BodyData.Mount> mounts = view.mounts().stream().filter(found -> found.kind() == ModuleKind.SENSOR).toList();
+            helper.assertTrue(mounts.size() >= 2, "a Mech has " + mounts.size() + " sensor mounts");
+            ItemStack scanner = new ItemStack(ModItems.STORM_SCANNER.get());
+            helper.assertFalse(com.voidreclaimer.weather.StormScanner.has(player), "a bare Mech has a Scanner");
+            BodyData.Mount core = view.mounts().stream().filter(found -> found.kind() == ModuleKind.CORE).findFirst().orElseThrow();
+            Bodies.store(player, view.data().withModule(core, new ItemStack(ModItems.CORE_MK2.get())).withModule(mounts.get(0), scanner));
+            helper.assertTrue(com.voidreclaimer.weather.StormScanner.has(player), "the Scanner did not count");
+
+            BodyView fitted = Bodies.view(player);
+            helper.assertTrue(BodyRules.canInstallModule(fitted, mounts.get(1), new ItemStack(ModItems.STORM_SCANNER.get())) == BodyRules.Check.REPEATED, "a second Scanner went on");
+            helper.assertTrue(BodyRules.canInstallModule(fitted, mounts.get(0), new ItemStack(ModItems.STORM_SCANNER.get())) == BodyRules.Check.OK, "a Scanner could not replace itself");
+            helper.assertTrue(BodyRules.canInstallModule(fitted, mounts.get(1), new ItemStack(ModItems.DUST_SENSOR.get())) == BodyRules.Check.OK, "another kind of sensor was refused");
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
 }

@@ -39,6 +39,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:asteroids` | Chunk generator type (`asteroid.AsteroidChunkGenerator`) | A flat-generator subclass; a dimension can use it with the flat `settings` object |
 | `#void_reclaimer:asteroid_blocks` | Block tag | Blocks only the drill and harvester can break |
 | `#void_reclaimer:modules/dust_sensor` | Item tag | Items that work as a Dust Sensor in a sensor slot |
+| `#void_reclaimer:modules/storm_scanner` | Item tag | Items that work as a Storm Scanner in a sensor slot |
 | `#void_reclaimer:air_filters` | Item tag | What a Toxic Air Filter burns |
 | `#void_reclaimer:salvageable` | Block tag | Blocks the Salvage Tool refunds |
 | `DustGainEvent` | Event, modifiable + cancellable | Before cloud dust is added |
