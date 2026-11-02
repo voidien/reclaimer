@@ -637,6 +637,13 @@ public final class Links {
         }
     }
 
+    /** What the seat {@code player} is linked from says of its Ion Shield Upgrade. A seat that has unloaded stays as it last said. */
+    static void seatShielded(ServerPlayer player, boolean shielded) {
+        LinkState state = state(player);
+        state.link().filter(link -> link.shielded() != shielded)
+                .ifPresent(link -> player.setData(ModAttachments.LINK, state.withLink(link.withShielded(shielded))));
+    }
+
     /** A shell destroyed for good: nothing is to bring it back. An old copy is not the shell, so its end changes nothing. */
     static void destroyed(BodyHost shell) {
         ServerPlayer owner = owner(shell);

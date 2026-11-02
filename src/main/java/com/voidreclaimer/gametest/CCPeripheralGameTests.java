@@ -431,7 +431,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.UplinkSeatPeripheral();
             var seat = place(level, pos, ModBlocks.UPLINK_SEAT.get(), com.voidreclaimer.link.UplinkSeatBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Uplink Seat", "getSeatId", "getRange", "isOccupied", "getOccupant");
+            requireMethods(helper, Lookup.of(level, pos), "Uplink Seat", "getSeatId", "getRange", "isOccupied", "getOccupant", "isShielded");
             helper.assertTrue(lua.getRange(seat) >= com.voidreclaimer.Config.LINK_SEAT_RANGE.get(), "the seat reaches " + lua.getRange(seat));
             helper.assertTrue(seat.id().toString().equals(lua.getSeatId(seat)), "the seat's id");
             helper.assertTrue(!lua.isOccupied(seat) && "".equals(lua.getOccupant(seat)), "a fresh seat reads as taken");
@@ -447,7 +447,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.RelayPeripheral();
             var relay = place(level, pos, ModBlocks.RELAY.get(), com.voidreclaimer.link.RelayBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Relay", "getRelayId", "isOnline", "getRange", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getRelayCount");
+            requireMethods(helper, Lookup.of(level, pos), "Relay", "getRelayId", "isOnline", "isShielded", "getRange", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getRelayCount");
             helper.assertTrue(relay.id().toString().equals(lua.getRelayId(relay)), "the relay's id");
             helper.assertTrue(!lua.isOnline(relay) && lua.getEnergy(relay) == 0, "a fresh relay reads as running");
             helper.assertTrue(lua.getEnergyCapacity(relay) == com.voidreclaimer.Config.LINK_RELAY_FE_BUFFER.get(), "the relay's buffer reads " + lua.getEnergyCapacity(relay));

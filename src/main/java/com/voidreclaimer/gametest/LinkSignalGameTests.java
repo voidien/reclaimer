@@ -167,6 +167,33 @@ public final class LinkSignalGameTests {
         });
     }
 
+    /** A seat tells the link it has an upgrade, and with no relay on the way that keeps a storm off a weak link. */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "ion_shielding_seat")
+    public static void aShieldedSeatHoldsADirectLinkThroughAStorm(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(149_000, 80, 0);
+        double range = Signal.range(helper.getLevel().getServer(), new LinkState.Place(TestPlayers.deepSpace(helper).dimension(), Vec3.atCenterOf(pos), 0f, 0f));
+        double weak = range * 0.97;
+        linked(helper, pos, weak, (player, id) -> {
+            ServerLevel level = player.serverLevel();
+            player.teleportTo(pos.getX() + weak, pos.getY(), pos.getZ());
+            UplinkSeatBlockEntity seat = (UplinkSeatBlockEntity) level.getBlockEntity(pos);
+            seat.setIonShield(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.ION_SHIELD_UPGRADE.get()));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(Links.state(player).link().filter(LinkState.Link::shielded).isPresent(), "the link never heard"))
+                    .thenExecute(() -> level.setData(ModAttachments.WEATHER, new com.voidreclaimer.weather.WeatherState(java.util.Optional.of(VoidReclaimer.id("ion_storm")), 0, 600, 1f, -1)))
+                    .thenExecuteAfter(30, () -> {
+                        helper.assertTrue(player.getData(ModAttachments.LINK_LOSING) == 0, "a shielded seat's link started to go");
+                        seat.setIonShield(net.minecraft.world.item.ItemStack.EMPTY);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(player.getData(ModAttachments.LINK_LOSING) > 0, "the storm took nothing from a bare seat"))
+                    .thenExecute(() -> {
+                        level.setData(ModAttachments.WEATHER, com.voidreclaimer.weather.WeatherState.NONE);
+                        helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                        finish(helper, player, level, pos, id);
+                    });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theSignalFadesTowardsTheEdge(GameTestHelper helper) {
         BlockPos pos = new BlockPos(148_400, 80, 0);

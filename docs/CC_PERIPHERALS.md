@@ -172,6 +172,7 @@ Read-only: a link needs a player to take it.
 | `getRange()` | how far the seat reaches now, in blocks |
 | `isOccupied()` | whether a player is linked from this seat |
 | `getOccupant()` | that player's name, or `""` |
+| `isShielded()` | whether it has an Ion Shield Upgrade |
 
 ## Relay (`RelayPeripheral`)
 Read-only: a relay does nothing but run, and it runs while it has power.
@@ -179,6 +180,7 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | Function | Returns |
 |---|---|
 | `getRelayId()` | the relay's id, which it keeps for good |
+| `isShielded()` | whether it has an Ion Shield Upgrade |
 | `isOnline()` | whether it has power; a dark relay passes nothing on |
 | `getRange()` | how far it reaches now, in blocks, while it has power |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |

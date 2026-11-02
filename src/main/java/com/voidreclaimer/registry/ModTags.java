@@ -19,6 +19,9 @@ public final class ModTags {
     /** Sensors that mark a player's wrecks and shells. */
     public static final TagKey<Item> WRECK_FINDER_MODULES = ItemTags.create(VoidReclaimer.id("modules/wreck_finder"));
 
+    /** Fitted to a Relay or an Uplink Seat, these items keep ion storms off it. */
+    public static final TagKey<Item> ION_SHIELD_UPGRADES = ItemTags.create(VoidReclaimer.id("ion_shield_upgrades"));
+
     /** What a Toxic Air Filter burns. */
     public static final TagKey<Item> AIR_FILTERS = ItemTags.create(VoidReclaimer.id("air_filters"));
 

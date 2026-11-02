@@ -30,6 +30,12 @@ public final class RelayPeripheral implements GenericPeripheral {
         return relay.range();
     }
 
+    /** Whether it has an Ion Shield Upgrade. */
+    @LuaFunction(mainThread = true)
+    public final boolean isShielded(RelayBlockEntity relay) {
+        return relay.shielded();
+    }
+
     /** Forge Energy in the buffer. */
     @LuaFunction(mainThread = true)
     public final int getEnergy(RelayBlockEntity relay) {
