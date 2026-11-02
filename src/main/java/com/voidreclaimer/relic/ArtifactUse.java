@@ -10,6 +10,8 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModMaterials;
 import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.salvage.Salvage;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -32,11 +34,17 @@ public final class ArtifactUse {
     private static final int TICKS_PER_SECOND = 20;
     /** A second use within this long breaks it down, so one stray click can't. */
     private static final int CONFIRM_TICKS = 60;
-    private static final String ASKED = "void_reclaimer.artifact_break_asked";
+    /** Uses this close are one press: a held button repeats every 4 ticks, and that must never confirm. */
+    private static final int SAME_PRESS_TICKS = 8;
+    /** Who was last asked about what. Nothing here needs to outlive the player object, so a respawn or a restart just asks again. */
+    private static final Map<ServerPlayer, Ask> ASKED = new WeakHashMap<>();
     /** Void Alloy back from breaking down an artifact, by tier: the higher ones only. */
     private static final int[] ALLOY = {0, 0, 0, 1, 3};
 
     private ArtifactUse() {}
+
+    /** What a player was asked about, and when they last used it. */
+    private record Ask(ItemStack stack, long last) {}
 
     /** One second of whatever {@code player}'s fitted parts drain. */
     public static void second(ServerPlayer player) {
@@ -58,16 +66,22 @@ public final class ArtifactUse {
         }
         if (player instanceof ServerPlayer server) {
             long now = level.getGameTime();
-            long asked = server.getPersistentData().getLong(ASKED);
-            if (asked == 0L || now - asked > CONFIRM_TICKS) {
-                server.getPersistentData().putLong(ASKED, now);
+            Ask ask = ASKED.get(server);
+            if (ask == null || now - ask.last() > CONFIRM_TICKS || !ItemStack.isSameItemSameComponents(ask.stack(), stack)) {
+                ASKED.put(server, new Ask(stack.copy(), now));
                 server.displayClientMessage(Component.translatable("message.void_reclaimer.artifact.confirm", stack.getHoverName()).withStyle(ChatFormatting.GRAY), true);
                 return InteractionResultHolder.consume(stack);
             }
-            server.getPersistentData().remove(ASKED);
+            if (now - ask.last() <= SAME_PRESS_TICKS) {
+                ASKED.put(server, new Ask(ask.stack(), now));
+                return InteractionResultHolder.consume(stack);
+            }
+            ASKED.remove(server);
             breakDown(server, stack, artifact);
+            // Not the emptied stack: the alloy can land in this very slot, and vanilla would clear the hand after it.
+            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), false);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResultHolder.sidedSuccess(stack, true);
     }
 
     private static void breakDown(ServerPlayer player, ItemStack stack, Artifact artifact) {

@@ -41,6 +41,11 @@ final class TestPlayers {
     private TestPlayers() {}
 
     /** Joins a player through the normal login path (game test worlds default to creative). */
+    /** Uses what is in {@code hand} as a click does, with vanilla's last step, which is what keeps or empties the hand. */
+    static net.minecraft.world.InteractionResult use(ServerPlayer player, net.minecraft.world.InteractionHand hand) {
+        return player.gameMode.useItem(player, player.level(), player.getItemInHand(hand), hand);
+    }
+
     static ServerPlayer join(GameTestHelper helper) {
         return join(helper, new GameProfile(UUID.randomUUID(), "vr_test_" + COUNTER.incrementAndGet()));
     }
