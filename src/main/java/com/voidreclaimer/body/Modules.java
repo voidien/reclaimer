@@ -15,10 +15,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * Tool modules: the body's active tool (picked on the module wheel) works whenever the main hand is empty. What a
@@ -61,13 +63,29 @@ public final class Modules {
         if (type == null || NeoForge.EVENT_BUS.post(new ModuleUseEvent(player, tool, type)).isCanceled()) {
             return;
         }
-        if (player.getRandom().nextFloat() < Artifact.multiplier(tool, ArtifactStat.MISFIRE) - 1f) {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.artifact.misfire").withStyle(ChatFormatting.GRAY), true);
+        if (misfires(player, tool)) {
             return;
         }
         HitResult hit = player.pick(player.blockInteractionRange(), 1f, false);
         if (type.use(player, tool, hit.getType() == HitResult.Type.BLOCK, sneak)) {
             Wear.onToolUse(player);
+        }
+    }
+
+    /** Whether {@code tool} fails this once, which an unstable one does now and then. */
+    private static boolean misfires(ServerPlayer player, ItemStack tool) {
+        if (player.getRandom().nextFloat() >= Artifact.multiplier(tool, ArtifactStat.MISFIRE) - 1f) {
+            return false;
+        }
+        player.displayClientMessage(Component.translatable("message.void_reclaimer.artifact.misfire").withStyle(ChatFormatting.GRAY), true);
+        return true;
+    }
+
+    /** Breaking a block is the only use a mining tool has, so that is where it misfires. It runs first, so a failed break costs no wear or energy. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void onBlockBreak(BlockEvent.BreakEvent event) {
+        if (event.getPlayer() instanceof ServerPlayer player && !player.isCreative() && activeType(player) != null && misfires(player, Bodies.activeTool(player))) {
+            event.setCanceled(true);
         }
     }
 

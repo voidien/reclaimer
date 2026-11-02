@@ -1,5 +1,6 @@
 package com.voidreclaimer.api.body;
 
+import com.voidreclaimer.api.relic.ArtifactStat;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,6 +34,11 @@ public interface ToolModuleType {
     /** How much each use wears its section, as a share of the usual. */
     default float wear() {
         return 1f;
+    }
+
+    /** Whether {@code stat} means anything on this tool: an artifact's traits only roll on stats that do. */
+    default boolean takes(ArtifactStat stat) {
+        return true;
     }
 
     /** Whether this tool breaks asteroid ore free, so it drops; any other tool grinds ore to dust. */

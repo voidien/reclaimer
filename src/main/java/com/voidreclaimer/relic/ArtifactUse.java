@@ -6,6 +6,7 @@ import com.voidreclaimer.api.relic.ArtifactStat;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModMaterials;
 import com.voidreclaimer.replicator.DustCost;
@@ -52,7 +53,9 @@ public final class ArtifactUse {
         for (ItemStack module : Bodies.data(player).fittedModules()) {
             drain += Artifact.multiplier(module, ArtifactStat.DRAIN) - 1f;
         }
-        if (drain > 0f) {
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        // As the idle drain: below the reserve a leak would beat the emergency trickle, and a body in the dark could never wake.
+        if (drain > 0f && energy.energy() > energy.capacity() * Config.ENERGY_RESERVE_FRACTION.get().floatValue()) {
             Energy.consume(player, drain);
         }
     }
