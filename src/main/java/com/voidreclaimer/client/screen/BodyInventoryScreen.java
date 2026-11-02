@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.Slot;
 
 /**
  * The body's inventory (E): the slots the body has, in a panel like the Replicator's with a tab strip that leads to the
- * Replicator, Body and Logs tabs. Rows the body has not unlocked are darkened. R opens the Replicator.
+ * Replicator, Body and Logs tabs. Rows the body has not unlocked are darkened. R opens the Replicator, or over an item shows its JEI recipes.
  */
 public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMenu> {
     static final int WIDTH = 320;
@@ -109,7 +109,9 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode)) {
+        // Over an item the key is JEI's, as in any inventory: it shows how that item is made.
+        boolean overItem = hoveredSlot != null && hoveredSlot.hasItem() && net.neoforged.fml.ModList.get().isLoaded("jei");
+        if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode) && !overItem) {
             minecraft.setScreen(new ReplicatorScreen(ReplicatorScreen.Start.RECIPES));
             return true;
         }
