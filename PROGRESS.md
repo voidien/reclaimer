@@ -2193,6 +2193,37 @@ All faults caught: `holo.map`, `setMap`, re-sending an unchanged picture and the
 - M hides or shows the map on the HUD, and the choice stays over a restart (`signalMap` in the client config). The key does nothing without a Mapper fitted.
 - **Seen in a client:** M hid the map with "Signal map off" and brought it back.
 
+## GameTests at a held tick rate: done
+- `tools/gametest.sh --tick-rate N main|aero [filter]` (or `-PgametestTickRate=N`, or `VR_TICK_RATE=N`, which reaches `tools/restart-test.sh`) holds a GameTest run at N ticks a second. A GameTest server otherwise never waits between ticks, about 4 ms each when idle, and a test's timeout is in ticks. A run that doesn't ask goes exactly as fast as before.
+- It shows tests that only pass because the server is fast. It can't show a test racing background work, as the relay test was: a slower tick gives that work more time, not less.
+- **Tests:** `GameTestFilterTest`. **Seen:** one test took 1,988 ms held at 20 and 317 ms plain, for the same 37 or so ticks.
+
+## Print mode for ghosts
+- With a ghost in reach, holding right-click with the Swarm fills its next cells by itself, as the owner chose: no aiming and no strays, fed from the offhand and then the pack. The T14 found that placing by aim would make four pylons 40 to 75 minutes of clicking, and that a click on stone fell through to placing by hand.
+- When the offhand runs out, the Swarm refills it from the pack, for any block.
+- The ghost looks at what's left five times a second rather than every frame, and above the layer being filled it draws only the skin, for a pylon's 2,571 cells.
+- A click on a block with a block entity still uses it, so the Monolith's screen and a chest open as ever beside a ghost, and sneak still builds by aim.
+- From the T14's review in a real client: printing no longer seals in a body standing in the footprint, a block in a ghost's way is named instead of giving wrong advice, a print that places nothing wears no tool, and the Swarm takes the nearest ghost. `debug village` lists the cells in the way.
+- **Known issues:** near a ghost, a click on a block with no block entity or menu, such as a lever, a door or the top of a Helm, prints instead: change tool. One pylon's prints wear a section down to its 1% floor. Only vanilla's own checks can refuse a printed block, since `BlockItem.place` fires no `EntityPlaceEvent`, the same as the Swarm's other building.
+- **Decided alone:** 2 cells a use, about 3.3 blocks a second measured and 13 minutes a pylon; a reach of 16; a wrong block in a cell stays until the player clears it. All config but the last.
+
+## The whole chair answers a click: done
+- A right-click anywhere on the Helm's chair now sits you in it, not only on its base. The chair is nearly two blocks tall, and a look only reaches the blocks it passes through, so the block above holds an invisible top with no collision, no item and no drops (`ship/HelmTopBlock`).
+- Bodies still only meet the old base, a seated pilot's look goes through the chair, and mining the top mines the chair. A Helm grows its top within a second wherever the block above is air, so chairs in old saves get one, and any block can take its place.
+- No CC peripheral: the top has no state or actions.
+- **Tests:** `HelmChairGameTests`, fault-checked. **Seen in a client:** on the test ship, a click on the back of the chair seated a Drone. Seated, three seconds of mining left the chair whole. A Drone and a Mech flew through the top with no change of speed or line, and the old base still stops a body at Helm height.
+
+## A flaky relay test: done
+- `aRelayListOutlivesARestartBeforeRestart` failed once on CI with "the relay never reached the list". The test charged a relay with 75 ticks of energy, then waited for a ship to assemble, and only then looked for the relay's lit row. A normal run gets there at 33 ticks. A slow one spent the 75 on the ship's plot starting to tick, so the relay had gone dark and no wait could pass. An extra 50 ticks there gave the same failure every time. The game was right; the test now charges the relay last.
+- **Tests:** the same delay passes after the change, and `tools/restart-test.sh main aRelayListOutlivesARestart` passes without it.
+
+## The Climate Shield, to the owner's answers
+- Pylons are 9 by 9 by 60, 2,571 blocks. Pylon Stone now comes 64 to a batch, so a pylon takes about 40 batches rather than 160.
+- A pylon also takes 32,000 mB of Bio-Nutrient Slurry, through a pipe on any stone, before it can charge.
+- The Shield no longer rises by itself. Once all four are full, a right-click on any pylon, or the button on any Monolith's screen, raises it.
+- Villagers leave a log in their words, the milestone `shield_thanks`.
+- **Decided alone:** the slurry amount and the batch size, in config and recipe. Void Alloy goes in through the Shield Cell's recipe, not as a third supply of its own. The log's words are for the owner to change.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
