@@ -81,6 +81,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.RELAY.get(), relay);
         simpleBlockWithItem(ModBlocks.MONOLITH_STONE.get(), cubeAll(ModBlocks.MONOLITH_STONE.get()));
         simpleBlockWithItem(ModBlocks.PYLON_STONE.get(), cubeAll(ModBlocks.PYLON_STONE.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_HULL.get(), cubeAll(ModBlocks.RELIC_HULL.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_CASING.get(), cubeAll(ModBlocks.RELIC_CASING.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_ARRAY.get(), cubeAll(ModBlocks.RELIC_ARRAY.get()));
+        simpleBlockWithItem(ModBlocks.RELIC_LOCKER.get(), cubeAll(ModBlocks.RELIC_LOCKER.get()));
+        simpleBlock(ModBlocks.RELIC_CORE.get(), cubeAll(ModBlocks.RELIC_CORE.get()));
+        stairsBlock(ModBlocks.RELIC_SEAT.get(), modLoc("block/relic_seat"));
+        simpleBlockItem(ModBlocks.RELIC_SEAT.get(), new net.neoforged.neoforge.client.model.generators.ModelFile.UncheckedModelFile(modLoc("block/relic_seat")));
         horizontalBlock(ModBlocks.SHIELD_PYLON.get(), cubeAll(ModBlocks.SHIELD_PYLON.get()));
         simpleBlockItem(ModBlocks.SHIELD_PYLON.get(), cubeAll(ModBlocks.SHIELD_PYLON.get()));
         var monolith = models().cubeAll("data_monolith", modLoc("block/data_monolith"));

@@ -128,6 +128,16 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELAY.get(), "Relay");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
+        add(ModItems.RELIC_HULL.get(), "Old Hull Plate");
+        add(ModItems.RELIC_SEAT.get(), "Old Seat");
+        add(ModItems.RELIC_CASING.get(), "Old Casing");
+        add(ModItems.RELIC_ARRAY.get(), "Dead Array");
+        add(ModItems.RELIC_LOCKER.get(), "Old Locker");
+        add(ModBlocks.RELIC_CORE.get(), "Sealed Core");
+        add(ModItems.DATA_CORE.get(), "Data Core");
+        add(ModItems.DATA_SHARD.get(), "Data Shard");
+        add(ModItems.RELIC_SCRAP.get(), "Scrap");
+        add("container.void_reclaimer.relic_locker", "Old Locker");
         add(ModItems.SHIELD_PYLON.get(), "Shield Pylon");
         add(ModItems.PYLON_STONE.get(), "Pylon Stone");
         add("message.void_reclaimer.pylon.not_earth", "A Shield Pylon only stands on Earth");

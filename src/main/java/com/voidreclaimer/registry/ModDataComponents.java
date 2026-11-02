@@ -34,6 +34,9 @@ public final class ModDataComponents {
             builder -> builder.persistent(Codec.floatRange(0f, 1f)).networkSynchronized(ByteBufCodecs.FLOAT));
 
     /** The chassis a Remote Shell item unfolds into; a default component, so a recipe can give another. */
+    /** Which kind of logs a Data Core or Data Shard holds: an open id, see {@code RelicDesign}. Nothing shows it until a log is decoded. */
+    public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> RELIC_KIND = COMPONENTS.registerComponentType("relic_kind",
+            builder -> builder.persistent(com.voidreclaimer.registry.ModCodecs.ID).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> SHELL_BODY = COMPONENTS.registerComponentType("shell_body",
             builder -> builder.persistent(net.minecraft.resources.ResourceLocation.CODEC).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
 

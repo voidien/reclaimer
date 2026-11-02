@@ -117,6 +117,28 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 12.0f).sound(SoundType.AMETHYST)
                     .lightLevel(state -> state.getValue(com.voidreclaimer.monolith.MonolithBlock.LIT) ? 10 : 0));
 
+    /** The skin of a ship that fled Earth. */
+    public static final DeferredBlock<Block> RELIC_HULL = BLOCKS.registerSimpleBlock("relic_hull",
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GRAY).strength(4.0f, 9.0f).sound(SoundType.NETHERITE_BLOCK));
+    /** A seat from a ship that fled Earth. */
+    public static final DeferredBlock<net.minecraft.world.level.block.StairBlock> RELIC_SEAT = BLOCKS.registerBlock("relic_seat",
+            properties -> new net.minecraft.world.level.block.StairBlock(RELIC_HULL.get().defaultBlockState(), properties),
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN).strength(1.5f, 3.0f).sound(SoundType.WOOL));
+    /** The shell of an earlier AI. */
+    public static final DeferredBlock<Block> RELIC_CASING = BLOCKS.registerSimpleBlock("relic_casing",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(4.0f, 9.0f).sound(SoundType.NETHERITE_BLOCK));
+    /** Dead sensors from an earlier AI. */
+    public static final DeferredBlock<Block> RELIC_ARRAY = BLOCKS.registerSimpleBlock("relic_array",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.5f, 6.0f).sound(SoundType.COPPER_GRATE));
+    /** What's left of a wreck's stores. */
+    public static final DeferredBlock<com.voidreclaimer.relic.RelicLockerBlock> RELIC_LOCKER = BLOCKS.registerBlock("relic_locker",
+            com.voidreclaimer.relic.RelicLockerBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_ORANGE).strength(3.0f, 9.0f).sound(SoundType.NETHERITE_BLOCK));
+    /** A wreck's memory, still in its housing. */
+    public static final DeferredBlock<com.voidreclaimer.relic.RelicCoreBlock> RELIC_CORE = BLOCKS.registerBlock("relic_core",
+            com.voidreclaimer.relic.RelicCoreBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(3.0f, 9.0f).sound(SoundType.AMETHYST).lightLevel(state -> 4).noLootTable());
+
     /** A pylon of the Climate Shield, one to each corner sector of the planet. */
     public static final DeferredBlock<com.voidreclaimer.shield.PylonBlock> SHIELD_PYLON = BLOCKS.registerBlock("shield_pylon",
             com.voidreclaimer.shield.PylonBlock::new,

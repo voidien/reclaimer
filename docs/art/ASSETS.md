@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (46)
+### Tools & modules (49)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -123,6 +123,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | toxic_air_filter | `item/toxic_air_filter.png` | 16x16 | no | placeholder | small brass respirator housing with a slotted grille and a green-tinted glass eye |  |
 | filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
 | wreck_finder | `item/wreck_finder.png` | 16x16 | no | placeholder | small brass compass with an amber needle in a dark casing |  |
+| data_core | `item/data_core.png` | 16x16 | no | placeholder | small dark crystal block in a scarred metal cage, faint cyan glow |  |
+| data_shard | `item/data_shard.png` | 16x16 | no | placeholder | jagged dark crystal shard with a faint cyan edge |  |
+| relic_scrap | `item/relic_scrap.png` | 16x16 | no | placeholder | twisted piece of old rusted hull metal |  |
 | shield_cell | `item/shield_cell.png` | 16x16 | no | placeholder | squat dark canister with a band of cold blue light round its middle |  |
 | ore_prospector | `item/ore_prospector.png` | 16x16 | no | placeholder | stubby brass probe with a dark grip and a pale teal crystal set in its tip |  |
 | tractor_beam | `item/tractor_beam.png` | 16x16 | no | placeholder | short brass emitter with a ring of coils and a faint cyan glow at its tip |  |
@@ -233,7 +236,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (29)
+### Blocks (35)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -255,6 +258,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | relay_lit | `block/relay_lit.png` | 16x16 | no | placeholder | the same andesite casing with the signal dish glowing cyan |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | placeholder | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
 | shield_pylon | `block/shield_pylon.png` | 16x16 | no | placeholder | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |
+| relic_hull | `block/relic_hull.png` | 16x16 | yes | placeholder | pitted grey ship hull plate, old rivets, scorched and streaked with rust, plain |  |
+| relic_seat | `block/relic_seat.png` | 16x16 | yes | placeholder | worn brown seat cushion, cracked, with a grey metal frame |  |
+| relic_casing | `block/relic_casing.png` | 16x16 | yes | placeholder | smooth black machine casing with thin dim blue lines |  |
+| relic_array | `block/relic_array.png` | 16x16 | yes | placeholder | dark grid of small dead sensor lenses, faint teal |  |
+| relic_locker | `block/relic_locker.png` | 16x16 | yes | placeholder | rust orange metal locker door with a heavy latch |  |
+| relic_core | `block/relic_core.png` | 16x16 | yes | placeholder | dark housing with a faintly glowing cyan crystal core in the middle |  |
 | monolith_stone | `block/monolith_stone.png` | 16x16 | yes | placeholder | smooth black stone with a faint vertical grain, plain, the body of a tall monolith |  |
 | data_monolith | `block/data_monolith.png` | 16x16 | no | placeholder | smooth black glassy stone with faint carved lines of data running up it |  |
 | data_monolith_lit | `block/data_monolith_lit.png` | 16x16 | no | placeholder | the same black stone with its carved lines glowing soft violet |  |

@@ -94,6 +94,14 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.DOCKING_CLAMP.get());
                 output.accept(ModItems.UPLINK_SEAT.get());
                 output.accept(ModItems.RELAY.get());
+                output.accept(ModItems.RELIC_HULL.get());
+                output.accept(ModItems.RELIC_SEAT.get());
+                output.accept(ModItems.RELIC_CASING.get());
+                output.accept(ModItems.RELIC_ARRAY.get());
+                output.accept(ModItems.RELIC_LOCKER.get());
+                output.accept(ModItems.DATA_CORE.get());
+                output.accept(ModItems.DATA_SHARD.get());
+                output.accept(ModItems.RELIC_SCRAP.get());
                 output.accept(ModItems.DATA_MONOLITH.get());
                 output.accept(ModItems.MONOLITH_STONE.get());
                 output.accept(ModItems.SHIELD_PYLON.get());
