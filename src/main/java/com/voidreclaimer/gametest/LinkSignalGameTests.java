@@ -251,7 +251,9 @@ public final class LinkSignalGameTests {
             float expected = (float) SignalMath.strength(near, range, Config.LINK_STATIC_BAND.get());
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(Math.abs(player.getData(ModAttachments.LINK_SIGNAL) - expected) < 0.05f,
-                            "strength " + player.getData(ModAttachments.LINK_SIGNAL) + ", not " + expected))
+                            "strength " + player.getData(ModAttachments.LINK_SIGNAL) + ", not " + expected + ": linked " + Links.state(player).linked()
+                                    + ", range was " + range + " and is " + Signal.range(level.getServer(), new LinkState.Place(level.dimension(), Vec3.atCenterOf(pos), 0f, 0f))
+                                    + ", player at " + player.position()))
                     .thenExecute(() -> {
                         helper.assertTrue(Links.state(player).linked(), "the link dropped inside the range");
                         helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
