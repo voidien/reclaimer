@@ -35,8 +35,10 @@ public final class BodyCrash {
             return;
         }
         double perSecond = FlightStats.TICKS_PER_SECOND;
-        double top = FlightStats.of(player).maxSpeed() * perSecond;
-        double speed = Math.min(onlyTheHit(player, lost).length() * perSecond, Math.max(top, ServerFlightHandler.MOST_WIND) * SPEED_ROOM);
+        // What a body can take goes by its own top speed: an Afterburner raises how fast it flies, not how hard it is.
+        double top = Bodies.stats(player).flight().maxSpeed() * perSecond;
+        double fastest = FlightStats.of(player).maxSpeed() * perSecond;
+        double speed = Math.min(onlyTheHit(player, lost).length() * perSecond, Math.max(fastest, ServerFlightHandler.MOST_WIND) * SPEED_ROOM);
         double safe = Config.CRASH_SAFE_SPEED.get();
         if (speed <= safe) {
             return;
