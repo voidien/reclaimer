@@ -52,6 +52,7 @@ Socket names and module kinds tab-complete.
 ### Ready-made setups
 | Command | What it does |
 |---|---|
+| `debug shipspeed <x> <y> <z>` | Sets the speed of the ship nearest you, in blocks a second along the world's axes, to try a ship in motion with nothing on it to drive it; `0 0 0` stops it |
 | `scene <name>` | Builds a setup in deep space through the real code and moves you to it (below) |
 | `starship spawn` | A placeholder Test Starship 12 blocks ahead |
 

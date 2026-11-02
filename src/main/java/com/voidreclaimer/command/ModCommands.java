@@ -1,6 +1,7 @@
 package com.voidreclaimer.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -177,6 +178,17 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int shipSpeed(CommandSourceStack source, net.minecraft.world.phys.Vec3 speed) {
+        var ship = com.voidreclaimer.debug.ShipSpeed.nearest(source.getLevel(), source.getPosition());
+        if (ship.isEmpty()) {
+            source.sendFailure(Component.literal("No ship in this level"));
+            return 0;
+        }
+        com.voidreclaimer.debug.ShipSpeed.set(ship.get(), speed);
+        source.sendSuccess(() -> Component.literal("Ship " + ship.get().getName() + " set to " + speed + " blocks a second"), false);
+        return 1;
+    }
+
     /** What the Helm under {@code player} is steering like: asked, done and how late. */
     private static int helm(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         if (!(player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat)
@@ -242,6 +254,12 @@ public final class ModCommands {
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("shipspeed")
+                                .then(Commands.argument("x", DoubleArgumentType.doubleArg())
+                                        .then(Commands.argument("y", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                                                        .executes(ctx -> shipSpeed(ctx.getSource(), new net.minecraft.world.phys.Vec3(DoubleArgumentType.getDouble(ctx, "x"),
+                                                                DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z"))))))))
                         .then(Commands.literal("chunks")
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())
