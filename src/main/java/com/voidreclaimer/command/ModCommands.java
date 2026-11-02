@@ -496,7 +496,9 @@ public final class ModCommands {
             for (int dy = -ASTEROID_SEARCH_CELLS; dy <= ASTEROID_SEARCH_CELLS; dy++) {
                 for (int dz = -ASTEROID_SEARCH_CELLS; dz <= ASTEROID_SEARCH_CELLS; dz++) {
                     for (AsteroidBody body : field.bodiesIn(cx0 + dx, cy0 + dy, cz0 + dz)) {
-                        if ((size == null || body.size() == size) && (best == null || body.center().distanceToSqr(pos) < best.center().distanceToSqr(pos))) {
+                        // The field runs on past the top and bottom of the world, and those bodies are never built.
+                        if ((size == null || body.size() == size) && !source.getLevel().isOutsideBuildHeight(Mth.floor(body.center().y))
+                                && (best == null || body.center().distanceToSqr(pos) < best.center().distanceToSqr(pos))) {
                             best = body;
                         }
                     }
