@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Client to server: a big body was stopped with a ship near it, and this is the speed it lost, in blocks a tick. */
+/** Client to server: a big body was stopped with a ship near it, and this is how fast it was going that way, in blocks a tick. */
 public record BodyPushPayload(double x, double y, double z) implements CustomPacketPayload {
     public static final Type<BodyPushPayload> TYPE = new Type<>(VoidReclaimer.id("body_push"));
     public static final StreamCodec<ByteBuf, BodyPushPayload> STREAM_CODEC = StreamCodec.composite(

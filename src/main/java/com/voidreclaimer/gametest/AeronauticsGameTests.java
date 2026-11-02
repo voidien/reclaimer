@@ -975,6 +975,52 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /** Sets a ship off away from the body and has the body catch it, a hair short of the hull, then {@code act}. */
+    private static void catching(GameTestHelper helper, BlockPos pos, double shipSpeed, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
+        bodyAtAShip(helper, pos, new org.joml.Quaterniond(), (player, ship) -> {
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0.0, 0.0, shipSpeed), new org.joml.Vector3d());
+            helper.runAfterDelay(4, () -> {
+                Vec3 on = new Vec3(0.0, 0.0, 0.05);
+                for (int step = 0; step < 200 && com.voidreclaimer.body.BoxCollision.shipAhead(player, on) == null; step++) {
+                    player.setPos(player.position().add(on));
+                }
+                act.accept(player, ship);
+            });
+        });
+    }
+
+    /** The client says how fast the body was going, and it's the server that takes off the hull's speed: a big figure against a ship nearly as fast is a small push. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aPushGoesByTheClosingSpeed(GameTestHelper helper) {
+        catching(helper, new BlockPos(186_000, 200, 0), 4.0, (player, ship) -> {
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.25));
+            helper.runAfterDelay(4, () -> {
+                double speed = velocityOf(ship).z;
+                helper.assertTrue(speed > 4.2 && speed <= 5.01, "a body at 5 caught a ship at 4 and left it at " + speed);
+            });
+        });
+    }
+
+    /** A hull pulling away can't be pushed, whatever the body says. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aShipPullingAwayIsNotPushed(GameTestHelper helper) {
+        catching(helper, new BlockPos(186_400, 200, 0), 4.0, (player, ship) -> {
+            com.voidreclaimer.ship.ShipPush.heard(player, new Vec3(0.0, 0.0, 0.1));
+            helper.runAfterDelay(4, () -> helper.assertTrue(Math.abs(velocityOf(ship).z - 4.0) < 0.1, "a body at 2 pushed a ship at 4 to " + velocityOf(ship).z));
+        });
+    }
+
+    /** Running up behind a moving hull at a closing speed under the safe one is no crash, however fast the two are going. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aCrashGoesByTheClosingSpeed(GameTestHelper helper) {
+        catching(helper, new BlockPos(187_000, 200, 0), 8.0, (player, ship) -> {
+            float health = player.getHealth();
+            TestPlayers.endSpawnProtection(player);
+            com.voidreclaimer.body.BodyCrash.heard(player, new Vec3(0.0, 0.0, 0.5));
+            helper.assertTrue(player.getHealth() == health, "a closing speed of 2 cost " + (health - player.getHealth()) + " health");
+        });
+    }
+
     /** A ship that gets deep into a still body shoves it clear over a few ticks, and doesn't stop trying however deep it is. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
     public static void aMovingShipShovesAStillBody(GameTestHelper helper) {

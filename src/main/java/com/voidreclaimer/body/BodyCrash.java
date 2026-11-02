@@ -29,11 +29,13 @@ public final class BodyCrash {
     private BodyCrash() {}
 
     /** {@code lost} is the speed that went into what it hit, in blocks a tick. */
-    public static void heard(ServerPlayer player, Vec3 lost) {
+    public static void heard(ServerPlayer player, Vec3 reported) {
         // The winch stops on the anchor's middle, and a long body's nose gets there first: that is the winch's doing, not the pilot's.
-        if (!Double.isFinite(lost.lengthSqr()) || !player.isAlive() || player.isCreative() || player.isSpectator() || Tether.data(player).recalling()) {
+        if (!Double.isFinite(reported.lengthSqr()) || !player.isAlive() || player.isCreative() || player.isSpectator() || Tether.data(player).recalling()) {
             return;
         }
+        // Against a ship, only what the two closed at: running up behind a hull is no crash however fast the two are going.
+        Vec3 lost = com.voidreclaimer.ship.ShipPush.closing(player, reported);
         double perSecond = FlightStats.TICKS_PER_SECOND;
         // What a body can take goes by its own top speed: an Afterburner raises how fast it flies, not how hard it is.
         double top = Bodies.stats(player).flight().maxSpeed() * perSecond;
