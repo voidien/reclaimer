@@ -276,4 +276,19 @@ class AimControllerTest {
         Authority authority = Authority.of(List.of(jet(0, 0, -3, 0, 1, 0)), FRAME, new Matrix3d().scaling(0.01));
         assertEquals(0.0, authority.pitch(), EPS);
     }
+
+    @Test
+    void aHeldKeyStopsSpeedingUpAtItsRate() {
+        var frame = new ThrustAllocator.Frame(new org.joml.Vector3d(0, 0, -1), new org.joml.Vector3d(1, 0, 0), new org.joml.Vector3d(0, 1, 0), new org.joml.Vector3d());
+        var authority = new AimController.Authority(1.0, 1.0, 1.0);
+        PilotInput noseUp = PilotInput.of(false, false, false, false, false, false, false, false, true, false, false, false);
+        double limit = Math.toRadians(90.0);
+        var look = new org.joml.Vector3d(0, 0, -1);
+        double below = AimController.Direct.DEFAULT.torque(frame, new AimController.Request(noseUp, 0.0, 0.0, look, new org.joml.Vector3d(), false, authority, limit)).dot(frame.right());
+        org.junit.jupiter.api.Assertions.assertEquals(1.0, below, 1e-9, "a key from rest asks for all of it");
+        double at = AimController.Direct.DEFAULT.torque(frame, new AimController.Request(noseUp, 0.0, 0.0, look, new org.joml.Vector3d(limit, 0, 0), false, authority, limit)).dot(frame.right());
+        org.junit.jupiter.api.Assertions.assertEquals(0.0, at, 1e-9, "at the limit it asks for nothing more");
+        double over = AimController.Direct.DEFAULT.torque(frame, new AimController.Request(noseUp, 0.0, 0.0, look, new org.joml.Vector3d(limit * 2.0, 0, 0), false, authority, limit)).dot(frame.right());
+        org.junit.jupiter.api.Assertions.assertTrue(over < 0.0, "over the limit it brakes: " + over);
+    }
 }

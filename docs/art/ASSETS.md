@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (33)
+### Tools & modules (35)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -122,6 +122,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | uplink_module | `item/uplink_module.png` | 16x16 | no | placeholder | squat andesite box with a small brass dish on top and one cyan signal lamp |  |
 | toxic_air_filter | `item/toxic_air_filter.png` | 16x16 | no | placeholder | small brass respirator housing with a slotted grille and a green-tinted glass eye |  |
 | filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
+| tractor_beam | `item/tractor_beam.png` | 16x16 | no | placeholder | short brass emitter with a ring of coils and a faint cyan glow at its tip |  |
+| repair_arm | `item/repair_arm.png` | 16x16 | no | placeholder | jointed brass arm ending in a small welding tip with a cyan spark |  |
 | storm_scanner | `item/storm_scanner.png` | 16x16 | no | placeholder | small brass dish on a stubby mast with a cyan lightning-shaped needle |  |
 | deflector | `item/deflector.png` | 16x16 | no | placeholder | small dished steel emitter with a cyan ring and a faint shield glow |  |
 | landing_module | `item/landing_module.png` | 16x16 | no | placeholder | stubby andesite landing strut with a brass foot and a small downward vent |  |
@@ -220,7 +222,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (22)
+### Blocks (24)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -231,6 +233,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | scaffold | `block/scaffold.png` | 16x16 | yes | art drop 1 (redo optional) | light andesite metal scaffold grid with open gaps |  |
 | backup_core | `block/backup_core.png` | 16x16 | no | art drop 1 (redo optional) | brass machine casing with a glowing cyan core window in the center | All six faces use this one texture now (cube_all). |
 | tether_anchor | `block/tether_anchor.png` | 16x16 | no | art drop 1 (redo optional) | heavy andesite anchor block with a brass ring in the middle | All six faces use this one texture now. |
+| reaction_wheel_gyroscope_side | `block/reaction_wheel_gyroscope_side.png` | 16x16 | no | placeholder | andesite casing with a brass band round its middle |  |
+| reaction_wheel_gyroscope_end | `block/reaction_wheel_gyroscope_end.png` | 16x16 | no | placeholder | andesite casing with a brass wheel and a cyan hub |  |
 | airship_envelope | `block/airship_envelope.png` | 16x16 | yes | placeholder | pale patched canvas with a stitched seam |  |
 | gondola_hull | `block/gondola_hull.png` | 16x16 | yes | placeholder | dark oiled planks with brass rivets at the corners |  |
 | bio_engine_side | `block/bio_engine_side.png` | 16x16 | no | placeholder | brass engine casing with green glass tubes |  |

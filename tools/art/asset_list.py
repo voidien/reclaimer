@@ -79,6 +79,8 @@ item(G, 'afterburner', 'short flared brass nozzle with an orange glow in its thr
 item(G, 'uplink_module', 'squat andesite box with a small brass dish on top and one cyan signal lamp')
 item(G, 'toxic_air_filter', 'small brass respirator housing with a slotted grille and a green-tinted glass eye')
 item(G, 'filter_cartridge', 'short pale canister with a pleated paper filter visible at one end')
+item(G, 'tractor_beam', 'short brass emitter with a ring of coils and a faint cyan glow at its tip')
+item(G, 'repair_arm', 'jointed brass arm ending in a small welding tip with a cyan spark')
 item(G, 'storm_scanner', 'small brass dish on a stubby mast with a cyan lightning-shaped needle')
 item(G, 'deflector', 'small dished steel emitter with a cyan ring and a faint shield glow')
 item(G, 'landing_module', 'stubby andesite landing strut with a brass foot and a small downward vent')
@@ -193,6 +195,8 @@ block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowi
       tile='no', notes='All six faces use this one texture now (cube_all).')
 block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
       tile='no', notes='All six faces use this one texture now.')
+block('reaction_wheel_gyroscope_side', 'block/reaction_wheel_gyroscope_side.png', 'andesite casing with a brass band round its middle', tile='no')
+block('reaction_wheel_gyroscope_end', 'block/reaction_wheel_gyroscope_end.png', 'andesite casing with a brass wheel and a cyan hub', tile='no')
 block('airship_envelope', 'block/airship_envelope.png', 'pale patched canvas with a stitched seam')
 block('gondola_hull', 'block/gondola_hull.png', 'dark oiled planks with brass rivets at the corners')
 block('bio_engine_side', 'block/bio_engine_side.png', 'brass engine casing with green glass tubes', tile='no')

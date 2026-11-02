@@ -230,10 +230,17 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
         // Force and turn go through the allocator together, so a turn can throttle back the engines the keys opened: a ship that
         // steers with its main engines still turns under full thrust. The steering carries the turn keys and stops a spin; the
         // holds keep the force. A key always wins on its axis.
-        Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings);
+        List<GyroscopeBlockEntity> gyroscopes = Ships.gyroscopesOf(server, ship);
+        double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
+        double gyroTurn = gyroscopes.stream().mapToDouble(gyroscope -> gyroscope.maxTurn(shipMass)).sum();
+        Vector3d turn = helm.steer(pilot, ship, model, frame, input, spin, settings, gyroTurn);
+        int gyroEnergy = gyroscopes.stream().mapToInt(GyroscopeBlockEntity::storedEnergy).sum();
+        for (GyroscopeBlockEntity gyroscope : gyroscopes) {
+            gyroscope.command(turn, gyroscope.maxTurn(shipMass), spin, gyroEnergy);
+        }
         double cap = Config.HELM_SPEED_CAP.get();
         double[] throttles = ship.getMassTracker() == null ? ThrustAllocator.throttles(model, frame, input)
-                : ThrustAllocator.throttles(model, frame, ThrustAllocator.underCap(ThrustAllocator.keyForce(frame, input), velocity, cap), turn);
+                : ThrustAllocator.throttles(model, frame, ThrustAllocator.underCap(ThrustAllocator.keyForce(frame, input), velocity, cap, HOLD_RAMP), turn);
         if (settings.dampener()) {
             Vector3d[] hold = ThrustAllocator.holdRequest(frame, input, velocity, spin, settings.dampener(), false, HOLD_DEADBAND, HOLD_RAMP);
             double[] holding = ThrustAllocator.throttles(model, frame, hold[0], turn);
@@ -273,7 +280,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */
     private Vector3d steer(Player pilot, ServerSubLevel ship, List<ThrustAllocator.Thruster> model, ThrustAllocator.Frame frame, PilotInput input,
-                           Vector3d spin, FlightSettings settings) {
+                           Vector3d spin, FlightSettings settings, double gyroTurn) {
         PilotMouse mouse = heldMouse(pilot);
         // With the RCS lock off and nothing asked of it, a ship keeps spinning: that is what the lock's off position promises.
         boolean idle = mouse.right() == 0f && mouse.up() == 0f && !settings.aimSteering() && input.roll() == 0 && input.pitch() == 0 && input.yaw() == 0;
@@ -283,8 +290,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
         Vec3 look = pilot.getLookAngle();
         Vector3d lookInShip = new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(look.x, look.y, look.z));
         AimController steering = settings.aimSteering() ? AimController.Aimed.DEFAULT : AimController.Direct.DEFAULT;
-        AimController.Authority authority = AimController.Authority.of(model, frame, ship.getMassTracker().getInverseInertiaTensor());
-        Vector3d torque = steering.torque(frame, new AimController.Request(input, mouse.right(), mouse.up(), lookInShip, spin, settings.rcsLock(), authority));
+        AimController.Authority authority = AimController.Authority.of(model, frame, ship.getMassTracker().getInverseInertiaTensor(), gyroTurn);
+        Vector3d torque = steering.torque(frame, new AimController.Request(input, mouse.right(), mouse.up(), lookInShip, spin, settings.rcsLock(), authority, Math.toRadians(Config.HELM_KEY_RATE.get())));
         trace.setup(new double[] {Math.toDegrees(authority.pitch()), Math.toDegrees(authority.yaw()), Math.toDegrees(authority.roll())}, settings.aimSteering() ? "aim" : "mouse");
         trace.record(new HelmTrace.Sample(mouse.right(), mouse.up(), axes(torque, frame), degrees(axes(spin, frame))));
         return torque;

@@ -195,10 +195,16 @@ public final class BoxCollision {
     /** The first body on the line from {@code from} to {@code to}, by its hit boxes, or its vanilla box if it has none; null if none. */
     @javax.annotation.Nullable
     public static LivingEntity bodyOnLine(Level level, Vec3 from, Vec3 to) {
+        return bodyOnLine(level, from, to, body -> true);
+    }
+
+    /** {@link #bodyOnLine(Level, Vec3, Vec3)} among the bodies {@code wanted} allows. */
+    @javax.annotation.Nullable
+    public static LivingEntity bodyOnLine(Level level, Vec3 from, Vec3 to, java.util.function.Predicate<LivingEntity> wanted) {
         AABB line = new AABB(from, to);
         LivingEntity first = null;
         double nearest = Double.MAX_VALUE;
-        for (LivingEntity body : level.getEntitiesOfClass(LivingEntity.class, line.inflate(longestReach(level.registryAccess())), BoxCollision::isBody)) {
+        for (LivingEntity body : level.getEntitiesOfClass(LivingEntity.class, line.inflate(longestReach(level.registryAccess())), found -> isBody(found) && wanted.test(found))) {
             List<BodyBoxes.Box> boxes = boxes(body);
             List<AABB> shapes = boxes.isEmpty() ? List.of(body.getBoundingBox()) : boxes.stream().map(BodyBoxes.Box::bounds).toList();
             for (AABB shape : shapes) {

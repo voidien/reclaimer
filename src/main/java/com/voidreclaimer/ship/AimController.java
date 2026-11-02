@@ -35,8 +35,13 @@ public interface AimController {
      * @param spin       the ship's spin in the ship frame, radians per second
      * @param holdRoll   whether a roll with no key held is stopped: the RCS lock
      * @param authority  what the thrusters can do
+     * @param keyRate    the fastest a held key spins the ship, radians per second: nothing else in space would stop it
      */
-    record Request(PilotInput keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority) {}
+    record Request(PilotInput keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority, double keyRate) {
+        public Request(PilotInput keys, double mouseRight, double mouseUp, Vector3dc look, Vector3dc spin, boolean holdRoll, Authority authority) {
+            this(keys, mouseRight, mouseUp, look, spin, holdRoll, authority, Double.POSITIVE_INFINITY);
+        }
+    }
 
     /**
      * How fast the thrusters can change the ship's spin about each of its axes, in radians per second squared. Each is the weaker
@@ -45,13 +50,18 @@ public interface AimController {
     record Authority(double pitch, double yaw, double roll) {
         /** {@code inverseInertia} is in the ship frame, about the centre of mass. */
         public static Authority of(List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia) {
-            return new Authority(about(frame.right(), thrusters, frame, inverseInertia), about(frame.up(), thrusters, frame, inverseInertia),
-                    about(frame.forward(), thrusters, frame, inverseInertia));
+            return of(thrusters, frame, inverseInertia, 0.0);
         }
 
-        private static double about(Vector3dc axis, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia) {
+        /** {@code freeTurn} is how fast the ship's spin can change on any axis without its thrusters, radians per second squared. */
+        public static Authority of(List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia, double freeTurn) {
+            return new Authority(about(frame.right(), thrusters, frame, inverseInertia, freeTurn), about(frame.up(), thrusters, frame, inverseInertia, freeTurn),
+                    about(frame.forward(), thrusters, frame, inverseInertia, freeTurn));
+        }
+
+        private static double about(Vector3dc axis, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia, double freeTurn) {
             double weakest = Math.min(torqueAbout(axis, thrusters, frame), torqueAbout(new Vector3d(axis).negate(), thrusters, frame));
-            return weakest * inverseInertia.transform(new Vector3d(axis)).dot(axis);
+            return weakest * inverseInertia.transform(new Vector3d(axis)).dot(axis) + freeTurn;
         }
 
         /** The torque the allocator really gets along {@code axis} when asked for all of it: it opens each jet only as far as it helps. */
@@ -140,23 +150,23 @@ public interface AimController {
         Authority authority = request.authority();
         PilotInput keys = request.keys();
         Vector3d torque = new Vector3d();
-        torque.add(axis(frame.right(), keys.pitch(), spin, noseUp, authority.pitch()));
-        torque.add(axis(frame.up(), keys.yaw(), spin, turnLeft, authority.yaw()));
+        torque.add(axis(frame.right(), keys.pitch(), spin, noseUp, authority.pitch(), request.keyRate()));
+        torque.add(axis(frame.up(), keys.yaw(), spin, turnLeft, authority.yaw(), request.keyRate()));
         if (keys.roll() != 0 || request.holdRoll()) {
-            torque.add(axis(frame.forward(), keys.roll(), spin, 0.0, authority.roll()));
+            torque.add(axis(frame.forward(), keys.roll(), spin, 0.0, authority.roll(), request.keyRate()));
         }
         return torque;
     }
 
-    /** One axis: all of the torque for a key, otherwise as much of it as closes the gap to {@code wanted} in one tick. */
-    private static Vector3d axis(Vector3dc axis, int key, Vector3dc spin, double wanted, double authority) {
-        if (key != 0) {
+    /** One axis: all of the torque for a key up to {@code keyRate}, otherwise as much of it as closes the gap to {@code wanted} in one tick. */
+    private static Vector3d axis(Vector3dc axis, int key, Vector3dc spin, double wanted, double authority, double keyRate) {
+        if (key != 0 && (Double.isInfinite(keyRate) || authority <= 0.0)) {
             return new Vector3d(axis).mul(key);
         }
         if (authority <= 0.0) {
             return new Vector3d();
         }
-        double share = (wanted - spin.dot(axis)) / (authority * TICK_SECONDS);
+        double share = ((key != 0 ? key * keyRate : wanted) - spin.dot(axis)) / (authority * TICK_SECONDS);
         return new Vector3d(axis).mul(Math.max(-1.0, Math.min(1.0, share)));
     }
 }

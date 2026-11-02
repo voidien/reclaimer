@@ -48,6 +48,22 @@ public final class ToolModules {
         }
     });
 
+    /** Repair Arm: see {@link RepairArm}. */
+    public static final DeferredHolder<ToolModuleType, ToolModuleType> REPAIR_ARM = TYPES.register("repair_arm", () -> new ToolModuleType() {
+        @Override
+        public boolean use(ServerPlayer player, ItemStack module, boolean onBlock, boolean sneak) {
+            return RepairArm.use(player, module);
+        }
+    });
+
+    /** Tractor Beam: draws in loose items while active, and a use tugs a small ship: see {@link com.voidreclaimer.ship.TractorBeam}. */
+    public static final DeferredHolder<ToolModuleType, ToolModuleType> TRACTOR_BEAM = TYPES.register("tractor_beam", () -> new ToolModuleType() {
+        @Override
+        public boolean use(ServerPlayer player, ItemStack module, boolean onBlock, boolean sneak) {
+            return com.voidreclaimer.ship.TractorBeam.drag(player);
+        }
+    });
+
     /** Salvage Tool: breaks salvageable blocks fast; the refund is in {@link com.voidreclaimer.salvage.Salvage}. */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> SALVAGE = TYPES.register("salvage", () -> new ToolModuleType() {
         @Override
