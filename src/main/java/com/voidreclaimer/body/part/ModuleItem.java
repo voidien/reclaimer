@@ -35,6 +35,8 @@ public class ModuleItem extends Item {
                 .withStyle(ChatFormatting.GRAY)));
         stats.thruster().ifPresent(t -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.thruster",
                 String.format(Locale.ROOT, "%.3f", t.thrust()), fmt(t.topSpeed())).withStyle(ChatFormatting.GRAY)));
+        stats.thruster().filter(t -> t.sideBrake() > 0f || t.sideThrust() > 0f).ifPresent(t -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.side_jets",
+                String.format(Locale.ROOT, "%.3f", t.sideBrake()), String.format(Locale.ROOT, "%.3f", t.sideThrust())).withStyle(ChatFormatting.GRAY)));
         stats.storage().ifPresent(s -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.storage", s.rows(),
                 fmt(s.dustCapacity())).withStyle(ChatFormatting.GRAY)));
         stats.plating().ifPresent(p -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.plating", fmt(p.health() / 2f))

@@ -50,6 +50,45 @@ public final class UtilityModuleGameTests {
         return stack;
     }
 
+    /** In flight, through the real step: drift off the nose goes faster, the side keys push harder, the nose gets little, and wear fades it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void rcsJetsTrimDriftAndPushSideways(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(191_200, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            FlightInput forward = FlightInput.of(true, false, false, false, false, false);
+            FlightInput right = FlightInput.of(false, false, false, true, false, false);
+            net.minecraft.world.phys.Vec3 nose = com.voidreclaimer.flight.FlightPhysics.thrustDirection(com.voidreclaimer.body.BodyTurning.of(player).pitch(), com.voidreclaimer.body.BodyTurning.of(player).yaw(), forward);
+            net.minecraft.world.phys.Vec3 across = nose.cross(new net.minecraft.world.phys.Vec3(0.0, 1.0, 0.0)).normalize();
+            net.minecraft.world.phys.Vec3 drifting = nose.scale(0.1).add(across.scale(0.3));
+            double driftBefore = ThrusterFlight.step(player, drifting, forward).dot(across);
+            double sideBefore = ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, right).length();
+            double noseBefore = ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, forward).length();
+
+            BodyView bare = Bodies.view(player);
+            BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.THRUSTER && bare.data().module(found).isEmpty()).findFirst().orElseThrow();
+            BodyData fitted = bare.data().withModule(mount, new ItemStack(ModItems.RCS_JETS.get()));
+            Bodies.store(player, fitted);
+            double driftAfter = ThrusterFlight.step(player, drifting, forward).dot(across);
+            double sideAfter = ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, right).length();
+            double noseAfter = ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, forward).length();
+            double sideGain = sideAfter - sideBefore;
+            double noseGain = noseAfter - noseBefore;
+            // More than the 0.01 of plain brake the jets bring: the rest is what they do off the nose.
+            double trimmed = (driftBefore - driftAfter) * Bodies.stats(player).mass();
+            helper.assertTrue(trimmed > 0.05, "the drift went from " + driftBefore + " to " + driftAfter + ", a force of " + trimmed);
+            helper.assertTrue(sideGain > noseGain * 2.0, "the side keys gained " + sideGain + ", the nose " + noseGain);
+
+            ItemStack section = fitted.section(mount.socket());
+            Bodies.store(player, fitted.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
+            double wornExtra = ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, right).length() - ThrusterFlight.step(player, net.minecraft.world.phys.Vec3.ZERO, forward).length();
+            helper.assertTrue(wornExtra < (sideAfter - noseAfter) * 0.9, "a worn section left the side keys " + wornExtra + " of " + (sideAfter - noseAfter));
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** Every body has somewhere for one, it takes that and nothing else, and a body wearing one saves and loads. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void everyBodyHasUtilityMounts(GameTestHelper helper) {

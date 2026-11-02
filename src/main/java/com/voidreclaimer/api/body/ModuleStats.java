@@ -124,13 +124,21 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
      * @param thrust   force (blocks/tick² per unit mass); thrusters add up
      * @param brake    inertial dampener force; adds up
      * @param topSpeed top speed in blocks per second; the best thruster sets it
+     * @param sideBrake  extra dampener force on drift off the nose while thrust is held; adds up
+     * @param sideThrust extra force on the side and vertical keys; adds up
      */
-    public record Thruster(float thrust, float brake, float topSpeed) {
+    public record Thruster(float thrust, float brake, float topSpeed, float sideBrake, float sideThrust) {
         public static final Codec<Thruster> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.FLOAT.fieldOf("thrust").forGetter(Thruster::thrust),
                 Codec.FLOAT.optionalFieldOf("brake", 0f).forGetter(Thruster::brake),
-                Codec.FLOAT.fieldOf("top_speed").forGetter(Thruster::topSpeed)
+                Codec.FLOAT.fieldOf("top_speed").forGetter(Thruster::topSpeed),
+                Codec.FLOAT.optionalFieldOf("side_brake", 0f).forGetter(Thruster::sideBrake),
+                Codec.FLOAT.optionalFieldOf("side_thrust", 0f).forGetter(Thruster::sideThrust)
         ).apply(instance, Thruster::new));
+
+        public Thruster(float thrust, float brake, float topSpeed) {
+            this(thrust, brake, topSpeed, 0f, 0f);
+        }
     }
 
     /**

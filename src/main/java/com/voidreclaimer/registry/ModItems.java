@@ -57,6 +57,8 @@ public final class ModItems {
     /** Plain data: little push, but the best thruster sets a body's top speed, so one of these is worth fitting among stronger ones. */
     public static final DeferredItem<ModuleItem> ION_DRIVE = module("ion_drive",
             ModuleStats.thruster(3, 0.4f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Thruster(0.02f, 0.02f, 32f)));
+    public static final DeferredItem<ModuleItem> RCS_JETS = module("rcs_jets",
+            ModuleStats.thruster(2, 0.2f, Optional.empty(), new ModuleStats.Thruster(0.01f, 0.01f, 8f, 0.06f, 0.05f)));
     public static final DeferredItem<ModuleItem> THRUSTER_MK2 = module("thruster_mk2",
             ModuleStats.thruster(2, 0.6f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Thruster(0.07f, 0.08f, 16f)));
     public static final DeferredItem<ModuleItem> STORAGE_MK1 = module("storage_mk1", ModuleStats.storage(1, 0.2f, new ModuleStats.Storage(1, 100f)));

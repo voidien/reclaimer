@@ -59,15 +59,21 @@ public final class FlightPhysics {
      */
     public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
                             double weight, Vec3 wind) {
+        return step(velocity, thrust, powered, dampener, stats, drag, weight, wind, 0.0);
+    }
+
+    /** The same, with {@code side} of the keys held, 0 to 1, off the nose: see {@link #sideShare}. */
+    public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
+                            double weight, Vec3 wind, double side) {
         double startSpeed = velocity.length();
         double support = weightSupport(stats, weight, dampener, powered);
         if (powered) {
             if (thrust.lengthSqr() > 1.0E-6) {
                 Vec3 heading = thrust.normalize();
                 if (dampener) {
-                    velocity = trimDrift(velocity, heading, stats.brakeDeceleration());
+                    velocity = trimDrift(velocity, heading, stats.sideBrakeDeceleration());
                 }
-                double steering = stats.acceleration() - support;
+                double steering = stats.acceleration() + stats.sideAcceleration() * side - support;
                 if (steering > 0.0) {
                     velocity = velocity.add(heading.scale(steering));
                 }
@@ -128,6 +134,13 @@ public final class FlightPhysics {
      */
     public record CloudDrag(double density, double dragPerTick, double speedPenalty) {
         public static final CloudDrag NONE = new CloudDrag(0.0, 0.0, 0.0);
+    }
+
+    /** How much of the thrust {@code input} asks for is off the nose, 0 to 1: all of it on a side or vertical key alone, none on forward or back alone. */
+    public static double sideShare(FlightInput input) {
+        double side = input.strafeAxis() * input.strafeAxis() + input.verticalAxis() * input.verticalAxis();
+        double all = side + input.forwardAxis() * input.forwardAxis();
+        return all <= 0.0 ? 0.0 : Math.sqrt(side / all);
     }
 
     /**

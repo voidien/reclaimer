@@ -81,6 +81,7 @@ item(G, 'toxic_air_filter', 'small brass respirator housing with a slotted grill
 item(G, 'filter_cartridge', 'short pale canister with a pleated paper filter visible at one end')
 item(G, 'wreck_finder', 'small brass compass with an amber needle in a dark casing')
 item(G, 'tractor_beam', 'short brass emitter with a ring of coils and a faint cyan glow at its tip')
+item(G, 'rcs_jets', 'small square brass block with four tiny nozzles pointing out of its corners')
 item(G, 'ion_drive', 'slim andesite drive with a violet glow at a narrow nozzle')
 item(G, 'mining_laser', 'long andesite barrel on a brass mount with a red glow at the muzzle')
 item(G, 'repair_arm', 'jointed brass arm ending in a small welding tip with a cyan spark')

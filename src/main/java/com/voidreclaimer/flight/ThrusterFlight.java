@@ -147,7 +147,8 @@ public final class ThrusterFlight {
                 stats,
                 cloudDrag(player),
                 weight(player),
-                com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()));
+                com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()),
+                FlightPhysics.sideShare(input));
         return tether(player, Landers.brake(player, next, stats.maxSpeed(), weight(player)), stats);
     }
 
