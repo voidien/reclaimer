@@ -44,6 +44,10 @@ public final class ModKeyMappings {
     public static final KeyMapping PROSPECTOR_ORE = new KeyMapping("key.void_reclaimer.prospector_ore",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
 
+    /** Sends a Relic Scanner's ping, which costs a lot of energy, so it is never automatic. */
+    public static final KeyMapping RELIC_SCAN = new KeyMapping("key.void_reclaimer.relic_scan",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+
     /** Hold to open the module wheel (Left Alt: C is vanilla's save-hotbar key). */
     public static final KeyMapping MODULE_WHEEL = new KeyMapping("key.void_reclaimer.module_wheel",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
@@ -93,6 +97,7 @@ public final class ModKeyMappings {
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);
         event.register(PROSPECTOR_ORE);
+        event.register(RELIC_SCAN);
         event.register(UNLINK);
         event.register(OPEN_UPLINK);
         event.register(SEPARATE);

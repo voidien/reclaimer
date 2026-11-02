@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (49)
+### Tools & modules (50)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -123,6 +123,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | toxic_air_filter | `item/toxic_air_filter.png` | 16x16 | no | placeholder | small brass respirator housing with a slotted grille and a green-tinted glass eye |  |
 | filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
 | wreck_finder | `item/wreck_finder.png` | 16x16 | no | placeholder | small brass compass with an amber needle in a dark casing |  |
+| relic_scanner | `item/relic_scanner.png` | 16x16 | no | placeholder | a long dark antenna with a dish and one amber lamp |  |
 | data_core | `item/data_core.png` | 16x16 | no | placeholder | small dark crystal block in a scarred metal cage, faint cyan glow |  |
 | data_shard | `item/data_shard.png` | 16x16 | no | placeholder | jagged dark crystal shard with a faint cyan edge |  |
 | relic_scrap | `item/relic_scrap.png` | 16x16 | no | placeholder | twisted piece of old rusted hull metal |  |
