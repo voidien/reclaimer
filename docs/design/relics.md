@@ -10,6 +10,7 @@ Wrecks of ships that fled Earth and of earlier AIs, and you learn which is which
 Placed in `applyBiomeDecoration`, after the rock, so a wreck can lie buried in an asteroid. Each chunk writes only its own blocks.
 
 ## What they are
+- **Picking a design:** each draws its own lot from the spot and its own name, tilted by weight, and the best wins (`relic/RelicPick`), so a pack adding a design takes only its share of spots and a half-generated wreck finishes as itself.
 - **`void_reclaimer:relic`, a server-only datapack registry (`api/relic/RelicDesign`):** its kind, a weight, how far from spawn, how damaged, what it holds, and its shape.
 - **A shape is one of two things:** a structure template (`data/<ns>/structure/`, an ordinary `.nbt` from a Structure Block, so anyone can build one in game), or a shape made by code from hull parts (`api/relic/RelicShape`, a registered interface), different every time. Random damage goes over both.
 - **Sizes:** mostly 10 to 20 blocks long, the biggest about 60, and some huge at 100 or more, far out.
