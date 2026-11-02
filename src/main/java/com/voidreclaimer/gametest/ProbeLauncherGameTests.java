@@ -2,7 +2,11 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.link.RelayList;
+import com.voidreclaimer.link.Relays;
 import com.voidreclaimer.network.ProbeAimPayload;
+import com.voidreclaimer.network.ProbeChartPayload;
+import com.voidreclaimer.probe.ProbeChart;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.probe.ProbeFlight;
@@ -25,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -239,6 +244,30 @@ public final class ProbeLauncherGameTests {
         ProbeFlights.forget(level, aim);
         menu.clickMenuButton(player, ProbeMenu.TOGGLE_BLIND);
         helper.assertTrue(at.north(50).equals(launcher.aim()), "after blind it aims at " + launcher.aim());
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /** The map lists what is round the launcher and leaves the rest out, and comes through a packet unchanged. */
+    @GameTest(template = "empty")
+    public static void theMapShowsWhatIsInReach(GameTestHelper helper) {
+        ProbeLauncherBlockEntity launcher = place(helper, new BlockPos(1, 2, 1));
+        var level = helper.getLevel();
+        var player = TestPlayers.join(helper);
+        Vec3 from = launcher.place();
+        double reach = launcher.range() * ProbeChart.VIEW;
+        UUID near = UUID.randomUUID();
+        UUID far = UUID.randomUUID();
+        BlockPos nearBlock = launcher.getBlockPos().offset(100, 0, 100);
+        BlockPos farBlock = launcher.getBlockPos().offset(5_000, 0, 0);
+        Relays.note(level, new RelayList.Entry(near, nearBlock, Vec3.atCenterOf(nearBlock), true, java.util.Optional.empty(), false));
+        Relays.note(level, new RelayList.Entry(far, farBlock, Vec3.atCenterOf(farBlock), true, java.util.Optional.empty(), false));
+        var points = ProbeChart.points(player, from, reach);
+        var expected = new ProbeChart.Point(nearBlock.getX(), nearBlock.getZ(), ProbeChart.RELAY_LIT);
+        helper.assertTrue(points.contains(expected), "the near relay is missing from " + points);
+        helper.assertTrue(points.stream().noneMatch(point -> point.x() == farBlock.getX()), "the far relay is on the map");
+        var sent = ProbeChartPayload.of(from, points);
+        helper.assertTrue(sent.marks().equals(points), "the packet's points are " + sent.marks());
         TestPlayers.remove(player);
         helper.succeed();
     }

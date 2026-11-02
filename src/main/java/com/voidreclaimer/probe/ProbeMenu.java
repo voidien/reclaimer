@@ -5,6 +5,7 @@ import com.voidreclaimer.registry.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
@@ -30,6 +31,7 @@ public class ProbeMenu extends AbstractContainerMenu {
     public static final int DATA = 8;
     public static final int FIRE = 0;
     public static final int TOGGLE_BLIND = 1;
+    public static final int MAP = 2;
     public static final int SLOT_X = 8;
     public static final int PAYLOAD_Y = 20;
     public static final int COILS_Y = 42;
@@ -108,6 +110,10 @@ public class ProbeMenu extends AbstractContainerMenu {
         }
         if (id == FIRE) {
             launcher.fire(player.getUUID());
+            return true;
+        }
+        if (id == MAP && player instanceof ServerPlayer server) {
+            ProbeChart.send(server, launcher);
             return true;
         }
         if (id == TOGGLE_BLIND) {

@@ -1,11 +1,13 @@
 package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.network.ProbeAimPayload;
+import com.voidreclaimer.network.ProbeChartPayload;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import com.voidreclaimer.probe.ProbeMenu;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -42,6 +44,8 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
 
     private final List<EditBox> boxes = new ArrayList<>();
     private Button aimButton;
+    @Nullable
+    private ProbeChartView chart;
 
     public ProbeScreen(ProbeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -66,6 +70,8 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
         }
         aimButton = addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.aim"), button -> aim())
                 .bounds(leftPos + BUTTON_X, topPos + ProbeMenu.AIM_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.map"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.MAP))
+                .bounds(leftPos + BUTTON_X, topPos + ProbeMenu.COILS_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.blind"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.TOGGLE_BLIND))
                 .bounds(leftPos + BUTTON_X, topPos + BLIND_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.fire"), button -> fire())
@@ -79,6 +85,40 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
         } catch (NumberFormatException notYet) {
             return null;
         }
+    }
+
+    /** Installed as {@link ProbeChartPayload#clientHandler}: opens the map over whichever launcher's screen is up. */
+    public static void showChart(ProbeChartPayload chart) {
+        Minecraft game = Minecraft.getInstance();
+        game.execute(() -> {
+            if (game.screen instanceof ProbeScreen screen) {
+                screen.chart = new ProbeChartView(chart, screen.menu.value(ProbeMenu.RANGE), screen.width, screen.height);
+            }
+        });
+    }
+
+    private void pick(BlockPos spot) {
+        chart = null;
+        boxes.get(0).setValue(Integer.toString(spot.getX()));
+        if (boxes.get(1).getValue().isEmpty()) {
+            boxes.get(1).setValue(Integer.toString(spot.getY()));
+        }
+        boxes.get(2).setValue(Integer.toString(spot.getZ()));
+        aim();
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (chart == null) {
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
+        BlockPos spot = chart.pick(mouseX, mouseY);
+        if (spot != null) {
+            pick(spot);
+        } else {
+            chart = null;
+        }
+        return true;
     }
 
     private boolean blind() {
@@ -111,6 +151,10 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
     /** While a box is in use, a key is for the box: a number must not move the hotbar, nor E close the screen. */
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
+        if (chart != null) {
+            chart = null;
+            return true;
+        }
         if (key != GLFW.GLFW_KEY_ESCAPE && getFocused() instanceof EditBox box && box.isFocused()) {
             return box.keyPressed(key, scan, modifiers) || box.canConsumeInput();
         }
@@ -120,7 +164,11 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+        if (chart != null) {
+            chart.render(graphics, font, mouseX, mouseY);
+        } else {
+            renderTooltip(graphics, mouseX, mouseY);
+        }
     }
 
     @Override

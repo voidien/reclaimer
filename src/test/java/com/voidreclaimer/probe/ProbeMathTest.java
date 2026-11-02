@@ -35,6 +35,31 @@ class ProbeMathTest {
     }
 
     @Test
+    void aMapPixelAndAPlaceAreTheSame() {
+        assertEquals(100, ProbeMath.chartPixel(0.0, 500.0, 200), "the launcher is in the middle");
+        assertEquals(200, ProbeMath.chartPixel(500.0, 500.0, 200));
+        assertEquals(0, ProbeMath.chartPixel(-500.0, 500.0, 200));
+        assertEquals(250.0, ProbeMath.chartWorld(ProbeMath.chartPixel(250.0, 500.0, 200), 500.0, 200));
+    }
+
+    @Test
+    void aHeadingReadsAsACompass() {
+        assertEquals(0, ProbeMath.compass(0.0, -1.0), "north");
+        assertEquals(90, ProbeMath.compass(1.0, 0.0), "east");
+        assertEquals(180, ProbeMath.compass(0.0, 1.0), "south");
+        assertEquals(270, ProbeMath.compass(-1.0, 0.0), "west");
+        assertEquals(30, ProbeMath.elevation(0.5));
+    }
+
+    @Test
+    void aCapsuleOpensInStages() {
+        assertEquals(0, ProbeMath.capsuleStage(60, 60, 3));
+        assertEquals(1, ProbeMath.capsuleStage(40, 60, 3));
+        assertEquals(3, ProbeMath.capsuleStage(1, 60, 3));
+        assertEquals(3, ProbeMath.capsuleStage(0, 0, 3), "a capsule with no time to open is open");
+    }
+
+    @Test
     void theEdgeOfTheRangeIsInRange() {
         assertTrue(ProbeMath.inRange(250.0, 250.0));
         assertTrue(!ProbeMath.inRange(250.5, 250.0));

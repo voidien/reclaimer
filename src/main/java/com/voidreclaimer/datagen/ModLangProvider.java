@@ -135,6 +135,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModBlocks.PROBE_CAPSULE.get(), "Probe Capsule");
         add("message.void_reclaimer.probe.landed", "A probe has landed at %s %s %s. Its chunk stays loaded for %s seconds.");
         add("screen.void_reclaimer.probe.aim", "Aim");
+        add("screen.void_reclaimer.probe.map", "Map");
+        add("screen.void_reclaimer.probe.map.north", "N");
+        add("screen.void_reclaimer.probe.map.spot", "%s, %s");
+        add("screen.void_reclaimer.probe.map.0", "Relay, lit: %s, %s");
+        add("screen.void_reclaimer.probe.map.1", "Relay, dark: %s, %s");
+        add("screen.void_reclaimer.probe.map.2", "Your shell: %s, %s");
+        add("screen.void_reclaimer.probe.map.3", "Beacon: %s, %s");
         add("screen.void_reclaimer.probe.blind", "Blind");
         add("screen.void_reclaimer.probe.heading", "Facing %s°, up %s°");
         add("screen.void_reclaimer.probe.fire", "Fire");

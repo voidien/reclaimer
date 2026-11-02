@@ -31,6 +31,16 @@ public final class ProbeMath {
         return base + (int) Math.ceil(distance / BLOCKS_A_UNIT * perThousand);
     }
 
+    /** The pixel of a map {@code size} across, {@code radius} blocks from middle to edge, for a place {@code blocks} from the middle. */
+    public static int chartPixel(double blocks, double radius, int size) {
+        return (int) Math.round(size / 2.0 + blocks / radius * size / 2.0);
+    }
+
+    /** The other way: how many blocks from the middle a pixel of that map is. */
+    public static double chartWorld(double pixel, double radius, int size) {
+        return (pixel - size / 2.0) / (size / 2.0) * radius;
+    }
+
     /** A compass bearing of a direction, from 0 for north clockwise to 359. */
     public static int compass(double x, double z) {
         return Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(x, -z))), 360);
