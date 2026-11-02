@@ -111,6 +111,16 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 12.0f).sound(SoundType.AMETHYST)
                     .lightLevel(state -> state.getValue(com.voidreclaimer.monolith.MonolithBlock.LIT) ? 10 : 0));
 
+    /** A pylon of the Climate Shield, one to each corner sector of the planet. */
+    public static final DeferredBlock<com.voidreclaimer.shield.PylonBlock> SHIELD_PYLON = BLOCKS.registerBlock("shield_pylon",
+            com.voidreclaimer.shield.PylonBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(5.0f, 12.0f).sound(SoundType.AMETHYST));
+
+    /** What a pylon is raised from, a block at a time. */
+    public static final DeferredBlock<com.voidreclaimer.shield.PylonStoneBlock> PYLON_STONE = BLOCKS.registerBlock("pylon_stone",
+            com.voidreclaimer.shield.PylonStoneBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(5.0f, 12.0f).sound(SoundType.DEEPSLATE_TILES));
+
     /** What a Data Monolith is raised from, a block at a time. */
     public static final DeferredBlock<com.voidreclaimer.monolith.MonolithStoneBlock> MONOLITH_STONE = BLOCKS.registerBlock("monolith_stone",
             com.voidreclaimer.monolith.MonolithStoneBlock::new,

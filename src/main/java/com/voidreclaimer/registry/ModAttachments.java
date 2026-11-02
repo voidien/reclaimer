@@ -124,6 +124,12 @@ public final class ModAttachments {
                     .sync(com.voidreclaimer.station.StationList.STREAM_CODEC)
                     .build());
 
+    /** A level's Climate Shield pylons, saved with it so that one in an unloaded chunk still counts. The server's alone. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.monolith.MonolithList>> PYLONS = ATTACHMENT_TYPES.register("pylons",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.monolith.MonolithList.EMPTY)
+                    .serialize(com.voidreclaimer.monolith.MonolithList.CODEC)
+                    .build());
+
     /** A level's Data Monoliths, saved with it so that an unloaded one still holds its sector. The server's alone. */
     public static final Supplier<AttachmentType<com.voidreclaimer.monolith.MonolithList>> MONOLITHS = ATTACHMENT_TYPES.register("monoliths",
             () -> AttachmentType.builder(() -> com.voidreclaimer.monolith.MonolithList.EMPTY)

@@ -200,6 +200,16 @@ Read-only. Its tributes come out through any inventory peripheral.
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 
+## Shield Pylon (`PylonPeripheral`)
+Read-only.
+
+| Function | Returns |
+|---|---|
+| `isRaised()` | whether its whole shape has been filled |
+| `getCells()`, `getCellsNeeded()` | Shield Cells it has taken, and how many it needs |
+| `getCharge()` | how far its charge has come, from 0 to 1 |
+| `getSector()` | the corner sector it stands in, numbered from 0 |
+
 ## Holo Projector (`HoloPeripheral`)
 Lines count from 1. Writing text switches the projector to text and `setSource` to a readout: the last writer wins.
 

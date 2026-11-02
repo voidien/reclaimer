@@ -34,7 +34,7 @@ public final class Monoliths {
 
     /** The shape in force. Both sides have it: the registry is synced. */
     public static MonolithShape shape(Level level) {
-        return level.registryAccess().registryOrThrow(VoidReclaimerRegistries.MONOLITH_SHAPE).getOptional(SHAPE).orElse(BUILT_IN);
+        return shape(level, SHAPE);
     }
 
     /** The block {@code shape} takes. A typo in a pack would read as air, and every empty cell would count as filled. */
@@ -42,9 +42,19 @@ public final class Monoliths {
         return BuiltInRegistries.BLOCK.getOptional(shape.block()).orElseGet(ModBlocks.MONOLITH_STONE::get);
     }
 
+    /** The shape {@code key} in force, or the Monolith's if a pack has taken it away and the block can't say. */
+    public static MonolithShape shape(Level level, ResourceKey<MonolithShape> key) {
+        return level.registryAccess().registryOrThrow(VoidReclaimerRegistries.MONOLITH_SHAPE).getOptional(key).orElse(key.equals(com.voidreclaimer.shield.Pylons.SHAPE) ? com.voidreclaimer.shield.Pylons.BUILT_IN : BUILT_IN);
+    }
+
     /** The cells of the shape still to fill around the Monolith at {@code pos}, relative to it, from the bottom up. */
     public static List<BlockPos> left(Level level, BlockPos pos) {
-        MonolithShape shape = shape(level);
+        return left(level, pos, SHAPE);
+    }
+
+    /** The same for any block raised from a shape. */
+    public static List<BlockPos> left(Level level, BlockPos pos, ResourceKey<MonolithShape> key) {
+        MonolithShape shape = shape(level, key);
         Block block = fill(shape);
         return shape.cells().stream().filter(cell -> !level.hasChunkAt(pos.offset(cell)) || !level.getBlockState(pos.offset(cell)).is(block)).toList();
     }

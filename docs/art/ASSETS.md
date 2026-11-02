@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (45)
+### Tools & modules (46)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -123,6 +123,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | toxic_air_filter | `item/toxic_air_filter.png` | 16x16 | no | placeholder | small brass respirator housing with a slotted grille and a green-tinted glass eye |  |
 | filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
 | wreck_finder | `item/wreck_finder.png` | 16x16 | no | placeholder | small brass compass with an amber needle in a dark casing |  |
+| shield_cell | `item/shield_cell.png` | 16x16 | no | placeholder | squat dark canister with a band of cold blue light round its middle |  |
 | ore_prospector | `item/ore_prospector.png` | 16x16 | no | placeholder | stubby brass probe with a dark grip and a pale teal crystal set in its tip |  |
 | tractor_beam | `item/tractor_beam.png` | 16x16 | no | placeholder | short brass emitter with a ring of coils and a faint cyan glow at its tip |  |
 | rcs_jets | `item/rcs_jets.png` | 16x16 | no | placeholder | small square brass block with four tiny nozzles pointing out of its corners |  |
@@ -232,7 +233,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (27)
+### Blocks (29)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -252,6 +253,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_engine_nozzle | `block/bio_engine_nozzle.png` | 16x16 | no | placeholder | dark nozzle with a green glow in its throat |  |
 | relay | `block/relay.png` | 16x16 | no | placeholder | dark andesite casing with a small unlit signal dish in the center |  |
 | relay_lit | `block/relay_lit.png` | 16x16 | no | placeholder | the same andesite casing with the signal dish glowing cyan |  |
+| pylon_stone | `block/pylon_stone.png` | 16x16 | yes | placeholder | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
+| shield_pylon | `block/shield_pylon.png` | 16x16 | no | placeholder | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |
 | monolith_stone | `block/monolith_stone.png` | 16x16 | yes | placeholder | smooth black stone with a faint vertical grain, plain, the body of a tall monolith |  |
 | data_monolith | `block/data_monolith.png` | 16x16 | no | placeholder | smooth black glassy stone with faint carved lines of data running up it |  |
 | data_monolith_lit | `block/data_monolith_lit.png` | 16x16 | no | placeholder | the same black stone with its carved lines glowing soft violet |  |

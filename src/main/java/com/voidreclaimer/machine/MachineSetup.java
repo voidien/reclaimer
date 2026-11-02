@@ -33,6 +33,7 @@ public final class MachineSetup {
             BlockStressValues.IMPACTS.register(ModBlocks.KINETIC_DRIVE_BASE.get(), () -> Config.MASS_DRIVER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.LAUNCH_CONTROLLER.get(), () -> Config.MASS_DRIVER_STRESS.get());
             BlockStressValues.IMPACTS.register(ModBlocks.TERRAFORMING_SPIRE.get(), () -> Config.SPIRE_STRESS.get());
+            BlockStressValues.IMPACTS.register(ModBlocks.SHIELD_PYLON.get(), () -> Config.PYLON_STRESS.get());
             // Per RPM, for tooltips; the Receiver's real output scales with the trusses launched (QuantumReceiverBlockEntity).
             BlockStressValues.CAPACITIES.register(ModBlocks.QUANTUM_RECEIVER.get(), () -> Config.RECEIVER_MAX_STRESS.get() / Config.RECEIVER_RPM.get());
             BlockSpoutingBehaviour.BY_BLOCK.register(AllBlocks.DEPOT.get(), new SpoutCasting());
@@ -44,6 +45,12 @@ public final class MachineSetup {
                 (entity, side) -> entity.output());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(),
                 (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(),
+                (entity, side) -> entity.input());
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
+            var pylon = com.voidreclaimer.shield.Pylons.at(level, pos);
+            return pylon == null ? null : pylon.input();
+        }, ModBlocks.PYLON_STONE.get());
         // The Monolith's own block ends up buried in its base, so any stone of its shape stands in for it.
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
             var monolith = com.voidreclaimer.monolith.Monoliths.at(level, pos);

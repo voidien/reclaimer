@@ -20,6 +20,8 @@ public final class ModLangProvider extends LanguageProvider {
 
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.hover", "HOVER");
+        add("hud.void_reclaimer.falling_fast", "FALLING");
+        add("hud.void_reclaimer.falling_engage", "FALLING: SPACE FOR THRUSTERS");
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
@@ -125,6 +127,15 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELAY.get(), "Relay");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
+        add(ModItems.SHIELD_PYLON.get(), "Shield Pylon");
+        add(ModItems.PYLON_STONE.get(), "Pylon Stone");
+        add("message.void_reclaimer.pylon.not_earth", "A Shield Pylon only stands on Earth");
+        add("message.void_reclaimer.pylon.not_corner", "A Shield Pylon stands in a corner sector of the planet");
+        add("message.void_reclaimer.pylon.too_soon", "A Shield Pylon needs every sector healed and a Data Monolith standing");
+        add("message.void_reclaimer.pylon.taken", "This corner already has a Shield Pylon");
+        add("message.void_reclaimer.pylon.unraised", "Shield Pylon: %s of %s blocks left to fill with the Nanite Swarm");
+        add("message.void_reclaimer.pylon.state", "Shield Pylon: %s of %s cells, %s%% charged, shaft at %s RPM");
+        add(ModItems.SHIELD_CELL.get(), "Shield Cell");
         add("screen.void_reclaimer.monolith.power", "Power: %s%%");
         add("screen.void_reclaimer.monolith.trust", "Trust: %s of %s, %s");
         add("screen.void_reclaimer.monolith.trust.0", "wary");
@@ -215,6 +226,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.rcs_off", "RCS lock OFF");
         add("hud.void_reclaimer.pilot.fuel", "FUEL %s/%s mB");
         add("hud.void_reclaimer.pilot.energy", "ENERGY %s/%s FE");
+        add("hud.void_reclaimer.pilot.low", "LOW %s");
         add("hud.void_reclaimer.pilot.thrusters", "THR %s");
         add("hud.void_reclaimer.pilot.heading", "HDG %s");
         add("hud.void_reclaimer.pilot.tilt", "PIT %s ROL %s");
@@ -1031,6 +1043,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
         add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.data_monolith", "Stands in a healed sector and calls survivors back to it, one to a sector. Set it down and a ghost shows what to fill with Monolith Stone. Runs on Forge Energy.");
+        add("replicator.void_reclaimer.description.shield_pylon", "One of four, in the planet's corner sectors, once every sector is healed and a Data Monolith stands. Set it down and a ghost shows what to fill with Pylon Stone.");
+        add("replicator.void_reclaimer.description.shield_cell", "What a Shield Pylon charges from. Each takes 64, and they don't stack, so a load wants a ship with a hold.");
+        add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 1,100.");
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");

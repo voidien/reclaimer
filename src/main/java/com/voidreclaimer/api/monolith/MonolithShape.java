@@ -15,8 +15,9 @@ import net.minecraft.util.ExtraCodecs;
  *
  * @param block  the block every cell takes
  * @param layers the layers, from the bottom
+ * @param open   cells to leave empty, relative to the block, such as a tunnel for a shaft
  */
-public record MonolithShape(ResourceLocation block, List<Layer> layers) {
+public record MonolithShape(ResourceLocation block, List<Layer> layers, List<BlockPos> open) {
     /**
      * A run of equal layers.
      *
@@ -32,11 +33,17 @@ public record MonolithShape(ResourceLocation block, List<Layer> layers) {
 
     public static final Codec<MonolithShape> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ModCodecs.ID.fieldOf("block").forGetter(MonolithShape::block),
-            Layer.CODEC.listOf().fieldOf("layers").forGetter(MonolithShape::layers)
+            Layer.CODEC.listOf().fieldOf("layers").forGetter(MonolithShape::layers),
+            BlockPos.CODEC.listOf().optionalFieldOf("open", List.of()).forGetter(MonolithShape::open)
     ).apply(instance, MonolithShape::new));
 
     public MonolithShape {
         layers = List.copyOf(layers);
+        open = List.copyOf(open);
+    }
+
+    public MonolithShape(ResourceLocation block, List<Layer> layers) {
+        this(block, layers, List.of());
     }
 
     /** Every cell to fill, relative to the Monolith's block, from the bottom up. The Monolith's own block isn't one. */
@@ -47,8 +54,9 @@ public record MonolithShape(ResourceLocation block, List<Layer> layers) {
             for (int top = y + layer.height(); y < top; y++) {
                 for (int x = -layer.half(); x <= layer.half(); x++) {
                     for (int z = -layer.half(); z <= layer.half(); z++) {
-                        if (x != 0 || y != 0 || z != 0) {
-                            cells.add(new BlockPos(x, y, z));
+                        BlockPos cell = new BlockPos(x, y, z);
+                        if (!cell.equals(BlockPos.ZERO) && !open.contains(cell)) {
+                            cells.add(cell);
                         }
                     }
                 }
@@ -62,7 +70,7 @@ public record MonolithShape(ResourceLocation block, List<Layer> layers) {
         int bottom = 0;
         for (Layer layer : layers) {
             if (cell.getY() >= bottom && cell.getY() < bottom + layer.height()) {
-                return Math.abs(cell.getX()) <= layer.half() && Math.abs(cell.getZ()) <= layer.half() && !cell.equals(BlockPos.ZERO);
+                return Math.abs(cell.getX()) <= layer.half() && Math.abs(cell.getZ()) <= layer.half() && !cell.equals(BlockPos.ZERO) && !open.contains(cell);
             }
             bottom += layer.height();
         }

@@ -304,7 +304,7 @@ public final class ShipPortalTravel {
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
             if (helmPlot != null && now2 != null) {
                 BlockPos helmWorld = origin.offset(StationMath.rotateY(helmPlot.subtract(centreBlock), turns));
-                HelmBlockEntity helm = helmNearest(to, arrived, Vec3.atCenterOf(helmWorld));
+                HelmBlockEntity helm = Ships.helmNearest(to, arrived, Vec3.atCenterOf(helmWorld));
                 if (helm != null) {
                     helm.seat(now2);
                 }
@@ -327,23 +327,6 @@ public final class ShipPortalTravel {
                 now2.displayClientMessage(Component.translatable("message.void_reclaimer.ship_portal.crossed").withStyle(ChatFormatting.AQUA), true);
             }
         }
-    }
-
-    /** The ship's Helm whose place in the world is nearest {@code world}: the block entities have moved into the plot. */
-    @Nullable
-    static HelmBlockEntity helmNearest(ServerLevel level, ServerSubLevel ship, Vec3 world) {
-        HelmBlockEntity best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
-            if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
-                double distance = ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).distanceToSqr(world);
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = helm;
-                }
-            }
-        }
-        return best;
     }
 
     /** A ship-local offset turned like the blocks are. */
