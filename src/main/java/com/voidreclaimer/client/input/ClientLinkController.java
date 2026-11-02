@@ -22,6 +22,11 @@ public final class ClientLinkController {
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
+        while (ModKeyMappings.SEPARATE.consumeClick()) {
+            if (player != null) {
+                PacketDistributor.sendToServer(new com.voidreclaimer.network.SeparateBodyPayload());
+            }
+        }
         while (ModKeyMappings.UNLINK.consumeClick()) {
             // The home dust cap is set only while linked: out of a shell the key has nothing to do.
             if (player == null || player.getData(ModAttachments.HOME_DUST_CAPACITY) < 0f) {

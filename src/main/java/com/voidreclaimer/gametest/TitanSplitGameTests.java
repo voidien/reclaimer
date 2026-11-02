@@ -34,11 +34,149 @@ public final class TitanSplitGameTests {
         helper.assertTrue(saucer.stats().flight().maxSpeed() > 0.0 && saucer.stats().flight().acceleration() > 0.0, "the saucer can't fly");
         helper.assertTrue(half.stats().flight().maxSpeed() > 0.0 && half.stats().flight().acceleration() > 0.0, "the drive half can't fly");
         helper.assertTrue(half.stats().mass() < Bodies.preview(whole, access).stats().mass(), "the half is as heavy as the whole");
+        helper.assertTrue(!saucer.stats().overloaded(), "the saucer is overloaded: " + saucer.stats().mass() + " on " + saucer.stats().massBudget());
+        helper.assertTrue(!half.stats().overloaded(), "the drive half is overloaded: " + half.stats().mass() + " on " + half.stats().massBudget());
+        helper.assertTrue(half.stats().flight().maxSpeed() >= Bodies.preview(whole, access).stats().flight().maxSpeed(), "the drive half is slower than the whole Titan: " + half.stats().flight().maxSpeed());
         helper.assertTrue(!BodySplit.canSplit(parts.rest(), drive), "a saucer can split again");
         BodyData back = BodySplit.join(parts.rest(), parts.half());
         helper.assertTrue(back.sections().size() == whole.sections().size() && back.modules().size() == whole.modules().size(), "parts went missing");
         helper.assertTrue(back.equals(whole), "it did not join up as it was");
         helper.succeed();
+    }
+
+    private static com.voidreclaimer.link.BodyHost halfOf(net.minecraft.server.level.ServerPlayer player) {
+        var known = com.voidreclaimer.link.Links.state(player).shells();
+        return (com.voidreclaimer.link.BodyHost) player.serverLevel().getEntity(known.get(known.size() - 1).shell());
+    }
+
+    private static boolean close(float a, float b) {
+        return Math.abs(a - b) < 0.01f;
+    }
+
+    /** The whole trip: apart, away, out of reach, back, and together, with every part, item and point of health and energy accounted for. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTitanSeparatesAndJoinsUpWithNothingLost(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(179_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyData whole = Bodies.preset(BuiltinBodies.TITAN);
+            Bodies.store(player, whole);
+            player.setHealth(player.getMaxHealth() * 0.5f);
+            float health = player.getHealth();
+            com.voidreclaimer.energy.EnergyData energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            com.voidreclaimer.energy.Energy.update(player, new com.voidreclaimer.energy.EnergyData(energy.capacity() * 0.5f, energy.capacity(), false), true);
+            float power = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy();
+            player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+
+            var result = com.voidreclaimer.network.SeparateBodyPayload.apply(player);
+            helper.assertTrue(result == com.voidreclaimer.link.Links.Result.SEPARATED, "it did not separate: " + result);
+            var half = halfOf(player);
+            helper.assertTrue(half != null && half.role() == com.voidreclaimer.link.HostRole.SHELL && player.getUUID().equals(half.owner()), "no shell of the player's");
+            helper.assertTrue(Bodies.view(half).chassis().equals(BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN_DRIVE)), "the shell is not the drive half");
+            helper.assertTrue(Bodies.data(player).section("neck").isEmpty() && !Bodies.data(half).section("neck").isEmpty(), "the neck did not move");
+            helper.assertTrue(player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 7, "the cargo left the player");
+            helper.assertTrue(close(player.getHealth() + half.getHealth(), health), "health went from " + health + " to " + player.getHealth() + " and " + half.getHealth());
+            float apart = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy() + half.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy();
+            helper.assertTrue(close(apart, power), "energy went from " + power + " to " + apart);
+
+            var up = new net.minecraft.world.phys.Vec3(0.0, 0.5, 0.0);
+            helper.assertTrue(com.voidreclaimer.body.BoxCollision.move(player, up).move().equals(up), "the saucer is stuck in the drive half");
+
+            var cargo = new net.minecraft.nbt.ListTag();
+            player.getInventory().save(cargo);
+            var carried = com.voidreclaimer.link.BodySnapshot.of(half);
+            new com.voidreclaimer.link.BodySnapshot(carried.body(), carried.energy(), carried.tether(), cargo, 0, carried.health(), carried.effects()).applyTo(half);
+
+            player.teleportTo(origin.getX() + 40.5, origin.getY(), origin.getZ() + 0.5);
+            result = com.voidreclaimer.network.SeparateBodyPayload.apply(player);
+            helper.assertTrue(result == com.voidreclaimer.link.Links.Result.NO_HALF_NEAR, "it joined from 40 blocks off: " + result);
+            player.teleportTo(origin.getX() + 20.5, origin.getY(), origin.getZ() + 0.5);
+            result = com.voidreclaimer.network.SeparateBodyPayload.apply(player);
+            helper.assertTrue(result == com.voidreclaimer.link.Links.Result.REJOINED, "it did not join: " + result);
+
+            BodyData back = Bodies.data(player);
+            helper.assertTrue(back.sections().size() == whole.sections().size() && back.modules().size() == whole.modules().size(), "parts went missing: " + back.sections().keySet());
+            helper.assertTrue(close(player.getHealth(), health), "health came back as " + player.getHealth() + ", not " + health);
+            helper.assertTrue(close(player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy(), power), "energy came back as " + player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY).energy());
+            helper.assertTrue(back.pending().stream().filter(stack -> stack.is(net.minecraft.world.item.Items.DIAMOND)).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum() == 7, "what the half carried is lost: " + back.pending());
+            helper.assertTrue(half.isRemoved(), "the shell stayed");
+            helper.assertTrue(com.voidreclaimer.link.Links.state(player).known(half.getUUID()).filter(com.voidreclaimer.link.LinkState.KnownShell::gone).isPresent(), "an old copy could come back");
+            helper.assertTrue(com.voidreclaimer.link.Links.state(player).outbox(half.getUUID()).isEmpty(), "the outbox could bring it back");
+            helper.succeed();
+        });
+    }
+
+    /** A heavy body gains less in a tick than vanilla's smallest speed, which would zero it every tick: a body that heavy never starts. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aHeavyBodyCanStartFromRest(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(180_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            player.setDeltaMovement(0.002, 0.002, 0.002);
+            player.aiStep();
+            helper.assertTrue(player.getDeltaMovement().length() > 0.003, "a slow start was zeroed: " + player.getDeltaMovement());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** A key that can't join leaves the player flying: flying a half with a Drone at home, it does nothing. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aJoinThatCantWorkDoesNotWake(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(180_200, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN));
+            com.voidreclaimer.link.Links.separate(player);
+            var half = halfOf(player);
+            Bodies.store(player, Bodies.starter());
+            helper.assertTrue(com.voidreclaimer.link.Links.link(player, half) == com.voidreclaimer.link.Links.Result.LINKED, "no link");
+            var result = com.voidreclaimer.link.Links.separate(player);
+            helper.assertTrue(result == com.voidreclaimer.link.Links.Result.NO_HALF_NEAR, "the key said " + result);
+            helper.assertTrue(com.voidreclaimer.link.Links.state(player).linked(), "the key woke the player for nothing");
+            com.voidreclaimer.link.Links.wake(player);
+            player.serverLevel().getEntitiesOfClass(com.voidreclaimer.link.BodyHost.class, player.getBoundingBox().inflate(32.0)).forEach(com.voidreclaimer.link.BodyHost::discard);
+            helper.succeed();
+        });
+    }
+
+    /** A part fitted where the half goes would be lost under it, so the join says no. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPartInTheHalfsPlaceStopsTheJoin(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(179_400, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN));
+            com.voidreclaimer.network.SeparateBodyPayload.apply(player);
+            var half = halfOf(player);
+            Bodies.store(player, Bodies.data(player).withSection("neck", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.TITAN_NECK.get())));
+            player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            helper.assertTrue(!com.voidreclaimer.body.BodySplit.canJoin(Bodies.data(player), Bodies.data(half)), "it could join over a part");
+            helper.assertTrue(!half.isRemoved(), "the half went");
+            Bodies.store(player, Bodies.data(player).withSection("neck", net.minecraft.world.item.ItemStack.EMPTY));
+            helper.assertTrue(com.voidreclaimer.network.SeparateBodyPayload.apply(player) == com.voidreclaimer.link.Links.Result.REJOINED, "it did not join with the part gone");
+            helper.succeed();
+        });
+    }
+
+    /** A listener can stop a body coming apart, and stop it going back. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListenerCanStopASeparation(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(179_800, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN));
+            player.addTag(TestEventListeners.REFUSE_SEPARATION);
+            helper.assertTrue(com.voidreclaimer.link.Links.separate(player) == com.voidreclaimer.link.Links.Result.CANCELLED, "the listener was ignored");
+            helper.assertTrue(!Bodies.data(player).section("neck").isEmpty(), "the body changed anyway");
+            player.removeTag(TestEventListeners.REFUSE_SEPARATION);
+            helper.assertTrue(com.voidreclaimer.link.Links.separate(player) == com.voidreclaimer.link.Links.Result.SEPARATED, "it did not separate");
+            player.addTag(TestEventListeners.REFUSE_SEPARATION);
+            helper.assertTrue(com.voidreclaimer.link.Links.separate(player) == com.voidreclaimer.link.Links.Result.CANCELLED, "the listener was ignored at the join");
+            player.removeTag(TestEventListeners.REFUSE_SEPARATION);
+            helper.assertTrue(com.voidreclaimer.link.Links.separate(player) == com.voidreclaimer.link.Links.Result.REJOINED, "it did not join");
+            helper.succeed();
+        });
     }
 
     /** The chassis file is what the game reads, and the half has to be in it. */
