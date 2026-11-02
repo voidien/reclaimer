@@ -50,6 +50,35 @@ public final class UtilityModuleGameTests {
         return stack;
     }
 
+    /** A body drawn as one whole model has nowhere to show trim, and says so. A Ship does, and trim comes off a body that changes to one that can't show it. */
+    @GameTest(template = "empty")
+    public static void onlyAShipWearsTrim(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 193_000.5, 300, 8.5);
+        ItemStack[] trims = {new ItemStack(ModItems.BRASS_TRIM.get()), new ItemStack(ModItems.COGWHEEL_CROWN.get())};
+        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHUTTLE, BuiltinBodies.TITAN)) {
+            Bodies.store(player, Bodies.preset(key));
+            BodyView view = Bodies.view(player);
+            BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElse(null);
+            helper.assertTrue(mount != null, key.location() + " has no cosmetic mount to refuse at");
+            for (ItemStack trim : trims) {
+                var check = BodyRules.canInstallModule(view, mount, trim);
+                helper.assertTrue(check == BodyRules.Check.NO_TRIM, key.location() + " answered " + check + " to " + trim);
+            }
+        }
+        Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+        BodyView ship = Bodies.view(player);
+        BodyData.Mount mount = ship.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElse(null);
+        helper.assertTrue(mount != null, "a Ship has no cosmetic mount");
+        for (ItemStack trim : trims) {
+            var check = BodyRules.canInstallModule(ship, mount, trim);
+            helper.assertTrue(check == BodyRules.Check.OK, "a Ship answered " + check + " to " + trim);
+        }
+        var change = BodyRules.normalize(ship.data().withModule(mount, trims[0]), ship.chassis().withoutTrim());
+        helper.assertTrue(change.returned().stream().anyMatch(stack -> stack.is(ModItems.BRASS_TRIM.get())), "trim stayed on a body that can't show it");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
     /** In flight, through the real step: drift off the nose goes faster, the side keys push harder, the nose gets little, and wear fades it. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void rcsJetsTrimDriftAndPushSideways(GameTestHelper helper) {
