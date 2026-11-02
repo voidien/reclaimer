@@ -31,6 +31,16 @@ public final class ProbeMath {
         return base + (int) Math.ceil(distance / BLOCKS_A_UNIT * perThousand);
     }
 
+    /** A compass bearing of a direction, from 0 for north clockwise to 359. */
+    public static int compass(double x, double z) {
+        return Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(x, -z))), 360);
+    }
+
+    /** How far a unit direction points up, in degrees, or down when negative. */
+    public static int elevation(double y) {
+        return (int) Math.round(Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, y)))));
+    }
+
     /** Which stage a capsule shows with {@code left} of its {@code total} ticks to go, from 0 for shut to {@code last} for open. */
     public static int capsuleStage(long left, int total, int last) {
         return total <= 0 ? last : (int) Math.max(0L, Math.min(last, (total - left) * (last + 1) / total));

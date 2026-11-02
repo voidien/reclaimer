@@ -24,8 +24,12 @@ public class ProbeMenu extends AbstractContainerMenu {
     /** 0 when it can fire, or one more than its reason's place in {@link ProbeLauncherBlockEntity#WHY_NOT}. */
     public static final int STATUS = 3;
     public static final int FLIGHT_SECONDS = 4;
-    public static final int DATA = 5;
+    public static final int BLIND = 5;
+    public static final int COMPASS = 6;
+    public static final int ELEVATION = 7;
+    public static final int DATA = 8;
     public static final int FIRE = 0;
+    public static final int TOGGLE_BLIND = 1;
     public static final int SLOT_X = 8;
     public static final int PAYLOAD_Y = 20;
     public static final int COILS_Y = 42;
@@ -99,8 +103,15 @@ public class ProbeMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id == FIRE && player.level().getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher) {
+        if (!(player.level().getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher)) {
+            return false;
+        }
+        if (id == FIRE) {
             launcher.fire(player.getUUID());
+            return true;
+        }
+        if (id == TOGGLE_BLIND) {
+            launcher.setBlind(!launcher.blind());
             return true;
         }
         return false;

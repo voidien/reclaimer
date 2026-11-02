@@ -104,3 +104,5 @@ A shot needs a payload, a casing, a target in range, at least `probe.minRpm` on 
 
 **Landing:** the probe holds its chunk with a ticket that ends by itself, and comes down on the first free place at or above its target, or on the ground where things fall. A capsule opens over `probe.unfoldSeconds` (the payload stays in the flight, so breaking it loses nothing). A shell comes out for whoever fired it, a block item becomes its block with its Forge Energy full from the capsule's battery, and anything else a pack adds to the tag comes out as an item. The chunk stays for `probe.loadSeconds`, a minute, to link in.
 
+**Firing blind:** the owner asked to point it by turning the block with Create rotation. A launcher fires the way it faces in the world when set to Blind, as far as it can reach, so its four placed directions are the plain choice and a Swivel Bearing (Simulated) turns it to any angle, up and down too, with a shaft or a computer. The screen and `getHeading` give the compass and elevation, but never where it will land.
+

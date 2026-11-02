@@ -2,6 +2,7 @@ package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
+import com.voidreclaimer.probe.ProbeMath;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
@@ -50,6 +51,24 @@ public final class ProbeLauncherPeripheral implements GenericPeripheral {
     public final MethodResult fire(ProbeLauncherBlockEntity launcher) {
         String blocked = launcher.fire(null);
         return blocked == null ? MethodResult.of(true) : MethodResult.of(false, blocked);
+    }
+
+    /** Whether it ignores its target and fires as far as it can the way it faces. */
+    @LuaFunction(mainThread = true)
+    public final boolean isBlind(ProbeLauncherBlockEntity launcher) {
+        return launcher.blind();
+    }
+
+    @LuaFunction(mainThread = true)
+    public final void setBlind(ProbeLauncherBlockEntity launcher, boolean blind) {
+        launcher.setBlind(blind);
+    }
+
+    /** Which way it faces: {@code compass} from 0 for north clockwise, and {@code elevation}, both in degrees. */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Integer> getHeading(ProbeLauncherBlockEntity launcher) {
+        var heading = launcher.heading();
+        return Map.of("compass", ProbeMath.compass(heading.x, heading.z), "elevation", ProbeMath.elevation(heading.y));
     }
 
     /** Where it is aimed, or nothing. */

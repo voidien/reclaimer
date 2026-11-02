@@ -7,6 +7,7 @@ import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.probe.ProbeFlight;
 import com.voidreclaimer.probe.ProbeFlights;
+import com.voidreclaimer.probe.ProbeLauncherBlock;
 import com.voidreclaimer.probe.ProbeLauncherBlockEntity;
 import com.voidreclaimer.probe.ProbeMath;
 import com.voidreclaimer.probe.ProbeMenu;
@@ -14,6 +15,7 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -201,6 +203,36 @@ public final class ProbeLauncherGameTests {
         helper.assertTrue(flight != null && flight.owner().filter(player.getUUID()::equals).isPresent(), "the flight is " + flight);
         helper.assertTrue(ProbeLauncherBlockEntity.WHY_NOT.get(menu.value(ProbeMenu.STATUS) - 1).equals("no_payload"), "status after firing " + menu.value(ProbeMenu.STATUS));
         ProbeFlights.forget(helper.getLevel(), near);
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /** Blind, it forgets its target and goes as far as it can the way it faces, and the screen's toggle sets that. */
+    @GameTest(template = "empty")
+    public static void aBlindShotGoesTheWayItFaces(GameTestHelper helper) {
+        BlockPos spot = new BlockPos(1, 2, 1);
+        helper.setBlock(spot, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState().setValue(ProbeLauncherBlock.HORIZONTAL_FACING, Direction.EAST));
+        var level = helper.getLevel();
+        var launcher = (ProbeLauncherBlockEntity) level.getBlockEntity(helper.absolutePos(spot));
+        BlockPos at = launcher.getBlockPos();
+        var player = TestPlayers.join(helper);
+        var menu = (ProbeMenu) launcher.createMenu(1, player.getInventory(), player);
+        helper.assertTrue(menu.value(ProbeMenu.COMPASS) == 90 && menu.value(ProbeMenu.ELEVATION) == 0, "it faces " + menu.value(ProbeMenu.COMPASS) + " up " + menu.value(ProbeMenu.ELEVATION));
+        launcher.setTarget(at.north(50));
+        menu.clickMenuButton(player, ProbeMenu.TOGGLE_BLIND);
+        helper.assertTrue(launcher.blind() && menu.value(ProbeMenu.BLIND) == 1, "the toggle did nothing");
+        launcher.payload().setStackInSlot(0, new ItemStack(ModItems.DRONE_SHELL.get()));
+        launcher.casings().setStackInSlot(0, new ItemStack(ModItems.PROBE_CASING.get()));
+        launcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+        launcher.setSpeed(Config.PROBE_MIN_RPM.get());
+        helper.assertTrue(launcher.blocked() == null, "it says " + launcher.blocked());
+        BlockPos aim = launcher.aim();
+        helper.assertTrue(aim.getZ() == at.getZ() && aim.getY() == at.getY() && aim.getX() - at.getX() > launcher.range() - 4.0, "a blind shot goes to " + aim + " from " + at);
+        helper.assertTrue(launcher.fire(null) == null, "it didn't fire");
+        helper.assertTrue(ProbeFlights.of(level).stream().anyMatch(f -> f.target().equals(aim)), "no flight to " + aim);
+        ProbeFlights.forget(level, aim);
+        menu.clickMenuButton(player, ProbeMenu.TOGGLE_BLIND);
+        helper.assertTrue(at.north(50).equals(launcher.aim()), "after blind it aims at " + launcher.aim());
         TestPlayers.remove(player);
         helper.succeed();
     }
