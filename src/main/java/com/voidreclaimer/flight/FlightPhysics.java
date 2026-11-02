@@ -5,6 +5,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pure thruster-flight math, independent of entities and config so it can be unit tested. */
 public final class FlightPhysics {
+    /** Blocks a tick downward, 8 a second: past this the HUD stops calling it hovering. */
+    public static final double FALLING_SPEED = 0.4;
+
     private FlightPhysics() {}
 
     /**
@@ -189,6 +192,11 @@ public final class FlightPhysics {
             return velocity.normalize().scale(maxSpeed);
         }
         return velocity;
+    }
+
+    /** Whether a body going {@code verticalSpeed} blocks a tick is falling: faster down than any body lowers itself on purpose. */
+    public static boolean falling(double verticalSpeed) {
+        return verticalSpeed < -FALLING_SPEED;
     }
 
     /** Whether moving from {@code start} to {@code end} over {@code ticks} ticks breaks the speed limit. */
