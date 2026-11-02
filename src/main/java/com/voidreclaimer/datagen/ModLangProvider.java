@@ -563,6 +563,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");
+        add(ModItems.GYRO_STABILISER.get(), "Gyro Stabiliser");
         add(ModItems.ION_SHIELDING.get(), "Ion Shielding");
         add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
         add(ModItems.ION_SHIELD_UPGRADE.get(), "Ion Shield Upgrade");
@@ -586,6 +587,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.storage", "+%s inventory rows · +%s dust per kind");
         add("tooltip.void_reclaimer.module.plating", "+%s hearts");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
+        add("tooltip.void_reclaimer.module.stabiliser", "Turn rate +%s");
         add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
@@ -924,6 +926,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 2 hearts and some mass in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 6 hearts and more mass in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
+        add("replicator.void_reclaimer.description.gyro_stabiliser", "A big body turns faster with no thrust lost. Goes in a utility mount, on a Ship or larger, and needs a Core Mk III.");
         add("replicator.void_reclaimer.description.ion_shielding", "Fit it to a shell and an ion storm can't thin the link to it, so a weak link holds. Goes in a utility mount, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.ion_shield_upgrade", "Use it on a Relay or an Uplink Seat. A link through nothing but shielded relays, from a shielded seat, doesn't feel an ion storm: one without on the chain lets the storm in. It comes back when the block is broken.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
