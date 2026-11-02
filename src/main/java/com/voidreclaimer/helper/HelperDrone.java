@@ -81,6 +81,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     private static final RawAnimation THRUST = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.thrust");
     /** Ticks between two looks at what charges the battery. */
     private static final int CHARGE_LOOK = 20;
+    /** How far inside a charger's reach a drone stops, as a share of it. */
+    private static final double HOME_INSIDE = 0.75;
     /** The drone hovers this far above the block it works on. */
     public static final double HOVER = 1.0;
 
@@ -103,6 +105,9 @@ public class HelperDrone extends Entity implements GeoEntity {
     private float battery = 1f;
     /** What the battery takes in per tick, worked out about once a second. */
     private float charging;
+    /** Where the drone has gone to charge, or null when it is at its job. Not saved: a drone that loads low sets off again. */
+    @Nullable
+    private HomeTrip.Home home;
     /** What a Charging Pad gives, and until when: a pad says so once a second, and a drone that hears nothing stops. Neither is saved. */
     private float padCharge;
     private long padUntil;
@@ -220,10 +225,18 @@ public class HelperDrone extends Entity implements GeoEntity {
         return route.waypoints();
     }
 
+    /** Whether the drone has left its job to charge. */
+    public boolean goingHome() {
+        return home != null;
+    }
+
     /** Whether the drone is flying somewhere (the thrust animation). */
     public boolean moving() {
         if (entityData.get(HOLDING)) {
             return false;
+        }
+        if (home != null) {
+            return !home.reachedFrom(position());
         }
         if (links.collecting()) {
             return Collecting.moving(collectPhase());
@@ -233,6 +246,9 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     /** Where the drone is heading in its current phase, or empty when it is idle, waiting or digging. */
     public Optional<Vec3> target() {
+        if (home != null) {
+            return Optional.of(home.at());
+        }
         if (links.mining()) {
             return switch (minePhase()) {
                 case TO_ROCK -> Optional.ofNullable(rock).map(this::spot);
@@ -286,8 +302,11 @@ public class HelperDrone extends Entity implements GeoEntity {
         lookForBigBodies();
         if (tickCount % CHARGE_LOOK == 0) {
             charging = chargePerTick(server);
+            lookForHome(server);
         }
-        if (links.collecting()) {
+        if (home != null) {
+            tickHome();
+        } else if (links.collecting()) {
             tickCollecting(server);
         } else if (links.mining()) {
             tickMining(server);
@@ -340,6 +359,34 @@ public class HelperDrone extends Entity implements GeoEntity {
         setPos(next.x, next.y, next.z);
         entityData.set(HOLDING, route.blocked());
         return HelperSteering.reached(next, target.get(), reach, cells);
+    }
+
+    /** Sets off for the nearest place to charge when low, keeps up with one that moves, and goes back to work when charged or if it has gone. */
+    private void lookForHome(ServerLevel server) {
+        boolean wanted = HomeTrip.wanted(battery, home != null, Config.HELPER_HOME_BELOW.get().floatValue(), Config.HELPER_HOME_FULL.get().floatValue());
+        HomeTrip.Home found = wanted ? nearestHome(server).orElse(null) : null;
+        if ((home == null) != (found == null)) {
+            route.clear();
+        }
+        home = found;
+    }
+
+    /** A drone stops a little inside a charger's reach, so a small drift doesn't take it out again. */
+    private Optional<HomeTrip.Home> nearestHome(ServerLevel server) {
+        double range = Config.HELPER_HOME_RANGE.get();
+        Optional<HomeTrip.Home> core = server.getData(ModAttachments.STATIONS).nearest(position(), range)
+                .map(station -> new HomeTrip.Home(station.position(), Config.HELPER_CORE_RANGE.get() * HOME_INSIDE));
+        Optional<HomeTrip.Home> pad = ChargingPads.nearest(server, position(), range).map(place -> new HomeTrip.Home(place, Config.HELPER_PAD_RANGE.get() * HOME_INSIDE));
+        return HomeTrip.nearer(position(), core, pad);
+    }
+
+    private void tickHome() {
+        if (home.reachedFrom(position())) {
+            route.clear();
+            entityData.set(HOLDING, false);
+        } else {
+            fly(Optional.of(home.at()));
+        }
     }
 
     private void tickFerry(ServerLevel server) {
@@ -566,6 +613,7 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** One line about the job: the phase, what is carried, and the links. */
     public Component status() {
         String phase = route.blocked() ? "blocked"
+                : home != null ? (home.reachedFrom(position()) ? "charging" : "going_home")
                 : (links.collecting() ? collectPhase().name() : links.mining() ? minePhase().name() : phase().name()).toLowerCase(java.util.Locale.ROOT);
         return Component.translatable("message.void_reclaimer.helper.status." + phase, load())
                 .append(" ").append(Component.translatable("message.void_reclaimer.helper.battery", Math.round(battery * 100f)));

@@ -131,6 +131,10 @@ public final class ModAttachments {
                     .build());
 
     /** A level's Data Monoliths, saved with it so that an unloaded one still holds its sector. The server's alone. */
+    /** The Charging Pads of a level with power, by their block. Not saved: each says so again when it loads. */
+    public static final Supplier<AttachmentType<java.util.Map<net.minecraft.core.BlockPos, com.voidreclaimer.helper.ChargingPads.Seen>>> CHARGING_PADS = ATTACHMENT_TYPES.register("charging_pads",
+            () -> AttachmentType.<java.util.Map<net.minecraft.core.BlockPos, com.voidreclaimer.helper.ChargingPads.Seen>>builder(() -> new java.util.HashMap<>()).build());
+
     /** The logs decoded so far, kept on Earth. */
     public static final Supplier<AttachmentType<com.voidreclaimer.relic.Archive>> ARCHIVE = ATTACHMENT_TYPES.register("archive",
             () -> AttachmentType.builder(() -> com.voidreclaimer.relic.Archive.EMPTY)
