@@ -25,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -223,6 +224,39 @@ public final class ClimateShieldGameTests {
             } finally {
                 earth.setData(ModAttachments.PYLONS, pylons);
                 ClimateShield.lower(earth);
+            }
+        });
+    }
+
+    /** They come out to their Monolith for a while, and then go back to their days. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void villagersGatherWhenItGoesUp(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos pos = spot(9);
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(10, () -> {
+            earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            var monolith = (com.voidreclaimer.monolith.MonolithBlockEntity) earth.getBlockEntity(pos);
+            var villager = net.minecraft.world.entity.EntityType.VILLAGER.create(earth);
+            try {
+                villager.addTag(com.voidreclaimer.monolith.Villagers.TAG);
+                villager.setPos(pos.getX() + 8.5, pos.getY(), pos.getZ() + 0.5);
+                earth.addFreshEntity(villager);
+                ClimateShield.lower(earth);
+                com.voidreclaimer.monolith.Villagers.tick(earth, monolith, earth.getGameTime(), false);
+                helper.assertFalse(villager.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET) && villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET).get().getTarget().currentBlockPosition().equals(pos), "they gathered with the Shield down");
+                ClimateShield.raise(earth);
+                helper.assertTrue(ClimateShield.justRaised(earth), "it doesn't read as lately raised");
+                com.voidreclaimer.monolith.Villagers.tick(earth, monolith, earth.getGameTime(), false);
+                helper.assertTrue(villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET).filter(target -> target.getTarget().currentBlockPosition().equals(pos)).isPresent(), "they did not set off for the Monolith");
+                earth.setData(ModAttachments.CLIMATE_SHIELD_AT, earth.getGameTime() - com.voidreclaimer.Config.SHIELD_GATHER_TICKS.get());
+                helper.assertFalse(ClimateShield.justRaised(earth), "they stayed gathered for good");
+                helper.succeed();
+            } finally {
+                villager.discard();
+                ClimateShield.lower(earth);
+                earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                SpireGameTests.forceChunks(earth, pos, 3, false);
             }
         });
     }

@@ -162,6 +162,10 @@ public final class ModAttachments {
                     .sync(net.minecraft.network.codec.ByteBufCodecs.BOOL)
                     .build());
 
+    /** Ruined Earth level only: the game time the Climate Shield went up. The server's alone. */
+    public static final Supplier<AttachmentType<Long>> CLIMATE_SHIELD_AT = ATTACHMENT_TYPES.register("climate_shield_at",
+            () -> AttachmentType.builder(() -> 0L).serialize(com.mojang.serialization.Codec.LONG).build());
+
     /** Ruined Earth level only: which of the three skies is shown. Saved with the level and synced to every client in it. */
     public static final Supplier<AttachmentType<com.voidreclaimer.earth.SkyEra>> EARTH_SKY_ERA = ATTACHMENT_TYPES.register("earth_sky_era",
             () -> AttachmentType.builder(() -> com.voidreclaimer.earth.SkyEra.RUINED)
