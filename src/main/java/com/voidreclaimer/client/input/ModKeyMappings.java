@@ -40,6 +40,10 @@ public final class ModKeyMappings {
     public static final KeyMapping SIGNAL_MAP = new KeyMapping("key.void_reclaimer.signal_map",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
 
+    /** Picks which ore an Ore Prospector's ping follows: each one in reach in turn, then the nearest of any kind again. */
+    public static final KeyMapping PROSPECTOR_ORE = new KeyMapping("key.void_reclaimer.prospector_ore",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+
     /** Hold to open the module wheel (Left Alt: C is vanilla's save-hotbar key). */
     public static final KeyMapping MODULE_WHEEL = new KeyMapping("key.void_reclaimer.module_wheel",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
@@ -88,6 +92,7 @@ public final class ModKeyMappings {
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);
+        event.register(PROSPECTOR_ORE);
         event.register(UNLINK);
         event.register(OPEN_UPLINK);
         event.register(SEPARATE);

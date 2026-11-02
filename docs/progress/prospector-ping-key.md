@@ -1,0 +1,3 @@
+## A key picks the ore the ping follows: done
+- K walks the Ore Prospector's ping through the ores in reach, nearest first, and back to the nearest of any kind, which is where it starts. The HUD says "Ping follows ..." while one is picked, and a picked ore with none in reach makes the ping wait for one.
+- **Tests:** `OreProspectorLayerTest`. **Seen in a client:** with iron and copper ore in reach, K said "Ping follows Iron Asteroid Ore" on the HUD. The test client has no sound, and `OreProspectorLayerTest` covers only the order K walks, so the ping keeping to the picked ore is unheard: read in the code only.
