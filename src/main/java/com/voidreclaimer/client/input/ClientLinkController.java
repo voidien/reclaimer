@@ -32,6 +32,15 @@ public final class ClientLinkController {
                 PacketDistributor.sendToServer(new com.voidreclaimer.network.SeparateBodyPayload());
             }
         }
+        while (ModKeyMappings.SIGNAL_MAP.consumeClick()) {
+            if (player != null && com.voidreclaimer.link.SignalMapper.has(player)) {
+                boolean on = !com.voidreclaimer.ClientConfig.SIGNAL_MAP.get();
+                com.voidreclaimer.ClientConfig.SIGNAL_MAP.set(on);
+                com.voidreclaimer.ClientConfig.SIGNAL_MAP.save();
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(on ? "message.void_reclaimer.signal_map_on" : "message.void_reclaimer.signal_map_off")
+                        .withStyle(net.minecraft.ChatFormatting.AQUA), true);
+            }
+        }
         while (ModKeyMappings.UNLINK.consumeClick()) {
             // The home dust cap is set only while linked: out of a shell the key has nothing to do.
             if (player == null || player.getData(ModAttachments.HOME_DUST_CAPACITY) < 0f) {
