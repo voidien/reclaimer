@@ -5,8 +5,10 @@ import com.voidreclaimer.api.event.ShipPushedEvent;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BoxCollision;
 import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.flight.ThrusterFlight;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -67,12 +69,17 @@ public final class ShipPush {
         if (length <= 0.0) {
             return speed;
         }
-        BoxCollision.ShipContact contact = BoxCollision.shipAhead(player, speed.scale((length + REACH) / length));
-        if (contact == null || !(contact.ship() instanceof ServerSubLevel ship)) {
+        Vec3 ahead = speed.scale((length + REACH) / length);
+        BoxCollision.ShipContact contact = BoxCollision.shipAhead(player, ahead);
+        Vec3 point = contact == null ? player.position() : contact.point();
+        // A body flying with a ship reports its speed in the world, and touched the hull where its client draws it: the server's hull has moved
+        // on and isn't ahead of it, so it is closed with its own ship unless real rock is in the way.
+        SubLevelAccess hit = contact != null ? contact.ship() : BoxCollision.rockAhead(player, ahead) ? null : ShipFrame.ship(player);
+        if (!(hit instanceof ServerSubLevel ship)) {
             return speed;
         }
         double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
-        return closing(ship, contact.point(), speed).scale(ShipPushMath.bodyLoses(Bodies.stats(player).mass() * Config.BODY_PUSH_MASS.get(), shipMass));
+        return closing(ship, point, speed).scale(ShipPushMath.bodyLoses(Bodies.stats(player).mass() * Config.BODY_PUSH_MASS.get(), shipMass));
     }
 
     /** {@code speed} in blocks a tick, less what {@code ship} is doing that way at {@code point}: nothing if the hull is pulling away. */

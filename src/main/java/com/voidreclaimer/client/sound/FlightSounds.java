@@ -50,8 +50,9 @@ public final class FlightSounds {
     }
 
     private static boolean isBraking(LocalPlayer player) {
+        double speed = player.getDeltaMovement().subtract(com.voidreclaimer.flight.ShipFrame.speed(player)).length();
         return poweredFlight(player)
-                && ThrusterFlight.isBraking(player, player.getData(ModAttachments.FLIGHT_INPUT), player.getDeltaMovement().length())
-                && player.getDeltaMovement().length() > BRAKING_SPEED;
+                && ThrusterFlight.isBraking(player, player.getData(ModAttachments.FLIGHT_INPUT), speed)
+                && speed > BRAKING_SPEED;
     }
 }

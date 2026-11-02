@@ -7,6 +7,7 @@ import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
+import dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LivingEntityMovementExtension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Vector3d;
 
 /** Phase 1 energy and Phase 2 flight, driven through real player ticks. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -24,6 +26,30 @@ public final class FlightGameTests {
     private static final int TICKS = 20;
 
     private FlightGameTests() {}
+
+    /**
+     * A body leaving a moving ship carries on at the ship's speed, as momentum. Sable keeps that speed apart from the body's own and fades it only
+     * in vanilla travel, so left there it would push the body on for good, with the HUD at zero and the dampener out of reach.
+     */
+    @GameTest(template = "empty")
+    public static void aShipsSpeedBecomesMomentumTheDampenerCanStop(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 22_500.5, 80, 0.5);
+        try {
+            setEnergy(player, 100f);
+            Vector3d inherited = ((LivingEntityMovementExtension) player).sable$getInheritedVelocity();
+            inherited.set(0.0, 0.0, 0.2);
+            ThrusterFlight.travel(player);
+            helper.assertTrue(inherited.lengthSquared() == 0.0, "the ship's speed stayed where the dampener cannot reach it: " + inherited);
+            helper.assertTrue(player.getDeltaMovement().z > 0.1, "the ship's speed was lost, not kept: " + player.getDeltaMovement());
+            for (int i = 0; i < 100; i++) {
+                ThrusterFlight.travel(player);
+            }
+            helper.assertTrue(player.getDeltaMovement().length() < 0.001, "the dampener did not stop the body: " + player.getDeltaMovement());
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
 
     @GameTest(template = "empty")
     public static void sunlightChargesInOpenSpace(GameTestHelper helper) {

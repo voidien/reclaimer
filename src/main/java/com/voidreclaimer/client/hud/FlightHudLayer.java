@@ -3,6 +3,7 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.flight.AfterburnerState;
 import com.voidreclaimer.flight.FlightStats;
+import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.client.DeltaTracker;
@@ -21,6 +22,8 @@ public final class FlightHudLayer {
     private static final double NOSE_SHOWN_FROM = 1.5;
     private static final int NOSE_SIZE = 4;
     private static final int NOSE_MARGIN = 12;
+    /** Blocks a tick: a ship going slower than this is not worth a word on the HUD. */
+    private static final double SHIP_UNDER_WAY = 0.01;
 
     private FlightHudLayer() {}
 
@@ -40,6 +43,18 @@ public final class FlightHudLayer {
         graphics.fill(point.x() + NOSE_SIZE, point.y() - NOSE_SIZE, point.x() + NOSE_SIZE + 1, point.y() + NOSE_SIZE, color);
     }
 
+    /** The speed, and what it is measured from when that is a ship under way. */
+    private static Component speedLine(double speed, Player player) {
+        String shown = String.format("%.1f", speed);
+        var ship = ShipFrame.speed(player).lengthSqr() < SHIP_UNDER_WAY * SHIP_UNDER_WAY ? null : ShipFrame.ship(player);
+        if (ship == null) {
+            return Component.translatable("hud.void_reclaimer.speed", shown);
+        }
+        String name = ship.getName();
+        return name == null || name.isBlank() ? Component.translatable("hud.void_reclaimer.speed_to_ship", shown)
+                : Component.translatable("hud.void_reclaimer.speed_to", shown, name);
+    }
+
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || !(mc.getCameraEntity() instanceof Player player) || !ThrusterFlight.isActive(player)) {
@@ -50,8 +65,8 @@ public final class FlightHudLayer {
         int x = graphics.guiWidth() / 2 + 96;
         int y = graphics.guiHeight() - 20;
 
-        double speed = player.getDeltaMovement().length() * FlightStats.TICKS_PER_SECOND;
-        graphics.drawString(font, Component.translatable("hud.void_reclaimer.speed", String.format("%.1f", speed)), x, y, COLOR_NORMAL);
+        double speed = player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND;
+        graphics.drawString(font, speedLine(speed, player), x, y, COLOR_NORMAL);
 
         Component status;
         int color;
