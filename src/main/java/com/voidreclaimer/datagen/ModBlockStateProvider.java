@@ -12,6 +12,23 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         super(output, VoidReclaimer.MOD_ID, helper);
     }
 
+    /** A pod that sinks as its four petals fold out. */
+    private net.neoforged.neoforge.client.model.generators.ModelFile capsuleStage(int stage) {
+        var texture = modLoc("block/probe_capsule");
+        int pod = 14 - 4 * stage;
+        int reach = Math.min(5, 2 * stage);
+        var model = models().getBuilder("block/probe_capsule_" + stage).parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", texture).texture("all", texture);
+        model.element().from(5, 0, 5).to(11, pod, 11).allFaces((direction, face) -> face.texture("#all")).end();
+        if (reach > 0) {
+            model.element().from(5 - reach, 0, 6).to(5, 1, 10).allFaces((direction, face) -> face.texture("#all")).end();
+            model.element().from(11, 0, 6).to(11 + reach, 1, 10).allFaces((direction, face) -> face.texture("#all")).end();
+            model.element().from(6, 0, 5 - reach).to(10, 1, 5).allFaces((direction, face) -> face.texture("#all")).end();
+            model.element().from(6, 0, 11).to(10, 1, 11 + reach).allFaces((direction, face) -> face.texture("#all")).end();
+        }
+        return model;
+    }
+
     @Override
     protected void registerStatesAndModels() {
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
@@ -83,6 +100,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.MONOLITH_STONE.get(), cubeAll(ModBlocks.MONOLITH_STONE.get()));
         simpleBlockWithItem(ModBlocks.PYLON_STONE.get(), cubeAll(ModBlocks.PYLON_STONE.get()));
         simpleBlockWithItem(ModBlocks.PROBE_LAUNCHER.get(), cubeAll(ModBlocks.PROBE_LAUNCHER.get()));
+        getVariantBuilder(ModBlocks.PROBE_CAPSULE.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(capsuleStage(state.getValue(com.voidreclaimer.probe.ProbeCapsuleBlock.STAGE))).build());
         simpleBlockWithItem(ModBlocks.RELIC_HULL.get(), cubeAll(ModBlocks.RELIC_HULL.get()));
         simpleBlockWithItem(ModBlocks.RELIC_CASING.get(), cubeAll(ModBlocks.RELIC_CASING.get()));
         simpleBlockWithItem(ModBlocks.RELIC_ARRAY.get(), cubeAll(ModBlocks.RELIC_ARRAY.get()));

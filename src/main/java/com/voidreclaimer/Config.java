@@ -208,6 +208,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue PROBE_FE_PER_THOUSAND;
     public static final ModConfigSpec.IntValue PROBE_MIN_RPM;
     public static final ModConfigSpec.DoubleValue PROBE_STRESS;
+    public static final ModConfigSpec.IntValue PROBE_UNFOLD_SECONDS;
+    public static final ModConfigSpec.IntValue PROBE_LOAD_SECONDS;
     public static final ModConfigSpec.IntValue RELIC_BEACON_RANGE;
     public static final ModConfigSpec.DoubleValue RELIC_EYE_ENERGY;
     public static final ModConfigSpec.DoubleValue SEED_VAULT_RANGE;
@@ -632,6 +634,8 @@ public final class Config {
         PROBE_FE_PER_THOUSAND = BUILDER.comment("Forge Energy a shot costs for each thousand blocks.").defineInRange("fePerThousand", 5_000, 0, 10_000_000);
         PROBE_MIN_RPM = BUILDER.comment("The slowest shaft a launcher will fire on.").defineInRange("minRpm", 64, 0, 256);
         PROBE_STRESS = BUILDER.comment("Stress a launcher takes on its shaft, per RPM.").defineInRange("stress", 32.0, 0.0, 1_024.0);
+        PROBE_UNFOLD_SECONDS = BUILDER.comment("How long a capsule takes to open.").defineInRange("unfoldSeconds", 3, 0, 600);
+        PROBE_LOAD_SECONDS = BUILDER.comment("How long a probe keeps its chunk loaded after it opens, to link in.").defineInRange("loadSeconds", 60, 0, 3_600);
         BUILDER.pop();
 
         BUILDER.comment("Derelict relics. Changing these moves every wreck not yet generated.").push("relics");

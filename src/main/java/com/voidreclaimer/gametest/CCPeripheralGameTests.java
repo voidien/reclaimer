@@ -506,7 +506,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.ProbeLauncherPeripheral();
             var launcher = place(level, pos, ModBlocks.PROBE_LAUNCHER.get(), com.voidreclaimer.probe.ProbeLauncherBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Probe Launcher", "getRange", "getCoils", "getEnergy", "getEnergyCapacity", "getTarget", "setTarget");
+            requireMethods(helper, Lookup.of(level, pos), "Probe Launcher", "getRange", "getCoils", "getEnergy", "getEnergyCapacity", "getTarget", "setTarget", "canFire", "fire", "isBlind", "setBlind", "getHeading");
             helper.assertTrue(lua.getCoils(launcher) == 0 && lua.getRange(launcher) == com.voidreclaimer.Config.PROBE_BASE_RANGE.get(), "a fresh launcher reads " + lua.getRange(launcher));
             helper.assertTrue(lua.getEnergyCapacity(launcher) == com.voidreclaimer.Config.PROBE_FE_BUFFER.get(), "its buffer reads " + lua.getEnergyCapacity(launcher));
             launcher.coils().setStackInSlot(0, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.LAUNCHER_COIL.get()));

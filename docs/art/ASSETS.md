@@ -246,7 +246,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (42)
+### Blocks (43)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -274,6 +274,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | paint_ark_white | `block/paint_ark_white.png` | 16x16 | yes | placeholder | clean pale panels with thin seams, a hull paint |  |
 | paint_mind_black | `block/paint_mind_black.png` | 16x16 | yes | placeholder | near black casing with thin blue lines, a hull paint |  |
 | paint_hazard_stripes | `block/paint_hazard_stripes.png` | 16x16 | yes | placeholder | diagonal yellow and black hazard stripes, a hull paint |  |
+| probe_capsule | `block/probe_capsule.png` | 16x16 | yes | placeholder | scorched pale metal plating of a landing pod |  |
 | probe_launcher | `block/probe_launcher.png` | 16x16 | yes | placeholder | dark steel housing with a round barrel mouth at the centre |  |
 | relic_hull | `block/relic_hull.png` | 16x16 | yes | placeholder | pitted grey ship hull plate, old rivets, scorched and streaked with rust, plain |  |
 | relic_seat | `block/relic_seat.png` | 16x16 | yes | placeholder | worn brown seat cushion, cracked, with a grey metal frame |  |
