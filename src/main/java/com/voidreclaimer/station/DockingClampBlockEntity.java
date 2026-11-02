@@ -1,6 +1,9 @@
 package com.voidreclaimer.station;
 
 import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.HelmSeat;
+import com.voidreclaimer.ship.HelmSeats;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -8,7 +11,9 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.simulated_team.simulated.util.SimAssemblyHelper;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -139,7 +144,9 @@ public class DockingClampBlockEntity extends BlockEntity {
         }
         dockedName = visitor.getName() == null ? "" : visitor.getName();
         dockedData = visitor.getUserDataTag() == null ? new CompoundTag() : visitor.getUserDataTag().copy();
+        Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
         SimAssemblyHelper.disassembleSubLevel(server, visitor, touching, front, rotation, true);
+        seats.forEach((helm, seat) -> seat.moveTo(transform.apply(helm), station));
         docked.clear();
         docked.addAll(landing);
         dockedByPower = false;
@@ -171,10 +178,20 @@ public class DockingClampBlockEntity extends BlockEntity {
         if (blocks.isEmpty()) {
             return set(Status.EMPTY);
         }
+        ServerSubLevel station = Ships.shipAt(server, worldPosition);
+        Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
+        Map<HelmSeat, Vec3> places = new HashMap<>();
+        seats.forEach((helm, seat) -> places.put(seat, station == null ? Vec3.atCenterOf(helm) : station.logicalPose().transformPosition(Vec3.atCenterOf(helm))));
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(server, blocks.get(0), blocks, new BoundingBox3i(min, max));
         if (ship == null) {
             return set(Status.FAILED);
         }
+        places.forEach((seat, place) -> {
+            HelmBlockEntity helm = Ships.helmNearest(server, ship, place);
+            if (helm != null) {
+                seat.moveTo(helm.getBlockPos(), ship);
+            }
+        });
         if (!dockedName.isBlank()) {
             ship.setName(dockedName);
         }

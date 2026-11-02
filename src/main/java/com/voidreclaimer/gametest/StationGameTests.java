@@ -199,6 +199,71 @@ public final class StationGameTests {
         });
     }
 
+    /** A pilot stays in the chair when their ship docks and when it is let go: the Helm moves between plots, and the seat goes with it. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPilotStaysInTheChairThroughDockingAndRelease(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(103_400, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z + 6) + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("DockSeat");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    var visitor = shipNamed(space, "vr_test_" + pos.getX());
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var helm = com.voidreclaimer.ship.Ships.helmNearest(space, visitor,
+                                new net.minecraft.world.phys.Vec3(visitor.logicalPose().position().x(), visitor.logicalPose().position().y(), visitor.logicalPose().position().z()));
+                        helper.assertTrue(helm != null, "no Helm on the visitor");
+                        var where = visitor.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.atBottomCenterOf(helm.getBlockPos()));
+                        var player = TestPlayers.survivalInDeepSpace(helper, where.x, where.y + 1, where.z);
+                        var pilot = server.getPlayerList().getPlayer(player.getUUID());
+                        helper.assertTrue(pilot != null && helm.seat(pilot), "the pilot could not sit");
+                        var clamp = clampOf(space, "DockSeat");
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        var station = com.voidreclaimer.ship.Ships.shipAt(space, clamp.getBlockPos());
+                        var docked = clamp.dock();
+                        helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+                        helper.runAfterDelay(10, () -> {
+                            helper.assertTrue(pilot.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat, "docking threw the pilot out of the chair");
+                            var seat = (com.voidreclaimer.ship.HelmSeat) pilot.getVehicle();
+                            helper.assertTrue(com.voidreclaimer.ship.Ships.shipAt(space, seat.helmPos()) == station, "the seat is not on the station");
+                            helper.assertTrue(space.getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity at && at.pilot() == pilot, "the Helm does not know its pilot");
+                            var released = clamp.release();
+                            helper.assertTrue(released == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "the clamp did not let go: " + released);
+                            var ship = shipNamed(space, "vr_test_" + pos.getX());
+                            helper.assertTrue(ship != null, "no ship after the release");
+                            helper.runAfterDelay(10, () -> {
+                                boolean seated = pilot.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat;
+                                boolean aboard = seated && com.voidreclaimer.ship.Ships.shipAt(space, ((com.voidreclaimer.ship.HelmSeat) pilot.getVehicle()).helmPos()) == ship;
+                                TestPlayers.remove(player);
+                                remove(server, space, pos, "DockSeat");
+                                remove(server, space, pos, "vr_test_" + pos.getX());
+                                helper.assertTrue(seated, "the release threw the pilot out of the chair");
+                                helper.assertTrue(aboard, "the seat is not on the released ship");
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /**
      * A clamp asks every ship what sits in its front cell, in that ship's own coordinates. From far away those coordinates run
      * on into another ship's plot, and the block found there is not the far ship's: the far ship must not count as a visitor.

@@ -43,6 +43,20 @@ public final class HelmSeats {
         return false;
     }
 
+    /** Who is sitting at the Helms among {@code blocks}, by Helm, for moving those blocks to another ship without losing them. */
+    public static java.util.Map<BlockPos, HelmSeat> at(Level level, java.util.List<BlockPos> blocks) {
+        java.util.Map<BlockPos, HelmSeat> seats = new java.util.HashMap<>();
+        for (BlockPos block : blocks) {
+            if (level.getBlockEntity(block) instanceof HelmBlockEntity) {
+                HelmSeat seat = of(level, block);
+                if (seat != null) {
+                    seats.put(block, seat);
+                }
+            }
+        }
+        return seats;
+    }
+
     static void track(HelmSeat seat) {
         if (!seat.level().isClientSide()) {
             SEATS.add(seat);

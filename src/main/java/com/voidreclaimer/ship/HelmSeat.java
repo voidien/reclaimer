@@ -70,6 +70,12 @@ public class HelmSeat extends Entity {
         return entityData.get(HELM);
     }
 
+    /** The Helm has moved to {@code helm} on {@code to}, by docking or being released: the pilot stays in the chair. */
+    public void moveTo(BlockPos helm, dev.ryanhcode.sable.sublevel.SubLevel to) {
+        entityData.set(HELM, helm.immutable());
+        ship = to.getUniqueId();
+    }
+
     @Override
     public void tick() {
         super.tick();
