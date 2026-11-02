@@ -337,6 +337,9 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
             chargeTick(server);
         }
         pulseTick(server);
+        if (elapsed >= 0 && com.voidreclaimer.relic.SeedVault.near(server, worldPosition)) {
+            pulseTick(server);
+        }
     }
 
     private void pulseTick(ServerLevel server) {

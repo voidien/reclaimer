@@ -107,6 +107,21 @@ public final class ToolModules {
         }
     });
 
+    /** Cutting Torch: the fastest thing there is through rock, and hard on the arm that holds it. */
+    public static final DeferredHolder<ToolModuleType, ToolModuleType> CUTTING_TORCH = TYPES.register("cutting_torch", () -> new ToolModuleType() {
+        @Override
+        public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
+            return state.is(ModBlocks.ASTEROID_BLOCKS) ? TORCH_SPEED : speed;
+        }
+
+        @Override
+        public float wear() {
+            return TORCH_WEAR;
+        }
+    });
+
+    private static final float TORCH_SPEED = 25f;
+    private static final float TORCH_WEAR = 3f;
     private static final float SALVAGE_SPEED = 20f;
     private static final float DRILL_SPEED = 10f;
     private static final float HARVESTER_SPEED = 4f;

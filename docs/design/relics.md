@@ -25,6 +25,14 @@ Placed in `applyBiomeDecoration`, after the rock, so a wreck can lie buried in a
 ## What they hold
 Dust, scrap that salvages to dust, schematics that teach old parts only relics give, schematics that teach looks (hull paints and trims), rare old parts with a trade-off, and Void Alloy, 1 to 3 in a normal wreck and up to 8 in the biggest. **Schematics (`relic/SchematicItem`, `relic/RollSchematic`):** one medium wreck in three holds one, and every large or huge one, in its prize locker. Used once, it teaches for good. What it teaches is a milestone with a `taught` criterion, which nothing else can reach, so a recipe or a hull paint that asks for it comes only from wrecks. It comes up as something you don't know yet, and once you know all that a wreck could teach, as Void Alloy. Fugitive Rust comes from ship wrecks, Ark White from the very biggest, Mind Black from AI wrecks, and Hazard Stripes from any.
 
+**Old parts**, each taught by a schematic and made in the Replicator with Void Alloy, all with a trade-off:
+- **Runaway Thruster** (ship wrecks): 40% more push than a Mk II and 60% more mass.
+- **Ark Cell** (ship wrecks): a core with twice a Mk III's energy and half its sun.
+- **Cargo Hold** (ship wrecks): 5 rows of slots and a mass of 3.
+- **Cutting Torch** (any wreck): 25 through rock, where a drill does 10, and three times the wear.
+- **Mind's Eye** (AI wrecks): an Ore Prospector at twice the range, plus a Relic Scanner's marks for nothing, every 5 seconds, and it drains `relics.eyeEnergy` (0.5) a second while fitted.
+- **Seed Vault** (large ship wrecks and up): a mass of 4, and a Spire within `relics.seedVaultRange` (64) of it pulses twice as fast.
+
 ## Finding them
 - **By eye:** a dim blinking amber beacon, seen from far beyond the render distance, within `relics.beaconRange` (2,500 blocks). Every three seconds the server tells each body which wrecks in range still blink, worked out from the field, so nothing has to load, and the client draws each in its real direction (`relic/RelicBeacons`, `client/render/RelicBeaconRenderer`). A blink comes every five seconds, each wreck in its own time. A wreck goes dark when its core is out, or for one with no core, when a locker is opened, so a pack's design with neither blinks for ever. Which have gone dark is saved on the level (`RelicsCleared`).
 - **The Relic Scanner:** a sensor module, expensive to make and to use, as the owner asked (`relic/RelicScanner`). It takes 4 Void Alloy to make, and a ping, on its own key (J), costs `relics.scanEnergy` (40) with `relics.scanCooldown` (60 s) before the next. A ping reaches `relics.scanRange` (12,000 blocks), far past the beacons, and marks the nearest wreck of each size that still has anything to give, which no beacon can tell you. The marks last until the next ping could be sent, and an ion storm blinds them like any sensor's.

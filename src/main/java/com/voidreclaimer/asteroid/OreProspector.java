@@ -56,7 +56,7 @@ public final class OreProspector {
 
     /** What {@code player}'s Prospector marks now: nothing in low power. */
     public static List<Mark> marks(ServerPlayer player) {
-        return Energy.canPowerSystems(player) ? scan(player.serverLevel(), player.getEyePosition(), Config.PROSPECTOR_RANGE.get()) : List.of();
+        return Energy.canPowerSystems(player) ? scan(player.serverLevel(), player.getEyePosition(), com.voidreclaimer.relic.MindsEye.has(player) ? 2 * Config.PROSPECTOR_RANGE.get() : Config.PROSPECTOR_RANGE.get()) : List.of();
     }
 
     /** Ticks to the next ping with the nearest mark {@code distance} off: slowest at the edge of {@code range}, quickest on top of it. */

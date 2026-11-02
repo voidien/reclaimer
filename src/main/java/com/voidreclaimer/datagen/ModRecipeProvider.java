@@ -142,6 +142,12 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "mining_laser", ModItems.MINING_LASER.get(), 1, DustCost.of(50, 40, 30, 40), 120, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "repair_arm", ModItems.REPAIR_ARM.get(), 1, DustCost.of(40, 30, 20, 30), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
         replicator(output, "storm_scanner", ModItems.STORM_SCANNER.get(), 1, DustCost.of(30, 30, 20, 40), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
+        oldPart(output, "runaway_thruster", ModItems.RUNAWAY_THRUSTER.get(), DustCost.of(120, 40, 40, 80), 120, Milestones.PART_RUNAWAY_THRUSTER, 2);
+        oldPart(output, "ark_cell", ModItems.ARK_CELL.get(), DustCost.of(80, 120, 40, 120), 150, Milestones.PART_ARK_CELL, 3);
+        oldPart(output, "cargo_hold", ModItems.CARGO_HOLD.get(), DustCost.of(160, 60, 40, 60), 120, Milestones.PART_CARGO_HOLD, 2);
+        oldPart(output, "cutting_torch", ModItems.CUTTING_TORCH.get(), DustCost.of(120, 60, 20, 60), 90, Milestones.PART_CUTTING_TORCH, 2);
+        oldPart(output, "minds_eye", ModItems.MINDS_EYE.get(), DustCost.of(60, 140, 60, 100), 150, Milestones.PART_MINDS_EYE, 3);
+        oldPart(output, "seed_vault", ModItems.SEED_VAULT.get(), DustCost.of(80, 80, 160, 80), 180, Milestones.PART_SEED_VAULT, 4);
         output.accept(VoidReclaimer.id("replicator/relic_scanner"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.RELIC_SCANNER.get())), DustCost.of(120, 120, 60, 120), 180 * 20,
                 ReplicatorCategories.MODULES, Milestones.EXPANSION, Optional.empty(), Optional.empty(), voidAlloy(4)), null);
         replicator(output, "ore_prospector", ModItems.ORE_PROSPECTOR.get(), 1, DustCost.of(40, 30, 20, 30), 90, ReplicatorCategories.MODULES, Milestones.EXPANSION);
@@ -270,6 +276,11 @@ public final class ModRecipeProvider extends RecipeProvider {
     private static void alloyed(RecipeOutput output, String name, ItemLike result, int alloy, DustCost cost, int seconds, ResourceKey<ReplicatorCategory> category) {
         ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(result)), cost, seconds * 20, category, TITAN_UNLOCK, Optional.empty(), Optional.empty(), voidAlloy(alloy));
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
+    }
+
+    /** A part only a schematic teaches: dust and {@code alloy} Void Alloy. */
+    private static void oldPart(RecipeOutput output, String name, ItemLike result, DustCost cost, int seconds, ResourceKey<com.voidreclaimer.api.milestone.Milestone> taught, int alloy) {
+        output.accept(VoidReclaimer.id("replicator/" + name), new ReplicatorRecipe(List.of(new ItemStack(result)), cost, seconds * 20, ReplicatorCategories.MODULES, taught, Optional.empty(), Optional.empty(), voidAlloy(alloy)), null);
     }
 
     private static List<SizedIngredient> voidAlloy(int count) {

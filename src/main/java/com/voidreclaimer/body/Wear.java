@@ -103,7 +103,8 @@ public final class Wear {
     public static void onToolUse(ServerPlayer player) {
         BodyData.Mount mount = Bodies.view(player).activeToolMount();
         if (mount != null) {
-            add(player, mount.socket(), Config.WEAR_PER_TOOL_USE.get().floatValue(), FLOOR_FROM_USE);
+            var type = Parts.toolType(Bodies.activeTool(player));
+            add(player, mount.socket(), Config.WEAR_PER_TOOL_USE.get().floatValue() * (type == null ? 1f : type.wear()), FLOOR_FROM_USE);
         }
     }
 
