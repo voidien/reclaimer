@@ -628,7 +628,7 @@ public final class AeronauticsGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theChairsTurnGoesOutWithTheHelm(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(99_000, 200, 9_000);
+        BlockPos pos = new BlockPos(97_200, 200, 9_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
@@ -648,6 +648,125 @@ public final class AeronauticsGameTests {
                     helper.assertFalse(gone, "the chair stays turned with nobody in it");
                     helper.succeed();
                 });
+            });
+        }));
+    }
+
+    /**
+     * A pilot who leaves a ship flies relative to it: the dampener stops them at the ship's speed, however fast that is, so they can fly round it
+     * and get back aboard. Past the range the ship no longer counts, and the same dampener stops them dead.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theDampenerStopsABodyAtTheSpeedOfTheShipItLeft(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(96_400, 200, 12_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            com.voidreclaimer.flight.ShipFrame.tick(player);
+            helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(player) == ship, "the seat did not count as being on the ship");
+            player.stopRiding();
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -6), new org.joml.Vector3d());
+            Runnable fly = () -> {
+                com.voidreclaimer.flight.ShipFrame.tick(player);
+                com.voidreclaimer.flight.ThrusterFlight.travel(player);
+            };
+            helper.startSequence().thenExecuteFor(100, fly).thenExecute(() -> {
+                double behind = player.getDeltaMovement().subtract(com.voidreclaimer.flight.ShipFrame.speed(player)).length();
+                double going = player.getDeltaMovement().length() * 20.0;
+                helper.assertTrue(com.voidreclaimer.flight.ShipFrame.ship(player) == ship, "the body lost its ship");
+                helper.assertTrue(going > 5.0 && behind < 0.01, "the body goes " + going + " blocks a second, " + behind + " a tick off the ship's speed");
+                player.setPos(player.getX() + 200.0, player.getY(), player.getZ());
+            }).thenExecuteFor(100, fly).thenExecute(() -> {
+                Vec3 speed = player.getDeltaMovement();
+                boolean held = com.voidreclaimer.flight.ShipFrame.ship(player) != null;
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertFalse(held, "a ship 200 blocks off still counts");
+                helper.assertTrue(speed.length() < 0.001, "out of range the dampener did not stop the body: " + speed);
+                helper.succeed();
+            });
+        }));
+    }
+
+    /**
+     * A body keeping up with a ship goes at the ship's speed, and what it reports when it touches the hull is that speed. The server's hull has
+     * moved on from where the client drew it, and finding none ahead must not make that a crash at the ship's whole speed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void keepingUpWithAShipIsNoCrash(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(96_800, 200, 15_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            com.voidreclaimer.flight.ShipFrame.tick(player);
+            player.stopRiding();
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -15), new org.joml.Vector3d());
+            TestPlayers.endSpawnProtection(player);
+            helper.startSequence().thenExecuteFor(10, () -> {
+                com.voidreclaimer.flight.ShipFrame.tick(player);
+                com.voidreclaimer.flight.ThrusterFlight.travel(player);
+            }).thenExecute(() -> {
+                player.setPos(player.getX() + 8.0, player.getY(), player.getZ());
+                com.voidreclaimer.flight.ShipFrame.tick(player);
+                float health = player.getHealth();
+                com.voidreclaimer.body.BodyCrash.heard(player, new Vec3(0.0, 0.0, -0.75));
+                float after = player.getHealth();
+                player.setHealth(health);
+                BlockPos rock = BlockPos.containing(player.position().add(0.0, 0.2, -0.85));
+                space.setBlock(rock, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                com.voidreclaimer.body.BodyCrash.heard(player, new Vec3(0.0, 0.0, -0.75));
+                float onRock = player.getHealth();
+                space.setBlock(rock, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(after == health, "keeping up with a ship cost " + (health - after) + " health");
+                helper.assertTrue(onRock < health, "real rock in the way cost nothing: a body beside a ship can still crash");
+                helper.succeed();
+            });
+        }));
+    }
+
+    /**
+     * A client's moves come in bunches, and beside a fast ship each one carries the ship's speed: that is no speeding. When a body really is too
+     * fast and gets pulled back, it keeps the ship's speed, or the ship would leave it behind for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSpeedCheckGoesByTheShipABodyFliesWith(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(96_000, 200, 18_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            com.voidreclaimer.flight.ShipFrame.tick(player);
+            player.stopRiding();
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -30), new org.joml.Vector3d());
+            boolean[] pulled = new boolean[1];
+            Vec3[] kept = new Vec3[1];
+            java.util.function.DoubleConsumer step = times -> {
+                Vec3 wanted = player.position().add(new Vec3(0.0, 0.0, -1.5 * times));
+                player.setPos(wanted);
+                player.doTick();
+                if (player.position().distanceTo(wanted) > 0.5 && !pulled[0]) {
+                    pulled[0] = true;
+                    kept[0] = player.getDeltaMovement();
+                }
+            };
+            helper.startSequence().thenExecuteFor(25, () -> step.accept(1.6)).thenExecute(() -> {
+                helper.assertFalse(pulled[0], "a body going a little faster than its ship was pulled back");
+            }).thenExecuteFor(25, () -> step.accept(2.4)).thenExecute(() -> {
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(pulled[0], "a body far faster than its ship was not pulled back");
+                helper.assertTrue(kept[0].z < -1.0, "pulled back, the body lost the ship's speed: " + kept[0]);
+                helper.succeed();
             });
         }));
     }

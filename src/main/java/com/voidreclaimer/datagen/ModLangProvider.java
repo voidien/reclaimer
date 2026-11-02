@@ -38,6 +38,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_creative_thrusters", "Toggle Thruster Flight (Creative)");
 
         add("hud.void_reclaimer.speed", "%s m/s");
+        add("hud.void_reclaimer.speed_to", "%s m/s to %s");
+        add("hud.void_reclaimer.speed_to_ship", "%s m/s to the ship");
         add("hud.void_reclaimer.dampener_on", "Dampener ON");
         add("hud.void_reclaimer.afterburner", "Burner %s%%");
         add("hud.void_reclaimer.afterburner_cooling", "Burner cooling %s%%");

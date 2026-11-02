@@ -9,10 +9,12 @@ import com.voidreclaimer.tether.Tether;
 import com.voidreclaimer.tether.TetherData;
 import com.voidreclaimer.tether.TetherPhysics;
 import com.voidreclaimer.earth.RuinedEarth;
+import dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LivingEntityMovementExtension;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
 
 /**
  * Zero-G thruster flight shared by both sides.
@@ -98,8 +100,22 @@ public final class ThrusterFlight {
     /** With no thrust held, too little to be a push: the wind alone leans a body on a hull with about this much. */
     private static final double SMALLEST_DRIFT = 0.01;
 
+    /**
+     * A body leaving a moving ship keeps its speed as Sable's inherited velocity, which Sable adds to every move and fades only at the end of
+     * vanilla travel, the method this class replaces. Left there it carries the body on for good, unseen by the HUD and out of the dampener's
+     * reach, so it goes into the momentum.
+     */
+    private static void takeShipSpeed(Player player) {
+        Vector3d inherited = ((LivingEntityMovementExtension) player).sable$getInheritedVelocity();
+        if (inherited.lengthSquared() > 0.0) {
+            player.addDeltaMovement(new Vec3(inherited.x, inherited.y, inherited.z));
+            inherited.zero();
+        }
+    }
+
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
+        takeShipSpeed(player);
         // A big body turns first, so thrust goes where it now points. A push off a wall is a move, not a speed: it stays out of the momentum.
         Vec3 push = com.voidreclaimer.body.BodyTurning.turn(player);
         if (push.lengthSqr() > 0.0) {
@@ -139,8 +155,9 @@ public final class ThrusterFlight {
     public static Vec3 step(Player player, Vec3 velocity, FlightInput input) {
         FlightStats stats = FlightStats.of(player);
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
+        Vec3 frame = ShipFrame.speed(player);
         Vec3 next = FlightPhysics.step(
-                velocity,
+                velocity.subtract(frame),
                 FlightPhysics.thrustDirection(heading.pitch(), heading.yaw(), input),
                 Energy.canPowerSystems(player),
                 player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(),
@@ -148,7 +165,7 @@ public final class ThrusterFlight {
                 cloudDrag(player),
                 weight(player),
                 com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()),
-                FlightPhysics.sideShare(input));
+                FlightPhysics.sideShare(input)).add(frame);
         return tether(player, Landers.brake(player, next, stats.maxSpeed(), weight(player)), stats);
     }
 

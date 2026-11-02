@@ -9,12 +9,31 @@ import net.minecraft.world.phys.Vec3;
 public final class FlightTracker {
     private final ArrayDeque<Vec3> positions = new ArrayDeque<>();
     private double lastSpeed;
+    /** How far ships have carried this body. The positions here have it taken off, so a body keeping up with a ship is judged by its own speed. */
+    private Vec3 carried = Vec3.ZERO;
     /** Where the body's boxes were last clear of everything, and what body that was: a different one proves nothing about this place. */
     private Vec3 clearAt;
     private Chassis clearChassis;
     private int deepTicks;
     /** The view at the last tick a big body was pointing along it. */
     private BodyHeading settled;
+
+    /** {@code position} as this tracker keeps it, with this tick's {@code shipSpeed} added to what the body was carried. */
+    Vec3 inFrame(Vec3 position, Vec3 shipSpeed) {
+        carried = carried.add(shipSpeed);
+        return position.subtract(carried);
+    }
+
+    /** How fast the body has gone on average to {@code position}, as this tracker keeps it, or 0 if that is under {@code stopped}. */
+    double steadySpeed(Vec3 position, double stopped) {
+        double speed = positions.isEmpty() ? 0.0 : positions.peekFirst().distanceTo(position) / positions.size();
+        return speed < stopped ? 0.0 : speed;
+    }
+
+    /** The place in the world of {@code kept}, a position as this tracker keeps it. */
+    Vec3 inWorld(Vec3 kept) {
+        return kept.add(carried);
+    }
 
     /** Records this tick's position, dropping the oldest beyond {@code window} entries. */
     public void record(Vec3 position, int window) {

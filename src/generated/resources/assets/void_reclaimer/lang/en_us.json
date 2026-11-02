@@ -313,6 +313,8 @@
   "hud.void_reclaimer.sensor.signal": "Signal",
   "hud.void_reclaimer.signal_mapper": "±%s m",
   "hud.void_reclaimer.speed": "%s m/s",
+  "hud.void_reclaimer.speed_to": "%s m/s to %s",
+  "hud.void_reclaimer.speed_to_ship": "%s m/s to the ship",
   "hud.void_reclaimer.station_marker": "%s %sm",
   "hud.void_reclaimer.tether.hold_recall": "RECALL %s%%",
   "hud.void_reclaimer.tether.hold_teleport": "TELEPORT %s%%",

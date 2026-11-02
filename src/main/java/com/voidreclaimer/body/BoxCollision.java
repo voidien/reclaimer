@@ -106,6 +106,11 @@ public final class BoxCollision {
         return found;
     }
 
+    /** Whether the world's blocks lie where {@code player}'s body would be if it moved by {@code ahead}. Only a big body has boxes, so the vanilla box counts too. */
+    public static boolean rockAhead(Player player, Vec3 ahead) {
+        return !player.level().noBlockCollision(player, player.getBoundingBox().move(ahead)) || !blocksAhead(player, ahead).isEmpty();
+    }
+
     /** All a body can hit this tick: blocks, ships and other bodies. */
     static List<BodyBoxes.Box> solidsNear(Player player, List<BodyBoxes.Box> body, Vec3 velocity, double margin) {
         List<BodyBoxes.Box> solids = blocksNear(player.level(), body, velocity, margin);

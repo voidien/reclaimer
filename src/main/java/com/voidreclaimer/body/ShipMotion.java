@@ -20,6 +20,11 @@ import net.minecraft.world.phys.Vec3;
 public final class ShipMotion {
     private static final int TICKS = 5;
     /**
+     * Over how many ticks {@link #speedAt} measures. A body flying with a ship goes by this all the time, and at 60 blocks a second a client's ship
+     * jumps by a whole server tick's travel now and then: a window of {@link #TICKS} read that as 12 blocks a second either way.
+     */
+    private static final int LONG_TICKS = 20;
+    /**
      * How far from a body a ship is kept track of, in blocks. A ship needs {@link #TICKS} of history by the time a box touches it: far enough
      * for a Titan's length plus those ticks at the top closing speed.
      */
@@ -52,7 +57,12 @@ public final class ShipMotion {
     /** How many ticks back this side can see {@code ship}: what {@link #perTick} averages over. */
     public static int history(Level level, SubLevelAccess ship) {
         ArrayDeque<Seen> seen = of(level).ships.get(ship.getUniqueId());
-        return seen == null || seen.isEmpty() ? 0 : (int) (seen.peekLast().tick() - seen.peekFirst().tick());
+        return seen == null || seen.isEmpty() ? 0 : (int) Math.min(TICKS, seen.peekLast().tick() - seen.peekFirst().tick());
+    }
+
+    /** How far the part of {@code ship} at {@code at}, a place in the world, goes in a tick. */
+    public static Vec3 speedAt(Level level, SubLevelAccess ship, Vec3 at) {
+        return of(level).perTick(ship, level.getGameTime(), ship.logicalPose().transformPositionInverse(at), LONG_TICKS);
     }
 
     /** Adds {@code ship} as it is at game tick {@code tick}, and drops what has gone out of the window. */
@@ -61,7 +71,7 @@ public final class ShipMotion {
         if (seen.isEmpty() || seen.peekLast().tick() != tick) {
             seen.addLast(new Seen(tick, new Pose3d(ship.logicalPose())));
         }
-        while (seen.peekFirst().tick() < tick - TICKS) {
+        while (seen.peekFirst().tick() < tick - LONG_TICKS) {
             seen.removeFirst();
         }
         return seen;
@@ -69,7 +79,11 @@ public final class ShipMotion {
 
     /** How far {@code point}, in the ship's own coordinates, goes in a tick, as of game tick {@code tick}. */
     Vec3 perTick(SubLevelAccess ship, long tick, Vec3 point) {
-        Seen oldest = see(ship, tick).peekFirst();
+        return perTick(ship, tick, point, TICKS);
+    }
+
+    private Vec3 perTick(SubLevelAccess ship, long tick, Vec3 point, int over) {
+        Seen oldest = see(ship, tick).stream().filter(seen -> seen.tick() >= tick - over).findFirst().orElseThrow();
         long ticks = tick - oldest.tick();
         Vec3 now = ship.logicalPose().transformPosition(point);
         // Nothing to go on yet: this ship has only just come near a body.
