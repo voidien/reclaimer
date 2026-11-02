@@ -23,7 +23,8 @@ public final class SpawnDeviceBlocker {
     @SubscribeEvent
     static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Level level = event.getLevel();
-        if (!ModDimensions.isDeepSpace(level)) {
+        boolean earth = com.voidreclaimer.earth.RuinedEarth.is(level);
+        if (!ModDimensions.isDeepSpace(level) && !earth) {
             return;
         }
         Block block = level.getBlockState(event.getPos()).getBlock();
@@ -33,7 +34,7 @@ public final class SpawnDeviceBlocker {
         event.setUseBlock(TriState.FALSE);
         boolean wouldUseBlock = !event.getEntity().isSecondaryUseActive() || event.getItemStack().isEmpty();
         if (!level.isClientSide() && wouldUseBlock) {
-            event.getEntity().displayClientMessage(Component.translatable("message.void_reclaimer.no_planetary_anchor"), true);
+            event.getEntity().displayClientMessage(Component.translatable(earth ? "message.void_reclaimer.no_rest_needed" : "message.void_reclaimer.no_planetary_anchor"), true);
         }
     }
 }

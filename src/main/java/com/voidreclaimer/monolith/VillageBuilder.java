@@ -37,10 +37,8 @@ public final class VillageBuilder {
         OptionalInt building = village.building();
         if (building.isPresent()) {
             build(level, monolith, designs, building.getAsInt(), now);
-        } else if (now >= village.nextHouseAt() && village.houses().size() < monolith.housesAllowed()) {
+        } else if (!lookForDamage(level, monolith, designs) && now >= village.nextHouseAt() && village.houses().size() < monolith.housesAllowed()) {
             begin(level, monolith, designs, now);
-        } else {
-            lookForDamage(level, monolith, designs);
         }
     }
 
@@ -120,17 +118,18 @@ public final class VillageBuilder {
         }
     }
 
-    /** Puts a finished house that has lost a block back to being built. It only looks in chunks that are there. */
-    private static void lookForDamage(ServerLevel level, MonolithBlockEntity monolith, Registry<HouseDesign> designs) {
+    /** Puts a finished house that has lost a block back to being built, and says if it did: what they have comes before anything new. It only looks in chunks that are there. */
+    private static boolean lookForDamage(ServerLevel level, MonolithBlockEntity monolith, Registry<HouseDesign> designs) {
         Village village = monolith.village();
         for (int index = 0; index < village.houses().size(); index++) {
             Village.House house = village.houses().get(index);
             HouseDesign design = designs.get(house.design());
             if (design != null && level.hasChunkAt(house.corner()) && damaged(level, house, design)) {
                 monolith.setVillage(village.withHouse(index, new Village.House(house.corner(), house.design(), 0, false)));
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /** By block alone: a door a villager has opened hasn't been damaged. */

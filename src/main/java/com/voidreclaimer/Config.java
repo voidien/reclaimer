@@ -231,11 +231,13 @@ public final class Config {
     public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_FEWEST;
     public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_MOST;
     public static final ModConfigSpec.IntValue MONOLITH_ALLOY_TRUST;
+    public static final ModConfigSpec.DoubleValue MONOLITH_ROCKS_A_DAY;
     public static final ModConfigSpec.DoubleValue EARTH_THIN_AIR;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_HEIGHT;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_EDGE;
     public static final ModConfigSpec.IntValue EARTH_BELT_FLOOR;
     public static final ModConfigSpec.DoubleValue EARTH_BELT_ROCKS;
+    public static final ModConfigSpec.DoubleValue EARTH_BELT_LEFT;
     public static final ModConfigSpec.IntValue SPIRE_PULSE_TICKS;
     public static final ModConfigSpec.IntValue SPIRE_CATALYSTS;
     public static final ModConfigSpec.IntValue SPIRE_WATER;
@@ -436,6 +438,7 @@ public final class Config {
         MONOLITH_TRIBUTE_FEWEST = BUILDER.comment("Shares of a tribute from a village at no trust. The tribute/village loot table is rolled once a share.").defineInRange("monolithTributeFewest", 1, 0, 64);
         MONOLITH_TRIBUTE_MOST = BUILDER.comment("Shares of a tribute from a village at full trust.").defineInRange("monolithTributeMost", 6, 0, 64);
         MONOLITH_ALLOY_TRUST = BUILDER.comment("Trust out of 100 a village needs before it gives Void Alloy.").defineInRange("monolithAlloyTrust", 60, 0, 101);
+        MONOLITH_ROCKS_A_DAY = BUILDER.comment("Rocks from the debris belt that fall on a village in a Minecraft day. They break a little of a house, and the villagers mend it.").defineInRange("monolithRocksADay", 0.25, 0.0, 100.0);
         MONOLITH_WATCH_RANGE = BUILDER.comment("With nobody this near, in blocks, villagers finish a house at once.").defineInRange("monolithWatchRange", 96.0, 0.0, 1024.0);
         EARTH_WIND_SPEED = BUILDER
                 .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts ships and the flying body (the dampener holds). 0 switches it off.")
@@ -443,6 +446,7 @@ public final class Config {
         EARTH_ARRIVAL_HEIGHT = BUILDER.comment("How high a body comes out of the portal, above the debris belt.").defineInRange("arrivalHeight", 300, -64, 319);
         EARTH_ARRIVAL_EDGE = BUILDER.comment("How far in from the far edge of the planet a body comes out of the portal, the gate being in the middle.").defineInRange("arrivalEdge", 48, 0, 512);
         EARTH_BELT_FLOOR = BUILDER.comment("The bottom of the debris belt around Earth.").defineInRange("beltFloor", 180, -64, 320);
+        EARTH_BELT_LEFT = BUILDER.comment("The share of the debris belt's rocks left however many sectors are healed. Only the Climate Shield ends them.").defineInRange("beltLeft", 0.15, 0.0, 1.0);
         EARTH_BELT_ROCKS = BUILDER.comment("Rocks a second at a body in the belt over a ruined planet. It thins as sectors are restored.").defineInRange("beltRocks", 0.5, 0.0, 20.0);
         EARTH_THIN_AIR = BUILDER.comment("How much of its full pressure Earth's air has over a ruined planet. It rises to all of it as sectors are restored, which is what lifts balloons and turns propellers. 1 keeps the air full from the start.").defineInRange("thinAir", 0.5, 0.0, 1.0);
         EARTH_ACID_DRIZZLE = BUILDER.comment("Acid Drizzle falls on ruined Earth outside restored sectors, and slowly wears body sections under the open sky.")

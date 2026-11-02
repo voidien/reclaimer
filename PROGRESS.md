@@ -45,6 +45,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`scene ship` runs dry:** its jets hold 16,000 FE with nothing recharging them, so a long flight tumbles. A small generator on it would make it a better test ship.
 - **Ponder scenes are the one approved polish item nobody has picked up.** They need schematics, so they are bigger than the rest.
 - **What the audit found, not fixed:** the Drone's six removable sections (dome, four rotors, claw) change nothing on its model, because it has one model and no socket bones. The Mech's pelvis stays when taken off: `"pelvis": ["root"]` under `socket_parts` would hide it, since `root` carries the chest. The Titan's drive hull (`root`) stays when the neck comes off, which also matters for saucer separation.
+- **One ship broke up in flight and it hasn't happened since:** at 100 b/s, about 1,000 blocks out, a test ship split into four and left its pilot behind. Three more flights of 3,000 blocks each didn't repeat it, with the dampener on and off. That one run flew down a line earlier test ships had been left on, and ships are meant to break when they hit each other, so a leftover ship is the likely cause. That is not proven: the run had no logging.
+- **`debug shipspeed` reads as a crash:** `ShipCrash` sees 0 to 100 in one tick as a 100 b/s hit. It broke nothing in empty space, but a ship next to something could lose blocks.
+- **`scene ship` can get stuck on a wreck:** building again goes back to any ship named Test Ship, so a piece with no Helm, or a ship that has flown off, stops a new one being built. It should only go back to one that still has a Helm.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -1968,6 +1971,159 @@ All faults caught: `holo.map`, `setMap`, re-sending an unchanged picture and the
 ## A salvaged wreck isn't doubled by a crash
 - A wreck salvaged in part and then lost to a crash came back with what the player had taken still in it: 14 diamonds from 7, at any age of wreck, since the items leave in a player file saved at once and the wreck's chunk isn't. A salvage now makes a new generation of the wreck, so any older copy gives way, and the outbox holds what's left with the real body, marked as made so its parts aren't counted twice. A Titan's wreck comes back the size it was. Three restart tests cover a wreck never saved, saved once and saved twice, in CI.
 - With its owner offline a wreck can't be salvaged: their list isn't in memory to be told, and it could come back full when they log in. That only happens on a server.
+
+## Flying relative to a moving ship: done
+- Found flying a ship in a real client: leave a moving ship and the body kept the ship's speed for good. It read 4.7 blocks a second, unchanged, with the HUD at 0.1 m/s; the dampener, thrust and a teleport did nothing, and only a relog ended it. Sable holds that speed apart from the body's own and fades it only at the end of vanilla travel, which thruster flight replaces. The speed now goes into the body's momentum as thruster flight starts.
+- The owner asked for more: "I want the dampener to be able to do it relative to a moving body so if you do leave your seat while flying you could theoretically fly outside of it and back in." A body now flies relative to the ship it was last on (`flight/ShipFrame`), in a seat or on a deck, while it stays within `flight.shipFrameRange` blocks (48): the dampener stops it at the ship's speed, and top speed is measured from the ship, so this works however fast the ship goes. Further off the ship no longer counts, and the body's speed is plain momentum for the dampener to stop.
+- **Which ship, the safest choice:** only the one the body was on, never the nearest. A ship passing at 100 b/s must not grab a body. So a body that drifts out of range gets the ship back by touching down on it.
+- The HUD reads the speed from the ship and names it, "0.2 m/s to Test Ship". The server's speed check, the dampener's energy and its sound all go by that speed too.
+- A body flying with a ship reports its speed in the world when it touches the hull, and the server's hull has moved on from where the client drew it. With no ship ahead that read as a crash at the ship's whole speed, and it killed a Drone leaving a ship at 12 b/s. It now closes against its own ship unless real rock is in the way.
+- A client's ship jumps by a whole server tick's travel now and then, 3 blocks at 60 b/s. Over five ticks that read as 12 b/s either way and the body crept off for good, so a body flying with a ship goes by the ship's speed over a second (`ShipMotion.speedAt`). At 60 b/s the gap now wanders by a few blocks with no trend; it holds at any speed the ship keeps, and takes about a second to catch a change.
+- The server's speed check takes the ship's speed off, but a client's moves come in bunches, and at 30 b/s that read as speeding and pulled the body back with no speed at all, so the ship left it behind. It now allows a quarter of the ship's speed on top, and a body pulled back keeps the ship's speed.
+- Holding still beside a ship costs nothing: the dampener's energy goes by the body's speed from the ship over a second, not by one bunched move.
+- **Known limits:** in the wind on Earth the air's push is worked out from the ship's speed rather than the ground's; a small error, and only beside a moving airship. A ship flying faster than a body can stop at the edge of the range leaves it behind with a jolt, as the top speed is a hard cap.
+- **Seen in a client:** with nothing protecting the body, a Drone left a ship doing 12 b/s, flew round it east, south and west, and right-clicked back into the chair on the moving ship. The same at 30 b/s on the final code, with the same lap. It left at 60 b/s with no damage and held there for 25 s.
+- **Tests:** `theDampenerStopsABodyAtTheSpeedOfTheShipItLeft`, `keepingUpWithAShipIsNoCrash`, `theSpeedCheckGoesByTheShipABodyFliesWith`, `aShipsSpeedBecomesMomentumTheDampenerCanStop`, `ShipFrameTest`. Fault-checked.
+
+## A pilot's camera stays on the hull
+- At the Helm's 100 blocks a second cap the T14 measured brief gaps between camera and Helm, 22 over 2 blocks in 225 s, the widest 9.1 blocks. A client doesn't tick an entity in a chunk it hasn't got yet, so the seat can stop for a moment while the ship goes on. The camera now goes by the hull as drawn each frame, so a stalled seat can't drag it off. With no stall the correction is nothing.
+- This machine never showed the gap: it stayed under 0.05 blocks over a 3,000-block flight, so the fix needs the T14's machine to prove it.
+
+## A Create drill gets half the ore: done
+- A Mechanical Drill breaking asteroid ore gets half the raw ore on average (`asteroids.machineOreShare`, 0.5), as the owner chose: it is the slow, automatic way, and the Mining Laser gets all of it. Plain rock is unchanged, and a crash keeps its full drops.
+- Create breaks blocks with no player, so no `BreakEvent` fires. Its `BlockDropsEvent` does fire, but with an empty list, and the real drops go straight to the machine, so no event can change them: it takes a mixin on `BlockHelper.destroyBlockAs`, which also covers drills on contraptions.
+- **Tests:** `aCreateDrillGetsAShareOfTheOre` with a real drill on a motor, `MachineDropsTest`.
+
+## The debug panel shows the client's ship: done
+- At 30 b/s a client draws a ship about 7 ticks behind the server, 10 blocks. The facts panel gave only the server's ship with the client's body, so a body lined up on its numbers was nowhere near the chair. Each ship near the camera now has a "Client sees" line with its place on this client, the gap to the server's, and its offset from the body (`debug/ShipGap`).
+- **Tests:** `ShipGapTest`.
+
+## A debug command for villages
+- `/void_reclaimer debug village` reads the Data Monolith of the sector you're in. `raise`, `power` and `hurry` fill its shape, fill its buffer and make the next house and tribute due now, in place of editing the config for a look.
+
+## A pilot stays seated through docking: done
+- Found in the first real-client docking: the clamp moved the Helm into the station's plot and the seat, left pointing at the old one, threw the pilot out. Docking and release now take the seat along (`HelmSeat.moveTo`), and while docked the pilot's Helm flies the whole station.
+- **Tests:** `aPilotStaysInTheChairThroughDockingAndRelease`, fault-checked both ways.
+- **Seen in a client:** a seated Drone flew the scene ship onto a powered clamp on a station, stayed in the chair with the Helm HUD up, stayed in it when the clamp's power was cut, and flew the released ship off with its own jets.
+
+## No monsters on Earth
+- Healed ground is vanilla plains, which has monsters on its spawn list, so they could come at night in dark spots, against the rule that the game has no enemies. Earth now turns them away, and villagers are safe from them. Animals can still come.
+- A bed on Earth now refuses as a bed in deep space does, with a line of its own, in place of the rule added with the villagers.
+
+## A test left a launcher firing
+- `theSignalFadesTowardsTheEdge` failed the moment new tests moved it to the batch after `theLaunchSceneIsAssembledAndLoadedEvenBuiltTwice`. That test built the launch scene, which fires since it runs at 64 RPM, and left it running, so satellites went on reaching the sphere every test shares. The signal test read a seat's range at tier 1, then the next launch test reset the sphere, and the player stood out of range.
+- The scene test now takes its complex down. The signal test's message prints the link, both ranges and the position, which is what found this.
+
+## `asteroid locate` stays in the world
+- The command could name a body below the bottom of the world, where no block is ever built, and a `/tp` to one kills you: it did. It now skips those.
+
+## Data Monolith, part 1: the block
+- The Data Monolith stands only on healed ground, one to a sector, as the owner chose. It runs on Forge Energy like a Relay, and nine slots hold tributes that a Create funnel can empty.
+- **Decided alone:** 40 FE/t and a buffer of 8000; the recipe at Earthfall, 600/450/300/400 dust, 4 Void Alloy and 8 Micro-Alloy Sheet, 5 minutes, a placeholder price.
+- For now a placed Monolith stands alone as one block, with a right-click readout. The print, the screen and the villagers come next.
+- **Placeholders:** `block/data_monolith.png` and `block/data_monolith_lit.png`.
+
+## Data Monolith, part 4: houses
+- A lit, raised Monolith builds its village, as the owner chose: a block at a time while someone is within 96 blocks, and all at once while nobody is. Three houses at first, up to eight as trust grows. A house that loses a block goes back to being built.
+- Three designs to start with: a hut, a cottage and a lean-to, as text data files a pack can add to.
+- **Decided alone:** a block every 12 ticks, so a house takes a few minutes to watch; 5 minutes from one house to the next; rings of sites round the Monolith, 16 blocks out and then 13 more each ring. Those numbers are in config.
+- Nobody lives in them yet. Villagers come next.
+- **Seen in a real client:** from 125 blocks off a village caught up on its own, and seven houses stood in a ring round the Monolith at trust 80, with the gap shortened in config to see it quickly. Watching one go up a block at a time is tested, but wasn't seen.
+
+## Data Monolith, part 5: villagers
+- One vanilla villager comes to each finished house, as the owner chose, and they don't trade. Another comes a Minecraft day after one dies. Drizzle kills one who wanders past healed ground under the open sky, a point a second, and a roof keeps it off.
+- A bed on Earth can't be used. Beds don't work there, and vanilla's answer is to blow up the one you try, which would have taken a house with it.
+- **Decided alone:** one villager to a house, and the wording of "They have nothing to trade with a machine".
+
+## Data Monolith, part 7: rocks
+- Rocks from the debris belt fall on villages, as the owner chose, about one every four Minecraft days. A rock breaks a little of a house, and the villagers rebuild it. Nothing happens where entities don't tick.
+- **Decided alone:** the rate, and that this doesn't thin as sectors heal, so a healed planet still has a reason for the Shield.
+- **For the Climate Shield:** the belt that hits bodies, `EarthAtmosphere.beltRocks`, already falls to nothing at 16 of 16 sectors, but the Shield only starts then, and the owner said it ends the belt. That needs a floor until the Shield stands.
+
+## Data Monolith: what the T14's review found
+- A typo in a pack's shape would have raised a Monolith for free: an unknown block reads as air, so every empty cell counted as filled. It now reads as Monolith Stone.
+- `Monoliths.left` no longer loads a chunk to look at a cell, which matters only for a shape wider than the built-in one.
+- **Decided:** a raised Monolith stays raised even if its stones are mined away, as the T14 advised.
+
+## Data Monolith, part 2: raising it
+- Set a Monolith down and a ghost shows what is left to fill. Fill every cell with Monolith Stone, and it rises and starts to run, as the owner chose. The shape is 5 by 5 by 24 and tapers, 455 blocks, in a data file.
+- You need 6 logs in the Logs tab to set one, and none are used up.
+- **Decided alone:** "it also needs other resources" means Monolith Stone: 16 for 30/20/10/20 dust and a Micro-Alloy Sheet, 15 s, so about 29 sheets a Monolith, a placeholder price. Nothing forces the Swarm: a hand can place the stone too. A raised Monolith stays raised if a stone is taken out.
+- **Known limit:** on a ship a Monolith has no sector, so it frees its sector and calls nobody until set down. `/setblock` can put a second one in a sector.
+- **Placeholder:** `block/monolith_stone.png`.
+- **Seen in a real client:** the ghost tapers as it should, the next layer is the brightest, and it vanished when the last block went in and the Monolith rose. Filling it with the Swarm block by block wasn't tried: `/fill` did it.
+
+## Data Monolith, part 6: tributes
+- Once a Minecraft day each village leaves food and farm goods in its Monolith's slots, as the owner chose. A wary village gives little and a trusting one six times as much. Void Alloy comes only once trust reaches 60, a 1 in 4 chance a day.
+- Farm goods can go straight into Bio-Nutrient Slurry: a Basin takes purified water and two of them, with no carbon or slag.
+- **Decided alone:** the tables, the shares, the chance and the trust needed, all data or config; a village makes up at most a week it was unseen; what doesn't fit the slots stays in the village.
+
+## Data Monolith, part 3: trust and the screen
+- A raised Monolith opens a screen with its power, the villagers' trust, the village, and its tribute slots. Trust is a line on that screen, as the owner chose, with a word for it: wary, watchful, warming or grateful.
+- Trust rises with each sector healed and each day the Monolith has stood. It sets how many houses a village may hold, from 3 to 8.
+- The Monolith's block ends up buried in the middle of its base, which only a real client showed, so every stone of the shape now stands in for it: right-clicks, funnels and cables all reach it through any stone.
+- **Decided alone:** 5 trust a sector and 1 a day, so 16 sectors alone reach 80, and the four words. Those numbers are in config.
+- **Seen in a real client:** a right-click on a stone opens the screen, and it shows the power, trust, village and tributes.
+
+## Ore Prospector, part 2: the marker and the ping
+- Each ore is a dot on the HUD in its map colour, and the nearest eight carry a name and distance. A ping follows the nearest and quickens from every 3 seconds to every 0.4 as you close in.
+- **Decided alone:** dots for every ore and labels for the nearest eight, the ping's speed and pitch, and a client config to turn it off, since a rich field would otherwise ping all the time.
+- **Placeholder:** the ping is a vanilla note block behind our own sound event, `prospector_ping`.
+- **Seen in a real client,** with Sodium and the other performance mods: at a silicate giant it marked rich rock, gold, zinc and copper, and Void Alloy at 103 m through the rock, each in its own colour, with the "Prospector ping" subtitle. Taking the sensor out cleared the marks and the ping at once.
+
+## Ore Prospector, part 1: the scan
+- The Ore Prospector is a sensor that finds the nearest block of each ore within 128 blocks, through any rock, once a second, and sends it to the client. The HUD and the ping come next.
+- **Decided alone, against the letter of the owner's answer:** one mark for each ore, not one nearest vein in all. Void Alloy lies deep in rock whose surface is full of common ore, so the nearest of all could never be it.
+- **Decided alone:** Expansion milestone and 40/30/20/30 dust for 90 s, a placeholder price; `asteroids.prospectorRange` 128; no power cost, and nothing in low power. Rich rock counts as a vein.
+- **Limit:** it reads loaded chunks of the level, so a loose piece of rock that has become a ship isn't marked.
+- `/void_reclaimer debug prospect` shows the marks and the time a scan took.
+- **Placeholder:** `item/ore_prospector.png`.
+- **Measured in a client:** about 3 ms a scan, once a second, at the centre of a giant 237 blocks wide, with `debug prospect`; about 8 ms the first time, before the code warms up.
+
+## A test shared a plot
+- `aRelayGoesWithItsShip` failed once: it goes on ticking the block a removed ship left behind, and another test's ship had taken over that plot, so the block wrote its row for that ship. The test now has a batch to itself. It can't happen in play, where the old block has gone by then.
+
+## A light ship gives way
+- A crash into a ship now costs what the body really loses: of the speed the two closed at, about the ship's share of the two masses (`ShipPushMath.bodyLoses`). A light ship gives way and hurts little, and a heavy one is still like hitting a wall.
+- An off-centre hit turns a ship less: `ships.bodyPushSpin`, 0.25, is the share that acts where the hit lands, and the rest goes through the middle. One hit had spun a light ship at 422 degrees a second.
+- One hit gives a ship at most `ships.bodyPushMost`, 0.25, of the speed the two closed at. Only light ships reach that limit, so a hard landing no longer throws a balloon, and pushing a heavy ship is unchanged.
+- **Decided alone:** both numbers are first guesses, in config.
+
+## Ore veins, part 1: the rock
+- Thirteen new asteroid blocks and Void Alloy, with nothing generating them yet. `void_reclaimer:asteroid_vein` is a new datapack registry: each vein names its block, the rock kinds it runs through, the smallest asteroid it appears in, how much rock it fills, how wide its lumps are and how deep it starts.
+- **The owner's calls:** every ore in different asteroid types and sizes. Iron is in metallic rock of any size, copper in silicate, coal in carbon, zinc in large silicate, lead in large carbon, lithium in large ice, nickel in big metallic and gold in the biggest metallic or silicate. Void Alloy lies deep inside giants only, and every kind of rock has its own rich vein.
+- **Decided alone:** those pairings, sizes and amounts are first guesses, and all of them are data. The textures are placeholders: the rock with flecks of the ore's colour.
+
+## Ore veins, part 2: the veins generate
+- New chunks of deep space now have veins. `AsteroidVeins` works out from the body alone which vein a block belongs to, so the Prospector will be able to find one without loading a chunk.
+- A vein's `share` is a measured amount of the rock: noise bunches round the middle, so the threshold comes from a table measured for this noise.
+- Chunks already generated keep their plain rock.
+
+## Ore veins, part 3: mining them
+- Only the Mining Laser takes ore whole, as the owner chose: it drops the raw ore. The Drill and the Harvester grind ore to dust. `ToolModuleType.takesOreWhole` says so, so an addon's tool can do it too.
+- Rich rock gives 5 times the dust when ground (`asteroids.richRockDust`).
+- A mining Helper Drone leaves ore alone. It took blocks as items, so it would have carried ore off whole and let a Laser take raw ore from a placed block. It still takes rich rock whole, as the Harvester does.
+- A block a pack tags `asteroid_ores` breaks with no drop under any other tool even if it isn't our rock, and gives no dust.
+- **Decided alone:** ground ore gives the same dust as plain rock, a block taken whole doesn't count toward a fracture, as the Harvester's never has, and a crash can still knock raw ore loose.
+- **Open, the owner's call:** Create's Mechanical Drill passes no player, so it fires no break event and takes ore whole.
+
+## Surface veins reach the surface
+- A real client showed giants with bare skins: `AsteroidVeins.at` kept every vein inside the smooth shape, and surface noise pushes rock out past it, so veins stopped short of every bulge. A vein with no depth now goes all the way out. New chunks only: rock generated since #393 keeps what it has.
+- Seen in a real client: a silicate giant now shows its veins plainly. A metallic giant still looks nearly bare from 30 blocks, because the iron and nickel flecks in the placeholder textures are thin and as bright as the rock around them.
+
+## Ore veins, part 5: what Void Alloy is for
+- Mk IV cores and every Titan section now take Void Alloy, as the owner chose: 2 for the Mk IV Core, 3 for the Solar Core, 8 for the saucer, 3 for the bridge, 2 or 1 for the rest, and 13 for the Titan Core Kit. The Climate Shield takes it when it is built.
+- **Decided alone:** the amounts, which are first guesses in recipes a pack can change, and that the Titan shell takes none of its own, since the three sections it needs already did.
+- **A cost of this:** a blueprint never takes a player's items, so it can't queue these parts. They are queued by hand.
+
+## `/vrphoto face`: done
+- Turns your own view by yaw and pitch without a teleport, for client tests. Added for the real flight round a moving ship: a `/tp ~ ~ ~` to turn moved the body many blocks each time.
+
+## Wreck Finder: home, the death marker and low power: done
+- While you fly a shell, the Finder marks your home body too, in pale green, at the place you left it.
+- The wreck the death marker points at no longer gets a second dot from the Finder on top of it.
+- In low power it marks nothing, like the other sensors that need power.
+- **Tests:** `aFinderMarksShellsWhereTheyAreAndNotTheGone`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
