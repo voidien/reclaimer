@@ -1,6 +1,7 @@
 package com.voidreclaimer.probe;
 
 import com.voidreclaimer.api.event.ProbeFiredEvent;
+import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.UUID;
@@ -157,6 +158,11 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return ProbeMath.range(coilCount(), Config.PROBE_BASE_RANGE.get(), Config.PROBE_RANGE_PER_COIL.get());
     }
 
+    /** Whether it has anyone a shell fired from a computer could belong to. */
+    public boolean hasOwner() {
+        return owner != null;
+    }
+
     /** Who placed it: a shot from a computer gets its shell for them. */
     public void setOwner(@Nullable UUID owner) {
         this.owner = owner;
@@ -178,9 +184,16 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return ProbeMath.shotEnergy(distance, Config.PROBE_FE_BASE.get(), Config.PROBE_FE_PER_THOUSAND.get());
     }
 
-    /** Why it can't fire now, as a word for a screen or a computer, or null when it can. */
+    /** Why it can't fire now for a computer, as a word, or null when it can: a shell with nobody to belong to could never be used. */
     @Nullable
     public String blocked() {
+        String missing = missing();
+        return missing == null && owner == null && payload.getStackInSlot(0).has(ModDataComponents.SHELL_BODY.get()) ? "no_owner" : missing;
+    }
+
+    /** What it lacks to fire at all, whoever asks. */
+    @Nullable
+    private String missing() {
         if (payload.getStackInSlot(0).isEmpty()) {
             return "no_payload";
         }
@@ -203,7 +216,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     /** Fires at its target, for {@code by} or whoever placed it. Returns why it didn't, or null when it went. */
     @Nullable
     public String fire(@Nullable UUID by) {
-        String blocked = blocked();
+        String blocked = by == null ? blocked() : missing();
         if (blocked != null || !(level instanceof ServerLevel server)) {
             return blocked;
         }

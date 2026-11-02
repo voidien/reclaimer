@@ -164,6 +164,11 @@ public final class ProbeLauncherGameTests {
         launcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
         launcher.setSpeed(Config.PROBE_MIN_RPM.get());
         launcher.setTarget(near);
+        launcher.setOwner(null);
+        String nobody = launcher.fire(null);
+        helper.assertTrue("no_owner".equals(nobody), "with nobody to own the shell it answered " + nobody);
+        helper.assertFalse(launcher.payload().getStackInSlot(0).isEmpty(), "the shell left for nobody");
+        launcher.setOwner(placer);
         String answer = launcher.fire(null);
         helper.assertTrue(answer == null, "it answered " + answer);
         var flight = ProbeFlights.of(helper.getLevel()).stream().filter(f -> f.target().equals(near)).findFirst().orElse(null);
@@ -235,15 +240,48 @@ public final class ProbeLauncherGameTests {
         });
     }
 
+    /** A listener that throws is an addon's fault: the probe still moves on, or it would land again at every start and take the world with it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFailingListenerCantStopALanding(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos target = new BlockPos(209_800, TestEventListeners.FAILING_PROBE_Y, 8);
+        NaniteGameTests.inLoadedArea(helper, target, 2, () -> {
+            ProbeFlights.launch(space, new ItemStack(ModItems.RELAY.get()), target, null, 1);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(target) && f.delivered()), "it never moved on");
+                space.setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+                ProbeFlights.forget(space, target);
+            });
+        });
+    }
+
+    /** A listener can fire another probe as one lands, and the tick that landed the first must not write over it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aLandingCanFireAnother(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos target = new BlockPos(210_200, TestEventListeners.CHAINED_PROBE_Y, 8);
+        BlockPos next = target.above(TestEventListeners.CHAINED_PROBE_RISE);
+        NaniteGameTests.inLoadedArea(helper, target, 2, () -> {
+            ProbeFlights.launch(space, new ItemStack(ModItems.RELAY.get()), target, null, 1);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(target) && f.delivered()), "the first hasn't landed");
+                helper.assertTrue(ProbeFlights.of(space).stream().anyMatch(f -> f.target().equals(next)), "the second was lost");
+                space.setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+                ProbeFlights.forget(space, target);
+                ProbeFlights.forget(space, next);
+            });
+        });
+    }
+
     /** A flight is saved whole, at every stage of its way. */
     @GameTest(template = "empty")
     public static void aFlightSurvivesASave(GameTestHelper helper) {
         var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
-        ProbeFlight flight = new ProbeFlight(new ItemStack(ModItems.DRONE_SHELL.get()), new BlockPos(1, 2, 3), java.util.Optional.of(new UUID(1L, 2L)), 40L, java.util.Optional.of(new BlockPos(1, 5, 3)), 90L);
-        for (ProbeFlight each : java.util.List.of(flight, new ProbeFlight(ItemStack.EMPTY, new BlockPos(1, 2, 3), java.util.Optional.empty(), 40L, java.util.Optional.empty(), 0L))) {
+        ProbeFlight flight = new ProbeFlight(new UUID(5L, 6L), new ItemStack(ModItems.DRONE_SHELL.get()), new BlockPos(1, 2, 3), java.util.Optional.of(new UUID(1L, 2L)), 40L, java.util.Optional.of(new BlockPos(1, 5, 3)), 90L);
+        for (ProbeFlight each : java.util.List.of(flight, new ProbeFlight(new UUID(7L, 8L), ItemStack.EMPTY, new BlockPos(1, 2, 3), java.util.Optional.empty(), 40L, java.util.Optional.empty(), 0L))) {
             var saved = ProbeFlight.CODEC.encodeStart(ops, each).getOrThrow();
             ProbeFlight read = ProbeFlight.CODEC.parse(ops, saved).getOrThrow();
-            helper.assertTrue(ItemStack.isSameItemSameComponents(read.payload(), each.payload()) && read.target().equals(each.target()) && read.owner().equals(each.owner())
+            helper.assertTrue(read.id().equals(each.id()) && ItemStack.isSameItemSameComponents(read.payload(), each.payload()) && read.target().equals(each.target()) && read.owner().equals(each.owner())
                     && read.landsAt() == each.landsAt() && read.spot().equals(each.spot()) && read.until() == each.until(), "it came back as " + read);
         }
         helper.succeed();
