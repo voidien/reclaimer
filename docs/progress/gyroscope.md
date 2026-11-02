@@ -1,0 +1,3 @@
+## Reaction Wheel Gyroscope
+- The spike is done: `RigidBodyHandle.applyTorqueImpulse` turns a ship with no push, and it works in the ship's own frame, unlike the velocities Sable reports. The Gyroscope is now a block as well as a material. A Helm tells it the turn it wants, and it turns the ship on any axis for Forge Energy, wherever it sits, so a ship with no thrusters at all can steer. Off-centre thrust stays as it was: a Gyroscope adds to it, and the Helm counts it in its authority. It has a CC peripheral.
+- **Decided alone:** 40 torque for 60 FE/t from a 4,000 FE buffer, first guesses in config (`gyroTorque`, `gyroFePerTick`, `gyroFeBuffer`, toggle `gyroscopeTurn`). Only a Helm drives it, so no redstone control. The block texture is a placeholder.

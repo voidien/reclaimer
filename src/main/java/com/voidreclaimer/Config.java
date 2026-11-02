@@ -176,6 +176,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue ION_THRUST;
     public static final ModConfigSpec.IntValue ION_FE_PER_TICK;
     public static final ModConfigSpec.IntValue ION_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue GYRO_TORQUE;
+    public static final ModConfigSpec.IntValue GYRO_FE_PER_TICK;
+    public static final ModConfigSpec.IntValue GYRO_FE_BUFFER;
     public static final ModConfigSpec.DoubleValue RCS_THRUST;
     public static final ModConfigSpec.IntValue RCS_FE_PER_TICK;
     public static final ModConfigSpec.IntValue RCS_FE_BUFFER;
@@ -488,6 +491,10 @@ public final class Config {
         ION_THRUST = BUILDER.comment("Force of an Ion Thruster at full throttle.").defineInRange("ionThrust", 60.0, 0.0, 1_000_000.0);
         ION_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an Ion Thruster uses at full throttle.").defineInRange("ionFePerTick", 80, 0, 1_000_000);
         ION_FE_BUFFER = BUILDER.comment("Forge Energy an Ion Thruster can hold.").defineInRange("ionFeBuffer", 8000, 1, 100_000_000);
+        toggle("gyroscopeTurn", "A placed Reaction Wheel Gyroscope turns ships.");
+        GYRO_TORQUE = BUILDER.comment("Torque of a Reaction Wheel Gyroscope at full power. One RCS jet a block off centre makes the same.").defineInRange("gyroTorque", 40.0, 0.0, 1_000_000.0);
+        GYRO_FE_PER_TICK = BUILDER.comment("Forge Energy per tick a Reaction Wheel Gyroscope uses at full power.").defineInRange("gyroFePerTick", 60, 0, 1_000_000);
+        GYRO_FE_BUFFER = BUILDER.comment("Forge Energy a Reaction Wheel Gyroscope can hold.").defineInRange("gyroFeBuffer", 4000, 1, 100_000_000);
         toggle("rcsPush", "A placed RCS Thruster pushes ships.");
         RCS_THRUST = BUILDER.comment("Force of an RCS Thruster at full throttle.").defineInRange("rcsThrust", 40.0, 0.0, 1_000_000.0);
         RCS_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an RCS Thruster uses at full throttle.").defineInRange("rcsFePerTick", 20, 0, 1_000_000);

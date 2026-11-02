@@ -48,6 +48,25 @@ public final class ThrusterPeripheral implements GenericPeripheral {
         return thruster.energy().getMaxEnergyStored();
     }
 
+    // ---- Reaction Wheel Gyroscope ------------------------------------------------------------------------------------
+
+    /** How hard it is turning the ship right now. */
+    @LuaFunction(mainThread = true)
+    public final double getTorque(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope) {
+        return gyroscope.torque();
+    }
+
+    /** Forge Energy in the buffer. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergy(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope) {
+        return gyroscope.storedEnergy();
+    }
+
+    @LuaFunction(mainThread = true)
+    public final int getEnergyCapacity(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope) {
+        return gyroscope.energy().getMaxEnergyStored();
+    }
+
     // ---- Chemical Thruster ------------------------------------------------------------------------------------------
 
     /** Redstone throttle, 0 to 1. */

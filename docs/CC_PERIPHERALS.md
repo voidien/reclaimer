@@ -119,6 +119,7 @@ Read-only. A computer sets the throttle the way a player does: with redstone (`r
 | | `getSpeed()` | shaft speed in RPM |
 | | `getTanks()` | its fuel tank: `{ { name, amount, capacity } }` in mB |
 | Ion Thruster, RCS Thruster | `getThrottle()`, `getForce()`, `isFiring()` | as above |
+| Reaction Wheel Gyroscope | `getTorque()`, `getEnergy()`, `getEnergyCapacity()` | how hard it is turning the ship now, and its Forge Energy |
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Helm (`HelmPeripheral`)

@@ -37,6 +37,29 @@ public final class ThrusterGameTests {
 
     private ThrusterGameTests() {}
 
+    /** The gyroscope spends energy only while a Helm asks, and turns no harder than it can pay for. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aGyroscopeTurnsOnlyWhenAskedAndForEnergy(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(182_400, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.GYROSCOPE.get().defaultBlockState(), 3);
+            var gyroscope = (com.voidreclaimer.ship.GyroscopeBlockEntity) level.getBlockEntity(pos);
+            helper.assertTrue(gyroscope.maxTorque() == 0.0, "it has torque with no energy");
+            int perTick = Config.GYRO_FE_PER_TICK.get();
+            gyroscope.energy().receiveEnergy(perTick * 2, false);
+            helper.assertTrue(gyroscope.maxTorque() == Config.GYRO_TORQUE.get(), "it has no torque with energy");
+            var asked = new org.joml.Vector3d(0.0, 1.0, 0.0);
+            com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
+            helper.assertTrue(gyroscope.torque() == 0.0 && gyroscope.storedEnergy() == perTick * 2, "it ran with nobody asking");
+            gyroscope.setCommandedTorque(asked);
+            com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
+            helper.assertTrue(Math.abs(gyroscope.torque() - Config.GYRO_TORQUE.get()) < 1e-6 && gyroscope.storedEnergy() == perTick, "torque " + gyroscope.torque() + ", energy " + gyroscope.storedEnergy());
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
     private static void withThruster(GameTestHelper helper, BlockPos pos, Consumer<ChemicalThrusterBlockEntity> body) {
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);

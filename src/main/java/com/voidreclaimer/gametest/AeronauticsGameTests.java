@@ -836,6 +836,62 @@ public final class AeronauticsGameTests {
                 (nose, wing) -> helper.assertTrue(nose.x > 0.1, "moving the mouse right should swing the nose east: " + nose));
     }
 
+    /** A ship with a Helm, a gyroscope and no thrusters, held tilted so a world-frame slip would show. */
+    private static void gyroShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, java.util.function.Consumer<dev.ryanhcode.sable.sublevel.ServerSubLevel> check) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z - 2) + " " + x + " " + y + " " + (z + 2) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " void_reclaimer:reaction_wheel_gyroscope");
+            ((com.voidreclaimer.ship.GyroscopeBlockEntity) space.getBlockEntity(pos.below())).energy().receiveEnergy(4000, false);
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    var ship = shipNamed(space, pos);
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                    body.teleport(ship.logicalPose().position(), tilt);
+                    ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(false, false, false, false, false, false, false, false, false, false, false, true));
+                    player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS, com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(false).withRcsLock(false));
+                    // Soon: a small ship in a long turn tumbles, as any free body does, and that says nothing about the axis it was pushed on.
+                    helper.runAfterDelay(8, () -> {
+                        check.accept(ship);
+                        removeShip(server, space, pos);
+                        TestPlayers.remove(player);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    private static void turnsAboutItsOwnUp(GameTestHelper helper, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+        var spin = body.getAngularVelocity(new org.joml.Vector3d());
+        var up = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 1, 0));
+        helper.assertTrue(spin.length() > 0.02, "the gyroscope did not turn the ship: spin " + spin);
+        helper.assertTrue(Math.abs(spin.normalize(new org.joml.Vector3d()).dot(up)) > 0.9, "it turned about " + spin + ", not its own up " + up);
+        helper.assertTrue(body.getLinearVelocity(new org.joml.Vector3d()).length() < 0.05, "it pushed the ship: " + body.getLinearVelocity(new org.joml.Vector3d()));
+    }
+
+    /** With no thrusters at all, a Helm's yaw key turns the ship about its own up, and doesn't push it. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "gyroscope")
+    public static void aGyroscopeTurnsAShipWithNoThrusters(GameTestHelper helper) {
+        gyroShip(helper, new BlockPos(183_000, 200, 0), new org.joml.Quaterniond(), ship -> turnsAboutItsOwnUp(helper, ship));
+    }
+
+    /** The same on a ship lying on its side: Sable's torque call is in the ship's own frame, and a turn into the world's frame first would show here. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "gyroscope")
+    public static void aGyroscopeTurnsATiltedShipAboutItsOwnAxis(GameTestHelper helper) {
+        gyroShip(helper, new BlockPos(183_400, 200, 0), new org.joml.Quaterniond().rotateX(Math.PI / 2.0), ship -> turnsAboutItsOwnUp(helper, ship));
+    }
+
     /** The debug readout on a ship that has turned: it has to say something a person can tune from. */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void theHelmDebugReadoutSaysWhatHappened(GameTestHelper helper) {

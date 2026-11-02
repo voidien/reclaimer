@@ -58,7 +58,7 @@ public final class ModMaterials {
     public static final DeferredItem<Item> DYSON_SHELL_TRUSS_MODULE = add("dyson_shell_truss_module", "Dyson Shell Truss Module");
     /** A material that can also be placed: a block item, with the same id it always had. */
     public static final DeferredItem<net.minecraft.world.item.BlockItem> RCS_THRUSTER = addBlock("rcs_thruster", "RCS Thruster", ModBlocks.RCS_THRUSTER);
-    public static final DeferredItem<Item> REACTION_WHEEL_GYROSCOPE = add("reaction_wheel_gyroscope", "Reaction Wheel Gyroscope");
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> REACTION_WHEEL_GYROSCOPE = addBlock("reaction_wheel_gyroscope", "Reaction Wheel Gyroscope", ModBlocks.GYROSCOPE);
     public static final DeferredItem<Item> ATMOSPHERIC_CATALYST_CORE = add("atmospheric_catalyst_core", "Atmospheric Catalyst Core");
 
     public static final DeferredItem<SequencedAssemblyItem> INCOMPLETE_FRAME = incomplete("incomplete_zero_g_precision_frame", "Incomplete Zero-G Precision Frame");

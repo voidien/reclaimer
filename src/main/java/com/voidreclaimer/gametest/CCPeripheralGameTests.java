@@ -407,6 +407,13 @@ public final class CCPeripheralGameTests {
             level.setBlock(rcs, ModBlocks.RCS_THRUSTER.get().defaultBlockState(), 3);
             requireMethods(helper, Lookup.of(level, rcs), "RCS Thruster", "getThrottle", "getForce", "isFiring", "getEnergy", "getEnergyCapacity");
             level.setBlock(rcs, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            BlockPos wheel = pos.east(4);
+            var gyroscope = place(level, wheel, ModBlocks.GYROSCOPE.get(), com.voidreclaimer.ship.GyroscopeBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, wheel), "Reaction Wheel Gyroscope", "getTorque", "getEnergy", "getEnergyCapacity");
+            gyroscope.energy().receiveEnergy(500, false);
+            helper.assertTrue(lua.getEnergy(gyroscope) == 500 && lua.getEnergyCapacity(gyroscope) == com.voidreclaimer.Config.GYRO_FE_BUFFER.get() && lua.getTorque(gyroscope) == 0.0,
+                    "energy " + lua.getEnergy(gyroscope) + ", torque " + lua.getTorque(gyroscope));
+            level.setBlock(wheel, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });

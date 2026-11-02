@@ -21,6 +21,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.CHEMICAL_THRUSTER.get());
         dropSelf(ModBlocks.ION_THRUSTER.get());
         dropSelf(ModBlocks.RCS_THRUSTER.get());
+        dropSelf(ModBlocks.GYROSCOPE.get());
         dropSelf(ModBlocks.HELM.get());
         dropSelf(ModBlocks.STATION_CORE.get());
         dropSelf(ModBlocks.DOCKING_CLAMP.get());

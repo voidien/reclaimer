@@ -45,13 +45,18 @@ public interface AimController {
     record Authority(double pitch, double yaw, double roll) {
         /** {@code inverseInertia} is in the ship frame, about the centre of mass. */
         public static Authority of(List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia) {
-            return new Authority(about(frame.right(), thrusters, frame, inverseInertia), about(frame.up(), thrusters, frame, inverseInertia),
-                    about(frame.forward(), thrusters, frame, inverseInertia));
+            return of(thrusters, frame, inverseInertia, 0.0);
         }
 
-        private static double about(Vector3dc axis, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia) {
+        /** {@code freeTorque} is what the ship can turn with on any axis, not counting its thrusters. */
+        public static Authority of(List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia, double freeTorque) {
+            return new Authority(about(frame.right(), thrusters, frame, inverseInertia, freeTorque), about(frame.up(), thrusters, frame, inverseInertia, freeTorque),
+                    about(frame.forward(), thrusters, frame, inverseInertia, freeTorque));
+        }
+
+        private static double about(Vector3dc axis, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia, double freeTorque) {
             double weakest = Math.min(torqueAbout(axis, thrusters, frame), torqueAbout(new Vector3d(axis).negate(), thrusters, frame));
-            return weakest * inverseInertia.transform(new Vector3d(axis)).dot(axis);
+            return (weakest + freeTorque) * inverseInertia.transform(new Vector3d(axis)).dot(axis);
         }
 
         /** The torque the allocator really gets along {@code axis} when asked for all of it: it opens each jet only as far as it helps. */
