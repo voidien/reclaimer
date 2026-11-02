@@ -507,7 +507,7 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.RailgunPeripheral();
             var gun = place(level, pos, ModBlocks.CARGO_RAILGUN.get(), com.voidreclaimer.railgun.CargoRailgunBlockEntity.class);
             var catcher = place(level, pos.east(), ModBlocks.RAILGUN_CATCHER.get(), com.voidreclaimer.railgun.RailgunCatcherBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Cargo Railgun", "getLoad", "getEnergy", "getEnergyCapacity", "getRange", "getTarget");
+            requireMethods(helper, Lookup.of(level, pos), "Cargo Railgun", "getLoad", "getEnergy", "getEnergyCapacity", "getRange", "getTarget", "canFire", "fire");
             requireMethods(helper, Lookup.of(level, pos.east()), "Railgun Catcher", "getLoad", "getEnergy", "getEnergyCapacity");
             helper.assertTrue(lua.getEnergyCapacity(gun) == com.voidreclaimer.Config.RAILGUN_FE_BUFFER.get(), "its buffer reads " + lua.getEnergyCapacity(gun));
             helper.assertTrue(lua.getRange(gun) == gun.range(), "its range reads " + lua.getRange(gun));

@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.railgun.CargoRailgunBlockEntity;
 import com.voidreclaimer.railgun.RailgunEnd;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -13,6 +14,20 @@ public final class RailgunPeripheral implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("railgun").toString();
+    }
+
+    /** True, or false and why it can't fire now. */
+    @LuaFunction(mainThread = true)
+    public final MethodResult canFire(CargoRailgunBlockEntity gun) {
+        String blocked = gun.blocked();
+        return blocked == null ? MethodResult.of(true) : MethodResult.of(false, blocked);
+    }
+
+    /** Fires all it holds at its Catcher: true, or false and why it didn't. */
+    @LuaFunction(mainThread = true)
+    public final MethodResult fire(CargoRailgunBlockEntity gun) {
+        String blocked = gun.fire();
+        return blocked == null ? MethodResult.of(true) : MethodResult.of(false, blocked);
     }
 
     /** How many of its slots hold something. */

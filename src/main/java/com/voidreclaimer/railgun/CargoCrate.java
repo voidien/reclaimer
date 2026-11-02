@@ -46,7 +46,7 @@ public class CargoCrate extends Entity {
     }
 
     /** A crate of {@code stacks} at {@code where}. {@code id} keeps it one crate if it is made twice; the first is the one that stays. */
-    public static CargoCrate make(ServerLevel level, Vec3 where, Vec3 drift, List<ItemStack> stacks, UUID id, @Nullable UUID owner) {
+    public static CargoCrate make(ServerLevel level, Vec3 where, Vec3 drift, List<? extends Tag> stacks, UUID id, @Nullable UUID owner) {
         if (level.getEntity(id) instanceof CargoCrate already) {
             return already;
         }
@@ -55,12 +55,7 @@ public class CargoCrate extends Entity {
         crate.setPos(where);
         crate.setDeltaMovement(drift);
         crate.owner = owner;
-        HolderLookup.Provider registries = level.registryAccess();
-        for (ItemStack stack : stacks) {
-            if (!stack.isEmpty()) {
-                crate.items.add(stack.save(registries));
-            }
-        }
+        crate.items.addAll(stacks);
         level.addFreshEntity(crate);
         return crate;
     }

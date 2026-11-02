@@ -33,6 +33,10 @@ public final class TestEventListeners {
     /** A probe landing at this height fires another, that much higher. */
     public static final int CHAINED_PROBE_Y = 317;
     public static final int CHAINED_PROBE_RISE = 9;
+    /** A shot of just this many stacks is refused. */
+    public static final int REFUSED_CRATE_STACKS = 13;
+    /** Where crates have been caught. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> CAUGHT_CRATES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Where probes have landed. */
     public static final java.util.Set<net.minecraft.core.BlockPos> LANDED_PROBES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Dust gain is replaced by exactly 1 per tick. */
@@ -47,6 +51,18 @@ public final class TestEventListeners {
 
     /** A log of this kind is refused when it is done. */
     public static final net.minecraft.resources.ResourceLocation REFUSED_LOG_KIND = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "refused");
+
+    @SubscribeEvent
+    static void onRailgunFired(com.voidreclaimer.api.event.RailgunFiredEvent event) {
+        event.setCanceled(event.stacks() == REFUSED_CRATE_STACKS);
+    }
+
+    @SubscribeEvent
+    static void onRailgunArrived(com.voidreclaimer.api.event.RailgunArrivedEvent event) {
+        if (event.caught()) {
+            CAUGHT_CRATES.add(net.minecraft.core.BlockPos.containing(event.place()));
+        }
+    }
 
     @SubscribeEvent
     static void onProbeFired(com.voidreclaimer.api.event.ProbeFiredEvent event) {

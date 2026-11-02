@@ -16,7 +16,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -126,7 +125,7 @@ public final class RailgunGameTests {
         });
     }
 
-    /** Taking an end away gives back what it held. */
+    /** Taking an end away leaves what it held in a crate, because a stack on the floor despawns. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void breakingAnEndGivesBackWhatItHeld(GameTestHelper helper) {
         BlockPos pos = new BlockPos(213_200, 80, 0);
@@ -134,10 +133,9 @@ public final class RailgunGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             catcher(level, pos).crate().setItem(5, new ItemStack(Items.DIAMOND, 7));
             level.destroyBlock(pos, false);
-            int found = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3.0)).stream().filter(item -> item.getItem().is(Items.DIAMOND))
-                    .mapToInt(item -> item.getItem().getCount()).sum();
-            helper.assertTrue(found == 7, "it gave back " + found);
-            level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3.0)).forEach(ItemEntity::discard);
+            var crates = level.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new AABB(pos).inflate(3.0));
+            helper.assertTrue(crates.size() == 1 && crates.get(0).load() == 1, "it left " + crates);
+            crates.forEach(com.voidreclaimer.railgun.CargoCrate::discard);
             helper.succeed();
         });
     }

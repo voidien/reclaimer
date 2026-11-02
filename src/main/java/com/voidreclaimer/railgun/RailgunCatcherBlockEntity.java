@@ -31,6 +31,16 @@ public class RailgunCatcherBlockEntity extends RailgunEnd {
         return items;
     }
 
+    /** Takes a whole crate if it can: it needs its power and room for all of it, and what fits is never split off. */
+    boolean take(java.util.List<ItemStack> stacks) {
+        if (storedEnergy() < com.voidreclaimer.Config.RAILGUN_CATCH_FE.get() || !fits(stacks)) {
+            return false;
+        }
+        spend(com.voidreclaimer.Config.RAILGUN_CATCH_FE.get());
+        stacks.forEach(this::stow);
+        return true;
+    }
+
     /** Its name and how much power it has, for the top of its screen. */
     @Override
     public Component getDisplayName() {

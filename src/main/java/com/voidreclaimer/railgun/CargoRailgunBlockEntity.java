@@ -1,5 +1,10 @@
 package com.voidreclaimer.railgun;
 
+import com.voidreclaimer.api.event.RailgunFiredEvent;
+import java.util.UUID;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.common.NeoForge;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.link.Signal;
 import com.voidreclaimer.registry.ModBlockEntities;
@@ -19,10 +24,18 @@ import net.neoforged.neoforge.items.wrapper.InvWrapper;
 /** The firing end of a railgun: load its crate with funnels or pipes, and give it a Catcher with a Sensor Card. */
 public class CargoRailgunBlockEntity extends RailgunEnd {
     private static final String TARGET = "target";
+    private static final String LINKED_BY = "linked_by";
+    private static final String RELOAD_UNTIL = "reload_until";
+    private static final String POWERED = "powered";
+    private static final int TICKS_PER_SECOND = 20;
 
     private final IItemHandler items = new InvWrapper(crate());
     @Nullable
     private SensorLink target;
+    @Nullable
+    private UUID linkedBy;
+    private long reloadUntil;
+    private boolean powered;
 
     public CargoRailgunBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CARGO_RAILGUN.get(), pos, state);
@@ -42,6 +55,65 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
     public void setTarget(@Nullable SensorLink target) {
         this.target = target;
         setChanged();
+    }
+
+    /** Links it to {@code target}, for {@code by}: a crate that isn't caught is theirs to fetch. */
+    public void setTarget(SensorLink target, @Nullable UUID by) {
+        linkedBy = by;
+        setTarget(target);
+    }
+
+    /** Why it can't fire now, as a word for a computer, or null when it can. */
+    @Nullable
+    public String blocked() {
+        if (load() == 0) {
+            return "empty";
+        }
+        if (target == null) {
+            return "no_target";
+        }
+        if (level == null || !target.catcher().dimension().equals(level.dimension())) {
+            return "out_of_range";
+        }
+        double distance = distanceTo(target);
+        if (distance < 0.0 || distance > range()) {
+            return "out_of_range";
+        }
+        if (storedEnergy() < Config.RAILGUN_SHOT_FE.get()) {
+            return "no_energy";
+        }
+        return level.getGameTime() < reloadUntil ? "reloading" : null;
+    }
+
+    /** Fires all it holds at its Catcher, and returns why it didn't, or null when it went. */
+    @Nullable
+    public String fire() {
+        String blocked = blocked();
+        if (blocked != null || !(level instanceof ServerLevel server)) {
+            return blocked;
+        }
+        if (NeoForge.EVENT_BUS.post(new RailgunFiredEvent(server, worldPosition, target.catcher().pos(), load())).isCanceled()) {
+            return "refused";
+        }
+        double distance = distanceTo(target);
+        Vec3 from = Ships.worldCentre(server, worldPosition);
+        spend(Config.RAILGUN_SHOT_FE.get());
+        reloadUntil = server.getGameTime() + Config.RAILGUN_RELOAD_SECONDS.get() * TICKS_PER_SECOND;
+        RailgunFlights.launch(server, takeAll(server), target, linkedBy, from, RailgunMath.flightTicks(distance, Config.RAILGUN_SPEED.get()));
+        setChanged();
+        server.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 3.0f, 0.5f);
+        return null;
+    }
+
+    /** A redstone signal: it fires as one comes on, and not again until it has gone off. */
+    void signal(boolean on) {
+        if (on && !powered) {
+            fire();
+        }
+        if (on != powered) {
+            powered = on;
+            setChanged();
+        }
     }
 
     /** How far it reaches now, in blocks: just under what a relay does at this Dyson tier, as far as a Helper Drone can be reached by signal. */
@@ -70,11 +142,19 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
         if (target != null) {
             SensorLink.CODEC.encodeStart(NbtOps.INSTANCE, target).result().ifPresent(link -> tag.put(TARGET, link));
         }
+        if (linkedBy != null) {
+            tag.putUUID(LINKED_BY, linkedBy);
+        }
+        tag.putLong(RELOAD_UNTIL, reloadUntil);
+        tag.putBoolean(POWERED, powered);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         target = tag.contains(TARGET) ? SensorLink.CODEC.parse(NbtOps.INSTANCE, tag.get(TARGET)).result().orElse(null) : null;
+        linkedBy = tag.hasUUID(LINKED_BY) ? tag.getUUID(LINKED_BY) : null;
+        reloadUntil = tag.getLong(RELOAD_UNTIL);
+        powered = tag.getBoolean(POWERED);
     }
 }

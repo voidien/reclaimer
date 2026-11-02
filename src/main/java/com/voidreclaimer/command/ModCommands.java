@@ -228,6 +228,18 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int railguns(CommandSourceStack source) {
+        var level = source.getLevel();
+        var flights = com.voidreclaimer.railgun.RailgunFlights.of(level);
+        source.sendSuccess(() -> Component.literal(flights.size() + " crates in this level"), false);
+        for (var flight : flights) {
+            long left = flight.landsAt() - level.getGameTime();
+            source.sendSuccess(() -> Component.literal(flight.link().catcher().pos().toShortString() + ": " + flight.stacks().size() + " stacks, "
+                    + (flight.done() ? "arrived, waiting for a save" : Math.max(0L, left) + " ticks left")), false);
+        }
+        return flights.size();
+    }
+
     private static int probes(CommandSourceStack source) {
         var level = source.getLevel();
         var flights = com.voidreclaimer.probe.ProbeFlights.of(level);
@@ -339,6 +351,12 @@ public final class ModCommands {
                                 .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
                                 .then(Commands.literal("down").executes(ctx -> shield(ctx.getSource(), false))))
                         .then(Commands.literal("pylon").executes(ctx -> pylon(ctx.getSource())))
+                        .then(Commands.literal("railguns")
+                                .executes(ctx -> railguns(ctx.getSource()))
+                                .then(Commands.literal("hurry").executes(ctx -> {
+                                    com.voidreclaimer.railgun.RailgunFlights.hurry(ctx.getSource().getLevel());
+                                    return railguns(ctx.getSource());
+                                })))
                         .then(Commands.literal("probes")
                                 .executes(ctx -> probes(ctx.getSource()))
                                 .then(Commands.literal("hurry").executes(ctx -> {

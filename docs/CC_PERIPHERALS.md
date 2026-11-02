@@ -195,6 +195,8 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getRange()` | a railgun only: how far it reaches now, in blocks |
 | `getTarget()` | a railgun only: where its Catcher is, as `x`, `y` and `z`, or nothing |
+| `canFire()` | a railgun only: `true`, or `false` and why not: `empty`, `no_target`, `out_of_range`, `no_energy` or `reloading` |
+| `fire()` | a railgun only: fires all it holds: `true`, or `false` and why not, which can also be `refused` |
 
 ## Probe Launcher (`ProbeLauncherPeripheral`)
 | Function | Returns |

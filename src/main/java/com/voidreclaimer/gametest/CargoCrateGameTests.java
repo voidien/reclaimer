@@ -24,8 +24,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CargoCrateGameTests {
     private CargoCrateGameTests() {}
 
-    private static List<ItemStack> stacks() {
-        return List.of(new ItemStack(Items.IRON_INGOT, 40), new ItemStack(Items.COPPER_INGOT, 12), new ItemStack(Items.GOLD_INGOT, 3));
+    private static List<net.minecraft.nbt.Tag> stacks(ServerLevel level) {
+        return java.util.stream.Stream.of(new ItemStack(Items.IRON_INGOT, 40), new ItemStack(Items.COPPER_INGOT, 12), new ItemStack(Items.GOLD_INGOT, 3))
+                .map(stack -> stack.save(level.registryAccess())).toList();
     }
 
     /** It gives what fits, keeps the rest, and goes when it is empty. */
@@ -36,7 +37,7 @@ public final class CargoCrateGameTests {
             var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
             try {
-                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), player.getUUID());
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), player.getUUID());
                 helper.assertTrue(crate.load() == 3, "it holds " + crate.load());
                 var inventory = player.getInventory();
                 inventory.clearContent();
@@ -66,8 +67,8 @@ public final class CargoCrateGameTests {
             ServerLevel space = TestPlayers.deepSpace(helper);
             UUID id = UUID.randomUUID();
             UUID owner = UUID.randomUUID();
-            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), id, owner);
-            helper.assertTrue(CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), id, owner) == crate, "made twice, it is two crates");
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), id, owner);
+            helper.assertTrue(CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), id, owner) == crate, "made twice, it is two crates");
             CompoundTag saved = new CompoundTag();
             crate.saveWithoutId(saved);
             var read = new CargoCrate(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), space);
@@ -84,7 +85,7 @@ public final class CargoCrateGameTests {
         BlockPos at = new BlockPos(213_400, 300, 8);
         NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
-            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), null);
             helper.assertFalse(crate.hurt(space.damageSources().generic(), 1_000.0f), "it took damage");
             crate.setPos(at.getX(), space.getMinBuildHeight() - 100.0, at.getZ());
             crate.baseTick();
@@ -101,7 +102,7 @@ public final class CargoCrateGameTests {
         BlockPos at = new BlockPos(213_800, 300, 8);
         NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
-            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), new Vec3(0.2, 0.0, 0.0), stacks(), UUID.randomUUID(), null);
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), new Vec3(0.2, 0.0, 0.0), stacks(space), UUID.randomUUID(), null);
             double from = crate.getX();
             for (int tick = 0; tick < 10; tick++) {
                 crate.tick();
@@ -119,7 +120,7 @@ public final class CargoCrateGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos floor = helper.absolutePos(new BlockPos(2, 1, 2));
         level.setBlock(floor, Blocks.STONE.defaultBlockState(), 3);
-        var crate = CargoCrate.make(level, Vec3.atBottomCenterOf(floor.above(2)), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+        var crate = CargoCrate.make(level, Vec3.atBottomCenterOf(floor.above(2)), Vec3.ZERO, stacks(level), UUID.randomUUID(), null);
         for (int tick = 0; tick < 60; tick++) {
             crate.tick();
         }

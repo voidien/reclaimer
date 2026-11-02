@@ -35,6 +35,12 @@ class ProbeMathTest {
     }
 
     @Test
+    void aCrateTakesTimeToFly() {
+        assertEquals(200, com.voidreclaimer.railgun.RailgunMath.flightTicks(1_000.0, 100.0));
+        assertEquals(1, com.voidreclaimer.railgun.RailgunMath.flightTicks(0.0, 100.0), "never no time at all");
+    }
+
+    @Test
     void aMapPixelAndAPlaceAreTheSame() {
         assertEquals(100, ProbeMath.chartPixel(0.0, 500.0, 200), "the launcher is in the middle");
         assertEquals(200, ProbeMath.chartPixel(500.0, 500.0, 200));

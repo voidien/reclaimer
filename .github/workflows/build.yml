@@ -89,6 +89,7 @@ jobs:
           - aRelayListOutlivesARestart
           - aProbeOutlivesARestart
           - aShotOutlivesACrash
+          - aCrateInFlightOutlivesACrash
           - aLandedShellIsNotDoubledByACrash
           - aLandedShellOutlivesACrash
           - aWokenShellOutlivesACrash

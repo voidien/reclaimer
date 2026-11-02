@@ -32,6 +32,8 @@ public final class RestartGameTests {
     private static final BlockPos PROBE_TARGET = new BlockPos(211_000, 300, 8);
     private static final java.util.UUID PROBE_OWNER = new java.util.UUID(70L, 71L);
     private static final int PROBE_TICKS = 100_000;
+    private static final BlockPos RAILGUN_SPOT = new BlockPos(212_600, 300, 8);
+    private static final BlockPos RAILGUN_TARGET = RAILGUN_SPOT.south(100);
     private static final BlockPos SHOT_SPOT = new BlockPos(211_400, 300, 8);
     private static final BlockPos SHOT_TARGET = SHOT_SPOT.south(100);
     private static final BlockPos DOUBLED_TARGET = new BlockPos(211_800, 300, 8);
@@ -413,6 +415,35 @@ public final class RestartGameTests {
                     helper.assertTrue(wreck.items().size() > Bodies.data(wreck).sections().size(), "the sections are not in the wreck");
                     helper.succeed();
                 });
+    }
+
+    /** A crate leaves the railgun's chunk for the level's list, and that chunk can reach the disk first: the flight has to be there before it. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateInFlightOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, RAILGUN_SPOT, 1, () -> {
+            space.setBlock(RAILGUN_SPOT, com.voidreclaimer.registry.ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
+            var gun = (com.voidreclaimer.railgun.CargoRailgunBlockEntity) space.getBlockEntity(RAILGUN_SPOT);
+            gun.crate().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 9));
+            gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            gun.setTarget(new com.voidreclaimer.railgun.SensorLink(net.minecraft.core.GlobalPos.of(space.dimension(), RAILGUN_TARGET), Vec3.atCenterOf(RAILGUN_TARGET)), PROBE_OWNER);
+            space.getDataStorage().save();
+            String answer = gun.fire();
+            helper.assertTrue(answer == null, "it answered " + answer);
+            space.getChunkSource().save(true);
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCrateInFlightOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var gun = (com.voidreclaimer.railgun.CargoRailgunBlockEntity) space.getChunk(RAILGUN_SPOT).getBlockEntity(RAILGUN_SPOT);
+        helper.assertTrue(gun != null && gun.load() == 0, "the railgun's chunk wasn't the one that saved: " + gun);
+        var flights = com.voidreclaimer.railgun.RailgunFlights.of(space).stream().filter(each -> each.link().catcher().pos().equals(RAILGUN_TARGET)).toList();
+        helper.assertTrue(flights.size() == 1 && flights.get(0).stacks().size() == 1, "the crate came back as " + flights);
+        com.voidreclaimer.railgun.RailgunFlights.forget(space, flights.get(0).id());
+        helper.succeed();
     }
 
     /** The launcher's chunk can reach the disk by unloading long before an autosave writes the level's list: the flight must be there first. */
