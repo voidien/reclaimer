@@ -1,0 +1,5 @@
+## Titan separation, part 2: apart and together
+- The separation key (J, `Links.separate`) takes a whole Titan apart where it stands: the player stays in the saucer with the cargo and the drive half is an ordinary Remote Shell on the spot, with no item. Pressed with the half within 32 blocks (`link.rejoinRange`), from either side, it joins them: what the half carried waits among the body's parts. Health and energy are shared out by size, so joining gives back what there was and a split heals nothing.
+- A crash at any point leaves each half in one place: the half reaches the outbox before it leaves the player, and the shell is marked gone in the same write that puts its parts back (`aSeparatedHalfOutlivesACrash`).
+- `BodySeparationEvent` lets an addon stop either. `body separate <player>` presses the key from a command.
+- **Decided alone:** the cargo stays with the player, since a half holds no items until it is flown. A Titan in a shell can't come apart, only a main body. A part fitted in the half's place stops the join rather than being lost. The half starts with the energy it can hold, taken from the player. J is the key.

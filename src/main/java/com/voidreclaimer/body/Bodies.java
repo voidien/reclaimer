@@ -235,6 +235,17 @@ public final class Bodies {
         return halfOn(access, body.coreSocket()).orElse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE));
     }
 
+    /** The part that can fly apart from {@code body}, if a body of its kind has one. */
+    public static java.util.Optional<Chassis> half(RegistryAccess access, BodyData body) {
+        com.voidreclaimer.api.body.SectionStats core = Parts.section(body.section(body.coreSocket()));
+        if (core == null || core.chassis().isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        String whole = core.chassis().get().location().getPath();
+        return access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).stream().flatMap(net.minecraft.core.Registry::stream)
+                .filter(chassis -> chassis.halfOf().filter(whole::equals).isPresent()).findFirst();
+    }
+
     /** The part of a bigger body whose core socket is {@code socket}: a part has no core section to say what it is. */
     private static java.util.Optional<Chassis> halfOn(RegistryAccess access, String socket) {
         return access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).stream().flatMap(net.minecraft.core.Registry::stream)

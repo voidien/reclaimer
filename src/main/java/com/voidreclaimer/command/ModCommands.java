@@ -370,6 +370,13 @@ public final class ModCommands {
                                                 .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.SHUTTLE, true))))
                                         .then(Commands.literal("titan").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.TITAN, false))
                                                 .then(Commands.literal("full").executes(ctx -> presetBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), com.voidreclaimer.body.BuiltinBodies.TITAN, true))))))
+                        .then(Commands.literal("separate")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> {
+                                            var result = com.voidreclaimer.network.SeparateBodyPayload.apply(EntityArgument.getPlayer(ctx, "player"));
+                                            ctx.getSource().sendSuccess(() -> Component.literal("Separation: " + result), false);
+                                            return 1;
+                                        })))
                         .then(Commands.literal("fit")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("module", net.minecraft.commands.arguments.ResourceLocationArgument.id())

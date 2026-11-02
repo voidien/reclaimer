@@ -33,6 +33,19 @@ public final class TestEventListeners {
     /** Finished Replicator jobs also deliver a diamond. */
     public static final String BONUS_OUTPUT = "vr_test_bonus_output";
 
+    /** This player's body can't come apart or go back together. */
+    public static final String REFUSE_SEPARATION = "vr_test_refuse_separation";
+
+    @SubscribeEvent
+    static void onBodyApart(com.voidreclaimer.api.event.BodySeparationEvent.Apart event) {
+        event.setCanceled(event.getPlayer().getTags().contains(REFUSE_SEPARATION));
+    }
+
+    @SubscribeEvent
+    static void onBodyTogether(com.voidreclaimer.api.event.BodySeparationEvent.Together event) {
+        event.setCanceled(event.getPlayer().getTags().contains(REFUSE_SEPARATION));
+    }
+
     /** Weather does not reach this player. */
     public static final String NO_WEATHER = "vr_test_no_weather";
     /** What weather did, by id, for every level. */
