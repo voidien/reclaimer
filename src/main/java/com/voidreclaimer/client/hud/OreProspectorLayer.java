@@ -4,6 +4,7 @@ import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.OreProspector;
+import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.network.OreProspectorPayload;
 import com.voidreclaimer.registry.ModSounds;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -25,7 +27,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * An Ore Prospector's marks: a dot on or at the edge of the screen for each ore, in its own colour, with its name and how far off it is, and a
- * ping that quickens as the nearest comes closer. An ion storm blinds it, as it does any sensor.
+ * ping that quickens as the nearest comes closer, or the nearest of the ore picked with its key. An ion storm blinds it, as it does any sensor.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class OreProspectorLayer {
@@ -40,10 +42,15 @@ public final class OreProspectorLayer {
     private static final float PING_VOLUME = 0.35f;
     private static final float PING_PITCH_FAR = 0.9f;
     private static final float PING_PITCH_NEAR = 1.5f;
+    private static final int FOLLOWING = 0xFF9FE8FF;
+    /** Clear of the boss bar. */
+    private static final int FOLLOWING_Y = 22;
 
     private static List<OreProspector.Mark> marks = List.of();
     private static long heardAt;
     private static int pingIn;
+    /** The ore the ping follows, or null for the nearest of any kind. It stays picked with none in reach, and the ping waits for one. */
+    private static Block followed;
 
     private OreProspectorLayer() {}
 
@@ -92,16 +99,43 @@ public final class OreProspectorLayer {
                 graphics.drawString(mc.font, label, x, y, colour);
             }
         }
+        if (followed != null) {
+            Component line = Component.translatable("hud.void_reclaimer.ore_prospector.following", followed.getName());
+            graphics.drawString(mc.font, line, (width - mc.font.width(line)) / 2, FOLLOWING_Y, FOLLOWING);
+        }
+    }
+
+    /** What comes after {@code current} among {@code kinds}: the first after none, and none after the last, or after one no longer there. */
+    static <T> T next(List<T> kinds, T current) {
+        if (current == null) {
+            return kinds.isEmpty() ? null : kinds.get(0);
+        }
+        int at = kinds.indexOf(current);
+        return at < 0 || at == kinds.size() - 1 ? null : kinds.get(at + 1);
+    }
+
+    private static List<Block> kindsInReach(Vec3 eyes) {
+        return marks.stream().sorted(Comparator.comparingDouble(mark -> mark.at().distToCenterSqr(eyes))).map(OreProspector.Mark::block).toList();
     }
 
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        while (ModKeyMappings.PROSPECTOR_ORE.consumeClick()) {
+            if (showing(mc)) {
+                followed = next(kindsInReach(mc.getCameraEntity().getEyePosition()), followed);
+                pingIn = 0;
+            }
+        }
         if (mc.isPaused() || !ClientConfig.PROSPECTOR_PING.get() || marks.isEmpty() || !showing(mc) || --pingIn > 0) {
             return;
         }
         Vec3 eyes = mc.getCameraEntity().getEyePosition();
-        double distance = Math.sqrt(marks.stream().mapToDouble(mark -> mark.at().distToCenterSqr(eyes)).min().orElse(0.0));
+        var heard = marks.stream().filter(mark -> followed == null || mark.block() == followed).mapToDouble(mark -> mark.at().distToCenterSqr(eyes)).min();
+        if (heard.isEmpty()) {
+            return;
+        }
+        double distance = Math.sqrt(heard.getAsDouble());
         int range = Config.PROSPECTOR_RANGE.get();
         pingIn = OreProspector.pingTicks(distance, range);
         float pitch = Mth.clampedLerp(PING_PITCH_NEAR, PING_PITCH_FAR, (float) (distance / range));

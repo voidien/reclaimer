@@ -68,6 +68,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.signal_map", "Toggle Signal Map");
         add("message.void_reclaimer.signal_map_on", "Signal map on");
         add("message.void_reclaimer.signal_map_off", "Signal map off");
+        add("key.void_reclaimer.prospector_ore", "Ore Prospector: Pick Ore");
+        add("hud.void_reclaimer.ore_prospector.following", "Ping follows %s");
         add("key.void_reclaimer.separate", "Separate or Rejoin Body");
         add("message.void_reclaimer.separate.separated", "Separated. The drive half holds here until it is linked.");
         add("message.void_reclaimer.separate.rejoined", "Rejoined.");
