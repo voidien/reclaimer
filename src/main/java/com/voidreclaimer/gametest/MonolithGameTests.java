@@ -464,6 +464,21 @@ public final class MonolithGameTests {
         });
     }
 
+    /** There are no enemies: healed ground is plains, with monsters on its list, and none are called on Earth. Animals still are, and space is left alone. */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void noMonstersComeToEarth(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        helper.assertTrue(spawns(earth, net.minecraft.world.entity.MobCategory.MONSTER).isCanceled(), "monsters can come to Earth");
+        helper.assertFalse(spawns(earth, net.minecraft.world.entity.MobCategory.CREATURE).isCanceled(), "animals can't come to Earth");
+        helper.assertFalse(spawns(helper.getLevel(), net.minecraft.world.entity.MobCategory.MONSTER).isCanceled(), "another level lost its monsters");
+        helper.succeed();
+    }
+
+    private static net.neoforged.neoforge.event.level.LevelEvent.PotentialSpawns spawns(ServerLevel level, net.minecraft.world.entity.MobCategory category) {
+        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.PotentialSpawns(level, category, BlockPos.ZERO,
+                net.minecraft.util.random.WeightedRandomList.create()));
+    }
+
     /** Vanilla blows up a bed used where beds don't work. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void aBedOnEarthIsLeftAlone(GameTestHelper helper) {

@@ -638,6 +638,7 @@
   "message.void_reclaimer.nanite.no_power": "Nanites offline: low power.",
   "message.void_reclaimer.nanite.range": "Nanite build distance: %s",
   "message.void_reclaimer.no_planetary_anchor": "No planetary anchor detected. This device needs gravity to function.",
+  "message.void_reclaimer.no_rest_needed": "A machine has no need of sleep, and this bed isn't yours.",
   "message.void_reclaimer.portal.descent": "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.",
   "message.void_reclaimer.portal.descent_lander": "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.",
   "message.void_reclaimer.portal.no_lander": "No Landing Module: the way down is open, but a landing at speed is a crash",
