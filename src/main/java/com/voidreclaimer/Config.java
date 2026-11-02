@@ -48,6 +48,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
+    public static final ModConfigSpec.DoubleValue LASER_REACH;
+    public static final ModConfigSpec.DoubleValue LASER_ENERGY;
     public static final ModConfigSpec.DoubleValue TRACTOR_REACH;
     public static final ModConfigSpec.DoubleValue TRACTOR_ENERGY;
     public static final ModConfigSpec.DoubleValue TRACTOR_MOST_MASS;
@@ -315,6 +317,8 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.comment("Remote control. The ranges are first guesses, all placeholders.").push("link");
+        LASER_REACH = BUILDER.comment("How far a Mining Laser reaches, in blocks.").defineInRange("laserReach", 16.0, 1.0, 64.0);
+        LASER_ENERGY = BUILDER.comment("Energy a Mining Laser uses for each block it breaks.").defineInRange("laserEnergy", 1.5, 0.0, 1000.0);
         TRACTOR_REACH = BUILDER.comment("How far a Tractor Beam reaches, in blocks.").defineInRange("tractorReach", 16.0, 1.0, 128.0);
         TRACTOR_ENERGY = BUILDER.comment("Energy a Tractor Beam uses: each second it draws items, and each tug on a ship.").defineInRange("tractorEnergy", 2.0, 0.0, 1000.0);
         TRACTOR_MOST_MASS = BUILDER.comment("The heaviest ship a Tractor Beam can drag.").defineInRange("tractorMostMass", 200.0, 0.0, 100_000_000.0);

@@ -134,6 +134,39 @@ public final class LinkSignalGameTests {
         });
     }
 
+    /** A storm loses a weak link, and Ion Shielding on the body at the far end holds it as under a clear sky, until the section holding it breaks. */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "ion_shielding")
+    public static void ionShieldingHoldsAWeakLinkThroughAStorm(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(148_800, 80, 0);
+        double range = Signal.range(helper.getLevel().getServer(), new LinkState.Place(TestPlayers.deepSpace(helper).dimension(), Vec3.atCenterOf(pos), 0f, 0f));
+        double weak = range * 0.97;
+        linked(helper, pos, weak, (player, id) -> {
+            ServerLevel level = player.serverLevel();
+            player.teleportTo(pos.getX() + weak, pos.getY(), pos.getZ());
+            float clear = (float) SignalMath.strength(weak, range, Config.LINK_STATIC_BAND.get());
+            var view = Bodies.view(player);
+            var mount = view.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.UTILITY).findFirst().orElseThrow();
+            var shielded = view.data().withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.ION_SHIELDING.get()));
+            Bodies.store(player, shielded);
+            helper.assertTrue(com.voidreclaimer.link.IonShields.of(player) == 1.0, "the module did not count: " + com.voidreclaimer.link.IonShields.of(player));
+            level.setData(ModAttachments.WEATHER, new com.voidreclaimer.weather.WeatherState(java.util.Optional.of(VoidReclaimer.id("ion_storm")), 0, 600, 1f, -1));
+            helper.startSequence()
+                    .thenExecuteAfter(30, () -> {
+                        helper.assertTrue(player.getData(ModAttachments.LINK_LOSING) == 0, "a shielded link started to go");
+                        helper.assertTrue(Math.abs(player.getData(ModAttachments.LINK_SIGNAL) - clear) < 0.05f, "strength " + player.getData(ModAttachments.LINK_SIGNAL) + ", not " + clear);
+                        var section = shielded.section(mount.socket());
+                        Bodies.store(player, shielded.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
+                        helper.assertTrue(com.voidreclaimer.link.IonShields.of(player) == 0.0, "a broken section still shields");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(player.getData(ModAttachments.LINK_LOSING) > 0, "the storm took nothing from a broken shield"))
+                    .thenExecute(() -> {
+                        level.setData(ModAttachments.WEATHER, com.voidreclaimer.weather.WeatherState.NONE);
+                        helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+                        finish(helper, player, level, pos, id);
+                    });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void theSignalFadesTowardsTheEdge(GameTestHelper helper) {
         BlockPos pos = new BlockPos(148_400, 80, 0);

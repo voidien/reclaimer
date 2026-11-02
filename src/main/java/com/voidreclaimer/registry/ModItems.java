@@ -24,7 +24,9 @@ public final class ModItems {
 
     public static final DeferredItem<ModuleItem> DUST_SENSOR = module("dust_sensor", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> STORM_SCANNER = module("storm_scanner", ModuleStats.simple(ModuleKind.SENSOR, 2, 0.2f));
+    public static final DeferredItem<ModuleItem> WRECK_FINDER = module("wreck_finder", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> REPAIR_ARM = tool("repair_arm", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "repair_arm");
+    public static final DeferredItem<ModuleItem> MINING_LASER = tool("mining_laser", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f).withMinSize(BuiltinBodies.MECH_SIZE), "mining_laser");
     public static final DeferredItem<ModuleItem> TRACTOR_BEAM = tool("tractor_beam", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "tractor_beam");
     public static final DeferredItem<ModuleItem> SALVAGE_TOOL = tool("salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 1, 0.1f), "salvage");
     public static final DeferredItem<ModuleItem> MECHANICAL_DRILL = tool("mechanical_drill", ModuleStats.simple(ModuleKind.TOOL, 1, 0.2f), "drill");
@@ -52,6 +54,9 @@ public final class ModItems {
     /** Starter thruster: exactly the Phase 2 starter drone handling (thrust 0.03, brake 0.04, 10 m/s). */
     public static final DeferredItem<ModuleItem> THRUSTER_MK1 = module("thruster_mk1",
             ModuleStats.thruster(1, 0.3f, Optional.empty(), new ModuleStats.Thruster(0.03f, 0.04f, 10f)));
+    /** Plain data: little push, but the best thruster sets a body's top speed, so one of these is worth fitting among stronger ones. */
+    public static final DeferredItem<ModuleItem> ION_DRIVE = module("ion_drive",
+            ModuleStats.thruster(3, 0.4f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Thruster(0.02f, 0.02f, 32f)));
     public static final DeferredItem<ModuleItem> THRUSTER_MK2 = module("thruster_mk2",
             ModuleStats.thruster(2, 0.6f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Thruster(0.07f, 0.08f, 16f)));
     public static final DeferredItem<ModuleItem> STORAGE_MK1 = module("storage_mk1", ModuleStats.storage(1, 0.2f, new ModuleStats.Storage(1, 100f)));
@@ -71,6 +76,7 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> DEFLECTOR = module("deflector", ModuleStats.utility(2, 0.8f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Deflector(6f)));
     public static final DeferredItem<ModuleItem> TOXIC_AIR_FILTER = module("toxic_air_filter", ModuleStats.utility(1, 0.2f,
             new ModuleStats.AirFilter(java.util.List.of(VoidReclaimer.id("toxic_air")), 600)));
+    public static final DeferredItem<ModuleItem> ION_SHIELDING = module("ion_shielding", ModuleStats.utility(2, 0.3f, new ModuleStats.IonShield(1f)));
     public static final DeferredItem<Item> FILTER_CARTRIDGE = ITEMS.registerSimpleItem("filter_cartridge", new Item.Properties().stacksTo(16));
 
     /** Cosmetic modules: no stats; drawn in Phase 5b. */

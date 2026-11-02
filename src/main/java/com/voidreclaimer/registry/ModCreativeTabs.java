@@ -41,6 +41,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SOLAR_CORE_MK3.get());
                 output.accept(ModItems.SOLAR_CORE_MK4.get());
                 output.accept(ModItems.THRUSTER_MK1.get());
+                output.accept(ModItems.ION_DRIVE.get());
                 output.accept(ModItems.THRUSTER_MK2.get());
                 output.accept(ModItems.STORAGE_MK1.get());
                 output.accept(ModItems.STORAGE_MK2.get());
@@ -54,9 +55,12 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LANDING_MODULE.get());
                 output.accept(ModItems.UPLINK_MODULE.get());
                 output.accept(ModItems.STORM_SCANNER.get());
+                output.accept(ModItems.WRECK_FINDER.get());
                 output.accept(ModItems.REPAIR_ARM.get());
                 output.accept(ModItems.TRACTOR_BEAM.get());
+                output.accept(ModItems.MINING_LASER.get());
                 output.accept(ModItems.DEFLECTOR.get());
+                output.accept(ModItems.ION_SHIELDING.get());
                 output.accept(ModItems.TOXIC_AIR_FILTER.get());
                 output.accept(ModItems.FILTER_CARTRIDGE.get());
                 output.accept(ModItems.BRASS_TRIM.get());
