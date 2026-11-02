@@ -56,6 +56,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.DeathShellsPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onShells;
         com.voidreclaimer.network.SignalMapperPayload.clientHandler = com.voidreclaimer.client.hud.SignalMapperLayer::onMap;
         com.voidreclaimer.network.WreckFinderPayload.clientHandler = com.voidreclaimer.client.hud.WreckFinderLayer::onMarks;
+        com.voidreclaimer.network.RelicScanPayload.Result.clientHandler = com.voidreclaimer.client.hud.RelicScannerLayer::onResult;
         com.voidreclaimer.network.RelicBeaconsPayload.clientHandler = com.voidreclaimer.client.render.RelicBeaconRenderer::onBeacons;
         com.voidreclaimer.network.OreProspectorPayload.clientHandler = com.voidreclaimer.client.hud.OreProspectorLayer::onMarks;
         com.voidreclaimer.network.ShellListPayload.clientHandler = payload ->
@@ -141,6 +142,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_bars"), com.voidreclaimer.client.hud.SignalBarsLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_mapper"), com.voidreclaimer.client.hud.SignalMapperLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("wreck_finder"), com.voidreclaimer.client.hud.WreckFinderLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("relic_scanner"), com.voidreclaimer.client.hud.RelicScannerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("ore_prospector"), com.voidreclaimer.client.hud.OreProspectorLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("death_marker"), DeathMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("station_markers"), com.voidreclaimer.client.hud.StationMarkerLayer::render);

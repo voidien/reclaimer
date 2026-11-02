@@ -671,6 +671,14 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
         add(ModItems.ORE_PROSPECTOR.get(), "Ore Prospector");
+        add(ModItems.RELIC_SCANNER.get(), "Relic Scanner");
+        add("key.void_reclaimer.relic_scan", "Relic Scanner: ping");
+        add("hud.void_reclaimer.relic_scanner", "%s %s m");
+        add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
+        add("hud.void_reclaimer.relic_scanner.medium", "Wreck");
+        add("hud.void_reclaimer.relic_scanner.large", "Large wreck");
+        add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");
+        add("message.void_reclaimer.relic_scanner.no_power", "Not enough power for a long-range ping");
         add("hud.void_reclaimer.ore_prospector", "%s %s m");
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add("hud.void_reclaimer.signal_mapper", "±%s m");
@@ -1070,6 +1078,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.shield_cell", "What a Shield Pylon charges from, with Bio-Nutrient Slurry. Each takes 64, and they don't stack, so a load wants a ship with a hold.");
         add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 2,600.");
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
+        add("replicator.void_reclaimer.description.relic_scanner", "A sensor that pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");

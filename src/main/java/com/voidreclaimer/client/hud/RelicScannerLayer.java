@@ -1,0 +1,71 @@
+package com.voidreclaimer.client.hud;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.network.RelicScanPayload;
+import com.voidreclaimer.relic.RelicScanner;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** What a Relic Scanner's last ping found: a mark on or at the edge of the screen for the nearest wreck of each size, until the next ping can be sent. */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class RelicScannerLayer {
+    private static final int MARGIN = 24;
+    private static final int BOTTOM_MARGIN = 72;
+    private static final int COLOUR = 0xFFFFC36B;
+    private static final int TICKS_PER_SECOND = 20;
+
+    private static List<RelicScanner.Mark> marks = List.of();
+    private static long heardAt;
+
+    private RelicScannerLayer() {}
+
+    /** Installed as {@link RelicScanPayload.Result#clientHandler}. */
+    public static void onResult(RelicScanPayload.Result result) {
+        marks = result.marks();
+        Minecraft mc = Minecraft.getInstance();
+        heardAt = mc.level == null ? 0 : mc.level.getGameTime();
+    }
+
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || mc.level == null || marks.isEmpty() || !(mc.getCameraEntity() instanceof Player player) || !RelicScanner.has(player)
+                || mc.level.getGameTime() - heardAt > Config.RELIC_SCAN_COOLDOWN.get() * TICKS_PER_SECOND || WeatherScramble.of(mc.level) > 0f) {
+            return;
+        }
+        Vec3 eyes = player.getEyePosition();
+        for (RelicScanner.Mark mark : marks) {
+            Vec3 at = Vec3.atCenterOf(mark.at());
+            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), at.subtract(eyes).normalize(), mc.options.fov().get(),
+                    graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
+            graphics.fill(point.x() - 2, point.y() - 2, point.x() + 2, point.y() + 2, COLOUR);
+            String size = RelicScanner.Size.values()[Mth.clamp(mark.size(), 0, RelicScanner.Size.values().length - 1)].name().toLowerCase(Locale.ROOT);
+            Component label = Component.translatable("hud.void_reclaimer.relic_scanner", Component.translatable("hud.void_reclaimer.relic_scanner." + size), Math.round(at.distanceTo(eyes)));
+            int width = mc.font.width(label);
+            graphics.drawString(mc.font, label, Mth.clamp(point.x() - width / 2, 2, graphics.guiWidth() - width - 2), point.y() + 5, COLOUR);
+        }
+    }
+
+    @SubscribeEvent
+    static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        while (ModKeyMappings.RELIC_SCAN.consumeClick()) {
+            if (mc.player != null && mc.screen == null && RelicScanner.has(mc.player)) {
+                PacketDistributor.sendToServer(new RelicScanPayload());
+            }
+        }
+    }
+}
