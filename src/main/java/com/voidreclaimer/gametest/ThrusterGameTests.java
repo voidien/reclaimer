@@ -51,10 +51,8 @@ public final class ThrusterGameTests {
             int slurry = engine.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(), 1000),
                     net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
             helper.assertTrue(slurry == 1000, "it took " + slurry + " mB of slurry");
-            engine.setSpeed(256f);
-            engine.setCommandedThrottle(1.0);
-            engine.tick();
-            helper.assertTrue(engine.force() == 0.0 && engine.maxForce() == 0.0, "it fires in space: " + engine.force());
+            // Asked directly: with no shaft a test engine has no spin, and it would stay still for that reason whatever the rule said.
+            helper.assertTrue(!engine.works(), "it would fire in space");
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });

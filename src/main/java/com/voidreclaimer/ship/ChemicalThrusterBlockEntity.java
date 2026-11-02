@@ -55,7 +55,7 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
     }
 
     /** Whether it can fire here at all. */
-    protected boolean works() {
+    public boolean works() {
         return Config.isEnabled("chemicalThruster");
     }
 
