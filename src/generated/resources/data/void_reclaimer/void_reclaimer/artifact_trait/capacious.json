@@ -1,0 +1,7 @@
+{
+  "effects": {
+    "energy_capacity": 0.2,
+    "storage": 0.2
+  },
+  "good": true
+}

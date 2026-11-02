@@ -77,6 +77,7 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.HOUSE_DESIGN, com.voidreclaimer.api.monolith.HouseDesign.CODEC);
         // Server only: chunks are made on the server, and a client only ever sees the blocks.
         event.dataPackRegistry(VoidReclaimerRegistries.RELIC, com.voidreclaimer.api.relic.RelicDesign.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.ARTIFACT_TRAIT, com.voidreclaimer.api.relic.ArtifactTrait.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.ASTEROID_VEIN, com.voidreclaimer.api.asteroid.AsteroidVein.CODEC);
         // Server only: the pulse runs on the server, so this one is not synced.
         event.dataPackRegistry(VoidReclaimerRegistries.TERRAFORM_PROFILE, com.voidreclaimer.api.terraform.TerraformProfile.CODEC);

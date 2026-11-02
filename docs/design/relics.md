@@ -33,6 +33,15 @@ Dust, scrap that salvages to dust, schematics that teach old parts only relics g
 - **Mind's Eye** (AI wrecks): an Ore Prospector at twice the range, plus a Relic Scanner's marks for nothing, every 5 seconds, and it drains `relics.eyeEnergy` (0.5) a second while fitted.
 - **Seed Vault** (large ship wrecks and up): a mass of 4, and a Spire within `relics.seedVaultRange` (64) of it pulses twice as fast.
 
+## Artifacts
+Parts from wrecks, one of a kind, as the owner asked (https://claude.ai/artifact/5zcQze4Fny9t8PCv4U2Lsg). Any tool, thruster, core, storage, sensor or body section can be one, from `#void_reclaimer:artifact_bases`, up to the tier a wreck's size allows.
+
+- **Tiers:** Worn, Sound, Fine, Exceptional, and Ancient, which only huge wrecks give. A tier sets how many buffs it has, from 1 to 4, and how strong they are, up to three times.
+- **Debuffs** come by chance, up to two, whatever the tier.
+- **Traits are data** (`void_reclaimer:artifact_trait`): ten buffs and ten debuffs ship, and a pack adds more. Each says what it adds to which stats (`api.relic.ArtifactStat`).
+- **Rolled once:** a trait's numbers go into the stack as rolled, into the part's own stats where it has them, so every rule of the body picks them up by itself, and a pack changing a trait later doesn't change a part already found.
+- **How often:** one small wreck in four, one medium in two, and every large or huge one.
+
 ## Finding them
 - **By eye:** a dim blinking amber beacon, seen from far beyond the render distance, within `relics.beaconRange` (2,500 blocks). Every three seconds the server tells each body which wrecks in range still blink, worked out from the field, so nothing has to load, and the client draws each in its real direction (`relic/RelicBeacons`, `client/render/RelicBeaconRenderer`). A blink comes every five seconds, each wreck in its own time. A wreck goes dark when its core is out, or for one with no core, when a locker is opened, so a pack's design with neither blinks for ever. Which have gone dark is saved on the level (`RelicsCleared`).
 - **The Relic Scanner:** a sensor module, expensive to make and to use, as the owner asked (`relic/RelicScanner`). It takes 4 Void Alloy to make, and a ping, on its own key (J), costs `relics.scanEnergy` (40) with `relics.scanCooldown` (60 s) before the next. A ping reaches `relics.scanRange` (12,000 blocks), far past the beacons, and marks the nearest wreck of each size that still has anything to give, which no beacon can tell you. The marks last until the next ping could be sent, and an ion storm blinds them like any sensor's.

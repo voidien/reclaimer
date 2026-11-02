@@ -13,5 +13,7 @@ public final class ModLootFunctions {
 
     public static final Supplier<LootItemFunctionType<RollSchematic>> ROLL_SCHEMATIC = FUNCTIONS.register("roll_schematic", () -> new LootItemFunctionType<>(RollSchematic.CODEC));
 
+    public static final Supplier<LootItemFunctionType<com.voidreclaimer.relic.RollArtifact>> ROLL_ARTIFACT = FUNCTIONS.register("roll_artifact", () -> new LootItemFunctionType<>(com.voidreclaimer.relic.RollArtifact.CODEC));
+
     private ModLootFunctions() {}
 }

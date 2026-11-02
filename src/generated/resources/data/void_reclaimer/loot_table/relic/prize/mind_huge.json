@@ -44,6 +44,28 @@
         }
       ],
       "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "chance": 1.0,
+          "condition": "minecraft:random_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "void_reclaimer:roll_artifact",
+              "wreck": 3
+            }
+          ],
+          "name": "void_reclaimer:relic_scrap"
+        }
+      ],
+      "rolls": 1.0
     }
   ],
   "random_sequence": "void_reclaimer:relic/prize/mind_huge"

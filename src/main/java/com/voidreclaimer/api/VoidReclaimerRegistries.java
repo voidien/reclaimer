@@ -42,6 +42,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.monolith.HouseDesign>> HOUSE_DESIGN = key("house_design");
     /** Kinds of wreck: a server-only datapack registry. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.relic.RelicDesign>> RELIC = key("relic");
+    /** What an artifact can have: a server-only datapack registry. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.relic.ArtifactTrait>> ARTIFACT_TRAIT = key("artifact_trait");
     /** Ways of building a wreck from hull parts. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.relic.RelicShape>> RELIC_SHAPE = key("relic_shape");
     /** Synced datapack registry: what a Data Monolith is raised from. */

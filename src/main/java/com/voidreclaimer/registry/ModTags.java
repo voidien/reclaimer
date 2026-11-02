@@ -32,6 +32,8 @@ public final class ModTags {
     public static final TagKey<Item> DATA_SHARDS = ItemTags.create(VoidReclaimer.id("data_shards"));
     public static final TagKey<Item> MINDS_EYE_MODULES = ItemTags.create(VoidReclaimer.id("modules/minds_eye"));
     public static final TagKey<Item> SEED_VAULT_MODULES = ItemTags.create(VoidReclaimer.id("modules/seed_vault"));
+    /** The parts a wreck can hold as an artifact. */
+    public static final TagKey<Item> ARTIFACT_BASES = ItemTags.create(VoidReclaimer.id("artifact_bases"));
     public static final TagKey<Item> RELIC_SCANNER_MODULES = ItemTags.create(VoidReclaimer.id("modules/relic_scanner"));
     /** Modules shown on a composed body: a chassis with {@code "trim": false} refuses them. */
     public static final TagKey<Item> TRIM_MODULES = ItemTags.create(VoidReclaimer.id("modules/trim"));

@@ -70,6 +70,15 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
         return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(plating), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
+    /** This module with its numbers multiplied, for an artifact. */
+    public ModuleStats scaled(float massBy, float energyBy, float solarBy, float thrustBy, float topSpeedBy, float storageBy) {
+        return new ModuleStats(kind, tier, mass * massBy, minSize,
+                core.map(c -> new Core(c.energyCapacity() * energyBy, c.solarRate() * solarBy, c.dysonSolar())),
+                thruster.map(t -> new Thruster(t.thrust() * thrustBy, t.brake(), t.topSpeed() * topSpeedBy, t.sideBrake(), t.sideThrust())),
+                storage.map(s -> new Storage(Math.round(s.rows() * storageBy), s.dustCapacity() * storageBy)),
+                collector, plating, afterburner, lander, deflector, airFilter, ionShield, stabiliser);
+    }
+
     /** This module, for a body of at least {@code size}. */
     public ModuleStats withMinSize(ResourceKey<SizeClass> size) {
         return new ModuleStats(kind, tier, mass, Optional.of(size), core, thruster, storage, collector, plating, afterburner, lander, deflector, airFilter, ionShield, stabiliser);
