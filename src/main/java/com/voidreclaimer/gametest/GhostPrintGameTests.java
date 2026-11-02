@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.nanite.GhostPrint;
@@ -45,7 +46,7 @@ public final class GhostPrintGameTests {
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.MONOLITH_STONE.get(), 1));
                 player.getInventory().setItem(10, new ItemStack(ModItems.MONOLITH_STONE.get(), 2));
 
-                helper.assertTrue(GhostPrint.use(player), "the ghost was not in reach");
+                helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "the ghost was not in reach");
                 int perUse = Config.PRINT_CELLS.get();
                 helper.assertTrue(left(level, pos) == cells - perUse, "cells left " + left(level, pos) + " of " + cells);
                 helper.assertTrue(player.getOffhandItem().isEmpty(), "the offhand went first");
@@ -55,8 +56,8 @@ public final class GhostPrintGameTests {
 
                 GhostPrint.use(player);
                 helper.assertTrue(left(level, pos) == cells - 3, "it printed past its stone: " + left(level, pos));
-                GhostPrint.use(player);
-                helper.assertTrue(left(level, pos) == cells - 3, "it printed from nothing");
+                helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.NOTHING, "it printed from nothing");
+                helper.assertTrue(left(level, pos) == cells - 3, "it printed from nothing: " + left(level, pos));
                 helper.succeed();
             } finally {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -77,7 +78,7 @@ public final class GhostPrintGameTests {
             try {
                 level.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
                 MonolithBlockEntity monolith = (MonolithBlockEntity) level.getBlockEntity(pos);
-                helper.assertFalse(GhostPrint.use(player), "it reached a ghost too far off");
+                helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.NO_GHOST, "it reached a ghost too far off");
                 player.teleportTo(pos.getX() + 3.5, pos.getY(), pos.getZ() + 0.5);
                 helper.assertTrue(GhostPrint.near(player) == monolith, "it missed the ghost beside it");
                 Monoliths.shape(level).cells().forEach(cell -> level.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
@@ -117,6 +118,67 @@ public final class GhostPrintGameTests {
                 helper.succeed();
             } finally {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                Monoliths.shape(level).cells().forEach(cell -> level.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** A body under a shape keeps its way out: the cell over it waits, and fills once the body has moved. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theSwarmLeavesABodyItsWayOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(197_608, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() - 2, pos.getZ() + 0.5);
+            try {
+                level.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+                int cells = left(level, pos);
+                player.getInventory().clearContent();
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.MONOLITH_STONE.get(), 32));
+                for (int use = 0; use < cells; use++) {
+                    GhostPrint.use(player);
+                }
+                helper.assertTrue(left(level, pos) == 1, "cells left " + left(level, pos));
+                helper.assertTrue(level.getBlockState(pos.above()).isAir(), "it printed over the body");
+                player.teleportTo(pos.getX() + 3.5, pos.getY(), pos.getZ() + 0.5);
+                helper.assertTrue(GhostPrint.use(player) == GhostPrint.Result.PRINTED, "the cell did not fill once the body moved");
+                helper.assertTrue(left(level, pos) == 0, "cells left " + left(level, pos));
+                helper.succeed();
+            } finally {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                Monoliths.shape(level).cells().forEach(cell -> level.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** A wrong block stops its own cell and not the rest, is found, and costs the tool nothing once nothing else is left to print. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockInAGhostsWayIsFound(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(198_008, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 3.5, pos.getY(), pos.getZ() + 0.5);
+            BlockPos wrong = pos.offset(Monoliths.shape(level).cells().get(0));
+            try {
+                level.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+                level.setBlock(wrong, Blocks.STONE.defaultBlockState(), 3);
+                int cells = left(level, pos);
+                player.getInventory().clearContent();
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.MONOLITH_STONE.get(), 32));
+                for (int use = 0; use < cells; use++) {
+                    GhostPrint.use(player);
+                }
+                helper.assertTrue(level.getBlockState(wrong).is(Blocks.STONE), "it printed over the wrong block");
+                helper.assertTrue(left(level, pos) == 1, "cells left " + left(level, pos));
+                var key = ((MonolithBlockEntity) level.getBlockEntity(pos)).shapeKey();
+                helper.assertTrue(Monoliths.blocked(level, pos, key).equals(java.util.List.of(wrong)), "found " + Monoliths.blocked(level, pos, key));
+                helper.assertFalse(ToolModules.NANITE_SWARM.get().use(player, new ItemStack(ModItems.NANITE_SWARM.get()), false, false), "a print of nothing wore the tool");
+                helper.succeed();
+            } finally {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(wrong, Blocks.AIR.defaultBlockState(), 3);
                 Monoliths.shape(level).cells().forEach(cell -> level.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
                 TestPlayers.remove(player);
             }

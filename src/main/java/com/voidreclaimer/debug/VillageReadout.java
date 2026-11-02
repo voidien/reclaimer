@@ -28,6 +28,10 @@ public final class VillageReadout {
         List<String> lines = new ArrayList<>();
         lines.add("Monolith at " + monolith.getBlockPos().toShortString() + ", sector " + monolith.sector() + ": "
                 + (monolith.raised() ? (monolith.isLit() ? "raised, lit" : "raised, dark") : Monoliths.left(level, monolith.getBlockPos()).size() + " blocks left to fill"));
+        if (!monolith.raised()) {
+            List<BlockPos> blocked = Monoliths.blocked(level, monolith.getBlockPos(), monolith.shapeKey());
+            lines.add(blocked.size() + " cells have something in the way" + (blocked.isEmpty() ? "" : ", such as " + blocked.stream().limit(5).map(BlockPos::toShortString).toList()));
+        }
         lines.add("Power " + monolith.storedEnergy() + " of " + monolith.energyCapacity() + " FE, trust " + monolith.trust());
         lines.add("Houses " + village.finished() + " finished of " + village.houses().size() + " begun, " + monolith.housesAllowed() + " allowed, next in " + Math.max(0L, village.nextHouseAt() - now) + " ticks");
         lines.add("Villagers " + monolith.villagers() + " at the last look, " + village.arrivals() + " have come" + (village.replaceAt() == 0L ? "" : ", another in " + Math.max(0L, village.replaceAt() - now) + " ticks"));

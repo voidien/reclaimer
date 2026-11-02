@@ -21,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -77,8 +78,14 @@ public final class ClientNaniteController {
 
     /** A click near a ghost prints it rather than placing by hand, unless it is on something to use, such as a chest or the Monolith itself. */
     private static boolean printing(Minecraft mc, LocalPlayer player) {
-        return naniteActive(player) && GhostPrint.near(player) != null
-                && !(mc.hitResult instanceof BlockHitResult hit && player.level().getBlockState(hit.getBlockPos()).hasBlockEntity());
+        if (!naniteActive(player) || GhostPrint.near(player) == null) {
+            return false;
+        }
+        if (mc.hitResult instanceof BlockHitResult hit) {
+            BlockState state = player.level().getBlockState(hit.getBlockPos());
+            return !state.hasBlockEntity() && state.getMenuProvider(player.level(), hit.getBlockPos()) == null;
+        }
+        return true;
     }
 
     @SubscribeEvent

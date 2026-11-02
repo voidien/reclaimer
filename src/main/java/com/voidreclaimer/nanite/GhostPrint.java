@@ -2,11 +2,14 @@ package com.voidreclaimer.nanite;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.monolith.MonolithShape;
+import com.voidreclaimer.body.BodyBoxes;
+import com.voidreclaimer.body.BoxCollision;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.monolith.Raised;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.replicator.Replicator;
+import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -16,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -24,6 +28,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,25 +40,34 @@ public final class GhostPrint {
     /** How many chunks out to look, which the reach and a pylon's width fit inside. */
     private static final int CHUNKS = 2;
 
+    /** What a use of the Swarm did: no ghost to print, a ghost and nothing placed, or some of it printed. Only the last wears the tool. */
+    public enum Result { NO_GHOST, NOTHING, PRINTED }
+
     private GhostPrint() {}
 
-    /** The ghost within {@code player}'s reach, or null. Both sides ask: the client, so a right-click goes to the Swarm and places nothing by hand. */
+    /** The nearest ghost within {@code player}'s reach, or null. Both sides ask: the client, so a right-click goes to the Swarm and places nothing by hand. */
     @Nullable
     public static BlockEntity near(Player player) {
         Level level = player.level();
         ChunkPos here = player.chunkPosition();
+        BlockEntity nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
         for (int x = here.x - CHUNKS; x <= here.x + CHUNKS; x++) {
             for (int z = here.z - CHUNKS; z <= here.z + CHUNKS; z++) {
                 if (level.hasChunk(x, z)) {
                     for (BlockEntity entity : level.getChunk(x, z).getBlockEntities().values()) {
                         if (entity instanceof Raised ghost && !ghost.raised() && inReach(player, entity.getBlockPos(), Monoliths.shape(level, ghost.shapeKey()))) {
-                            return entity;
+                            double distance = entity.getBlockPos().distToCenterSqr(player.getEyePosition());
+                            if (distance < nearestDistance) {
+                                nearest = entity;
+                                nearestDistance = distance;
+                            }
                         }
                     }
                 }
             }
         }
-        return null;
+        return nearest;
     }
 
     private static boolean inReach(Player player, BlockPos pos, MonolithShape shape) {
@@ -64,24 +78,23 @@ public final class GhostPrint {
         return across * across + up * up <= reach * reach;
     }
 
-    /** One use of the Swarm on the ghost in reach. False if there is none, and the Swarm should do what it usually does. */
-    public static boolean use(ServerPlayer player) {
+    /** One use of the Swarm near a ghost, or {@link Result#NO_GHOST}, when the Swarm should do what it usually does. */
+    public static Result use(ServerPlayer player) {
         BlockEntity entity = near(player);
         if (!(entity instanceof Raised ghost)) {
-            return false;
+            return Result.NO_GHOST;
         }
         ServerLevel level = player.serverLevel();
         BlockPos origin = entity.getBlockPos();
         if (!(Monoliths.fill(Monoliths.shape(level, ghost.shapeKey())).asItem() instanceof BlockItem item)) {
-            return false; // a datapack's block with no item can't be carried, so it can't be printed
+            return Result.NO_GHOST; // a datapack's block with no item can't be carried, so it can't be printed
         }
         if (!Energy.canPowerSystems(player)) {
             reply(player, "message.void_reclaimer.nanite.no_power");
-            return true;
+            return Result.NOTHING;
         }
         List<BlockPos> left = Monoliths.left(level, origin, ghost.shapeKey());
-        double reach = Config.PRINT_REACH.get();
-        Vec3 eyes = player.getEyePosition();
+        List<AABB> body = BoxCollision.footprint(player).stream().map(BodyBoxes.Box::bounds).toList();
         int placed = 0;
         for (BlockPos cell : left) {
             Nanites.Source stone = stone(player, item);
@@ -89,7 +102,7 @@ public final class GhostPrint {
                 break;
             }
             BlockPos at = origin.offset(cell);
-            if (level.hasChunkAt(at) && at.distToCenterSqr(eyes) <= reach * reach && place(player, item, stone, at)) {
+            if (level.hasChunkAt(at) && inReach(player, at) && !overBody(at, body) && place(player, item, stone, at)) {
                 Energy.consume(player, Config.NANITE_ENERGY.get().floatValue());
                 Replicator.countBlockPlaced(player);
                 placed++;
@@ -101,12 +114,31 @@ public final class GhostPrint {
         if (left.size() > placed && stone(player, item) == null) {
             reply(player, "message.void_reclaimer.nanite.print_empty");
         } else if (placed == 0 && !left.isEmpty()) {
-            reply(player, "message.void_reclaimer.nanite.print_far");
+            Vec3 eyes = player.getEyePosition();
+            Monoliths.blocked(level, origin, ghost.shapeKey()).stream().filter(at -> inReach(player, at)).min(Comparator.comparingDouble(at -> at.distToCenterSqr(eyes)))
+                    .ifPresentOrElse(at -> reply(player, "message.void_reclaimer.nanite.print_blocked", at.getX(), at.getY(), at.getZ()),
+                            () -> reply(player, "message.void_reclaimer.nanite.print_far"));
         }
-        return true;
+        return placed > 0 ? Result.PRINTED : Result.NOTHING;
     }
 
-    /** Places as a hand would, so a body in the cell stops it and anything that may refuse a placement can. A wrong block in the cell stays. */
+    private static boolean inReach(ServerPlayer player, BlockPos at) {
+        double reach = Config.PRINT_REACH.get();
+        return at.distToCenterSqr(player.getEyePosition()) <= reach * reach;
+    }
+
+    /** Whether {@code at} is at or above the feet of a {@code body} standing in its column: printing it would close the body in, and it can wait until the body moves. */
+    static boolean overBody(BlockPos at, List<AABB> body) {
+        for (AABB box : body) {
+            if (at.getY() >= Mth.floor(box.minY) && at.getX() >= Mth.floor(box.minX) && at.getX() <= Mth.floor(box.maxX)
+                    && at.getZ() >= Mth.floor(box.minZ) && at.getZ() <= Mth.floor(box.maxZ)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Places as a hand would, so a body in the cell stops it. A wrong block in the cell stays. */
     private static boolean place(ServerPlayer player, BlockItem item, Nanites.Source stone, BlockPos at) {
         BlockPlaceContext context = new BlockPlaceContext(player.level(), player, stone.hand(), stone.stack(), new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
         return player.level().getBlockState(at).canBeReplaced(context) && item.place(context).consumesAction();
@@ -126,7 +158,7 @@ public final class GhostPrint {
         return player.getAbilities().instabuild ? new Nanites.Source(new ItemStack(item), InteractionHand.MAIN_HAND) : null;
     }
 
-    private static void reply(ServerPlayer player, String key) {
-        player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY), true);
+    private static void reply(ServerPlayer player, String key, Object... values) {
+        player.displayClientMessage(Component.translatable(key, values).withStyle(ChatFormatting.GRAY), true);
     }
 }

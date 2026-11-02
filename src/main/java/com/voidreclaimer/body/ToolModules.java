@@ -3,6 +3,7 @@ package com.voidreclaimer.body;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.ToolModuleType;
+import com.voidreclaimer.nanite.GhostPrint;
 import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.registry.ModBlocks;
 import net.minecraft.resources.ResourceKey;
@@ -30,9 +31,10 @@ public final class ToolModules {
             if (player.getCooldowns().isOnCooldown(module.getItem())) {
                 return false;
             }
-            if (!sneak && com.voidreclaimer.nanite.GhostPrint.use(player)) {
+            GhostPrint.Result print = sneak ? GhostPrint.Result.NO_GHOST : GhostPrint.use(player);
+            if (print != GhostPrint.Result.NO_GHOST) {
                 player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);
-                return true;
+                return print == GhostPrint.Result.PRINTED;
             }
             HitResult hit = player.pick(player.blockInteractionRange(), 1f, false);
             Nanites.Result result;

@@ -85,7 +85,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | Command | What it does |
 |---|---|
 | `debug shield`, `debug shield up`, `debug shield down` | Reads the Climate Shield and whether it could start, or sets it |
-| `debug village` | The Data Monolith of the sector you're in: power, trust, houses, villagers, and how long until the next house and tribute |
+| `debug village` | The Data Monolith of the sector you're in: power, trust, houses, villagers, how long until the next house and tribute, and any cells with something in the way of its ghost |
 | `debug village raise` | Fills what's left of its shape, so it rises within a second |
 | `debug village power` | Fills its Forge Energy buffer, for a look without a generator |
 | `debug village hurry` | Makes the next house, tribute and any waiting villager due now |
