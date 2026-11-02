@@ -25,7 +25,7 @@ public final class ShellPickerScreen extends Screen {
     private static final int TEXT = 0xCFE8FF;
     private static final double SEAT_DISTANCE_SQR = 64.0;
 
-    private final BlockPos seat;
+    private final java.util.Optional<BlockPos> seat;
     private final List<ShellRow> rows;
     private int page;
     /** The shell whose recovery is waiting for a second click. */
@@ -91,7 +91,7 @@ public final class ShellPickerScreen extends Screen {
 
     @Override
     public void tick() {
-        if (minecraft == null || minecraft.player == null || minecraft.player.distanceToSqr(seat.getCenter()) > SEAT_DISTANCE_SQR) {
+        if (minecraft == null || minecraft.player == null || seat.filter(found -> minecraft.player.distanceToSqr(found.getCenter()) > SEAT_DISTANCE_SQR).isPresent()) {
             onClose();
         }
     }

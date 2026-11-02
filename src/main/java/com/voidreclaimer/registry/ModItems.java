@@ -62,6 +62,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> HULL_PLATING_MK2 = module("hull_plating_mk2", ModuleStats.utility(3, 2.0f, new ModuleStats.Plating(12f)));
     public static final DeferredItem<ModuleItem> HULL_PLATING_MK3 = module("hull_plating_mk3", ModuleStats.utility(4, 6.0f, new ModuleStats.Plating(40f)));
     public static final DeferredItem<ModuleItem> AFTERBURNER = module("afterburner", ModuleStats.utility(2, 0.4f, new ModuleStats.Afterburner(1.5f, 5f, 20f, 16f)));
+    /** An Uplink Seat a body carries: what makes it one is the tag {@code void_reclaimer:uplink_modules}. */
+    public static final DeferredItem<ModuleItem> UPLINK_MODULE = module("uplink_module", ModuleStats.simple(ModuleKind.UTILITY, 2, 0.6f).withMinSize(BuiltinBodies.SHIP_SIZE));
     public static final DeferredItem<ModuleItem> LANDING_MODULE = module("landing_module", ModuleStats.utility(1, 0.3f, new ModuleStats.Lander(24f, 3f)));
 
     /** Cosmetic modules: no stats; drawn in Phase 5b. */

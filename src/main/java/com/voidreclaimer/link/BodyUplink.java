@@ -1,0 +1,122 @@
+package com.voidreclaimer.link;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.ShellLinkEvent;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.network.ShellListPayload;
+import com.voidreclaimer.registry.ModTags;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * A seat a body carries, from any module in {@code void_reclaimer:uplink_modules}. It is a seat in all but the block: the player's own id
+ * stands for the seat, so a link from it has a signal and a charge like any other, and reaches a seat's range from where the body was left.
+ * The body stays there as a mirror, as it does at a seat. Nothing in the world holds it, so the mirror is rebuilt when its chunk is loaded,
+ * and never saved.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class BodyUplink {
+    private static final int CHECK_TICKS = 20;
+    /** By player. Lives on the server thread. */
+    private static final Map<UUID, BodyHost> MIRRORS = new HashMap<>();
+
+    private BodyUplink() {}
+
+    /** Whether {@code body} carries a seat. */
+    public static boolean has(LivingEntity body) {
+        return Bodies.data(body).modules().values().stream().anyMatch(stack -> stack.is(ModTags.UPLINK_MODULES));
+    }
+
+    /** Opens the picker for {@code player}, or tells them why not. A body with no Uplink hears nothing: the key does nothing for it. */
+    public static void showPicker(ServerPlayer player) {
+        if (!has(player)) {
+            return;
+        }
+        List<ShellRow> rows = Signal.rows(player);
+        if (rows.isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.no_shell"), true);
+        } else {
+            PacketDistributor.sendToPlayer(player, new ShellListPayload(Optional.empty(), rows));
+        }
+    }
+
+    /** Takes {@code player} to {@code shell}, or tells them why not. */
+    public static void connect(ServerPlayer player, UUID shell) {
+        if (!has(player)) {
+            return;
+        }
+        Links.requestLink(player, shell, player.getUUID(), result -> {
+            if (result != Links.Result.LINKED) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.name()), true);
+            }
+        });
+    }
+
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        if (server.getTickCount() % CHECK_TICKS == 0) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                keepMirror(player);
+            }
+            MIRRORS.keySet().removeIf(id -> {
+                boolean offline = server.getPlayerList().getPlayer(id) == null;
+                if (offline) {
+                    MIRRORS.get(id).discard();
+                }
+                return offline;
+            });
+        }
+    }
+
+    private static void keepMirror(ServerPlayer player) {
+        UUID id = player.getUUID();
+        Optional<LinkState.Link> link = Links.state(player).link().filter(found -> found.seat().filter(id::equals).isPresent());
+        BodyHost mirror = MIRRORS.get(id);
+        ServerLevel level = link.map(found -> player.server.getLevel(found.from().dimension())).orElse(null);
+        if (link.isEmpty() || level == null) {
+            drop(id);
+        } else if ((mirror == null || mirror.isRemoved()) && level.hasChunkAt(BlockPos.containing(link.get().from().position()))) {
+            LinkState.Place at = link.get().from();
+            BodySnapshot.load(link.get().home(), level.registryAccess()).ifPresent(home -> {
+                BodyHost made = BodyHost.spawn(level, at.position(), HostRole.MIRROR, home.body(), id);
+                made.setYRot(at.yaw());
+                made.setXRot(at.pitch());
+                made.setYBodyRot(at.yaw());
+                MIRRORS.put(id, made);
+            });
+        }
+    }
+
+    private static void drop(UUID player) {
+        BodyHost mirror = MIRRORS.remove(player);
+        if (mirror != null) {
+            mirror.discard();
+        }
+    }
+
+    /** At once: the body is about to stand where its mirror does. */
+    @SubscribeEvent
+    static void onLinkEnded(ShellLinkEvent.Ended event) {
+        drop(event.getPlayer().getUUID());
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        MIRRORS.clear();
+    }
+}
