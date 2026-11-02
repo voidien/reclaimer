@@ -606,6 +606,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
         add(ModItems.WRECK_FINDER.get(), "Wreck Finder");
         add(ModItems.ORE_PROSPECTOR.get(), "Ore Prospector");
+        add("hud.void_reclaimer.ore_prospector", "%s %s m");
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
         add("hud.void_reclaimer.signal_mapper", "±%s m");
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s m");
@@ -861,6 +862,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.dampener", "Dampener hums");
         add("subtitles.void_reclaimer.sensor_pulse", "Sensor pulse");
         add("subtitles.void_reclaimer.sensor_echo", "Sensor echo");
+        add("subtitles.void_reclaimer.prospector_ping", "Prospector ping");
         add("subtitles.void_reclaimer.sensor_hum", "Sensor tone");
 
         add("commands.void_reclaimer.energy.get", "%s: %s / %s energy (%s)");
@@ -996,7 +998,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
         add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
-        add("replicator.void_reclaimer.description.ore_prospector", "A sensor that finds the nearest vein of each ore, through any rock, with its kind and how far off it is.");
+        add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");

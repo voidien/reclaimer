@@ -12,6 +12,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue SWAY_STRENGTH;
     public static final ModConfigSpec.DoubleValue THRUSTER_VOLUME;
     public static final ModConfigSpec.BooleanValue CLOUD_SCANNER;
+    public static final ModConfigSpec.BooleanValue PROSPECTOR_PING;
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
 
@@ -34,6 +35,9 @@ public final class ClientConfig {
         CLOUD_SCANNER = BUILDER
                 .comment("Dust Sensor scanner view: outline nearby dust clouds in the world (toggle in game with the scanner key).")
                 .define("cloudScanner", true);
+        PROSPECTOR_PING = BUILDER
+                .comment("Ore Prospector: ping faster as a vein comes closer.")
+                .define("prospectorPing", true);
         BUILDER.pop();
 
         BUILDER.push("body");

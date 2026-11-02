@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,6 +38,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class OreProspector {
     private static final int EVERY_TICKS = 20;
+    private static final int SLOWEST_PING = 60;
+    private static final int FASTEST_PING = 8;
 
     /** The nearest block of one ore. */
     public record Mark(BlockPos at, Block block) {}
@@ -54,6 +57,11 @@ public final class OreProspector {
     /** What {@code player}'s Prospector marks now: nothing in low power. */
     public static List<Mark> marks(ServerPlayer player) {
         return Energy.canPowerSystems(player) ? scan(player.serverLevel(), player.getEyePosition(), Config.PROSPECTOR_RANGE.get()) : List.of();
+    }
+
+    /** Ticks to the next ping with the nearest mark {@code distance} off: slowest at the edge of {@code range}, quickest on top of it. */
+    public static int pingTicks(double distance, int range) {
+        return (int) Math.round(Mth.clampedLerp(FASTEST_PING, SLOWEST_PING, distance / range));
     }
 
     /** The nearest block of each ore within {@code range} of {@code from}, nearest first. */

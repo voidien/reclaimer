@@ -42,6 +42,17 @@
     ],
     "subtitle": "subtitles.void_reclaimer.nanite_build"
   },
+  "prospector_ping": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.note_block.pling",
+        "pitch": 1.2,
+        "volume": 0.5
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.prospector_ping"
+  },
   "sensor_echo": {
     "sounds": [
       {
