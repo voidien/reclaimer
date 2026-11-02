@@ -183,7 +183,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     }
 
     /** Where this is, for a launcher on a ship too. */
-    private Vec3 place() {
+    public Vec3 place() {
         Vec3 middle = Vec3.atCenterOf(worldPosition);
         ServerSubLevel ship = ship();
         return ship == null ? middle : ship.logicalPose().transformPosition(middle);
