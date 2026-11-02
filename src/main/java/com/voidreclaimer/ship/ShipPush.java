@@ -48,24 +48,31 @@ public final class ShipPush {
         if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(player, push)).isCanceled()) {
             return;
         }
-        double impulse = shared(Bodies.stats(player).mass() * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass()) * perSecond;
+        double impulse = ShipPushMath.pushMass(Bodies.stats(player).mass() * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass(), Config.BODY_PUSH_MOST.get()) * perSecond;
         Vector3d inShip = new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(push.x, push.y, push.z)).mul(impulse);
         Vec3 at = ship.logicalPose().transformPositionInverse(contact.point());
         // Straight on the body: a force group is only read inside a physics tick, and Sable takes this in the ship's own coordinates.
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
-            body.applyImpulseAtPoint(new Vector3d(at.x, at.y, at.z), inShip);
+            // Only part of a hit acts where it lands: a light ship hit off-centre spun at 422 degrees a second. The rest goes through its middle.
+            double spin = Config.BODY_PUSH_SPIN.get();
+            body.applyLinearImpulse(new Vector3d(inShip).mul(1.0 - spin));
+            body.applyImpulseAtPoint(new Vector3d(at.x, at.y, at.z), new Vector3d(inShip).mul(spin));
         }
     }
 
-    /** {@code speed} less what a ship in the way was already doing that way, for a crash as for a push: unchanged if no ship is in the way. */
-    public static Vec3 closing(ServerPlayer player, Vec3 speed) {
+    /** What a hit on a ship really takes from {@code player}: {@link #closing}, and of that only what a ship of that mass could stop. Unchanged if no ship is in the way. */
+    public static Vec3 lostTo(ServerPlayer player, Vec3 speed) {
         double length = speed.length();
         if (length <= 0.0) {
             return speed;
         }
         BoxCollision.ShipContact contact = BoxCollision.shipAhead(player, speed.scale((length + REACH) / length));
-        return contact != null && contact.ship() instanceof ServerSubLevel ship ? closing(ship, contact.point(), speed) : speed;
+        if (contact == null || !(contact.ship() instanceof ServerSubLevel ship)) {
+            return speed;
+        }
+        double shipMass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
+        return closing(ship, contact.point(), speed).scale(ShipPushMath.bodyLoses(Bodies.stats(player).mass() * Config.BODY_PUSH_MASS.get(), shipMass));
     }
 
     /** {@code speed} in blocks a tick, less what {@code ship} is doing that way at {@code point}: nothing if the hull is pulling away. */
@@ -89,10 +96,5 @@ public final class ShipPush {
         Vector3d arm = new Vector3d(point.x - centre.x, point.y - centre.y, point.z - centre.z);
         spin.cross(arm);
         return new Vec3(speed.x + spin.x, speed.y + spin.y, speed.z + spin.z);
-    }
-
-    /** The mass that counts in a hit that doesn't bounce: never more than either of the two. */
-    static double shared(double one, double other) {
-        return one <= 0.0 || other <= 0.0 ? 0.0 : one * other / (one + other);
     }
 }
