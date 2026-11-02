@@ -31,6 +31,8 @@ public class ModuleItem extends Item {
                 .withStyle(ChatFormatting.DARK_AQUA));
         stats.core().ifPresent(c -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.core", fmt(c.energyCapacity()),
                 fmt(c.solarRate())).withStyle(ChatFormatting.GRAY)));
+        stats.core().filter(c -> c.dysonSolar() > 0f).ifPresent(c -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.dyson_solar", fmt(c.dysonSolar() * 100f))
+                .withStyle(ChatFormatting.GRAY)));
         stats.thruster().ifPresent(t -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.thruster",
                 String.format(Locale.ROOT, "%.3f", t.thrust()), fmt(t.topSpeed())).withStyle(ChatFormatting.GRAY)));
         stats.storage().ifPresent(s -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.storage", s.rows(),

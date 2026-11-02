@@ -24,7 +24,7 @@ class BodyHeadingTest {
     private static final double EPS = 1e-4;
 
     private static double degreesPerTick(int rank, float mass, float turnRate) {
-        BodyStats stats = new BodyStats(BuiltinBodies.SHIP_SIZE, 1.0, rank, mass, 1f, 0, null, 1f, 0f, 0f, 1f, 0f, 0f, 0, 0f, 0f, turnRate);
+        BodyStats stats = new BodyStats(BuiltinBodies.SHIP_SIZE, 1.0, rank, mass, 1f, 0, null, 1f, 0f, 0f, 1f, 0f, 0f, 0, 0f, 0f, turnRate, 0f);
         return BodyHeading.degreesPerTick(stats, BodyHeading.TURN_FACTOR, BodyHeading.SLOWEST_TURN, BodyHeading.FASTEST_TURN);
     }
 

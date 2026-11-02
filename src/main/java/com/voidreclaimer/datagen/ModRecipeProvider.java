@@ -174,6 +174,10 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Core Mk III opens the Ship's tier 3 sections, Mk IV the Titan's tier 4.
         replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), 180, parts, starship);
         replicator(output, "core_mk4", ModItems.CORE_MK4.get(), 1, DustCost.of(400, 300, 200, 250), 360, parts, TITAN_UNLOCK);
+        replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), 60, parts, Milestones.DIVERSIFIED);
+        replicator(output, "solar_core_mk2", ModItems.SOLAR_CORE_MK2.get(), 1, DustCost.of(60, 45, 20, 30), 120, parts, Milestones.EXPANSION);
+        replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), 240, parts, starship);
+        replicator(output, "solar_core_mk4", ModItems.SOLAR_CORE_MK4.get(), 1, DustCost.of(600, 450, 300, 380), 420, parts, TITAN_UNLOCK);
 
         // Shuttle sections (a second Ship layout), a little cheaper than the Ship's. Placeholder prices.
         replicator(output, "shuttle_hull", ModItems.SHUTTLE_HULL.get(), 1, DustCost.of(100, 75, 50, 65), 240, parts, starship);
