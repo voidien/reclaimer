@@ -143,7 +143,7 @@ public final class AeronauticsGameTests {
                               java.util.function.BiConsumer<Vec3, Vec3> then) {
         helper.runAfterDelay(1, () -> {
             nameShip(server, space, pos);
-            helper.runAfterDelay(SETTLE_TICKS, () -> {
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
                 Vec3 first = shipPosition(server, space, pos);
                 helper.runAfterDelay(SAMPLE_TICKS, () -> {
                     Vec3 second = shipPosition(server, space, pos);
@@ -311,7 +311,7 @@ public final class AeronauticsGameTests {
                 log.addAll(command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z));
                 helper.runAfterDelay(1, () -> {
                     nameShip(server, space, pos);
-                    helper.runAfterDelay(SAMPLE_TICKS, () -> {
+                    whenAboardTicks(helper, space, pos, SAMPLE_TICKS, () -> {
                         List<String> info = command(server, space, pos, "sable info " + shipSelector(pos));
                         double spin = angularSpeed(info);
                         removeShip(server, space, pos);
@@ -430,7 +430,7 @@ public final class AeronauticsGameTests {
             nameShip(server, space, pos);
             ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(
                     true, false, false, false, false, false, false, false, false, false, false, false));
-            helper.runAfterDelay(SETTLE_TICKS, () -> {
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
                 Vec3 first = shipPosition(server, space, pos);
                 helper.runAfterDelay(SAMPLE_TICKS, () -> {
                     Vec3 second = shipPosition(server, space, pos);
@@ -465,7 +465,7 @@ public final class AeronauticsGameTests {
             nameShip(server, space, pos);
             ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(
                     true, false, false, false, false, false, false, false, false, false, false, false));
-            helper.runAfterDelay(SETTLE_TICKS + SAMPLE_TICKS, () -> {
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS + SAMPLE_TICKS, () -> {
                 com.voidreclaimer.ship.HelmBlockEntity helm = helmOf(space, pos);
                 com.voidreclaimer.ship.HelmBlockEntity.Readout readout = helm == null ? null : helm.readout();
                 String seen = helm == null ? "no Helm" : "pilot " + helm.pilot() + ", ship " + com.voidreclaimer.ship.Ships.shipAt(space, helm.getBlockPos())
@@ -668,7 +668,7 @@ public final class AeronauticsGameTests {
             var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
             var helm = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos());
             String key = com.voidreclaimer.ship.HelmBlockEntity.CHAIR_TURNED;
-            helper.runAfterDelay(3, () -> {
+            whenAboardTicks(helper, space, pos, 3, () -> {
                 boolean seated = helm.getUpdateTag(space.registryAccess()).getBoolean(key);
                 player.stopRiding();
                 helper.runAfterDelay(3, () -> {
@@ -941,7 +941,7 @@ public final class AeronauticsGameTests {
         helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
             nameShip(server, space, pos);
             ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
-            helper.runAfterDelay(SAMPLE_TICKS, () -> {
+            whenAboardTicks(helper, space, pos, SAMPLE_TICKS, () -> {
                 List<String> idle = command(server, space, pos, "sable info " + shipSelector(pos));
                 double idleSpin = angularSpeed(idle);
                 Vec3 idlePos = position(idle);
@@ -1040,7 +1040,7 @@ public final class AeronauticsGameTests {
                     ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(false, false, false, false, false, false, false, false, false, false, false, true));
                     player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS, com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(false).withRcsLock(false));
                     // Soon: a small ship in a long turn tumbles, as any free body does, and that says nothing about the axis it was pushed on.
-                    helper.runAfterDelay(8, () -> {
+                    whenAboardTicks(helper, space, pos, 8, () -> {
                         check.accept(ship);
                         removeShip(server, space, pos);
                         TestPlayers.remove(player);
@@ -1416,13 +1416,13 @@ public final class AeronauticsGameTests {
                     nameShip(server, space, pos);
                     ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
                     var ship = shipNamed(space, pos);
-                    eachTick(helper, TURN_TICKS, () -> player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f)), () -> {
+                    whenAboardTicks(helper, space, pos, 0, () -> eachTick(helper, TURN_TICKS, () -> player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f)), () -> {
                         org.joml.Vector3d nose = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 0, -1));
                         removeShip(server, space, pos);
                         TestPlayers.remove(player);
                         helper.assertTrue(nose.x > 0.1, "full thrust stopped the mouse turning the ship: " + nose);
                         helper.succeed();
-                    });
+                    }));
                 });
             });
         });
@@ -1495,27 +1495,61 @@ public final class AeronauticsGameTests {
                     ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
                     player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS,
                             com.voidreclaimer.flight.FlightSettings.DEFAULT.withDampener(holdsOn).withRcsLock(holdsOn));
-                    act.accept(player, shipNamed(space, pos));
-                    log.add("acted");
-                    helper.runAfterDelay(HOLD_TICKS, () -> {
-                        List<String> info = command(server, space, pos, "sable info " + shipSelector(pos));
-                        removeShip(server, space, pos);
-                        TestPlayers.remove(player);
-                        log.addAll(info);
-                        then.accept(log);
+                    whenAboardTicks(helper, space, pos, 0, () -> {
+                        act.accept(player, shipNamed(space, pos));
+                        log.add("acted");
+                        helper.runAfterDelay(HOLD_TICKS, () -> {
+                            List<String> info = command(server, space, pos, "sable info " + shipSelector(pos));
+                            removeShip(server, space, pos);
+                            TestPlayers.remove(player);
+                            log.addAll(info);
+                            then.accept(log);
+                        });
                     });
                 });
             });
         });
     }
 
-    private static dev.ryanhcode.sable.sublevel.ServerSubLevel shipNamed(ServerLevel space, BlockPos pos) {
+    static dev.ryanhcode.sable.sublevel.ServerSubLevel shipNamed(ServerLevel space, BlockPos pos) {
         for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
             if (("vr_test_" + pos.getX()).equals(sub.getName())) {
                 return sub;
             }
         }
         return null;
+    }
+
+    /**
+     * Runs {@code then} {@code ticks} after every block entity of the ship named for {@code pos} is ticking, however long that takes: the test's
+     * own timeout ends the wait. Sable makes a ship's chunks itself and they can start late, and a fixed window from assembly would read that as a
+     * ship that didn't move. {@code tools/gametest.sh --chunk-delay} shows a test that needs this.
+     */
+    static void whenAboardTicks(GameTestHelper helper, ServerLevel level, BlockPos pos, int ticks, Runnable then) {
+        whenAboardTicks(helper, () -> shipNamed(level, pos), ticks, then);
+    }
+
+    /** The same for a ship found some other way. With no ship there is nothing to wait for, and the test says what it found. */
+    static void whenAboardTicks(GameTestHelper helper, java.util.function.Supplier<dev.ryanhcode.sable.sublevel.ServerSubLevel> ship, int ticks, Runnable then) {
+        var found = ship.get();
+        if (found != null && !aboardTicks(found)) {
+            helper.runAfterDelay(1, () -> whenAboardTicks(helper, ship, ticks, then));
+        } else if (ticks > 0) {
+            helper.runAfterDelay(ticks, then);
+        } else {
+            then.run();
+        }
+    }
+
+    private static boolean aboardTicks(dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        for (var holder : ship.getPlot().getLoadedChunks()) {
+            var chunk = holder.getChunk();
+            if (chunk != null && !chunk.getBlockEntities().isEmpty()
+                    && !((com.voidreclaimer.mixin.LevelChunkInvoker) chunk).void_reclaimer$isTicking(chunk.getPos().getWorldPosition())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     static final Pattern LINEAR = Pattern.compile("Linear Velocity: (\\S+) (\\S+) (\\S+)");

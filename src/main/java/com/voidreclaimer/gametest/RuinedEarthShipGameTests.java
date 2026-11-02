@@ -328,7 +328,7 @@ public final class RuinedEarthShipGameTests {
                               java.util.function.Supplier<String> state, Watched then) {
         helper.runAfterDelay(1, () -> {
             nameShip(server, earth, pos);
-            helper.runAfterDelay(SETTLE_TICKS, () -> {
+            whenAboardTicksAsBuilt(helper, earth, pos, SETTLE_TICKS, () -> {
                 Vec3 first = shipPosition(server, earth, pos);
                 helper.runAfterDelay(SAMPLE_TICKS, () -> {
                     Vec3 second = shipPosition(server, earth, pos);
@@ -342,6 +342,24 @@ public final class RuinedEarthShipGameTests {
                     then.accept(first, second, seen);
                 });
             });
+        });
+    }
+
+    /**
+     * As {@code AeronauticsGameTests.whenAboardTicks}, with the ship back where it was built and at rest first: gravity doesn't wait for a ship's
+     * blocks, and the air thickens on the way down, so a late start would measure a lower, faster ship.
+     */
+    private static void whenAboardTicksAsBuilt(GameTestHelper helper, ServerLevel earth, BlockPos pos, int ticks, Runnable then) {
+        var ship = AeronauticsGameTests.shipNamed(earth, pos);
+        var at = ship == null ? null : new org.joml.Vector3d(ship.logicalPose().position());
+        var facing = ship == null ? null : new org.joml.Quaterniond(ship.logicalPose().orientation());
+        AeronauticsGameTests.whenAboardTicks(helper, earth, pos, 0, () -> {
+            if (ship != null) {
+                var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                body.addLinearAndAngularVelocity(body.getLinearVelocity(new org.joml.Vector3d()).negate(), body.getAngularVelocity(new org.joml.Vector3d()).negate());
+                body.teleport(at, facing);
+            }
+            helper.runAfterDelay(ticks, then);
         });
     }
 

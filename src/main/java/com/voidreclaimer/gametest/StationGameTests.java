@@ -170,7 +170,7 @@ public final class StationGameTests {
                         helper.assertTrue(clamp != null, "no clamp aboard the station");
                         BlockPos clampPos = clamp.getBlockPos();
                         space.setBlock(clampPos.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-                        helper.runAfterDelay(15, () -> {
+                        AeronauticsGameTests.whenAboardTicks(helper, () -> shipNamed(space, "Dock"), 15, () -> {
                             var afterDock = clampOf(space, "Dock");
                             boolean docked = afterDock != null && afterDock.isDocked();
                             boolean visitorGone = shipNamed(space, "vr_test_" + pos.getX()) == null;
@@ -633,7 +633,7 @@ public final class StationGameTests {
             helper.assertTrue(ships >= 1, "no ship was built");
             com.voidreclaimer.debug.TestScenes.build(space, scene, null);
             helper.assertTrue(shipsNamed(space, "Test Ship") == ships, "building again made another ship: " + shipsNamed(space, "Test Ship"));
-            helper.runAfterDelay(20, () -> {
+            AeronauticsGameTests.whenAboardTicks(helper, () -> shipNamed(space, "Test Ship"), 20, () -> {
                 var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
                         .filter(found -> !found.isRemoved() && "Test Ship".equals(found.getName())).findFirst().orElseThrow();
                 var aboard = new java.util.ArrayList<net.minecraft.world.level.block.entity.BlockEntity>();
