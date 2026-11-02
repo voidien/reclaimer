@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 public class HelmSeat extends Entity {
     private static final EntityDataAccessor<BlockPos> HELM = SynchedEntityData.defineId(HelmSeat.class, EntityDataSerializers.BLOCK_POS);
     /** How far above the Helm's bottom the seat floats. */
-    static final double SEAT_HEIGHT = 0.35;
+    public static final double SEAT_HEIGHT = 0.35;
     /**
      * The ship the seat was taken on, or null off a ship. The Helm's position alone is not enough: Sable gives a removed ship's plot
      * to the next ship, so another ship's Helm can turn up at the very same position, and the seat must not follow it there.
