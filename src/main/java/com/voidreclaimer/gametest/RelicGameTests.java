@@ -53,7 +53,7 @@ public final class RelicGameTests {
         List<Relics.Entry> designs = Relics.designs(space);
         RelicField.Spot spot = wreckWithACore(field, designs);
         Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
-        List<Relics.Placed> blocks = Relics.build(spot, entry);
+        List<Relics.Placed> blocks = Relics.build(helper.getLevel().getServer(), spot, entry);
         // Not inLoadedArea, which clears the middle of what this test looks at.
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
@@ -85,6 +85,121 @@ public final class RelicGameTests {
         }));
     }
 
+    /** The first wreck of a design from a template, looking out from spawn. */
+    private static RelicField.Spot templateWreck(RelicField field, List<Relics.Entry> designs, String name) {
+        for (int range = 2_000; range < 200_000; range += 2_000) {
+            for (RelicField.Spot spot : field.near(0, 0, range)) {
+                Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
+                if (entry != null && entry.id().getPath().equals(name)) {
+                    return spot;
+                }
+            }
+        }
+        throw new net.minecraft.gametest.framework.GameTestAssertException("no " + name + " anywhere");
+    }
+
+    /** A chunk that generates holds its share of a wreck from a template, block for block, its rooms and its damage too, with its core's kind and its lockers' loot. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFreshChunkHoldsItsTemplateWreck(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        RelicField field = Relics.fieldOf(space);
+        List<Relics.Entry> designs = Relics.designs(space);
+        RelicField.Spot spot = templateWreck(field, designs, "cargo_section");
+        Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
+        List<Relics.Placed> blocks = Relics.build(helper.getLevel().getServer(), spot, entry);
+        helper.assertTrue(!blocks.isEmpty(), "the template gave nothing");
+        // Not inLoadedArea, which clears the middle of what this test looks at.
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                space.setChunkForced((spot.at().getX() >> 4) + dx, (spot.at().getZ() >> 4) + dz, true);
+            }
+        }
+        helper.runAfterDelay(5, () -> NaniteGameTests.waitTicking(helper, space, spot.at(), 0, () -> {
+            int checked = 0;
+            boolean core = false;
+            for (Relics.Placed block : blocks) {
+                if (Math.abs((block.at().getX() >> 4) - (spot.at().getX() >> 4)) <= 1 && Math.abs((block.at().getZ() >> 4) - (spot.at().getZ() >> 4)) <= 1) {
+                    BlockState found = space.getBlockState(block.at());
+                    helper.assertTrue(found.equals(block.state()), entry.id() + " has " + block.state() + " at " + block.at() + ", and found " + found);
+                    checked++;
+                    if (space.getBlockEntity(block.at()) instanceof RelicCoreBlockEntity held) {
+                        helper.assertTrue(entry.design().kind().equals(held.kind()), "the core holds " + held.kind());
+                        core = true;
+                    }
+                    if (space.getBlockEntity(block.at()) instanceof RandomizableContainerBlockEntity locker) {
+                        helper.assertTrue(locker.getLootTable() != null, "a locker has no loot");
+                    }
+                }
+            }
+            helper.assertTrue(checked > 0, "nothing of " + entry.id() + " to check at " + spot.at());
+            helper.assertTrue(core, "no core in " + entry.id());
+            helper.succeed();
+        }));
+    }
+
+    /** A design a pack could write: {@code template}, undamaged or not, with a loot table and a prize. */
+    private static Relics.Entry fromTemplate(String template, float damage) {
+        return new Relics.Entry(VoidReclaimer.id("test_template"), new RelicDesign(RelicDesign.DEEP_SPACE, Relics.SHIP, 1, 0.0,
+                RelicDesign.ANY_DISTANCE, damage, BuiltinRelics.SMALL_LOOT, java.util.Optional.of(BuiltinRelics.SHIP_SHARDS), java.util.Map.of(),
+                RelicDesign.Shape.ofTemplate(net.minecraft.resources.ResourceLocation.parse(template), 5)));
+    }
+
+    /** A template from a pack loads, and comes out turned with its wreck, blocks and all: its air writes, its gaps don't, and one thing in it holds the prize, written in two halves. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTemplateIsTurnedAndWritten(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(202_408, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 6, () -> {
+            Relics.Entry entry = fromTemplate("void_reclaimer_test:relic/test_box", 0f);
+            RelicField.Spot spot = new RelicField.Spot(0, 0, at, 7L, 1);
+            List<Relics.Placed> blocks = Relics.build(helper.getLevel().getServer(), spot, entry);
+            helper.assertTrue(blocks.size() == 42, "the box has " + blocks.size() + " cells");
+            // In the file (1, 1, 2), a stair facing north, around the middle (2, 1, 2). A quarter turn takes it to (0, 0, -1), and east.
+            BlockPos stair = at.offset(0, 0, -1);
+            helper.assertTrue(blocks.stream().anyMatch(block -> block.at().equals(stair)
+                    && block.state().equals(Blocks.OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.EAST))), "the stair did not turn");
+            // (2, 1, 1) is air, (1, 0, 4) a gap: stone in both shows which one writes.
+            BlockPos room = at.offset(1, 0, 0), gap = at.offset(-2, -1, -1);
+            space.setBlock(room, Blocks.STONE.defaultBlockState(), 3);
+            space.setBlock(gap, Blocks.STONE.defaultBlockState(), 3);
+            Relics.write(space, entry, blocks, pos -> pos.getZ() < at.getZ());
+            Relics.write(space, entry, blocks, pos -> pos.getZ() >= at.getZ());
+            helper.assertTrue(space.getBlockState(room).isAir(), "a template's air did not write");
+            helper.assertTrue(space.getBlockState(gap).is(Blocks.STONE), "a template's gap wrote");
+            helper.assertTrue(space.getBlockState(stair).is(Blocks.OAK_STAIRS), "the stair is not there");
+            List<RandomizableContainerBlockEntity> lockers = blocks.stream().map(block -> space.getBlockEntity(block.at()))
+                    .filter(RandomizableContainerBlockEntity.class::isInstance).map(RandomizableContainerBlockEntity.class::cast).toList();
+            helper.assertTrue(lockers.size() == 2, "a locker and a chest, and found " + lockers.size());
+            long prizes = lockers.stream().filter(locker -> BuiltinRelics.SHIP_SHARDS.equals(locker.getLootTable())).count();
+            helper.assertTrue(prizes == 1, prizes + " things hold the prize");
+            helper.assertTrue(lockers.stream().allMatch(locker -> locker.getLootTable() != null), "something has no loot");
+            helper.assertTrue(blocks.stream().map(block -> space.getBlockEntity(block.at())).anyMatch(entity -> entity instanceof RelicCoreBlockEntity core && Relics.SHIP.equals(core.kind())), "no core with its kind");
+            helper.assertTrue(Relics.build(helper.getLevel().getServer(), spot, fromTemplate("void_reclaimer_test:relic/no_such_template", 0f)).isEmpty(), "a template that isn't there gave blocks");
+            helper.succeed();
+        });
+    }
+
+    /** Damage goes over a template as it does a built shape, the same every time for the same wreck, and what holds something survives it. */
+    @GameTest(template = "empty")
+    public static void damageGoesOverATemplate(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        BlockPos at = new BlockPos(202_500, 300, 8);
+        Relics.Entry whole = fromTemplate("void_reclaimer:relic/cargo_section", 0f);
+        Relics.Entry damaged = fromTemplate("void_reclaimer:relic/cargo_section", 0.8f);
+        long solid = Relics.build(server, new RelicField.Spot(0, 0, at, 3L, 2), whole).stream().filter(block -> !block.state().isAir()).count();
+        boolean some = false;
+        for (long seed = 0; seed < 20; seed++) {
+            RelicField.Spot spot = new RelicField.Spot(0, 0, at, seed, 2);
+            List<Relics.Placed> blocks = Relics.build(server, spot, damaged);
+            helper.assertTrue(blocks.equals(Relics.build(server, spot, damaged)), "the same wreck came out differently");
+            some |= blocks.stream().filter(block -> !block.state().isAir()).count() < solid;
+            long kept = blocks.stream().filter(block -> block.state().hasBlockEntity()).count();
+            helper.assertTrue(kept == Relics.build(server, spot, whole).stream().filter(block -> block.state().hasBlockEntity()).count(), "damage took a locker or a core");
+        }
+        helper.assertTrue(some, "no damage at all");
+        helper.succeed();
+    }
+
     /** Near spawn lie small wrecks, with no core, and the great ones only far out. */
     @GameTest(template = "empty")
     public static void distanceDecidesWhatLiesThere(GameTestHelper helper) {
@@ -113,7 +228,7 @@ public final class RelicGameTests {
         BlockPos at = new BlockPos(198_400, 300, 8);
         NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
             RelicField.Spot spot = new RelicField.Spot(0, 0, at, 7L, 1);
-            List<Relics.Placed> blocks = Relics.build(spot, entry);
+            List<Relics.Placed> blocks = Relics.build(helper.getLevel().getServer(), spot, entry);
             helper.assertTrue(blocks.stream().anyMatch(block -> block.state().is(Blocks.STONE)), "no stone in it");
             helper.assertFalse(blocks.stream().anyMatch(block -> block.state().is(ModBlocks.RELIC_HULL.get()) || block.state().is(ModBlocks.RELIC_SEAT.get())),
                     "a part from outside its palette");
@@ -215,7 +330,7 @@ public final class RelicGameTests {
         helper.assertTrue(field.near(0, 0, 4_000).size() <= 4, "more than four on the planet: " + field.near(0, 0, 4_000));
         helper.assertTrue(com.voidreclaimer.earth.RuinedTerrain.onPlanet(spot.at().getX(), spot.at().getZ()), "off the planet at " + spot.at());
         Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
-        List<Relics.Placed> blocks = Relics.build(spot, entry);
+        List<Relics.Placed> blocks = Relics.build(helper.getLevel().getServer(), spot, entry);
         SpireGameTests.forceChunks(earth, spot.at(), 1, true);
         helper.runAfterDelay(5, () -> helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(earth.isLoaded(spot.at()), "the chunk did not load"))
@@ -241,7 +356,8 @@ public final class RelicGameTests {
     @GameTest(template = "empty")
     public static void everyDesignNamesAShape(GameTestHelper helper) {
         for (Relics.Entry entry : Relics.designs(TestPlayers.deepSpace(helper).registryAccess())) {
-            helper.assertTrue(com.voidreclaimer.registry.ModRegistries.RELIC_SHAPES.containsKey(entry.design().shape().built()), entry.id() + " names no shape");
+            helper.assertTrue(entry.design().shape().built().map(com.voidreclaimer.registry.ModRegistries.RELIC_SHAPES::containsKey)
+                    .or(() -> entry.design().shape().template().map(id -> helper.getLevel().getServer().getStructureManager().get(id).isPresent())).orElse(false), entry.id() + " names no shape");
         }
         helper.assertTrue(BuiltinRelics.SHIP_HULL.isBound() && BuiltinRelics.MIND_ARRAY.isBound(), "a built-in shape did not register");
         helper.succeed();

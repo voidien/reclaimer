@@ -1,6 +1,7 @@
 package com.voidreclaimer.api.relic;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.Map;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * @param damage      how wrecked it is, from 0 for whole to 1
  * @param loot        what its lockers hold
  * @param prize       what one of its lockers holds instead, for what comes by the wreck and not by the locker
- * @param palette     what each part is made of; a part it doesn't have is left out
+ * @param palette     what each part of a built shape is made of; a part it doesn't have is left out. A template has its own blocks
  * @param shape       how it is built
  */
 public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage, ResourceKey<LootTable> loot,
@@ -32,18 +33,31 @@ public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, i
     public static final ResourceKey<Level> DEEP_SPACE = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath("void_reclaimer", "deep_space"));
 
     /**
-     * How a design is built.
+     * How a design is built: by a {@link RelicShape}, or from a structure template ({@code data/<namespace>/structure/}, a Structure Block's {@code .nbt}),
+     * which is the same blocks every time but for its damage. A template's lengths aren't how it is built, only how a Relic Scanner sizes it.
      *
-     * @param built     the {@link RelicShape} that makes it
+     * @param built     the {@link RelicShape} that makes it, or empty for a template
+     * @param template  the structure template that is it, or empty for a built shape
      * @param minLength the shortest it comes
      * @param maxLength the longest it comes
      */
-    public record Shape(ResourceLocation built, int minLength, int maxLength) {
-        public static final Codec<Shape> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ModCodecs.ID.fieldOf("built").forGetter(Shape::built),
-                Codec.intRange(4, MOST_LENGTH).fieldOf("min_length").forGetter(Shape::minLength),
+    public record Shape(Optional<ResourceLocation> built, Optional<ResourceLocation> template, int minLength, int maxLength) {
+        public static final Codec<Shape> CODEC = RecordCodecBuilder.<Shape>create(instance -> instance.group(
+                ModCodecs.ID.optionalFieldOf("built").forGetter(Shape::built),
+                ModCodecs.ID.optionalFieldOf("template").forGetter(Shape::template),
+                Codec.intRange(4, MOST_LENGTH).optionalFieldOf("min_length").forGetter(shape -> Optional.of(shape.minLength())),
                 Codec.intRange(4, MOST_LENGTH).fieldOf("max_length").forGetter(Shape::maxLength)
-        ).apply(instance, Shape::new));
+        ).apply(instance, (built, template, shortest, longest) -> new Shape(built, template, shortest.orElse(longest), longest))).validate(shape -> shape.built().isPresent() != shape.template().isPresent()
+                ? DataResult.success(shape) : DataResult.error(() -> "a relic's shape is either built or a template: " + shape));
+
+        public Shape(ResourceLocation built, int minLength, int maxLength) {
+            this(Optional.of(built), Optional.empty(), minLength, maxLength);
+        }
+
+        /** A shape from {@code template}, {@code length} blocks long. */
+        public static Shape ofTemplate(ResourceLocation template, int length) {
+            return new Shape(Optional.empty(), Optional.of(template), length, length);
+        }
     }
 
     /** The longest a wreck can be, since it has to lie inside its region. */
@@ -58,7 +72,7 @@ public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, i
             Codec.floatRange(0f, 1f).optionalFieldOf("damage", 0.3f).forGetter(RelicDesign::damage),
             ResourceKey.codec(Registries.LOOT_TABLE).fieldOf("loot").forGetter(RelicDesign::loot),
             ResourceKey.codec(Registries.LOOT_TABLE).optionalFieldOf("prize").forGetter(RelicDesign::prize),
-            Codec.unboundedMap(Codec.STRING, BlockState.CODEC).fieldOf("palette").forGetter(RelicDesign::palette),
+            Codec.unboundedMap(Codec.STRING, BlockState.CODEC).optionalFieldOf("palette", Map.of()).forGetter(RelicDesign::palette),
             Shape.CODEC.fieldOf("shape").forGetter(RelicDesign::shape)
     ).apply(instance, RelicDesign::new));
 

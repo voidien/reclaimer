@@ -31,6 +31,8 @@ public final class BuiltinRelics {
     private static final double HUGE = 12_000.0;
     private static final float WRECKED = 0.35f;
     private static final float CRASHED = 0.5f;
+    /** Lightly, for what is worth seeing whole: a template is a shape someone drew. */
+    private static final float SCARRED = 0.15f;
 
     public static final ResourceKey<LootTable> SMALL_LOOT = loot("small");
     public static final ResourceKey<LootTable> MEDIUM_LOOT = loot("medium");
@@ -66,10 +68,20 @@ public final class BuiltinRelics {
         // The unclear ones: an AI's shell on a ship's frame, and a ship's plates on an AI's. Only their logs say which they are.
         design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, mind(true), SHIP_HULL, 24, 38);
         design(designs, "lattice", Relics.SHIP, 2, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), MIND_ARRAY, 20, 34);
+        // Drawn by hand, as a Structure Block would save them: the sort of thing a shape built from parts can't be. tools/relic_templates/ has their text.
+        template(designs, "escape_pod", Relics.SHIP, 5, SMALL, SMALL_LOOT, SHIP_SHARDS, 9);
+        template(designs, "comms_buoy", Relics.MIND, 5, SMALL, SMALL_LOOT, MIND_SHARDS, 16);
+        template(designs, "cargo_section", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
         crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), 24, 36);
         return designs;
+    }
+
+    private static void template(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,
+                                 ResourceKey<LootTable> loot, ResourceKey<LootTable> prize, int length) {
+        designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)), new RelicDesign(RelicDesign.DEEP_SPACE, kind, weight, from, RelicDesign.ANY_DISTANCE,
+                SCARRED, loot, Optional.of(prize), Map.of(), RelicDesign.Shape.ofTemplate(VoidReclaimer.id("relic/" + name), length)));
     }
 
     private static void crashed(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, int weight, ResourceKey<LootTable> loot, ResourceKey<LootTable> prize,

@@ -45,7 +45,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:module` `plating` spec | Part of the module data component (`api.body.ModuleStats.Plating`) | On module items: `health` adds to the body's health and fades with the wear of the section holding it |
 | `void_reclaimer:modules/signal_mapper` | Item tag | Sensors that show coverage on a map on the HUD |
 | `void_reclaimer:modules/wreck_finder` | Item tag | Sensors that mark a player's wrecks and shells on the HUD |
-| `void_reclaimer:relic` | Datapack registry (`api.relic.RelicDesign`, server only) | A kind of wreck: its kind of logs, weight, distance from spawn, damage, loot, palette and shape |
+| `void_reclaimer:relic` | Datapack registry (`api.relic.RelicDesign`, server only) | A kind of wreck: its kind of logs, weight, distance from spawn, damage, loot, palette and shape. A shape is `built` from a `relic_shape`, or a `template` from `data/<ns>/structure/`, an ordinary `.nbt` from a Structure Block, which needs no palette |
 | `void_reclaimer:salvage_value` | Data map on items (`DustCost`) | What something no recipe makes breaks down into |
 | `api.relic.SalvagedWhole` | Interface on a block | What the Salvage Tool takes out of it whole |
 | `void_reclaimer:relic_shape` | Registry (`api.relic.RelicShape`) | A way of building a wreck from hull parts; a design's palette says what each part is made of |

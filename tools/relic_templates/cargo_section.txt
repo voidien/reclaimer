@@ -1,0 +1,185 @@
+# A cargo section, torn from something much longer: an open frame down a spine, with crates still clamped in it, some gone, and its data core in a box at the middle.
+h = void_reclaimer:relic_hull
+c = void_reclaimer:relic_casing
+a = void_reclaimer:relic_array
+l = void_reclaimer:relic_locker
+o = void_reclaimer:relic_core
+b = minecraft:iron_bars
+n = minecraft:chain[axis=x]
+
+layer
+|hhhhhhhhh|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|hhhhhhhhh|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|hhhhhhhhh|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|hhhhhhhhh|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|hhhhhhhhh|
+layer
+|h   c   h|
+|b   c   b|
+|bclccclcb|
+|bcccccccb|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|bclcc   b|
+|bcccc   b|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|b   cclcb|
+|b   ccccb|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|bclccclcb|
+|bcccccccb|
+|b   c   b|
+|h   c   h|
+layer
+|h   c   h|
+|b   c   b|
+|bcccccccb|
+|bcccccccb|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|bcccc   b|
+|bcccc   b|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|b   ccccb|
+|b   ccccb|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|bcccccccb|
+|bcccccccb|
+|b   c   b|
+|h   c   h|
+layer
+|h   c   h|
+|b   c   b|
+|bcccccccb|
+|bcccccccb|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|bcccc   b|
+|bcccc   b|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|b   ccccb|
+|b   ccccb|
+|b   c   b|
+|h   c   h|
+|b   c   b|
+|bcccccccb|
+|bcccccccb|
+|b   c   b|
+|h   c   h|
+layer
+|hhhhhhhhh|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|hhhhhhhhh|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|hhhhhhhhh|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|hhhhhhhhh|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|h   h   h|
+|hhhhhhhhh|
+layer
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|   ccc   |
+|   ccc   |
+|   ccc   |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+layer
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|   ccc   |
+|   coc   |
+|   ccc   |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+layer
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|   aca   |
+|   cac   |
+|   aca   |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
+|         |
