@@ -10,15 +10,23 @@
 #                                          changes how much real time each tick gives chunks, saves and physics threads. The main
 #                                          suite takes about 4 minutes at 20. VR_TICK_RATE=20 does the same, and reaches
 #                                          tools/restart-test.sh.
+#   tools/gametest.sh --chunk-delay 20 main  a chunk's main-thread tasks wait for every 20th tick and a ship's plot chunks don't tick for
+#                                          their first 20, so a test that needs a chunk within so many ticks fails every time, and not
+#                                          one run in fifty. VR_CHUNK_DELAY=20 does the same,
+#                                          and reaches tools/restart-test.sh. Both options can be given, in either order.
 #
 # Exit status is 0 when every test passed. The full log is kept in build/gametest-<suite>.log.
 set -u
 cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
-if [ "${1:-}" = "--tick-rate" ]; then
-  rate=${2:?a tick rate, in ticks a second}
-  shift 2
-fi
+delay=${VR_CHUNK_DELAY:-}
+while :; do
+  case "${1:-}" in
+    --tick-rate) rate=${2:?a tick rate, in ticks a second}; shift 2 ;;
+    --chunk-delay) delay=${2:?a chunk delay, in ticks}; shift 2 ;;
+    *) break ;;
+  esac
+done
 suite=${1:-main}
 filter=${2:-}
 width=${3:-300}
@@ -61,6 +69,7 @@ fi
 args=()
 [ -n "$filter" ] && args+=(-PgametestFilter="$filter")
 [ -n "$rate" ] && args+=(-PgametestTickRate="$rate")
+[ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
 ./gradlew "$task" "${args[@]}" > "$log" 2>&1 8>&- 9>&- &
 gradle=$!
 # Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.

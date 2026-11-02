@@ -45,6 +45,22 @@ class GameTestFilterTest {
     }
 
     @Test
+    void chunkTasksWaitOnlyWhenAskedAndRunOnEveryNthTick() {
+        assertEquals(0, GameTestFilter.chunkDelay(null), "a normal run has no delay");
+        assertEquals(20, GameTestFilter.chunkDelay("20"));
+        assertFalse(GameTestFilter.chunkTasksWait(0, 7), "no delay asked for");
+        assertFalse(GameTestFilter.chunkTasksWait(1, 7), "a delay of one is every tick");
+        assertTrue(GameTestFilter.chunkTasksWait(20, 7));
+        assertFalse(GameTestFilter.chunkTasksWait(20, 40), "the Nth tick");
+    }
+
+    @Test
+    void aChunkDelayNobodyMeantStopsTheRun() {
+        assertThrows(IllegalArgumentException.class, () -> GameTestFilter.chunkDelay("0"));
+        assertThrows(IllegalArgumentException.class, () -> GameTestFilter.chunkDelay("slow"));
+    }
+
+    @Test
     void chunksAreReleasedExceptAcrossARestart() {
         assertTrue(GameTestFilter.releasesChunks(null), "a full run");
         assertTrue(GameTestFilter.releasesChunks("LinkLedger"), "a filtered run");
