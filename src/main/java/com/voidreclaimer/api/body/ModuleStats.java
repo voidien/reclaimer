@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<ResourceKey<SizeClass>> minSize,
                           Optional<Core> core, Optional<Thruster> thruster, Optional<Storage> storage,
-                          Optional<Collector> collector, Optional<Plating> plating, Optional<Afterburner> afterburner) {
+                          Optional<Collector> collector, Optional<Plating> plating, Optional<Afterburner> afterburner, Optional<Lander> lander) {
     public static final Codec<ModuleStats> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ModuleKind.CODEC.fieldOf("kind").forGetter(ModuleStats::kind),
             Codec.INT.optionalFieldOf("tier", 1).forGetter(ModuleStats::tier),
@@ -34,44 +34,50 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
             Storage.CODEC.optionalFieldOf("storage").forGetter(ModuleStats::storage),
             Collector.CODEC.optionalFieldOf("collector").forGetter(ModuleStats::collector),
             Plating.CODEC.optionalFieldOf("plating").forGetter(ModuleStats::plating),
-            Afterburner.CODEC.optionalFieldOf("afterburner").forGetter(ModuleStats::afterburner)
+            Afterburner.CODEC.optionalFieldOf("afterburner").forGetter(ModuleStats::afterburner),
+            Lander.CODEC.optionalFieldOf("lander").forGetter(ModuleStats::lander)
     ).apply(instance, ModuleStats::new));
 
     public static final StreamCodec<ByteBuf, ModuleStats> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
     public static ModuleStats simple(ModuleKind kind, int tier, float mass) {
-        return new ModuleStats(kind, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(kind, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     public static ModuleStats core(int tier, float mass, Core core) {
-        return new ModuleStats(ModuleKind.CORE, tier, mass, Optional.empty(), Optional.of(core), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.CORE, tier, mass, Optional.empty(), Optional.of(core), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     public static ModuleStats thruster(int tier, float mass, Optional<ResourceKey<SizeClass>> minSize, Thruster thruster) {
-        return new ModuleStats(ModuleKind.THRUSTER, tier, mass, minSize, Optional.empty(), Optional.of(thruster), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.THRUSTER, tier, mass, minSize, Optional.empty(), Optional.of(thruster), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     public static ModuleStats storage(int tier, float mass, Storage storage) {
-        return new ModuleStats(ModuleKind.STORAGE, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(storage), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.STORAGE, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(storage), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that adds dust or inventory storage, like a storage pod but in a utility mount. */
     public static ModuleStats utility(int tier, float mass, Storage storage) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(storage), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(storage), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that armours the body. */
     public static ModuleStats utility(int tier, float mass, Plating plating) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(plating), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(plating), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that burns for a higher top speed while the sprint key is held. */
     public static ModuleStats utility(int tier, float mass, Afterburner afterburner) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(afterburner));
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(afterburner), Optional.empty());
+    }
+
+    /** A utility module that brings a body down: always on, and it needs no power. */
+    public static ModuleStats utility(int tier, float mass, Lander lander) {
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(lander));
     }
 
     public static ModuleStats collector(int tier, float mass, Collector collector) {
-        return new ModuleStats(ModuleKind.TOOL, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(collector), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.TOOL, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(collector), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /**
@@ -151,5 +157,18 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
                 Codec.FLOAT.fieldOf("cooldown_seconds").forGetter(Afterburner::cooldownSeconds),
                 Codec.FLOAT.optionalFieldOf("energy_per_second", 0f).forGetter(Afterburner::energyPerSecond)
         ).apply(instance, Afterburner::new));
+    }
+
+    /**
+     * Takes a body's falls: vanilla's fall damage stops, and near the ground its fall is held down to a speed that is no crash.
+     *
+     * @param brakeHeight    how far above the ground the brake starts, in blocks
+     * @param touchdownSpeed how fast the body meets the ground, in blocks per second
+     */
+    public record Lander(float brakeHeight, float touchdownSpeed) {
+        public static final Codec<Lander> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.FLOAT.fieldOf("brake_height").forGetter(Lander::brakeHeight),
+                Codec.FLOAT.fieldOf("touchdown_speed").forGetter(Lander::touchdownSpeed)
+        ).apply(instance, Lander::new));
     }
 }

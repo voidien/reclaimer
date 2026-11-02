@@ -126,7 +126,8 @@ public final class ServerFlightHandler {
 
     /**
      * A body under power with the dampener on lands under control, however far it came down: vanilla's distance-based
-     * damage would hurt every normal hover descent. A free fall (no power, or the dampener off) still hurts as in vanilla.
+     * damage would hurt every normal hover descent. A free fall (no power, or the dampener off) still hurts as in vanilla, unless a
+     * Landing Module takes it.
      */
     @SubscribeEvent
     static void onFall(LivingFallEvent event) {
@@ -139,7 +140,8 @@ public final class ServerFlightHandler {
     public static boolean fallHurts(Player player) {
         return !(ThrusterFlight.isActive(player) && !Energy.isExempt(player) && Energy.canPowerSystems(player)
                 && player.getData(ModAttachments.FLIGHT_SETTINGS).dampener())
-                && !com.voidreclaimer.space.ZeroGravity.isZeroG(player.level(), player.blockPosition());
+                && !com.voidreclaimer.space.ZeroGravity.isZeroG(player.level(), player.blockPosition())
+                && Landers.of(player) == null;
     }
 
     /**

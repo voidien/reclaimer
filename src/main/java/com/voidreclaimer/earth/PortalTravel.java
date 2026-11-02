@@ -76,8 +76,13 @@ public final class PortalTravel {
 
     private static void warnOfTheDescent(Entity entity) {
         if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.portal.descent"), false);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(descentMessage(player)), false);
         }
+    }
+
+    /** What a body is told on arrival: it depends on whether it can look after its own landing. */
+    public static String descentMessage(net.minecraft.world.entity.player.Player player) {
+        return com.voidreclaimer.flight.Landers.of(player) == null ? "message.void_reclaimer.portal.descent" : "message.void_reclaimer.portal.descent_lander";
     }
 
     private static DimensionTransition backOut(MinecraftServer server, ServerLevel earth, Entity entity) {

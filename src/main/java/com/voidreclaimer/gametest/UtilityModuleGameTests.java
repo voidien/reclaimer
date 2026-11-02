@@ -1,5 +1,9 @@
 package com.voidreclaimer.gametest;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.server.level.ServerLevel;
+import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.api.body.ModuleKind;
@@ -197,6 +201,99 @@ public final class UtilityModuleGameTests {
             player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.of(true, false, false, false, false, false).withBoost(true));
             Afterburners.tick(player);
             helper.assertTrue(FlightStats.of(player).maxSpeed() == top, "it burned with nothing in the tank");
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    private static BodyData.Mount utilityMount(BodyView view) {
+        return view.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
+    }
+
+    /** Over Earth: a fall is held down near the ground and left alone high up, and with no module it isn't held at all. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLandingModuleBrakesNearTheGround(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        BlockPos pad = new BlockPos(32, 200, 8_200);
+        earth.setChunkForced(pad.getX() >> 4, pad.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pad, Blocks.STONE.defaultBlockState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 300, 0.5);
+            player.teleportTo(earth, pad.getX() + 0.5, pad.getY() + 11.0, pad.getZ() + 0.5, 0f, 0f);
+            Bodies.store(player, Bodies.starter());
+            Vec3 falling = new Vec3(0.0, -FlightStats.of(player).maxSpeed(), 0.0);
+            FlightInput down = FlightInput.of(false, false, false, false, false, true);
+            helper.assertTrue(ThrusterFlight.step(player, falling, down).y < falling.y + 0.02, "a body with no module was braked");
+
+            Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(Bodies.view(player)), new ItemStack(ModItems.LANDING_MODULE.get())));
+            double ten = ThrusterFlight.step(player, falling, down).y;
+            helper.assertTrue(ten > falling.y + 0.1, "ten blocks up the fall stayed at " + ten);
+            player.setPos(pad.getX() + 0.5, pad.getY() + 1.25, pad.getZ() + 0.5);
+            double close = ThrusterFlight.step(player, falling, down).y;
+            helper.assertTrue(close > ten && -close * FlightStats.TICKS_PER_SECOND < com.voidreclaimer.Config.CRASH_SAFE_SPEED.get(), "at the ground the fall is " + close);
+            player.setPos(pad.getX() + 0.5, pad.getY() + 60.0, pad.getZ() + 0.5);
+            helper.assertTrue(ThrusterFlight.step(player, falling, down).y < falling.y + 0.02, "high up the module held the fall");
+
+            earth.setBlock(pad, Blocks.AIR.defaultBlockState(), 3);
+            earth.setChunkForced(pad.getX() >> 4, pad.getZ() >> 4, false);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** It takes a fall with no power, it says so at the portal, and a section worn right out takes it with it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLandingModuleTakesTheFall(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        BlockPos pad = new BlockPos(32, 200, 8_600);
+        earth.setChunkForced(pad.getX() >> 4, pad.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 300, 0.5);
+            player.teleportTo(earth, pad.getX() + 0.5, pad.getY() + 2.0, pad.getZ() + 0.5, 0f, 0f);
+            // A real client says it has arrived; until then the body can't be hurt.
+            player.hasChangedDimension();
+            TestPlayers.endSpawnProtection(player);
+            Bodies.store(player, Bodies.starter());
+            EnergyData energy = player.getData(ModAttachments.ENERGY);
+            Energy.update(player, new EnergyData(0f, energy.capacity(), true), true);
+            helper.assertTrue(com.voidreclaimer.earth.PortalTravel.descentMessage(player).endsWith("descent"), "a bare body was told it has a module");
+            helper.assertTrue(com.voidreclaimer.flight.ServerFlightHandler.fallHurts(player), "a bare body with no power isn't hurt by a fall");
+            float whole = player.getHealth();
+            player.causeFallDamage(12f, 1f, player.damageSources().fall());
+            helper.assertTrue(player.getHealth() < whole, "the fall did nothing to a bare body");
+
+            BodyView bare = Bodies.view(player);
+            BodyData.Mount mount = utilityMount(bare);
+            Bodies.store(player, bare.data().withModule(mount, new ItemStack(ModItems.LANDING_MODULE.get())));
+            player.setHealth(whole);
+            player.invulnerableTime = 0;
+            helper.assertTrue(com.voidreclaimer.earth.PortalTravel.descentMessage(player).endsWith("descent_lander"), "a body with a module was not told so");
+            helper.assertFalse(com.voidreclaimer.flight.ServerFlightHandler.fallHurts(player), "a module did not take the fall");
+            player.causeFallDamage(12f, 1f, player.damageSources().fall());
+            helper.assertTrue(player.getHealth() == whole, "the fall cost a body with a module " + (whole - player.getHealth()));
+
+            ItemStack section = Bodies.data(player).section(mount.socket());
+            Bodies.store(player, Bodies.data(player).withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
+            helper.assertTrue(com.voidreclaimer.flight.Landers.of(player) == null, "a module on a section worn right out still worked");
+
+            earth.setChunkForced(pad.getX() >> 4, pad.getZ() >> 4, false);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** In zero-G nothing is falling, so a dive at a rock is left alone. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLandingModuleDoesNothingInSpace(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(187_904, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            Bodies.store(player, Bodies.view(player).data().withModule(utilityMount(Bodies.view(player)), new ItemStack(ModItems.LANDING_MODULE.get())));
+            TestPlayers.deepSpace(helper).setBlock(origin.below(2), Blocks.STONE.defaultBlockState(), 3);
+            Vec3 falling = new Vec3(0.0, -FlightStats.of(player).maxSpeed(), 0.0);
+            helper.assertTrue(com.voidreclaimer.flight.Landers.brake(player, falling, FlightStats.of(player).maxSpeed(), ThrusterFlight.weight(player)).equals(falling), "it braked in zero-G");
+            TestPlayers.deepSpace(helper).setBlock(origin.below(2), Blocks.AIR.defaultBlockState(), 3);
             TestPlayers.remove(player);
             helper.succeed();
         });

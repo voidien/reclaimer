@@ -85,6 +85,10 @@ public class AtmosphericPortalBlock extends Block implements Portal {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.portal.stays_in_orbit"), true);
             }
         } else if (entity.canUsePortal(false)) {
+            // Nothing stops a body going down without one, but it is told first, while the portal draws it in.
+            if (!RuinedEarth.is(level) && entity instanceof net.minecraft.world.entity.player.Player player && com.voidreclaimer.flight.Landers.of(player) == null) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.portal.no_lander"), true);
+            }
             entity.setAsInsidePortal(this, pos);
         }
     }
