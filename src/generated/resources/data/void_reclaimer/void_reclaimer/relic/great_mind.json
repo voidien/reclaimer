@@ -23,7 +23,7 @@
       "Name": "void_reclaimer:relic_array"
     }
   },
-  "prize": "void_reclaimer:relic/prize/huge",
+  "prize": "void_reclaimer:relic/prize/mind_huge",
   "shape": {
     "built": "void_reclaimer:mind_array",
     "max_length": 120,

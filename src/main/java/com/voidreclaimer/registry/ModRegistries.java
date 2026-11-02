@@ -47,6 +47,7 @@ public final class ModRegistries {
         MilestoneCriteria.TYPES.register(modBus);
         ToolModules.TYPES.register(modBus);
         com.voidreclaimer.relic.BuiltinRelics.SHAPES.register(modBus);
+        ModLootFunctions.FUNCTIONS.register(modBus);
         com.voidreclaimer.display.ReadoutKinds.KINDS.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EXPOSURES.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EFFECTS.register(modBus);

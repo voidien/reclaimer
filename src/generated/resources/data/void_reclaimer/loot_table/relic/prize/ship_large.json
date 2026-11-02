@@ -1,0 +1,50 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "add": false,
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 5.0,
+                "min": 2.0
+              },
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "void_reclaimer:void_alloy"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "chance": 1.0,
+          "condition": "minecraft:random_chance"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "void_reclaimer:roll_schematic",
+              "kind": "void_reclaimer:ship",
+              "length": 70
+            }
+          ],
+          "name": "void_reclaimer:schematic"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "void_reclaimer:relic/prize/ship_large"
+}

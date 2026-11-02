@@ -38,9 +38,12 @@ public final class BuiltinRelics {
     public static final ResourceKey<LootTable> HUGE_LOOT = loot("huge");
     public static final ResourceKey<LootTable> SHIP_SHARDS = loot("prize/ship_shards");
     public static final ResourceKey<LootTable> MIND_SHARDS = loot("prize/mind_shards");
-    public static final ResourceKey<LootTable> MEDIUM_PRIZE = loot("prize/medium");
-    public static final ResourceKey<LootTable> LARGE_PRIZE = loot("prize/large");
-    public static final ResourceKey<LootTable> HUGE_PRIZE = loot("prize/huge");
+    public static final ResourceKey<LootTable> SHIP_MEDIUM_PRIZE = loot("prize/ship_medium");
+    public static final ResourceKey<LootTable> MIND_MEDIUM_PRIZE = loot("prize/mind_medium");
+    public static final ResourceKey<LootTable> SHIP_LARGE_PRIZE = loot("prize/ship_large");
+    public static final ResourceKey<LootTable> MIND_LARGE_PRIZE = loot("prize/mind_large");
+    public static final ResourceKey<LootTable> SHIP_HUGE_PRIZE = loot("prize/ship_huge");
+    public static final ResourceKey<LootTable> MIND_HUGE_PRIZE = loot("prize/mind_huge");
 
     private BuiltinRelics() {}
 
@@ -54,18 +57,18 @@ public final class BuiltinRelics {
         // Small, with no core: their logs are shards in their lockers.
         design(designs, "skiff", Relics.SHIP, 10, SMALL, SMALL_LOOT, SHIP_SHARDS, ship(false), SHIP_HULL, 10, 20);
         design(designs, "probe", Relics.MIND, 10, SMALL, SMALL_LOOT, MIND_SHARDS, mind(false), MIND_ARRAY, 10, 18);
-        design(designs, "transport", Relics.SHIP, 6, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, ship(true), SHIP_HULL, 24, 38);
-        design(designs, "node", Relics.MIND, 6, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, mind(true), MIND_ARRAY, 20, 34);
-        design(designs, "ark", Relics.SHIP, 4, LARGE, LARGE_LOOT, LARGE_PRIZE, ship(true), SHIP_HULL, 48, 62);
-        design(designs, "overseer", Relics.MIND, 4, LARGE, LARGE_LOOT, LARGE_PRIZE, mind(true), MIND_ARRAY, 44, 60);
-        design(designs, "great_ark", Relics.SHIP, 2, HUGE, HUGE_LOOT, HUGE_PRIZE, ship(true), SHIP_HULL, 100, 130);
-        design(designs, "great_mind", Relics.MIND, 2, HUGE, HUGE_LOOT, HUGE_PRIZE, mind(true), MIND_ARRAY, 96, 120);
+        design(designs, "transport", Relics.SHIP, 6, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), SHIP_HULL, 24, 38);
+        design(designs, "node", Relics.MIND, 6, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, mind(true), MIND_ARRAY, 20, 34);
+        design(designs, "ark", Relics.SHIP, 4, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, ship(true), SHIP_HULL, 48, 62);
+        design(designs, "overseer", Relics.MIND, 4, LARGE, LARGE_LOOT, MIND_LARGE_PRIZE, mind(true), MIND_ARRAY, 44, 60);
+        design(designs, "great_ark", Relics.SHIP, 2, HUGE, HUGE_LOOT, SHIP_HUGE_PRIZE, ship(true), SHIP_HULL, 100, 130);
+        design(designs, "great_mind", Relics.MIND, 2, HUGE, HUGE_LOOT, MIND_HUGE_PRIZE, mind(true), MIND_ARRAY, 96, 120);
         // The unclear ones: an AI's shell on a ship's frame, and a ship's plates on an AI's. Only their logs say which they are.
-        design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, mind(true), SHIP_HULL, 24, 38);
-        design(designs, "lattice", Relics.SHIP, 2, MEDIUM, MEDIUM_LOOT, MEDIUM_PRIZE, ship(true), MIND_ARRAY, 20, 34);
+        design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, mind(true), SHIP_HULL, 24, 38);
+        design(designs, "lattice", Relics.SHIP, 2, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), MIND_ARRAY, 20, 34);
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
-        crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, MEDIUM_PRIZE, ship(true), 24, 36);
+        crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), 24, 36);
         return designs;
     }
 

@@ -194,7 +194,16 @@ public record Cosmetics(ResourceKey<Casing> casing, int accent, ResourceKey<Trai
         map.put(ANDESITE, casing(0, "andesite_casing"));
         map.put(BRASS, casing(1, "brass_casing"));
         map.put(COPPER, casing(2, "copper_casing"));
+        map.put(casingKey("fugitive_rust"), paint(3, "paint_fugitive_rust", com.voidreclaimer.replicator.Milestones.PAINT_FUGITIVE_RUST));
+        map.put(casingKey("ark_white"), paint(4, "paint_ark_white", com.voidreclaimer.replicator.Milestones.PAINT_ARK_WHITE));
+        map.put(casingKey("mind_black"), paint(5, "paint_mind_black", com.voidreclaimer.replicator.Milestones.PAINT_MIND_BLACK));
+        map.put(casingKey("hazard_stripes"), paint(6, "paint_hazard_stripes", com.voidreclaimer.replicator.Milestones.PAINT_HAZARD_STRIPES));
         return Map.copyOf(map);
+    }
+
+    /** A hull paint a schematic teaches. */
+    private static Casing paint(int order, String texture, ResourceKey<com.voidreclaimer.api.milestone.Milestone> taughtBy) {
+        return new Casing(order, Optional.empty(), Optional.of(VoidReclaimer.id("block/" + texture)), Optional.of(taughtBy));
     }
 
     private static Casing casing(int order, String createTexture) {

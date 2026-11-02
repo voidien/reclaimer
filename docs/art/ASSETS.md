@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (50)
+### Tools & modules (51)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -124,6 +124,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
 | wreck_finder | `item/wreck_finder.png` | 16x16 | no | placeholder | small brass compass with an amber needle in a dark casing |  |
 | relic_scanner | `item/relic_scanner.png` | 16x16 | no | placeholder | a long dark antenna with a dish and one amber lamp |  |
+| schematic | `item/schematic.png` | 16x16 | no | placeholder | a rolled sheet of old blue plans, frayed at one edge |  |
 | data_core | `item/data_core.png` | 16x16 | no | placeholder | small dark crystal block in a scarred metal cage, faint cyan glow |  |
 | data_shard | `item/data_shard.png` | 16x16 | no | placeholder | jagged dark crystal shard with a faint cyan edge |  |
 | relic_scrap | `item/relic_scrap.png` | 16x16 | no | placeholder | twisted piece of old rusted hull metal |  |
@@ -237,7 +238,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (37)
+### Blocks (41)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -261,6 +262,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | charging_pad_side | `block/charging_pad_side.png` | 16x16 | no | placeholder | dark metal casing, the lower half of the block, with a thin glowing cyan band |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | placeholder | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
 | shield_pylon | `block/shield_pylon.png` | 16x16 | no | placeholder | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |
+| paint_fugitive_rust | `block/paint_fugitive_rust.png` | 16x16 | yes | placeholder | pitted rust brown metal plates, a hull paint |  |
+| paint_ark_white | `block/paint_ark_white.png` | 16x16 | yes | placeholder | clean pale panels with thin seams, a hull paint |  |
+| paint_mind_black | `block/paint_mind_black.png` | 16x16 | yes | placeholder | near black casing with thin blue lines, a hull paint |  |
+| paint_hazard_stripes | `block/paint_hazard_stripes.png` | 16x16 | yes | placeholder | diagonal yellow and black hazard stripes, a hull paint |  |
 | relic_hull | `block/relic_hull.png` | 16x16 | yes | placeholder | pitted grey ship hull plate, old rivets, scorched and streaked with rust, plain |  |
 | relic_seat | `block/relic_seat.png` | 16x16 | yes | placeholder | worn brown seat cushion, cracked, with a grey metal frame |  |
 | relic_casing | `block/relic_casing.png` | 16x16 | yes | placeholder | smooth black machine casing with thin dim blue lines |  |

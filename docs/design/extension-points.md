@@ -9,6 +9,8 @@ Every new extension point is added here in the same change.
 | `#void_reclaimer:shield_cells` | Item tag | What a Shield Pylon takes |
 | `PylonChargedEvent` | Event (`api.event`) | Once, when a pylon is fully charged |
 | `ClimateShieldRaisedEvent` | Event (`api.event`) | Once, when the Climate Shield goes up: the way into what comes after |
+| `void_reclaimer:taught` | Milestone criterion | Reached only through a schematic. `kind` and `min_length` say which wrecks can hold it, so a pack adds a recipe or look found only in wrecks with one data file |
+| `void_reclaimer:roll_schematic` | Loot function | Picks what a schematic teaches from what the wreck can hold and the finder doesn't know, or gives Void Alloy with nothing left |
 | `void_reclaimer:log_decoded` | Milestone criterion | A relic log: reached once `order` logs of `kind` are decoded, with its text as the milestone's log text |
 | `void_reclaimer:archive_complete` | Milestone criterion | Every relic log has been decoded |
 | `RelicLogDecodedEvent` | Event (`api.event`, cancellable) | A Monolith has finished decoding a log. Cancelled, the core or shards stay |
