@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (29)
+### Tools & modules (30)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -120,6 +120,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_plating_mk3 | `item/hull_plating_mk3.png` | 16x16 | no | placeholder | thick dark layered armour plate with cyan seams |  |
 | afterburner | `item/afterburner.png` | 16x16 | no | placeholder | short flared brass nozzle with an orange glow in its throat |  |
 | uplink_module | `item/uplink_module.png` | 16x16 | no | placeholder | squat andesite box with a small brass dish on top and one cyan signal lamp |  |
+| deflector | `item/deflector.png` | 16x16 | no | placeholder | small dished steel emitter with a cyan ring and a faint shield glow |  |
 | landing_module | `item/landing_module.png` | 16x16 | no | placeholder | stubby andesite landing strut with a brass foot and a small downward vent |  |
 | brass_trim | `item/brass_trim.png` | 16x16 | no | art drop 1 (redo optional) | decorative curved brass trim plate with rivets (cosmetic part) |  |
 | cogwheel_crown | `item/cogwheel_crown.png` | 16x16 | no | art drop 1 (redo optional) | ring of small brass cogwheels forming a crown (cosmetic part) |  |
