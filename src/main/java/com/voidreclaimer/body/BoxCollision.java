@@ -292,7 +292,7 @@ public final class BoxCollision {
             LongSet seen = new LongOpenHashSet();
             for (BodyBoxes.Box box : body) {
                 scan(level, inPlot(pose, box, velocity, margin), seen, (pos, part) -> {
-                    BodyBoxes.Box block = onShip(pose, ship.lastPose(), part.move(pos));
+                    BodyBoxes.Box block = onShip(level, ship, pose, part.move(pos));
                     AABB bounds = block.bounds();
                     if (reaches.stream().anyMatch(bounds::intersects)) {
                         blocks.add(block);
@@ -315,12 +315,11 @@ public final class BoxCollision {
         return plot.inflate(margin);
     }
 
-    /** A block's shape on a ship, as it is now and moving as it moved over the last tick. */
-    static BodyBoxes.Box onShip(Pose3dc pose, Pose3dc last, AABB part) {
+    /** A block's shape on a ship, as it is now and moving as the ship has been. */
+    private static BodyBoxes.Box onShip(Level level, SubLevelAccess ship, Pose3dc pose, AABB part) {
         BodyBoxes.Box block = onShip(pose, part);
-        Vec3 now = pose.transformPosition(part.getCenter());
-        Vec3 was = last.transformPosition(part.getCenter());
-        return new BodyBoxes.Box(block.socket(), block.middle(), block.half(), block.turn(), new Vector3d(now.x - was.x, now.y - was.y, now.z - was.z));
+        Vec3 speed = ShipMotion.of(level).perTick(ship, level.getGameTime(), part.getCenter());
+        return new BodyBoxes.Box(block.socket(), block.middle(), block.half(), block.turn(), new Vector3d(speed.x, speed.y, speed.z));
     }
 
     /** A block's shape on a ship, as a box in the world that turns with the ship. */
