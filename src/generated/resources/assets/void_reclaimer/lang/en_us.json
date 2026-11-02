@@ -458,6 +458,8 @@
   "item.void_reclaimer.wreck_finder": "Wreck Finder",
   "item.void_reclaimer.zero_g_precision_frame": "Zero-G Precision Frame",
   "itemGroup.void_reclaimer": "Void Reclaimer",
+  "jei.void_reclaimer.freezing": "Fan Freezing",
+  "jei.void_reclaimer.freezing.how": "Fan through Powder Snow",
   "jei.void_reclaimer.time": "%s s",
   "jei.void_reclaimer.unlock": "Unlocked by: %s",
   "key.categories.void_reclaimer": "Void Reclaimer",

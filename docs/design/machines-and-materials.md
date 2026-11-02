@@ -45,7 +45,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Spout casting** (`SpoutCasting`): a Spout over an empty Depot casts 250 mB Liquid Silicon into a Quartz Wafer. It does nothing when the Depot holds an item, so normal spout filling and Sequenced Assembly are unaffected.
 - **Replicator:** both machines are Replicator recipes (Blocks tab, Diversified milestone); the doc gives no recipe for them, so the prices are placeholders.
 - **Toggles** (config `machines`): `electrolyzer`, `spinner`, `fanFreezing`, `spoutCasting`, plus `electrolyzerStress`, `spinnerStress`, `minRpm`, `cycleTicks`, `electrolyzerTank`, `electrolyzerWater`, `electrolyzerOxygen`, `electrolyzerHydrogen`, `spinnerThreads`, `castingAmount`. Machine behavior reads its toggle live; recipes read theirs when they load.
-- **Not built:** goggle tooltips, rotating animations (the blocks are static models), a JEI category for freezing, Ponder scenes.
+- **Not built:** goggle tooltips, rotating animations (the blocks are static models), Ponder scenes. Done: a JEI category for freezing (`compat/jei/FreezingJeiCategory`).
 
 **Decisions after Phase 7 (interview, 2026-10-29)**
 - **Aeronautics:** keep block-built ships as extras (Phase 7b: Space Thruster, Helm; mobile stations, cargo haulers). The Starship stays the player's body (Ship size class). The doc never mentions Aeronautics.

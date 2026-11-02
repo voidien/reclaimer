@@ -1,5 +1,6 @@
 package com.voidreclaimer.compat.jei;
 
+import com.simibubi.create.AllBlocks;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import mezz.jei.api.IModPlugin;
@@ -10,12 +11,15 @@ import mezz.jei.api.gui.builder.IClickableIngredientFactory;
 import mezz.jei.api.gui.handlers.IGuiProperties;
 import mezz.jei.api.gui.handlers.IScreenHandler;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.runtime.IClickableIngredient;
 import net.minecraft.client.gui.screens.Screen;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** JEI integration; only loaded when JEI is installed (JEI discovers it by annotation). */
 @JeiPlugin
@@ -27,7 +31,8 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new ReplicatorJeiCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new ReplicatorJeiCategory(registration.getJeiHelpers().getGuiHelper()),
+                new FreezingJeiCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -35,7 +40,16 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         if (Minecraft.getInstance().level != null) {
             registration.addRecipes(ReplicatorJeiCategory.TYPE,
                     Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()));
+            registration.addRecipes(FreezingJeiCategory.TYPE,
+                    Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.FREEZING.get()));
         }
+    }
+
+    /** Freezing is done with an Encased Fan, so looking up the fan's uses finds it. */
+    @Override
+    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalyst(new ItemStack(AllBlocks.ENCASED_FAN.get()), FreezingJeiCategory.TYPE);
+        registration.addRecipeCatalyst(new ItemStack(Items.POWDER_SNOW_BUCKET), FreezingJeiCategory.TYPE);
     }
 
     /**
