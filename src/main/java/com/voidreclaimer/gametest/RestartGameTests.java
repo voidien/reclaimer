@@ -164,6 +164,43 @@ public final class RestartGameTests {
     private static final net.minecraft.resources.ResourceLocation ITEMS_TOO =
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "replicator/items_too");
 
+    private static final BlockPos HALF_SPOT = new BlockPos(77_000, 80, 0);
+    private static final UUID HALF_PLAYER = UUID.nameUUIDFromBytes("vr_half_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /** A crash right after a body comes apart leaves the half in one place, and the rest of the body in another. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSeparatedHalfOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, HALF_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, HALF_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, HALF_SPOT.getX() + 0.5, HALF_SPOT.getY(), HALF_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN));
+            player.hasChangedDimension();
+            helper.assertTrue(Links.separate(player) == Links.Result.SEPARATED, "it did not separate");
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSeparatedHalfOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, HALF_PLAYER);
+        LinkState state = Links.state(player);
+        helper.assertTrue(state.shells().size() == 1, "the player knows " + state.shells().size() + " shells");
+        helper.assertTrue(Bodies.data(player).section("neck").isEmpty(), "the player kept the half as well as the shell");
+        UUID id = state.shells().get(0).shell();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(id) instanceof BodyHost, "the half is lost"))
+                .thenExecute(() -> {
+                    BodyHost half = (BodyHost) space.getEntity(id);
+                    helper.assertTrue(!Bodies.data(half).section("neck").isEmpty(), "the half has no neck");
+                    helper.assertTrue(space.getEntitiesOfClass(BodyHost.class, half.getBoundingBox().inflate(64.0)).size() == 1, "more than one half");
+                })
+                .thenSucceed();
+    }
+
     private static final BlockPos WRECK_SPOT = new BlockPos(76_500, 80, 0);
     private static final UUID WRECK_PLAYER = UUID.nameUUIDFromBytes("vr_wreck_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 

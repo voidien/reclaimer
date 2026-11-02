@@ -90,6 +90,7 @@ jobs:
           - aWokenShellOutlivesACrash
           - aShellsQueuedItemsOutliveACrash
           - aMainBodyWreckOutlivesACrash
+          - aSeparatedHalfOutlivesACrash
           - anOldShellGoesAfterACrash
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered
