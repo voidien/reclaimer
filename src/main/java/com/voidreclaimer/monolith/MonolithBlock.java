@@ -53,12 +53,14 @@ public class MonolithBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        String refused = Monoliths.refusal(context.getLevel(), context.getClickedPos());
+        Component refused = Monoliths.refusal(context.getLevel(), context.getClickedPos(), context.getPlayer());
         if (refused == null) {
             return defaultBlockState();
         }
         if (context.getPlayer() instanceof ServerPlayer player) {
-            player.displayClientMessage(Component.translatable(refused).withStyle(ChatFormatting.GRAY), true);
+            player.displayClientMessage(refused.copy().withStyle(ChatFormatting.GRAY), true);
+            // The client can only guess at some of this, and it may have spent the item already.
+            player.inventoryMenu.sendAllDataToRemote();
         }
         return null;
     }
@@ -67,7 +69,7 @@ public class MonolithBlock extends BaseEntityBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
         if (level instanceof ServerLevel server && !old.is(this)) {
-            Monoliths.note(server, new MonolithList.Entry(pos, false));
+            Monoliths.note(server, new MonolithList.Entry(pos, false, false));
         }
     }
 

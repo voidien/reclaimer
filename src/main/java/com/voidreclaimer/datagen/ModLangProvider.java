@@ -116,6 +116,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.UPLINK_SEAT.get(), "Uplink Seat");
         add(ModItems.RELAY.get(), "Relay");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
+        add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
+        add("message.void_reclaimer.monolith.logs", "A Data Monolith needs %s logs to hold, and you have %s");
+        add("message.void_reclaimer.monolith.unraised", "Data Monolith: %s of %s blocks left to fill with the Nanite Swarm");
         add("message.void_reclaimer.monolith.not_earth", "A Data Monolith only stands on Earth");
         add("message.void_reclaimer.monolith.not_healed", "A Data Monolith only stands on healed ground");
         add("message.void_reclaimer.monolith.taken", "This sector already has a Data Monolith");
@@ -1004,7 +1007,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
         add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
-        add("replicator.void_reclaimer.description.data_monolith", "Stands in a healed sector and calls survivors back to it, one to a sector. Runs on Forge Energy.");
+        add("replicator.void_reclaimer.description.data_monolith", "Stands in a healed sector and calls survivors back to it, one to a sector. Set it down and a ghost shows what to fill with Monolith Stone. Runs on Forge Energy.");
+        add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");

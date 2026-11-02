@@ -10,6 +10,8 @@ import com.voidreclaimer.link.RelayPower;
 import com.voidreclaimer.monolith.MonolithBlock;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.Monoliths;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -32,7 +34,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: 5, 6, 9 and 10.
+ * it. Sectors in use here: 5, 6, 9, 10 and 11. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -76,6 +78,15 @@ public final class MonolithGameTests {
         });
     }
 
+    /** Gives {@code player} {@code count} logs, whichever they are. */
+    private static void holdLogs(ServerLevel level, ServerPlayer player, int count) {
+        var data = Replicator.data(player);
+        for (var milestone : level.registryAccess().registryOrThrow(VoidReclaimerRegistries.MILESTONE).registryKeySet().stream().limit(count).toList()) {
+            data = data.withUnlocked(milestone);
+        }
+        Replicator.store(player, data);
+    }
+
     private static void place(ServerLevel level, ServerPlayer player, BlockPos pos) {
         ItemStack stack = new ItemStack(ModItems.DATA_MONOLITH.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -88,12 +99,21 @@ public final class MonolithGameTests {
         onEarth(helper, earth -> {
             ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, spot(HEALED, 0).getX() + 0.5, Y + 2, spot(HEALED, 0).getZ() + 0.5);
             try {
+                int logs = Config.MONOLITH_LOGS.get();
+                Replicator.store(player, com.voidreclaimer.replicator.ReplicatorData.EMPTY);
+                holdLogs(earth, player, logs - 1);
+                place(earth, player, spot(HEALED, 0));
+                helper.assertTrue(earth.getBlockState(spot(HEALED, 0)).isAir(), "it stood for a player a log short");
+                holdLogs(earth, player, logs);
+                int held = Replicator.data(player).unlocked().size();
+
                 place(earth, player, spot(RUINED, 0));
                 helper.assertTrue(earth.getBlockState(spot(RUINED, 0)).isAir(), "it stood on ruined ground");
 
                 place(earth, player, spot(HEALED, 0));
                 helper.assertTrue(earth.getBlockState(spot(HEALED, 0)).is(ModBlocks.DATA_MONOLITH.get()), "it would not stand on healed ground");
                 helper.assertTrue(Monoliths.in(earth, HEALED).isPresent(), "the list did not hear of it");
+                helper.assertTrue(Replicator.data(player).unlocked().size() == held, "the logs were used up");
 
                 place(earth, player, spot(HEALED, 8));
                 helper.assertTrue(earth.getBlockState(spot(HEALED, 8)).isAir(), "a second one stood in the sector");
@@ -139,6 +159,7 @@ public final class MonolithGameTests {
             earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
             MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
             int perTick = Config.MONOLITH_FE_PER_TICK.get();
+            Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
             var energy = earth.getCapability(Capabilities.EnergyStorage.BLOCK, pos, null);
             helper.assertTrue(energy != null, "no energy capability");
             helper.assertTrue(energy.extractEnergy(10, false) == 0, "energy came out");
@@ -148,9 +169,55 @@ public final class MonolithGameTests {
                     .thenWaitUntil(() -> helper.assertFalse(earth.getBlockState(pos).getValue(MonolithBlock.LIT), "it stayed lit with no power: " + monolith.storedEnergy()))
                     .thenExecute(() -> {
                         earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
                         SpireGameTests.forceChunks(earth, pos, 2, false);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /** It stays a ghost, spending nothing, until every cell holds the shape's block. The shape is the test pack's, not the built-in one. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = BATCH)
+    public static void aMonolithRisesOnceItsShapeIsFilled(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos pos = spot(11, 0);
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            var cells = Monoliths.shape(earth).cells();
+            helper.assertTrue(cells.size() == 9, "the test pack's shape did not load: " + cells.size() + " cells");
+            cells.forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+            earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
+            monolith.energy().receiveEnergy(10_000, false);
+            int stored = monolith.storedEnergy();
+            int raised = java.util.Collections.frequency(TestEventListeners.MONOLITHS_RAISED, pos);
+            cells.subList(1, cells.size()).forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
+            // The wrong block in the last cell doesn't count.
+            earth.setBlock(pos.offset(cells.get(0)), Blocks.STONE.defaultBlockState(), 3);
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(!monolith.raised(), "it rose with a cell unfilled");
+                helper.assertTrue(monolith.storedEnergy() == stored, "a ghost spent energy");
+                helper.assertTrue(Monoliths.left(earth, pos).size() == 1, "cells left: " + Monoliths.left(earth, pos));
+                earth.setBlock(pos.offset(cells.get(0)), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(monolith.raised(), "it did not rise with its shape full"))
+                        .thenExecute(() -> {
+                            int fired = java.util.Collections.frequency(TestEventListeners.MONOLITHS_RAISED, pos) - raised;
+                            helper.assertTrue(fired == 1, "the event fired " + fired + " times");
+                            helper.assertTrue(Monoliths.in(earth, 11).filter(entry -> entry.raised()).isPresent(), "the list did not hear it rose");
+                            var saved = monolith.saveWithoutMetadata(earth.registryAccess());
+                            MonolithBlockEntity loaded = new MonolithBlockEntity(pos, earth.getBlockState(pos));
+                            loaded.loadWithComponents(saved, earth.registryAccess());
+                            helper.assertTrue(loaded.raised(), "a save forgot it had risen");
+                        })
+                        .thenWaitUntil(() -> helper.assertTrue(monolith.storedEnergy() < stored, "a raised Monolith spent nothing"))
+                        .thenExecute(() -> {
+                            earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                            cells.forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                            SpireGameTests.forceChunks(earth, pos, 3, false);
+                        })
+                        .thenSucceed();
+            });
         });
     }
 

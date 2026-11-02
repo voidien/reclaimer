@@ -1,0 +1,37 @@
+package com.voidreclaimer.monolith;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.api.monolith.MonolithShape;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+class MonolithShapeTest {
+    private static final MonolithShape BUILT_IN = new MonolithShape(ResourceLocation.fromNamespaceAndPath("test", "stone"),
+            List.of(new MonolithShape.Layer(16, 2), new MonolithShape.Layer(6, 1), new MonolithShape.Layer(2, 0)));
+
+    @Test
+    void theBuiltInShapeIsFiveByFiveAndTwentyFourTall() {
+        assertEquals(24, BUILT_IN.height());
+        assertEquals(2, BUILT_IN.half());
+        assertEquals(455, BUILT_IN.cells().size());
+    }
+
+    @Test
+    void theMonolithsOwnBlockIsNotACell() {
+        assertFalse(BUILT_IN.cells().contains(BlockPos.ZERO));
+    }
+
+    @Test
+    void cellsRunFromTheBottomUp() {
+        List<BlockPos> cells = BUILT_IN.cells();
+        for (int i = 1; i < cells.size(); i++) {
+            assertTrue(cells.get(i).getY() >= cells.get(i - 1).getY(), "cell " + i + " went down");
+        }
+        assertEquals(23, cells.get(cells.size() - 1).getY());
+    }
+}

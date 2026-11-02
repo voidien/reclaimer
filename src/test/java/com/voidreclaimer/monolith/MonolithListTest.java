@@ -16,19 +16,19 @@ class MonolithListTest {
 
     @Test
     void aSectorFindsItsOwnMonolith() {
-        MonolithList list = MonolithList.EMPTY.with(new MonolithList.Entry(in(3), false)).with(new MonolithList.Entry(in(7), true));
+        MonolithList list = MonolithList.EMPTY.with(new MonolithList.Entry(in(3), false, false)).with(new MonolithList.Entry(in(7), true, true));
         assertEquals(in(7), list.in(7).orElseThrow().pos());
         assertFalse(list.in(4).isPresent());
     }
 
     @Test
     void aNewRowReplacesTheOldOneForTheSameBlock() {
-        MonolithList list = MonolithList.EMPTY.with(new MonolithList.Entry(in(3), false)).with(new MonolithList.Entry(in(3), true));
-        assertEquals(List.of(new MonolithList.Entry(in(3), true)), list.monoliths());
+        MonolithList list = MonolithList.EMPTY.with(new MonolithList.Entry(in(3), false, false)).with(new MonolithList.Entry(in(3), true, true));
+        assertEquals(List.of(new MonolithList.Entry(in(3), true, true)), list.monoliths());
     }
 
     @Test
     void goneMeansGone() {
-        assertTrue(MonolithList.EMPTY.with(new MonolithList.Entry(in(3), false)).without(in(3)).monoliths().isEmpty());
+        assertTrue(MonolithList.EMPTY.with(new MonolithList.Entry(in(3), false, false)).without(in(3)).monoliths().isEmpty());
     }
 }

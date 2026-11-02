@@ -1,6 +1,7 @@
 package com.voidreclaimer.monolith;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.event.MonolithRaisedEvent;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.link.RelayPower;
 import com.voidreclaimer.registry.ModBlockEntities;
@@ -9,12 +10,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -24,6 +31,7 @@ public class MonolithBlockEntity extends BlockEntity {
     public static final int SLOTS = 9;
     private static final String ENERGY = "energy";
     private static final String TRIBUTES = "tributes";
+    private static final String RAISED = "raised";
     private static final int NOTE_TICKS = 20;
 
     private final IEnergyStorage energy = new Energy();
@@ -35,9 +43,15 @@ public class MonolithBlockEntity extends BlockEntity {
     };
     private final IItemHandler output = new TakeOnly();
     private int stored;
+    private boolean raised;
 
     public MonolithBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DATA_MONOLITH.get(), pos, state);
+    }
+
+    /** Whether its whole shape has been filled. Until then it is a ghost of itself, and runs nothing. */
+    public boolean raised() {
+        return raised;
     }
 
     public boolean isLit() {
@@ -78,12 +92,22 @@ public class MonolithBlockEntity extends BlockEntity {
 
     /** What a right-click says. */
     public Component readout() {
+        if (!raised) {
+            return Component.translatable("message.void_reclaimer.monolith.unraised", level == null ? 0 : Monoliths.left(level, worldPosition).size(),
+                    level == null ? 0 : Monoliths.shape(level).cells().size()).withStyle(ChatFormatting.GRAY);
+        }
         boolean lit = isLit();
         return Component.translatable(lit ? "message.void_reclaimer.monolith.online" : "message.void_reclaimer.monolith.dark", stored, energyCapacity(), energyPerTick())
                 .withStyle(lit ? ChatFormatting.AQUA : ChatFormatting.RED);
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, MonolithBlockEntity monolith) {
+        if (!monolith.raised) {
+            if (level.getGameTime() % NOTE_TICKS == 0 && Monoliths.left(level, pos).isEmpty()) {
+                monolith.raise((ServerLevel) level);
+            }
+            return;
+        }
         int perTick = monolith.energyPerTick();
         boolean lit = state.getValue(MonolithBlock.LIT);
         boolean runs = RelayPower.runs(monolith.stored, lit, perTick, monolith.energyCapacity());
@@ -95,14 +119,36 @@ public class MonolithBlockEntity extends BlockEntity {
             level.setBlock(pos, state.setValue(MonolithBlock.LIT, runs), Block.UPDATE_ALL);
         }
         if (runs != lit || level.getGameTime() % NOTE_TICKS == 0) {
-            Monoliths.note((ServerLevel) level, new MonolithList.Entry(pos, runs));
+            Monoliths.note((ServerLevel) level, new MonolithList.Entry(pos, runs, true));
         }
+    }
+
+    private void raise(ServerLevel level) {
+        raised = true;
+        setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
+        Monoliths.note(level, new MonolithList.Entry(worldPosition, isLit(), true));
+        level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1f, 0.7f);
+        NeoForge.EVENT_BUS.post(new MonolithRaisedEvent(level, worldPosition));
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putBoolean(RAISED, raised);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt(ENERGY, stored);
+        tag.putBoolean(RAISED, raised);
         tag.put(TRIBUTES, tributes.serializeNBT(registries));
     }
 
@@ -110,6 +156,7 @@ public class MonolithBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt(ENERGY));
+        raised = tag.getBoolean(RAISED);
         if (tag.contains(TRIBUTES)) {
             tributes.deserializeNBT(registries, tag.getCompound(TRIBUTES));
         }

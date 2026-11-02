@@ -123,6 +123,8 @@ public final class TestEventListeners {
     /** Sectors restored, in order. */
     static final List<Integer> SECTORS_RESTORED = new java.util.concurrent.CopyOnWriteArrayList<>();
     static final java.util.concurrent.atomic.AtomicInteger PLANETS_RESTORED = new java.util.concurrent.atomic.AtomicInteger();
+    /** Where Monoliths rose: tests in one batch can raise one each. */
+    static final List<net.minecraft.core.BlockPos> MONOLITHS_RAISED = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private TestEventListeners() {}
 
@@ -195,6 +197,11 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onSectorRestored(com.voidreclaimer.api.event.SectorRestoredEvent event) {
         SECTORS_RESTORED.add(event.getSector());
+    }
+
+    @SubscribeEvent
+    static void onMonolithRaised(com.voidreclaimer.api.event.MonolithRaisedEvent event) {
+        MONOLITHS_RAISED.add(event.getPos());
     }
 
     @SubscribeEvent
