@@ -105,6 +105,7 @@ public final class VoidReclaimerClient {
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.MASS_DRIVER_BASE.get());
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.QUANTUM_RECEIVER.get());
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
+        event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HELM.get(), com.voidreclaimer.client.render.HelmRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.LAUNCH_CONTROLLER.get(), com.voidreclaimer.client.render.LaunchComplexRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HOLO_PROJECTOR.get(), com.voidreclaimer.client.render.holo.HoloProjectorRenderer::new);

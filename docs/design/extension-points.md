@@ -14,7 +14,7 @@ Every new extension point is added here in the same change.
 | `#void_reclaimer:spire/slurry_feed` | Item tag | What a Basin turns into Bio-Nutrient Slurry with purified water |
 | `VillagerArrivedEvent` | Event (`api.event`) | When a survivor comes to a village, to dress them or give them a trade |
 | `VillageHouseBuiltEvent` | Event (`api.event`) | Each time villagers finish a house, a repair included |
-| `void_reclaimer:monolith_shape` | Synced datapack registry (`api.monolith.MonolithShape`) | `block`, `layers` (each `height`, `half`). Replace `void_reclaimer:monolith` to change what a Data Monolith is raised from. An unknown `block` reads as Monolith Stone. Like any datapack registry, a change needs a world restart, not `/reload` |
+| `void_reclaimer:monolith_shape` | Synced datapack registry (`api.monolith.MonolithShape`) | `block`, `layers` (each `height`, `half`), `open` (cells left empty). Replace `void_reclaimer:monolith` or `void_reclaimer:pylon` to change what a Data Monolith or a Shield Pylon is raised from. An unknown `block` reads as Monolith Stone. Like any datapack registry, a change needs a world restart, not `/reload` |
 | `MonolithRaisedEvent` | Event (`api.event`) | Once, when a Monolith's shape is full and it starts to call villagers |
 | `#void_reclaimer:prospected` | Block tag | What an Ore Prospector marks: `asteroid_ores` and `rich_rock`, and any block a pack adds |
 | `#void_reclaimer:asteroid_ores`, `#void_reclaimer:rich_rock` | Block tags | Rock only a tool with `ToolModuleType.takesOreWhole` drops, and rock that gives `asteroids.richRockDust` times the dust |

@@ -24,6 +24,8 @@
     "void_reclaimer:reaction_wheel_gyroscope",
     "void_reclaimer:data_monolith",
     "void_reclaimer:monolith_stone",
+    "void_reclaimer:shield_pylon",
+    "void_reclaimer:pylon_stone",
     "void_reclaimer:airship_propeller",
     "void_reclaimer:bio_engine"
   ]

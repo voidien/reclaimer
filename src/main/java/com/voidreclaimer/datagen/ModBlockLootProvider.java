@@ -33,6 +33,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELAY.get());
         dropSelf(ModBlocks.DATA_MONOLITH.get());
         dropSelf(ModBlocks.MONOLITH_STONE.get());
+        dropSelf(ModBlocks.SHIELD_PYLON.get());
+        dropSelf(ModBlocks.PYLON_STONE.get());
         dropSelf(ModBlocks.HOLO_PROJECTOR.get());
         dropSelf(ModBlocks.TERRAFORMING_SPIRE.get());
         dropSelf(ModBlocks.TETHER_ANCHOR.get());
