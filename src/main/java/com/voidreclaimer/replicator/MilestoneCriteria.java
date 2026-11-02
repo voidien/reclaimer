@@ -27,6 +27,7 @@ public final class MilestoneCriteria {
         TYPES.register("items_made", () -> ItemsMade.CODEC);
         TYPES.register("dimension_visited", () -> DimensionVisited.CODEC);
         TYPES.register("sectors_restored", () -> SectorsRestored.CODEC);
+        TYPES.register("shield_raised", () -> ShieldRaised.CODEC);
     }
 
     private MilestoneCriteria() {}
@@ -60,6 +61,21 @@ public final class MilestoneCriteria {
 
         @Override
         public MapCodec<SectorsRestored> codec() {
+            return CODEC;
+        }
+    }
+
+    /** The Climate Shield is up, by anyone. */
+    public record ShieldRaised() implements MilestoneCriterion {
+        public static final MapCodec<ShieldRaised> CODEC = MapCodec.unit(new ShieldRaised());
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return context.shieldUp();
+        }
+
+        @Override
+        public MapCodec<ShieldRaised> codec() {
             return CODEC;
         }
     }

@@ -149,6 +149,13 @@ public final class ModAttachments {
                     .sync(com.voidreclaimer.weather.WeatherState.STREAM_CODEC)
                     .build());
 
+    /** Ruined Earth level only: whether the Climate Shield is up. Saved with the level and synced to every client in it, for the sky. */
+    public static final Supplier<AttachmentType<Boolean>> CLIMATE_SHIELD = ATTACHMENT_TYPES.register("climate_shield",
+            () -> AttachmentType.builder(() -> false)
+                    .serialize(com.mojang.serialization.Codec.BOOL)
+                    .sync(net.minecraft.network.codec.ByteBufCodecs.BOOL)
+                    .build());
+
     /** Ruined Earth level only: which of the three skies is shown. Saved with the level and synced to every client in it. */
     public static final Supplier<AttachmentType<com.voidreclaimer.earth.SkyEra>> EARTH_SKY_ERA = ATTACHMENT_TYPES.register("earth_sky_era",
             () -> AttachmentType.builder(() -> com.voidreclaimer.earth.SkyEra.RUINED)
