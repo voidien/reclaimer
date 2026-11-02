@@ -73,9 +73,30 @@ public class HelmSeat extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
+            followHere();
             return;
         }
         follow();
+    }
+
+    /**
+     * A client keeps the seat at the Helm itself, from its own copy of the ship, the one it draws the hull from. The server only says
+     * where a seat is once a second ({@code updateInterval} in {@code ModEntities}), and a seat left to that falls up to a second
+     * behind a moving ship, and the pilot's camera with it: 12 blocks at 17 blocks a second, on a client, before this.
+     */
+    private void followHere() {
+        Vec3 spot = worldSpot(level(), helmPos());
+        if (spot != null) {
+            setPos(spot.x, spot.y + SEAT_HEIGHT, spot.z);
+        }
+    }
+
+    /** On a ship the client knows better, see {@link #followHere}: what the server says is up to a second old, and would snap the camera back. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        if (Ships.shipAt(level(), helmPos()) == null) {
+            super.lerpTo(x, y, z, yRot, xRot, steps);
+        }
     }
 
     /**

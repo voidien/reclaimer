@@ -45,9 +45,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     /** The speed or spin at which a hold reaches full throttle; below it the hold eases off in proportion. */
     static final double HOLD_RAMP = 1.0;
     public static final String SIT_ANIMATION = "turn_180";
-    private static final RawAnimation SIT = RawAnimation.begin().thenPlay("animation.void_reclaimer.helm." + SIT_ANIMATION);
+    /** Held: the chair rests facing whoever walks up to it, so if it went back when the turn ended, its backrest would stand in front of the pilot. */
+    private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    /** Whether the chair has been turned for a pilot, so it turns back when they are gone. */
+    private boolean chairTurned;
     /** What the Helm found last tick, for the HUD and the peripheral. */
     private volatile Readout readout = Readout.EMPTY;
     /**
@@ -133,6 +136,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
             return false;
         }
         this.seat = seat;
+        chairTurned = true;
         triggerAnim(CONTROLLER, SIT_ANIMATION);
         return true;
     }
@@ -199,6 +203,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
             return;
         }
         Player pilot = helm.pilot();
+        if (pilot == null && helm.chairTurned) {
+            helm.chairTurned = false;
+            helm.stopTriggeredAnim(CONTROLLER, SIT_ANIMATION);
+        }
         ServerSubLevel ship = Ships.shipAt(server, pos);
         if (pilot == null || ship == null) {
             if (pilot != null) {
