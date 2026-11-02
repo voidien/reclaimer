@@ -68,6 +68,15 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Done, shell orders (`link/ShellOrders`):** hold, follow and come back, from buttons on each row of the picker, for any shell in signal. See `docs/progress/shell-orders.md` for what was decided.
 - **Already chosen:** Uplink module for the Ship, Shuttle and Titan, at plain Seat range (done, `link/BodyUplink`: the Uplink key opens the picker, the link runs from where the body stands, and the body stays there as a mirror). Landing module always on: no fall damage, and an automatic brake near the ground (done, utility, `flight/Landers`).
 
+**Owner's calls after the long run (2026-11-02; https://claude.ai/artifact/HpVmL1mtRYJ2oTGufppbro):**
+- **After Restoration:** a new goal, not credits. **Climate Shield:** one last build on Earth that you charge up, and it is not the end of the game: another act comes after it.
+- **Data Monolith and villagers:** build as planned.
+- **Ore veins:** all three kinds: rich rock, real ores and a rare new material.
+- **Old Mass Driver ideas:** all four, in this order unless the owner says otherwise: derelict relics, probe launcher, cargo railgun, asteroid tug.
+- **Dampener:** relative to a moving ship, so a pilot who leaves their seat in flight can fly round the outside and back in.
+- **Docking:** a pilot stays seated. **Brass Trim and the Cogwheel Crown:** refused on the Drone, Mech, Shuttle and Titan. **Signal Mapper:** a key hides it. **RCS energy:** stays as it is, with a warning before it runs dry.
+- **Details:** the open detail of each big phase is on https://claude.ai/artifact/XEnhjGF173t3opsa5u3SBL.
+
 **The old Mass Driver blocks (owner, 2026-10-31; not built, each needs its own interview and go-ahead):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. Queued after the airship kit unless the owner moves them.
 
 **Dev tools approved (owner, 2026-10-31), to build before the link itself:** `PROGRESS.md merge=union` in `.gitattributes`; a two-run restart test helper; `/void_reclaimer link census`; `/void_reclaimer debug chunks`, plus a thread dump when CI's datagen hangs.

@@ -1,3 +1,0 @@
-## RCS Jets
-- A thruster module, tier 2, at Expansion, for the side of flying a thruster slot was missing. With thrust held and the dampener on, drift off the nose goes much faster, so velocity swings onto the nose. The side and vertical keys push harder, by how much of what is held is off the nose. The jets add little on the nose itself. Both are data on the thruster spec, `side_brake` and `side_thrust`, and wear fades them.
-- **Decided alone:** any size can carry them. The numbers and the price are first guesses, and the icon is a placeholder. They do nothing for a ship at a Helm: the RCS Thruster block is for that.

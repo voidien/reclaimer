@@ -1,2 +1,0 @@
-## The machines turn
-- The Electrolyzer, Spinner, Cloud Siphon, Kinetic Drive Base and Quantum Receiver now show a cross-shaped shaft on both end faces, turning at the block's speed and the right way. The blocks themselves stay plain cubes, so nothing else about them changes. A plain block entity renderer draws it, whether Flywheel is on or not. It looks like what it is, a placeholder until the owner's art, and uses Create's axis texture.

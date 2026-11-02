@@ -1,3 +1,0 @@
-## A pilot stays with their ship at speed
-- The first real flight from a Helm found the pilot's camera falling behind the ship: 3 to 12 blocks at 13 to 20 blocks a second, enough to lose sight of the hull. The server only sends a seat's position once a second, and the client drew the seat from that while drawing the hull from its own copy of the ship. The client now keeps the seat at the Helm itself, and ignores the server's old position while on a ship. The seat was always right on the server, so no GameTest could see this.
-- The same flight found the chair blocking the view: `turn_180` ended and the chair dropped back to its rest pose, which puts the backrest in front of the pilot. It now holds the turn while someone sits, and turns back when they leave.

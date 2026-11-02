@@ -1,3 +1,0 @@
-## Tractor Beam
-- A tool module, tier 2. While it is the active tool it draws in loose items within 16 blocks (`tractorReach`), for 2 energy a second while there are any (`tractorEnergy`), and leaves one just dropped. Used on a ship, it tugs the ship toward the body, half a block a second each use, up to 5 blocks a second, for 2 energy a tug, on ships up to 200 mass (`tractorMostMass`).
-- **Decided alone:** those numbers are first guesses, and the price and icon are placeholders. The spike the owner asked for came down to the impulse `ship/ShipPush` needed, and that route is tested on a turned ship. A tug goes on the ship's middle, so it never spins a ship.

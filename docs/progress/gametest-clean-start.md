@@ -1,2 +1,0 @@
-## GameTest runs start clean of entities
-- `tools/gametest.sh` removes the world's entities and forced chunks before a run, so a wreck or shell left by a failed run can't decide the next one. That was behind the `respawnAtChosenCoreSpendsACharge` flake (#342) and a test that looked slow and was really stopping behind its own leftovers. Blocks stay, and a restart test's second half keeps everything.

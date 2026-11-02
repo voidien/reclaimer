@@ -1,3 +1,0 @@
-## A salvaged wreck isn't doubled by a crash
-- A wreck salvaged in part and then lost to a crash came back with what the player had taken still in it: 14 diamonds from 7, at any age of wreck, since the items leave in a player file saved at once and the wreck's chunk isn't. A salvage now makes a new generation of the wreck, so any older copy gives way, and the outbox holds what's left with the real body, marked as made so its parts aren't counted twice. A Titan's wreck comes back the size it was. Three restart tests cover a wreck never saved, saved once and saved twice, in CI.
-- With its owner offline a wreck can't be salvaged: their list isn't in memory to be told, and it could come back full when they log in. That only happens on a server.

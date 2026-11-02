@@ -1,3 +1,0 @@
-## Mining Laser
-- A tool module, tier 2, Mech and up. It grinds asteroid rock to dust as the drill does, from 16 blocks off (`laserReach`), at half the drill's speed and three times its energy a block (`laserEnergy`). The reach goes with the tool: on while it is active, off the moment it isn't. It counts as a drill for fractures, so long-range mining still cracks a rock.
-- **Decided alone:** the reach is for any block while it is the active tool, since a block interaction range has no way to name one kind. It is a tool, so it only works with an empty hand. The price and icon are placeholders, and it draws no beam yet.

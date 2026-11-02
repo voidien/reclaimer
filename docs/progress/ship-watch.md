@@ -1,4 +1,0 @@
-## A body keeps track of a ship before it touches it
-- The pulses when a body pushes a ship were still there after #364, smaller: on a client, W on a 918-mass ship gave 8 stops over 1 b/s and 17 pushes in 24 s, with `kept` reading 0 on some ticks against a hull doing 3.8 b/s. A ship's history was only written while one of a body's boxes was already at the hull, so a body that dropped off for more than five ticks came back with none, fell back on the one-tick change, which a client's smoothing can leave at nothing, and stopped dead on a moving hull. It then fell behind and did the same again.
-- A flying body now notes every ship within 64 blocks every tick (`ShipMotion.watch`, from `BoxCollision.move`), so a ship always has its five ticks by the time they touch.
-- `aBodyKeepsTrackOfAShipBeforeTouchingIt` and `aShipWatchedFromAfarKeepsItsSpeedAtTheFirstTouch`.
