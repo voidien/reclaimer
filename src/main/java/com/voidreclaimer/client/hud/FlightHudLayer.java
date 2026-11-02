@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.flight.AfterburnerState;
+import com.voidreclaimer.flight.FlightPhysics;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.flight.ThrusterFlight;
@@ -24,6 +25,8 @@ public final class FlightHudLayer {
     private static final int NOSE_MARGIN = 12;
     /** Blocks a tick: a ship going slower than this is not worth a word on the HUD. */
     private static final double SHIP_UNDER_WAY = 0.01;
+    /** Above the hotbar and its bars: the line is too long for the place beside the hotbar at a large GUI scale. */
+    private static final int FALLING_ABOVE = 62;
 
     private FlightHudLayer() {}
 
@@ -57,7 +60,15 @@ public final class FlightHudLayer {
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || !(mc.getCameraEntity() instanceof Player player) || !ThrusterFlight.isActive(player)) {
+        if (mc.options.hideGui || !(mc.getCameraEntity() instanceof Player player)) {
+            return;
+        }
+        if (!ThrusterFlight.isActive(player)) {
+            // A Mech walks until Space fires its thrusters: off a ledge there is nothing else to say so.
+            if (ThrusterFlight.canEngage(player) && !player.onGround() && FlightPhysics.falling(player.getDeltaMovement().y)) {
+                Component warning = Component.translatable("hud.void_reclaimer.falling_engage");
+                graphics.drawString(mc.font, warning, (graphics.guiWidth() - mc.font.width(warning)) / 2, graphics.guiHeight() - FALLING_ABOVE, COLOR_WARNING);
+            }
             return;
         }
         renderNose(graphics, mc, player, deltaTracker.getGameTimeDeltaPartialTick(true));
@@ -78,6 +89,9 @@ public final class FlightHudLayer {
             color = COLOR_WARNING;
         } else if (ThrusterFlight.weight(player) > 0.0 && FlightStats.of(player).acceleration() < ThrusterFlight.weight(player)) {
             status = Component.translatable("hud.void_reclaimer.too_heavy");
+            color = COLOR_WARNING;
+        } else if (ThrusterFlight.weight(player) > 0.0 && !player.onGround() && FlightPhysics.falling(player.getDeltaMovement().y)) {
+            status = Component.translatable("hud.void_reclaimer.falling_fast");
             color = COLOR_WARNING;
         } else if (ThrusterFlight.weight(player) > 0.0) {
             status = Component.translatable("hud.void_reclaimer.hover");

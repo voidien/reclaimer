@@ -9,7 +9,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Inventory:** hotbar + frame base rows + storage rows (max 36). Locked slots take nothing new but can be emptied; creative is exempt.
 - **Modules:** sensor and tool modules work only when installed. Tools are used with an empty main hand; the module wheel (hold Left Alt) picks the active one. Nanite: right-click space, or sneak + right-click a block.
 - **Install UI:** the Body tab in the Replicator (5b adds the 3D assembly view).
-- **Cosmetics:** casing material + accent tint + thruster trail (drawn now as particles), plus cosmetic part slots (drawn in 5b).
+- **Cosmetics:** casing material + accent tint + thruster trail (drawn now as particles), plus cosmetic part slots (drawn in 5b). Only a composed body shows trim (`#void_reclaimer:modules/trim`): the Drone, Mech, Shuttle and Titan are whole models, so their chassis say `"trim": false` and refuse Brass Trim and the Cogwheel Crown at install. A chassis takes trim unless it says otherwise. Running Lights are not trim: they sit on rig mounts and work on every body.
 - **Mech frame and Mk II parts** unlock with the Expansion milestone (any dust kind at capacity). The Ship frame waits for Phase 6 materials.
 
 **Body sections (after 5a, replaces frames and part slots)**

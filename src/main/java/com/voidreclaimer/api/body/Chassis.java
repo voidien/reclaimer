@@ -31,7 +31,7 @@ import net.minecraft.resources.ResourceLocation;
  *                   is the sections it has, with no core section to name it, so it goes by the section in {@code coreSocket}
  */
 public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
-                      Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf) {
+                      Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf, boolean trim) {
     /**
      * First-person camera offset from the eyes, in blocks at scale 1 (multiplied by the body's scale): {@code forward} along the view,
      * {@code up} and {@code right} across it. A chassis with a cockpit also hides the first-person hand.
@@ -51,18 +51,24 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
             ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(Chassis::name),
             Cockpit.CODEC.optionalFieldOf("cockpit").forGetter(Chassis::cockpit),
             Codec.BOOL.optionalFieldOf("walks", false).forGetter(Chassis::walks),
-            Codec.STRING.optionalFieldOf("half_of").forGetter(Chassis::halfOf)
+            Codec.STRING.optionalFieldOf("half_of").forGetter(Chassis::halfOf),
+            Codec.BOOL.optionalFieldOf("trim", true).forGetter(Chassis::trim)
     ).apply(instance, Chassis::new)).validate(Chassis::validate);
 
     /** A whole body. */
     public Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
                    Optional<Cockpit> cockpit, boolean walks) {
-        this(sizeClass, coreSocket, sockets, name, cockpit, walks, Optional.empty());
+        this(sizeClass, coreSocket, sockets, name, cockpit, walks, Optional.empty(), true);
     }
 
     /** The same layout as a part of a body drawn with the rig {@code rig}. */
     public Chassis asHalfOf(String rig) {
-        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, Optional.of(rig));
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, Optional.of(rig), trim);
+    }
+
+    /** The same chassis with nowhere to show trim: a body drawn as one whole model has no part of its own to put it on. */
+    public Chassis withoutTrim() {
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, false);
     }
 
     /** A chassis that flies on thrusters all the time (the form before {@code walks} existed). */

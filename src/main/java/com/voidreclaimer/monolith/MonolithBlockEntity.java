@@ -2,6 +2,7 @@ package com.voidreclaimer.monolith;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.MonolithRaisedEvent;
+import com.voidreclaimer.api.monolith.MonolithShape;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.link.RelayPower;
@@ -15,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -34,7 +36,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** A Data Monolith. It runs on Forge Energy from any energy mod and goes dark without it, and its slots hold tributes for a funnel to empty. */
-public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
+public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised {
     public static final int SLOTS = 9;
     private static final String ENERGY = "energy";
     private static final String TRIBUTES = "tributes";
@@ -84,8 +86,14 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     /** Whether its whole shape has been filled. Until then it is a ghost of itself, and runs nothing. */
+    @Override
     public boolean raised() {
         return raised;
+    }
+
+    @Override
+    public ResourceKey<MonolithShape> shapeKey() {
+        return Monoliths.SHAPE;
     }
 
     public boolean isLit() {
