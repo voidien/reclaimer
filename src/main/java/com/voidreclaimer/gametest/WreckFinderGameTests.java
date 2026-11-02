@@ -54,6 +54,15 @@ public final class WreckFinderGameTests {
             player.setData(ModAttachments.LINK, state.withKnown(new LinkState.KnownShell(known.shell(), known.epoch(), elsewhere, true, false)));
             helper.assertTrue(WreckFinder.marks(player).isEmpty(), "it marked a wreck in another level");
 
+            // The shell a player is in is them, not something to find.
+            player.setData(ModAttachments.LINK, state);
+            helper.assertTrue(!WreckFinder.marks(player).isEmpty(), "the shell went missing before the link");
+            helper.assertTrue(com.voidreclaimer.link.Links.link(player, shell) == com.voidreclaimer.link.Links.Result.LINKED, "no link");
+            helper.assertTrue(WreckFinder.marks(player).isEmpty(), "it marked the shell the player is in: " + WreckFinder.marks(player));
+            helper.assertTrue(com.voidreclaimer.link.Links.wake(player) == com.voidreclaimer.link.Links.Result.WOKEN, "no wake");
+            shell = (BodyHost) space.getEntity(known.shell());
+            state = com.voidreclaimer.link.Links.state(player);
+
             var here = new LinkState.Place(space.dimension(), was, 0f, 0f);
             player.setData(ModAttachments.LINK, state.withKnown(new LinkState.KnownShell(known.shell(), known.epoch(), here, true, false)));
             helper.assertTrue(WreckFinder.marks(player).get(0).wreck(), "a wreck is not marked as one");
