@@ -64,6 +64,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **Titan Core Kit:** 1,650 metallic is more than a Ship holds (1,400). Raise what a Ship holds, and the Dust Compressor adds 600 more when built.
   - **Drone:** a full basic Drone flies at full speed (budget 2.2, done). Its one-piece model gets a placeholder split now, so missing rotors, dome and claw show, and new art later.
   - **Braking:** wait for a real flight. If a fast Shuttle turns too slowly, RCS Jets are the fix, with no brake factor by size class.
+- **Done, shell orders (`link/ShellOrders`):** hold, follow and come back, from buttons on each row of the picker, for any shell in signal. See `docs/progress/shell-orders.md` for what was decided.
 - **Already chosen:** Uplink module for the Ship, Shuttle and Titan, at plain Seat range (done, `link/BodyUplink`: the Uplink key opens the picker, the link runs from where the body stands, and the body stays there as a mirror). Landing module always on: no fall damage, and an automatic brake near the ground (done, utility, `flight/Landers`).
 
 **The old Mass Driver blocks (owner, 2026-10-31; not built, each needs its own interview and go-ahead):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. Queued after the airship kit unless the owner moves them.

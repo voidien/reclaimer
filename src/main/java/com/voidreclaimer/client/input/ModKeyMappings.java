@@ -26,9 +26,10 @@ public final class ModKeyMappings {
     /** Takes a body apart, or joins it to its half. */
     public static final KeyMapping SEPARATE = new KeyMapping("key.void_reclaimer.separate",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
-    /** Leaves a shell and goes home (H for home). */
+    /** Opens the picker for the seat a body carries. */
     public static final KeyMapping OPEN_UPLINK = new KeyMapping("key.void_reclaimer.open_uplink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
+    /** Leaves a shell and goes home (H for home). */
     public static final KeyMapping UNLINK = new KeyMapping("key.void_reclaimer.unlink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 

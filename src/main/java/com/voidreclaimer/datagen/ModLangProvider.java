@@ -546,6 +546,12 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LANDING_MODULE.get(), "Landing Module");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
+        add("screen.void_reclaimer.uplink.order.hold", "Hold here");
+        add("screen.void_reclaimer.uplink.order.hold.short", "H");
+        add("screen.void_reclaimer.uplink.order.follow", "Follow me");
+        add("screen.void_reclaimer.uplink.order.follow.short", "F");
+        add("screen.void_reclaimer.uplink.order.come_back", "Come back to me, near enough to join");
+        add("screen.void_reclaimer.uplink.order.come_back.short", "C");
         add(ModItems.BRASS_TRIM.get(), "Brass Trim");
         add(ModItems.COGWHEEL_CROWN.get(), "Cogwheel Crown");
         add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic. Shown on the body once body models arrive.");

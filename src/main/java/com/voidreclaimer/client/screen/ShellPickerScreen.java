@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.link.ShellRow;
+import com.voidreclaimer.link.ShellOrder;
+import com.voidreclaimer.network.OrderShellPayload;
 import com.voidreclaimer.network.PickShellPayload;
 import com.voidreclaimer.network.RecoverShellPayload;
 import com.voidreclaimer.network.ShellListPayload;
@@ -15,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The Uplink Seat's list of shells: one button each, greyed out when it cannot be reached. */
 public final class ShellPickerScreen extends Screen {
-    private static final int WIDTH = 240;
+    private static final int WIDTH = 300;
     private static final int ROW_HEIGHT = 22;
     private static final int ROWS_ON_A_PAGE = 8;
     private static final int TOP_MARGIN = 24;
@@ -24,6 +26,8 @@ public final class ShellPickerScreen extends Screen {
     private static final int BORDER = 0xFF3A6A80;
     private static final int TEXT = 0xCFE8FF;
     private static final double SEAT_DISTANCE_SQR = 64.0;
+    /** One button of a row's orders. */
+    private static final int ORDER_WIDTH = 20;
 
     private final java.util.Optional<BlockPos> seat;
     private final List<ShellRow> rows;
@@ -49,9 +53,18 @@ public final class ShellPickerScreen extends Screen {
         top = (height - panelHeight) / 2;
         for (int i = 0; i < count; i++) {
             ShellRow row = rows.get(page * ROWS_ON_A_PAGE + i);
-            Button button = Button.builder(label(row), b -> pick(row)).bounds(left + 10, top + TOP_MARGIN + i * ROW_HEIGHT, WIDTH - 20, 20).build();
+            int y = top + TOP_MARGIN + i * ROW_HEIGHT;
+            Button button = Button.builder(label(row), b -> pick(row)).bounds(left + 10, y, WIDTH - 20 - ShellOrder.values().length * ORDER_WIDTH, 20).build();
             button.active = row.ready() || row.recoverable();
             addRenderableWidget(button);
+            for (ShellOrder order : ShellOrder.values()) {
+                String name = "screen.void_reclaimer.uplink.order." + order.id();
+                Button give = Button.builder(Component.translatable(name + ".short"), b -> PacketDistributor.sendToServer(new OrderShellPayload(seat, row.shell(), order)))
+                        .bounds(left + WIDTH - 10 - (ShellOrder.values().length - order.ordinal()) * ORDER_WIDTH, y, ORDER_WIDTH, 20)
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(name))).build();
+                give.active = row.ready();
+                addRenderableWidget(give);
+            }
         }
         int bottom = top + panelHeight - BOTTOM_MARGIN + 4;
         if (rows.size() > ROWS_ON_A_PAGE) {
