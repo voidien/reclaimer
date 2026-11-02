@@ -48,6 +48,26 @@ public final class ThrusterPeripheral implements GenericPeripheral {
         return thruster.energy().getMaxEnergyStored();
     }
 
+    // ---- Airship Propeller -------------------------------------------------------------------------------------------
+
+    /** Whether it is turning fast enough to push. */
+    @LuaFunction(mainThread = true)
+    public final boolean isActive(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
+        return propeller.isActive();
+    }
+
+    /** How hard it pushes at this speed in thin air's terms: what the pressure takes off it is Sable's. */
+    @LuaFunction(mainThread = true)
+    public final double getThrust(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
+        return propeller.getThrust();
+    }
+
+    /** How fast it moves air at this speed. */
+    @LuaFunction(mainThread = true)
+    public final double getAirflow(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
+        return propeller.getAirflow();
+    }
+
     // ---- Chemical Thruster ------------------------------------------------------------------------------------------
 
     /** Redstone throttle, 0 to 1. */

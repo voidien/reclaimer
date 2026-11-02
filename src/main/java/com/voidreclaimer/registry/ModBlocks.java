@@ -30,6 +30,9 @@ public final class ModBlocks {
     /** A light hull for what hangs under an envelope: light through the tag {@code sable:light}. */
     public static final DeferredBlock<Block> GONDOLA_HULL = BLOCKS.registerSimpleBlock("gondola_hull",
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f, 3.0f).sound(SoundType.WOOD));
+    public static final DeferredBlock<com.voidreclaimer.ship.AirshipPropellerBlock> AIRSHIP_PROPELLER = BLOCKS.registerBlock("airship_propeller",
+            com.voidreclaimer.ship.AirshipPropellerBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 3.0f).noOcclusion().sound(SoundType.COPPER));
     public static final DeferredBlock<Block> SCAFFOLD = BLOCKS.registerSimpleBlock("scaffold",
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.8f).sound(SoundType.COPPER_GRATE));
 

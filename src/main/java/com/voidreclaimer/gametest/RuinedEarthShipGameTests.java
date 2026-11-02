@@ -137,7 +137,16 @@ public final class RuinedEarthShipGameTests {
     /** An Aeronautics wooden propeller on a creative motor pushes its ship through Earth's air (it gives nothing in vacuum). */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aPropellerPushesItsShipInEarthsAir(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(96_000, 200, 3_000);
+        propellerPush(helper, new BlockPos(96_000, 200, 3_000), "aeronautics:wooden_propeller");
+    }
+
+    /** Ours is Aeronautics' code with our numbers, on a shaft like theirs. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void ourPropellerPushesItsShipInEarthsAir(GameTestHelper helper) {
+        propellerPush(helper, new BlockPos(98_000, 200, 3_000), "void_reclaimer:airship_propeller");
+    }
+
+    private static void propellerPush(GameTestHelper helper, BlockPos pos, String propeller) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel earth = earth(server);
         for (int chunks = -8; chunks <= 8; chunks++) {
@@ -154,7 +163,7 @@ public final class RuinedEarthShipGameTests {
             // A wooden propeller's push is about its rpm (times the air pressure, a third of sea level's up here): the
             // motor's 16 rpm default would barely move the hull; 256 does.
             log.addAll(command(server, earth, pos, "data merge block " + (x - 1) + " " + y + " " + z + " {ScrollValue:256}"));
-            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " aeronautics:wooden_propeller[facing=east]"));
+            log.addAll(command(server, earth, pos, "setblock " + x + " " + y + " " + z + " " + propeller + "[facing=east]"));
             helper.runAfterDelay(10, () -> {
                 log.add("before assembly: " + kinetics(earth, List.of(pos.west(), pos)));
                 log.addAll(command(server, earth, pos, "sable assemble connected " + x + " " + y + " " + z));
