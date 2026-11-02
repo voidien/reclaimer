@@ -92,7 +92,7 @@ public final class Nanites {
             return reply(player, Result.BLOCKED, "message.void_reclaimer.nanite.blocked");
         }
         refill(player, source.hand(), used);
-        Energy.consume(player, Config.NANITE_ENERGY.get().floatValue());
+        com.voidreclaimer.body.Modules.spend(player, Config.NANITE_ENERGY.get().floatValue());
         Replicator.countBlockPlaced(player);
         // BlockItem#place plays its sound for everyone but the placer (whose client normally predicts it).
         player.level().playSound(null, pos, ModSounds.NANITE_BUILD.get(), SoundSource.PLAYERS, 0.6f, 1.2f);

@@ -87,7 +87,7 @@ public final class Drilling {
             return;
         }
         ToolModuleType type = Modules.activeType(player);
-        Energy.consume(player, (type == ToolModules.MINING_LASER.get() ? Config.LASER_ENERGY : Config.DRILL_ENERGY).get().floatValue());
+        com.voidreclaimer.body.Modules.spend(player, (type == ToolModules.MINING_LASER.get() ? Config.LASER_ENERGY : Config.DRILL_ENERGY).get().floatValue());
         Wear.onToolUse(player);
         boolean ore = state.is(ModBlocks.ASTEROID_ORES);
         if (ore && type.takesOreWhole()) {

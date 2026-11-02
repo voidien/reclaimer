@@ -36,7 +36,7 @@ public final class RepairArm {
         BodyHost shell = shellAhead(player);
         boolean mended = shell != null ? mend(player, shell) : mendOwn(player);
         if (mended) {
-            Energy.consume(player, Config.REPAIR_ARM_ENERGY.get().floatValue());
+            Modules.spend(player, Config.REPAIR_ARM_ENERGY.get().floatValue());
             player.getCooldowns().addCooldown(module.getItem(), COOLDOWN_TICKS);
         }
         return mended;
