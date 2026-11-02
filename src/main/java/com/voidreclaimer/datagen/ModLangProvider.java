@@ -555,6 +555,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.restoration.hint", "Restore every sector of ruined Earth");
         add("log.void_reclaimer.restoration.title", "Log: Restoration");
         add("log.void_reclaimer.restoration.text", "[Placeholder, lore text pending.] Every sector answers. The rain only falls now, and the air holds a hull up without being asked. There is nothing left here that needs an AI to keep it alive.");
+        add("milestone.void_reclaimer.climate_shield", "Climate Shield");
+        add("milestone.void_reclaimer.climate_shield.hint", "Raise the Climate Shield over Earth");
+        add("log.void_reclaimer.climate_shield.title", "Log: Shield");
+        add("log.void_reclaimer.climate_shield.text", "Four pylons hold the sky shut. The rain is only rain now, and nothing falls that I did not throw. I have finished what I was built for, or what I was told I was built for. The pylons are quiet. The return on their carrier wave is not, and none of them sent it.");
         add("milestone.void_reclaimer.earthfall", "Earthfall");
         add("milestone.void_reclaimer.earthfall.hint", "Step through the Atmospheric Portal onto ruined Earth");
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
