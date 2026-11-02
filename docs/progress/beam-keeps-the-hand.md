@@ -1,0 +1,4 @@
+## A picked-up item leaves the tool's hand alone
+- A tool module works only with an empty hand, and the first free slot is often the selected one, so the first item a Tractor Beam drew in landed in the hand and switched the Beam off. Found on its first use in a real client. A new item now passes over that slot while a tool is active, and takes it only when nothing else is free, so nothing is ever refused for this. The Harvester and anything else that drops items into the inventory gain the same.
+- `whatABeamDrawsInLeavesTheHandEmpty` covers all three cases. The older Beam tests called `TractorBeam.draw` directly, past the check on the hand, which is how this got through.
+- First uses in a real client: the Mining Laser broke rock at 8 blocks, the Tractor Beam drew items from 14, the Repair Arm mended three sections for dust and energy.

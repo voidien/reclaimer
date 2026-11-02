@@ -9,7 +9,7 @@ The owner's long-run list has landed, in their order: hit boxes, the Relay, turn
 
 **Next:** what is left of the module list is in `docs/design/plans.md`, "New modules". After that nothing decided is left unbuilt: the old Mass Driver blocks each need their own interview, and the Data Monolith is blocked on open questions, so ask the owner.
 
-**Seen in a client, 2026-11-02:** the drive half flying, a balloon lifting, a body pushing and tugging ships, the Uplink key linking and waking, shell orders, the Wreck Finder's marks. **Not seen in a client:** the Tractor Beam, the Mining Laser, the Repair Arm and the Bio Engine's sound of it, and blades turning on the Airship Propeller.
+**Seen in a client, 2026-11-02:** the drive half flying, a balloon lifting, a body pushing and tugging ships, the Uplink key linking and waking, shell orders, the Wreck Finder's marks, the Mining Laser breaking rock at 8 blocks, the Tractor Beam drawing items from 14, the Repair Arm mending. **Not seen in a client:** the Bio Engine's sound, blades turning on the Airship Propeller, and RCS Jets flown.
 
 **Machines:** this desktop (four GameTest slots) and the ThinkPad T14 (`reclaimer-bot-thinkpad`, one at a time) work together: each reviews the other's risky PRs, and those reviews have found something real almost every time. The old PC's RAM is faulty, so it runs no GameTests.
 

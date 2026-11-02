@@ -1,8 +1,16 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.BodyView;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.InventoryLock;
+import com.voidreclaimer.body.Modules;
+import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.TractorBeam;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -10,6 +18,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +37,45 @@ public final class TractorBeamGameTests {
         item.setPickUpDelay(delay);
         level.addFreshEntity(item);
         return item;
+    }
+
+    /** The first thing a Beam draws in must not land in the empty hand that holds it, or that thing is all it ever draws. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void whatABeamDrawsInLeavesTheHandEmpty(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(187_640, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            BodyView view = Bodies.view(player);
+            BodyData.Mount mount = view.toolMounts().getFirst();
+            Bodies.store(player, view.data().withModule(mount, new ItemStack(ModItems.TRACTOR_BEAM.get())));
+            Inventory inventory = player.getInventory();
+            inventory.clearContent();
+            inventory.selected = 0;
+            helper.assertTrue(Modules.activeType(player) == ToolModules.TRACTOR_BEAM.get(), "the test needs a Beam in hand: " + Modules.activeType(player));
+
+            inventory.add(new ItemStack(Items.IRON_INGOT));
+            helper.assertTrue(player.getMainHandItem().isEmpty(), "the first item went into the hand: " + player.getMainHandItem());
+            helper.assertTrue(inventory.getItem(1).is(Items.IRON_INGOT), "the item should be in the next slot: " + inventory.getItem(1));
+            helper.assertTrue(Modules.activeType(player) == ToolModules.TRACTOR_BEAM.get(), "the first item switched the Beam off");
+
+            for (int slot = 1; slot < inventory.items.size(); slot++) {
+                if (!InventoryLock.isLocked(player, slot)) {
+                    inventory.setItem(slot, new ItemStack(Items.STICK, 64));
+                }
+            }
+            ItemStack last = new ItemStack(Items.GOLD_INGOT);
+            helper.assertTrue(inventory.add(last) && last.isEmpty(), "an item was refused with the hand free: " + last);
+            helper.assertTrue(player.getMainHandItem().is(Items.GOLD_INGOT), "the last free slot went unused: " + player.getMainHandItem());
+
+            inventory.clearContent();
+            Bodies.store(player, view.data().withModule(mount, ItemStack.EMPTY));
+            helper.assertTrue(Modules.activeType(player) == null, "the test needs no tool now: " + Modules.activeType(player));
+            inventory.add(new ItemStack(Items.IRON_INGOT));
+            helper.assertTrue(player.getMainHandItem().is(Items.IRON_INGOT), "a hand with no tool in it should still fill: " + player.getMainHandItem());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
