@@ -166,6 +166,7 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | Script | What it does |
 |---|---|
 | `tools/gametest.sh main\|aero [filter]` | Runs GameTests, prints failures and kills the server |
+| `tools/gametest.sh --tick-rate N main\|aero [filter]` | The same, held at N ticks a second and not flat out, 20 for a normal server's pace (`-PgametestTickRate=N`); the main suite takes about 4 minutes at 20. `VR_TICK_RATE=N` does it too, and reaches `tools/restart-test.sh`. A failure here needs the server to be fast. It can't show a test racing background work: a slower tick gives that work more time, not less |
 | `tools/restart-test.sh main\|aero <name>` | Runs a test that spans a restart, on a fresh world |
 | `tools/verify.sh [all]` | The checks a branch needs before it merges |
 | `tools/test-slots.sh` | How many GameTest servers this machine runs at once (`VR_GAMETEST_SLOTS` overrides it) |

@@ -106,6 +106,10 @@ neoForge {
             if (project.hasProperty('gametestFilter')) {
                 systemProperty 'void_reclaimer.gametestFilter', project.property('gametestFilter')
             }
+            // ./gradlew runGameTestServer -PgametestTickRate=20: held at that many ticks a second, not flat out (tools/gametest.sh --tick-rate)
+            if (project.hasProperty('gametestTickRate')) {
+                systemProperty 'void_reclaimer.gametestTickRate', project.property('gametestTickRate')
+            }
         }
 
         // Create Aeronautics / Sable tests, kept out of gameTestServer: ./gradlew runGameTestAeronautics
@@ -121,6 +125,10 @@ neoForge {
             // ./gradlew runGameTestAeronautics -PgametestFilter=theHoldsStop (same filter as runGameTestServer)
             if (project.hasProperty('gametestFilter')) {
                 systemProperty 'void_reclaimer.gametestFilter', project.property('gametestFilter')
+            }
+            // ./gradlew runGameTestServer -PgametestTickRate=20: held at that many ticks a second, not flat out (tools/gametest.sh --tick-rate)
+            if (project.hasProperty('gametestTickRate')) {
+                systemProperty 'void_reclaimer.gametestTickRate', project.property('gametestTickRate')
             }
         }
 

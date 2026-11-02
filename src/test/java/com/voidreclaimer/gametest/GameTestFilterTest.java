@@ -2,7 +2,9 @@ package com.voidreclaimer.gametest;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GameTestFilterTest {
@@ -26,6 +28,20 @@ class GameTestFilterTest {
         assertFalse(GameTestFilter.skipsChunkSaves(false, null), "not asked");
         assertFalse(GameTestFilter.skipsChunkSaves(true, "aCrashKeepsOnlyWhatWasSavedBeforeRestart"), "first half of a restart test");
         assertFalse(GameTestFilter.skipsChunkSaves(true, "aLinkOutlivesACrashAfterRestart"), "second half");
+    }
+
+    @Test
+    void aTickRateHoldsARunOnlyWhenAskedFor() {
+        assertEquals(0L, GameTestFilter.tickNanos(null), "a normal run goes as fast as it can");
+        assertEquals(0L, GameTestFilter.tickNanos(" "), "so does an empty rate");
+        assertEquals(50_000_000L, GameTestFilter.tickNanos("20"), "a normal server's tick");
+        assertEquals(200_000_000L, GameTestFilter.tickNanos("5"));
+    }
+
+    @Test
+    void aTickRateNobodyMeantStopsTheRun() {
+        assertThrows(IllegalArgumentException.class, () -> GameTestFilter.tickNanos("0"));
+        assertThrows(IllegalArgumentException.class, () -> GameTestFilter.tickNanos("fast"));
     }
 
     @Test
