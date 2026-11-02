@@ -20,6 +20,8 @@ public final class ModTags {
     public static final TagKey<Item> SIGNAL_MAPPER_MODULES = ItemTags.create(VoidReclaimer.id("modules/signal_mapper"));
     /** Sensors that mark a player's wrecks and shells. */
     public static final TagKey<Item> WRECK_FINDER_MODULES = ItemTags.create(VoidReclaimer.id("modules/wreck_finder"));
+    /** Sensors that mark the nearest block of each ore. */
+    public static final TagKey<Item> ORE_PROSPECTOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/ore_prospector"));
 
     /** Fitted to a Relay or an Uplink Seat, these items keep ion storms off it. */
     public static final TagKey<Item> ION_SHIELD_UPGRADES = ItemTags.create(VoidReclaimer.id("ion_shield_upgrades"));

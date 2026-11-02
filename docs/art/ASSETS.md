@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (44)
+### Tools & modules (45)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -123,6 +123,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | toxic_air_filter | `item/toxic_air_filter.png` | 16x16 | no | placeholder | small brass respirator housing with a slotted grille and a green-tinted glass eye |  |
 | filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
 | wreck_finder | `item/wreck_finder.png` | 16x16 | no | placeholder | small brass compass with an amber needle in a dark casing |  |
+| ore_prospector | `item/ore_prospector.png` | 16x16 | no | placeholder | stubby brass probe with a dark grip and a pale teal crystal set in its tip |  |
 | tractor_beam | `item/tractor_beam.png` | 16x16 | no | placeholder | short brass emitter with a ring of coils and a faint cyan glow at its tip |  |
 | rcs_jets | `item/rcs_jets.png` | 16x16 | no | placeholder | small square brass block with four tiny nozzles pointing out of its corners |  |
 | ion_drive | `item/ion_drive.png` | 16x16 | no | placeholder | slim andesite drive with a violet glow at a narrow nozzle |  |

@@ -184,6 +184,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
+    public static final ModConfigSpec.IntValue PROSPECTOR_RANGE;
     public static final ModConfigSpec.BooleanValue COLLECTOR_ENABLED;
     public static final ModConfigSpec.DoubleValue COLLECTOR_YIELD;
 
@@ -524,6 +525,7 @@ public final class Config {
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
         RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
                 .defineInRange("richRockDust", 5.0, 1.0, 1000.0);
+        PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);
         BUILDER.pop();
 
         BUILDER.comment("Block ship thrusters.").push("ships");
