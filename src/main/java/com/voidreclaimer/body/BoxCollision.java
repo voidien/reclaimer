@@ -60,7 +60,7 @@ public final class BoxCollision {
     }
 
     /** What a tick of flight at {@code velocity} comes to. A big body stops at what its boxes hit, and a small one only at big bodies, as vanilla does the rest. */
-    public static BodyBoxes.Moved move(Player player, Vec3 velocity) {
+    public static BodyBoxes.Moved move(LivingEntity player, Vec3 velocity) {
         if (velocity.lengthSqr() == 0.0) {
             return new BodyBoxes.Moved(velocity, velocity);
         }
@@ -71,8 +71,8 @@ public final class BoxCollision {
         List<BodyBoxes.Box> solids = big ? blocksNear(player.level(), body, velocity, MARGIN) : new ArrayList<>();
         bodies(player, body, velocity, MARGIN, solids, big);
         BodyBoxes.Moved moved = BodyBoxes.move(body, solids, velocity);
-        if (moved.move() != velocity) {
-            NeoForge.EVENT_BUS.post(new BodyCollisionEvent(player, velocity, moved.speed()));
+        if (moved.move() != velocity && player instanceof Player flown) {
+            NeoForge.EVENT_BUS.post(new BodyCollisionEvent(flown, velocity, moved.speed()));
         }
         lastBlocks = solids.size();
         lastMicros = (System.nanoTime() - start) / 1000L;
@@ -116,7 +116,7 @@ public final class BoxCollision {
      * Other bodies near this one: a big one by its own boxes, and anything smaller by its vanilla box if {@code small} says so. A big body
      * is much longer than its vanilla box, so the search looks as far as the longest body could reach, and only then at the real boxes.
      */
-    private static void bodies(Player player, List<BodyBoxes.Box> body, Vec3 velocity, double margin, List<BodyBoxes.Box> solids, boolean small) {
+    private static void bodies(LivingEntity player, List<BodyBoxes.Box> body, Vec3 velocity, double margin, List<BodyBoxes.Box> solids, boolean small) {
         AABB all = null;
         for (AABB reach : reaches(body, velocity, margin)) {
             all = all == null ? reach : all.minmax(reach);

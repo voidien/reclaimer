@@ -49,6 +49,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
     public static final ModConfigSpec.DoubleValue LINK_SEAT_RANGE;
+    public static final ModConfigSpec.DoubleValue LINK_FOLLOW_DISTANCE;
     public static final ModConfigSpec.DoubleValue LINK_RELAY_RANGE;
     public static final ModConfigSpec.IntValue LINK_RELAY_FE_PER_TICK;
     public static final ModConfigSpec.IntValue LINK_RELAY_FE_BUFFER;
@@ -300,6 +301,7 @@ public final class Config {
 
         BUILDER.comment("Remote control. The ranges are first guesses, all placeholders.").push("link");
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
+        LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
         LINK_RELAY_RANGE = BUILDER.comment("Blocks a relay reaches with no Dyson tier.").defineInRange("relayRange", 2048.0, 1.0, 100_000_000.0);
         LINK_RELAY_FE_PER_TICK = BUILDER.comment("Forge Energy a Relay uses each tick. Without it the relay goes dark.")
                 .defineInRange("relayFePerTick", 20, 0, 1_000_000);

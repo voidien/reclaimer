@@ -582,7 +582,7 @@ public final class Links {
     }
 
     @Nullable
-    private static ServerPlayer owner(BodyHost shell) {
+    static ServerPlayer owner(BodyHost shell) {
         return shell.owner() == null ? null : shell.level().getServer().getPlayerList().getPlayer(shell.owner());
     }
 

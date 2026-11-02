@@ -116,9 +116,9 @@ public final class BodyTurning {
     }
 
     /** The boxes of {@code view}'s fitted sections at {@code heading}. */
-    static List<BodyBoxes.Box> place(Player player, BodyView view, BodyHeading heading) {
+    static List<BodyBoxes.Box> place(LivingEntity body, BodyView view, BodyHeading heading) {
         BodyData data = view.data();
-        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), player.position(), heading.yaw(), heading.pitch(), view.stats().scale());
+        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), body.position(), heading.yaw(), heading.pitch(), view.stats().scale());
     }
 
     /** Turns the body one tick toward the view. Returns how far that pushed it: a move to make, not a speed. */

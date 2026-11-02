@@ -48,6 +48,9 @@ public class BodyHost extends LivingEntity {
     private UUID owner;
     /** The contents, as {@code Inventory.save} writes them: kept as saved, so that one bad item cannot lose the rest. */
     private ListTag items = new ListTag();
+    private ShellOrder order = ShellOrder.HOLD;
+    /** How fast an order has it moving, in blocks a tick. Its own and not the entity's motion, which vanilla would apply a second time. */
+    private Vec3 cruise = Vec3.ZERO;
     /** How far a wreck moves each tick in space, for good: nothing out there stops it. */
     private Vec3 drift = Vec3.ZERO;
     private int selected;
@@ -118,6 +121,23 @@ public class BodyHost extends LivingEntity {
         }
     }
 
+    public ShellOrder order() {
+        return order;
+    }
+
+    public void setOrder(ShellOrder value) {
+        order = value;
+        cruise = Vec3.ZERO;
+    }
+
+    Vec3 cruise() {
+        return cruise;
+    }
+
+    void setCruise(Vec3 value) {
+        cruise = value;
+    }
+
     /** Sets a wreck drifting at {@code speed} blocks a tick. */
     void setDrift(Vec3 speed) {
         drift = speed;
@@ -149,6 +169,9 @@ public class BodyHost extends LivingEntity {
         super.tick();
         if (!level().isClientSide && role() == HostRole.WRECK && drift.lengthSqr() > 0.0) {
             drift();
+        }
+        if (!level().isClientSide && role() == HostRole.SHELL && order != ShellOrder.HOLD) {
+            ShellOrders.step(this);
         }
         if (!level().isClientSide && tickCount % STALE_CHECK_TICKS == 0 && role() != HostRole.MIRROR) {
             if (Links.replaced(this)) {
@@ -272,6 +295,7 @@ public class BodyHost extends LivingEntity {
         tag.put("items", items.copy());
         tag.putInt("selected", selected);
         tag.put("held_effects", effects.copy());
+        tag.putString("order", order.id());
         if (drift.lengthSqr() > 0.0) {
             tag.put("drift", newDoubleList(drift.x, drift.y, drift.z));
         }
@@ -286,6 +310,7 @@ public class BodyHost extends LivingEntity {
         items = tag.getList("items", Tag.TAG_COMPOUND).copy();
         selected = tag.getInt("selected");
         effects = tag.getList("held_effects", Tag.TAG_COMPOUND).copy();
+        order = ShellOrder.parse(tag.getString("order"));
         ListTag way = tag.getList("drift", Tag.TAG_DOUBLE);
         drift = way.size() == 3 ? new Vec3(way.getDouble(0), way.getDouble(1), way.getDouble(2)) : Vec3.ZERO;
     }

@@ -1,0 +1,93 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.HostRole;
+import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.link.ShellOrder;
+import com.voidreclaimer.link.ShellOrders;
+import com.voidreclaimer.registry.ModAttachments;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** A shell nobody is in does as it was told. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ShellOrderGameTests {
+    private ShellOrderGameTests() {}
+
+    private static void finish(GameTestHelper helper, ServerPlayer player, BodyHost shell) {
+        shell.discard();
+        player.setData(ModAttachments.LINK, LinkState.NONE);
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aShellFollowsAndComesBackAndHolds(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(181_200, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 40.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            helper.assertTrue(shell.order() == ShellOrder.HOLD, "a new shell has an order");
+            ShellOrders.give(player, shell.getUUID(), ShellOrder.FOLLOW);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(shell.order() == ShellOrder.FOLLOW, "the order did not arrive"))
+                    .thenWaitUntil(() -> helper.assertTrue(shell.distanceTo(player) < 25.0, "it is " + shell.distanceTo(player) + " off"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(shell.order() == ShellOrder.FOLLOW, "it stopped following when it got there");
+                        CompoundTag saved = new CompoundTag();
+                        shell.addAdditionalSaveData(saved);
+                        helper.assertTrue(saved.getString("order").equals("follow"), "the order is not saved: " + saved.getString("order"));
+                        ShellOrders.give(player, shell.getUUID(), ShellOrder.COME_BACK);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(shell.order() == ShellOrder.HOLD && shell.distanceTo(player) < 25.0, "it has not come back: " + shell.order() + " " + shell.distanceTo(player)))
+                    .thenExecute(() -> {
+                        Vec3 at = shell.position();
+                        player.teleportTo(space, origin.getX() + 0.5, origin.getY(), origin.getZ() - 30.5, java.util.Set.of(), 0f, 0f);
+                        helper.runAfterDelay(30, () -> {
+                            helper.assertTrue(shell.position().equals(at), "a holding shell moved");
+                            finish(helper, player, shell);
+                        });
+                    });
+        });
+    }
+
+    /** Orders fly by the hit boxes: a long body stops at a wall and doesn't go through it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBigShellStopsAtAWall(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(181_800, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 70.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHIP), player.getUUID());
+            for (int x = -12; x <= 12; x++) {
+                for (int y = -12; y <= 12; y++) {
+                    space.setBlock(origin.offset(x, y, 40), Blocks.STONE.defaultBlockState(), 3);
+                }
+            }
+            shell.setOrder(ShellOrder.FOLLOW);
+            helper.runAfterDelay(200, () -> {
+                double reached = shell.getZ() - origin.getZ();
+                for (int x = -12; x <= 12; x++) {
+                    for (int y = -12; y <= 12; y++) {
+                        space.setBlock(origin.offset(x, y, 40), Blocks.AIR.defaultBlockState(), 3);
+                    }
+                }
+                helper.assertTrue(reached > 41.0 && reached < 69.0, "it stopped " + reached + " from the owner, with the wall at 40");
+                finish(helper, player, shell);
+            });
+        });
+    }
+}

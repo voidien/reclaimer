@@ -25,6 +25,7 @@ public final class ModPayloads {
         registrar.playToServer(CoreActionPayload.TYPE, CoreActionPayload.STREAM_CODEC, CoreActionPayload::handle);
         registrar.playToServer(RespawnChoicePayload.TYPE, RespawnChoicePayload.STREAM_CODEC, RespawnChoicePayload::handle);
         registrar.playToServer(BodyActionPayload.TYPE, BodyActionPayload.STREAM_CODEC, BodyActionPayload::handle);
+        registrar.playToServer(OrderShellPayload.TYPE, OrderShellPayload.STREAM_CODEC, OrderShellPayload::handle);
         registrar.playToServer(OpenUplinkPayload.TYPE, OpenUplinkPayload.STREAM_CODEC, OpenUplinkPayload::handle);
         registrar.playToServer(UnlinkPayload.TYPE, UnlinkPayload.STREAM_CODEC, UnlinkPayload::handle);
         registrar.playToServer(PickShellPayload.TYPE, PickShellPayload.STREAM_CODEC, PickShellPayload::handle);
