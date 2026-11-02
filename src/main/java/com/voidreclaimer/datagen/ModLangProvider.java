@@ -317,6 +317,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("weather.void_reclaimer.ion_storm", "Ion storm");
         add("weather.void_reclaimer.debris_storm", "Debris storm");
         add("weather.void_reclaimer.toxic_air", "Toxic air");
+        add("message.void_reclaimer.air_filter.empty", "Air filter empty: the air is reaching the body");
         add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
         add("message.void_reclaimer.portal.descent_lander", "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.");
         add("message.void_reclaimer.portal.descent", "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.");
@@ -546,6 +547,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LANDING_MODULE.get(), "Landing Module");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
+        add(ModItems.DEFLECTOR.get(), "Deflector");
+        add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
+        add(ModItems.FILTER_CARTRIDGE.get(), "Filter Cartridge");
         add("screen.void_reclaimer.uplink.order.hold", "Hold here");
         add("screen.void_reclaimer.uplink.order.hold.short", "H");
         add("screen.void_reclaimer.uplink.order.follow", "Follow me");
@@ -563,6 +567,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.storage", "+%s inventory rows · +%s dust per kind");
         add("tooltip.void_reclaimer.module.plating", "+%s hearts");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
+        add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
+        add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
         add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s m/s");
         add("tooltip.void_reclaimer.module.min_size", "Needs a %s body or larger");
         add("body.void_reclaimer.kind.core", "Core");
@@ -897,6 +903,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 2 hearts and some mass in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 6 hearts and more mass in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
+        add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
+        add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
+        add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 20 hearts and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");

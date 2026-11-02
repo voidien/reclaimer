@@ -120,6 +120,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "dust_compressor_mk2", ModItems.DUST_COMPRESSOR_MK2.get(), 1, DustCost.of(140, 140, 90, 90), 180, parts, Milestones.STARSHIP);
         replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, TITAN_UNLOCK);
         replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), 90, parts, Milestones.STARSHIP);
+        replicator(output, "deflector", ModItems.DEFLECTOR.get(), 1, DustCost.of(60, 40, 30, 40), 120, parts, Milestones.EXPANSION);
+        replicator(output, "toxic_air_filter", ModItems.TOXIC_AIR_FILTER.get(), 1, DustCost.of(40, 30, 30, 20), 90, parts, Milestones.STARSHIP);
+        replicator(output, "filter_cartridge", ModItems.FILTER_CARTRIDGE.get(), 4, DustCost.of(6, 2, 2, 6), 20, parts, Milestones.STARSHIP);
         replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), 60, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), 150, parts, Milestones.STARSHIP);

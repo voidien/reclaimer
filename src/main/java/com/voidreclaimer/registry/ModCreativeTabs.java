@@ -53,6 +53,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.AFTERBURNER.get());
                 output.accept(ModItems.LANDING_MODULE.get());
                 output.accept(ModItems.UPLINK_MODULE.get());
+                output.accept(ModItems.DEFLECTOR.get());
+                output.accept(ModItems.TOXIC_AIR_FILTER.get());
+                output.accept(ModItems.FILTER_CARTRIDGE.get());
                 output.accept(ModItems.BRASS_TRIM.get());
                 output.accept(ModItems.COGWHEEL_CROWN.get());
                 output.accept(ModItems.ELECTROLYZER.get());
