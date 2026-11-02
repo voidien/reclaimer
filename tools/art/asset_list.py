@@ -82,6 +82,7 @@ item(G, 'filter_cartridge', 'short pale canister with a pleated paper filter vis
 item(G, 'wreck_finder', 'small brass compass with an amber needle in a dark casing')
 item(G, 'tractor_beam', 'short brass emitter with a ring of coils and a faint cyan glow at its tip')
 item(G, 'repair_arm', 'jointed brass arm ending in a small welding tip with a cyan spark')
+item(G, 'ion_shielding', 'thin brass cage around a glowing cyan coil, with a copper earth strap')
 item(G, 'storm_scanner', 'small brass dish on a stubby mast with a cyan lightning-shaped needle')
 item(G, 'deflector', 'small dished steel emitter with a cyan ring and a faint shield glow')
 item(G, 'landing_module', 'stubby andesite landing strut with a brass foot and a small downward vent')
