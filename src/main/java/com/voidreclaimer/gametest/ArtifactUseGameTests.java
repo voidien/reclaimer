@@ -19,9 +19,11 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -52,6 +54,25 @@ public final class ArtifactUseGameTests {
             } finally {
                 TestPlayers.remove(player);
             }
+        });
+    }
+
+    /** Far enough apart to be two presses of the button. */
+    private static final int NEXT_PRESS = 12;
+
+    private interface Presses {
+        void script(ServerPlayer player, GameTestSequence steps);
+    }
+
+    /** A body with nothing carried, for a test that has to let ticks pass between uses. */
+    private static void presses(GameTestHelper helper, int x, Presses test) {
+        BlockPos at = new BlockPos(x, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            player.getInventory().clearContent();
+            GameTestSequence steps = helper.startSequence();
+            test.script(player, steps);
+            steps.thenExecute(() -> TestPlayers.remove(player)).thenSucceed();
         });
     }
 
@@ -137,22 +158,94 @@ public final class ArtifactUseGameTests {
         });
     }
 
-    /** One use only asks. A second soon after breaks it down, with Void Alloy from the higher tiers, and a plain part doesn't care. */
+    private static ItemStack ancientDrill() {
+        return with(new ItemStack(ModItems.MECHANICAL_DRILL.get()), ArtifactRolls.ANCIENT, ArtifactStat.WORK_SPEED, 1.5f);
+    }
+
+    private static boolean holdsDrill(ServerPlayer player) {
+        return player.getMainHandItem().is(ModItems.MECHANICAL_DRILL.get());
+    }
+
+    private static int alloy(ServerPlayer player) {
+        return player.getInventory().countItem(ModMaterials.VOID_ALLOY.get());
+    }
+
+    private static void click(ServerPlayer player) {
+        TestPlayers.use(player, InteractionHand.MAIN_HAND);
+    }
+
+    /** One use only asks. A second, as a new press, breaks it down, with Void Alloy from the higher tiers, and a plain part doesn't care. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aSecondUseBreaksAnArtifactDown(GameTestHelper helper) {
-        body(helper, 207_200, player -> {
-            player.getInventory().clearContent();
-            player.setItemInHand(InteractionHand.MAIN_HAND, with(new ItemStack(ModItems.MECHANICAL_DRILL.get()), ArtifactRolls.ANCIENT, ArtifactStat.MASS, 0.5f));
-            ModItems.MECHANICAL_DRILL.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertTrue(player.getMainHandItem().is(ModItems.MECHANICAL_DRILL.get()), "one use broke it down");
-            ModItems.MECHANICAL_DRILL.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertFalse(player.getMainHandItem().is(ModItems.MECHANICAL_DRILL.get()), "two uses left it whole");
-            helper.assertTrue(player.getInventory().countItem(ModMaterials.VOID_ALLOY.get()) == 3, "it gave " + player.getInventory().countItem(ModMaterials.VOID_ALLOY.get()) + " alloy");
+        presses(helper, 207_200, (player, steps) -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ancientDrill());
+            player.getInventory().setItem(8, new ItemStack(ModBlocks.SCAFFOLD.get()));
+            click(player);
+            steps.thenExecute(() -> helper.assertTrue(holdsDrill(player), "one use broke it down"))
+                    .thenExecuteAfter(NEXT_PRESS, () -> click(player))
+                    .thenExecute(() -> {
+                        helper.assertFalse(holdsDrill(player), "two uses left it whole");
+                        helper.assertTrue(alloy(player) == 3, "it gave " + alloy(player) + " alloy");
+                        player.getInventory().clearContent();
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
+                        click(player);
+                    })
+                    .thenExecuteAfter(NEXT_PRESS, () -> click(player))
+                    .thenExecute(() -> helper.assertTrue(holdsDrill(player), "a plain part was broken down"));
+        });
+    }
 
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
-            ModItems.MECHANICAL_DRILL.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
-            ModItems.MECHANICAL_DRILL.get().use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertFalse(player.getMainHandItem().isEmpty(), "a plain part was broken down");
+    /** The hand's own slot can be where the alloy lands, and vanilla must not clear it after: with nothing else carried, and with all else full. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theAlloyStaysWhenItLandsInTheHand(GameTestHelper helper) {
+        presses(helper, 207_400, (player, steps) -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ancientDrill());
+            click(player);
+            steps.thenExecuteAfter(NEXT_PRESS, () -> click(player))
+                    .thenExecute(() -> {
+                        helper.assertTrue(alloy(player) == 3, "with an empty pack there are " + alloy(player) + " alloy");
+                        player.getInventory().clearContent();
+                        for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+                            player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+                        }
+                        player.getInventory().selected = 3;
+                        player.setItemInHand(InteractionHand.MAIN_HAND, ancientDrill());
+                        click(player);
+                    })
+                    .thenExecuteAfter(NEXT_PRESS, () -> click(player))
+                    .thenExecute(() -> {
+                        helper.assertTrue(player.getMainHandItem().is(ModMaterials.VOID_ALLOY.get()) && player.getMainHandItem().getCount() == 3,
+                                "with a full pack the hand holds " + player.getMainHandItem());
+                        player.getInventory().selected = 0;
+                    });
+        });
+    }
+
+    /** A held button repeats every 4 ticks, and however long it is held that stays one press. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHeldButtonNeverBreaksAnArtifact(GameTestHelper helper) {
+        presses(helper, 207_600, (player, steps) -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ancientDrill());
+            click(player);
+            for (int repeat = 0; repeat < 20; repeat++) {
+                steps.thenExecuteAfter(4, () -> click(player));
+            }
+            steps.thenExecute(() -> helper.assertTrue(holdsDrill(player), "holding the button broke it down"))
+                    .thenExecuteAfter(NEXT_PRESS, () -> click(player))
+                    .thenExecute(() -> helper.assertFalse(holdsDrill(player), "letting go and pressing again left it whole"));
+        });
+    }
+
+    /** The ask is about one part: what comes to the hand next is asked about in turn. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAskDoesNotCarryToTheNextPart(GameTestHelper helper) {
+        presses(helper, 207_800, (player, steps) -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, with(new ItemStack(ModItems.ORE_PROSPECTOR.get()), ArtifactRolls.WORN, ArtifactStat.MASS, 0.9f));
+            click(player);
+            steps.thenExecuteAfter(NEXT_PRESS, () -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, ancientDrill());
+                click(player);
+            }).thenExecute(() -> helper.assertTrue(holdsDrill(player), "the ask carried to the next part"));
         });
     }
 }
