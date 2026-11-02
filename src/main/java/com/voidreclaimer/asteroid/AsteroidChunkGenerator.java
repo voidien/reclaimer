@@ -3,15 +3,20 @@ package com.voidreclaimer.asteroid;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.asteroid.AsteroidVein;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.BarrenChunkGenerator;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -73,13 +78,13 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
     public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState randomState, StructureManager structureManager,
                                                         ChunkAccess chunk) {
         return super.fillFromNoise(blender, randomState, structureManager, chunk).thenApply(filled -> {
-            fillAsteroids(field(), filled);
+            fillAsteroids(field(), filled, structureManager.registryAccess().registryOrThrow(VoidReclaimerRegistries.ASTEROID_VEIN).stream().toList());
             return filled;
         });
     }
 
-    /** Places the blocks of every body that crosses {@code chunk}. Public for tests. */
-    public static void fillAsteroids(AsteroidField field, ChunkAccess chunk) {
+    /** Places the blocks of every body that crosses {@code chunk}, with {@code veins} through them. Public for tests. */
+    public static void fillAsteroids(AsteroidField field, ChunkAccess chunk, List<AsteroidVein> veins) {
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         int minY = chunk.getMinBuildHeight();
@@ -101,11 +106,14 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
                 if (fromX > toX || fromY > toY || fromZ > toZ) {
                     continue;
                 }
-                BlockState state = blockFor(body.kind());
+                BlockState rock = blockFor(body.kind());
+                List<AsteroidVein> here = AsteroidVeins.of(body, veins);
                 for (int x = fromX; x <= toX; x++) {
                     for (int z = fromZ; z <= toZ; z++) {
                         for (int y = fromY; y <= toY; y++) {
                             if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
+                                AsteroidVein vein = AsteroidVeins.at(body, here, x + 0.5, y + 0.5, z + 0.5);
+                                BlockState state = vein == null ? rock : BuiltInRegistries.BLOCK.getOptional(vein.block()).map(Block::defaultBlockState).orElse(rock);
                                 chunk.setBlockState(pos.set(x, y, z), state, false);
                                 oceanFloor.update(x & 15, y, z & 15, state);
                                 surface.update(x & 15, y, z & 15, state);
