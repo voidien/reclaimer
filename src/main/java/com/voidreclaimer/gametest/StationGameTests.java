@@ -542,6 +542,67 @@ public final class StationGameTests {
         });
     }
 
+    /** Scenes exist to be used at once: this ship has its engine turning, fuel in it and a Helm aboard, and building again makes no second one. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theShipSceneIsReadyToFly(GameTestHelper helper) {
+        var scene = com.voidreclaimer.debug.TestScenes.Scene.SHIP;
+        BlockPos pos = com.voidreclaimer.debug.TestScenes.origin(scene);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            com.voidreclaimer.debug.TestScenes.build(space, scene, null);
+            long ships = shipsNamed(space, "Test Ship");
+            helper.assertTrue(ships >= 1, "no ship was built");
+            com.voidreclaimer.debug.TestScenes.build(space, scene, null);
+            helper.assertTrue(shipsNamed(space, "Test Ship") == ships, "building again made another ship: " + shipsNamed(space, "Test Ship"));
+            helper.runAfterDelay(20, () -> {
+                var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                        .filter(found -> !found.isRemoved() && "Test Ship".equals(found.getName())).findFirst().orElseThrow();
+                var aboard = new java.util.ArrayList<net.minecraft.world.level.block.entity.BlockEntity>();
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                    if (space.getBlockEntity(block) != null) {
+                        aboard.add(space.getBlockEntity(block));
+                    }
+                }
+                helper.assertTrue(aboard.stream().anyMatch(com.voidreclaimer.ship.HelmBlockEntity.class::isInstance), "no Helm aboard");
+                var engine = aboard.stream().filter(com.voidreclaimer.ship.ChemicalThrusterBlockEntity.class::isInstance)
+                        .map(com.voidreclaimer.ship.ChemicalThrusterBlockEntity.class::cast).findFirst().orElse(null);
+                helper.assertTrue(engine != null, "no engine aboard");
+                helper.assertTrue(engine.getSpeed() != 0f, "the engine's shaft is still");
+                helper.assertTrue(engine.tank().getFluidAmount() > 0, "the engine has no fuel");
+                helper.assertTrue(engine.works(), "the engine won't run here, at " + engine.getSpeed() + " RPM");
+                helper.succeed();
+            });
+        });
+    }
+
+    private static long shipsNamed(ServerLevel space, String name) {
+        return dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                .filter(ship -> !ship.isRemoved() && name.equals(ship.getName())).count();
+    }
+
+    /** The launch scene's motor must turn fast enough to fire: at a creative motor's default the complex never would. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theLaunchSceneTurnsFastEnoughToFire(GameTestHelper helper) {
+        var scene = com.voidreclaimer.debug.TestScenes.Scene.LAUNCH;
+        BlockPos pos = com.voidreclaimer.debug.TestScenes.origin(scene);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            com.voidreclaimer.debug.TestScenes.build(space, scene, null);
+            helper.runAfterDelay(20, () -> {
+                var controller = (com.voidreclaimer.launch.LaunchControllerBlockEntity) space.getBlockEntity(pos);
+                helper.assertTrue(Math.abs(controller.getSpeed()) >= com.voidreclaimer.Config.MASS_DRIVER_MIN_RPM.get(),
+                        "the controller turns at " + controller.getSpeed() + " RPM, under the " + com.voidreclaimer.Config.MASS_DRIVER_MIN_RPM.get() + " it fires at");
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theShipOverlayReadsAShipsBoxAndMassFromSable(GameTestHelper helper) {
         var scene = com.voidreclaimer.debug.TestScenes.Scene.STATION;
