@@ -622,6 +622,36 @@ public final class AeronauticsGameTests {
         }));
     }
 
+    /**
+     * The chair's turn goes out with the block entity, not as a one-off animation: a client that meets a Helm while someone is
+     * sitting, out of a portal or at a relog, would otherwise have the back of the chair in front of the pilot's eyes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theChairsTurnGoesOutWithTheHelm(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(99_000, 200, 9_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos());
+            String key = com.voidreclaimer.ship.HelmBlockEntity.CHAIR_TURNED;
+            helper.runAfterDelay(3, () -> {
+                boolean seated = helm.getUpdateTag(space.registryAccess()).getBoolean(key);
+                player.stopRiding();
+                helper.runAfterDelay(3, () -> {
+                    boolean gone = helm.getUpdateTag(space.registryAccess()).getBoolean(key);
+                    TestPlayers.remove(player);
+                    removeShip(server, space, pos);
+                    helper.assertTrue(seated, "the chair is not turned for a pilot in what clients get");
+                    helper.assertFalse(gone, "the chair stays turned with nobody in it");
+                    helper.succeed();
+                });
+            });
+        }));
+    }
+
     /** The fuel of the thruster at {@code pos} as the level sees it, or -1 when the level sees no thruster there. */
     private static int fuelAt(ServerLevel space, BlockPos pos) {
         return space.getBlockEntity(pos) instanceof com.voidreclaimer.ship.ChemicalThrusterBlockEntity thruster ? thruster.tank().getFluidAmount() : -1;

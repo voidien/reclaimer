@@ -16,10 +16,16 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -45,11 +51,16 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     /** The speed or spin at which a hold reaches full throttle; below it the hold eases off in proportion. */
     static final double HOLD_RAMP = 1.0;
     public static final String SIT_ANIMATION = "turn_180";
+    /** In the data clients get, never in the save: the chair follows whoever is sitting, and that is worked out every tick. */
+    public static final String CHAIR_TURNED = "chair_turned";
     /** Held: the chair rests facing whoever walks up to it, so if it went back when the turn ended, its backrest would stand in front of the pilot. */
     private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    /** Whether the chair has been turned for a pilot, so it turns back when they are gone. */
+    /**
+     * Whether the chair is turned for a pilot. It goes to clients with the block entity, not as a one-off animation, so a client
+     * that picks the Helm up while someone is sitting (out of a portal, at a relog) turns the chair as well.
+     */
     private boolean chairTurned;
     /** What the Helm found last tick, for the HUD and the peripheral. */
     private volatile Readout readout = Readout.EMPTY;
@@ -136,8 +147,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
             return false;
         }
         this.seat = seat;
-        chairTurned = true;
-        triggerAnim(CONTROLLER, SIT_ANIMATION);
         return true;
     }
 
@@ -203,9 +212,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
             return;
         }
         Player pilot = helm.pilot();
-        if (pilot == null && helm.chairTurned) {
-            helm.chairTurned = false;
-            helm.stopTriggeredAnim(CONTROLLER, SIT_ANIMATION);
+        if ((pilot != null) != helm.chairTurned) {
+            helm.chairTurned = pilot != null;
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
         ServerSubLevel ship = Ships.shipAt(server, pos);
         if (pilot == null || ship == null) {
@@ -340,8 +349,25 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, CONTROLLER, 0, state -> PlayState.STOP)
-                .triggerableAnim(SIT_ANIMATION, SIT));
+        controllers.add(new AnimationController<>(this, CONTROLLER, 0, state -> chairTurned ? state.setAndContinue(SIT) : PlayState.STOP));
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        tag.putBoolean(CHAIR_TURNED, chairTurned);
+        return tag;
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        chairTurned = tag.getBoolean(CHAIR_TURNED);
     }
 
     @Override
