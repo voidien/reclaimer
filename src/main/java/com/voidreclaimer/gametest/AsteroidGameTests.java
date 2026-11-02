@@ -234,6 +234,49 @@ public final class AsteroidGameTests {
         oreIsGround(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()));
     }
 
+    /**
+     * A real Create drill on a motor, with no player behind it, gets a share of the ore (a tick's work for a share of 0 and of 1), and a crash,
+     * which breaks ore through the world, keeps all of it. Its own batch, since it changes that setting.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "machineOre")
+    public static void aCreateDrillGetsAShareOfTheOre(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(192_400, 300, 8);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            double share = Config.MACHINE_ORE_SHARE.get();
+            BlockPos ore = origin.east(2);
+            var facing = com.simibubi.create.content.kinetics.base.DirectionalKineticBlock.FACING;
+            space.setBlock(origin, com.simibubi.create.AllBlocks.CREATIVE_MOTOR.get().defaultBlockState().setValue(facing, net.minecraft.core.Direction.EAST), 3);
+            space.setBlock(origin.east(), com.simibubi.create.AllBlocks.MECHANICAL_DRILL.get().defaultBlockState().setValue(facing, net.minecraft.core.Direction.EAST), 3);
+            java.util.function.IntSupplier rawIron = () -> {
+                var found = space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(ore).inflate(4.0));
+                int count = found.stream().filter(item -> item.getItem().is(net.minecraft.world.item.Items.RAW_IRON)).mapToInt(item -> item.getItem().getCount()).sum();
+                found.forEach(net.minecraft.world.entity.Entity::discard);
+                return count;
+            };
+            Config.MACHINE_ORE_SHARE.set(0.0);
+            space.setBlock(ore, ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(space.getBlockState(ore).isAir(), "the drill has not broken the ore")).thenExecute(() -> {
+                int none = rawIron.getAsInt();
+                Config.MACHINE_ORE_SHARE.set(1.0);
+                space.setBlock(ore, ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
+                helper.assertTrue(none == 0, "a share of 0 still dropped " + none);
+            }).thenWaitUntil(() -> helper.assertTrue(space.getBlockState(ore).isAir(), "the drill has not broken the ore")).thenExecute(() -> {
+                int all = rawIron.getAsInt();
+                Config.MACHINE_ORE_SHARE.set(0.0);
+                space.setBlock(origin.east(), Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(ore, ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
+                space.destroyBlock(ore, true);
+                int crashed = rawIron.getAsInt();
+                Config.MACHINE_ORE_SHARE.set(share);
+                helper.assertTrue(all == 1, "a share of 1 dropped " + all);
+                helper.assertTrue(crashed == 1, "a crash, with a share of 0, dropped " + crashed);
+                helper.succeed();
+            });
+        });
+    }
+
     /** Rich rock isn't ore: the Harvester still takes it whole. */
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void aHarvesterTakesRichRockWhole(GameTestHelper helper) {

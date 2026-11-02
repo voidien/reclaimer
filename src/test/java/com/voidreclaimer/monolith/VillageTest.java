@@ -24,6 +24,13 @@ class VillageTest {
     }
 
     @Test
+    void arrivalsAndReplacementsAreKeptThroughAHouseBeingAdded() {
+        Village village = Village.NONE.arrived().replacingAt(100L).with(house(true)).withHouse(0, house(true)).nextAt(5L);
+        assertEquals(1, village.arrivals());
+        assertEquals(100L, village.replaceAt());
+    }
+
+    @Test
     void aHouseCanGoBackToBeingBuilt() {
         Village village = Village.NONE.with(house(true)).withHouse(0, house(false));
         assertTrue(village.building().isPresent());

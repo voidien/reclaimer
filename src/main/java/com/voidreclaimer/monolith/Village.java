@@ -12,11 +12,14 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * The houses around a Data Monolith. Saved in the Monolith's block entity.
  *
- * @param houses      in the order they were begun
- * @param nextHouseAt the game time a new house can start
+ * @param houses        in the order they were begun
+ * @param nextHouseAt   the game time a new house can start
+ * @param arrivals      how many villagers have come, those since replaced not counted again
+ * @param replaceAt     the game time another comes for one who has died, or 0
+ * @param nextTributeAt the game time the next tribute is ready
  */
-public record Village(List<House> houses, long nextHouseAt) {
-    public static final Village NONE = new Village(List.of(), 0L);
+public record Village(List<House> houses, long nextHouseAt, int arrivals, long replaceAt, long nextTributeAt) {
+    public static final Village NONE = new Village(List.of(), 0L, 0, 0L, 0L);
 
     /**
      * One house.
@@ -37,7 +40,10 @@ public record Village(List<House> houses, long nextHouseAt) {
 
     public static final Codec<Village> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ModCodecs.eachOnItsOwn(House.CODEC, "a house").lenientOptionalFieldOf("houses", List.of()).forGetter(Village::houses),
-            Codec.LONG.optionalFieldOf("next_house_at", 0L).forGetter(Village::nextHouseAt)
+            Codec.LONG.optionalFieldOf("next_house_at", 0L).forGetter(Village::nextHouseAt),
+            Codec.INT.optionalFieldOf("arrivals", 0).forGetter(Village::arrivals),
+            Codec.LONG.optionalFieldOf("replace_at", 0L).forGetter(Village::replaceAt),
+            Codec.LONG.optionalFieldOf("next_tribute_at", 0L).forGetter(Village::nextTributeAt)
     ).apply(instance, Village::new));
 
     public Village {
@@ -61,16 +67,28 @@ public record Village(List<House> houses, long nextHouseAt) {
     public Village with(House house) {
         List<House> all = new ArrayList<>(houses);
         all.add(house);
-        return new Village(all, nextHouseAt);
+        return new Village(all, nextHouseAt, arrivals, replaceAt, nextTributeAt);
     }
 
     public Village withHouse(int index, House house) {
         List<House> all = new ArrayList<>(houses);
         all.set(index, house);
-        return new Village(all, nextHouseAt);
+        return new Village(all, nextHouseAt, arrivals, replaceAt, nextTributeAt);
     }
 
     public Village nextAt(long time) {
-        return new Village(houses, time);
+        return new Village(houses, time, arrivals, replaceAt, nextTributeAt);
+    }
+
+    public Village arrived() {
+        return new Village(houses, nextHouseAt, arrivals + 1, replaceAt, nextTributeAt);
+    }
+
+    public Village replacingAt(long time) {
+        return new Village(houses, nextHouseAt, arrivals, time, nextTributeAt);
+    }
+
+    public Village tributeAt(long time) {
+        return new Village(houses, nextHouseAt, arrivals, replaceAt, time);
     }
 }

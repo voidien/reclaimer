@@ -15,8 +15,8 @@ public final class Trust {
         return Mth.clamp((int) Math.floor(sectors * perSector + days * perDay), 0, MOST);
     }
 
-    /** Houses a village may hold at {@code trust}. */
-    public static int houses(int trust, int fewest, int most) {
+    /** How much of something a village has at {@code trust}, from {@code fewest} at none to {@code most} at full: houses, or shares of a tribute. */
+    public static int scale(int trust, int fewest, int most) {
         return fewest + (most - fewest) * trust / MOST;
     }
 

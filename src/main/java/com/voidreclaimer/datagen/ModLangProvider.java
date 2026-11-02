@@ -23,6 +23,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
+        add("message.void_reclaimer.no_rest_needed", "A machine has no need of sleep, and this bed isn't yours.");
         add("message.void_reclaimer.no_planetary_anchor", "No planetary anchor detected. This device needs gravity to function.");
         add("message.void_reclaimer.low_power", "LOW POWER: thrusters, tools and replicator offline.");
         add("message.void_reclaimer.power_restored", "Power restored. Systems online.");
@@ -127,6 +128,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.monolith.trust.3", "grateful");
         add("screen.void_reclaimer.monolith.houses", "Houses: %s of %s, %s villagers");
         add("screen.void_reclaimer.monolith.tributes", "Tributes");
+        add("message.void_reclaimer.survivor.no_trade", "They have nothing to trade with a machine");
         add("message.void_reclaimer.monolith.logs", "A Data Monolith needs %s logs to hold, and you have %s");
         add("message.void_reclaimer.monolith.unraised", "Data Monolith: %s of %s blocks left to fill with the Nanite Swarm");
         add("message.void_reclaimer.monolith.not_earth", "A Data Monolith only stands on Earth");

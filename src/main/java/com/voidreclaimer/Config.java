@@ -185,6 +185,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DRILL_ENERGY;
     public static final ModConfigSpec.DoubleValue DRILL_DUST_YIELD;
     public static final ModConfigSpec.DoubleValue RICH_ROCK_DUST;
+    public static final ModConfigSpec.DoubleValue MACHINE_ORE_SHARE;
     public static final ModConfigSpec.IntValue PROSPECTOR_RANGE;
     public static final ModConfigSpec.BooleanValue COLLECTOR_ENABLED;
     public static final ModConfigSpec.DoubleValue COLLECTOR_YIELD;
@@ -225,6 +226,11 @@ public final class Config {
     public static final ModConfigSpec.IntValue MONOLITH_BUILD_TICKS;
     public static final ModConfigSpec.IntValue MONOLITH_HOUSE_GAP_TICKS;
     public static final ModConfigSpec.DoubleValue MONOLITH_WATCH_RANGE;
+    public static final ModConfigSpec.IntValue MONOLITH_VILLAGER_RETURN_TICKS;
+    public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_TICKS;
+    public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_FEWEST;
+    public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_MOST;
+    public static final ModConfigSpec.IntValue MONOLITH_ALLOY_TRUST;
     public static final ModConfigSpec.DoubleValue EARTH_THIN_AIR;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_HEIGHT;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_EDGE;
@@ -425,6 +431,11 @@ public final class Config {
         MONOLITH_HOUSES_MOST = BUILDER.comment("Houses a village may hold at full trust.").defineInRange("monolithHousesMost", 8, 0, 64);
         MONOLITH_BUILD_TICKS = BUILDER.comment("Ticks between blocks of a house going up while someone is near enough to watch.").defineInRange("monolithBuildTicks", 12, 1, 12_000);
         MONOLITH_HOUSE_GAP_TICKS = BUILDER.comment("Ticks from one house to the next. A village that nobody has seen for a long time catches up, a house at a time.").defineInRange("monolithHouseGapTicks", 6000, 1, 10_000_000);
+        MONOLITH_VILLAGER_RETURN_TICKS = BUILDER.comment("Ticks after a villager dies before another comes.").defineInRange("monolithVillagerReturnTicks", 24_000, 1, 10_000_000);
+        MONOLITH_TRIBUTE_TICKS = BUILDER.comment("Ticks from one tribute to the next: a Minecraft day.").defineInRange("monolithTributeTicks", 24_000, 1, 10_000_000);
+        MONOLITH_TRIBUTE_FEWEST = BUILDER.comment("Shares of a tribute from a village at no trust. The tribute/village loot table is rolled once a share.").defineInRange("monolithTributeFewest", 1, 0, 64);
+        MONOLITH_TRIBUTE_MOST = BUILDER.comment("Shares of a tribute from a village at full trust.").defineInRange("monolithTributeMost", 6, 0, 64);
+        MONOLITH_ALLOY_TRUST = BUILDER.comment("Trust out of 100 a village needs before it gives Void Alloy.").defineInRange("monolithAlloyTrust", 60, 0, 101);
         MONOLITH_WATCH_RANGE = BUILDER.comment("With nobody this near, in blocks, villagers finish a house at once.").defineInRange("monolithWatchRange", 96.0, 0.0, 1024.0);
         EARTH_WIND_SPEED = BUILDER
                 .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts ships and the flying body (the dampener holds). 0 switches it off.")
@@ -551,6 +562,8 @@ public final class Config {
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
         RICH_ROCK_DUST = BUILDER.comment("How many times the dust of plain rock a block of rich rock gives when ground.")
                 .defineInRange("richRockDust", 5.0, 1.0, 1000.0);
+        MACHINE_ORE_SHARE = BUILDER.comment("The share of an ore block's drop a Create drill gets. The Mining Laser gets all of it, and a crash keeps all of it.")
+                .defineInRange("machineOreShare", 0.5, 0.0, 1.0);
         PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);
         BUILDER.pop();
 
