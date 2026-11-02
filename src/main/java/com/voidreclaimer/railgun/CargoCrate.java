@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  * A crate out in the world: one that was knocked off course, or that nothing caught. It holds its stacks as they were saved, so an item from a mod
  * that has gone stays in it, and it never despawns: drifting where nothing pulls and falling where something does, until someone comes for it.
  */
-public class CargoCrate extends Entity {
+public class CargoCrate extends Entity implements com.voidreclaimer.api.body.HandUsable {
     private static final String ITEMS = "items";
     private static final String OWNER = "owner";
     private static final double GRAVITY = 0.04;
@@ -90,6 +90,11 @@ public class CargoCrate extends Entity {
             motion = horizontalCollision || verticalCollision ? Vec3.ZERO : motion;
         }
         setDeltaMovement(motion);
+    }
+
+    @Override
+    public boolean usedByHand(Player player) {
+        return true;
     }
 
     /** Right-clicked, it gives what fits, and goes when it is empty. */
