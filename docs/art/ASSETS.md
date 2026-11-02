@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (33)
+### Tools & modules (34)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -122,6 +122,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | uplink_module | `item/uplink_module.png` | 16x16 | no | placeholder | squat andesite box with a small brass dish on top and one cyan signal lamp |  |
 | toxic_air_filter | `item/toxic_air_filter.png` | 16x16 | no | placeholder | small brass respirator housing with a slotted grille and a green-tinted glass eye |  |
 | filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
+| wreck_finder | `item/wreck_finder.png` | 16x16 | no | placeholder | small brass compass with an amber needle in a dark casing |  |
 | storm_scanner | `item/storm_scanner.png` | 16x16 | no | placeholder | small brass dish on a stubby mast with a cyan lightning-shaped needle |  |
 | deflector | `item/deflector.png` | 16x16 | no | placeholder | small dished steel emitter with a cyan ring and a faint shield glow |  |
 | landing_module | `item/landing_module.png` | 16x16 | no | placeholder | stubby andesite landing strut with a brass foot and a small downward vent |  |
