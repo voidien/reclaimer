@@ -217,6 +217,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue MONOLITH_FE_PER_TICK;
     public static final ModConfigSpec.IntValue MONOLITH_FE_BUFFER;
     public static final ModConfigSpec.IntValue MONOLITH_LOGS;
+    public static final ModConfigSpec.DoubleValue MONOLITH_TRUST_PER_SECTOR;
+    public static final ModConfigSpec.DoubleValue MONOLITH_TRUST_PER_DAY;
+    public static final ModConfigSpec.IntValue MONOLITH_HOUSES_FEWEST;
+    public static final ModConfigSpec.IntValue MONOLITH_HOUSES_MOST;
     public static final ModConfigSpec.DoubleValue EARTH_THIN_AIR;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_HEIGHT;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_EDGE;
@@ -407,6 +411,10 @@ public final class Config {
                 .defineInRange("monolithFePerTick", 40, 0, 1_000_000);
         MONOLITH_FE_BUFFER = BUILDER.comment("Forge Energy a Data Monolith holds.").defineInRange("monolithFeBuffer", 8000, 1, 100_000_000);
         MONOLITH_LOGS = BUILDER.comment("Logs a player needs in the Logs tab to set a Data Monolith. None are used up.").defineInRange("monolithLogs", 6, 0, 1000);
+        MONOLITH_TRUST_PER_SECTOR = BUILDER.comment("Trust out of 100 from each healed sector of the planet.").defineInRange("monolithTrustPerSector", 5.0, 0.0, 100.0);
+        MONOLITH_TRUST_PER_DAY = BUILDER.comment("Trust out of 100 from each Minecraft day a Data Monolith has stood.").defineInRange("monolithTrustPerDay", 1.0, 0.0, 100.0);
+        MONOLITH_HOUSES_FEWEST = BUILDER.comment("Houses a village may hold at no trust.").defineInRange("monolithHousesFewest", 3, 0, 64);
+        MONOLITH_HOUSES_MOST = BUILDER.comment("Houses a village may hold at full trust.").defineInRange("monolithHousesMost", 8, 0, 64);
         EARTH_WIND_SPEED = BUILDER
                 .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts ships and the flying body (the dampener holds). 0 switches it off.")
                 .defineInRange("windSpeed", 1.5, 0.0, 20.0);

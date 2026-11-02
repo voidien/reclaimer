@@ -103,7 +103,7 @@ public class MonolithBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MonolithBlockEntity monolith) {
-            player.displayClientMessage(monolith.readout(), true);
+            monolith.use(player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
