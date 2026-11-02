@@ -16,6 +16,9 @@ public final class ModItemModelProvider extends ItemModelProvider {
     @Override
     protected void registerModels() {
         basicItem(ModItems.DUST_SENSOR.get());
+        basicItem(ModItems.DATA_CORE.get());
+        basicItem(ModItems.DATA_SHARD.get());
+        basicItem(ModItems.RELIC_SCRAP.get());
         basicItem(ModItems.SALVAGE_TOOL.get());
         basicItem(ModItems.NANITE_SWARM.get());
         basicItem(ModItems.BODY_BLUEPRINT.get());

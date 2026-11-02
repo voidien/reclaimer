@@ -234,6 +234,17 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> DOCKING_CLAMP = ITEMS.registerSimpleBlockItem(ModBlocks.DOCKING_CLAMP);
     public static final DeferredItem<BlockItem> UPLINK_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.UPLINK_SEAT);
     public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
+    public static final DeferredItem<BlockItem> RELIC_HULL = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_HULL);
+    public static final DeferredItem<BlockItem> RELIC_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_SEAT);
+    public static final DeferredItem<BlockItem> RELIC_CASING = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_CASING);
+    public static final DeferredItem<BlockItem> RELIC_ARRAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_ARRAY);
+    public static final DeferredItem<BlockItem> RELIC_LOCKER = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_LOCKER);
+    /** A wreck's memory, cut out whole. It carries its kind in {@code ModDataComponents.RELIC_KIND}, and a Monolith decodes it into one log. */
+    public static final DeferredItem<net.minecraft.world.item.Item> DATA_CORE = ITEMS.registerSimpleItem("data_core", new net.minecraft.world.item.Item.Properties().stacksTo(16));
+    /** A piece of a memory, found in small wrecks. Four of a kind make one log. */
+    public static final DeferredItem<net.minecraft.world.item.Item> DATA_SHARD = ITEMS.registerSimpleItem("data_shard");
+    /** Twisted metal from a wreck, worth a little dust. */
+    public static final DeferredItem<net.minecraft.world.item.Item> RELIC_SCRAP = ITEMS.registerSimpleItem("relic_scrap");
     public static final DeferredItem<BlockItem> DATA_MONOLITH = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_MONOLITH);
     public static final DeferredItem<BlockItem> MONOLITH_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.MONOLITH_STONE);
     public static final DeferredItem<BlockItem> SHIELD_PYLON = ITEMS.registerSimpleBlockItem(ModBlocks.SHIELD_PYLON);

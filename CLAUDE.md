@@ -125,6 +125,7 @@ The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFas
 | `docs/design/body.md` | body/, client/render/body/, client/camera/, the assembly view, any rig or chassis |
 | `docs/design/machines-and-materials.md` | machine/, launch/, dyson/, asteroid/, recipes, the design doc's chains |
 | `docs/design/earth.md` | earth/, terraform/, hover flight, Earth flight and airships |
+| `docs/design/relics.md` | relic/, the archive, anything found in a wreck |
 | `docs/design/ships-and-stations.md` | ship/, station/, compat/, anything on Sable or a required addon |
 | `docs/design/plans.md` | choosing what to do next, remote control (link/), helper drones, holo-displays |
 | `docs/design/extension-points.md` | any registry, data component, tag or event; every new extension point goes here |

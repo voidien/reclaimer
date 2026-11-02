@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "void_reclaimer:block/relic_seat",
+    "side": "void_reclaimer:block/relic_seat",
+    "top": "void_reclaimer:block/relic_seat"
+  }
+}

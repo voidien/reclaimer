@@ -1,0 +1,48 @@
+# Derelict relics
+
+Wrecks of ships that fled Earth and of earlier AIs, and you learn which is which. There is no special risk in them. The owner's answers (2026-11-02, https://claude.ai/artifact/54dgGwmcbTSYujM1XQJSRC) are in `docs/design/plans.md`; this file is how they are built.
+
+## Where they lie
+- **Deep space:** about one in every 2,000-block square, near the height of spawn. One 2,000-block region holds at most one relic, at a place worked out from the world seed alone (`relic/RelicField`, pure). So a chunk, the beacon list and the Relic Scanner all agree without anything saved, and a relic never depends on which chunk loaded first. Each is a one-time find, and space goes on for ever, so there are always more further out.
+- **Ruined Earth:** crashed, half in the ground. The planet is only 1,024 blocks across, so Earth has its own rate, about four on the planet, and they lie only inside the sectors.
+- **Distance:** a design says how far from spawn it can lie, so small wrecks lie near spawn and bigger, richer ones far out. None lie within the clearance around spawn.
+
+Placed in `applyBiomeDecoration`, after the rock, so a wreck can lie buried in an asteroid. Each chunk writes only its own blocks.
+
+## What they are
+- **`void_reclaimer:relic`, a server-only datapack registry (`api/relic/RelicDesign`):** its kind, a weight, how far from spawn, how damaged, what it holds, and its shape.
+- **A shape is one of two things:** a structure template (`data/<ns>/structure/`, an ordinary `.nbt` from a Structure Block, so anyone can build one in game), or a shape made by code from hull parts (`api/relic/RelicShape`, a registered interface), different every time. Random damage goes over both.
+- **Sizes:** mostly 10 to 20 blocks long, the biggest about 60, and some huge at 100 or more, far out.
+- **Later, by the owner's note:** real Sable ships. Not now.
+
+**Telling them apart:** ship wrecks have hulls and seats, AI wrecks have cores and arrays, and a few are unclear until a log says. There is no label and no scan for it.
+
+## At a relic
+- **Lockers** hold most of the loot, from the design's loot table.
+- **The Data Core** is cut out with the Salvage Tool, which is the only way to take it whole.
+- **The hull** breaks with the Salvage Tool for dust. Blocks with no recipe to refund from get their value from a data map (`void_reclaimer:salvage_value`).
+
+## What they hold
+Dust, scrap that salvages to dust, schematics that teach old parts only relics give, schematics that teach looks (hull paints and trims), rare old parts with a trade-off, and Void Alloy, 1 to 3 in a normal wreck and up to 8 in the biggest. The list of old parts goes to the owner before any are built.
+
+## Finding them
+- **By eye:** a dim blinking beacon, seen from far beyond the render distance. The server sends the relics in range to the client every few seconds, and the client draws each as a faint point. It goes dark when the wreck's Data Core has been cut out.
+- **The Relic Scanner:** a sensor module like the Ore Prospector. It is expensive to make and to use, as the owner asked: it takes Void Alloy, and each ping costs a large share of the body's energy.
+
+## The archive
+- A wreck gives a **Data Core** or, in the small ones, **Data Shards** in its lockers. Both carry their kind, and four shards of a kind make one log.
+- They wait in storage until you have a Monolith. Then they go in a slot on its screen, and about 5 minutes of the Monolith's power decodes a log. You can leave.
+- **Logs (`void_reclaimer:relic_log`, a synced datapack registry)** come by kind, in story order within a kind, and join the Logs tab. The last log, once all others are decoded, points to the next act.
+- The drafts are in `docs/design/lore-drafts.md`. Ship wrecks give the villagers' records and the ships' logs, AI wrecks give the earlier minds', and "What We Tell the Children" comes from a trusted village, as a shard in a tribute, since it can't be in a wreck.
+
+## Order of work
+1. Blocks and items.
+2. The field, designs and code-built shapes, in deep space.
+3. Templates and damage.
+4. Salvage: cutting the core, and dust from the hull.
+5. Loot.
+6. Beacons.
+7. The Relic Scanner.
+8. The archive and logs.
+9. Earth.
+10. Old parts, schematics and looks, after the owner's picks.
