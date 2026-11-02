@@ -193,6 +193,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
     public static final ModConfigSpec.IntValue RELIC_BEACON_RANGE;
+    public static final ModConfigSpec.DoubleValue RELIC_EYE_ENERGY;
+    public static final ModConfigSpec.DoubleValue SEED_VAULT_RANGE;
     public static final ModConfigSpec.IntValue RELIC_DECODE_SECONDS;
     public static final ModConfigSpec.IntValue RELIC_SHARDS_A_LOG;
     public static final ModConfigSpec.IntValue RELIC_EARTH_REGION;
@@ -602,6 +604,8 @@ public final class Config {
         RELIC_CLEARANCE = BUILDER.comment("No wreck lies this near spawn, in blocks.").defineInRange("clearance", 400.0, 0.0, 100_000.0);
         RELIC_HEIGHT_RANGE = BUILDER.comment("How far above or below spawn a wreck lies, in blocks.").defineInRange("heightRange", 160, 0, 1_500);
         RELIC_BEACON_RANGE = BUILDER.comment("How far off a wreck's beacon can be seen, in blocks. About one wreck lies in every 2,000-block square.").defineInRange("beaconRange", 2_500, 0, 20_000);
+        RELIC_EYE_ENERGY = BUILDER.comment("Energy a Mind's Eye drains a second while it is fitted.").defineInRange("eyeEnergy", 0.5, 0.0, 100.0);
+        SEED_VAULT_RANGE = BUILDER.comment("How near a Spire a Seed Vault must be to speed it up, in blocks.").defineInRange("seedVaultRange", 64.0, 1.0, 512.0);
         RELIC_DECODE_SECONDS = BUILDER.comment("How long a lit Monolith takes to decode a log, in seconds.").defineInRange("decodeSeconds", 300, 1, 36_000);
         RELIC_SHARDS_A_LOG = BUILDER.comment("How many Data Shards of a kind make one log.").defineInRange("shardsALog", 4, 1, 64);
         RELIC_EARTH_REGION = BUILDER.comment("The square that holds one crashed wreck on ruined Earth, in blocks. The planet is 1,024 across.").defineInRange("earthRegion", 512, 200, 2_048);

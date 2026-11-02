@@ -28,10 +28,14 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> WRECK_FINDER = module("wreck_finder", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> ORE_PROSPECTOR = module("ore_prospector", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.1f));
     public static final DeferredItem<ModuleItem> RELIC_SCANNER = module("relic_scanner", ModuleStats.simple(ModuleKind.SENSOR, 1, 0.3f));
+    /** Old part: marks ore and wrecks together, and drains energy all the time it is fitted. See {@code MindsEye}. */
+    public static final DeferredItem<ModuleItem> MINDS_EYE = module("minds_eye", ModuleStats.simple(ModuleKind.SENSOR, 2, 0.5f));
     public static final DeferredItem<ModuleItem> REPAIR_ARM = tool("repair_arm", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "repair_arm");
     public static final DeferredItem<ModuleItem> MINING_LASER = tool("mining_laser", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f).withMinSize(BuiltinBodies.MECH_SIZE), "mining_laser");
     public static final DeferredItem<ModuleItem> TRACTOR_BEAM = tool("tractor_beam", ModuleStats.simple(ModuleKind.TOOL, 2, 0.3f), "tractor_beam");
     public static final DeferredItem<ModuleItem> SALVAGE_TOOL = tool("salvage_tool", ModuleStats.simple(ModuleKind.TOOL, 1, 0.1f), "salvage");
+    /** Old part: breaks rock faster than any other tool and wears three times as fast. */
+    public static final DeferredItem<ModuleItem> CUTTING_TORCH = tool("cutting_torch", ModuleStats.simple(ModuleKind.TOOL, 2, 0.4f), "cutting_torch");
     public static final DeferredItem<ModuleItem> MECHANICAL_DRILL = tool("mechanical_drill", ModuleStats.simple(ModuleKind.TOOL, 1, 0.2f), "drill");
     public static final DeferredItem<ModuleItem> MATTER_HARVESTER = tool("matter_harvester", ModuleStats.simple(ModuleKind.TOOL, 1, 0.25f), "harvester");
     public static final DeferredItem<ModuleItem> NANITE_SWARM = tool("nanite_swarm", ModuleStats.simple(ModuleKind.TOOL, 1, 0.15f), "nanite_swarm");
@@ -64,6 +68,15 @@ public final class ModItems {
             ModuleStats.thruster(2, 0.2f, Optional.empty(), new ModuleStats.Thruster(0.01f, 0.01f, 8f, 0.06f, 0.05f)));
     public static final DeferredItem<ModuleItem> THRUSTER_MK2 = module("thruster_mk2",
             ModuleStats.thruster(2, 0.6f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Thruster(0.07f, 0.08f, 16f)));
+    /** Old part: 40% more push than a Mk II and 60% more mass. */
+    public static final DeferredItem<ModuleItem> RUNAWAY_THRUSTER = module("runaway_thruster",
+            ModuleStats.thruster(2, 0.96f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Thruster(0.098f, 0.08f, 16f)));
+    /** Old part: twice a Mk III's energy, and half its sun. */
+    public static final DeferredItem<ModuleItem> ARK_CELL = module("ark_cell", ModuleStats.core(3, 1.0f, new ModuleStats.Core(1000f, 1.0f)));
+    /** Old part: far more slots than any other storage, and very heavy. */
+    public static final DeferredItem<ModuleItem> CARGO_HOLD = module("cargo_hold", ModuleStats.storage(2, 3.0f, new ModuleStats.Storage(5, 300f)));
+    /** Old part: heavy, and Spires near it work twice as fast. See {@code SeedVault}. */
+    public static final DeferredItem<ModuleItem> SEED_VAULT = module("seed_vault", ModuleStats.simple(ModuleKind.UTILITY, 2, 4.0f));
     public static final DeferredItem<ModuleItem> STORAGE_MK1 = module("storage_mk1", ModuleStats.storage(1, 0.2f, new ModuleStats.Storage(1, 100f)));
     public static final DeferredItem<ModuleItem> STORAGE_MK2 = module("storage_mk2", ModuleStats.storage(2, 0.5f, new ModuleStats.Storage(2, 300f)));
 

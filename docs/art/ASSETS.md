@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (51)
+### Tools & modules (57)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -125,6 +125,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | wreck_finder | `item/wreck_finder.png` | 16x16 | no | placeholder | small brass compass with an amber needle in a dark casing |  |
 | relic_scanner | `item/relic_scanner.png` | 16x16 | no | placeholder | a long dark antenna with a dish and one amber lamp |  |
 | schematic | `item/schematic.png` | 16x16 | no | placeholder | a rolled sheet of old blue plans, frayed at one edge |  |
+| runaway_thruster | `item/runaway_thruster.png` | 16x16 | no | placeholder | a scorched oversized thruster bell, cracked, with a faint orange glow inside |  |
+| ark_cell | `item/ark_cell.png` | 16x16 | no | placeholder | heavy pale cylinder battery with a small green lamp, old and scuffed |  |
+| cargo_hold | `item/cargo_hold.png` | 16x16 | no | placeholder | a battered square cargo container with rust at its corners |  |
+| cutting_torch | `item/cutting_torch.png` | 16x16 | no | placeholder | a long industrial cutting torch with a blue flame tip |  |
+| minds_eye | `item/minds_eye.png` | 16x16 | no | placeholder | a single round dark lens in a brass ring, a faint blue point at its centre |  |
+| seed_vault | `item/seed_vault.png` | 16x16 | no | placeholder | a sealed frosted steel canister with a small green seedling stamped on it |  |
 | data_core | `item/data_core.png` | 16x16 | no | placeholder | small dark crystal block in a scarred metal cage, faint cyan glow |  |
 | data_shard | `item/data_shard.png` | 16x16 | no | placeholder | jagged dark crystal shard with a faint cyan edge |  |
 | relic_scrap | `item/relic_scrap.png` | 16x16 | no | placeholder | twisted piece of old rusted hull metal |  |

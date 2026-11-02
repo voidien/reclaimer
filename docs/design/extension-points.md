@@ -46,6 +46,9 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:salvage_value` | Data map on items (`DustCost`) | What something no recipe makes breaks down into |
 | `api.relic.SalvagedWhole` | Interface on a block | What the Salvage Tool takes out of it whole |
 | `void_reclaimer:relic_shape` | Registry (`api.relic.RelicShape`) | A way of building a wreck from hull parts; a design's palette says what each part is made of |
+| `void_reclaimer:modules/minds_eye` | Item tag | Sensors that act as a Mind's Eye: twice a Prospector's range and free wreck marks, for a constant drain |
+| `void_reclaimer:modules/seed_vault` | Item tag | Utility modules that make Spires near them work twice as fast |
+| `ToolModuleType.wear` | Interface method | How much each use wears a tool's section |
 | `void_reclaimer:modules/relic_scanner` | Item tag | Sensors that ping far wrecks |
 | `void_reclaimer:modules/ore_prospector` | Item tag | Sensors that mark the nearest block of each ore |
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |

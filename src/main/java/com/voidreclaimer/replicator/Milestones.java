@@ -44,6 +44,13 @@ public final class Milestones {
     public static final ResourceKey<Milestone> PAINT_ARK_WHITE = key("schematic_ark_white");
     public static final ResourceKey<Milestone> PAINT_MIND_BLACK = key("schematic_mind_black");
     public static final ResourceKey<Milestone> PAINT_HAZARD_STRIPES = key("schematic_hazard_stripes");
+    /** Old parts taught by schematics, found nowhere else. */
+    public static final ResourceKey<Milestone> PART_RUNAWAY_THRUSTER = key("schematic_runaway_thruster");
+    public static final ResourceKey<Milestone> PART_ARK_CELL = key("schematic_ark_cell");
+    public static final ResourceKey<Milestone> PART_CARGO_HOLD = key("schematic_cargo_hold");
+    public static final ResourceKey<Milestone> PART_CUTTING_TORCH = key("schematic_cutting_torch");
+    public static final ResourceKey<Milestone> PART_MINDS_EYE = key("schematic_minds_eye");
+    public static final ResourceKey<Milestone> PART_SEED_VAULT = key("schematic_seed_vault");
     /** The last log, once all the others are decoded. It points to the next act. */
     public static final ResourceKey<Milestone> ARCHIVE_COMPLETE = key("relic_log_still_calling");
     /** The Dyson Sphere reached skybox tier 1 to 4. Log entries only; no recipe waits on them yet. */
@@ -159,6 +166,12 @@ public final class Milestones {
         map.put(RESTORATION, new Milestone(new MilestoneCriteria.SectorsRestored(com.voidreclaimer.earth.Sectors.COUNT), 70));
         map.put(CLIMATE_SHIELD, new Milestone(new MilestoneCriteria.ShieldRaised(), 71));
         map.put(SHIELD_THANKS, new Milestone(new MilestoneCriteria.ShieldRaised(), 72));
+        taught(map, PART_RUNAWAY_THRUSTER, Optional.of(Relics.SHIP), 0);
+        taught(map, PART_ARK_CELL, Optional.of(Relics.SHIP), 0);
+        taught(map, PART_CARGO_HOLD, Optional.of(Relics.SHIP), 0);
+        taught(map, PART_CUTTING_TORCH, Optional.empty(), 0);
+        taught(map, PART_MINDS_EYE, Optional.of(Relics.MIND), 0);
+        taught(map, PART_SEED_VAULT, Optional.of(Relics.SHIP), 60);
         taught(map, PAINT_FUGITIVE_RUST, Optional.of(Relics.SHIP), 0);
         taught(map, PAINT_ARK_WHITE, Optional.of(Relics.SHIP), HUGE_WRECK);
         taught(map, PAINT_MIND_BLACK, Optional.of(Relics.MIND), 0);

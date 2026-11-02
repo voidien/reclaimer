@@ -60,6 +60,12 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.WRECK_FINDER.get());
                 output.accept(ModItems.ORE_PROSPECTOR.get());
                 output.accept(ModItems.RELIC_SCANNER.get());
+                output.accept(ModItems.RUNAWAY_THRUSTER.get());
+                output.accept(ModItems.ARK_CELL.get());
+                output.accept(ModItems.CARGO_HOLD.get());
+                output.accept(ModItems.CUTTING_TORCH.get());
+                output.accept(ModItems.MINDS_EYE.get());
+                output.accept(ModItems.SEED_VAULT.get());
                 output.accept(ModItems.REPAIR_ARM.get());
                 output.accept(ModItems.TRACTOR_BEAM.get());
                 output.accept(ModItems.MINING_LASER.get());
