@@ -15,5 +15,9 @@ public final class ModMenus {
     public static final Supplier<MenuType<BodyInventoryMenu>> BODY_INVENTORY = MENUS.register("body_inventory",
             () -> new MenuType<>(BodyInventoryMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
+    /** A Data Monolith: its state and its tributes. */
+    public static final Supplier<MenuType<com.voidreclaimer.monolith.MonolithMenu>> MONOLITH = MENUS.register("monolith",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.monolith.MonolithMenu::new));
+
     private ModMenus() {}
 }

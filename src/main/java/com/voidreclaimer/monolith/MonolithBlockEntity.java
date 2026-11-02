@@ -2,6 +2,7 @@ package com.voidreclaimer.monolith;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.MonolithRaisedEvent;
+import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.link.RelayPower;
 import com.voidreclaimer.registry.ModBlockEntities;
@@ -16,6 +17,11 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -27,11 +33,13 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** A Data Monolith. It runs on Forge Energy from any energy mod and goes dark without it, and its slots hold tributes for a funnel to empty. */
-public class MonolithBlockEntity extends BlockEntity {
+public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     public static final int SLOTS = 9;
     private static final String ENERGY = "energy";
     private static final String TRIBUTES = "tributes";
     private static final String RAISED = "raised";
+    private static final String RAISED_AT = "raised_at";
+    private static final long DAY_TICKS = 24_000L;
     private static final int NOTE_TICKS = 20;
 
     private final IEnergyStorage energy = new Energy();
@@ -44,6 +52,26 @@ public class MonolithBlockEntity extends BlockEntity {
     private final IItemHandler output = new TakeOnly();
     private int stored;
     private boolean raised;
+    private long raisedAt;
+    private final ContainerData menuData = new ContainerData() {
+        @Override
+        public int get(int index) {
+            return switch (index) {
+                case MonolithMenu.POWER -> stored * 100 / Math.max(energyCapacity(), 1);
+                case MonolithMenu.TRUST -> trust();
+                case MonolithMenu.HOUSES_ALLOWED -> housesAllowed();
+                default -> 0;
+            };
+        }
+
+        @Override
+        public void set(int index, int value) {}
+
+        @Override
+        public int getCount() {
+            return 5;
+        }
+    };
 
     public MonolithBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DATA_MONOLITH.get(), pos, state);
@@ -85,9 +113,32 @@ public class MonolithBlockEntity extends BlockEntity {
         return Config.MONOLITH_FE_PER_TICK.get();
     }
 
+    /** How far the villagers here trust you: more with each sector healed, and with each day this Monolith has stood. */
+    public int trust() {
+        if (level == null || !raised) {
+            return 0;
+        }
+        return Trust.of(Integer.bitCount(SectorMap.of(level).restored()), (level.getGameTime() - raisedAt) / DAY_TICKS,
+                Config.MONOLITH_TRUST_PER_SECTOR.get(), Config.MONOLITH_TRUST_PER_DAY.get());
+    }
+
+    /** Houses the village here may hold at this trust. */
+    public int housesAllowed() {
+        return Trust.houses(trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());
+    }
+
     /** The sector this one calls villagers to. */
     public int sector() {
         return Sectors.at(worldPosition.getX(), worldPosition.getZ());
+    }
+
+    /** A right-click on it, or on a stone of its shape: its screen, or how much is left to fill. */
+    public void use(Player player) {
+        if (raised) {
+            player.openMenu(this, buffer -> buffer.writeBlockPos(worldPosition));
+        } else {
+            player.displayClientMessage(readout(), true);
+        }
     }
 
     /** What a right-click says. */
@@ -123,8 +174,19 @@ public class MonolithBlockEntity extends BlockEntity {
         }
     }
 
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+        return new MonolithMenu(id, inventory, tributes, menuData, worldPosition);
+    }
+
     private void raise(ServerLevel level) {
         raised = true;
+        raisedAt = level.getGameTime();
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
         Monoliths.note(level, new MonolithList.Entry(worldPosition, isLit(), true));
@@ -149,6 +211,7 @@ public class MonolithBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt(ENERGY, stored);
         tag.putBoolean(RAISED, raised);
+        tag.putLong(RAISED_AT, raisedAt);
         tag.put(TRIBUTES, tributes.serializeNBT(registries));
     }
 
@@ -157,6 +220,7 @@ public class MonolithBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt(ENERGY));
         raised = tag.getBoolean(RAISED);
+        raisedAt = tag.getLong(RAISED_AT);
         if (tag.contains(TRIBUTES)) {
             tributes.deserializeNBT(registries, tag.getCompound(TRIBUTES));
         }

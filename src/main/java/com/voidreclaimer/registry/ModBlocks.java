@@ -112,7 +112,8 @@ public final class ModBlocks {
                     .lightLevel(state -> state.getValue(com.voidreclaimer.monolith.MonolithBlock.LIT) ? 10 : 0));
 
     /** What a Data Monolith is raised from, a block at a time. */
-    public static final DeferredBlock<Block> MONOLITH_STONE = BLOCKS.registerSimpleBlock("monolith_stone",
+    public static final DeferredBlock<com.voidreclaimer.monolith.MonolithStoneBlock> MONOLITH_STONE = BLOCKS.registerBlock("monolith_stone",
+            com.voidreclaimer.monolith.MonolithStoneBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(5.0f, 12.0f).sound(SoundType.DEEPSLATE_TILES));
 
     /** Passes an Uplink Seat's signal on, on Forge Energy. */

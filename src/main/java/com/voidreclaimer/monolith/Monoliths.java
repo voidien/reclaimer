@@ -63,6 +63,19 @@ public final class Monoliths {
         level.setData(ModAttachments.MONOLITHS, of(level).without(pos));
     }
 
+    /** The Monolith whose shape holds the block at {@code pos}, or null. Server only: the list of Monoliths is. */
+    @Nullable
+    public static MonolithBlockEntity at(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel server)) {
+            return null;
+        }
+        Optional<MonolithList.Entry> entry = in(server, Sectors.at(pos.getX(), pos.getZ()));
+        if (entry.isEmpty() || !server.isLoaded(entry.get().pos()) || !shape(server).cells().contains(pos.subtract(entry.get().pos()))) {
+            return null;
+        }
+        return server.getBlockEntity(entry.get().pos()) instanceof MonolithBlockEntity monolith ? monolith : null;
+    }
+
     /**
      * Why {@code player} can't set a Monolith at {@code pos}, or null if they can. Both sides ask, and only the server knows what stands in a
      * sector, so a client may place one for a moment before the server takes it back.

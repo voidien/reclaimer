@@ -38,7 +38,10 @@ public final class VoidReclaimerClient {
         modBus.addListener(VoidReclaimerClient::onRegisterParticles);
         modBus.addListener(ModKeyMappings::register);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) ->
-                event.register(com.voidreclaimer.registry.ModMenus.BODY_INVENTORY.get(), com.voidreclaimer.client.screen.BodyInventoryScreen::new));
+        {
+            event.register(com.voidreclaimer.registry.ModMenus.BODY_INVENTORY.get(), com.voidreclaimer.client.screen.BodyInventoryScreen::new);
+            event.register(com.voidreclaimer.registry.ModMenus.MONOLITH.get(), com.voidreclaimer.client.screen.MonolithScreen::new);
+        });
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
         com.voidreclaimer.client.render.MachineRotorRenderer.init();

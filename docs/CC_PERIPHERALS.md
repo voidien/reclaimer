@@ -194,6 +194,8 @@ Read-only. Its tributes come out through any inventory peripheral.
 | Function | Returns |
 |---|---|
 | `isOnline()` | whether it has power |
+| `isRaised()` | whether its whole shape has been filled |
+| `getTrust()` | how far the villagers here trust you, from 0 to 100 |
 | `getSector()` | the sector it calls villagers to, numbered from 0 |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
