@@ -26,6 +26,23 @@ public final class HelmSeats {
     private HelmSeats() {}
 
     /** Server thread only. A seat is forgotten once it is removed. */
+    /** Seats {@code player} at the first Helm aboard a ship within {@code reach} blocks, for the debug command. False if there is none. */
+    public static boolean sitNearest(net.minecraft.server.level.ServerPlayer player, double reach) {
+        net.minecraft.server.level.ServerLevel level = player.serverLevel();
+        var box = new dev.ryanhcode.sable.companion.math.BoundingBox3d(player.getBoundingBox().inflate(reach));
+        for (var ship : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level, box)) {
+            if (ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel server) {
+                for (net.minecraft.core.BlockPos pos : Ships.blocksOf(level, server)) {
+                    if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
+                        helm.seat(player);
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     static void track(HelmSeat seat) {
         if (!seat.level().isClientSide()) {
             SEATS.add(seat);

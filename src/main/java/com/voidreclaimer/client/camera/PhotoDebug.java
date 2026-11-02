@@ -354,6 +354,28 @@ public final class PhotoDebug {
         }
     }
 
+    /** Where the client itself has the player and each ship, to set against what the server says: a ship seen in the wrong place shows here. */
+    private static List<String> clientLines(Minecraft mc) {
+        List<String> lines = new ArrayList<>();
+        if (mc.player == null || mc.level == null) {
+            return lines;
+        }
+        lines.add("Client: player at " + place(mc.player.position())
+                + (mc.player.getVehicle() == null ? "" : ", riding at " + place(mc.player.getVehicle().position())));
+        dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level);
+        if (ships != null) {
+            for (dev.ryanhcode.sable.sublevel.SubLevel ship : ships.getAllSubLevels()) {
+                var at = ship.logicalPose().position();
+                lines.add("Client: ship " + ship.getName() + " at " + place(new Vec3(at.x(), at.y(), at.z())));
+            }
+        }
+        return lines;
+    }
+
+    private static String place(Vec3 at) {
+        return String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", at.x, at.y, at.z);
+    }
+
     /**
      * Saves a screenshot of this frame under {@code screenshots/} and the full facts beside it as {@code <name>.txt}.
      *
@@ -364,11 +386,13 @@ public final class PhotoDebug {
                 message -> mc.execute(() -> mc.gui.getChat().addMessage(message)));
         String camera = cameraLine(mc);
         List<String> points = labels ? pointLines(mc) : List.of();
+        List<String> client = clientLines(mc);
         age = 0;
         read(mc, PhotoMode.position(), look()).thenAccept(lines -> {
             List<String> file = new ArrayList<>();
             file.add(camera);
             file.addAll(lines);
+            file.addAll(client);
             file.addAll(points);
             Path path = mc.gameDirectory.toPath().resolve(Screenshot.SCREENSHOT_DIR).resolve(name + ".txt");
             try {

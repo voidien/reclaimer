@@ -190,6 +190,9 @@ public final class ModCommands {
     }
 
     /** What the Helm under {@code player} is steering like: asked, done and how late. */
+    /** How far {@code debug sit} looks for a ship with a Helm. */
+    private static final double SIT_REACH = 64.0;
+
     private static int helm(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         if (!(player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat)
                 || !(player.level().getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity helm)) {
@@ -198,6 +201,15 @@ public final class ModCommands {
         }
         helm.trace().lines().forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
+    }
+
+    private static int sit(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        if (com.voidreclaimer.ship.HelmSeats.sitNearest(player, SIT_REACH)) {
+            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " is at a Helm"), false);
+            return 1;
+        }
+        source.sendFailure(Component.literal("No ship with a Helm within " + (int) SIT_REACH + " blocks of " + player.getScoreboardName()));
+        return 0;
     }
 
     private static int chunks(CommandSourceStack source, net.minecraft.world.level.ChunkPos pos) {
@@ -254,6 +266,10 @@ public final class ModCommands {
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("sit")
+                                .executes(ctx -> sit(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> sit(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("shipspeed")
                                 .then(Commands.argument("x", DoubleArgumentType.doubleArg())
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())
