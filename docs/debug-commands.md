@@ -84,6 +84,10 @@ Writes to a projector with no computer. All start `holo <pos>`:
 ### Readouts
 | Command | What it does |
 |---|---|
+| `debug village` | The Data Monolith of the sector you're in: power, trust, houses, villagers, and how long until the next house and tribute |
+| `debug village raise` | Fills what's left of its shape, so it rises within a second |
+| `debug village power` | Fills its Forge Energy buffer, for a look without a generator |
+| `debug village hurry` | Makes the next house, tribute and any waiting villager due now |
 | `debug prospect`, `debug prospect <player>` | What an Ore Prospector would mark from there, with no sensor or power needed, and how long the scan took |
 | `debug sit`, `debug sit <player>` | Sits a player at the Helm of a ship within 64 blocks, with no aiming: with `scene ship`, a ship to fly in two commands |
 | `debug helm`, `debug helm <player>` | The last two seconds of a Helm's steering, and the lag from asking to turning |

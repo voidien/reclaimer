@@ -38,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: all but 4, 7 and 8. The test pack replaces the shape with a small one of 9 blocks.
+ * it. Sectors in use here: all but 4 and 8. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -498,6 +498,34 @@ public final class MonolithGameTests {
                 TestPlayers.remove(player);
                 SpireGameTests.forceChunks(earth, pos, 2, false);
             }
+        });
+    }
+
+    /** The debug tool raises a ghost, powers it and hurries its village, and says so. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void theVillageReadoutRaisesAndHurries(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos pos = spot(7, 0);
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            MonolithBlockEntity monolith = com.voidreclaimer.debug.VillageReadout.monolith(earth, pos);
+            helper.assertTrue(monolith != null, "the readout could not find it");
+            helper.assertTrue(com.voidreclaimer.debug.VillageReadout.raise(earth, monolith) == Monoliths.shape(earth).cells().size(), "it did not fill the shape");
+            helper.assertTrue(com.voidreclaimer.debug.VillageReadout.lines(earth, monolith).get(0).contains("blocks left"), "a ghost read as raised");
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(monolith.raised(), "it did not rise"))
+                    .thenExecute(() -> {
+                        com.voidreclaimer.debug.VillageReadout.power(monolith);
+                        helper.assertTrue(monolith.storedEnergy() >= monolith.energyCapacity() - 100, "no power: " + monolith.storedEnergy());
+                        com.voidreclaimer.debug.VillageReadout.hurry(earth, monolith);
+                        helper.assertTrue(monolith.village().nextTributeAt() <= earth.getGameTime() && monolith.village().nextHouseAt() <= earth.getGameTime(), "nothing was hurried: " + monolith.village());
+                        helper.assertTrue(com.voidreclaimer.debug.VillageReadout.lines(earth, monolith).get(0).contains("raised"), "it read as a ghost");
+                        earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                        SpireGameTests.forceChunks(earth, pos, 3, false);
+                    })
+                    .thenSucceed();
         });
     }
 

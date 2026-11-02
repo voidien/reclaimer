@@ -212,6 +212,23 @@ public final class ModCommands {
         return 0;
     }
 
+    private static int village(CommandSourceStack source, String action) {
+        var level = source.getLevel();
+        var monolith = com.voidreclaimer.debug.VillageReadout.monolith(level, net.minecraft.core.BlockPos.containing(source.getPosition()));
+        if (monolith == null) {
+            source.sendFailure(Component.literal("No Data Monolith in this sector, or its chunk isn't loaded"));
+            return 0;
+        }
+        switch (action) {
+            case "raise" -> com.voidreclaimer.debug.VillageReadout.raise(level, monolith);
+            case "power" -> com.voidreclaimer.debug.VillageReadout.power(monolith);
+            case "hurry" -> com.voidreclaimer.debug.VillageReadout.hurry(level, monolith);
+            default -> { }
+        }
+        com.voidreclaimer.debug.VillageReadout.lines(level, monolith).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int prospect(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         net.minecraft.world.phys.Vec3 eyes = player.getEyePosition();
         int range = com.voidreclaimer.Config.PROSPECTOR_RANGE.get();
@@ -278,6 +295,11 @@ public final class ModCommands {
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("village")
+                                .executes(ctx -> village(ctx.getSource(), "show"))
+                                .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))
+                                .then(Commands.literal("power").executes(ctx -> village(ctx.getSource(), "power")))
+                                .then(Commands.literal("hurry").executes(ctx -> village(ctx.getSource(), "hurry"))))
                         .then(Commands.literal("prospect")
                                 .executes(ctx -> prospect(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
