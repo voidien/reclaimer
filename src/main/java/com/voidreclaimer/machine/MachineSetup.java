@@ -40,6 +40,10 @@ public final class MachineSetup {
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(),
+                (entity, side) -> entity.output());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(),
+                (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SPIRE.get(),
                 (entity, side) -> entity.fluids());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SPIRE.get(),

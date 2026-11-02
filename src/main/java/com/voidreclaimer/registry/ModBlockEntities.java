@@ -72,5 +72,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.RelayBlockEntity>> RELAY = BLOCK_ENTITIES.register("relay",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.RelayBlockEntity::new, ModBlocks.RELAY.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.voidreclaimer.monolith.MonolithBlockEntity>> DATA_MONOLITH = BLOCK_ENTITIES.register("data_monolith",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.monolith.MonolithBlockEntity::new, ModBlocks.DATA_MONOLITH.get()).build(null));
+
     private ModBlockEntities() {}
 }
