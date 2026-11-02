@@ -1,0 +1,4 @@
+## Storm Scanner
+- The Storm Scanner is a sensor module for Core Mk II and up. On the HUD it adds a "Weather forming" countdown for the last five minutes before the next storm is picked, the strength of a storm on its line, and a small mark towards each debris rock nearby, on the screen's edge when it's out of view. An ion storm blinds it like the Dust Sensor. The tag `void_reclaimer:modules/storm_scanner` says what counts, so a datapack can add one.
+- A second sensor of the same kind is now refused at install, as the plans say, since each is a different job. Bodies built before this keep what they have.
+- **Decided alone:** "earlier warning" is the five minutes before a kind is picked, so it can't say which kind. The price (30/30/20/40 for 90 s at Expansion) is a placeholder to tune, and so is the icon.
