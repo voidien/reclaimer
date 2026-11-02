@@ -1,0 +1,174 @@
+package com.voidreclaimer.railgun;
+
+import com.voidreclaimer.registry.ModEntities;
+import com.voidreclaimer.space.ZeroGravity;
+import java.util.List;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A crate out in the world: one that was knocked off course, or that nothing caught. It holds its stacks as they were saved, so an item from a mod
+ * that has gone stays in it, and it never despawns: drifting where nothing pulls and falling where something does, until someone comes for it.
+ */
+public class CargoCrate extends Entity {
+    private static final String ITEMS = "items";
+    private static final String OWNER = "owner";
+    private static final double GRAVITY = 0.04;
+    private static final double AIR = 0.98;
+    /** Slower than this it has stopped, and need not be moved. */
+    private static final double STILL = 1.0E-7;
+
+    private ListTag items = new ListTag();
+    @Nullable
+    private UUID owner;
+
+    public CargoCrate(EntityType<? extends CargoCrate> type, Level level) {
+        super(type, level);
+    }
+
+    /** A crate of {@code stacks} at {@code where}. {@code id} keeps it one crate if it is made twice; the first is the one that stays. */
+    public static CargoCrate make(ServerLevel level, Vec3 where, Vec3 drift, List<ItemStack> stacks, UUID id, @Nullable UUID owner) {
+        if (level.getEntity(id) instanceof CargoCrate already) {
+            return already;
+        }
+        CargoCrate crate = new CargoCrate(ModEntities.CARGO_CRATE.get(), level);
+        crate.setUUID(id);
+        crate.setPos(where);
+        crate.setDeltaMovement(drift);
+        crate.owner = owner;
+        HolderLookup.Provider registries = level.registryAccess();
+        for (ItemStack stack : stacks) {
+            if (!stack.isEmpty()) {
+                crate.items.add(stack.save(registries));
+            }
+        }
+        level.addFreshEntity(crate);
+        return crate;
+    }
+
+    /** How many stacks it holds. */
+    public int load() {
+        return items.size();
+    }
+
+    @Nullable
+    public UUID owner() {
+        return owner;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+
+    @Override
+    public void tick() {
+        super.tick();
+        Vec3 motion = getDeltaMovement();
+        if (!ZeroGravity.isZeroG(level(), blockPosition())) {
+            motion = onGround() ? Vec3.ZERO : motion.add(0.0, -GRAVITY, 0.0).scale(AIR);
+        }
+        if (motion.lengthSqr() > STILL) {
+            move(MoverType.SELF, motion);
+            motion = horizontalCollision || verticalCollision ? Vec3.ZERO : motion;
+        }
+        setDeltaMovement(motion);
+    }
+
+    /** Right-clicked, it gives what fits, and goes when it is empty. */
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!(player instanceof ServerPlayer server)) {
+            return InteractionResult.SUCCESS;
+        }
+        HolderLookup.Provider registries = server.registryAccess();
+        Inventory inventory = server.getInventory();
+        ListTag left = new ListTag();
+        int taken = 0;
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack stack = ItemStack.parseOptional(registries, items.getCompound(i));
+            if (stack.isEmpty()) {
+                left.add(items.get(i));
+                continue;
+            }
+            int before = stack.getCount();
+            inventory.add(stack);
+            taken += stack.getCount() == 0 ? 1 : 0;
+            if (!stack.isEmpty()) {
+                left.add(stack.save(registries));
+                if (stack.getCount() < before) {
+                    taken++;
+                }
+            }
+        }
+        items = left;
+        if (items.isEmpty()) {
+            discard();
+        }
+        server.displayClientMessage(Component.translatable("message.void_reclaimer.crate.taken", taken, items.size()), true);
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !isRemoved();
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return true;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
+    public boolean ignoreExplosion(net.minecraft.world.level.Explosion explosion) {
+        return true;
+    }
+
+    @Override
+    public boolean canChangeDimensions(Level from, Level to) {
+        return false;
+    }
+
+    /** What it holds is the only copy, so the void doesn't get to have it: it stops at the bottom of the world. */
+    @Override
+    protected void onBelowWorld() {
+        setDeltaMovement(Vec3.ZERO);
+        setPos(getX(), level().getMinBuildHeight(), getZ());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        items = tag.getList(ITEMS, Tag.TAG_COMPOUND);
+        owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.put(ITEMS, items);
+        if (owner != null) {
+            tag.putUUID(OWNER, owner);
+        }
+    }
+}

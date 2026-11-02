@@ -145,6 +145,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.cargo_railgun", "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.");
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");
         add("replicator.void_reclaimer.description.sensor_card", "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.");
+        add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
+        add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate, and %s are left.");
         add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
         add(ModItems.PROBE_CASING.get(), "Probe Casing");
         add(ModItems.LAUNCHER_COIL.get(), "Launcher Coil");

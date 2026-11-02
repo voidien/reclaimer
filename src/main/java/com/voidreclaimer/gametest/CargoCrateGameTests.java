@@ -1,0 +1,130 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.railgun.CargoCrate;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** A crate out in the world. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class CargoCrateGameTests {
+    private CargoCrateGameTests() {}
+
+    private static List<ItemStack> stacks() {
+        return List.of(new ItemStack(Items.IRON_INGOT, 40), new ItemStack(Items.COPPER_INGOT, 12), new ItemStack(Items.GOLD_INGOT, 3));
+    }
+
+    /** It gives what fits, keeps the rest, and goes when it is empty. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrateGivesWhatFits(GameTestHelper helper) {
+        BlockPos at = new BlockPos(212_600, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            try {
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), player.getUUID());
+                helper.assertTrue(crate.load() == 3, "it holds " + crate.load());
+                var inventory = player.getInventory();
+                inventory.clearContent();
+                // Slot 0 stays free: a small body's pack has locked rows, so the last slot isn't one it can use.
+                for (int slot = 1; slot < inventory.items.size(); slot++) {
+                    inventory.setItem(slot, new ItemStack(Items.DIRT, 64));
+                }
+                crate.interact(player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(crate.load() == 2 && !crate.isRemoved(), "with one slot free it holds " + crate.load());
+                helper.assertTrue(inventory.countItem(Items.IRON_INGOT) == 40, "the player has " + inventory.countItem(Items.IRON_INGOT) + " iron");
+                inventory.clearContent();
+                crate.interact(player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(crate.isRemoved(), "the empty crate stayed");
+                helper.assertTrue(inventory.countItem(Items.COPPER_INGOT) == 12 && inventory.countItem(Items.GOLD_INGOT) == 3, "the rest didn't arrive");
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** All it holds is saved, whatever it is, and it stays one crate if it is made twice. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrateIsSavedWhole(GameTestHelper helper) {
+        BlockPos at = new BlockPos(213_000, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            UUID id = UUID.randomUUID();
+            UUID owner = UUID.randomUUID();
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), id, owner);
+            helper.assertTrue(CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), id, owner) == crate, "made twice, it is two crates");
+            CompoundTag saved = new CompoundTag();
+            crate.saveWithoutId(saved);
+            var read = new CargoCrate(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), space);
+            read.load(saved);
+            helper.assertTrue(read.load() == 3 && owner.equals(read.owner()), "it came back with " + read.load() + " stacks for " + read.owner());
+            crate.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Nothing can destroy it: what it holds is the only copy. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrateCantBeDestroyed(GameTestHelper helper) {
+        BlockPos at = new BlockPos(213_400, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+            helper.assertFalse(crate.hurt(space.damageSources().generic(), 1_000.0f), "it took damage");
+            crate.setPos(at.getX(), space.getMinBuildHeight() - 100.0, at.getZ());
+            crate.baseTick();
+            helper.assertFalse(crate.isRemoved(), "the void took it");
+            helper.assertTrue(crate.getY() >= space.getMinBuildHeight(), "it stayed at " + crate.getY());
+            crate.discard();
+            helper.succeed();
+        });
+    }
+
+    /** With nothing to pull it, it keeps going the way it was knocked. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrateDriftsInSpace(GameTestHelper helper) {
+        BlockPos at = new BlockPos(213_800, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), new Vec3(0.2, 0.0, 0.0), stacks(), UUID.randomUUID(), null);
+            double from = crate.getX();
+            for (int tick = 0; tick < 10; tick++) {
+                crate.tick();
+            }
+            helper.assertTrue(Math.abs(crate.getX() - from - 2.0) < 0.5, "it went " + (crate.getX() - from));
+            helper.assertTrue(Math.abs(crate.getDeltaMovement().x - 0.2) < 0.001, "it slowed to " + crate.getDeltaMovement());
+            crate.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Where things fall it comes down, and rests on the ground. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrateFallsWhereThingsFall(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos floor = helper.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlock(floor, Blocks.STONE.defaultBlockState(), 3);
+        var crate = CargoCrate.make(level, Vec3.atBottomCenterOf(floor.above(2)), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+        for (int tick = 0; tick < 60; tick++) {
+            crate.tick();
+        }
+        helper.assertTrue(Math.abs(crate.getY() - (floor.getY() + 1)) < 0.1, "it stopped at " + crate.getY() + " over a floor at " + floor.getY());
+        crate.discard();
+        helper.succeed();
+    }
+}
