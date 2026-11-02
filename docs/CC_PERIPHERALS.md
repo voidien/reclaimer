@@ -206,6 +206,8 @@ Read-only.
 | Function | Returns |
 |---|---|
 | `isRaised()` | whether its whole shape has been filled |
+| `getCells()`, `getCellsNeeded()` | Shield Cells it has taken, and how many it needs |
+| `getCharge()` | how far its charge has come, from 0 to 1 |
 | `getSector()` | the corner sector it stands in, numbered from 0 |
 
 ## Holo Projector (`HoloPeripheral`)

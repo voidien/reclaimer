@@ -80,6 +80,7 @@ item(G, 'uplink_module', 'squat andesite box with a small brass dish on top and 
 item(G, 'toxic_air_filter', 'small brass respirator housing with a slotted grille and a green-tinted glass eye')
 item(G, 'filter_cartridge', 'short pale canister with a pleated paper filter visible at one end')
 item(G, 'wreck_finder', 'small brass compass with an amber needle in a dark casing')
+item(G, 'shield_cell', 'squat dark canister with a band of cold blue light round its middle')
 item(G, 'ore_prospector', 'stubby brass probe with a dark grip and a pale teal crystal set in its tip')
 item(G, 'tractor_beam', 'short brass emitter with a ring of coils and a faint cyan glow at its tip')
 item(G, 'rcs_jets', 'small square brass block with four tiny nozzles pointing out of its corners')
