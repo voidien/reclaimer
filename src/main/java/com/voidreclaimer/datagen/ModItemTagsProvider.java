@@ -25,6 +25,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.WRECK_FINDER_MODULES).add(ModItems.WRECK_FINDER.get());
         tag(ModTags.TRIM_MODULES).add(ModItems.BRASS_TRIM.get(), ModItems.COGWHEEL_CROWN.get());
         tag(ModTags.ORE_PROSPECTOR_MODULES).add(ModItems.ORE_PROSPECTOR.get());
+        tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());
         tag(ModTags.SLURRY_FEED).add(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO,
                 net.minecraft.world.item.Items.BEETROOT, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.APPLE);
         tag(ModTags.SIGNAL_MAPPER_MODULES).add(ModItems.SIGNAL_MAPPER.get());

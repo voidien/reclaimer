@@ -239,6 +239,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue EARTH_BELT_ROCKS;
     public static final ModConfigSpec.DoubleValue EARTH_BELT_LEFT;
     public static final ModConfigSpec.DoubleValue PYLON_STRESS;
+    public static final ModConfigSpec.IntValue PYLON_CELLS;
+    public static final ModConfigSpec.IntValue PYLON_CHARGE_TICKS;
+    public static final ModConfigSpec.IntValue PYLON_MIN_RPM;
     public static final ModConfigSpec.IntValue SPIRE_PULSE_TICKS;
     public static final ModConfigSpec.IntValue SPIRE_CATALYSTS;
     public static final ModConfigSpec.IntValue SPIRE_WATER;
@@ -447,6 +450,9 @@ public final class Config {
         EARTH_ARRIVAL_HEIGHT = BUILDER.comment("How high a body comes out of the portal, above the debris belt.").defineInRange("arrivalHeight", 300, -64, 319);
         EARTH_ARRIVAL_EDGE = BUILDER.comment("How far in from the far edge of the planet a body comes out of the portal, the gate being in the middle.").defineInRange("arrivalEdge", 48, 0, 512);
         EARTH_BELT_FLOOR = BUILDER.comment("The bottom of the debris belt around Earth.").defineInRange("beltFloor", 180, -64, 320);
+        PYLON_CELLS = BUILDER.comment("Shield Cells each pylon takes before it can charge.").defineInRange("pylonCells", 64, 0, 100_000);
+        PYLON_CHARGE_TICKS = BUILDER.comment("Ticks a pylon charges for at 64 RPM, shorter when faster: 48,000 is a Minecraft day at a Quantum Receiver's 128 RPM.").defineInRange("pylonChargeTicks", 48_000, 1, 100_000_000);
+        PYLON_MIN_RPM = BUILDER.comment("Slowest shaft that charges a pylon.").defineInRange("pylonMinRpm", 64, 0, 256);
         PYLON_STRESS = BUILDER.comment("Stress a Climate Shield pylon needs, in SU per RPM. At a Quantum Receiver's 128 RPM, 128 is 16,384 SU: more than ordinary machinery gives.").defineInRange("pylonStress", 128.0, 0.0, 8192.0);
         EARTH_BELT_LEFT = BUILDER.comment("The share of the debris belt's rocks left however many sectors are healed. Only the Climate Shield ends them.").defineInRange("beltLeft", 0.15, 0.0, 1.0);
         EARTH_BELT_ROCKS = BUILDER.comment("Rocks a second at a body in the belt over a ruined planet. It thins as sectors are restored.").defineInRange("beltRocks", 0.5, 0.0, 20.0);

@@ -133,6 +133,100 @@ public final class ClimateShieldGameTests {
         });
     }
 
+    /** A pylon raised at {@code pos} from the test pack's small shape. */
+    private static void raised(GameTestHelper helper, ServerLevel earth, BlockPos pos, java.util.function.Consumer<PylonBlockEntity> test) {
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pos, ModBlocks.SHIELD_PYLON.get().defaultBlockState(), 3);
+            PylonBlockEntity pylon = (PylonBlockEntity) earth.getBlockEntity(pos);
+            var cells = Monoliths.shape(earth, Pylons.SHAPE).cells();
+            cells.forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.PYLON_STONE.get().defaultBlockState(), 3));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.raised(), "it did not rise"))
+                    .thenExecute(() -> test.accept(pylon))
+                    .thenExecute(() -> {
+                        earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        cells.forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                        SpireGameTests.forceChunks(earth, pos, 3, false);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** Cells go in through any stone, only cells, and no more than it needs. A ghost takes none. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void aPylonTakesItsCellsThroughAnyStone(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos pos = spot(12);
+        raised(helper, earth, pos, pylon -> {
+            BlockPos stone = pos.offset(Monoliths.shape(earth, Pylons.SHAPE).cells().get(0));
+            var slots = earth.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, stone, null);
+            helper.assertTrue(slots != null, "a funnel can't reach it through a stone");
+            ItemStack rock = new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 4);
+            helper.assertTrue(slots.insertItem(0, rock, false).getCount() == 4, "it took cobblestone");
+            ItemStack cell = new ItemStack(ModItems.SHIELD_CELL.get());
+            helper.assertTrue(cell.getMaxStackSize() == 1, "cells stack, so no ship is needed");
+            helper.assertTrue(slots.insertItem(0, cell, true).isEmpty() && pylon.cells() == 0, "a simulated insert counted");
+            for (int i = 0; i < pylon.cellsNeeded(); i++) {
+                helper.assertTrue(slots.insertItem(0, cell.copy(), false).isEmpty(), "it refused cell " + i);
+            }
+            helper.assertTrue(pylon.cells() == pylon.cellsNeeded(), "cells " + pylon.cells());
+            helper.assertTrue(slots.insertItem(0, cell.copy(), false).getCount() == 1, "it took one too many");
+            helper.assertFalse(pylon.takeCell(cell), "it took one too many by hand");
+            var saved = pylon.saveWithoutMetadata(earth.registryAccess());
+            PylonBlockEntity loaded = new PylonBlockEntity(pos, earth.getBlockState(pos));
+            loaded.loadWithComponents(saved, earth.registryAccess());
+            helper.assertTrue(loaded.cells() == pylon.cells(), "a save lost the cells");
+        });
+    }
+
+    /** Nothing happens without its cells or below the slowest shaft. A stopped shaft keeps what was charged, and the fourth full pylon raises the Shield. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void theFourthPylonRaisesTheShield(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos pos = spot(15);
+        raised(helper, earth, pos, pylon -> {
+            MonolithList pylons = Pylons.of(earth);
+            try {
+                ClimateShield.lower(earth);
+                float fast = 128f;
+                pylon.chargeAt(earth, fast);
+                helper.assertTrue(pylon.charge() == 0f, "it charged with no cells");
+                ItemStack cell = new ItemStack(ModItems.SHIELD_CELL.get());
+                for (int i = 0; i < pylon.cellsNeeded(); i++) {
+                    pylon.takeCell(cell);
+                }
+                pylon.chargeAt(earth, com.voidreclaimer.Config.PYLON_MIN_RPM.get() - 1f);
+                helper.assertTrue(pylon.charge() == 0f, "it charged on too slow a shaft");
+                pylon.chargeAt(earth, fast);
+                float after = pylon.charge();
+                helper.assertTrue(after > 0f, "it did not charge");
+                pylon.chargeAt(earth, 0f);
+                helper.assertTrue(pylon.charge() == after, "a stopped shaft lost the charge");
+
+                // Three corners full and this the fourth. With one of them short it would not count.
+                BlockPos[] others = {new BlockPos(Sectors.minX(0) + 9, 90, Sectors.minZ(0) + 9), new BlockPos(Sectors.minX(3) + 9, 90, Sectors.minZ(3) + 9), new BlockPos(Sectors.minX(12) + 9, 90, Sectors.minZ(12) + 9)};
+                MonolithList short_ = MonolithList.EMPTY.with(new MonolithList.Entry(others[0], true, true)).with(new MonolithList.Entry(others[1], true, true))
+                        .with(new MonolithList.Entry(others[2], false, true)).with(new MonolithList.Entry(pos, true, true));
+                earth.setData(ModAttachments.PYLONS, short_);
+                helper.assertFalse(Pylons.allCharged(earth), "three full pylons counted as all");
+
+                earth.setData(ModAttachments.PYLONS, short_.with(new MonolithList.Entry(others[2], true, true)).with(new MonolithList.Entry(pos, false, true)));
+                helper.assertFalse(Pylons.allCharged(earth), "this one isn't full yet");
+                int ticks = com.voidreclaimer.Config.PYLON_CHARGE_TICKS.get();
+                for (int i = 0; i < ticks && !pylon.charged(); i++) {
+                    helper.assertFalse(ClimateShield.isUp(earth), "the Shield rose before the last pylon was full");
+                    pylon.chargeAt(earth, fast);
+                }
+                helper.assertTrue(pylon.charged(), "it never finished");
+                helper.assertTrue(ClimateShield.isUp(earth), "the fourth pylon did not raise the Shield");
+            } finally {
+                earth.setData(ModAttachments.PYLONS, pylons);
+                ClimateShield.lower(earth);
+            }
+        });
+    }
+
     @GameTest(template = "empty", batch = BATCH)
     public static void itStartsOnceThePlanetIsHealedAndAMonolithStands(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
