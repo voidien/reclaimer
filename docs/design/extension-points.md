@@ -41,6 +41,7 @@ Every new extension point is added here in the same change.
 | `#void_reclaimer:asteroid_blocks` | Block tag | Blocks only the drill and harvester can break |
 | `#void_reclaimer:modules/dust_sensor` | Item tag | Items that work as a Dust Sensor in a sensor slot |
 | `#void_reclaimer:modules/storm_scanner` | Item tag | Items that work as a Storm Scanner in a sensor slot |
+| `void_reclaimer:module` `ion_shield` spec | Part of the module data component (`api.body.ModuleStats.IonShield`) | On module items: `share` (0 to 1) is how much of an ion storm's signal loss it keeps off a link to the body it is on; the best one on a working section counts |
 | `#void_reclaimer:air_filters` | Item tag | What a Toxic Air Filter burns |
 | `#void_reclaimer:salvageable` | Block tag | Blocks the Salvage Tool refunds |
 | `DustGainEvent` | Event, modifiable + cancellable | Before cloud dust is added |
