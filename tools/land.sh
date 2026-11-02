@@ -14,7 +14,9 @@ pr=${1:?usage: tools/land.sh PR_NUMBER}
 # The commit itself, from git: right after a push GitHub's API can still give the one before, which may have passed when this hasn't.
 git fetch -q origin "pull/$pr/head"
 head=$(git rev-parse FETCH_HEAD)
-if [ -n "$(gh pr diff "$pr" --name-only | grep -Ev '\.md$|^docs/|^art/' || true)" ] && ! tools/verified.sh "$head"; then
+# A failed lookup must not read as "no code here", or a hiccup at GitHub would wave a branch past the check.
+files=$(gh pr diff "$pr" --name-only) || { echo "could not read PR $pr's files, so nothing was merged: run it again" >&2; exit 4; }
+if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)" ] && ! tools/verified.sh "$head"; then
     echo "PR $pr has not passed tools/verify.sh here: run it on this branch, or on a stack above it" >&2
     exit 3
 fi
