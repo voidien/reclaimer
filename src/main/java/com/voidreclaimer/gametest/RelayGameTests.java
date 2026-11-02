@@ -246,8 +246,11 @@ public final class RelayGameTests {
         });
     }
 
-    /** A ship that is removed takes its relays with it: nothing breaks their blocks, and a row left behind would count for good. */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "relay_on_a_ship")
+    /**
+     * A ship that is removed takes its relays with it: nothing breaks their blocks, and a row left behind would count for good. In a batch of its
+     * own: Sable hands a removed ship's plot to the next ship, and this test goes on ticking the block it left there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "relay_goes_with_its_ship")
     public static void aRelayGoesWithItsShip(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
