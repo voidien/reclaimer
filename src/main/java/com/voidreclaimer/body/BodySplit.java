@@ -25,6 +25,11 @@ public final class BodySplit {
         return !body.section(half.coreSocket()).isEmpty();
     }
 
+    /** Whether {@code half} can go back on {@code rest}: a part fitted in its place would be lost under it. */
+    public static boolean canJoin(BodyData rest, BodyData half) {
+        return half.sections().keySet().stream().noneMatch(rest.sections()::containsKey);
+    }
+
     /** {@code body} in two. Paint goes with both; what is waiting to be handed out stays with the body the player is in. */
     public static Parts split(BodyData body, Chassis half) {
         Set<String> leaving = new HashSet<>();

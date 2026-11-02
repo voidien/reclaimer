@@ -86,6 +86,18 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         }
     }
 
+    /** The items, one by one: one that can't be read is lost and the rest are not. */
+    List<ItemStack> stacks(HolderLookup.Provider registries) {
+        List<ItemStack> stacks = new java.util.ArrayList<>();
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack stack = ItemStack.parseOptional(registries, items.getCompound(i));
+            if (!stack.isEmpty()) {
+                stacks.add(stack);
+            }
+        }
+        return stacks;
+    }
+
     /** What {@code host} is holding now. */
     public static BodySnapshot of(BodyHost host) {
         return new BodySnapshot(Bodies.data(host), host.getData(ModAttachments.ENERGY), restingTether(host),

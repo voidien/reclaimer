@@ -60,6 +60,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.photo_mode", "Photo Mode (drag look, WASD/Space/Shift move, scroll FOV, Q/E roll, G debug, L labels, K paint, O overlay, P freeze, period step, comma slow, T chat, Enter shot)");
         add("screen.void_reclaimer.photo_mode", "Photo mode");
         add("key.void_reclaimer.cloud_scanner", "Toggle Cloud Scanner");
+        add("key.void_reclaimer.separate", "Separate or Rejoin Body");
+        add("message.void_reclaimer.separate.separated", "Separated. The drive half holds here until it is linked.");
+        add("message.void_reclaimer.separate.rejoined", "Rejoined.");
+        add("message.void_reclaimer.separate.no_half_near", "The other half is too far off to join.");
+        add("message.void_reclaimer.separate.parts_in_the_way", "A part fitted since the halves came apart is in the way. Take it off first.");
+        add("message.void_reclaimer.separate.refused", "The body can't do that now.");
         add("key.void_reclaimer.unlink", "Leave Shell");
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
         add("message.void_reclaimer.scanner_off", "Cloud scanner: OFF");

@@ -2,6 +2,10 @@ package com.voidreclaimer.link;
 
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.body.BodySplit;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.api.event.BodySeparationEvent;
+import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.MainBodyWreckedEvent;
 import com.voidreclaimer.api.event.ShellLinkEvent;
@@ -74,6 +78,16 @@ public final class Links {
         /** Already in a shell: wake first. */
         ALREADY_LINKED,
         NOT_LINKED,
+        /** A body came apart: its other half is a shell now. */
+        SEPARATED,
+        /** The two halves of a body are one again. */
+        REJOINED,
+        /** A body of a kind that doesn't come apart. */
+        NO_HALF,
+        /** The other half is too far off to join. */
+        NO_HALF_NEAR,
+        /** A part fitted while the halves were apart is where the other half goes. */
+        PARTS_IN_THE_WAY,
         /** Gone, dying, or not a shell at all. */
         NOT_A_SHELL,
         NOT_YOURS,
@@ -254,6 +268,124 @@ public final class Links {
         Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
         saveNow(player.server);
         tell(new MainBodyWreckedEvent(player, id));
+    }
+
+    /**
+     * The separation key. A whole body comes apart, and the half that leaves is an ordinary shell with no item, there on the spot. A body
+     * with its half near joins it, from either side: from the half that is flown, the mind goes home first.
+     */
+    public static Result separate(ServerPlayer player) {
+        if (!present(player)) {
+            return Result.PLAYER_GONE;
+        }
+        LinkState state = state(player);
+        if (state.linked()) {
+            return joinFromTheHalf(player, state.link().get());
+        }
+        BodyData body = Bodies.data(player);
+        Optional<Chassis> half = Bodies.half(player.registryAccess(), body);
+        if (half.isEmpty()) {
+            return Result.NO_HALF;
+        }
+        if (BodySplit.canSplit(body, half.get())) {
+            return split(player, state, half.get());
+        }
+        return nearestHalf(player, half.get()).map(shell -> join(player, shell)).orElse(Result.NO_HALF_NEAR);
+    }
+
+    /**
+     * The same order as {@link #leaveWreck}, and for the same reason: the half is in the outbox before it leaves the player, so a crash at
+     * any point leaves it in one place. The half goes out with no items: the cargo stays with the player, in slots that stay locked if the
+     * storage left with the half. Health and energy are shared out so that joining up again gives back what there was.
+     */
+    private static Result split(ServerPlayer player, LinkState state, Chassis half) {
+        if (NeoForge.EVENT_BUS.post(new BodySeparationEvent.Apart(player)).isCanceled()) {
+            return Result.CANCELLED;
+        }
+        BodySnapshot.take(player);
+        BodySplit.Parts parts = BodySplit.split(Bodies.data(player), half);
+        var stats = Bodies.preview(parts.half(), player.registryAccess()).stats();
+        float healthShare = player.getHealth() / player.getMaxHealth();
+        float energy = player.getData(ModAttachments.ENERGY).energy();
+        float capacity = player.getData(ModAttachments.ENERGY).capacity();
+        float given = energy * stats.energyCapacity() / (capacity + stats.energyCapacity());
+        BodySnapshot leaving = new BodySnapshot(parts.half(), new EnergyData(given, stats.energyCapacity(), false), TetherData.NONE, new net.minecraft.nbt.ListTag(), 0,
+                healthShare * stats.maxHealth(), new net.minecraft.nbt.ListTag());
+        CompoundTag tag = saved(leaving, player);
+        if (tag == null) {
+            return Result.FAILED;
+        }
+        UUID id = UUID.randomUUID();
+        com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
+        LinkState.Place here = place(player);
+        LinkState.Place at = inWorld(player.serverLevel(), new LinkState.Place(here.dimension(), here.position(), heading.yaw(), heading.pitch()));
+        player.setData(ModAttachments.LINK, state.withOutbox(new LinkState.Outbox(id, FIRST_EPOCH, tag, at, false))
+                .withKnown(new LinkState.KnownShell(id, FIRST_EPOCH, at, false, false)));
+        restored(player.serverLevel(), at, id, FIRST_EPOCH, leaving, player).ifPresent(host -> Outboxes.settled(id));
+        Bodies.store(player, parts.rest());
+        player.setHealth(healthShare * player.getMaxHealth());
+        EnergyData left = player.getData(ModAttachments.ENERGY);
+        Energy.update(player, new EnergyData(Math.min(left.energy(), energy - given), left.capacity(), left.lowPower()), true);
+        saveNow(player.server);
+        return Result.SEPARATED;
+    }
+
+    /** The nearest half of {@code player}'s that fits {@code half}'s place, in reach. */
+    private static Optional<BodyHost> nearestHalf(ServerPlayer player, Chassis half) {
+        double range = Config.LINK_REJOIN_RANGE.get();
+        return player.serverLevel().getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(range), host -> host.role() == HostRole.SHELL
+                        && player.getUUID().equals(host.owner()) && !host.isDeadOrDying() && !stale(host) && Bodies.view(host).chassis().equals(half) && host.distanceTo(player) <= range)
+                .stream().min(java.util.Comparator.comparingDouble(host -> host.distanceToSqr(player)));
+    }
+
+    /** {@code player} flies a half: home, if the rest of the body is in reach, and then together. */
+    private static Result joinFromTheHalf(ServerPlayer player, LinkState.Link link) {
+        Chassis half = Bodies.view(player).chassis();
+        if (half.halfOf().isEmpty()) {
+            return Result.ALREADY_LINKED;
+        }
+        // All before the wake: a key that can't join must leave the player flying.
+        Optional<BodySnapshot> home = BodySnapshot.load(link.home(), player.registryAccess());
+        boolean near = link.from().dimension().equals(player.level().dimension()) && link.from().position().distanceTo(player.position()) <= Config.LINK_REJOIN_RANGE.get();
+        if (!near || home.flatMap(body -> Bodies.half(player.registryAccess(), body.body())).filter(half::equals).isEmpty()) {
+            return Result.NO_HALF_NEAR;
+        }
+        if (!BodySplit.canJoin(home.get().body(), Bodies.data(player))) {
+            return Result.PARTS_IN_THE_WAY;
+        }
+        Result woken = wake(player);
+        if (woken != Result.WOKEN) {
+            return woken;
+        }
+        return player.serverLevel().getEntity(link.shell()) instanceof BodyHost shell ? join(player, shell) : Result.NOT_FOUND;
+    }
+
+    /**
+     * Takes {@code shell} back into the body. The list says the shell is gone in the same write that puts its parts on the player, and the
+     * player's file is saved first, so an old copy of the shell left on disk by a crash gives way ({@link #replaced}). What the half carried
+     * waits among the body's parts.
+     */
+    private static Result join(ServerPlayer player, BodyHost shell) {
+        BodySnapshot half = BodySnapshot.of(shell);
+        if (!BodySplit.canJoin(Bodies.data(player), half.body())) {
+            return Result.PARTS_IN_THE_WAY;
+        }
+        if (NeoForge.EVENT_BUS.post(new BodySeparationEvent.Together(player, shell.getUUID())).isCanceled()) {
+            return Result.CANCELLED;
+        }
+        BodySnapshot.take(player);
+        BodyData joined = BodySplit.join(Bodies.data(player), half.body()).plusPending(half.stacks(player.registryAccess()));
+        float health = player.getHealth() + half.health();
+        LinkState state = state(player);
+        LinkState.KnownShell known = state.known(shell.getUUID()).orElseGet(() -> seen(shell));
+        player.setData(ModAttachments.LINK, state.withoutOutbox(shell.getUUID()).withKnown(known.destroyed()));
+        Bodies.store(player, joined);
+        player.setHealth(Math.min(health, player.getMaxHealth()));
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        Energy.update(player, new EnergyData(Math.min(energy.capacity(), energy.energy() + half.energy().energy()), energy.capacity(), energy.lowPower()), true);
+        shell.discard();
+        saveNow(player.server);
+        return Result.REJOINED;
     }
 
     /** {@code place}, or the nearest spot in the world if a body fell out of the bottom of it: a wreck has to be somewhere it can be reached. */
