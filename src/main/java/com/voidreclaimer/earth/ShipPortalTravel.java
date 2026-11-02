@@ -7,6 +7,7 @@ import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.SpawnHandler;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationMath;
 import dev.ryanhcode.sable.Sable;
@@ -46,8 +47,8 @@ import org.joml.Vector3d;
  * pane is rebuilt on the far side: its blocks (with their block entities) are copied into the world just beyond the
  * matching gate, turned so it comes out the way it went in, assembled with Sable's own assembler, then turned to its
  * exact orientation and given its velocity back; the seated pilot and anyone standing on it are brought along to their
- * spots. A ship crosses only if its turned bounds fit the gate's opening and the far side is clear; otherwise it bumps
- * and the crew is told why. The old ship is removed once the new one stands.
+ * spots. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear and nothing is docked to
+ * it; otherwise it bumps and the crew is told why. The old ship is removed once the new one stands.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipPortalTravel {
@@ -212,6 +213,13 @@ public final class ShipPortalTravel {
         if (blocks.isEmpty()) {
             return;
         }
+        // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the far side cannot honour.
+        for (BlockPos block : blocks) {
+            if (from.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                bump(ship, crew, now, "message.void_reclaimer.ship_portal.docked");
+                return;
+            }
+        }
         int turns = Math.floorMod(StationMath.quarterTurns(ship.logicalPose().orientation()) + delta, 4);
         BlockPos centreBlock = ship.getPlot().getCenterBlock();
         List<BlockPos> turned = new ArrayList<>(blocks.size());
@@ -268,11 +276,10 @@ public final class ShipPortalTravel {
             BlockPos where = landing.get(i);
             to.setBlock(where, states.get(i).rotate(rotation), 2);
             CompoundTag tag = tags.get(i);
-            if (tag != null) {
-                BlockEntity entity = BlockEntity.loadStatic(where, to.getBlockState(where), tag, to.registryAccess());
-                if (entity != null) {
-                    to.setBlockEntity(entity);
-                }
+            BlockEntity entity = tag == null ? null : to.getBlockEntity(where);
+            if (entity != null) {
+                entity.loadWithComponents(tag, to.registryAccess());
+                entity.setChanged();
             }
         }
         ServerSubLevel arrived = SubLevelAssemblyHelper.assembleBlocks(to, landing.get(0), landing, new BoundingBox3i(origin.offset(minX, minY, minZ), origin.offset(maxX, maxY, maxZ)));

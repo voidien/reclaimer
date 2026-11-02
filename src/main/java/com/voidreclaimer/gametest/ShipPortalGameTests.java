@@ -14,11 +14,15 @@ import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -54,6 +58,8 @@ public final class ShipPortalGameTests {
             int x = ship.getX(), y = ship.getY(), z = ship.getZ();
             command(server, space, ship, "fill " + x + " " + y + " " + (z - 1) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone");
             command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=south]");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + (z - 1) + " minecraft:chest");
+            ((Container) space.getBlockEntity(ship.above().north())).setItem(0, new ItemStack(Items.DIAMOND, 7));
             command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
             helper.runAfterDelay(2, () -> {
                 AeronauticsGameTests.nameShip(server, space, ship);
@@ -67,6 +73,13 @@ public final class ShipPortalGameTests {
                 ServerPlayer pilot = server.getPlayerList().getPlayer(player.getUUID());
                 helper.assertTrue(pilot != null && helm.seat(pilot), "the pilot could not sit");
                 RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+                // Earth's gate stands on the ground, and gravity soon sets the ship down on it, so its speed is read as it comes out.
+                boolean[] cameOutMoving = new boolean[1];
+                helper.startSequence().thenWaitUntil(() -> {
+                    ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+                    RigidBodyHandle handle = out == null ? null : RigidBodyHandle.of(out);
+                    helper.assertTrue(handle != null && handle.isValid() && handle.getLinearVelocity(new Vector3d()).z > 2.5, "not out at speed yet");
+                }).thenExecute(() -> cameOutMoving[0] = true);
                 helper.runAfterDelay(CROSS_TICKS, () -> {
                     ServerSubLevel left = StationGameTests.shipNamed(space, name);
                     ServerSubLevel arrived = StationGameTests.shipNamed(earth, name);
@@ -75,6 +88,9 @@ public final class ShipPortalGameTests {
                     Vector3d velocity = arrived == null ? new Vector3d() : RigidBodyHandle.of(arrived).getLinearVelocity(new Vector3d());
                     boolean pilotAboard = now != null && now.level() == earth && now.getVehicle() instanceof HelmSeat;
                     boolean helmAboard = arrived != null && helmOf(earth, arrived) != null;
+                    int diamonds = arrived == null ? 0 : StationAssembly.blocksOf(earth, arrived).stream()
+                            .filter(p -> earth.getBlockEntity(p) instanceof Container)
+                            .mapToInt(p -> ((Container) earth.getBlockEntity(p)).countItem(Items.DIAMOND)).sum();
                     String blocksAboard = arrived == null ? "" : StationAssembly.blocksOf(earth, arrived).stream()
                             .map(p -> p.toShortString() + ":" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(earth.getBlockState(p).getBlock()).getPath()
                                     + (earth.getBlockEntity(p) == null ? "" : "+be")).toList().toString();
@@ -90,7 +106,51 @@ public final class ShipPortalGameTests {
                     }
                     helper.assertTrue(left == null && arrived != null, "the ship did not cross: " + report);
                     helper.assertTrue(stones == 3 && helmAboard, "the ship did not arrive whole: " + report);
+                    helper.assertTrue(diamonds == 7, "the chest's 7 diamonds came through as " + diamonds + ": " + report);
+                    helper.assertTrue(cameOutMoving[0], "the ship came out without its speed: " + report);
                     helper.assertTrue(pilotAboard, "the pilot did not come along seated: " + report);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aShipWithSomethingDockedStaysBehind(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(113_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + x + " " + y + " " + (z - 1) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:docking_clamp");
+            CompoundTag docked = new CompoundTag();
+            docked.putLongArray("docked", new long[] {ship.north().asLong()});
+            space.getBlockEntity(ship.above()).loadWithComponents(docked, space.registryAccess());
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+                helper.runAfterDelay(CROSS_TICKS, () -> {
+                    ServerSubLevel left = StationGameTests.shipNamed(space, name);
+                    ServerSubLevel arrived = StationGameTests.shipNamed(earth, name);
+                    if (arrived != null) {
+                        command(server, earth, BlockPos.containing(arrived.logicalPose().position().x(), arrived.logicalPose().position().y(), arrived.logicalPose().position().z()), "sable remove @e[name=" + name + ",limit=1]");
+                    }
+                    if (left != null) {
+                        command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+                    }
+                    helper.assertTrue(left != null && arrived == null, "a ship with something docked crossed: left=" + (left != null) + " arrived=" + (arrived != null));
                     helper.succeed();
                 });
             });
