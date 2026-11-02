@@ -118,6 +118,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CHEMICAL_THRUSTER.get(), "Chemical Thruster");
         add(ModItems.ION_THRUSTER.get(), "Ion Thruster");
         add(ModItems.HELM.get(), "Helm");
+        add(ModBlocks.HELM_TOP.get(), "Helm");
         add("entity.void_reclaimer.helm_seat", "Helm Seat");
         add("entity.void_reclaimer.debris_rock", "Debris Rock");
         add(ModItems.STATION_CORE.get(), "Station Core");

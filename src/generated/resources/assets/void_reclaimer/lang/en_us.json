@@ -45,6 +45,7 @@
   "block.void_reclaimer.electrolyzer": "Electrolyzer",
   "block.void_reclaimer.gondola_hull": "Gondola Hull",
   "block.void_reclaimer.helm": "Helm",
+  "block.void_reclaimer.helm_top": "Helm",
   "block.void_reclaimer.holo_projector": "Holo Projector",
   "block.void_reclaimer.ion_thruster": "Ion Thruster",
   "block.void_reclaimer.kinetic_drive_base": "Kinetic Drive Base",
