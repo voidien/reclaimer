@@ -554,6 +554,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s m");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s m");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
+        add(ModItems.ION_DRIVE.get(), "Ion Drive");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
         add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that ship is too heavy.");
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
@@ -922,6 +923,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");
+        add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Ship, Shuttle or Titan. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");

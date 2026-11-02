@@ -182,6 +182,33 @@ public final class UtilityModuleGameTests {
         });
     }
 
+    /** One Ion Drive among stronger engines sets the top speed and hardly changes the push, and it needs a Ship or bigger. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void oneIonDriveSetsTheTopSpeed(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(188_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ItemStack drive = new ItemStack(ModItems.ION_DRIVE.get());
+            BodyView drone = Bodies.view(player);
+            BodyData.Mount small = drone.mounts().stream().filter(found -> found.kind() == ModuleKind.THRUSTER).findFirst().orElseThrow();
+            helper.assertTrue(BodyRules.canInstallModule(drone, small, drive) != BodyRules.Check.OK, "a Drone took an Ion Drive");
+
+            Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP));
+            BodyView ship = Bodies.view(player);
+            double top = ship.stats().flight().maxSpeed();
+            double push = ship.stats().flight().thrust();
+            BodyData.Mount mount = ship.mounts().stream().filter(found -> found.kind() == ModuleKind.THRUSTER).findFirst().orElseThrow();
+            helper.assertTrue(BodyRules.canInstallModule(ship, mount, drive) == BodyRules.Check.OK, "a Ship refused an Ion Drive: " + BodyRules.canInstallModule(ship, mount, drive));
+            Bodies.store(player, ship.data().withModule(mount, drive));
+            var flight = Bodies.view(player).stats().flight();
+            // Up to what its size class allows, a Ship's 40 blocks a second from its Mk I engines' 30.
+            helper.assertTrue(flight.maxSpeed() > top * 1.25, "the top speed went from " + top + " to " + flight.maxSpeed());
+            helper.assertTrue(flight.thrust() < push, "swapping an engine for it should cost push: " + push + " to " + flight.thrust());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** Sprint and thrust burn for a higher top speed and heavy energy; a full burn locks it, and the top speed fades rather than stops. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anAfterburnerBurnsThenCools(GameTestHelper helper) {

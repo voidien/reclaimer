@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (36)
+### Tools & modules (38)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -124,6 +124,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | filter_cartridge | `item/filter_cartridge.png` | 16x16 | no | placeholder | short pale canister with a pleated paper filter visible at one end |  |
 | wreck_finder | `item/wreck_finder.png` | 16x16 | no | placeholder | small brass compass with an amber needle in a dark casing |  |
 | tractor_beam | `item/tractor_beam.png` | 16x16 | no | placeholder | short brass emitter with a ring of coils and a faint cyan glow at its tip |  |
+| ion_drive | `item/ion_drive.png` | 16x16 | no | placeholder | slim andesite drive with a violet glow at a narrow nozzle |  |
 | repair_arm | `item/repair_arm.png` | 16x16 | no | placeholder | jointed brass arm ending in a small welding tip with a cyan spark |  |
 | ion_shielding | `item/ion_shielding.png` | 16x16 | no | placeholder | thin brass cage around a glowing cyan coil, with a copper earth strap |  |
 | storm_scanner | `item/storm_scanner.png` | 16x16 | no | placeholder | small brass dish on a stubby mast with a cyan lightning-shaped needle |  |
