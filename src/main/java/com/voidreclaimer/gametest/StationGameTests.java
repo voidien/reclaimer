@@ -584,6 +584,11 @@ public final class StationGameTests {
                 helper.assertTrue(engine.getSpeed() != 0f, "the engine's shaft is still");
                 helper.assertTrue(engine.tank().getFluidAmount() > 0, "the engine has no fuel");
                 helper.assertTrue(engine.works(), "the engine won't run here, at " + engine.getSpeed() + " RPM");
+                var where = ship.logicalPose().position();
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x(), where.y() + 3.0, where.z());
+                helper.assertTrue(com.voidreclaimer.ship.HelmSeats.sitNearest(player, 16.0), "debug sit found no Helm");
+                helper.assertTrue(player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat, "debug sit left the player on " + player.getVehicle());
+                TestPlayers.remove(player);
                 helper.succeed();
             });
         });

@@ -84,6 +84,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 ### Readouts
 | Command | What it does |
 |---|---|
+| `debug sit`, `debug sit <player>` | Sits a player at the Helm of a ship within 64 blocks, with no aiming: with `scene ship`, a ship to fly in two commands |
 | `debug helm`, `debug helm <player>` | The last two seconds of a Helm's steering, and the lag from asking to turning |
 | `debug chunks`, `debug chunks <where>` | One chunk's ticket and status, and the state of the queue |
 
