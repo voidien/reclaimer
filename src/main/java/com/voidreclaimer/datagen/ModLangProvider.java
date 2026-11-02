@@ -145,7 +145,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.pylon.too_soon", "A Shield Pylon needs every sector healed and a Data Monolith standing");
         add("message.void_reclaimer.pylon.taken", "This corner already has a Shield Pylon");
         add("message.void_reclaimer.pylon.unraised", "Shield Pylon: %s of %s blocks left to fill with the Nanite Swarm");
-        add("message.void_reclaimer.pylon.state", "Shield Pylon: %s of %s cells, %s of %s mB slurry, %s%% charged, shaft at %s RPM");
+        add("message.void_reclaimer.pylon.state", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM");
+        add("message.void_reclaimer.pylon.no_shaft", "Pylon: %s/%s cells, %s/%s mB, %s%%, no shaft: it runs %s");
+        add("message.void_reclaimer.pylon.axis.x", "east to west");
+        add("message.void_reclaimer.pylon.axis.z", "north to south");
         add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
         add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");

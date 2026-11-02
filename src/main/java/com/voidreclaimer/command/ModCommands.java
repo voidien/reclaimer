@@ -228,6 +228,17 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int pylon(CommandSourceStack source) {
+        var level = source.getLevel();
+        var pylon = com.voidreclaimer.debug.PylonReadout.pylon(level, net.minecraft.core.BlockPos.containing(source.getPosition()));
+        if (pylon == null) {
+            source.sendFailure(Component.literal("No Shield Pylon in this sector, or its chunk isn't loaded"));
+            return 0;
+        }
+        com.voidreclaimer.debug.PylonReadout.lines(level, pylon).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return 1;
+    }
+
     private static int village(CommandSourceStack source, String action) {
         var level = source.getLevel();
         var monolith = com.voidreclaimer.debug.VillageReadout.monolith(level, net.minecraft.core.BlockPos.containing(source.getPosition()));
@@ -315,6 +326,7 @@ public final class ModCommands {
                                 .executes(ctx -> shield(ctx.getSource(), null))
                                 .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
                                 .then(Commands.literal("down").executes(ctx -> shield(ctx.getSource(), false))))
+                        .then(Commands.literal("pylon").executes(ctx -> pylon(ctx.getSource())))
                         .then(Commands.literal("village")
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))

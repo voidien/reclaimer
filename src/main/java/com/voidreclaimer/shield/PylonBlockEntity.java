@@ -13,6 +13,7 @@ import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -132,11 +133,20 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
         return Sectors.at(worldPosition.getX(), worldPosition.getZ());
     }
 
+    /** The axis its shaft runs along: which two of its tunnels take one depends on which way it was placed. */
+    public Direction.Axis shaftAxis() {
+        return getBlockState().getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getAxis();
+    }
+
     /** What a right-click says. */
     public Component readout() {
         if (!raised) {
             return Component.translatable("message.void_reclaimer.pylon.unraised", level == null ? 0 : Monoliths.left(level, worldPosition, Pylons.SHAPE).size(),
                     level == null ? 0 : Monoliths.shape(level, Pylons.SHAPE).cells().size()).withStyle(ChatFormatting.GRAY);
+        }
+        if (getSpeed() == 0f) {
+            return Component.translatable("message.void_reclaimer.pylon.no_shaft", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f),
+                    Component.translatable("message.void_reclaimer.pylon.axis." + shaftAxis().getName())).withStyle(ChatFormatting.GRAY);
         }
         return Component.translatable("message.void_reclaimer.pylon.state", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f), Math.round(Math.abs(getSpeed()))).withStyle(ChatFormatting.AQUA);
     }
