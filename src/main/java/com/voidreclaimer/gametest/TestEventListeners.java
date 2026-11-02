@@ -123,6 +123,7 @@ public final class TestEventListeners {
     /** Sectors restored, in order. */
     static final List<Integer> SECTORS_RESTORED = new java.util.concurrent.CopyOnWriteArrayList<>();
     static final java.util.concurrent.atomic.AtomicInteger PLANETS_RESTORED = new java.util.concurrent.atomic.AtomicInteger();
+    static final java.util.concurrent.atomic.AtomicInteger SHIELDS_RAISED = new java.util.concurrent.atomic.AtomicInteger();
     /** A tribute to a Monolith here is refused. */
     static final java.util.Set<net.minecraft.core.BlockPos> NO_TRIBUTES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Villagers who came to a village, by their ids. */
@@ -203,6 +204,11 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onSectorRestored(com.voidreclaimer.api.event.SectorRestoredEvent event) {
         SECTORS_RESTORED.add(event.getSector());
+    }
+
+    @SubscribeEvent
+    static void onShieldRaised(com.voidreclaimer.api.event.ClimateShieldRaisedEvent event) {
+        SHIELDS_RAISED.incrementAndGet();
     }
 
     @SubscribeEvent

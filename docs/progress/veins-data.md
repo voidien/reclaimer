@@ -1,4 +1,0 @@
-## Ore veins, part 1: the rock
-- Thirteen new asteroid blocks and Void Alloy, with nothing generating them yet. `void_reclaimer:asteroid_vein` is a new datapack registry: each vein names its block, the rock kinds it runs through, the smallest asteroid it appears in, how much rock it fills, how wide its lumps are and how deep it starts.
-- **The owner's calls:** every ore in different asteroid types and sizes. Iron is in metallic rock of any size, copper in silicate, coal in carbon, zinc in large silicate, lead in large carbon, lithium in large ice, nickel in big metallic and gold in the biggest metallic or silicate. Void Alloy lies deep inside giants only, and every kind of rock has its own rich vein.
-- **Decided alone:** those pairings, sizes and amounts are first guesses, and all of them are data. The textures are placeholders: the rock with flecks of the ore's colour.
