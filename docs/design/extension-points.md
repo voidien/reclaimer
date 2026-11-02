@@ -55,6 +55,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:relic_shape` | Registry (`api.relic.RelicShape`) | A way of building a wreck from hull parts; a design's palette says what each part is made of |
 | `void_reclaimer:modules/minds_eye` | Item tag | Sensors that act as a Mind's Eye: twice a Prospector's range and free wreck marks, for a constant drain |
 | `void_reclaimer:modules/seed_vault` | Item tag | Utility modules that make Spires near them work twice as fast |
+| `HandUsable` | Interface (`api.body`), on an entity | A right-click with an empty hand reaches this entity, not the active tool |
 | `ToolModuleType.wear` | Interface method | How much each use wears a tool's section |
 | `ToolModuleType.takes` | Interface method | Which artifact stats mean anything on a tool, so a trait never rolls where it does nothing |
 | `void_reclaimer:modules/relic_scanner` | Item tag | Sensors that ping far wrecks |

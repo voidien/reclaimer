@@ -96,6 +96,9 @@ public final class ClientNaniteController {
         if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND || player == null || Modules.activeType(player) == null) {
             return;
         }
+        if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof com.voidreclaimer.api.body.HandUsable thing && thing.usedByHand(player)) {
+            return; // what wants a hand gets it, as a block does
+        }
         boolean onBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
         if (onBlock && !sneakHeld(mc) && !printing(mc, player)) {
             return; // a plain right-click on a block uses the block
