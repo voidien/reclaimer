@@ -11,9 +11,11 @@ import java.util.Locale;
 public final class GameTestFilter {
     public static final String PROPERTY = "void_reclaimer.gametestFilter";
     public static final String SKIP_SAVES_PROPERTY = "void_reclaimer.gametestSkipChunkSaves";
+    public static final String TICK_RATE_PROPERTY = "void_reclaimer.gametestTickRate";
     private static final String BEFORE_RESTART = "beforerestart";
     private static final String AFTER_RESTART = "afterrestart";
     private static final boolean SKIP_SAVES = skipsChunkSaves(Boolean.getBoolean(SKIP_SAVES_PROPERTY), System.getProperty(PROPERTY));
+    private static final long TICK_NANOS = tickNanos(System.getProperty(TICK_RATE_PROPERTY));
 
     private GameTestFilter() {}
 
@@ -30,6 +32,23 @@ public final class GameTestFilter {
     /** Whether this run writes no chunks and ends at its summary (GameTestChunkSaveMixin, GameTestQuickExitMixin). */
     public static boolean skipsChunkSaves() {
         return SKIP_SAVES;
+    }
+
+    /** How long a tick of this run lasts, or 0 for as fast as it can go, which is how a GameTest server runs (GameTestChunkTasksMixin). */
+    public static long tickNanos() {
+        return TICK_NANOS;
+    }
+
+    /** A rate in ticks a second, as {@code tools/gametest.sh --tick-rate} gives it. A rate nobody can have meant stops the run. */
+    static long tickNanos(String rate) {
+        if (rate == null || rate.isBlank()) {
+            return 0L;
+        }
+        int perSecond = Integer.parseInt(rate.strip());
+        if (perSecond <= 0) {
+            throw new IllegalArgumentException("a tick rate must be above 0: " + rate);
+        }
+        return 1_000_000_000L / perSecond;
     }
 
     /** Whether this JVM is a GameTest run at all: the build sets the property, to true or false, only on those. */
