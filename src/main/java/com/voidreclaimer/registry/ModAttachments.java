@@ -69,6 +69,10 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, com.voidreclaimer.flight.AfterburnerState.STREAM_CODEC)
                     .build());
 
+    /** Seconds left in the air filter a body is burning. Persisted, so a filter part used is not lost. */
+    public static final Supplier<AttachmentType<Integer>> AIR_FILTER_SECONDS = ATTACHMENT_TYPES.register("air_filter_seconds",
+            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
+
     /** Server-only, transient: recent positions for the speed check. */
     public static final Supplier<AttachmentType<FlightTracker>> FLIGHT_TRACKER = ATTACHMENT_TYPES.register("flight_tracker",
             () -> AttachmentType.builder(FlightTracker::new).build());

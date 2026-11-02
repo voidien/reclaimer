@@ -66,6 +66,9 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> UPLINK_MODULE = module("uplink_module", ModuleStats.simple(ModuleKind.UTILITY, 2, 0.6f).withMinSize(BuiltinBodies.SHIP_SIZE));
     public static final DeferredItem<ModuleItem> LANDING_MODULE = module("landing_module", ModuleStats.utility(1, 0.3f, new ModuleStats.Lander(24f, 3f)));
     public static final DeferredItem<ModuleItem> DEFLECTOR = module("deflector", ModuleStats.utility(2, 0.8f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Deflector(6f)));
+    public static final DeferredItem<ModuleItem> TOXIC_AIR_FILTER = module("toxic_air_filter", ModuleStats.utility(1, 0.2f,
+            new ModuleStats.AirFilter(java.util.List.of(VoidReclaimer.id("toxic_air")), 600)));
+    public static final DeferredItem<Item> FILTER_CARTRIDGE = ITEMS.registerSimpleItem("filter_cartridge", new Item.Properties().stacksTo(16));
 
     /** Cosmetic modules: no stats; drawn in Phase 5b. */
     public static final DeferredItem<ModuleItem> BRASS_TRIM = module("brass_trim", ModuleStats.simple(ModuleKind.COSMETIC, 1, 0f));

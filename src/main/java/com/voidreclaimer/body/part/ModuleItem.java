@@ -45,6 +45,8 @@ public class ModuleItem extends Item {
                 .withStyle(ChatFormatting.GRAY)));
         stats.deflector().ifPresent(d -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.deflector", fmt(d.energyPerRock()))
                 .withStyle(ChatFormatting.GRAY)));
+        stats.airFilter().ifPresent(f -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.air_filter", f.secondsPerItem() / 60)
+                .withStyle(ChatFormatting.GRAY)));
         stats.minSize().ifPresent(size -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.min_size",
                 Component.translatable("body." + size.location().getNamespace() + ".size." + size.location().getPath()))
                 .withStyle(ChatFormatting.GOLD)));

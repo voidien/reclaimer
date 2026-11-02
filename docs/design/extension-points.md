@@ -23,6 +23,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:module` `afterburner` spec | Part of the module data component (`api.body.ModuleStats.Afterburner`) | On module items: `speed_factor`, `burn_seconds`, `cooldown_seconds`, `energy_per_second`. The strongest on a body counts. Run by `flight.Afterburners` |
 | `void_reclaimer:module` `lander` spec | Part of the module data component (`api.body.ModuleStats.Lander`) | On module items: `brake_height` and `touchdown_speed`. No fall damage, and a fall held down near the ground, with no power needed. The highest brake on a body counts. Run by `flight.Landers` |
 | `void_reclaimer:module` `deflector` spec | Part of the module data component (`api.body.ModuleStats.Deflector`) | On module items: `energy_per_rock`. Stops debris rocks while there is energy to pay; the cheapest on a body counts. Run by `weather.Deflectors` |
+| `void_reclaimer:module` `air_filter` spec | Part of the module data component (`api.body.ModuleStats.AirFilter`) | On module items: `weather` (the kinds it stops) and `seconds_per_item`. Burns `#void_reclaimer:air_filters` from the inventory while exposed. Run by `weather.AirFilters` on `SpaceWeatherEvent.Exposed` |
 | `void_reclaimer:tool_module_type` | Code registry (`api.body.ToolModuleType`) | What a tool module does (`use`, `breakSpeed`); items name one with the `void_reclaimer:tool_module` component |
 | `void_reclaimer:holo_readout` | Code registry (`api.holo.HoloReadout`) | A readout a Holo Projector can show: a sampler (world to snapshot, server side) and a pure formatter. The lang key `holo_readout.<namespace>.<path>` names it; lines past 8 or 48 characters are cut |
 | `void_reclaimer:holo_projector` | Create registry entry (`create:display_target`) | `compat.create.HoloDisplayTarget`: a Display Link writes to a Holo Projector |
@@ -37,6 +38,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:asteroids` | Chunk generator type (`asteroid.AsteroidChunkGenerator`) | A flat-generator subclass; a dimension can use it with the flat `settings` object |
 | `#void_reclaimer:asteroid_blocks` | Block tag | Blocks only the drill and harvester can break |
 | `#void_reclaimer:modules/dust_sensor` | Item tag | Items that work as a Dust Sensor in a sensor slot |
+| `#void_reclaimer:air_filters` | Item tag | What a Toxic Air Filter burns |
 | `#void_reclaimer:salvageable` | Block tag | Blocks the Salvage Tool refunds |
 | `DustGainEvent` | Event, modifiable + cancellable | Before cloud dust is added |
 | `MilestoneReachedEvent` | Event | After a milestone is reached in play |

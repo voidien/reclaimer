@@ -7,17 +7,22 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.Wear;
+import com.voidreclaimer.earth.AcidDrizzle;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.weather.DebrisRock;
+import com.voidreclaimer.weather.SpaceWeatherTicker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -90,6 +95,86 @@ public final class WeatherModuleGameTests {
             Bodies.store(player, Bodies.starter());
             BodyView drone = Bodies.view(player);
             helper.assertTrue(BodyRules.canInstallModule(drone, utilityMount(drone), new ItemStack(ModItems.DEFLECTOR.get())) != BodyRules.Check.OK, "a Drone took a Deflector");
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    private static int cartridges(ServerPlayer player) {
+        return player.getInventory().items.stream().filter(stack -> stack.is(ModTags.AIR_FILTERS)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static boolean worn(ServerPlayer player) {
+        return Bodies.data(player).sections().values().stream().anyMatch(stack -> Wear.condition(stack) < 1f);
+    }
+
+    /** It burns a filter a stretch while the air reaches the body, and only then, and with none left the air gets in. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aToxicAirFilterKeepsTheAirOutWhileItHasFilters(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        BlockPos pos = new BlockPos(160, 220, 440);
+        SpireGameTests.forceChunks(earth, pos, 2, true);
+        helper.runAfterDelay(5, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 100, 0.5);
+            try {
+                player.teleportTo(earth, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0f, 0f);
+                Bodies.store(player, Bodies.starter());
+                BodyView bare = Bodies.view(player);
+                Bodies.store(player, bare.data().withModule(utilityMount(bare), new ItemStack(ModItems.TOXIC_AIR_FILTER.get())));
+                player.getInventory().add(new ItemStack(ModItems.FILTER_CARTRIDGE.get(), 2));
+
+                AcidDrizzle.second(player);
+                helper.assertTrue(cartridges(player) == 1, "the first second burned " + (2 - cartridges(player)) + " filters");
+                for (int second = 1; second < 600; second++) {
+                    AcidDrizzle.second(player);
+                }
+                helper.assertTrue(cartridges(player) == 1, "a filter lasted less than ten minutes");
+                AcidDrizzle.second(player);
+                helper.assertTrue(cartridges(player) == 0, "a filter lasted more than ten minutes");
+                helper.assertFalse(worn(player), "the air got in with a filter burning");
+
+                // A roof spares it: the air doesn't reach the body, so the last filter's time stays where it is.
+                int left = player.getData(ModAttachments.AIR_FILTER_SECONDS);
+                BlockPos roof = pos.above(4);
+                earth.setBlock(roof, Blocks.STONE.defaultBlockState(), 3);
+                AcidDrizzle.second(player);
+                earth.setBlock(roof, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(player.getData(ModAttachments.AIR_FILTER_SECONDS) == left, "a filter burned under a roof");
+
+                player.setData(ModAttachments.AIR_FILTER_SECONDS, 0);
+                for (int second = 0; second < 1200; second++) {
+                    AcidDrizzle.second(player);
+                }
+                helper.assertTrue(worn(player), "the air stayed out with no filter left");
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+                SpireGameTests.forceChunks(earth, pos, 2, false);
+            }
+        });
+    }
+
+    /** It answers only the kinds it names, so other weather gets through and burns nothing. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "air_filter_other")
+    public static void aToxicAirFilterLeavesOtherWeatherAlone(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(189_152, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            BodyView bare = Bodies.view(player);
+            Bodies.store(player, bare.data().withModule(utilityMount(bare), new ItemStack(ModItems.TOXIC_AIR_FILTER.get())));
+            player.getInventory().add(new ItemStack(ModItems.FILTER_CARTRIDGE.get(), 2));
+            EnergyData energy = player.getData(ModAttachments.ENERGY);
+            Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+            SpaceWeatherTicker.start(space, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm"));
+            for (int second = 0; second < 3; second++) {
+                SpaceWeatherTicker.second(space);
+            }
+            helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() < energy.capacity(), "the filter stopped a storm it doesn't name");
+            helper.assertTrue(cartridges(player) == 2, "it burned a filter on a storm it doesn't name");
+            SpaceWeatherTicker.stop(space);
+            space.setData(ModAttachments.WEATHER, com.voidreclaimer.weather.WeatherState.NONE);
             TestPlayers.remove(player);
             helper.succeed();
         });
