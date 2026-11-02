@@ -48,6 +48,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
+    public static final ModConfigSpec.DoubleValue REPAIR_ARM_ENERGY;
+    public static final ModConfigSpec.DoubleValue REPAIR_ARM_REACH;
     public static final ModConfigSpec.DoubleValue LINK_SEAT_RANGE;
     public static final ModConfigSpec.DoubleValue LINK_FOLLOW_DISTANCE;
     public static final ModConfigSpec.DoubleValue LINK_REJOIN_RANGE;
@@ -304,6 +306,8 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.comment("Remote control. The ranges are first guesses, all placeholders.").push("link");
+        REPAIR_ARM_ENERGY = BUILDER.comment("Energy one use of a Repair Arm costs the body using it.").defineInRange("repairArmEnergy", 20.0, 0.0, 100_000.0);
+        REPAIR_ARM_REACH = BUILDER.comment("How far a Repair Arm reaches to a shell, in blocks.").defineInRange("repairArmReach", 16.0, 1.0, 256.0);
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
         LINK_FOLLOW_DISTANCE = BUILDER.comment("Blocks from its owner a shell told to follow keeps.").defineInRange("followDistance", 24.0, 2.0, 1024.0);
         LINK_REJOIN_RANGE = BUILDER.comment("Blocks between the two halves of a body for the separation key to join them.").defineInRange("rejoinRange", 32.0, 1.0, 1024.0);

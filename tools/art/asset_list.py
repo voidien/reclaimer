@@ -79,6 +79,7 @@ item(G, 'afterburner', 'short flared brass nozzle with an orange glow in its thr
 item(G, 'uplink_module', 'squat andesite box with a small brass dish on top and one cyan signal lamp')
 item(G, 'toxic_air_filter', 'small brass respirator housing with a slotted grille and a green-tinted glass eye')
 item(G, 'filter_cartridge', 'short pale canister with a pleated paper filter visible at one end')
+item(G, 'repair_arm', 'jointed brass arm ending in a small welding tip with a cyan spark')
 item(G, 'storm_scanner', 'small brass dish on a stubby mast with a cyan lightning-shaped needle')
 item(G, 'deflector', 'small dished steel emitter with a cyan ring and a faint shield glow')
 item(G, 'landing_module', 'stubby andesite landing strut with a brass foot and a small downward vent')

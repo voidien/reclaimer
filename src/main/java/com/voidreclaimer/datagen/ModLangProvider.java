@@ -550,6 +550,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
+        add(ModItems.REPAIR_ARM.get(), "Repair Arm");
+        add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
+        add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");
         add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
         add(ModItems.FILTER_CARTRIDGE.get(), "Filter Cartridge");
@@ -909,6 +912,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
+        add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
