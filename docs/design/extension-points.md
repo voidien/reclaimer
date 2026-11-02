@@ -36,6 +36,8 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:module` `plating` spec | Part of the module data component (`api.body.ModuleStats.Plating`) | On module items: `health` adds to the body's health and fades with the wear of the section holding it |
 | `void_reclaimer:modules/signal_mapper` | Item tag | Sensors that show coverage on a map on the HUD |
 | `void_reclaimer:modules/wreck_finder` | Item tag | Sensors that mark a player's wrecks and shells on the HUD |
+| `void_reclaimer:relic` | Datapack registry (`api.relic.RelicDesign`, server only) | A kind of wreck: its kind of logs, weight, distance from spawn, damage, loot, palette and shape |
+| `void_reclaimer:relic_shape` | Registry (`api.relic.RelicShape`) | A way of building a wreck from hull parts; a design's palette says what each part is made of |
 | `void_reclaimer:modules/ore_prospector` | Item tag | Sensors that mark the nearest block of each ore |
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |
 | `ShipPushedEvent` | NeoForge event, cancellable | A big body is about to push a ship it ran into; cancel and the ship stays as it was |

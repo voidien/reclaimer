@@ -1,0 +1,93 @@
+package com.voidreclaimer.relic;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.relic.RelicDesign;
+import com.voidreclaimer.api.relic.RelicShape;
+import com.voidreclaimer.registry.ModBlocks;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** The shapes and designs the mod ships. Small wrecks lie everywhere, and the bigger, richer ones start further out. */
+public final class BuiltinRelics {
+    public static final DeferredRegister<RelicShape> SHAPES = DeferredRegister.create(VoidReclaimerRegistries.RELIC_SHAPE, VoidReclaimer.MOD_ID);
+    public static final DeferredHolder<RelicShape, RelicShape> SHIP_HULL = SHAPES.register("ship_hull", ShipHull::new);
+    public static final DeferredHolder<RelicShape, RelicShape> MIND_ARRAY = SHAPES.register("mind_array", MindArray::new);
+
+    /** How far from spawn each size starts. */
+    private static final double SMALL = 0.0;
+    private static final double MEDIUM = 2_500.0;
+    private static final double LARGE = 6_000.0;
+    private static final double HUGE = 12_000.0;
+    private static final float WRECKED = 0.35f;
+
+    public static final ResourceKey<LootTable> SMALL_LOOT = loot("small");
+    public static final ResourceKey<LootTable> MEDIUM_LOOT = loot("medium");
+    public static final ResourceKey<LootTable> LARGE_LOOT = loot("large");
+    public static final ResourceKey<LootTable> HUGE_LOOT = loot("huge");
+
+    private BuiltinRelics() {}
+
+    private static ResourceKey<LootTable> loot(String size) {
+        return ResourceKey.create(Registries.LOOT_TABLE, VoidReclaimer.id("relic/" + size));
+    }
+
+    /** Built when asked, since it needs the blocks. */
+    public static Map<ResourceKey<RelicDesign>, RelicDesign> all() {
+        Map<ResourceKey<RelicDesign>, RelicDesign> designs = new LinkedHashMap<>();
+        // Small, with no core: their logs are shards in their lockers.
+        design(designs, "skiff", Relics.SHIP, 10, SMALL, SMALL_LOOT, ship(false), SHIP_HULL, 10, 20);
+        design(designs, "probe", Relics.MIND, 10, SMALL, SMALL_LOOT, mind(false), MIND_ARRAY, 10, 18);
+        design(designs, "transport", Relics.SHIP, 6, MEDIUM, MEDIUM_LOOT, ship(true), SHIP_HULL, 24, 38);
+        design(designs, "node", Relics.MIND, 6, MEDIUM, MEDIUM_LOOT, mind(true), MIND_ARRAY, 20, 34);
+        design(designs, "ark", Relics.SHIP, 4, LARGE, LARGE_LOOT, ship(true), SHIP_HULL, 48, 62);
+        design(designs, "overseer", Relics.MIND, 4, LARGE, LARGE_LOOT, mind(true), MIND_ARRAY, 44, 60);
+        design(designs, "great_ark", Relics.SHIP, 2, HUGE, HUGE_LOOT, ship(true), SHIP_HULL, 100, 130);
+        design(designs, "great_mind", Relics.MIND, 2, HUGE, HUGE_LOOT, mind(true), MIND_ARRAY, 96, 120);
+        // The unclear ones: an AI's shell on a ship's frame, and a ship's plates on an AI's. Only their logs say which they are.
+        design(designs, "hulk", Relics.MIND, 2, MEDIUM, MEDIUM_LOOT, mind(true), SHIP_HULL, 24, 38);
+        design(designs, "lattice", Relics.SHIP, 2, MEDIUM, MEDIUM_LOOT, ship(true), MIND_ARRAY, 20, 34);
+        return designs;
+    }
+
+    private static void design(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,
+                               ResourceKey<LootTable> loot, Map<String, BlockState> palette, Supplier<RelicShape> shape, int shortest, int longest) {
+        ResourceLocation built = ((DeferredHolder<?, ?>) shape).getId();
+        designs.put(ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name)),
+                new RelicDesign(kind, weight, from, RelicDesign.ANY_DISTANCE, WRECKED, loot, palette, new RelicDesign.Shape(built, shortest, longest)));
+    }
+
+    private static Map<String, BlockState> ship(boolean core) {
+        Map<String, BlockState> palette = new LinkedHashMap<>();
+        palette.put(RelicShape.HULL, ModBlocks.RELIC_HULL.get().defaultBlockState());
+        palette.put(RelicShape.TRIM, ModBlocks.RELIC_CASING.get().defaultBlockState());
+        palette.put(RelicShape.SEAT, ModBlocks.RELIC_SEAT.get().defaultBlockState());
+        palette.put(RelicShape.ARRAY, ModBlocks.RELIC_ARRAY.get().defaultBlockState());
+        return contents(palette, core);
+    }
+
+    private static Map<String, BlockState> mind(boolean core) {
+        Map<String, BlockState> palette = new LinkedHashMap<>();
+        palette.put(RelicShape.HULL, ModBlocks.RELIC_CASING.get().defaultBlockState());
+        palette.put(RelicShape.TRIM, ModBlocks.RELIC_ARRAY.get().defaultBlockState());
+        palette.put(RelicShape.SEAT, ModBlocks.RELIC_CASING.get().defaultBlockState());
+        palette.put(RelicShape.ARRAY, ModBlocks.RELIC_ARRAY.get().defaultBlockState());
+        return contents(palette, core);
+    }
+
+    private static Map<String, BlockState> contents(Map<String, BlockState> palette, boolean core) {
+        palette.put(RelicShape.LOCKER, ModBlocks.RELIC_LOCKER.get().defaultBlockState());
+        if (core) {
+            palette.put(RelicShape.CORE, ModBlocks.RELIC_CORE.get().defaultBlockState());
+        }
+        return palette;
+    }
+}

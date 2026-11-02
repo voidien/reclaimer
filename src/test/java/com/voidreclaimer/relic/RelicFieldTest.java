@@ -1,0 +1,75 @@
+package com.voidreclaimer.relic;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+class RelicFieldTest {
+    private static final Vec3 SPAWN = new Vec3(0.5, 64, 0.5);
+    private static final int REGION = 2_000;
+
+    private static RelicField field(long seed) {
+        return new RelicField(seed, SPAWN, 400.0, REGION, 160);
+    }
+
+    @Test
+    void theSameSeedGivesTheSameWrecks() {
+        assertEquals(field(5L).in(3, -7), field(5L).in(3, -7));
+    }
+
+    @Test
+    void anotherSeedGivesOthers() {
+        assertNotEquals(field(5L).in(3, -7), field(6L).in(3, -7));
+    }
+
+    @Test
+    void aWreckLiesWellInsideItsRegion() {
+        RelicField field = field(99L);
+        for (int rx = -12; rx <= 12; rx++) {
+            for (int rz = -12; rz <= 12; rz++) {
+                RelicField.Spot spot = field.in(rx, rz);
+                if (spot != null) {
+                    assertEquals(rx, field.regionOf(spot.at().getX() - 200));
+                    assertEquals(rx, field.regionOf(spot.at().getX() + 200));
+                    assertEquals(rz, field.regionOf(spot.at().getZ() - 200));
+                    assertEquals(rz, field.regionOf(spot.at().getZ() + 200));
+                }
+            }
+        }
+    }
+
+    @Test
+    void nothingLiesNearSpawn() {
+        for (long seed = 0; seed < 200; seed++) {
+            RelicField field = field(seed);
+            for (RelicField.Spot spot : field.near(0, 0, 1_500)) {
+                assertTrue(field.distance(spot.at()) >= 400.0, "a wreck " + field.distance(spot.at()) + " from spawn");
+            }
+        }
+    }
+
+    @Test
+    void aWreckStaysNearTheHeightOfSpawn() {
+        RelicField field = field(3L);
+        for (int rx = 2; rx < 20; rx++) {
+            assertTrue(Math.abs(field.in(rx, 2).at().getY() - 64) <= 160);
+        }
+    }
+
+    @Test
+    void theNearestComesFirstAndNothingIsOutOfRange() {
+        RelicField field = field(11L);
+        List<RelicField.Spot> spots = field.near(30_000, -30_000, 5_000);
+        assertTrue(spots.size() >= 5, "found " + spots.size());
+        double last = 0.0;
+        for (RelicField.Spot spot : spots) {
+            double away = Math.hypot(spot.at().getX() - 30_000, spot.at().getZ() + 30_000);
+            assertTrue(away <= 5_000 && away >= last, "at " + away + " after " + last);
+            last = away;
+        }
+    }
+}

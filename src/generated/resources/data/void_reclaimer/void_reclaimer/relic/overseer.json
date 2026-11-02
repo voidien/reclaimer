@@ -1,0 +1,32 @@
+{
+  "damage": 0.35,
+  "kind": "void_reclaimer:mind",
+  "loot": "void_reclaimer:relic/large",
+  "min_distance": 6000.0,
+  "palette": {
+    "array": {
+      "Name": "void_reclaimer:relic_array"
+    },
+    "core": {
+      "Name": "void_reclaimer:relic_core"
+    },
+    "hull": {
+      "Name": "void_reclaimer:relic_casing"
+    },
+    "locker": {
+      "Name": "void_reclaimer:relic_locker"
+    },
+    "seat": {
+      "Name": "void_reclaimer:relic_casing"
+    },
+    "trim": {
+      "Name": "void_reclaimer:relic_array"
+    }
+  },
+  "shape": {
+    "built": "void_reclaimer:mind_array",
+    "max_length": 60,
+    "min_length": 44
+  },
+  "weight": 4
+}

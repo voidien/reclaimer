@@ -24,6 +24,9 @@ public final class ModRegistries {
     public static final Registry<MapCodec<? extends MilestoneCriterion>> MILESTONE_CRITERION_TYPES =
             new RegistryBuilder<>(VoidReclaimerRegistries.MILESTONE_CRITERION_TYPE).create();
 
+    public static final Registry<com.voidreclaimer.api.relic.RelicShape> RELIC_SHAPES =
+            new RegistryBuilder<>(VoidReclaimerRegistries.RELIC_SHAPE).create();
+
     public static final Registry<ToolModuleType> TOOL_MODULE_TYPES =
             new RegistryBuilder<>(VoidReclaimerRegistries.TOOL_MODULE_TYPE).sync(true).create();
 
@@ -43,6 +46,7 @@ public final class ModRegistries {
         modBus.addListener(ModRegistries::onNewDatapackRegistries);
         MilestoneCriteria.TYPES.register(modBus);
         ToolModules.TYPES.register(modBus);
+        com.voidreclaimer.relic.BuiltinRelics.SHAPES.register(modBus);
         com.voidreclaimer.display.ReadoutKinds.KINDS.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EXPOSURES.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EFFECTS.register(modBus);
@@ -52,6 +56,7 @@ public final class ModRegistries {
         event.register(MILESTONE_CRITERION_TYPES);
         event.register(HOLO_READOUTS);
         event.register(TOOL_MODULE_TYPES);
+        event.register(RELIC_SHAPES);
         event.register(WEATHER_EXPOSURE_TYPES);
         event.register(WEATHER_EFFECT_TYPES);
     }
@@ -70,6 +75,7 @@ public final class ModRegistries {
         // Server only: villagers build on the server, and a client only ever sees the blocks.
         event.dataPackRegistry(VoidReclaimerRegistries.HOUSE_DESIGN, com.voidreclaimer.api.monolith.HouseDesign.CODEC);
         // Server only: chunks are made on the server, and a client only ever sees the blocks.
+        event.dataPackRegistry(VoidReclaimerRegistries.RELIC, com.voidreclaimer.api.relic.RelicDesign.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.ASTEROID_VEIN, com.voidreclaimer.api.asteroid.AsteroidVein.CODEC);
         // Server only: the pulse runs on the server, so this one is not synced.
         event.dataPackRegistry(VoidReclaimerRegistries.TERRAFORM_PROFILE, com.voidreclaimer.api.terraform.TerraformProfile.CODEC);

@@ -3,6 +3,8 @@ package com.voidreclaimer.asteroid;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.relic.RelicField;
+import com.voidreclaimer.relic.Relics;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.asteroid.AsteroidVein;
 import com.voidreclaimer.registry.ModBlocks;
@@ -16,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -62,6 +65,18 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
     @Override
     protected MapCodec<? extends ChunkGenerator> codec() {
         return CODEC;
+    }
+
+    /** Where this world's wrecks lie. */
+    public RelicField relics() {
+        Vec3 spawn = new Vec3(Config.SPAWN_X.get() + 0.5, Config.SPAWN_Y.get(), Config.SPAWN_Z.get() + 0.5);
+        return new RelicField(seed, spawn, Config.RELIC_CLEARANCE.get(), Config.RELIC_REGION.get(), Config.RELIC_HEIGHT_RANGE.get());
+    }
+
+    @Override
+    public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
+        super.applyBiomeDecoration(level, chunk, structures);
+        Relics.place(level, chunk, relics());
     }
 
     private AsteroidField field() {

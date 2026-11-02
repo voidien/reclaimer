@@ -60,7 +60,7 @@ public final class NaniteGameTests {
         }));
     }
 
-    private static void waitTicking(GameTestHelper helper, ServerLevel space, BlockPos pos, int waited, Runnable then) {
+    static void waitTicking(GameTestHelper helper, ServerLevel space, BlockPos pos, int waited, Runnable then) {
         if (space.isPositionEntityTicking(pos) || waited >= 100) {
             then.run();
         } else {

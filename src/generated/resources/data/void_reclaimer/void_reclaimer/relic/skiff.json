@@ -1,0 +1,34 @@
+{
+  "damage": 0.35,
+  "kind": "void_reclaimer:ship",
+  "loot": "void_reclaimer:relic/small",
+  "palette": {
+    "array": {
+      "Name": "void_reclaimer:relic_array"
+    },
+    "hull": {
+      "Name": "void_reclaimer:relic_hull"
+    },
+    "locker": {
+      "Name": "void_reclaimer:relic_locker"
+    },
+    "seat": {
+      "Name": "void_reclaimer:relic_seat",
+      "Properties": {
+        "facing": "north",
+        "half": "bottom",
+        "shape": "straight",
+        "waterlogged": "false"
+      }
+    },
+    "trim": {
+      "Name": "void_reclaimer:relic_casing"
+    }
+  },
+  "shape": {
+    "built": "void_reclaimer:ship_hull",
+    "max_length": 20,
+    "min_length": 10
+  },
+  "weight": 10
+}
