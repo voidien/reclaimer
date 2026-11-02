@@ -42,6 +42,7 @@ public final class BodyBoxes {
     private static final double OPPOSITE = -0.5;
     private static final Vector3dc NOT_MOVED = new Vector3d();
     private static final Quaterniondc NO_TURN = new Quaterniond();
+    private static final Vector3dc NOT_MOVING = new Vector3d();
     private static final Vector3dc WORLD_X = new Vector3d(1, 0, 0);
     private static final Vector3dc WORLD_Y = new Vector3d(0, 1, 0);
     private static final Vector3dc WORLD_Z = new Vector3d(0, 0, 1);
@@ -54,7 +55,12 @@ public final class BodyBoxes {
      * @param half   half its size along its own axes
      * @param turn   its own axes to the world's
      */
-    public record Box(String socket, Vector3dc middle, Vector3dc half, Quaterniondc turn) {
+    public record Box(String socket, Vector3dc middle, Vector3dc half, Quaterniondc turn, Vector3dc speed) {
+        /** A box that isn't moving by itself. */
+        public Box(String socket, Vector3dc middle, Vector3dc half, Quaterniondc turn) {
+            this(socket, middle, half, turn, NOT_MOVING);
+        }
+
         /** A box that does not turn, such as a block. */
         public static Box of(AABB aabb) {
             Vec3 middle = aabb.getCenter();
@@ -74,7 +80,7 @@ public final class BodyBoxes {
         /** The smallest box along the world's axes that holds this one. */
         /** This box {@code by} away. */
         Box moved(Vec3 by) {
-            return new Box(socket, new Vector3d(middle).add(by.x, by.y, by.z), half, turn);
+            return new Box(socket, new Vector3d(middle).add(by.x, by.y, by.z), half, turn, speed);
         }
 
         AABB bounds() {
@@ -99,7 +105,7 @@ public final class BodyBoxes {
     private record Moving(Box box, List<Box> near, double deepest) {}
 
     /** The first place a move meets a block: how far through the step, as a fraction, and the axis the move can no longer go along. */
-    private record Contact(double time, Vector3d axis) {}
+    private record Contact(double time, Vector3d axis, Vector3dc speed) {}
 
     /** The axes between two turns. A body's boxes share one turn and blocks share none, so this is rarely worked out again. */
     private record Axes(Quaterniondc ourTurn, Quaterniondc theirTurn, Vector3d[] ours, Vector3d[] theirs, List<Vector3d> all) {
@@ -230,7 +236,8 @@ public final class BodyBoxes {
                 moved.fma(contact.time(), step);
                 left.fma(-contact.time(), step);
                 left.fma(-left.dot(contact.axis()), contact.axis());
-                kept.fma(-kept.dot(contact.axis()), contact.axis());
+                // It keeps what it hit's own speed along the contact: stopped against a moving hull is going as fast as the hull.
+                kept.fma(contact.speed().dot(contact.axis()) - kept.dot(contact.axis()), contact.axis());
                 slides++;
             }
         }
@@ -340,7 +347,7 @@ public final class BodyBoxes {
                 return null;
             }
         }
-        return last == null ? null : new Contact(closes, last);
+        return last == null ? null : new Contact(closes, last, fixed.speed());
     }
 
     /**
@@ -374,9 +381,24 @@ public final class BodyBoxes {
         return Optional.empty();
     }
 
-    /** How to move {@code body} clear of {@code blocks}, if {@link #MOST_PUSH} is enough: a turn from nowhere near them, so all of the overlap counts. */
-    public static Optional<Vec3> pushOut(List<Box> body, List<Box> blocks) {
-        return turnPush(body.stream().map(box -> box.moved(FAR_AWAY)).toList(), body, blocks);
+    /**
+     * The way out of {@code blocks} for {@code body}, as far as {@link #MOST_PUSH} goes in a tick: all of the overlap counts, as from nowhere near
+     * them, and an overlap too deep to clear at once is worked off over the next ticks instead of being given up on.
+     */
+    public static Vec3 pushOut(List<Box> body, List<Box> blocks) {
+        List<Moving> boxes = moving(body.stream().map(box -> box.moved(FAR_AWAY)).toList(), body, blocks, MOST_PUSH);
+        Vector3d pushed = new Vector3d();
+        for (int i = 0; i <= PUSHES; i++) {
+            Vector3d push = deepestPush(boxes, pushed);
+            if (push == null || pushed.dot(push) < OPPOSITE * pushed.length() * push.length()) {
+                break;
+            }
+            pushed.add(push);
+        }
+        if (pushed.length() > MOST_PUSH) {
+            pushed.normalize(MOST_PUSH);
+        }
+        return new Vec3(pushed.x, pushed.y, pushed.z);
     }
 
     /** The longest way any box, shifted {@code by}, has to go to be no deeper in a block than it started, or null if none has to. */

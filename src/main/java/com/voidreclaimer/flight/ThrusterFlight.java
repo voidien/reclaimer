@@ -89,6 +89,8 @@ public final class ThrusterFlight {
 
     /** Too little to tell the server about: a body at rest against a hull loses this much to rounding alone. */
     private static final double SMALLEST_PUSH = 1.0E-4;
+    /** With no thrust held, too little to be a push: the wind alone leans a body on a hull with about this much. */
+    private static final double SMALLEST_DRIFT = 0.01;
 
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
@@ -105,7 +107,8 @@ public final class ThrusterFlight {
         if (lost.length() * FlightStats.TICKS_PER_SECOND > Config.CRASH_SAFE_SPEED.get() && !Tether.isRecalling(player)) {
             crashed.accept(lost);
         }
-        if (lost.lengthSqr() > SMALLEST_PUSH * SMALLEST_PUSH && com.voidreclaimer.body.BoxCollision.nearShip(player)) {
+        double smallest = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting() ? SMALLEST_PUSH : SMALLEST_DRIFT;
+        if (lost.lengthSqr() > smallest * smallest && !Tether.isRecalling(player) && com.voidreclaimer.body.BoxCollision.nearShip(player)) {
             pushed.accept(lost);
         }
         player.calculateEntityAnimation(true);

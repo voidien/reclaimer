@@ -241,4 +241,23 @@ class BodyBoxesTest {
         var back = Socket.CODEC.parse(JsonOps.INSTANCE, Socket.CODEC.encodeStart(JsonOps.INSTANCE, boxed).getOrThrow()).getOrThrow();
         assertEquals(boxed.boxes(), back.boxes());
     }
+
+    @Test
+    void aMoveStoppedByAMovingBoxKeepsItsSpeed() {
+        Box body = new Box("", new Vector3d(), new Vector3d(0.5, 0.5, 0.5), new Quaterniond());
+        Box hull = new Box("", new Vector3d(0, 0, 2), new Vector3d(1, 1, 1), new Quaterniond(), new Vector3d(0, 0, 0.2));
+        BodyBoxes.Moved moved = BodyBoxes.move(java.util.List.of(body), java.util.List.of(hull), new net.minecraft.world.phys.Vec3(0, 0, 1.0));
+        assertEquals(0.2, moved.speed().z, 1e-6, "stopped against a hull doing 0.2, it is doing 0.2");
+        Box still = new Box("", new Vector3d(0, 0, 2), new Vector3d(1, 1, 1), new Quaterniond());
+        assertEquals(0.0, BodyBoxes.move(java.util.List.of(body), java.util.List.of(still), new net.minecraft.world.phys.Vec3(0, 0, 1.0)).speed().z, 1e-6);
+    }
+
+    @Test
+    void aDeepOverlapIsWorkedOffRatherThanGivenUpOn() {
+        Box body = new Box("", new Vector3d(), new Vector3d(0.5, 0.5, 0.5), new Quaterniond());
+        Box hull = new Box("", new Vector3d(0, 0, 1.0), new Vector3d(1, 1, 1), new Quaterniond());
+        net.minecraft.world.phys.Vec3 push = BodyBoxes.pushOut(java.util.List.of(body), java.util.List.of(hull));
+        assertTrue(push.z < 0.0, "it should go back out: " + push);
+        assertEquals(BodyBoxes.MOST_PUSH, push.length(), 1e-6, "as far as a tick allows");
+    }
 }

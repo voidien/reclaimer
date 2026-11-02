@@ -975,15 +975,37 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** A ship that drifts into a still body shoves it along, instead of passing through its nose. */
+    /** A ship that gets deep into a still body shoves it clear over a few ticks, and doesn't stop trying however deep it is. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
     public static void aMovingShipShovesAStillBody(GameTestHelper helper) {
         bodyAtAShip(helper, new BlockPos(184_800, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
-            player.setPos(player.getX(), player.getY(), player.getZ() + 0.2);
+            player.setPos(player.getX(), player.getY(), player.getZ() + 0.75);
             com.voidreclaimer.body.BodyTurning.turn(player);
-            player.tickCount++;
-            Vec3 push = com.voidreclaimer.body.BodyTurning.turn(player);
-            helper.assertTrue(push.z < -0.01, "the body was left in the ship: " + push);
+            for (int tick = 0; tick < 12; tick++) {
+                player.tickCount++;
+                Vec3 push = com.voidreclaimer.body.BodyTurning.turn(player);
+                helper.assertTrue(push.length() <= 0.2501, "it jumped " + push);
+                player.setPos(player.position().add(push));
+            }
+            helper.assertTrue(com.voidreclaimer.body.BoxCollision.shipAhead(player, Vec3.ZERO) == null, "the body is still in the ship at z " + player.getZ());
+        });
+    }
+
+    /** Catching a moving ship loses only the speed the two close at: the body goes on at the hull's speed, and the hit is no harder than that. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aBodyCatchingAShipLosesOnlyTheClosingSpeed(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(185_600, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(0.0, 0.0, 4.0), new org.joml.Vector3d());
+            helper.runAfterDelay(4, () -> {
+                // The ship has drawn ahead: this is a body catching it, a hair short of the hull, at 10 blocks a second against its 4.
+                Vec3 on = new Vec3(0.0, 0.0, 0.05);
+                for (int step = 0; step < 200 && com.voidreclaimer.body.BoxCollision.shipAhead(player, on) == null; step++) {
+                    player.setPos(player.position().add(on));
+                }
+                Vec3 kept = com.voidreclaimer.body.BoxCollision.move(player, new Vec3(0.0, 0.0, 0.5)).speed();
+                helper.assertTrue(Math.abs(kept.z - 0.2) < 0.05, "it went on at " + kept + " a tick, against a hull doing 0.2");
+            });
         });
     }
 

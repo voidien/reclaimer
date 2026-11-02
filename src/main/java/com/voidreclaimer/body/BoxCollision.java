@@ -164,29 +164,31 @@ public final class BoxCollision {
         BodyView view = Bodies.view(player);
         List<BodyBoxes.Box> body = BodyTurning.place(player, view, BodyTurning.of(player));
         List<BodyBoxes.Box> moved = body.stream().map(box -> box.moved(ahead)).toList();
-        ShipContact found = null;
-        double deepest = 0.0;
+        AABB all = null;
         for (AABB reach : reaches(moved, Vec3.ZERO, MARGIN)) {
-            for (SubLevelAccess ship : SableCompanion.INSTANCE.getAllIntersecting(player.level(), new BoundingBox3d(reach))) {
-                Pose3dc pose = ship.logicalPose();
-                LongSet seen = new LongOpenHashSet();
-                for (BodyBoxes.Box box : moved) {
-                    AABB plot = inPlot(pose, box, Vec3.ZERO, MARGIN);
-                    double[] best = {deepest};
-                    Vec3[] point = {null};
-                    scan(player.level(), plot, seen, (pos, part) -> {
-                        BodyBoxes.Box block = onShip(pose, part.move(pos));
-                        double depth = BodyBoxes.deepest(moved, List.of(block));
-                        if (depth > best[0]) {
-                            best[0] = depth;
-                            point[0] = block.bounds().getCenter();
-                        }
-                    });
-                    if (point[0] != null) {
-                        deepest = best[0];
-                        found = new ShipContact(ship, point[0]);
+            all = all == null ? reach : all.minmax(reach);
+        }
+        if (all == null) {
+            return null;
+        }
+        ShipContact found = null;
+        double[] best = {0.0};
+        for (SubLevelAccess ship : SableCompanion.INSTANCE.getAllIntersecting(player.level(), new BoundingBox3d(all))) {
+            Pose3dc pose = ship.logicalPose();
+            LongSet seen = new LongOpenHashSet();
+            Vec3[] point = {null};
+            for (BodyBoxes.Box box : moved) {
+                scan(player.level(), inPlot(pose, box, Vec3.ZERO, MARGIN), seen, (pos, part) -> {
+                    BodyBoxes.Box block = onShip(pose, part.move(pos));
+                    double depth = BodyBoxes.deepest(moved, List.of(block));
+                    if (depth > best[0]) {
+                        best[0] = depth;
+                        point[0] = block.bounds().getCenter();
                     }
-                }
+                });
+            }
+            if (point[0] != null) {
+                found = new ShipContact(ship, point[0]);
             }
         }
         return found;
@@ -290,7 +292,7 @@ public final class BoxCollision {
             LongSet seen = new LongOpenHashSet();
             for (BodyBoxes.Box box : body) {
                 scan(level, inPlot(pose, box, velocity, margin), seen, (pos, part) -> {
-                    BodyBoxes.Box block = onShip(pose, part.move(pos));
+                    BodyBoxes.Box block = onShip(pose, ship.lastPose(), part.move(pos));
                     AABB bounds = block.bounds();
                     if (reaches.stream().anyMatch(bounds::intersects)) {
                         blocks.add(block);
@@ -311,6 +313,14 @@ public final class BoxCollision {
             }
         }
         return plot.inflate(margin);
+    }
+
+    /** A block's shape on a ship, as it is now and moving as it moved over the last tick. */
+    static BodyBoxes.Box onShip(Pose3dc pose, Pose3dc last, AABB part) {
+        BodyBoxes.Box block = onShip(pose, part);
+        Vec3 now = pose.transformPosition(part.getCenter());
+        Vec3 was = last.transformPosition(part.getCenter());
+        return new BodyBoxes.Box(block.socket(), block.middle(), block.half(), block.turn(), new Vector3d(now.x - was.x, now.y - was.y, now.z - was.z));
     }
 
     /** A block's shape on a ship, as a box in the world that turns with the ship. */

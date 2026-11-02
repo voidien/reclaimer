@@ -15,9 +15,9 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
- * A big body pushing a ship it has run into. Flight runs on the client, which stopped the body and says what speed it lost; the server finds
- * the ship by its own boxes, so a client can only push what its body really touches, and passes the speed on as a hit that doesn't bounce:
- * the two end up moving together, so a ship is never thrown faster than the body that hit it.
+ * A big body pushing a ship it has run into. Flight runs on the client, which brought the body down to the hull's own speed and says what it
+ * lost, which is the speed the two closed at; the server finds the ship by its own boxes, so a client can only push what its body really
+ * touches, and passes the speed on as a hit that doesn't bounce: a ship ends up no faster than the body that hit it.
  */
 public final class ShipPush {
     /** How far past the speed lost to look: the body has stopped against the hull, a hair short of it. */
@@ -31,7 +31,8 @@ public final class ShipPush {
     public static void heard(ServerPlayer player, Vec3 lost) {
         double perSecond = FlightStats.TICKS_PER_SECOND;
         double speed = lost.length();
-        if (!Double.isFinite(speed) || speed <= 0.0 || !player.isAlive() || player.isSpectator() || !ThrusterFlight.isActive(player) || Config.BODY_PUSH_MASS.get() <= 0.0) {
+        if (!Double.isFinite(speed) || speed <= 0.0 || !player.isAlive() || player.isSpectator() || !ThrusterFlight.isActive(player)
+                || com.voidreclaimer.tether.Tether.isRecalling(player) || Config.BODY_PUSH_MASS.get() <= 0.0) {
             return;
         }
         double most = FlightStats.of(player).maxSpeed() * MOST;

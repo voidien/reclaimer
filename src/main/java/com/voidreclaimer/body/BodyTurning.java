@@ -146,7 +146,7 @@ public final class BodyTurning {
 
     /**
      * A ship that moves into a still body shoves it along, the way a turn into a wall does. A body in motion needs none of this: its own
-     * move sees the ship. Up to {@link BodyBoxes#MOST_PUSH} a tick: a ship that outruns that goes on through.
+     * move sees the ship. Up to {@link BodyBoxes#MOST_PUSH} a tick: a ship that outruns that gets ahead of it, and the push catches up if it can.
      */
     private static Vec3 shovedBy(Player player, BodyView body, BodyHeading heading) {
         if (!BoxCollision.nearShip(player)) {
@@ -154,7 +154,7 @@ public final class BodyTurning {
         }
         List<BodyBoxes.Box> boxes = place(player, body, heading);
         List<BodyBoxes.Box> ships = BoxCollision.shipsNear(player.level(), boxes, BodyBoxes.MOST_PUSH);
-        return ships.isEmpty() ? Vec3.ZERO : BodyBoxes.pushOut(boxes, ships).orElse(Vec3.ZERO);
+        return ships.isEmpty() ? Vec3.ZERO : BodyBoxes.pushOut(boxes, ships);
     }
 
     /** Everything near the body where it is and where it would be: a block missing from where it is reads as a body less buried than it is. */
