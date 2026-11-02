@@ -4,6 +4,7 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.relic.BuiltinRelics;
 import com.voidreclaimer.relic.Relics;
+import com.voidreclaimer.relic.RollSchematic;
 import java.util.function.BiConsumer;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.LootTableSubProvider;
@@ -24,6 +25,12 @@ import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 /** What a wreck's lockers hold, by its size. */
 public record ModRelicLootProvider(HolderLookup.Provider registries) implements LootTableSubProvider {
     private static final float SHARD_ALLOY_CHANCE = 0.25f;
+    /** One medium wreck in three holds a schematic, and every large or huge one, as the owner chose. */
+    private static final float SCHEMATIC_IN_MEDIUM = 1f / 3f;
+    /** The length a schematic reads a wreck's size as. */
+    private static final int MEDIUM = 40;
+    private static final int LARGE = 70;
+    private static final int HUGE = 130;
 
     @Override
     public void generate(BiConsumer<ResourceKey<LootTable>, LootTable.Builder> output) {
@@ -33,9 +40,12 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
         output.accept(BuiltinRelics.HUGE_LOOT, stores(6f, 9f, 6f, 16f));
         output.accept(BuiltinRelics.SHIP_SHARDS, shards(Relics.SHIP));
         output.accept(BuiltinRelics.MIND_SHARDS, shards(Relics.MIND));
-        output.accept(BuiltinRelics.MEDIUM_PRIZE, alloy(1f, 3f));
-        output.accept(BuiltinRelics.LARGE_PRIZE, alloy(2f, 5f));
-        output.accept(BuiltinRelics.HUGE_PRIZE, alloy(4f, 8f));
+        output.accept(BuiltinRelics.SHIP_MEDIUM_PRIZE, prize(1f, 3f, Relics.SHIP, MEDIUM, SCHEMATIC_IN_MEDIUM));
+        output.accept(BuiltinRelics.MIND_MEDIUM_PRIZE, prize(1f, 3f, Relics.MIND, MEDIUM, SCHEMATIC_IN_MEDIUM));
+        output.accept(BuiltinRelics.SHIP_LARGE_PRIZE, prize(2f, 5f, Relics.SHIP, LARGE, 1f));
+        output.accept(BuiltinRelics.MIND_LARGE_PRIZE, prize(2f, 5f, Relics.MIND, LARGE, 1f));
+        output.accept(BuiltinRelics.SHIP_HUGE_PRIZE, prize(4f, 8f, Relics.SHIP, HUGE, 1f));
+        output.accept(BuiltinRelics.MIND_HUGE_PRIZE, prize(4f, 8f, Relics.MIND, HUGE, 1f));
     }
 
     /** A small wreck's prize: a piece of its memory, and now and then a little Void Alloy. */
@@ -48,9 +58,13 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
                         .add(LootItem.lootTableItem(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get())));
     }
 
-    private static LootTable.Builder alloy(float least, float most) {
-        return LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
-                .add(LootItem.lootTableItem(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get()).apply(SetItemCountFunction.setCount(UniformGenerator.between(least, most)))));
+    /** A wreck's prize: Void Alloy, and sometimes a schematic of what its kind and size can hold. */
+    private static LootTable.Builder prize(float least, float most, ResourceLocation kind, int length, float schematicChance) {
+        return LootTable.lootTable()
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
+                        .add(LootItem.lootTableItem(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get()).apply(SetItemCountFunction.setCount(UniformGenerator.between(least, most)))))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).when(LootItemRandomChanceCondition.randomChance(schematicChance))
+                        .add(LootItem.lootTableItem(ModItems.SCHEMATIC.get()).apply(RollSchematic.of(kind, length))));
     }
 
     private static LootTable.Builder stores(float fewest, float most, float leastEach, float mostEach) {

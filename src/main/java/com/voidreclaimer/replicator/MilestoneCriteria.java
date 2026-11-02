@@ -29,6 +29,7 @@ public final class MilestoneCriteria {
         TYPES.register("sectors_restored", () -> SectorsRestored.CODEC);
         TYPES.register("shield_raised", () -> ShieldRaised.CODEC);
         TYPES.register("log_decoded", () -> LogDecoded.CODEC);
+        TYPES.register("taught", () -> Taught.CODEC);
         TYPES.register("archive_complete", () -> ArchiveComplete.CODEC);
     }
 
@@ -48,6 +49,34 @@ public final class MilestoneCriteria {
 
         @Override
         public MapCodec<LogDecoded> codec() {
+            return CODEC;
+        }
+    }
+
+    /**
+     * Never reached by itself: only a schematic found in a wreck gives this milestone, so a recipe or a look that asks for it can come no other way.
+     *
+     * @param kind      the kind of wreck that can hold it, or any
+     * @param minLength the shortest wreck that can hold it
+     */
+    public record Taught(java.util.Optional<ResourceLocation> kind, int minLength) implements MilestoneCriterion {
+        public static final MapCodec<Taught> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                com.voidreclaimer.registry.ModCodecs.ID.optionalFieldOf("kind").forGetter(Taught::kind),
+                com.mojang.serialization.Codec.INT.optionalFieldOf("min_length", 0).forGetter(Taught::minLength)
+        ).apply(instance, Taught::new));
+
+        /** Whether a wreck of {@code kind} and {@code length} can hold it. */
+        public boolean liesIn(ResourceLocation wreck, int length) {
+            return length >= minLength && kind.map(wreck::equals).orElse(true);
+        }
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return false;
+        }
+
+        @Override
+        public MapCodec<Taught> codec() {
             return CODEC;
         }
     }

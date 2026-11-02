@@ -1,0 +1,5 @@
+{
+  "order": 5,
+  "requires": "void_reclaimer:schematic_mind_black",
+  "texture": "void_reclaimer:block/paint_mind_black"
+}

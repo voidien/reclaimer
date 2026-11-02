@@ -1,0 +1,5 @@
+{
+  "order": 3,
+  "requires": "void_reclaimer:schematic_fugitive_rust",
+  "texture": "void_reclaimer:block/paint_fugitive_rust"
+}

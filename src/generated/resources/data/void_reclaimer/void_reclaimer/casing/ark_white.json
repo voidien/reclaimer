@@ -1,0 +1,5 @@
+{
+  "order": 4,
+  "requires": "void_reclaimer:schematic_ark_white",
+  "texture": "void_reclaimer:block/paint_ark_white"
+}

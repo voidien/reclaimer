@@ -1,0 +1,5 @@
+{
+  "order": 6,
+  "requires": "void_reclaimer:schematic_hazard_stripes",
+  "texture": "void_reclaimer:block/paint_hazard_stripes"
+}

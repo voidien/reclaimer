@@ -202,6 +202,15 @@ public final class Replicator {
         }
     }
 
+    /** Gives {@code player} a milestone by other means than reaching it, with its toast and log. */
+    public static void grant(ServerPlayer player, ResourceKey<Milestone> milestone) {
+        ReplicatorData data = data(player);
+        if (!data.isUnlocked(milestone)) {
+            store(player, data.withUnlocked(milestone));
+            NeoForge.EVENT_BUS.post(new MilestoneReachedEvent(player, milestone));
+        }
+    }
+
     public static void checkMilestones(ServerPlayer player) {
         ReplicatorData data = trackItems(player, data(player));
         com.voidreclaimer.relic.Archive archive = com.voidreclaimer.relic.Archives.of(player.server);
