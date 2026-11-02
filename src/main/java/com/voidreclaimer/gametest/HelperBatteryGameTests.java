@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.StationPeripheral;
 import com.voidreclaimer.energy.EnergyTicker;
+import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperDroneItem;
 import com.voidreclaimer.helper.HelperLinks;
@@ -139,6 +140,58 @@ public final class HelperBatteryGameTests {
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                         clear(level, pos);
                         helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** A pad charges a drone in reach, pays for it in Forge Energy, and pays nothing for one that is full or out of reach, or that another pad has. */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aChargingPadChargesADroneAndPaysForIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(92_792, Y, Z);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos);
+            darkBox(level, pos);
+            helper.runAfterDelay(20, () -> {
+                HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.above()), HelperLinks.EMPTY, null);
+                HelperDrone far = HelperDrone.spawn(level, Vec3.atCenterOf(pos.offset(7, 2, 4)), HelperLinks.EMPTY, null);
+                drone.setBattery(0.5f);
+                far.setBattery(0.5f);
+                BlockPos at = pos.below(2);
+                level.setBlock(at, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+                ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(at);
+                int cost = pad.energyPerTick() * 20;
+                helper.runAfterDelay(45, () -> {
+                    helper.assertTrue(drone.battery() == 0.5f && pad.dronesCharging() == 0, "a pad with no power charged: " + drone.battery());
+                    pad.energy().receiveEnergy(pad.energyCapacity(), false);
+                    int full = pad.storedEnergy();
+                    helper.runAfterDelay(70, () -> {
+                        helper.assertTrue(drone.battery() > 0.51f, "a drone at a pad: " + drone.battery());
+                        helper.assertTrue(pad.dronesCharging() == 1, "the pad charged " + pad.dronesCharging() + " drones, with one out of reach");
+                        int spent = full - pad.storedEnergy();
+                        helper.assertTrue(spent > 0 && spent % cost == 0, "the pad spent " + spent);
+                        drone.setBattery(1f);
+                        helper.runAfterDelay(25, () -> {
+                            int before = pad.storedEnergy();
+                            helper.runAfterDelay(45, () -> {
+                                helper.assertTrue(pad.storedEnergy() == before, "a full drone cost " + (before - pad.storedEnergy()));
+                                drone.setBattery(0.5f);
+                                level.setBlock(at.above(), ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+                                ChargingPadBlockEntity other = (ChargingPadBlockEntity) level.getBlockEntity(at.above());
+                                other.energy().receiveEnergy(other.energyCapacity(), false);
+                                int both = pad.storedEnergy() + other.storedEnergy();
+                                helper.runAfterDelay(44, () -> {
+                                    int paid = both - pad.storedEnergy() - other.storedEnergy();
+                                    helper.assertTrue(paid > 0 && paid <= 3 * cost, "two pads paid " + paid + " for one drone in three looks at most");
+                                    level.setBlock(at.above(), Blocks.AIR.defaultBlockState(), 3);
+                                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                                    clear(level, pos);
+                                    helper.succeed();
+                                });
+                            });
+                        });
                     });
                 });
             });

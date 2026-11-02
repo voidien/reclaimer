@@ -154,6 +154,11 @@ public final class ModBlocks {
             com.voidreclaimer.monolith.MonolithStoneBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(5.0f, 12.0f).sound(SoundType.DEEPSLATE_TILES));
 
+    /** Charges Helper Drones nearby, on Forge Energy. */
+    public static final DeferredBlock<com.voidreclaimer.helper.ChargingPadBlock> CHARGING_PAD = BLOCKS.registerBlock("charging_pad",
+            com.voidreclaimer.helper.ChargingPadBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
     /** Passes an Uplink Seat's signal on, on Forge Energy. */
     public static final DeferredBlock<com.voidreclaimer.link.RelayBlock> RELAY = BLOCKS.registerBlock("relay",
             com.voidreclaimer.link.RelayBlock::new,

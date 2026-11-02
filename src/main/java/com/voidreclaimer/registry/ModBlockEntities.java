@@ -72,6 +72,9 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.RelayBlockEntity>> RELAY = BLOCK_ENTITIES.register("relay",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.RelayBlockEntity::new, ModBlocks.RELAY.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.voidreclaimer.helper.ChargingPadBlockEntity>> CHARGING_PAD = BLOCK_ENTITIES.register("charging_pad",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.helper.ChargingPadBlockEntity::new, ModBlocks.CHARGING_PAD.get()).build(null));
+
     public static final Supplier<BlockEntityType<com.voidreclaimer.relic.RelicLockerBlockEntity>> RELIC_LOCKER = BLOCK_ENTITIES.register("relic_locker",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.relic.RelicLockerBlockEntity::new, ModBlocks.RELIC_LOCKER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.relic.RelicCoreBlockEntity>> RELIC_CORE = BLOCK_ENTITIES.register("relic_core",

@@ -103,6 +103,9 @@ public class HelperDrone extends Entity implements GeoEntity {
     private float battery = 1f;
     /** What the battery takes in per tick, worked out about once a second. */
     private float charging;
+    /** What a Charging Pad gives, and until when: a pad says so once a second, and a drone that hears nothing stops. Neither is saved. */
+    private float padCharge;
+    private long padUntil;
     private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
     private final HelperSteering.Cells cells = this::canFlyThrough;
     /** The boxes of the big bodies near this drone, kept clear of like blocks. */
@@ -294,11 +297,25 @@ public class HelperDrone extends Entity implements GeoEntity {
         battery = HelperBattery.next(battery, charging, 0f, Config.HELPER_BATTERY_CAPACITY.get().floatValue());
     }
 
-    /** What sunlight and a Station Core give here, after any addon has had its say. */
+    /**
+     * A Charging Pad has this drone in reach, giving {@code charge} per tick until game time {@code until}. Pads look at the same moment, so a
+     * second pad in reach finds {@code until} already set, and is told no: it doesn't pay for what it wouldn't add.
+     */
+    boolean chargeFromPad(float charge, long until) {
+        if (padUntil >= until) {
+            return false;
+        }
+        padCharge = charge;
+        padUntil = until;
+        return true;
+    }
+
+    /** What sunlight, a Station Core and a Charging Pad give here, after any addon has had its say. */
     private float chargePerTick(ServerLevel server) {
         float sun = EnergyTicker.sunExposure(this, position());
         boolean atCore = server.getData(ModAttachments.STATIONS).nearest(position(), Config.HELPER_CORE_RANGE.get()).isPresent();
         float gain = HelperBattery.gain(sun, atCore, Config.HELPER_SUN_CHARGE.get().floatValue(), Config.HELPER_CORE_CHARGE.get().floatValue());
+        gain += server.getGameTime() < padUntil ? padCharge : 0f;
         return NeoForge.EVENT_BUS.post(new HelperChargeEvent(this, gain)).getCharge();
     }
 

@@ -91,6 +91,10 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_SUN_CHARGE;
     public static final ModConfigSpec.DoubleValue HELPER_CORE_CHARGE;
     public static final ModConfigSpec.DoubleValue HELPER_CORE_RANGE;
+    public static final ModConfigSpec.DoubleValue HELPER_PAD_CHARGE;
+    public static final ModConfigSpec.DoubleValue HELPER_PAD_RANGE;
+    public static final ModConfigSpec.IntValue HELPER_PAD_FE_PER_TICK;
+    public static final ModConfigSpec.IntValue HELPER_PAD_FE_BUFFER;
     public static final ModConfigSpec.DoubleValue HELPER_BATTERY_LOW;
     public static final ModConfigSpec.DoubleValue HELPER_FLAT_POWER;
     public static final ModConfigSpec.IntValue STATION_REPLICATOR_SPEED;
@@ -376,6 +380,10 @@ public final class Config {
         HELPER_SUN_CHARGE = BUILDER.comment("Charge gained per tick in full sunlight. Deep space's open sun is about 2/3 of full.").defineInRange("sunCharge", 1.2, 0.0, 100.0);
         HELPER_CORE_CHARGE = BUILDER.comment("Charge gained per tick within coreRange of a Station Core, on top of sunlight.").defineInRange("coreCharge", 4.0, 0.0, 1000.0);
         HELPER_CORE_RANGE = BUILDER.comment("How close to a Station Core a drone charges from it, in blocks.").defineInRange("coreRange", 32.0, 1.0, 256.0);
+        HELPER_PAD_CHARGE = BUILDER.comment("Charge gained per tick within padRange of a Charging Pad with power, on top of sunlight and a Station Core.").defineInRange("padCharge", 3.0, 0.0, 1000.0);
+        HELPER_PAD_RANGE = BUILDER.comment("How close to a Charging Pad a drone charges from it, in blocks.").defineInRange("padRange", 8.0, 1.0, 256.0);
+        HELPER_PAD_FE_PER_TICK = BUILDER.comment("Forge Energy a Charging Pad uses per tick for each drone it charges. An idle pad uses none.").defineInRange("padFePerTick", 10, 0, 1_000_000);
+        HELPER_PAD_FE_BUFFER = BUILDER.comment("Forge Energy a Charging Pad holds.").defineInRange("padFeBuffer", 4000, 1, 100_000_000);
         HELPER_BATTERY_LOW = BUILDER.comment("Share of a full battery below which a drone's speed and work start to fade.").defineInRange("batteryLow", 0.1, 0.01, 1.0);
         HELPER_FLAT_POWER = BUILDER.comment("Share of full speed and work a flat battery still gives, so a drone is never stranded.").defineInRange("flatPower", 0.25, 0.05, 1.0);
         BUILDER.pop();

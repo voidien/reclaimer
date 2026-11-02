@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.CCCompat;
+import com.voidreclaimer.compat.cc.ChargingPadPeripheral;
 import com.voidreclaimer.compat.cc.DysonPeripheral;
 import com.voidreclaimer.compat.cc.HelmPeripheral;
 import com.voidreclaimer.compat.cc.HoloPeripheral;
@@ -474,6 +475,25 @@ public final class CCPeripheralGameTests {
             relay.energy().receiveEnergy(500, false);
             helper.assertTrue(lua.getEnergy(relay) == 500, "the relay's energy reads " + lua.getEnergy(relay));
             helper.assertTrue(lua.getRange(relay) >= com.voidreclaimer.Config.LINK_RELAY_RANGE.get(), "the relay's range reads " + lua.getRange(relay));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theChargingPadIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(60_904, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ChargingPadPeripheral lua = new ChargingPadPeripheral();
+            var pad = place(level, pos, ModBlocks.CHARGING_PAD.get(), com.voidreclaimer.helper.ChargingPadBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Charging Pad", "getDronesCharging", "getRange", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+            helper.assertTrue(lua.getDronesCharging(pad) == 0 && lua.getEnergy(pad) == 0, "a fresh pad reads as running");
+            helper.assertTrue(lua.getEnergyCapacity(pad) == com.voidreclaimer.Config.HELPER_PAD_FE_BUFFER.get(), "the pad's buffer reads " + lua.getEnergyCapacity(pad));
+            helper.assertTrue(lua.getEnergyUse(pad) == com.voidreclaimer.Config.HELPER_PAD_FE_PER_TICK.get(), "the pad's use reads " + lua.getEnergyUse(pad));
+            helper.assertTrue(lua.getRange(pad) == com.voidreclaimer.Config.HELPER_PAD_RANGE.get(), "the pad's range reads " + lua.getRange(pad));
+            pad.energy().receiveEnergy(500, false);
+            helper.assertTrue(lua.getEnergy(pad) == 500, "the pad's energy reads " + lua.getEnergy(pad));
             level.removeBlock(pos, false);
             helper.succeed();
         });
