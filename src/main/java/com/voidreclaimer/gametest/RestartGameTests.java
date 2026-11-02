@@ -32,6 +32,13 @@ public final class RestartGameTests {
     private static final BlockPos PROBE_TARGET = new BlockPos(211_000, 300, 8);
     private static final java.util.UUID PROBE_OWNER = new java.util.UUID(70L, 71L);
     private static final int PROBE_TICKS = 100_000;
+    private static final BlockPos SHOT_SPOT = new BlockPos(211_400, 300, 8);
+    private static final BlockPos SHOT_TARGET = SHOT_SPOT.south(100);
+    private static final BlockPos DOUBLED_TARGET = new BlockPos(211_800, 300, 8);
+    private static final BlockPos LOST_TARGET = new BlockPos(212_200, 300, 8);
+    private static final java.util.UUID LANDED_OWNER = new java.util.UUID(72L, 73L);
+    /** Long enough for an outbox's look at the place. */
+    private static final int LOOK_TICKS = 60;
 
     private static final BlockPos SPOT = new BlockPos(75_000, 80, 0);
 
@@ -406,6 +413,97 @@ public final class RestartGameTests {
                     helper.assertTrue(wreck.items().size() > Bodies.data(wreck).sections().size(), "the sections are not in the wreck");
                     helper.succeed();
                 });
+    }
+
+    /** The launcher's chunk can reach the disk by unloading long before an autosave writes the level's list: the flight must be there first. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShotOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, SHOT_SPOT, 1, () -> {
+            space.setBlock(SHOT_SPOT, com.voidreclaimer.registry.ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            var launcher = (com.voidreclaimer.probe.ProbeLauncherBlockEntity) space.getBlockEntity(SHOT_SPOT);
+            launcher.payload().setStackInSlot(0, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.DRONE_SHELL.get()));
+            launcher.casings().setStackInSlot(0, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.PROBE_CASING.get()));
+            launcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            launcher.setSpeed(com.voidreclaimer.Config.PROBE_MIN_RPM.get());
+            launcher.setTarget(SHOT_TARGET);
+            space.getDataStorage().save();
+            String answer = launcher.fire(PROBE_OWNER);
+            helper.assertTrue(answer == null, "it answered " + answer);
+            space.getChunkSource().save(true);
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aShotOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var launcher = (com.voidreclaimer.probe.ProbeLauncherBlockEntity) space.getChunk(SHOT_SPOT).getBlockEntity(SHOT_SPOT);
+        helper.assertTrue(launcher != null && launcher.payload().getStackInSlot(0).isEmpty(), "the launcher's chunk wasn't the one that saved: " + launcher);
+        var flights = com.voidreclaimer.probe.ProbeFlights.of(space).stream().filter(each -> each.target().equals(SHOT_TARGET)).toList();
+        helper.assertTrue(flights.size() == 1 && !flights.get(0).delivered(), "the shot came back as " + flights);
+        com.voidreclaimer.probe.ProbeFlights.forget(space, SHOT_TARGET);
+        helper.succeed();
+    }
+
+    private static void landAShell(GameTestHelper helper, BlockPos target, java.util.function.Consumer<net.minecraft.gametest.framework.GameTestSequence> then) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, LANDED_OWNER);
+        player.setData(ModAttachments.LINK, LinkState.NONE);
+        com.voidreclaimer.probe.ProbeFlights.forget(space, target);
+        com.voidreclaimer.probe.ProbeFlights.launch(space, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.DRONE_SHELL.get()), target, LANDED_OWNER, 1);
+        var steps = helper.startSequence();
+        steps.thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.probe.ProbeFlights.of(space).stream().anyMatch(each -> each.target().equals(target) && each.delivered()), "it hasn't landed"));
+        then.accept(steps);
+    }
+
+    /** After a crash there is one shell where it landed, whichever copy came back. */
+    private static void oneShellAt(GameTestHelper helper, BlockPos target) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, LANDED_OWNER);
+        net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(target);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.isPositionEntityTicking(target), "its chunk isn't up"))
+                .thenExecuteAfter(LOOK_TICKS, () -> {
+                    var shells = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(target).inflate(12.0));
+                    helper.assertTrue(shells.size() == 1, "after the crash there are " + shells.size() + " shells");
+                    helper.assertTrue(com.voidreclaimer.probe.ProbeFlights.of(space).stream().noneMatch(each -> each.target().equals(target) && !each.delivered()), "it would land again");
+                    shells.forEach(BodyHost::discard);
+                    com.voidreclaimer.probe.ProbeFlights.forget(space, target);
+                    space.setChunkForced(chunk.x, chunk.z, false);
+                    TestPlayers.remove(player);
+                })
+                .thenSucceed();
+    }
+
+    /** The shell's chunk unloads a minute after it lands, well before an autosave: if the flight stayed as it was on the disk it would land a second shell. */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void aLandedShellIsNotDoubledByACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(DOUBLED_TARGET);
+        landAShell(helper, DOUBLED_TARGET, steps -> steps
+                .thenExecute(() -> com.voidreclaimer.probe.ProbeFlights.hurry(space))
+                .thenWaitUntil(() -> helper.assertFalse(space.getChunkSource().hasChunk(chunk.x, chunk.z), "its chunk is still loaded"))
+                .thenIdle(40)
+                .thenExecute(RestartTests::crash)
+                .thenSucceed());
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aLandedShellIsNotDoubledByACrashAfterRestart(GameTestHelper helper) {
+        oneShellAt(helper, DOUBLED_TARGET);
+    }
+
+    /** Crashed before its chunk reached the disk, a landed shell lives only in its outbox, and comes back from there. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLandedShellOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        landAShell(helper, LOST_TARGET, steps -> steps.thenExecute(RestartTests::crash).thenSucceed());
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aLandedShellOutlivesACrashAfterRestart(GameTestHelper helper) {
+        oneShellAt(helper, LOST_TARGET);
     }
 
     /** A probe in flight is saved with its level, and carries on where it was after a restart. */

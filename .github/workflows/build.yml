@@ -88,6 +88,9 @@ jobs:
           - aLinkOutlivesACrash
           - aRelayListOutlivesARestart
           - aProbeOutlivesARestart
+          - aShotOutlivesACrash
+          - aLandedShellIsNotDoubledByACrash
+          - aLandedShellOutlivesACrash
           - aWokenShellOutlivesACrash
           - aShellsQueuedItemsOutliveACrash
           - aMainBodyWreckOutlivesACrash
