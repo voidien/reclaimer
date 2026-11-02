@@ -45,6 +45,12 @@ public final class MachineSetup {
                 (entity, side) -> entity.output());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(),
                 (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(),
+                (entity, side) -> entity.input());
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
+            var pylon = com.voidreclaimer.shield.Pylons.at(level, pos);
+            return pylon == null ? null : pylon.input();
+        }, ModBlocks.PYLON_STONE.get());
         // The Monolith's own block ends up buried in its base, so any stone of its shape stands in for it.
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
             var monolith = com.voidreclaimer.monolith.Monoliths.at(level, pos);

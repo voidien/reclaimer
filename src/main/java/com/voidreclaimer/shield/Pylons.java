@@ -8,6 +8,7 @@ import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModTags;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
@@ -64,6 +66,22 @@ public final class Pylons {
 
     public static void forget(ServerLevel level, BlockPos pos) {
         level.setData(ModAttachments.PYLONS, of(level).without(pos));
+    }
+
+    /** A right-click with a Shield Cell: whether {@code pylon} took it. */
+    public static boolean feed(PylonBlockEntity pylon, ItemStack stack, Player player) {
+        if (!stack.is(ModTags.SHIELD_CELLS)) {
+            return false;
+        }
+        if (!pylon.getLevel().isClientSide() && pylon.takeCell(stack) && !player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        return true;
+    }
+
+    /** Whether a pylon stands fully charged in every corner of the planet. */
+    public static boolean allCharged(ServerLevel level) {
+        return CORNERS.stream().allMatch(corner -> in(level, corner).filter(MonolithList.Entry::lit).isPresent());
     }
 
     /** The pylon whose shape holds the block at {@code pos}, or null. Server only. */

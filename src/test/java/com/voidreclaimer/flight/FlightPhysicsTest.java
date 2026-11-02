@@ -1,12 +1,21 @@
 package com.voidreclaimer.flight;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class FlightPhysicsTest {
+    @Test
+    void onlyAFastDescentIsAFall() {
+        assertTrue(FlightPhysics.falling(-0.5));
+        assertFalse(FlightPhysics.falling(-FlightPhysics.FALLING_SPEED));
+        assertFalse(FlightPhysics.falling(0.0));
+        assertFalse(FlightPhysics.falling(0.5), "going up is no fall");
+    }
+
     private static final double EPS = 1.0E-6;
     /** Starter drone defaults: accel 0.03, brake 0.04, top speed 0.5 blocks/tick. */
     private static final FlightStats STARTER = new FlightStats(1.0, 0.03, 0.04, 0.5);

@@ -17,4 +17,10 @@ class ShipGapTest {
         String line = ShipGap.line("Dock", new Vec3(1, 2, 3), new Vec3(1, 2, 3), Vec3.ZERO, new Vec3(1, 2, 3));
         assertEquals("Client sees Dock at 1.0 2.0 3.0, 0.0 from the server's, 0.0 0.0 0.0 from the body", line);
     }
+
+    @Test
+    void aShipWithNoNameIsStillAShip() {
+        String line = ShipGap.line(null, Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, Vec3.ZERO);
+        assertEquals("Client sees a ship at 0.0 0.0 0.0, 0.0 from the server's, 0.0 0.0 0.0 from the body", line);
+    }
 }

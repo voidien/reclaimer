@@ -18,6 +18,24 @@ public final class PylonPeripheral implements GenericPeripheral {
         return pylon.raised();
     }
 
+    /** Shield Cells it has taken. */
+    @LuaFunction(mainThread = true)
+    public final int getCells(PylonBlockEntity pylon) {
+        return pylon.cells();
+    }
+
+    /** Shield Cells it needs before it can charge. */
+    @LuaFunction(mainThread = true)
+    public final int getCellsNeeded(PylonBlockEntity pylon) {
+        return pylon.cellsNeeded();
+    }
+
+    /** How far its charge has come, from 0 to 1. */
+    @LuaFunction(mainThread = true)
+    public final double getCharge(PylonBlockEntity pylon) {
+        return pylon.charge();
+    }
+
     /** The corner sector it stands in, numbered from 0. */
     @LuaFunction(mainThread = true)
     public final int getSector(PylonBlockEntity pylon) {

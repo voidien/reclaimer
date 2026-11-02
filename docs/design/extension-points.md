@@ -6,6 +6,8 @@ Every new extension point is added here in the same change.
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
+| `#void_reclaimer:shield_cells` | Item tag | What a Shield Pylon takes |
+| `PylonChargedEvent` | Event (`api.event`) | Once, when a pylon is fully charged |
 | `ClimateShieldRaisedEvent` | Event (`api.event`) | Once, when the Climate Shield goes up: the way into what comes after |
 | `void_reclaimer:shield_raised` | Milestone criterion | The Climate Shield is up |
 | `void_reclaimer:house_design` | Datapack registry, server only (`api.monolith.HouseDesign`) | `palette`, `layers` (text, a row at a time), `door`. Villagers pick one at random. An unknown letter leaves that block alone |
