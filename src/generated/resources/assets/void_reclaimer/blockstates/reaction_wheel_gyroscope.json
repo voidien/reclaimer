@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "void_reclaimer:block/reaction_wheel_gyroscope"
+    }
+  }
+}

@@ -106,6 +106,16 @@ public final class Ships {
         return out;
     }
 
+    public static List<GyroscopeBlockEntity> gyroscopesOf(ServerLevel level, ServerSubLevel ship) {
+        List<GyroscopeBlockEntity> out = new ArrayList<>();
+        for (BlockPos pos : blocksOf(level, ship)) {
+            if (level.getBlockEntity(pos) instanceof GyroscopeBlockEntity gyroscope) {
+                out.add(gyroscope);
+            }
+        }
+        return out;
+    }
+
     /** A unit vector along a block direction, as a JOML vector. */
     public static Vector3d unit(Direction direction) {
         return new Vector3d(direction.getStepX(), direction.getStepY(), direction.getStepZ());
