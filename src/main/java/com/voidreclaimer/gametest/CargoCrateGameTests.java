@@ -87,7 +87,7 @@ public final class CargoCrateGameTests {
             var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
             try {
-                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), null);
                 helper.assertTrue(crate.usedByHand(player), "a crate doesn't want a hand");
                 var shell = com.voidreclaimer.link.BodyHost.spawn(space, Vec3.atCenterOf(at), com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.data(player), player.getUUID());
                 helper.assertFalse(shell.usedByHand(player), "a right-click on a shell doesn't reach the tool");
