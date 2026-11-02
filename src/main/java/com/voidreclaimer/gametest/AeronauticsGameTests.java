@@ -1450,6 +1450,37 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /** The debug speed goes along the world's axes whichever way the ship points, and doesn't turn it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theDebugShipSpeedGoesAlongTheWorldsAxes(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(190_400, 200, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + (x - 1) + " " + y + " " + (z - 1) + " " + (x + 1) + " " + y + " " + (z + 1) + " minecraft:stone");
+            helper.runAfterDelay(5, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    var ship = shipNamed(space, pos);
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                    body.teleport(ship.logicalPose().position(), new org.joml.Quaterniond().rotateY(Math.PI / 3.0).rotateX(0.5));
+                    com.voidreclaimer.debug.ShipSpeed.set(ship, new Vec3(1.0, 0.0, 3.0));
+                    helper.runAfterDelay(3, () -> {
+                        var speed = body.getLinearVelocity(new org.joml.Vector3d());
+                        helper.assertTrue(speed.distance(1.0, 0.0, 3.0) < 0.01, "it went at " + speed);
+                        helper.assertTrue(body.getAngularVelocity(new org.joml.Vector3d()).length() < 0.01, "it turned: " + body.getAngularVelocity(new org.joml.Vector3d()));
+                        removeShip(server, space, pos);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** A fuelled, turning, open thruster pushes its ship away from the nozzle, through vacuum. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aChemicalThrusterPushesItsShip(GameTestHelper helper) {

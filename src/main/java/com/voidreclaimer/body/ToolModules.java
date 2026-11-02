@@ -80,6 +80,14 @@ public final class ToolModules {
         }
     });
 
+    /** Mining Laser: grinds rock as the drill does, at a distance and more slowly, for more energy; the reach is in {@link com.voidreclaimer.asteroid.Drilling}. */
+    public static final DeferredHolder<ToolModuleType, ToolModuleType> MINING_LASER = TYPES.register("mining_laser", () -> new ToolModuleType() {
+        @Override
+        public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
+            return state.is(ModBlocks.ASTEROID_BLOCKS) ? LASER_SPEED : speed;
+        }
+    });
+
     /** Matter Harvester: takes asteroid rock out whole, as the block item, more slowly than the drill. */
     public static final DeferredHolder<ToolModuleType, ToolModuleType> HARVESTER = TYPES.register("harvester", () -> new ToolModuleType() {
         @Override
@@ -91,6 +99,7 @@ public final class ToolModules {
     private static final float SALVAGE_SPEED = 20f;
     private static final float DRILL_SPEED = 10f;
     private static final float HARVESTER_SPEED = 4f;
+    private static final float LASER_SPEED = 5f;
 
     private ToolModules() {}
 

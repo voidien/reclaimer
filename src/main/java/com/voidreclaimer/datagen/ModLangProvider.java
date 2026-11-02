@@ -554,11 +554,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s m");
         add("hud.void_reclaimer.wreck_finder.shell", "Shell %s m");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
+        add(ModItems.MINING_LASER.get(), "Mining Laser");
+        add(ModItems.ION_DRIVE.get(), "Ion Drive");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
         add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that ship is too heavy.");
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");
+        add(ModItems.ION_SHIELDING.get(), "Ion Shielding");
         add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
         add(ModItems.FILTER_CARTRIDGE.get(), "Filter Cartridge");
         add("screen.void_reclaimer.uplink.order.hold", "Hold here");
@@ -578,6 +581,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.storage", "+%s inventory rows · +%s dust per kind");
         add("tooltip.void_reclaimer.module.plating", "+%s hearts");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
+        add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
         add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s m/s");
@@ -915,10 +919,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 2 hearts and some mass in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 6 hearts and more mass in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
+        add("replicator.void_reclaimer.description.ion_shielding", "Fit it to a shell and an ion storm can't thin the link to it, so a weak link holds. Goes in a utility mount, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");
+        add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Ship, Shuttle or Titan. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
+        add("replicator.void_reclaimer.description.mining_laser", "A drill you don't have to fly up to: it grinds asteroid rock to dust from 16 blocks off, half as fast as the Mechanical Drill and for three times the energy. For a Mech or bigger.");
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");

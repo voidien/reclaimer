@@ -14,6 +14,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
@@ -21,21 +24,47 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Asteroid rock only breaks to a powered Mechanical Drill or Matter Harvester (active tool module, empty hand).
- * The drill removes the block and refunds a little dust of its kind; the harvester lets the block drop as an item.
+ * Asteroid rock only breaks to a powered Mechanical Drill, Mining Laser or Matter Harvester (active tool module, empty hand).
+ * The drill and the laser remove the block and refund a little dust of its kind; the harvester lets the block drop as an item.
+ * The laser does it from further off, slower and for more energy.
  * Creative players break anything. The speed rule runs on both sides so the client doesn't even start digging; the
  * break rule is the server's own check.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class Drilling {
+    private static final net.minecraft.resources.ResourceLocation LASER_REACH = VoidReclaimer.id("mining_laser_reach");
+
     private Drilling() {}
 
-    /** Whether the player's active tool module is a powered drill or harvester. */
+    /** Whether the player's active tool module is a powered drill, laser or harvester. */
     public static boolean canDig(Player player) {
         ToolModuleType type = Modules.activeType(player);
-        return (type == ToolModules.DRILL.get() || type == ToolModules.HARVESTER.get()) && Energy.canPowerSystems(player);
+        return (grinds(type) || type == ToolModules.HARVESTER.get()) && Energy.canPowerSystems(player);
+    }
+
+    private static boolean grinds(ToolModuleType type) {
+        return type == ToolModules.DRILL.get() || type == ToolModules.MINING_LASER.get();
+    }
+
+    /** A laser's reach goes with it: on while it is the active tool, off the moment it isn't, and on both sides, since each checks the reach. */
+    @SubscribeEvent
+    static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        AttributeInstance range = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
+        if (range == null) {
+            return;
+        }
+        boolean aiming = Modules.activeType(player) == ToolModules.MINING_LASER.get();
+        if (aiming != range.hasModifier(LASER_REACH)) {
+            if (aiming) {
+                range.addTransientModifier(new AttributeModifier(LASER_REACH, Math.max(0.0, Config.LASER_REACH.get() - range.getValue()), AttributeModifier.Operation.ADD_VALUE));
+            } else {
+                range.removeModifier(LASER_REACH);
+            }
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -57,9 +86,10 @@ public final class Drilling {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.drill.needed").withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        Energy.consume(player, Config.DRILL_ENERGY.get().floatValue());
+        ToolModuleType type = Modules.activeType(player);
+        Energy.consume(player, (type == ToolModules.MINING_LASER.get() ? Config.LASER_ENERGY : Config.DRILL_ENERGY).get().floatValue());
         Wear.onToolUse(player);
-        if (Modules.activeType(player) == ToolModules.DRILL.get() && state.getBlock() instanceof AsteroidBlock rock) {
+        if (grinds(type) && state.getBlock() instanceof AsteroidBlock rock) {
             // The drill grinds the rock to dust: no drop, a refund of the block's own kind.
             event.setCanceled(true);
             ServerLevel level = player.serverLevel();
