@@ -5,6 +5,7 @@ import com.voidreclaimer.debug.GateTimer;
 import com.voidreclaimer.debug.Speedway;
 import com.voidreclaimer.debug.TestScenes;
 import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.launch.LaunchComplex;
 import com.voidreclaimer.launch.LaunchControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -342,6 +343,8 @@ public final class TestScenesGameTests {
             TestScenes.build(space, TestScenes.Scene.LAUNCH, null);
             helper.assertTrue(space.getBlockEntity(origin) instanceof LaunchControllerBlockEntity controller && controller.assembled(),
                     "the complex is not assembled");
+            // Left assembled it goes on firing into the sphere every test shares, and each satellite stretches every seat's reach.
+            LaunchComplex.disassemble((LaunchControllerBlockEntity) space.getBlockEntity(origin));
             helper.succeed();
         });
     }
