@@ -34,8 +34,9 @@ public final class BodyCrash {
         if (!Double.isFinite(reported.lengthSqr()) || !player.isAlive() || player.isCreative() || player.isSpectator() || Tether.data(player).recalling()) {
             return;
         }
-        // Against a ship, only what the two closed at: running up behind a hull is no crash however fast the two are going.
-        Vec3 lost = com.voidreclaimer.ship.ShipPush.closing(player, reported);
+        // Against a ship, only what the two closed at, and of that what the ship could stop: running up behind a hull is no crash however
+        // fast the two are going, and a light ship gives way.
+        Vec3 lost = com.voidreclaimer.ship.ShipPush.lostTo(player, reported);
         double perSecond = FlightStats.TICKS_PER_SECOND;
         // What a body can take goes by its own top speed: an Afterburner raises how fast it flies, not how hard it is.
         double top = Bodies.stats(player).flight().maxSpeed() * perSecond;
