@@ -236,6 +236,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
     public static final DeferredItem<BlockItem> DATA_MONOLITH = ITEMS.registerSimpleBlockItem(ModBlocks.DATA_MONOLITH);
     public static final DeferredItem<BlockItem> MONOLITH_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.MONOLITH_STONE);
+    public static final DeferredItem<BlockItem> SHIELD_PYLON = ITEMS.registerSimpleBlockItem(ModBlocks.SHIELD_PYLON);
+    public static final DeferredItem<BlockItem> PYLON_STONE = ITEMS.registerSimpleBlockItem(ModBlocks.PYLON_STONE);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> DRONE_SHELL = remoteShell("drone_shell", com.voidreclaimer.body.BuiltinBodies.DRONE);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> MECH_SHELL = remoteShell("mech_shell", com.voidreclaimer.body.BuiltinBodies.MECH);
     public static final DeferredItem<com.voidreclaimer.link.RemoteShellItem> SHIP_SHELL = remoteShell("ship_shell", com.voidreclaimer.body.BuiltinBodies.SHIP);

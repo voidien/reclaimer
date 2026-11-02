@@ -158,7 +158,7 @@ public final class SpaceWeatherTicker {
         Registry<SpaceWeather> registry = registry(level);
         for (var entry : registry.entrySet()) {
             SpaceWeather weather = entry.getValue();
-            if (!weather.always() && weather.dimensions().contains(level.dimension()) && weather.milestone().map(milestone -> reached(level, milestone)).orElse(true)) {
+            if (!weather.always() && !com.voidreclaimer.earth.ClimateShield.isUp(level) && weather.dimensions().contains(level.dimension()) && weather.milestone().map(milestone -> reached(level, milestone)).orElse(true)) {
                 candidates.add(candidate(entry.getKey().location(), weather));
             }
         }

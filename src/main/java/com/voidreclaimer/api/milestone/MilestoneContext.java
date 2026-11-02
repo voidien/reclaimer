@@ -15,12 +15,18 @@ import net.minecraft.resources.ResourceLocation;
  * @param itemsMade    ids of the items the player has held at some point (only those some milestone asks for are recorded)
  * @param dimensionsVisited ids of the dimensions the player has set foot in
  * @param sectorsRestored sectors of ruined Earth restored so far, the same for every player
+ * @param shieldUp     whether the Climate Shield is up, the same for every player
  */
 public record MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
-                               Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored) {
+                               Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp) {
     public MilestoneContext {
         itemsMade = Set.copyOf(itemsMade);
         dimensionsVisited = Set.copyOf(dimensionsVisited);
+    }
+
+    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+                            Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored) {
+        this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, false);
     }
 
     public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,

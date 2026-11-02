@@ -212,6 +212,22 @@ public final class ModCommands {
         return 0;
     }
 
+    private static int shield(CommandSourceStack source, Boolean up) {
+        var earth = source.getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
+        if (earth == null) {
+            source.sendFailure(Component.literal("No Earth to shield"));
+            return 0;
+        }
+        if (up != null && up) {
+            com.voidreclaimer.earth.ClimateShield.raise(earth);
+        } else if (up != null) {
+            com.voidreclaimer.earth.ClimateShield.lower(earth);
+        }
+        source.sendSuccess(() -> Component.literal("Climate Shield " + (com.voidreclaimer.earth.ClimateShield.isUp(earth) ? "up" : "down")
+                + ", " + (com.voidreclaimer.earth.ClimateShield.canStart(earth) ? "and it could start" : "and it could not start yet")), false);
+        return 1;
+    }
+
     private static int village(CommandSourceStack source, String action) {
         var level = source.getLevel();
         var monolith = com.voidreclaimer.debug.VillageReadout.monolith(level, net.minecraft.core.BlockPos.containing(source.getPosition()));
@@ -295,6 +311,10 @@ public final class ModCommands {
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("shield")
+                                .executes(ctx -> shield(ctx.getSource(), null))
+                                .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
+                                .then(Commands.literal("down").executes(ctx -> shield(ctx.getSource(), false))))
                         .then(Commands.literal("village")
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))

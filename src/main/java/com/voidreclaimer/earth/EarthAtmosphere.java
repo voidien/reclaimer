@@ -18,8 +18,8 @@ public final class EarthAtmosphere {
     }
 
     /** Rocks a second in the debris belt, given how much of the planet is restored and the config's rate over a ruined one. */
-    public static float beltRocks(float restored, double perSecond) {
-        return (float) Math.max(0.0, (1.0 - restored) * perSecond);
+    public static float beltRocks(float restored, double perSecond, double floor) {
+        return (float) Math.max(0.0, Math.max(floor, 1.0 - restored) * perSecond);
     }
 
     /** Condition one second outdoors takes from each section, given the config's rate per minute. */
