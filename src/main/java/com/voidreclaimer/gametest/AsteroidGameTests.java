@@ -244,6 +244,33 @@ public final class AsteroidGameTests {
         });
     }
 
+    /** An addon's tool that takes ore whole can dig, and the ore drops for it. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void anAddonToolTakesOreWhole(GameTestHelper helper) {
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.STICK);
+        tool.set(com.voidreclaimer.registry.ModDataComponents.MODULE.get(), com.voidreclaimer.api.body.ModuleStats.simple(ModuleKind.TOOL, 1, 0f));
+        tool.set(com.voidreclaimer.registry.ModDataComponents.TOOL_MODULE.get(), GameTestPack.ORE_TAKER);
+        withRock(helper, tool, rock -> {
+            rock.player().serverLevel().setBlock(rock.pos(), ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
+            helper.assertTrue(com.voidreclaimer.asteroid.Drilling.canDig(rock.player()), "an addon's tool can't dig");
+            float dustBefore = rock.player().getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+            helper.assertFalse(rock.breakIt().isCanceled(), "the addon's tool lost the ore");
+            helper.assertTrue(rock.player().getData(ModAttachments.DUST).get(DustKinds.METALLIC) == dustBefore, "it gave dust for ore it took whole");
+            helper.succeed();
+        });
+    }
+
+    /** A block a pack tags as ore is ground like any other, though it isn't our rock and has no dust to give. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aPacksOreDoesNotDropForAHarvester(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
+            rock.player().serverLevel().setBlock(rock.pos(), Blocks.DRIED_KELP_BLOCK.defaultBlockState(), 3);
+            helper.assertTrue(rock.breakIt().isCanceled(), "the pack's ore dropped");
+            helper.assertTrue(rock.state().isAir(), "the pack's ore is still there");
+            helper.succeed();
+        });
+    }
+
     private static void oreIsGround(GameTestHelper helper, ItemStack tool) {
         withRock(helper, tool, rock -> {
             ServerPlayer player = rock.player();

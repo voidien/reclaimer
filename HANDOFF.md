@@ -86,6 +86,7 @@ Verified on `main`: 228 GameTests in `runGameTestServer`, 36 Aeronautics GameTes
 - **Generators:** the GameTest world saves each dimension's generator. After changing a generator or dimension JSON, delete `run/world` before the run (CI is always fresh).
 - Test-only content lives in `src/main/resources/gametest_pack` (namespace `void_reclaimer_test`), loaded only on the GameTest server. `TestEventListeners` reacts to tagged test players (for example `NO_DUST`), and sets the GameTest server's view and simulation distance to 3.
 - **Don't start a second `helper.startSequence()` from inside a running sequence step**; chain steps on one sequence.
+- **Don't call `helper.onEachTick` inside a running `runAfterDelay`:** it adds to the map `GameTestInfo` is iterating, and the task runs a second time. Call it from the test's top level, or use `startSequence().thenWaitUntil`.
 - **Long jobs:** to skip a long Replicator job, rewrite the job's progress with `Replicator.store` (see `ReplicatorGameTests.kitsDeliverEveryPartAndKeepSalvagePrices`).
 - Timeouts are at most 900 ticks; a test that needs more splits its work.
 
