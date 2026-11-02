@@ -16,12 +16,21 @@ import net.minecraft.resources.ResourceLocation;
  * @param dimensionsVisited ids of the dimensions the player has set foot in
  * @param sectorsRestored sectors of ruined Earth restored so far, the same for every player
  * @param shieldUp     whether the Climate Shield is up, the same for every player
+ * @param logsDecoded  how many logs of each kind have been decoded, the same for every player
+ * @param archiveComplete whether every log there is has been decoded, the same for every player
  */
 public record MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
-                               Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp) {
+                               Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp,
+                               java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete) {
     public MilestoneContext {
         itemsMade = Set.copyOf(itemsMade);
         dimensionsVisited = Set.copyOf(dimensionsVisited);
+        logsDecoded = java.util.Map.copyOf(logsDecoded);
+    }
+
+    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+                            Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp) {
+        this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp, java.util.Map.of(), false);
     }
 
     public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,

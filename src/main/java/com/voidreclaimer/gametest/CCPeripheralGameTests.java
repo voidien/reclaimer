@@ -447,7 +447,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.MonolithPeripheral();
             var monolith = place(level, pos, ModBlocks.DATA_MONOLITH.get(), com.voidreclaimer.monolith.MonolithBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Data Monolith", "isOnline", "isRaised", "getTrust", "getSector", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+            requireMethods(helper, Lookup.of(level, pos), "Data Monolith", "getLogsDecoded", "isDecoding", "isOnline", "isRaised", "getTrust", "getSector", "getEnergy", "getEnergyCapacity", "getEnergyUse");
             helper.assertTrue(!lua.isOnline(monolith) && lua.getEnergy(monolith) == 0, "a fresh Monolith reads as running");
             helper.assertTrue(lua.getEnergyCapacity(monolith) == com.voidreclaimer.Config.MONOLITH_FE_BUFFER.get(), "the Monolith's buffer reads " + lua.getEnergyCapacity(monolith));
             helper.assertTrue(lua.getEnergyUse(monolith) == com.voidreclaimer.Config.MONOLITH_FE_PER_TICK.get(), "the Monolith's use reads " + lua.getEnergyUse(monolith));

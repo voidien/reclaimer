@@ -43,6 +43,8 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
     private static final String RAISED = "raised";
     private static final String RAISED_AT = "raised_at";
     private static final String VILLAGE = "village";
+    private static final String ARCHIVE = "archive";
+    private static final String DECODED_AT = "decoded_at";
     private static final long DAY_TICKS = 24_000L;
     private static final int NOTE_TICKS = 20;
 
@@ -54,6 +56,18 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         }
     };
     private final IItemHandler output = new TakeOnly();
+    private final ItemStackHandler archive = new ItemStackHandler(1) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return stack.is(com.voidreclaimer.registry.ModTags.ARCHIVE_ITEMS);
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
+    private long decodedAt;
     private int stored;
     private boolean raised;
     private long raisedAt;
@@ -69,6 +83,12 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
                 case MonolithMenu.VILLAGERS -> villagers;
                 case MonolithMenu.SHIELD_READY -> level instanceof ServerLevel server && com.voidreclaimer.shield.Pylons.allCharged(server) && !com.voidreclaimer.earth.ClimateShield.isUp(server) ? 1 : 0;
                 case MonolithMenu.HOUSES_ALLOWED -> housesAllowed();
+                case MonolithMenu.ARCHIVE_PERCENT -> level == null ? 0 : com.voidreclaimer.relic.Archives.percent(MonolithBlockEntity.this, level.getGameTime());
+                case MonolithMenu.ARCHIVE_STATE -> level instanceof ServerLevel server ? com.voidreclaimer.relic.Archives.state(server, MonolithBlockEntity.this).ordinal() : 0;
+                case MonolithMenu.LOGS_READ -> level instanceof ServerLevel server ? com.voidreclaimer.relic.Archives.logs(level.registryAccess()).stream()
+                        .filter(log -> com.voidreclaimer.relic.Archives.of(server.getServer()).count(log.kind()) >= log.order()).mapToInt(log -> 1).sum() : 0;
+                case MonolithMenu.LOGS_ALL -> level == null ? 0 : com.voidreclaimer.relic.Archives.logs(level.registryAccess()).size();
+                case MonolithMenu.SHARDS -> archive.getStackInSlot(0).getCount();
                 default -> 0;
             };
         }
@@ -78,7 +98,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
 
         @Override
         public int getCount() {
-            return 6;
+            return MonolithMenu.DATA;
         }
     };
 
@@ -208,6 +228,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         if (level.getGameTime() % NOTE_TICKS == 0) {
             Villagers.tick((ServerLevel) level, monolith, level.getGameTime(), runs);
             VillageRocks.second((ServerLevel) level, monolith);
+            com.voidreclaimer.relic.Archives.tick((ServerLevel) level, monolith, level.getGameTime(), runs);
             if (runs) {
                 Tributes.tick((ServerLevel) level, monolith, level.getGameTime());
             }
@@ -225,7 +246,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
 
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new MonolithMenu(id, inventory, tributes, menuData, worldPosition);
+        return new MonolithMenu(id, inventory, tributes, archive, menuData, worldPosition);
     }
 
     private void raise(ServerLevel level) {
@@ -259,6 +280,8 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         tag.putLong(RAISED_AT, raisedAt);
         Village.CODEC.encodeStart(NbtOps.INSTANCE, village).ifSuccess(saved -> tag.put(VILLAGE, saved));
         tag.put(TRIBUTES, tributes.serializeNBT(registries));
+        tag.put(ARCHIVE, archive.serializeNBT(registries));
+        tag.putLong(DECODED_AT, decodedAt);
     }
 
     @Override
@@ -270,6 +293,27 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         village = Village.CODEC.parse(NbtOps.INSTANCE, tag.getCompound(VILLAGE)).result().orElse(Village.NONE);
         if (tag.contains(TRIBUTES)) {
             tributes.deserializeNBT(registries, tag.getCompound(TRIBUTES));
+        }
+        if (tag.contains(ARCHIVE)) {
+            archive.deserializeNBT(registries, tag.getCompound(ARCHIVE));
+        }
+        decodedAt = tag.getLong(DECODED_AT);
+    }
+
+    /** What is waiting to be decoded. */
+    public ItemStackHandler archive() {
+        return archive;
+    }
+
+    /** The game time the decode under way finishes, or 0 with none. */
+    public long decodedAt() {
+        return decodedAt;
+    }
+
+    public void setDecodedAt(long time) {
+        if (decodedAt != time) {
+            decodedAt = time;
+            setChanged();
         }
     }
 

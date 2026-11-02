@@ -26,6 +26,10 @@ public final class ModTags {
     public static final TagKey<Item> SLURRY_FEED = ItemTags.create(VoidReclaimer.id("spire/slurry_feed"));
     /** Sensors that mark the nearest block of each ore. */
     public static final TagKey<Item> ORE_PROSPECTOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/ore_prospector"));
+    /** What a Monolith's archive takes. */
+    public static final TagKey<Item> ARCHIVE_ITEMS = ItemTags.create(VoidReclaimer.id("archive_items"));
+    /** Pieces of a memory: several make one log. */
+    public static final TagKey<Item> DATA_SHARDS = ItemTags.create(VoidReclaimer.id("data_shards"));
     public static final TagKey<Item> RELIC_SCANNER_MODULES = ItemTags.create(VoidReclaimer.id("modules/relic_scanner"));
     /** Modules shown on a composed body: a chassis with {@code "trim": false} refuses them. */
     public static final TagKey<Item> TRIM_MODULES = ItemTags.create(VoidReclaimer.id("modules/trim"));

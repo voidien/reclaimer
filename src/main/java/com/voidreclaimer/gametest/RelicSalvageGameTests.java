@@ -92,6 +92,21 @@ public final class RelicSalvageGameTests {
         });
     }
 
+    /** A drill or a blast is no gentler than a hand: a core broken with no player leaves its shard too. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCoreBrokenByNoOneLeavesAShard(GameTestHelper helper) {
+        BlockPos at = new BlockPos(201_600, 300, 8);
+        NaniteGameTests.inEntityTickingArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            core(space, at);
+            space.destroyBlock(at, true);
+            List<ItemEntity> dropped = space.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(2.0));
+            helper.assertTrue(dropped.size() == 1 && KIND.equals(dropped.get(0).getItem().get(ModDataComponents.RELIC_KIND.get())), "it left " + dropped);
+            dropped.forEach(ItemEntity::discard);
+            helper.succeed();
+        });
+    }
+
     /** A hull plate has no recipe to refund, so its value comes from the data map, with no item left behind. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theHullBreaksDownForDust(GameTestHelper helper) {

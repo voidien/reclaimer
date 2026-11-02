@@ -36,6 +36,14 @@ public final class TestEventListeners {
     /** This player's body can't come apart or go back together. */
     public static final String REFUSE_SEPARATION = "vr_test_refuse_separation";
 
+    /** A log of this kind is refused when it is done. */
+    public static final net.minecraft.resources.ResourceLocation REFUSED_LOG_KIND = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "refused");
+
+    @SubscribeEvent
+    static void onLogDecoded(com.voidreclaimer.api.event.RelicLogDecodedEvent event) {
+        event.setCanceled(REFUSED_LOG_KIND.equals(event.kind()));
+    }
+
     @SubscribeEvent
     static void onBodyApart(com.voidreclaimer.api.event.BodySeparationEvent.Apart event) {
         event.setCanceled(event.getPlayer().getTags().contains(REFUSE_SEPARATION));

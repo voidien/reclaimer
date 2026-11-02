@@ -48,6 +48,18 @@ public final class MonolithPeripheral implements GenericPeripheral {
         return monolith.energyCapacity();
     }
 
+    /** How many logs have been decoded, for the whole world. */
+    @LuaFunction(mainThread = true)
+    public final int getLogsDecoded(MonolithBlockEntity monolith) {
+        return monolith.getLevel() == null || monolith.getLevel().getServer() == null ? 0 : com.voidreclaimer.relic.Archives.of(monolith.getLevel().getServer()).total();
+    }
+
+    /** Whether it is decoding a log now. */
+    @LuaFunction(mainThread = true)
+    public final boolean isDecoding(MonolithBlockEntity monolith) {
+        return monolith.decodedAt() != 0L;
+    }
+
     /** Forge Energy it uses each tick while it runs. */
     @LuaFunction(mainThread = true)
     public final int getEnergyUse(MonolithBlockEntity monolith) {

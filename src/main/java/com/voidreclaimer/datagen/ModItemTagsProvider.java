@@ -26,6 +26,8 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.TRIM_MODULES).add(ModItems.BRASS_TRIM.get(), ModItems.COGWHEEL_CROWN.get());
         tag(ModTags.ORE_PROSPECTOR_MODULES).add(ModItems.ORE_PROSPECTOR.get());
         tag(ModTags.RELIC_SCANNER_MODULES).add(ModItems.RELIC_SCANNER.get());
+        tag(ModTags.ARCHIVE_ITEMS).add(ModItems.DATA_CORE.get(), ModItems.DATA_SHARD.get());
+        tag(ModTags.DATA_SHARDS).add(ModItems.DATA_SHARD.get());
         tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());
         tag(ModTags.SLURRY_FEED).add(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO,
                 net.minecraft.world.item.Items.BEETROOT, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.APPLE);

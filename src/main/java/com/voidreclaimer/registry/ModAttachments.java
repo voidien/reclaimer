@@ -131,6 +131,11 @@ public final class ModAttachments {
                     .build());
 
     /** A level's Data Monoliths, saved with it so that an unloaded one still holds its sector. The server's alone. */
+    /** The logs decoded so far, kept on Earth. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.relic.Archive>> ARCHIVE = ATTACHMENT_TYPES.register("archive",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.relic.Archive.EMPTY)
+                    .serialize(com.voidreclaimer.relic.Archive.CODEC)
+                    .build());
     /** The wrecks of a level that have gone dark. */
     public static final Supplier<AttachmentType<com.voidreclaimer.relic.RelicsCleared>> RELICS_CLEARED = ATTACHMENT_TYPES.register("relics_cleared",
             () -> AttachmentType.builder(() -> com.voidreclaimer.relic.RelicsCleared.NONE)

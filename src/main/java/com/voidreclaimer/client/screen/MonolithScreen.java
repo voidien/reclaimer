@@ -3,6 +3,7 @@ package com.voidreclaimer.client.screen;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.MonolithMenu;
 import com.voidreclaimer.monolith.Trust;
+import com.voidreclaimer.relic.Archives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -13,7 +14,7 @@ import net.minecraft.world.inventory.Slot;
 /** What a Data Monolith shows: its power, how far the villagers trust you, how the village stands, and what they have left for you. */
 public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
     private static final int WIDTH = 176;
-    private static final int HEIGHT = 178;
+    private static final int HEIGHT = 190;
     private static final int PANEL = 0xE0101820;
     private static final int BORDER = 0xFF3A6A80;
     private static final int SLOT = 0xFF1C2A36;
@@ -56,6 +57,16 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
         }
     }
 
+    private Component archive() {
+        return switch (Archives.State.values()[Math.min(menu.value(MonolithMenu.ARCHIVE_STATE), Archives.State.values().length - 1)]) {
+            case DECODING -> Component.translatable("screen.void_reclaimer.monolith.decoding", menu.value(MonolithMenu.ARCHIVE_PERCENT));
+            case DARK -> Component.translatable("screen.void_reclaimer.monolith.decode_dark");
+            case NEEDS_SHARDS -> Component.translatable("screen.void_reclaimer.monolith.needs_shards", menu.value(MonolithMenu.SHARDS), com.voidreclaimer.Config.RELIC_SHARDS_A_LOG.get());
+            case NOTHING_NEW -> Component.translatable("screen.void_reclaimer.monolith.nothing_new");
+            case IDLE -> Component.translatable("screen.void_reclaimer.monolith.archive", menu.value(MonolithMenu.LOGS_READ), menu.value(MonolithMenu.LOGS_ALL));
+        };
+    }
+
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, 8, 6, ACCENT, false);
@@ -65,6 +76,7 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
                 Component.translatable("screen.void_reclaimer.monolith.trust." + Trust.word(trust))), 8, 20 + LINE, TEXT, false);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.houses", menu.value(MonolithMenu.HOUSES), menu.value(MonolithMenu.HOUSES_ALLOWED),
                 menu.value(MonolithMenu.VILLAGERS)), 8, 20 + 2 * LINE, TEXT, false);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.tributes"), 8, 56, DIM, false);
+        graphics.drawString(font, archive(), 8, 20 + 3 * LINE, TEXT, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.tributes"), 8, 68, DIM, false);
     }
 }

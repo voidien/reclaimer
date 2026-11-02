@@ -36,6 +36,9 @@ public final class VillageReadout {
         lines.add("Houses " + village.finished() + " finished of " + village.houses().size() + " begun, " + monolith.housesAllowed() + " allowed, next in " + Math.max(0L, village.nextHouseAt() - now) + " ticks");
         lines.add("Villagers " + monolith.villagers() + " at the last look, " + village.arrivals() + " have come" + (village.replaceAt() == 0L ? "" : ", another in " + Math.max(0L, village.replaceAt() - now) + " ticks"));
         lines.add("Next tribute in " + Math.max(0L, village.nextTributeAt() - now) + " ticks");
+        var archive = com.voidreclaimer.relic.Archives.of(level.getServer());
+        lines.add("Archive: " + archive.total() + " of " + com.voidreclaimer.relic.Archives.logs(level.registryAccess()).size() + " logs " + archive.decoded() + ", "
+                + com.voidreclaimer.relic.Archives.state(level, monolith) + (monolith.decodedAt() == 0L ? "" : ", done in " + Math.max(0L, monolith.decodedAt() - now) + " ticks"));
         return lines;
     }
 
@@ -52,6 +55,9 @@ public final class VillageReadout {
         long now = level.getGameTime();
         Village village = monolith.village().nextAt(now).tributeAt(now);
         monolith.setVillage(village.replaceAt() == 0L ? village : village.replacingAt(now));
+        if (monolith.decodedAt() != 0L) {
+            monolith.setDecodedAt(now);
+        }
     }
 
     /** Fills the buffer, for a look without a generator. */

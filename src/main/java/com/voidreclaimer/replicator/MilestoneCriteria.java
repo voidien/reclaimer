@@ -28,9 +28,44 @@ public final class MilestoneCriteria {
         TYPES.register("dimension_visited", () -> DimensionVisited.CODEC);
         TYPES.register("sectors_restored", () -> SectorsRestored.CODEC);
         TYPES.register("shield_raised", () -> ShieldRaised.CODEC);
+        TYPES.register("log_decoded", () -> LogDecoded.CODEC);
+        TYPES.register("archive_complete", () -> ArchiveComplete.CODEC);
     }
 
     private MilestoneCriteria() {}
+
+    /** A log: reached once {@code order} logs of {@code kind} have been decoded, so the log's own place in its kind is its order, from 1. */
+    public record LogDecoded(ResourceLocation kind, int order) implements MilestoneCriterion {
+        public static final MapCodec<LogDecoded> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                com.voidreclaimer.registry.ModCodecs.ID.fieldOf("kind").forGetter(LogDecoded::kind),
+                com.mojang.serialization.Codec.intRange(1, Integer.MAX_VALUE).fieldOf("order").forGetter(LogDecoded::order)
+        ).apply(instance, LogDecoded::new));
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return context.logsDecoded().getOrDefault(kind, 0) >= order;
+        }
+
+        @Override
+        public MapCodec<LogDecoded> codec() {
+            return CODEC;
+        }
+    }
+
+    /** Every log there is has been decoded. */
+    public record ArchiveComplete() implements MilestoneCriterion {
+        public static final MapCodec<ArchiveComplete> CODEC = MapCodec.unit(new ArchiveComplete());
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return context.archiveComplete();
+        }
+
+        @Override
+        public MapCodec<ArchiveComplete> codec() {
+            return CODEC;
+        }
+    }
 
     /** Reached immediately (the AI comes online). */
     public record Always() implements MilestoneCriterion {

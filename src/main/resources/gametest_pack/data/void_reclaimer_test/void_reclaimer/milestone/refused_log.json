@@ -1,0 +1,4 @@
+{
+  "criterion": {"type": "void_reclaimer:log_decoded", "kind": "void_reclaimer_test:refused", "order": 1},
+  "order": 9001
+}
