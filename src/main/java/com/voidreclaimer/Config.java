@@ -95,6 +95,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_PAD_RANGE;
     public static final ModConfigSpec.IntValue HELPER_PAD_FE_PER_TICK;
     public static final ModConfigSpec.IntValue HELPER_PAD_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue HELPER_HOME_BELOW;
+    public static final ModConfigSpec.DoubleValue HELPER_HOME_FULL;
+    public static final ModConfigSpec.DoubleValue HELPER_HOME_RANGE;
     public static final ModConfigSpec.DoubleValue HELPER_BATTERY_LOW;
     public static final ModConfigSpec.DoubleValue HELPER_FLAT_POWER;
     public static final ModConfigSpec.IntValue STATION_REPLICATOR_SPEED;
@@ -382,6 +385,9 @@ public final class Config {
         HELPER_PAD_RANGE = BUILDER.comment("How close to a Charging Pad a drone charges from it, in blocks.").defineInRange("padRange", 8.0, 1.0, 256.0);
         HELPER_PAD_FE_PER_TICK = BUILDER.comment("Forge Energy a Charging Pad uses per tick for each drone it charges. An idle pad uses none.").defineInRange("padFePerTick", 10, 0, 1_000_000);
         HELPER_PAD_FE_BUFFER = BUILDER.comment("Forge Energy a Charging Pad holds.").defineInRange("padFeBuffer", 4000, 1, 100_000_000);
+        HELPER_HOME_BELOW = BUILDER.comment("Share of a full battery below which a drone leaves its job for a Station Core or a Charging Pad, if one is in homeRange.").defineInRange("homeBelow", 0.2, 0.0, 1.0);
+        HELPER_HOME_FULL = BUILDER.comment("Share of a full battery at which a drone that went to charge goes back to its job.").defineInRange("homeFull", 0.9, 0.0, 1.0);
+        HELPER_HOME_RANGE = BUILDER.comment("How far a low drone looks for somewhere to charge, in blocks.").defineInRange("homeRange", 128.0, 0.0, 4096.0);
         HELPER_BATTERY_LOW = BUILDER.comment("Share of a full battery below which a drone's speed and work start to fade.").defineInRange("batteryLow", 0.1, 0.01, 1.0);
         HELPER_FLAT_POWER = BUILDER.comment("Share of full speed and work a flat battery still gives, so a drone is never stranded.").defineInRange("flatPower", 0.25, 0.05, 1.0);
         BUILDER.pop();

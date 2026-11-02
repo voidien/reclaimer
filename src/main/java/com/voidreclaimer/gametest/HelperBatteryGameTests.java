@@ -198,6 +198,89 @@ public final class HelperBatteryGameTests {
         });
     }
 
+    /** Low, a drone leaves its job for a pad with power, stops in its reach and charges, then takes the job up where it left off, cargo and all. */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aLowDroneGoesToAPadAndBackToItsJob(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(92_888, Y, Z);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos);
+            BlockPos source = pos.offset(6, 0, 6);
+            BlockPos destination = pos.offset(-6, 0, 6);
+            chest(level, source).setItem(0, new ItemStack(Items.COBBLESTONE, 64));
+            chest(level, destination);
+            BlockPos at = pos.offset(-7, 0, -7);
+            level.setBlock(at, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(at);
+            pad.energy().receiveEnergy(pad.energyCapacity(), false);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(source.above(2)), new HelperLinks(Optional.of(source), Optional.of(destination)), null);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(!drone.carried().isEmpty(), "the drone never loaded"))
+                    // Low enough to fly slowly, so it still has its load when it next looks at its battery.
+                    .thenExecute(() -> drone.setBattery(0.03f))
+                    .thenWaitUntil(() -> helper.assertTrue(drone.goingHome(), "a low drone stayed at its job"))
+                    .thenWaitUntil(() -> helper.assertTrue(drone.status().getContents() instanceof TranslatableContents says && says.getKey().endsWith(".charging"), "the drone never reached the pad: " + drone.status().getContents()))
+                    .thenExecute(() -> helper.assertTrue(!drone.carried().isEmpty(), "the drone lost its cargo on the way"))
+                    .thenWaitUntil(() -> helper.assertTrue(pad.dronesCharging() == 1 && drone.battery() > 0.04f, "the pad is not charging the drone: " + drone.battery()))
+                    .thenExecute(() -> drone.setBattery(0.95f))
+                    .thenWaitUntil(() -> helper.assertTrue(!drone.goingHome(), "a charged drone stayed at the pad"))
+                    .thenWaitUntil(() -> helper.assertTrue(level.getBlockEntity(destination) instanceof Container chest && !chest.isEmpty(), "the drone never finished its job"))
+                    .thenExecute(() -> {
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        clear(level, pos);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** With nowhere to charge, or at a place that goes away, a low drone just keeps working, and slower as ever. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLowDroneWithNowhereToGoKeepsWorking(GameTestHelper helper) {
+        // Further from any other test's pad than a drone looks.
+        BlockPos pos = new BlockPos(93_288, Y, Z);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos);
+            BlockPos at = pos.offset(-7, 0, -7);
+            level.setBlock(at, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos), HelperLinks.EMPTY, null);
+            drone.setBattery(0.1f);
+            helper.runAfterDelay(50, () -> {
+                helper.assertTrue(!drone.goingHome(), "a drone went to a pad with no power");
+                ChargingPadBlockEntity pad = (ChargingPadBlockEntity) level.getBlockEntity(at);
+                pad.energy().receiveEnergy(pad.energyCapacity(), false);
+                helper.startSequence()
+                        .thenWaitUntil(() -> helper.assertTrue(drone.goingHome(), "a low drone did not go to a pad with power"))
+                        .thenExecute(() -> level.setBlock(at, Blocks.AIR.defaultBlockState(), 3))
+                        .thenWaitUntil(() -> helper.assertTrue(!drone.goingHome(), "a drone is still going to a pad that was broken"))
+                        .thenExecute(() -> clear(level, pos))
+                        .thenSucceed();
+            });
+        });
+    }
+
+    /** A Station Core is a place to charge too, and a low drone already in its reach stops work there until it is charged. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLowDroneStopsAtAStationCore(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(94_504, Y, Z);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 7, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos);
+            level.setBlock(pos.below(3), ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos), HelperLinks.EMPTY, null);
+            drone.setBattery(0.1f);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(drone.goingHome(), "a low drone did not stop at a Station Core"))
+                    .thenExecute(() -> drone.setBattery(0.95f))
+                    .thenWaitUntil(() -> helper.assertTrue(!drone.goingHome(), "a charged drone did not go back to work"))
+                    .thenExecute(() -> {
+                        level.setBlock(pos.below(3), Blocks.AIR.defaultBlockState(), 3);
+                        clear(level, pos);
+                    })
+                    .thenSucceed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aFlatMinerDigsSlowly(GameTestHelper helper) {
         BlockPos pos = new BlockPos(92_296, Y, Z);

@@ -107,6 +107,9 @@ public class ChargingPadBlockEntity extends BlockEntity {
             setChanged();
         }
         charging = served;
+        if (place != null && stored >= cost) {
+            ChargingPads.seen(level, worldPosition, place);
+        }
     }
 
     @Override
