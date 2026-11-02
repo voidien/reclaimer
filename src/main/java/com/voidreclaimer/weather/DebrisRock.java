@@ -46,6 +46,14 @@ public class DebrisRock extends Entity implements ItemSupplier {
     private static final int LIFE_TICKS = 200;
     private static final ItemStack LOOK = new ItemStack(Items.COBBLESTONE);
 
+    /** How far around where it lands a falling rock can break blocks. */
+    private static final int FALL_REACH = 1;
+    /** The hardest block a falling rock breaks: anything a village builds with. */
+    private static final float FALL_HARDEST = 3f;
+
+    /** Whether this one has fallen from the belt onto the ground, and breaks what it lands on. Lost on a reload, as a rock in flight doesn't last that long. */
+    private boolean falling;
+
     public DebrisRock(EntityType<? extends DebrisRock> type, Level level) {
         super(type, level);
         noPhysics = true;
@@ -58,6 +66,13 @@ public class DebrisRock extends Entity implements ItemSupplier {
         rock.setPos(from);
         rock.setDeltaMovement(speed);
         level.addFreshEntity(rock);
+        return rock;
+    }
+
+    /** One rock falling from the belt from {@code from}, moving {@code speed} blocks a tick, which breaks a little of what it lands on. */
+    public static DebrisRock fall(ServerLevel level, Vec3 from, Vec3 speed) {
+        DebrisRock rock = launch(level, from, speed);
+        rock.falling = true;
         return rock;
     }
 
@@ -121,7 +136,15 @@ public class DebrisRock extends Entity implements ItemSupplier {
     }
 
     private void hit(ServerLevel level, BlockHitResult block) {
-        if (BodyCrash.canBreak(level, block.getBlockPos(), CrashRules.hardness(speed(), MASS, Config.CRASH_SAFE_SPEED.get()))) {
+        if (falling) {
+            for (BlockPos pos : BlockPos.betweenClosed(block.getBlockPos().offset(-FALL_REACH, -FALL_REACH, -FALL_REACH), block.getBlockPos().offset(FALL_REACH, FALL_REACH, FALL_REACH))) {
+                float hardness = level.getBlockState(pos).getDestroySpeed(level, pos);
+                if (hardness >= 0f && hardness <= FALL_HARDEST && !level.getBlockState(pos).isAir() && !level.getBlockState(pos).is(com.voidreclaimer.registry.ModBlocks.CRASH_PROOF)) {
+                    level.destroyBlock(pos, false);
+                }
+            }
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.7f, 1.2f);
+        } else if (BodyCrash.canBreak(level, block.getBlockPos(), CrashRules.hardness(speed(), MASS, Config.CRASH_SAFE_SPEED.get()))) {
             level.destroyBlock(block.getBlockPos(), true);
         }
         end(level);

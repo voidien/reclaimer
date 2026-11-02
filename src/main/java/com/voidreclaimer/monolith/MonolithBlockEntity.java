@@ -198,6 +198,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         }
         if (level.getGameTime() % NOTE_TICKS == 0) {
             Villagers.tick((ServerLevel) level, monolith, level.getGameTime(), runs);
+            VillageRocks.second((ServerLevel) level, monolith);
             if (runs) {
                 Tributes.tick((ServerLevel) level, monolith, level.getGameTime());
             }
