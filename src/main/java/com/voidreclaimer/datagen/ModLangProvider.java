@@ -559,6 +559,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");
+        add(ModItems.ION_SHIELDING.get(), "Ion Shielding");
         add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
         add(ModItems.FILTER_CARTRIDGE.get(), "Filter Cartridge");
         add("screen.void_reclaimer.uplink.order.hold", "Hold here");
@@ -578,6 +579,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.storage", "+%s inventory rows · +%s dust per kind");
         add("tooltip.void_reclaimer.module.plating", "+%s hearts");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
+        add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
         add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s m/s");
@@ -915,6 +917,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 2 hearts and some mass in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 6 hearts and more mass in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
+        add("replicator.void_reclaimer.description.ion_shielding", "Fit it to a shell and an ion storm can't thin the link to it, so a weak link holds. Goes in a utility mount, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.filter_cartridge", "What a Toxic Air Filter burns. One lasts 10 minutes in the open.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
