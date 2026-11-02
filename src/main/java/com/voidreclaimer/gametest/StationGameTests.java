@@ -621,7 +621,7 @@ public final class StationGameTests {
     /** A Sensor Card reads where a Catcher on a ship really is, not its block in the ship's own coordinates, and a railgun beside the ship takes it. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aSensorCardReadsACatcherOnAShip(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(103_400, 200, 3_000);
+        BlockPos pos = new BlockPos(106_400, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);

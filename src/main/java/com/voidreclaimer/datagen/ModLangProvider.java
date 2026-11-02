@@ -133,7 +133,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RAILGUN_CATCHER.get(), "Railgun Catcher");
         add(ModItems.SENSOR_CARD.get(), "Sensor Card");
         add("container.void_reclaimer.railgun.unlinked", "%s: %s%% power");
-        add("container.void_reclaimer.railgun.linked", "%s: %s%% power, %s of %s blocks");
+        add("container.void_reclaimer.railgun.linked", "%s: %s%%, %s of %s");
         add("message.void_reclaimer.sensor_card.read", "Catcher read: use the card on a Cargo Railgun");
         add("message.void_reclaimer.sensor_card.empty", "This card has read no Catcher yet");
         add("message.void_reclaimer.sensor_card.no_ship", "This Catcher's ship can't be found");

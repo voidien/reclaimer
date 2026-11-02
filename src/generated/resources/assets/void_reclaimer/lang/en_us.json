@@ -288,7 +288,7 @@
   "commands.void_reclaimer.sky.era.unknown": "Unknown sky era '%s' (ruined, healing or restored)",
   "commands.void_reclaimer.sky.sectors": "Ruined Earth: %s of 16 sectors restored",
   "commands.void_reclaimer.starship.spawned": "Spawned a Test Starship at %s",
-  "container.void_reclaimer.railgun.linked": "%s: %s%% power, %s of %s blocks",
+  "container.void_reclaimer.railgun.linked": "%s: %s%%, %s of %s",
   "container.void_reclaimer.railgun.unlinked": "%s: %s%% power",
   "container.void_reclaimer.relic_locker": "Old Locker",
   "container.void_reclaimer.station": "Station",
