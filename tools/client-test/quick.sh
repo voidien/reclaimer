@@ -16,7 +16,7 @@
 #   tools/client-test/quick.sh gdrag X Y DX DY left drag at GUI coordinates
 #   tools/client-test/quick.sh key KEYSYM [S]  press a key, held for S seconds if given
 #   tools/client-test/quick.sh mine SECONDS    hold the left mouse button, to break a block
-#   tools/client-test/quick.sh use             click the right mouse button, to use a tool
+#   tools/client-test/quick.sh use [SECONDS]   click the right mouse button, or hold it for SECONDS, to use a tool
 #   tools/client-test/quick.sh scroll N        scroll the wheel, up when positive
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
 #   tools/client-test/quick.sh stop            close the game
@@ -185,7 +185,7 @@ test)
     ;;
 gclick) $XT click $(($2 * SCALE)) $(($3 * SCALE)) ;;
 mine) $XT lhold "$2" ;;
-use) $XT rclick ;;
+use) if [ -n "${2:-}" ]; then $XT rhold "$2"; else $XT rclick; fi ;;
 gsclick) $XT sclick $(($2 * SCALE)) $(($3 * SCALE)) ;;
 ghover) $XT hover $(($2 * SCALE)) $(($3 * SCALE)) ;;
 gdrag) $XT drag $(($2 * SCALE)) $(($3 * SCALE)) $(($4 * SCALE)) $(($5 * SCALE)) ;;

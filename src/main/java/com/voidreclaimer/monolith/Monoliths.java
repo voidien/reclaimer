@@ -59,6 +59,11 @@ public final class Monoliths {
         return shape.cells().stream().filter(cell -> !level.hasChunkAt(pos.offset(cell)) || !level.getBlockState(pos.offset(cell)).is(block)).toList();
     }
 
+    /** Where the cells of a shape at {@code pos} hold something that must be cleared before it can rise. */
+    public static List<BlockPos> blocked(Level level, BlockPos pos, ResourceKey<MonolithShape> key) {
+        return left(level, pos, key).stream().map(pos::offset).filter(at -> level.hasChunkAt(at) && !level.getBlockState(at).canBeReplaced()).toList();
+    }
+
     public static MonolithList of(ServerLevel level) {
         return level.getData(ModAttachments.MONOLITHS);
     }

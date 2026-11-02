@@ -86,15 +86,32 @@ public final class Nanites {
         if (!context.getLevel().getBlockState(pos).canBeReplaced(context)) {
             return reply(player, Result.BLOCKED, "message.void_reclaimer.nanite.blocked");
         }
-        InteractionResult placed = ((BlockItem) source.stack().getItem()).place(context);
+        net.minecraft.world.item.Item used = source.stack().getItem();
+        InteractionResult placed = ((BlockItem) used).place(context);
         if (!placed.consumesAction()) {
             return reply(player, Result.BLOCKED, "message.void_reclaimer.nanite.blocked");
         }
+        refill(player, source.hand(), used);
         Energy.consume(player, Config.NANITE_ENERGY.get().floatValue());
         Replicator.countBlockPlaced(player);
         // BlockItem#place plays its sound for everyone but the placer (whose client normally predicts it).
         player.level().playSound(null, pos, ModSounds.NANITE_BUILD.get(), SoundSource.PLAYERS, 0.6f, 1.2f);
         return Result.BUILT;
+    }
+
+    /** The offhand ran out: more of the same comes up from the pack. */
+    private static void refill(ServerPlayer player, InteractionHand hand, net.minecraft.world.item.Item item) {
+        if (hand != InteractionHand.OFF_HAND || !player.getOffhandItem().isEmpty()) {
+            return;
+        }
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.items.size(); slot++) {
+            if (inventory.items.get(slot).is(item)) {
+                player.setItemInHand(InteractionHand.OFF_HAND, inventory.items.get(slot).copy());
+                inventory.items.set(slot, net.minecraft.world.item.ItemStack.EMPTY);
+                return;
+            }
+        }
     }
 
     private static Result reply(ServerPlayer player, Result result, String key) {

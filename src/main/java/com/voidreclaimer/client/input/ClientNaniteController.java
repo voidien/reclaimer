@@ -7,6 +7,7 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.nanite.NaniteTargeting;
+import com.voidreclaimer.nanite.GhostPrint;
 import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.network.BodyActionPayload;
 import com.voidreclaimer.network.NaniteRangePayload;
@@ -20,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +36,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Nanite Swarm module on the client, active when it is the selected tool and the main hand is empty:
  * <ul>
  *   <li>right-click in empty space (or sneak + right-click on a block) asks the server to build;</li>
+ *   <li>near a ghost, a right-click prints it instead (sneak still builds by aim);</li>
  *   <li>a plain white outline shows where the block will go;</li>
  *   <li>sneak + scroll changes the build distance.</li>
  * </ul>
@@ -65,10 +68,24 @@ public final class ClientNaniteController {
                 return null;
             }
             pos = blockHit.getBlockPos().relative(blockHit.getDirection());
+        } else if (!sneakHeld(mc) && GhostPrint.near(player) != null) {
+            return null; // it will print the ghost, and no single block is where it goes
         } else {
             pos = Nanites.target(player, Modules.naniteRange(player));
         }
         return player.level().getBlockState(pos).canBeReplaced() ? pos : null;
+    }
+
+    /** A click near a ghost prints it rather than placing by hand, unless it is on something to use, such as a chest or the Monolith itself. */
+    private static boolean printing(Minecraft mc, LocalPlayer player) {
+        if (!naniteActive(player) || GhostPrint.near(player) == null) {
+            return false;
+        }
+        if (mc.hitResult instanceof BlockHitResult hit) {
+            BlockState state = player.level().getBlockState(hit.getBlockPos());
+            return !state.hasBlockEntity() && state.getMenuProvider(player.level(), hit.getBlockPos()) == null;
+        }
+        return true;
     }
 
     @SubscribeEvent
@@ -80,7 +97,7 @@ public final class ClientNaniteController {
             return;
         }
         boolean onBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
-        if (onBlock && !sneakHeld(mc)) {
+        if (onBlock && !sneakHeld(mc) && !printing(mc, player)) {
             return; // a plain right-click on a block uses the block
         }
         event.setCanceled(true);

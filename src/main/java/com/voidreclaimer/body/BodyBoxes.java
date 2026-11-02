@@ -83,7 +83,7 @@ public final class BodyBoxes {
             return new Box(socket, new Vector3d(middle).add(by.x, by.y, by.z), half, turn, speed);
         }
 
-        AABB bounds() {
+        public AABB bounds() {
             Vector3d[] axes = axes();
             double x = reach(axes, WORLD_X);
             double y = reach(axes, WORLD_Y);

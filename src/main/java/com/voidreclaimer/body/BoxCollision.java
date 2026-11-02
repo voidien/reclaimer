@@ -60,6 +60,12 @@ public final class BoxCollision {
     }
 
     /** What a tick of flight at {@code velocity} comes to. A big body stops at what its boxes hit, and a small one only at big bodies, as vanilla does the rest. */
+    /** Where {@code player}'s body is now: a big body's hit boxes, or the one box any other body has. */
+    public static List<BodyBoxes.Box> footprint(LivingEntity player) {
+        List<BodyBoxes.Box> boxes = boxes(player);
+        return boxes.isEmpty() ? List.of(BodyBoxes.Box.of(player.getBoundingBox())) : boxes;
+    }
+
     public static BodyBoxes.Moved move(LivingEntity player, Vec3 velocity) {
         ShipMotion.watch(player);
         if (velocity.lengthSqr() == 0.0) {

@@ -2,9 +2,12 @@ package com.voidreclaimer.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.voidreclaimer.api.monolith.MonolithShape;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.monolith.Raised;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -23,6 +26,14 @@ public class MonolithGhostRenderer<T extends BlockEntity & Raised> implements Bl
     private static final float LATER = 0.07f;
     private static final float INSET = 0.04f;
     private static final int VIEW_DISTANCE = 128;
+    /** How long a look at what's left lasts, in ticks: a pylon is thousands of cells, and this runs every frame. */
+    private static final int LOOK_TICKS = 5;
+    private static final int MOST_REMEMBERED = 8;
+
+    /** A look at a ghost: the height of the layer being filled, and the cells worth drawing. */
+    private record Look(long at, int next, List<BlockPos> cells) {}
+
+    private final Map<BlockPos, Look> looks = new HashMap<>();
 
     public MonolithGhostRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -31,19 +42,36 @@ public class MonolithGhostRenderer<T extends BlockEntity & Raised> implements Bl
         if (monolith.getLevel() == null || monolith.raised()) {
             return;
         }
-        List<BlockPos> left = Monoliths.left(monolith.getLevel(), monolith.getBlockPos(), monolith.shapeKey());
-        if (left.isEmpty()) {
+        Look look = look(monolith);
+        if (look.cells().isEmpty()) {
             return;
         }
-        int next = left.get(0).getY();
+        int next = look.next();
         VertexConsumer buffer = buffers.getBuffer(RenderType.debugFilledBox());
-        for (BlockPos cell : left) {
+        for (BlockPos cell : look.cells()) {
             float x = cell.getX();
             float y = cell.getY();
             float z = cell.getZ();
             LevelRenderer.addChainedFilledBoxVertices(pose, buffer, x + INSET, y + INSET, z + INSET, x + 1f - INSET, y + 1f - INSET, z + 1f - INSET,
                     RED, GREEN, BLUE, cell.getY() == next ? NEXT : LATER);
         }
+    }
+
+    private Look look(T monolith) {
+        long now = monolith.getLevel().getGameTime();
+        Look look = looks.get(monolith.getBlockPos());
+        if (look == null || now - look.at() >= LOOK_TICKS || now < look.at()) {
+            if (looks.size() >= MOST_REMEMBERED) {
+                looks.clear();
+            }
+            MonolithShape shape = Monoliths.shape(monolith.getLevel(), monolith.shapeKey());
+            List<BlockPos> left = Monoliths.left(monolith.getLevel(), monolith.getBlockPos(), monolith.shapeKey());
+            int next = left.isEmpty() ? 0 : left.get(0).getY();
+            // Above the layer being filled only the skin shows: the rest would cost a lot and add nothing.
+            look = new Look(now, next, left.stream().filter(cell -> cell.getY() == next || shape.surface(cell)).toList());
+            looks.put(monolith.getBlockPos(), look);
+        }
+        return look;
     }
 
     @Override

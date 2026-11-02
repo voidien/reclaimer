@@ -27,6 +27,8 @@ elif a[1] == 'sclick':  # sclick X Y: a click with shift held
     time.sleep(0.1); key('Shift_L', 0)
 elif a[1] == 'lhold':  # lhold SECONDS: hold the left button where the pointer is, to mine
     T.XTestFakeButtonEvent(d, 1, 1, 0); X.XFlush(d); time.sleep(float(a[2])); T.XTestFakeButtonEvent(d, 1, 0, 0); X.XFlush(d)
+elif a[1] == 'rhold':  # rhold SECONDS: hold the right button where the pointer is, to use a tool over and over
+    T.XTestFakeButtonEvent(d, 3, 1, 0); X.XFlush(d); time.sleep(float(a[2])); T.XTestFakeButtonEvent(d, 3, 0, 0); X.XFlush(d)
 elif a[1] == 'rclick':
     T.XTestFakeButtonEvent(d, 3, 1, 0); X.XFlush(d); time.sleep(0.15); T.XTestFakeButtonEvent(d, 3, 0, 0); X.XFlush(d)
 elif a[1] == 'scroll':

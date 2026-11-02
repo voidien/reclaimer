@@ -68,7 +68,7 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
         return input;
     }
 
-    /** Bio-Nutrient Slurry going in. It is spent as the pylon charges, all of it by the end. */
+    /** Bio-Nutrient Slurry going in. A pylon needs a full tank before it can charge. */
     public FluidTank slurry() {
         // The size is a config value, which isn't loaded when the block entity is built.
         slurry.setCapacity(Config.PYLON_SLURRY.get());
