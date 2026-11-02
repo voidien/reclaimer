@@ -17,6 +17,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:module` | Data component (`api.body.ModuleStats`) | On module items: `kind` (fixed `ModuleKind`), tier, mass, `min_size`, core/thruster/storage specs (a thruster's `side_brake` adds to the dampener on drift off the nose, and `side_thrust` to the side and vertical keys) (a thruster's `side_brake` adds to the dampener on drift off the nose, and `side_thrust` to the side and vertical keys). A core's `dyson_solar` adds that share of its `solar_rate` for each Dyson tier |
 | `void_reclaimer:module` `collector` spec | Part of the module data component (`api.body.ModuleStats.Collector`) | On module items: `yield` (items per dust gathered), `energy_per_second`, `outputs` (dust kind id → item id). Run by `dust.Collectors` from `DustTicker` |
 | `void_reclaimer:module` `plating` spec | Part of the module data component (`api.body.ModuleStats.Plating`) | On module items: `health` adds to the body's health and fades with the wear of the section holding it |
+| `void_reclaimer:modules/signal_mapper` | Item tag | Sensors that show coverage on a map on the HUD |
 | `void_reclaimer:modules/wreck_finder` | Item tag | Sensors that mark a player's wrecks and shells on the HUD |
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |
 | `ShipPushedEvent` | NeoForge event, cancellable | A big body is about to push a ship it ran into; cancel and the ship stays as it was |

@@ -16,6 +16,8 @@ public final class ModTags {
 
     /** Installed in a sensor slot, these items work as a Storm Scanner. */
     public static final TagKey<Item> STORM_SCANNER_MODULES = ItemTags.create(VoidReclaimer.id("modules/storm_scanner"));
+    /** Sensors that show coverage on a map. */
+    public static final TagKey<Item> SIGNAL_MAPPER_MODULES = ItemTags.create(VoidReclaimer.id("modules/signal_mapper"));
     /** Sensors that mark a player's wrecks and shells. */
     public static final TagKey<Item> WRECK_FINDER_MODULES = ItemTags.create(VoidReclaimer.id("modules/wreck_finder"));
 
