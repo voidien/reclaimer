@@ -7,6 +7,14 @@
     "void_reclaimer:metallic": 300.0,
     "void_reclaimer:silicate": 220.0
   },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "void_reclaimer:void_alloy"
+      }
+    }
+  ],
   "milestone": "void_reclaimer:dyson_tier_3",
   "result": {
     "count": 1,

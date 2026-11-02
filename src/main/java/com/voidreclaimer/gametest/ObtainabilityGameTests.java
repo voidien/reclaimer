@@ -169,6 +169,8 @@ public final class ObtainabilityGameTests {
             dust = dust.with(cost.getKey(), cost.getValue());
         }
         player.setData(ModAttachments.DUST, dust);
+        // What a recipe takes as items comes from elsewhere in the game: only its making is in question here.
+        holder.value().inputs().forEach(input -> player.getInventory().add(input.getItems()[0].copy()));
         ReplicatorLogic.QueueResult queued = Replicator.queue(player, holder.id());
         if (queued != ReplicatorLogic.QueueResult.QUEUED) {
             return "queue refused: " + queued;
