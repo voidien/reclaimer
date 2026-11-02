@@ -1,0 +1,2 @@
+## A salvaged wreck isn't doubled by a crash
+- A wreck salvaged in part and then lost to a crash came back whole, beside what the player had taken: 14 diamonds from 7. Its outbox now holds only what's left, written as the items leave, so each item comes back once (`aSalvagedWreckIsNotDoubledByACrash`, in CI). A wreck rebuilt that way has no body to draw until it's emptied, which only a crash in that window can show.

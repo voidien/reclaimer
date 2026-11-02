@@ -92,6 +92,7 @@ jobs:
           - aMainBodyWreckOutlivesACrash
           - aSeparatedHalfOutlivesACrash
           - aJoinedHalfStaysGoneAfterACrash
+          - aSalvagedWreckIsNotDoubledByACrash
           - anOldShellGoesAfterACrash
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered

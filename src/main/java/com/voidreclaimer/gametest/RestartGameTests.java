@@ -232,6 +232,67 @@ public final class RestartGameTests {
         }));
     }
 
+    private static final BlockPos SALVAGE_SPOT = new BlockPos(77_800, 80, 0);
+    private static final UUID SALVAGE_PLAYER = UUID.nameUUIDFromBytes("vr_salvage_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /** A wreck salvaged in part, then a crash before its chunk reaches the disk: each item has to come back once, in the player or the wreck. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSalvagedWreckIsNotDoubledByACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, SALVAGE_SPOT, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, SALVAGE_PLAYER);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, SALVAGE_SPOT.getX() + 0.5, SALVAGE_SPOT.getY(), SALVAGE_SPOT.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.hasChangedDimension();
+            player.getInventory().clearContent();
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            UUID id = shell.getUUID();
+            helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
+            player.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+            player.getInventory().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3));
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            player.getInventory().clearContent();
+            BodyHost back = (BodyHost) space.getEntity(id);
+            player.setShiftKeyDown(true);
+            back.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            player.setShiftKeyDown(false);
+            helper.assertTrue(back.role() == HostRole.WRECK, "it did not become a wreck");
+            // Room for one stack only, so the wreck is left with the rest.
+            for (int slot = 1; slot < 36; slot++) {
+                player.getInventory().setItem(slot, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 64));
+            }
+            back.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(back.items().size() > 0 && !back.isRemoved(), "the wreck is empty");
+            helper.assertTrue(player.getInventory().getItem(0).is(net.minecraft.world.item.Items.DIAMOND), "the first stack was " + player.getInventory().getItem(0));
+            RestartTests.crash();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSalvagedWreckIsNotDoubledByACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        ServerPlayer player = TestPlayers.joinAs(helper, SALVAGE_PLAYER);
+        LinkState state = Links.state(player);
+        helper.assertTrue(state.shells().size() == 1, "the player knows " + state.shells().size() + " shells");
+        UUID id = state.shells().get(0).shell();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.getEntity(id) instanceof BodyHost, "the wreck is lost"))
+                .thenExecute(() -> {
+                    BodyHost wreck = (BodyHost) space.getEntity(id);
+                    int diamonds = player.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND);
+                    int ingots = player.getInventory().countItem(net.minecraft.world.item.Items.IRON_INGOT);
+                    for (int i = 0; i < wreck.items().size(); i++) {
+                        var stack = net.minecraft.world.item.ItemStack.parseOptional(player.registryAccess(), wreck.items().getCompound(i));
+                        diamonds += stack.is(net.minecraft.world.item.Items.DIAMOND) ? stack.getCount() : 0;
+                        ingots += stack.is(net.minecraft.world.item.Items.IRON_INGOT) ? stack.getCount() : 0;
+                    }
+                    helper.assertTrue(diamonds == 7, diamonds + " diamonds, not 7");
+                    helper.assertTrue(ingots == 3, ingots + " ingots, not 3");
+                })
+                .thenSucceed();
+    }
+
     private static final UUID JOIN_PLAYER = UUID.nameUUIDFromBytes("vr_join_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final BlockPos WRECK_SPOT = new BlockPos(76_500, 80, 0);
     private static final UUID WRECK_PLAYER = UUID.nameUUIDFromBytes("vr_wreck_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
