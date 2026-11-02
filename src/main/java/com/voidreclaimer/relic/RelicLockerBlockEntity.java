@@ -1,13 +1,16 @@
 package com.voidreclaimer.relic;
 
 import com.voidreclaimer.registry.ModBlockEntities;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -22,6 +25,15 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
 
     public RelicLockerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RELIC_LOCKER.get(), pos, state);
+    }
+
+    @Override
+    public void unpackLootTable(@Nullable Player player) {
+        boolean first = getLootTable() != null;
+        super.unpackLootTable(player);
+        if (first && level instanceof ServerLevel server) {
+            RelicBeacons.lockerOpened(server, worldPosition);
+        }
     }
 
     @Override

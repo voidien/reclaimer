@@ -1,10 +1,13 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.relic.RelicDesign;
 import com.voidreclaimer.api.relic.RelicShape;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.relic.BuiltinRelics;
+import com.voidreclaimer.relic.RelicBeacons;
 import com.voidreclaimer.relic.RelicCoreBlockEntity;
 import com.voidreclaimer.relic.RelicField;
 import com.voidreclaimer.relic.Relics;
@@ -120,6 +123,83 @@ public final class RelicGameTests {
             blocks.forEach(block -> space.setBlock(block.at(), Blocks.AIR.defaultBlockState(), 2));
             helper.succeed();
         });
+    }
+
+    /** A wreck in range blinks, one with its core out doesn't, and a coreless one stops when a locker is opened. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aWreckGoesDarkWhenItsGivenUpItsCore(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        RelicField field = Relics.fieldOf(space);
+        List<Relics.Entry> designs = Relics.designs(space.registryAccess());
+        RelicField.Spot cored = wreckWithACore(field, designs);
+        RelicField.Spot coreless = null;
+        for (int rz = 40; coreless == null; rz++) {
+            RelicField.Spot spot = field.in(70, rz);
+            Relics.Entry entry = spot == null ? null : Relics.designOf(spot, field.distance(spot.at()), designs);
+            coreless = entry != null && !entry.design().palette().containsKey(RelicShape.CORE) ? spot : null;
+        }
+        RelicField.Spot open = coreless;
+        space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
+        helper.assertTrue(RelicBeacons.lit(space, cored.at()).contains(cored.at()), "a whole wreck does not blink");
+        helper.assertTrue(RelicBeacons.lit(space, open.at()).contains(open.at()), "a small wreck does not blink");
+        helper.assertFalse(RelicBeacons.lit(space, cored.at().offset(Config.RELIC_BEACON_RANGE.get() + 1, 0, 0)).contains(cored.at()), "it blinks out of range");
+        RelicBeacons.coreTaken(space, cored.at().east(30));
+        helper.assertFalse(RelicBeacons.lit(space, cored.at()).contains(cored.at()), "it blinks with its core out");
+        RelicBeacons.lockerOpened(space, open.at());
+        helper.assertFalse(RelicBeacons.lit(space, open.at()).contains(open.at()), "it blinks with a locker opened");
+        space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
+        RelicBeacons.lockerOpened(space, cored.at());
+        helper.assertTrue(RelicBeacons.lit(space, cored.at()).contains(cored.at()), "a locker put out a wreck that still has its core");
+        BlockPos far = cored.at().offset(600, 0, 0);
+        RelicBeacons.coreTaken(space, far);
+        helper.assertTrue(RelicBeacons.lit(space, cored.at()).contains(cored.at()), "a core far from it put it out");
+        helper.succeed();
+    }
+
+    /** Taking a core out of the world puts its wreck out, however it goes. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void breakingACorePutsItsWreckOut(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        RelicField field = Relics.fieldOf(space);
+        RelicField.Spot spot = wreckWithACore(field, Relics.designs(space.registryAccess()));
+        space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
+        space.setChunkForced(spot.at().getX() >> 4, spot.at().getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> NaniteGameTests.waitTicking(helper, space, spot.at(), 0, () -> {
+            BlockPos core = spot.at().above(4);
+            space.setBlock(core, ModBlocks.RELIC_CORE.get().defaultBlockState(), 3);
+            space.setBlock(core, Blocks.AIR.defaultBlockState(), 3);
+            helper.assertFalse(RelicBeacons.lit(space, spot.at()).contains(spot.at()), "it still blinks");
+            space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
+            helper.succeed();
+        }));
+    }
+
+    /** The first look in a locker puts out a wreck with no core. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void openingALockerPutsOutACorelessWreck(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        RelicField field = Relics.fieldOf(space);
+        List<Relics.Entry> designs = Relics.designs(space.registryAccess());
+        RelicField.Spot found = null;
+        for (int rz = 40; found == null; rz++) {
+            RelicField.Spot spot = field.in(74, rz);
+            Relics.Entry entry = spot == null ? null : Relics.designOf(spot, field.distance(spot.at()), designs);
+            found = entry != null && !entry.design().palette().containsKey(RelicShape.CORE) ? spot : null;
+        }
+        RelicField.Spot spot = found;
+        space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
+        space.setChunkForced(spot.at().getX() >> 4, spot.at().getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> NaniteGameTests.waitTicking(helper, space, spot.at(), 0, () -> {
+            BlockPos at = spot.at().above(5);
+            space.setBlock(at, ModBlocks.RELIC_LOCKER.get().defaultBlockState(), 3);
+            net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(space, space.getRandom(), at, BuiltinRelics.SMALL_LOOT);
+            helper.assertTrue(RelicBeacons.lit(space, spot.at()).contains(spot.at()), "dark before anyone looked");
+            ((RandomizableContainerBlockEntity) space.getBlockEntity(at)).getItem(0);
+            helper.assertFalse(RelicBeacons.lit(space, spot.at()).contains(spot.at()), "it still blinks with its locker opened");
+            space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            space.setData(ModAttachments.RELICS_CLEARED, com.voidreclaimer.relic.RelicsCleared.NONE);
+            helper.succeed();
+        }));
     }
 
     /** The built-in shapes are in their registry, and every built-in design names one. */

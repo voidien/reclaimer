@@ -26,7 +26,7 @@ Placed in `applyBiomeDecoration`, after the rock, so a wreck can lie buried in a
 Dust, scrap that salvages to dust, schematics that teach old parts only relics give, schematics that teach looks (hull paints and trims), rare old parts with a trade-off, and Void Alloy, 1 to 3 in a normal wreck and up to 8 in the biggest. The list of old parts goes to the owner before any are built.
 
 ## Finding them
-- **By eye:** a dim blinking beacon, seen from far beyond the render distance. The server sends the relics in range to the client every few seconds, and the client draws each as a faint point. It goes dark when the wreck's Data Core has been cut out.
+- **By eye:** a dim blinking amber beacon, seen from far beyond the render distance, within `relics.beaconRange` (2,500 blocks). Every three seconds the server tells each body which wrecks in range still blink, worked out from the field, so nothing has to load, and the client draws each in its real direction (`relic/RelicBeacons`, `client/render/RelicBeaconRenderer`). A blink comes every five seconds, each wreck in its own time. A wreck goes dark when its core is out, or for one with no core, when a locker is opened. Which have gone dark is saved on the level (`RelicsCleared`).
 - **The Relic Scanner:** a sensor module like the Ore Prospector. It is expensive to make and to use, as the owner asked: it takes Void Alloy, and each ping costs a large share of the body's energy.
 
 ## The archive

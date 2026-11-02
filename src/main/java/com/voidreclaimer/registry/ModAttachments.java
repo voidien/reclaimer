@@ -131,6 +131,11 @@ public final class ModAttachments {
                     .build());
 
     /** A level's Data Monoliths, saved with it so that an unloaded one still holds its sector. The server's alone. */
+    /** The wrecks of a level that have gone dark. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.relic.RelicsCleared>> RELICS_CLEARED = ATTACHMENT_TYPES.register("relics_cleared",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.relic.RelicsCleared.NONE)
+                    .serialize(com.voidreclaimer.relic.RelicsCleared.CODEC)
+                    .build());
     public static final Supplier<AttachmentType<com.voidreclaimer.monolith.MonolithList>> MONOLITHS = ATTACHMENT_TYPES.register("monoliths",
             () -> AttachmentType.builder(() -> com.voidreclaimer.monolith.MonolithList.EMPTY)
                     .serialize(com.voidreclaimer.monolith.MonolithList.CODEC)

@@ -1,0 +1,99 @@
+package com.voidreclaimer.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.RelicBeaconsPayload;
+import java.util.List;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * The dim blink of a far wreck: a small amber point in the wreck's real direction, kept inside the render distance and a steady size on screen.
+ * Drawn after particles as plain translucent quads, like the space specks, so chunk rendering is untouched.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class RelicBeaconRenderer {
+    /** A blink comes every 5 seconds and lasts about a second, each wreck in its own time. */
+    private static final int PERIOD_TICKS = 100;
+    private static final int BLINK_TICKS = 22;
+    private static final float RED = 1.0f;
+    private static final float GREEN = 0.62f;
+    private static final float BLUE = 0.22f;
+    /** Half the width of the point, as a share of its distance. */
+    private static final float CORE_SIZE = 0.0028f;
+    private static final float GLOW_SIZE = 0.0085f;
+    private static final float CORE_ALPHA = 0.85f;
+    private static final float GLOW_ALPHA = 0.22f;
+    /** Nearer than this the wreck can speak for itself. */
+    private static final double HIDDEN_WITHIN = 40.0;
+    private static final double FADES_IN_OVER = 40.0;
+    private static final double SHOWN_AT_SHARE = 0.8;
+
+    private static volatile List<BlockPos> beacons = List.of();
+
+    private RelicBeaconRenderer() {}
+
+    /** Installed as {@link RelicBeaconsPayload#clientHandler}. */
+    public static void onBeacons(RelicBeaconsPayload payload) {
+        beacons = payload.beacons();
+    }
+
+    @SubscribeEvent
+    static void onRenderStage(RenderLevelStageEvent event) {
+        List<BlockPos> lit = beacons;
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || lit.isEmpty() || mc.level == null) {
+            return;
+        }
+        Camera camera = event.getCamera();
+        Vec3 from = camera.getPosition();
+        double farthest = mc.options.getEffectiveRenderDistance() * 16.0 * SHOWN_AT_SHARE;
+        float time = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vector3f left = new Vector3f(camera.getLeftVector());
+        Vector3f up = new Vector3f(camera.getUpVector());
+        PoseStack poses = event.getPoseStack();
+        Matrix4f pose = poses.last().pose();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer consumer = buffers.getBuffer(RenderType.debugQuads());
+        for (BlockPos beacon : lit) {
+            Vec3 toward = Vec3.atCenterOf(beacon).subtract(from);
+            double distance = toward.length();
+            float alpha = blink(time, beacon) * (float) Mth.clamp((distance - HIDDEN_WITHIN) / FADES_IN_OVER, 0.0, 1.0);
+            if (alpha > 0f) {
+                double shown = Math.min(distance, farthest);
+                Vec3 at = toward.scale(shown / distance);
+                dot(consumer, pose, at, left, up, (float) shown * GLOW_SIZE, alpha * GLOW_ALPHA);
+                dot(consumer, pose, at, left, up, (float) shown * CORE_SIZE, alpha * CORE_ALPHA);
+            }
+        }
+        buffers.endBatch(RenderType.debugQuads());
+    }
+
+    /** From 0 to 1 and back over a blink, in the wreck's own time. */
+    private static float blink(float time, BlockPos beacon) {
+        float into = (time + Math.floorMod(beacon.hashCode(), PERIOD_TICKS)) % PERIOD_TICKS;
+        return into < BLINK_TICKS ? Mth.sin(into / BLINK_TICKS * Mth.PI) : 0f;
+    }
+
+    private static void dot(VertexConsumer consumer, Matrix4f pose, Vec3 at, Vector3f left, Vector3f up, float size, float alpha) {
+        float x = (float) at.x, y = (float) at.y, z = (float) at.z;
+        float lx = left.x * size, ly = left.y * size, lz = left.z * size;
+        float ux = up.x * size, uy = up.y * size, uz = up.z * size;
+        consumer.addVertex(pose, x - lx - ux, y - ly - uy, z - lz - uz).setColor(RED, GREEN, BLUE, alpha);
+        consumer.addVertex(pose, x - lx + ux, y - ly + uy, z - lz + uz).setColor(RED, GREEN, BLUE, alpha);
+        consumer.addVertex(pose, x + lx + ux, y + ly + uy, z + lz + uz).setColor(RED, GREEN, BLUE, alpha);
+        consumer.addVertex(pose, x + lx - ux, y + ly - uy, z + lz - uz).setColor(RED, GREEN, BLUE, alpha);
+    }
+}
