@@ -16,6 +16,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -34,6 +36,8 @@ public final class Villagers {
     /** How far from its Monolith a villager still counts as part of the village. */
     private static final double VILLAGE_REACH = 96.0;
     private static final float DRIZZLE_DAMAGE = 1f;
+    private static final float GATHER_SPEED = 0.5f;
+    private static final int GATHER_NEAR = 6;
 
     private Villagers() {}
 
@@ -47,6 +51,9 @@ public final class Villagers {
         List<Villager> here = around(level, monolith);
         monolith.setVillagers(here.size());
         here.forEach(Villagers::weather);
+        if (com.voidreclaimer.earth.ClimateShield.justRaised(level)) {
+            here.forEach(villager -> gather(villager, monolith));
+        }
         if (powered) {
             arrivals(level, monolith, here.size(), now);
         }
@@ -109,6 +116,11 @@ public final class Villagers {
 
     private static boolean exposed(ServerLevel level, Villager villager) {
         return EarthAtmosphere.drizzle(SectorMap.of(level), villager.getBlockX(), villager.getBlockZ()) > 0f && AcidDrizzle.underOpenSky(villager);
+    }
+
+    /** The sky has closed, and they come out to the Monolith to see it. */
+    public static void gather(Villager villager, MonolithBlockEntity monolith) {
+        villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(monolith.getBlockPos(), GATHER_SPEED, GATHER_NEAR));
     }
 
     /** Tributes are how they give. */

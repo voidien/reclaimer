@@ -36,6 +36,10 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
     /** Rings of the dome from straight down to straight up, and segments around. */
     private static final int RINGS = 16;
     private static final int SEGMENTS = 24;
+    private static final int SHIMMER_BANDS = 3;
+    private static final int SHIMMER_SEGMENTS = 64;
+    private static final int SHIMMER = 0x46D8B8;
+    private static final float SHIMMER_ALPHA = 120f;
 
     public RuinedEarthEffects() {
         super(192f, false, SkyType.NORMAL, false, false);
@@ -82,6 +86,9 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         FogRenderer.setupNoFog();
 
         drawDome(pose.last().pose(), look);
+        if (com.voidreclaimer.earth.ClimateShield.isUp(level)) {
+            drawShimmer(pose.last().pose(), ticks + partialTick);
+        }
 
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-90f));
@@ -111,6 +118,36 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
         return true;
+    }
+
+    /** The Climate Shield: faint bands of pale green high in the sky, drifting slowly, a lasting mark that it stands. Plain blending: added light is lost on a pale day sky. */
+    private static void drawShimmer(Matrix4f frame, float time) {
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int band = 0; band < SHIMMER_BANDS; band++) {
+            float low = Mth.DEG_TO_RAD * (32f + band * 14f);
+            float high = low + Mth.DEG_TO_RAD * 7f;
+            for (int segment = 0; segment < SHIMMER_SEGMENTS; segment++) {
+                float a0 = segment * Mth.TWO_PI / SHIMMER_SEGMENTS;
+                float a1 = (segment + 1) * Mth.TWO_PI / SHIMMER_SEGMENTS;
+                int alpha0 = shimmerAlpha(a0, band, time);
+                int alpha1 = shimmerAlpha(a1, band, time);
+                vertex(builder, frame, low, a0, SHIMMER, 0);
+                vertex(builder, frame, low, a1, SHIMMER, 0);
+                vertex(builder, frame, (low + high) / 2f, a1, SHIMMER, alpha1);
+                vertex(builder, frame, (low + high) / 2f, a0, SHIMMER, alpha0);
+                vertex(builder, frame, (low + high) / 2f, a0, SHIMMER, alpha0);
+                vertex(builder, frame, (low + high) / 2f, a1, SHIMMER, alpha1);
+                vertex(builder, frame, high, a1, SHIMMER, 0);
+                vertex(builder, frame, high, a0, SHIMMER, 0);
+            }
+        }
+        BufferUploader.drawWithShader(builder.buildOrThrow());
+    }
+
+    private static int shimmerAlpha(float azimuth, int band, float time) {
+        float wave = Mth.sin(azimuth * (3 + band) + time * 0.01f * (band + 1) + band * 2f);
+        return (int) (SHIMMER_ALPHA * (0.6f + 0.4f * wave));
     }
 
     /** A sphere around the camera, horizon color from straight down up to the horizon, then fading to the zenith color. */
@@ -144,8 +181,12 @@ public final class RuinedEarthEffects extends DimensionSpecialEffects {
     }
 
     private static void vertex(BufferBuilder builder, Matrix4f frame, float elevation, float azimuth, int rgb) {
+        vertex(builder, frame, elevation, azimuth, rgb, 255);
+    }
+
+    private static void vertex(BufferBuilder builder, Matrix4f frame, float elevation, float azimuth, int rgb, int alpha) {
         float horizontal = Mth.cos(elevation) * SKY_RADIUS;
         builder.addVertex(frame, Mth.sin(azimuth) * horizontal, Mth.sin(elevation) * SKY_RADIUS, Mth.cos(azimuth) * horizontal)
-                .setColor((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 255);
+                .setColor((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, alpha);
     }
 }

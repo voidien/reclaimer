@@ -1,5 +1,6 @@
 package com.voidreclaimer.earth;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.ClimateShieldRaisedEvent;
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.monolith.Monoliths;
@@ -40,9 +41,15 @@ public final class ClimateShield {
             return false;
         }
         earth.setData(ModAttachments.CLIMATE_SHIELD, true);
+        earth.setData(ModAttachments.CLIMATE_SHIELD_AT, earth.getGameTime());
         SpaceWeatherTicker.stop(earth);
         NeoForge.EVENT_BUS.post(new ClimateShieldRaisedEvent(earth));
         return true;
+    }
+
+    /** Whether it went up so lately that villagers are still gathering. */
+    public static boolean justRaised(ServerLevel earth) {
+        return isUp(earth) && earth.getGameTime() - earth.getData(ModAttachments.CLIMATE_SHIELD_AT) < Config.SHIELD_GATHER_TICKS.get();
     }
 
     /** Takes it down, for the debug command. */
