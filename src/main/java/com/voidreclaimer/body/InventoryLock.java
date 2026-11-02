@@ -17,6 +17,15 @@ public final class InventoryLock {
 
     private InventoryLock() {}
 
+    /**
+     * Whether a new item should keep out of the selected slot: an empty hand is what holds a tool module, so filling it
+     * would switch the tool off. {@code InventoryLockMixin} still uses the slot when it is the only one free, so nothing
+     * is ever refused for this.
+     */
+    public static boolean keepsHandFree(Player player) {
+        return Modules.activeType(player) != null;
+    }
+
     /** Whether main-inventory slot {@code index} (0..35) is locked. Other indices (armor, offhand) never are. */
     public static boolean isLocked(Player player, int index) {
         return isLocked(player, index, Bodies.stats(player).inventorySlots());
