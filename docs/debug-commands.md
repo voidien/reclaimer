@@ -56,7 +56,7 @@ Socket names and module kinds tab-complete.
 | `scene <name>` | Builds a setup in deep space through the real code and moves you to it (below) |
 | `starship spawn` | A placeholder Test Starship 12 blocks ahead |
 
-Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), `launch` (a complete launch complex with payloads), `drones` (helper drones at work), `station` (a station), `speedway` (nine timed gates, with splits in chat).
+Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), `launch` (a complete launch complex with payloads), `drones` (helper drones at work), `station` (a station), `ship` (a small ship with a Helm, fuelled and charged, to sit at and fly), `speedway` (nine timed gates, with splits in chat).
 
 ### Remote control
 | Command | What it does |
@@ -143,7 +143,7 @@ All start with `/vrphoto`, and they run on the client.
 | `gui` | With a screen open, prints its buttons, click regions and overlaps |
 | `test NAME` | Runs a GameTest in the live client, to watch it |
 | `gclick X Y`, `gsclick X Y`, `ghover X Y`, `gdrag X Y DX DY` | Mouse at GUI coordinates, the second with Shift held |
-| `key KEYSYM`, `scroll N` | Presses a key, or scrolls the wheel |
+| `key KEYSYM [SECONDS]`, `scroll N` | Presses a key, held for that long if given, or scrolls the wheel |
 | `mine SECONDS` | Holds the left mouse button, to break a block |
 | `use` | Clicks the right mouse button, to use a tool or a block |
 | `stop` | Closes the game |

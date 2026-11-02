@@ -2,17 +2,25 @@ package com.voidreclaimer.debug;
 
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
+import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.launch.LaunchComplex;
 import com.voidreclaimer.launch.LaunchControllerBlockEntity;
 import com.voidreclaimer.launch.LaunchPad;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModFluids;
 import com.voidreclaimer.registry.ModMaterials;
+import com.voidreclaimer.ship.ChemicalThrusterBlockEntity;
+import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
+import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationCoreBlockEntity;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +41,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
@@ -49,6 +59,11 @@ public final class TestScenes {
     private static final int STRIPE = 16;
     private static final int LAMP = 8;
     private static final String STATION_NAME = "Test Station";
+    private static final String SHIP_NAME = "Test Ship";
+    /** The most blocks the ship scene's assembly gathers: far more than it has. */
+    private static final int SHIP_BLOCKS = 64;
+    private static final int SHIP_FUEL = 4000;
+    private static final int SHIP_CHARGE = 2000;
     /** Far enough apart that a Shuttle at 40 m/s has over two seconds between gates. */
     private static final int GATE_GAP = 96;
     /** Half a gate's hole: a Ship or Shuttle fits through with room to spare. */
@@ -58,7 +73,7 @@ public final class TestScenes {
 
     /** The scenes, by name in the command. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY;
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -90,6 +105,7 @@ public final class TestScenes {
             case DRONES -> drones(space, origin, owner);
             case STATION -> station(space, origin, owner);
             case SPEEDWAY -> speedway(space, origin);
+            case SHIP -> ship(space, origin);
         };
     }
 
@@ -158,6 +174,10 @@ public final class TestScenes {
         }
         level.setBlock(pos.relative(PAD_FACING.getOpposite()), AllBlocks.CREATIVE_MOTOR.get().defaultBlockState()
                 .setValue(DirectionalKineticBlock.FACING, PAD_FACING), Block.UPDATE_ALL);
+        // A creative motor starts at 16 RPM, too slow for the complex to ever fire.
+        if (level.getBlockEntity(pos.relative(PAD_FACING.getOpposite())) instanceof CreativeMotorBlockEntity motor) {
+            motor.generatedSpeed.setValue(Config.MASS_DRIVER_MIN_RPM.get());
+        }
         if (level.getBlockEntity(pos) instanceof LaunchControllerBlockEntity controller) {
             LaunchComplex.assemble(controller);
             var slots = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
@@ -192,6 +212,43 @@ public final class TestScenes {
         HelperDrone.spawn(level, Vec3.atCenterOf(rockChest.above(2)),
                 new HelperLinks(Optional.empty(), Optional.of(rockChest), Optional.of(rock)), owner);
         return new View(Vec3.atCenterOf(pos).add(0, 12, -18), 0f, 30f);
+    }
+
+    /** A small ship with a Helm, fuelled and charged, facing north: built once, so building again only goes back to it, wherever it has flown. */
+    private static View ship(ServerLevel level, BlockPos pos) {
+        ServerSubLevel old = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
+                .filter(ship -> !ship.isRemoved() && SHIP_NAME.equals(ship.getName())).findFirst().orElse(null);
+        if (old != null) {
+            var at = old.logicalPose().position();
+            return new View(new Vec3(at.x(), at.y() + 4.0, at.z() + 4.0), 180f, 30f);
+        }
+        for (int along = -3; along <= 1; along++) {
+            level.setBlock(pos.offset(0, 0, along), Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        level.setBlock(pos.above(), ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        // The engine takes its shaft from behind, so the motor sits between it and the keel.
+        level.setBlock(pos.south(2), AllBlocks.CREATIVE_MOTOR.get().defaultBlockState().setValue(DirectionalKineticBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+        BlockPos engine = pos.south(3);
+        level.setBlock(engine, ModBlocks.CHEMICAL_THRUSTER.get().defaultBlockState().setValue(DirectionalKineticBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+        if (level.getBlockEntity(engine) instanceof ChemicalThrusterBlockEntity thruster) {
+            thruster.tank().fill(new FluidStack(ModFluids.NEBULITE_PROPELLANT.source().get(), SHIP_FUEL), IFluidHandler.FluidAction.EXECUTE);
+        }
+        // A jet each way at the bow and at the stern, so the Helm can yaw and pitch both ways.
+        for (BlockPos end : new BlockPos[] {pos.north(3), pos.south()}) {
+            for (Direction way : new Direction[] {Direction.WEST, Direction.EAST, Direction.UP, Direction.DOWN}) {
+                BlockPos jet = end.relative(way);
+                level.setBlock(jet, ModBlocks.RCS_THRUSTER.get().defaultBlockState().setValue(BlockStateProperties.FACING, way), Block.UPDATE_ALL);
+                if (level.getBlockEntity(jet) instanceof ElectricThrusterBlockEntity electric) {
+                    electric.energy().receiveEnergy(SHIP_CHARGE, false);
+                }
+            }
+        }
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, SHIP_BLOCKS, null);
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, pos, gathered.blocks(), gathered.boundingBox());
+        if (ship != null) {
+            ship.setName(SHIP_NAME);
+        }
+        return new View(Vec3.atBottomCenterOf(pos.above(4).south(4)), 180f, 30f);
     }
 
     /** A small assembled station with a core, built once: building again only goes back to it. */

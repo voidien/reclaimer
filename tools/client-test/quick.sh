@@ -14,7 +14,7 @@
 #   tools/client-test/quick.sh gsclick X Y     the same with shift held
 #   tools/client-test/quick.sh ghover X Y      move the mouse to GUI coordinates
 #   tools/client-test/quick.sh gdrag X Y DX DY left drag at GUI coordinates
-#   tools/client-test/quick.sh key KEYSYM      press a key
+#   tools/client-test/quick.sh key KEYSYM [S]  press a key, held for S seconds if given
 #   tools/client-test/quick.sh mine SECONDS    hold the left mouse button, to break a block
 #   tools/client-test/quick.sh use             click the right mouse button, to use a tool
 #   tools/client-test/quick.sh scroll N        scroll the wheel, up when positive
@@ -189,7 +189,7 @@ use) $XT rclick ;;
 gsclick) $XT sclick $(($2 * SCALE)) $(($3 * SCALE)) ;;
 ghover) $XT hover $(($2 * SCALE)) $(($3 * SCALE)) ;;
 gdrag) $XT drag $(($2 * SCALE)) $(($3 * SCALE)) $(($4 * SCALE)) $(($5 * SCALE)) ;;
-key) $XT key "$2" ;;
+key) $XT key "$2" ${3:-} ;;
 scroll) $XT scroll "$2" ;;
 stop)
     p=$(pid)
