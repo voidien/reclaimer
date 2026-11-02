@@ -876,6 +876,8 @@ public final class AeronauticsGameTests {
         var spin = body.getAngularVelocity(new org.joml.Vector3d());
         var up = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 1, 0));
         helper.assertTrue(spin.length() > 0.02, "the gyroscope did not turn the ship: spin " + spin);
+        // 12 degrees per second squared for half a second at most: a raw torque on a ship this small would be many times that.
+        helper.assertTrue(spin.length() < 0.25, "it spun far faster than its rate: " + spin);
         helper.assertTrue(Math.abs(spin.normalize(new org.joml.Vector3d()).dot(up)) > 0.9, "it turned about " + spin + ", not its own up " + up);
         helper.assertTrue(body.getLinearVelocity(new org.joml.Vector3d()).length() < 0.05, "it pushed the ship: " + body.getLinearVelocity(new org.joml.Vector3d()));
     }

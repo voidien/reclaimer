@@ -50,10 +50,10 @@ public final class ThrusterPeripheral implements GenericPeripheral {
 
     // ---- Reaction Wheel Gyroscope ------------------------------------------------------------------------------------
 
-    /** How hard it is turning the ship right now. */
+    /** How fast it is changing the ship's spin right now, degrees per second squared. */
     @LuaFunction(mainThread = true)
-    public final double getTorque(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope) {
-        return gyroscope.torque();
+    public final double getTurn(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope) {
+        return gyroscope.turnNow();
     }
 
     /** Forge Energy in the buffer. */

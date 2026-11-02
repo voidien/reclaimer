@@ -45,16 +45,39 @@ public final class ThrusterGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.GYROSCOPE.get().defaultBlockState(), 3);
             var gyroscope = (com.voidreclaimer.ship.GyroscopeBlockEntity) level.getBlockEntity(pos);
-            helper.assertTrue(gyroscope.maxTorque() == 0.0, "it has torque with no energy");
+            helper.assertTrue(gyroscope.maxTurn(0.0) == 0.0, "it can turn with no energy");
             int perTick = Config.GYRO_FE_PER_TICK.get();
             gyroscope.energy().receiveEnergy(perTick * 2, false);
-            helper.assertTrue(gyroscope.maxTorque() == Config.GYRO_TORQUE.get(), "it has no torque with energy");
-            var asked = new org.joml.Vector3d(0.0, 1.0, 0.0);
+            double rate = gyroscope.maxTurn(0.0);
+            helper.assertTrue(rate > 0.0, "it can't turn with energy");
+            helper.assertTrue(gyroscope.maxTurn(Config.GYRO_TURN_MASS.get()) < rate * 0.51, "a heavy ship turns as fast as a light one");
             com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
-            helper.assertTrue(gyroscope.torque() == 0.0 && gyroscope.storedEnergy() == perTick * 2, "it ran with nobody asking");
-            gyroscope.setCommandedTorque(asked);
+            helper.assertTrue(gyroscope.turnNow() == 0.0 && gyroscope.storedEnergy() == perTick * 2, "it ran with nobody asking");
+            gyroscope.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, new org.joml.Vector3d(), rate);
             com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
-            helper.assertTrue(Math.abs(gyroscope.torque() - Config.GYRO_TORQUE.get()) < 1e-6 && gyroscope.storedEnergy() == perTick, "torque " + gyroscope.torque() + ", energy " + gyroscope.storedEnergy());
+            helper.assertTrue(Math.abs(gyroscope.turnNow() - Math.toDegrees(rate)) < 1e-6 && gyroscope.storedEnergy() == perTick, "turn " + gyroscope.turnNow() + ", energy " + gyroscope.storedEnergy());
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /** Nothing else slows a ship in space: with only enough left to stop, it won't add to a spin, and it will still brake. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aGyroscopeKeepsEnoughToStop(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(182_600, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.GYROSCOPE.get().defaultBlockState(), 3);
+            var gyroscope = (com.voidreclaimer.ship.GyroscopeBlockEntity) level.getBlockEntity(pos);
+            gyroscope.energy().receiveEnergy(Config.GYRO_FE_PER_TICK.get() * 10, false);
+            double rate = gyroscope.maxTurn(0.0);
+            var spin = new org.joml.Vector3d(0.0, rate * 4.0, 0.0);
+            gyroscope.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, spin, rate);
+            com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
+            helper.assertTrue(gyroscope.turnNow() == 0.0, "it spun up on the energy it needs to stop: " + gyroscope.turnNow());
+            gyroscope.command(new org.joml.Vector3d(0.0, -1.0, 0.0), rate, spin, rate);
+            com.voidreclaimer.ship.GyroscopeBlockEntity.serverTick(level, pos, gyroscope.getBlockState(), gyroscope);
+            helper.assertTrue(gyroscope.turnNow() > 0.0, "it won't brake");
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });

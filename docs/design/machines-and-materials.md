@@ -62,7 +62,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **RCS Thruster:** Frame base; Deploy Carbon Composite Plate, Spout Nebulite Propellant, Deploy Create's Precision Mechanism, Press. Toggle `rcsThruster`.
   - **Reaction Wheel Gyroscope:** Frame base; Spout Liquid Silicon, Deploy High-Purity Graphite, Deploy Precision Mechanism, Press. Toggle `reactionWheel`.
   - **Atmospheric Catalyst Core:** Advanced Sensor Unit base; Deploy Quartz Wafer, Spout Nebulite Propellant, Press. Toggle `catalystCore`.
-- The RCS Thruster and the Reaction Wheel Gyroscope both place as blocks. The Gyroscope (`ship/GyroscopeBlockEntity`) turns a ship with no thrust for Forge Energy when a Helm asks, as much as `gyroTorque` on any axis wherever it sits, through Sable's torque impulse. The Helm counts it in its turn authority. The Catalyst Core is an Act III item; it is here because its recipe was decided.
+- The RCS Thruster and the Reaction Wheel Gyroscope both place as blocks. The Gyroscope (`ship/GyroscopeBlockEntity`) turns a ship with no thrust for Forge Energy when a Helm asks, at a rate that goes by the ship's own inertia and mass (`gyroTurn`, `gyroTurnMass`) on any axis wherever it sits, through Sable's torque impulse, keeping enough energy to stop what it started. The Helm counts it in its turn authority. The Catalyst Core is an Act III item; it is here because its recipe was decided.
 - The doc's intermediate names (Reinforced Satellite Chassis, ...) are not used: Create shows one transitional item per recipe.
 - Dyson sky thresholds now default to 50 and 2000 (`DysonTiers`, config `dyson`).
 - Not here: the Mass Driver, the Quantum Receiver, the Starship milestone.
