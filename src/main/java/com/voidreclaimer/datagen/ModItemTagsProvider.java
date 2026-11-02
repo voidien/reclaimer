@@ -24,8 +24,10 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.STORM_SCANNER_MODULES).add(ModItems.STORM_SCANNER.get());
         tag(ModTags.WRECK_FINDER_MODULES).add(ModItems.WRECK_FINDER.get());
         tag(ModTags.TRIM_MODULES).add(ModItems.BRASS_TRIM.get(), ModItems.COGWHEEL_CROWN.get());
-        tag(ModTags.ORE_PROSPECTOR_MODULES).add(ModItems.ORE_PROSPECTOR.get());
+        tag(ModTags.ORE_PROSPECTOR_MODULES).add(ModItems.ORE_PROSPECTOR.get(), ModItems.MINDS_EYE.get());
         tag(ModTags.RELIC_SCANNER_MODULES).add(ModItems.RELIC_SCANNER.get());
+        tag(ModTags.MINDS_EYE_MODULES).add(ModItems.MINDS_EYE.get());
+        tag(ModTags.SEED_VAULT_MODULES).add(ModItems.SEED_VAULT.get());
         tag(ModTags.ARCHIVE_ITEMS).add(ModItems.DATA_CORE.get(), ModItems.DATA_SHARD.get());
         tag(ModTags.DATA_SHARDS).add(ModItems.DATA_SHARD.get());
         tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());

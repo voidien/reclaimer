@@ -42,7 +42,7 @@ public final class RelicScannerLayer {
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.level == null || marks.isEmpty() || !(mc.getCameraEntity() instanceof Player player) || !RelicScanner.has(player)
+        if (mc.options.hideGui || mc.level == null || marks.isEmpty() || !(mc.getCameraEntity() instanceof Player player) || !(RelicScanner.has(player) || com.voidreclaimer.relic.MindsEye.has(player))
                 || mc.level.getGameTime() - heardAt > Config.RELIC_SCAN_COOLDOWN.get() * TICKS_PER_SECOND || WeatherScramble.of(mc.level) > 0f) {
             return;
         }

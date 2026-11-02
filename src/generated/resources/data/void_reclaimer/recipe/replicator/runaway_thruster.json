@@ -1,0 +1,24 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:modules",
+  "cost": {
+    "void_reclaimer:carbon": 80.0,
+    "void_reclaimer:ice": 40.0,
+    "void_reclaimer:metallic": 120.0,
+    "void_reclaimer:silicate": 40.0
+  },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "void_reclaimer:void_alloy"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:schematic_runaway_thruster",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:runaway_thruster"
+  },
+  "ticks": 2400
+}

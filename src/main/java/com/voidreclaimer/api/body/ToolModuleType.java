@@ -30,6 +30,11 @@ public interface ToolModuleType {
         return use(player, module, onBlock);
     }
 
+    /** How much each use wears its section, as a share of the usual. */
+    default float wear() {
+        return 1f;
+    }
+
     /** Whether this tool breaks asteroid ore free, so it drops; any other tool grinds ore to dust. */
     default boolean takesOreWhole() {
         return false;

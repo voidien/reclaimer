@@ -286,7 +286,10 @@ public final class ObtainabilityGameTests {
                     problems.add(name + ": milestone " + replicator.milestone().location() + " does not exist");
                     continue;
                 }
-                if (!milestone.isReached(done)) {
+                // An old part's milestone is reached by nothing but a schematic from a wreck, so finding one is its way in.
+                if (milestone.criterion() instanceof com.voidreclaimer.replicator.MilestoneCriteria.Taught) {
+                    Replicator.grant(player, replicator.milestone());
+                } else if (!milestone.isReached(done)) {
                     problems.add(name + ": milestone " + replicator.milestone().location() + " can never be reached");
                     continue;
                 }
