@@ -8,6 +8,8 @@ import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.earth.SkyEra;
 import com.voidreclaimer.earth.SkyLook;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.replicator.Milestones;
+import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.terraform.SpireBlockEntity;
 import com.voidreclaimer.terraform.SpireTower;
 import net.minecraft.core.BlockPos;
@@ -16,6 +18,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -29,6 +32,36 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class SectorGameTests {
     private SectorGameTests() {}
+
+    /** The last sector is the end: the planet's event once, and the milestone for a player anywhere. Its own batch, since it fills the planet's map. */
+    @GameTest(template = "empty", batch = "planetRestored")
+    public static void theLastSectorRestoresThePlanet(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        SectorMap before = SectorMap.of(earth);
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 67_000.5, 80, 0.5);
+        try {
+            EarthRestoration.set(earth, SectorMap.NONE);
+            int events = TestEventListeners.PLANETS_RESTORED.get();
+            for (int sector = 0; sector < Sectors.COUNT - 1; sector++) {
+                EarthRestoration.restore(earth, sector);
+            }
+            Replicator.checkMilestones(player);
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.RESTORATION), "reached with a sector still ruined");
+            helper.assertTrue(TestEventListeners.PLANETS_RESTORED.get() == events, "the planet's event fired early");
+
+            helper.assertTrue(EarthRestoration.restore(earth, Sectors.COUNT - 1), "the last sector did not count");
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.RESTORATION), "not reached with every sector restored");
+            helper.assertTrue(TestEventListeners.PLANETS_RESTORED.get() == events + 1, "the event fired " + (TestEventListeners.PLANETS_RESTORED.get() - events) + " times");
+
+            helper.assertFalse(EarthRestoration.restore(earth, 0), "a restored sector counted again");
+            helper.assertTrue(TestEventListeners.PLANETS_RESTORED.get() == events + 1, "the event fired again for a sector already restored");
+            helper.succeed();
+        } finally {
+            EarthRestoration.set(earth, before);
+            TestPlayers.remove(player);
+        }
+    }
 
     private static boolean ruinedAt(ServerLevel earth, int x, int y, int z) {
         return earth.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)).is(RuinedEarth.BIOME);

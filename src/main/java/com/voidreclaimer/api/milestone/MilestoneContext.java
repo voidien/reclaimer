@@ -14,12 +14,18 @@ import net.minecraft.resources.ResourceLocation;
  * @param dysonTier    current Dyson Sphere skybox tier (0 to 4), the same for every player
  * @param itemsMade    ids of the items the player has held at some point (only those some milestone asks for are recorded)
  * @param dimensionsVisited ids of the dimensions the player has set foot in
+ * @param sectorsRestored sectors of ruined Earth restored so far, the same for every player
  */
 public record MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
-                               Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited) {
+                               Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored) {
     public MilestoneContext {
         itemsMade = Set.copyOf(itemsMade);
         dimensionsVisited = Set.copyOf(dimensionsVisited);
+    }
+
+    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+                            Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited) {
+        this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, 0);
     }
 
     public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier, Set<ResourceLocation> itemsMade) {

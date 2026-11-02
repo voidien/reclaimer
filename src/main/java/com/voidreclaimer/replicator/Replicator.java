@@ -205,7 +205,8 @@ public final class Replicator {
     public static void checkMilestones(ServerPlayer player) {
         ReplicatorData data = trackItems(player, data(player));
         MilestoneContext context = new MilestoneContext(player.getData(ModAttachments.DUST), player.getData(ModAttachments.DUST_COLLECTED), data.blocksPlaced(), DustData.capacity(player),
-                DysonSphereData.of(player.serverLevel()).tier(), java.util.Set.copyOf(data.itemsMade()), java.util.Set.copyOf(data.dimensionsVisited()));
+                DysonSphereData.of(player.serverLevel()).tier(), java.util.Set.copyOf(data.itemsMade()), java.util.Set.copyOf(data.dimensionsVisited()),
+                com.voidreclaimer.earth.EarthRestoration.map(player.server).count());
         ReplicatorData updated = data;
         List<ResourceKey<Milestone>> reached = new ArrayList<>();
         for (Milestones.Entry entry : Milestones.all(player.registryAccess())) {
