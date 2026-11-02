@@ -12,10 +12,12 @@ public final class GameTestFilter {
     public static final String PROPERTY = "void_reclaimer.gametestFilter";
     public static final String SKIP_SAVES_PROPERTY = "void_reclaimer.gametestSkipChunkSaves";
     public static final String TICK_RATE_PROPERTY = "void_reclaimer.gametestTickRate";
+    public static final String CHUNK_DELAY_PROPERTY = "void_reclaimer.gametestChunkDelay";
     private static final String BEFORE_RESTART = "beforerestart";
     private static final String AFTER_RESTART = "afterrestart";
     private static final boolean SKIP_SAVES = skipsChunkSaves(Boolean.getBoolean(SKIP_SAVES_PROPERTY), System.getProperty(PROPERTY));
     private static final long TICK_NANOS = tickNanos(System.getProperty(TICK_RATE_PROPERTY));
+    private static final int CHUNK_DELAY = chunkDelay(System.getProperty(CHUNK_DELAY_PROPERTY));
 
     private GameTestFilter() {}
 
@@ -49,6 +51,32 @@ public final class GameTestFilter {
             throw new IllegalArgumentException("a tick rate must be above 0: " + rate);
         }
         return 1_000_000_000L / perSecond;
+    }
+
+    /** How many ticks this run holds chunks back, or 0 (GameTestChunkDelayMixin, GameTestPlotDelayMixin). */
+    public static int chunkDelay() {
+        return CHUNK_DELAY;
+    }
+
+    /** Whether the chunk tasks of tick {@code tick} wait for a later one (GameTestChunkDelayMixin). Always false unless a run asks. */
+    public static boolean chunkTasksWait(int tick) {
+        return chunkTasksWait(CHUNK_DELAY, tick);
+    }
+
+    static boolean chunkTasksWait(int delay, int tick) {
+        return delay > 1 && tick % delay != 0;
+    }
+
+    /** A delay in ticks, as {@code tools/gametest.sh --chunk-delay} gives it. As with a tick rate, one nobody can have meant stops the run. */
+    static int chunkDelay(String ticks) {
+        if (ticks == null || ticks.isBlank()) {
+            return 0;
+        }
+        int delay = Integer.parseInt(ticks.strip());
+        if (delay <= 0) {
+            throw new IllegalArgumentException("a chunk delay must be above 0: " + ticks);
+        }
+        return delay;
     }
 
     /** Whether this JVM is a GameTest run at all: the build sets the property, to true or false, only on those. */
