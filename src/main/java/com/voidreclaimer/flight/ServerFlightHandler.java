@@ -29,6 +29,11 @@ public final class ServerFlightHandler {
     private static final int WINDOW_TICKS = 20;
     /** Larger than anything thrusters allow per tick, smaller than vanilla's own "moved too quickly" limit. */
     private static final double TELEPORT_JUMP = 8.0;
+    /** The share of a ship's speed a body flying with it may seem to go faster than the ship, from how a client's moves arrive. */
+    private static final double SHIP_SLACK = 0.25;
+    /** Blocks a tick, plus a share of the ship's speed: beside a ship a body's moves come in bunches, so slower than this it is holding still. */
+    private static final double HOLDING_BY_A_SHIP = 0.05;
+    private static final double HOLDING_SHARE = 0.1;
     /** Slack for collision push-out and rounding. */
     private static final double SLACK_BLOCKS = 1.0;
     /** The fastest the wind can carry a body, in blocks a second, for anything that goes by speed. */
@@ -54,7 +59,7 @@ public final class ServerFlightHandler {
         if (!player.getData(ModAttachments.BODY_HEARD).lagging()) {
             tracker.settle(new com.voidreclaimer.body.BodyHeading(player.getYRot(), player.getXRot()));
         }
-        Vec3 position = player.position();
+        Vec3 position = tracker.inFrame(player.position(), ShipFrame.speed(player));
         Vec3 previous = tracker.latest();
         double stepDistance = previous == null ? 0.0 : previous.distanceTo(position);
         if (stepDistance > TELEPORT_JUMP) {
@@ -63,7 +68,8 @@ public final class ServerFlightHandler {
         }
 
         tracker.setLastSpeed(stepDistance);
-        chargeEnergy(player, stepDistance);
+        double shipSpeed = ShipFrame.speed(player).length();
+        chargeEnergy(player, shipSpeed > 0.0 ? tracker.steadySpeed(position, HOLDING_BY_A_SHIP + shipSpeed * HOLDING_SHARE) : stepDistance);
         if (Tether.isRecalling(player) || player.getData(ModAttachments.AFTERBURNER).fading()) {
             // The server itself started the winch, or the burn that is fading, which are faster than top speed: restart the window after it.
             tracker.clear();
@@ -167,13 +173,14 @@ public final class ServerFlightHandler {
         }
         VoidReclaimer.LOGGER.warn("{} stayed inside something for {} ticks; correcting", player.getName().getString(), DEEP_OVERLAP_TICKS);
         tracker.clear();
-        pullBack(player, clear);
+        pullBack(player, tracker.inWorld(clear));
         return true;
     }
 
+    /** Beside a ship it keeps the ship's speed: stopped dead, it would be left behind for good. */
     private static void pullBack(ServerPlayer player, Vec3 to) {
         player.connection.teleport(to.x, to.y, to.z, player.getYRot(), player.getXRot());
-        player.setDeltaMovement(Vec3.ZERO);
+        player.setDeltaMovement(ShipFrame.speed(player));
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
@@ -187,6 +194,8 @@ public final class ServerFlightHandler {
         Vec3 start = tracker.oldest();
         // The wind over ruined Earth can carry the body faster than its own top speed.
         double maxSpeed = FlightStats.of(player).maxSpeed()
+                // A client's moves come in bunches, and beside a ship each bunch carries the ship's speed too, which only the window's average takes off.
+                + ShipFrame.speed(player).length() * SHIP_SLACK
                 + (player.level().dimension() == com.voidreclaimer.earth.RuinedEarth.DIMENSION ? Config.EARTH_WIND_SPEED.get() / 20.0 : 0.0)
                 // A turn pushes a body off what it swings into, on top of its own speed.
                 + (player.getData(ModAttachments.BODY_HEARD).lagging() ? com.voidreclaimer.body.BodyBoxes.MOST_PUSH : 0.0);
@@ -199,7 +208,7 @@ public final class ServerFlightHandler {
         VoidReclaimer.LOGGER.warn("{} moved {} blocks in {} ticks under thruster flight (allowed {}); correcting",
                 player.getName().getString(), String.format("%.2f", moved), ticks, String.format("%.2f", allowed));
         tracker.clear();
-        pullBack(player, start);
+        pullBack(player, tracker.inWorld(start));
         return true;
     }
 }

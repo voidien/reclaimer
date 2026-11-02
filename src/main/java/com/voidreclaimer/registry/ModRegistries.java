@@ -67,6 +67,8 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.CHASSIS, Chassis.CODEC, Chassis.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.SPACE_WEATHER, com.voidreclaimer.api.weather.SpaceWeather.CODEC, com.voidreclaimer.api.weather.SpaceWeather.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.MONOLITH_SHAPE, com.voidreclaimer.api.monolith.MonolithShape.CODEC, com.voidreclaimer.api.monolith.MonolithShape.CODEC);
+        // Server only: villagers build on the server, and a client only ever sees the blocks.
+        event.dataPackRegistry(VoidReclaimerRegistries.HOUSE_DESIGN, com.voidreclaimer.api.monolith.HouseDesign.CODEC);
         // Server only: chunks are made on the server, and a client only ever sees the blocks.
         event.dataPackRegistry(VoidReclaimerRegistries.ASTEROID_VEIN, com.voidreclaimer.api.asteroid.AsteroidVein.CODEC);
         // Server only: the pulse runs on the server, so this one is not synced.

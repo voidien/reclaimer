@@ -171,6 +171,12 @@ public final class DebugReadout {
         List<String> lines = new ArrayList<>();
         BodyStats stats = Bodies.stats(player);
         lines.add("Player at " + vec(player.position()) + ", moving " + vec(player.getDeltaMovement()) + " per tick");
+        var frame = com.voidreclaimer.flight.ShipFrame.ship(player);
+        if (frame != null) {
+            var at = frame.logicalPose().position();
+            lines.add("  flying relative to " + frame.getName() + " at " + vec(new net.minecraft.world.phys.Vec3(at.x(), at.y(), at.z()))
+                    + ", going " + vec(com.voidreclaimer.flight.ShipFrame.speed(player)) + " per tick");
+        }
         lines.add("  body " + stats.size().location() + ", scale " + one(stats.scale()) + ", mass " + one(stats.mass()) + " of " + one(stats.massBudget())
                 + (stats.overloaded() ? " OVERLOADED" : ""));
         lines.add("  energy " + one(player.getData(ModAttachments.ENERGY).energy()) + " of " + one(stats.energyCapacity())

@@ -42,6 +42,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BRAKE_ENERGY_COST;
     public static final ModConfigSpec.DoubleValue SPEED_CHECK_TOLERANCE;
     public static final ModConfigSpec.DoubleValue HOVER_WEIGHT_FACTOR;
+    public static final ModConfigSpec.DoubleValue SHIP_FRAME_RANGE;
 
     public static final ModConfigSpec.DoubleValue DUST_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
@@ -221,6 +222,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue MONOLITH_TRUST_PER_DAY;
     public static final ModConfigSpec.IntValue MONOLITH_HOUSES_FEWEST;
     public static final ModConfigSpec.IntValue MONOLITH_HOUSES_MOST;
+    public static final ModConfigSpec.IntValue MONOLITH_BUILD_TICKS;
+    public static final ModConfigSpec.IntValue MONOLITH_HOUSE_GAP_TICKS;
+    public static final ModConfigSpec.DoubleValue MONOLITH_WATCH_RANGE;
     public static final ModConfigSpec.DoubleValue EARTH_THIN_AIR;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_HEIGHT;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_EDGE;
@@ -296,6 +300,10 @@ public final class Config {
                         + "Thrust over mass of the full presets is Drone 0.015, Mech 0.023, Ship 0.014, Shuttle 0.014, Titan 0.0044, so 0.12 (weight 0.0096) lets "
                         + "every player body hover and leaves the Titan too heavy.")
                 .defineInRange("hoverWeightFactor", 0.12, 0.0, 4.0);
+        SHIP_FRAME_RANGE = BUILDER
+                .comment("A body flies relative to the ship it was last on while it stays this close to it, in blocks: the dampener stops it at the ship's speed. "
+                        + "Further off, or at 0, the dampener stops it dead. No more than 64, as far as a body keeps track of ships.")
+                .defineInRange("shipFrameRange", 48.0, 0.0, 64.0);
         BUILDER.pop();
 
         BUILDER.comment("Dust a new body starts with: enough for the Dust Sensor, Scaffold, Thruster Mk I and Rotor Arm. Granted once, when a player first wakes up.").push("starter");
@@ -415,6 +423,9 @@ public final class Config {
         MONOLITH_TRUST_PER_DAY = BUILDER.comment("Trust out of 100 from each Minecraft day a Data Monolith has stood.").defineInRange("monolithTrustPerDay", 1.0, 0.0, 100.0);
         MONOLITH_HOUSES_FEWEST = BUILDER.comment("Houses a village may hold at no trust.").defineInRange("monolithHousesFewest", 3, 0, 64);
         MONOLITH_HOUSES_MOST = BUILDER.comment("Houses a village may hold at full trust.").defineInRange("monolithHousesMost", 8, 0, 64);
+        MONOLITH_BUILD_TICKS = BUILDER.comment("Ticks between blocks of a house going up while someone is near enough to watch.").defineInRange("monolithBuildTicks", 12, 1, 12_000);
+        MONOLITH_HOUSE_GAP_TICKS = BUILDER.comment("Ticks from one house to the next. A village that nobody has seen for a long time catches up, a house at a time.").defineInRange("monolithHouseGapTicks", 6000, 1, 10_000_000);
+        MONOLITH_WATCH_RANGE = BUILDER.comment("With nobody this near, in blocks, villagers finish a house at once.").defineInRange("monolithWatchRange", 96.0, 0.0, 1024.0);
         EARTH_WIND_SPEED = BUILDER
                 .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts ships and the flying body (the dampener holds). 0 switches it off.")
                 .defineInRange("windSpeed", 1.5, 0.0, 20.0);

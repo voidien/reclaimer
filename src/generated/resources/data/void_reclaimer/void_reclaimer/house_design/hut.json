@@ -1,0 +1,104 @@
+{
+  "door": [
+    2,
+    1,
+    5
+  ],
+  "layers": [
+    [
+      "#####",
+      "#####",
+      "#####",
+      "#####",
+      "#####"
+    ],
+    [
+      "L###L",
+      "#.Tb#",
+      "#..B#",
+      "#...#",
+      "L#D#L"
+    ],
+    [
+      "L#G#L",
+      "G...G",
+      "#...#",
+      "G...G",
+      "L#d#L"
+    ],
+    [
+      "L###L",
+      "#...#",
+      "#...#",
+      "#...#",
+      "L###L"
+    ],
+    [
+      "#####",
+      "#####",
+      "#####",
+      "#####",
+      "#####"
+    ]
+  ],
+  "palette": {
+    "#": {
+      "Name": "minecraft:oak_planks"
+    },
+    "B": {
+      "Name": "minecraft:white_bed",
+      "Properties": {
+        "facing": "north",
+        "occupied": "false",
+        "part": "foot"
+      }
+    },
+    "D": {
+      "Name": "minecraft:oak_door",
+      "Properties": {
+        "facing": "north",
+        "half": "lower",
+        "hinge": "left",
+        "open": "false",
+        "powered": "false"
+      }
+    },
+    "G": {
+      "Name": "minecraft:glass_pane",
+      "Properties": {
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "waterlogged": "false",
+        "west": "false"
+      }
+    },
+    "L": {
+      "Name": "minecraft:oak_log",
+      "Properties": {
+        "axis": "y"
+      }
+    },
+    "T": {
+      "Name": "minecraft:torch"
+    },
+    "b": {
+      "Name": "minecraft:white_bed",
+      "Properties": {
+        "facing": "north",
+        "occupied": "false",
+        "part": "head"
+      }
+    },
+    "d": {
+      "Name": "minecraft:oak_door",
+      "Properties": {
+        "facing": "north",
+        "half": "upper",
+        "hinge": "left",
+        "open": "false",
+        "powered": "false"
+      }
+    }
+  }
+}

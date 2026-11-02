@@ -1,0 +1,100 @@
+package com.voidreclaimer.flight;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.ShipMotion;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.HelmSeat;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/**
+ * The ship a body flies relative to, so that a pilot can leave a moving ship, fly round the outside of it and get back aboard. It is the ship
+ * the body was last on, in a seat or on a deck, for as long as the body stays within {@code flight.shipFrameRange} blocks of it. A ship merely
+ * passing never counts: it could be going far faster than the body, and matching it would be a jolt the player did not ask for.
+ * <p>{@link ThrusterFlight#step} flies in this ship's frame, so the dampener stops the body at the ship's speed and top speed is measured from
+ * the ship. Out of range the frame goes and the body keeps its speed as plain momentum, for the dampener to stop in the usual way. Each side
+ * works this out for itself every tick, the client from {@link ShipMotion} since its own idea of a ship's speed is noisy.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class ShipFrame {
+    @Nullable
+    private UUID ship;
+    private Vec3 speed = Vec3.ZERO;
+
+    @SubscribeEvent
+    static void onPlayerTick(PlayerTickEvent.Pre event) {
+        Player player = event.getEntity();
+        if (!player.level().isClientSide || player.isLocalPlayer()) {
+            tick(player);
+        }
+    }
+
+    /** Works out this tick's ship and speed. Public for tests, whose players do not tick by themselves. */
+    public static void tick(Player player) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        Level level = player.level();
+        SubLevel aboard = aboard(player);
+        SubLevel ship = aboard != null ? aboard : frame.held(level);
+        if (ship != null && aboard == null && distance(ship.boundingBox(), player.position()) > Config.SHIP_FRAME_RANGE.get()) {
+            ship = null;
+        }
+        frame.ship = ship == null ? null : ship.getUniqueId();
+        frame.speed = ship == null ? Vec3.ZERO : ShipMotion.speedAt(level, ship, player.position());
+    }
+
+    /** How fast the ship is going where the body is, in blocks a tick: nothing without a ship. */
+    public static Vec3 speed(Player player) {
+        return player.getData(ModAttachments.SHIP_FRAME).speed;
+    }
+
+    /** The ship the body flies relative to, or null. */
+    @Nullable
+    public static SubLevel ship(Player player) {
+        return player.getData(ModAttachments.SHIP_FRAME).held(player.level());
+    }
+
+    @Nullable
+    private SubLevel held(Level level) {
+        SubLevelContainer container = ship == null ? null : SubLevelContainer.getContainer(level);
+        SubLevel found = container == null ? null : container.getSubLevel(ship);
+        return found == null || found.isRemoved() ? null : found;
+    }
+
+    /** The ship the body is on right now. A Helm's seat floats in the world, not on the ship, so Sable does not count it. */
+    @Nullable
+    private static SubLevel aboard(Player player) {
+        if (player.getVehicle() instanceof HelmSeat seat) {
+            return Ships.shipAt(player.level(), seat.helmPos());
+        }
+        return Sable.HELPER.getTrackingOrVehicleSubLevel(player);
+    }
+
+    /** How far {@code point} is from {@code box}: 0 inside it. */
+    static double distance(BoundingBox3dc box, Vec3 point) {
+        return distance(box.minX(), box.maxX(), point.x, box.minY(), box.maxY(), point.y, box.minZ(), box.maxZ(), point.z);
+    }
+
+    static double distance(double minX, double maxX, double x, double minY, double maxY, double y, double minZ, double maxZ, double z) {
+        return Math.sqrt(square(outside(minX, maxX, x)) + square(outside(minY, maxY, y)) + square(outside(minZ, maxZ, z)));
+    }
+
+    private static double outside(double min, double max, double at) {
+        return Math.max(0.0, Math.max(min - at, at - max));
+    }
+
+    private static double square(double value) {
+        return value * value;
+    }
+}

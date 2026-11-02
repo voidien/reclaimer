@@ -73,6 +73,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Integer>> AIR_FILTER_SECONDS = ATTACHMENT_TYPES.register("air_filter_seconds",
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
 
+    /** Transient, and each side's own: the ship a body flies relative to, worked out every tick. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.flight.ShipFrame>> SHIP_FRAME = ATTACHMENT_TYPES.register("ship_frame",
+            () -> AttachmentType.builder(com.voidreclaimer.flight.ShipFrame::new).build());
+
     /** Server-only, transient: recent positions for the speed check. */
     public static final Supplier<AttachmentType<FlightTracker>> FLIGHT_TRACKER = ATTACHMENT_TYPES.register("flight_tracker",
             () -> AttachmentType.builder(FlightTracker::new).build());
