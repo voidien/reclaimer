@@ -82,19 +82,25 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param body  the shell's body, as a tag
      * @param at    where the shell was put
      * @param saved whether the shell has been through a save of its level already, see {@link Outboxes}
+     * @param made  whether this is a wreck as it stands, its parts already among its items, so that bringing it back makes nothing of them again
      */
-    public record Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved) {
+    public record Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved, boolean made) {
+        public Outbox(UUID shell, long epoch, CompoundTag body, Place at, boolean saved) {
+            this(shell, epoch, body, at, saved, false);
+        }
+
         static final Codec<Outbox> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("shell").forGetter(Outbox::shell),
                 Codec.LONG.fieldOf("epoch").forGetter(Outbox::epoch),
                 CompoundTag.CODEC.fieldOf("body").forGetter(Outbox::body),
                 Place.CODEC.fieldOf("at").forGetter(Outbox::at),
-                Codec.BOOL.optionalFieldOf("saved", false).forGetter(Outbox::saved)
+                Codec.BOOL.optionalFieldOf("saved", false).forGetter(Outbox::saved),
+                Codec.BOOL.optionalFieldOf("made", false).forGetter(Outbox::made)
         ).apply(instance, Outbox::new));
 
         /** Through one save, and {@code position} is where the shell was then. */
         Outbox seenInASave(Vec3 position) {
-            return new Outbox(shell, epoch, body, new Place(at.dimension(), position, at.yaw(), at.pitch()), true);
+            return new Outbox(shell, epoch, body, new Place(at.dimension(), position, at.yaw(), at.pitch()), true, made);
         }
     }
 

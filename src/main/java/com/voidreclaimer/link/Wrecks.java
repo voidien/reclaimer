@@ -66,6 +66,11 @@ public final class Wrecks {
      * one that has things left has them, and only them, put in its outbox, for the same reason.
      */
     static void salvage(ServerPlayer player, BodyHost wreck) {
+        // Their list is not in memory to be told, so taking from their wreck now could bring it back full when they next log in.
+        if (wreck.owner() != null && Links.owner(wreck) == null) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.wreck.owner_away"), true);
+            return;
+        }
         HolderLookup.Provider registries = player.registryAccess();
         Inventory inventory = player.getInventory();
         ListTag contents = wreck.items();

@@ -93,6 +93,8 @@ jobs:
           - aSeparatedHalfOutlivesACrash
           - aJoinedHalfStaysGoneAfterACrash
           - aSalvagedWreckIsNotDoubledByACrash
+          - aSalvagedSavedWreckIsNotDoubled
+          - aSalvagedOldWreckIsNotDoubled
           - anOldShellGoesAfterACrash
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered

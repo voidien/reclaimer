@@ -638,23 +638,22 @@ public final class Links {
     }
 
     /**
-     * {@code wreck} has been salvaged in part. The items that left are in a player file, which is saved now and the wreck's chunk is not, so
-     * a crash would bring the whole wreck back from its outbox beside them. What's left is all the outbox may hold: it is all in the wreck's
-     * items by now, so it goes with no body, or making a wreck of it again would count the parts twice.
+     * {@code wreck} has been salvaged in part. The items that left are in a player file, which is saved now, and the wreck's chunk is not, so a
+     * crash would bring back a copy with them still in it, whether from the outbox or from the chunk's last save. So a salvage makes a new
+     * generation of the wreck: a chunk's copy is older than the outbox, and the outbox holds what's left. The body stays with it, for the size
+     * and the look, marked as made, or making a wreck of it again would count the parts twice.
      */
     static void salvaged(BodyHost wreck) {
         ServerPlayer owner = owner(wreck);
         if (owner == null) {
             return;
         }
-        LinkState state = state(owner);
-        state.outbox(wreck.getUUID()).ifPresent(outbox -> {
-            BodySnapshot left = new BodySnapshot(BodyData.EMPTY, wreck.getData(ModAttachments.ENERGY), TetherData.NONE, wreck.items(), 0, wreck.getHealth(), new net.minecraft.nbt.ListTag());
-            CompoundTag tag = saved(left, owner);
-            if (tag != null) {
-                owner.setData(ModAttachments.LINK, state.withOutbox(new LinkState.Outbox(outbox.shell(), outbox.epoch(), tag, outbox.at(), outbox.saved())));
-            }
-        });
+        wreck.setEpoch(wreck.epoch() + 1);
+        CompoundTag tag = saved(BodySnapshot.of(wreck), owner);
+        if (tag != null) {
+            owner.setData(ModAttachments.LINK, state(owner).withOutbox(new LinkState.Outbox(wreck.getUUID(), wreck.epoch(), tag, place(wreck), false, true)).withKnown(seen(wreck)));
+            Outboxes.settled(wreck.getUUID());
+        }
     }
 
     /** A shell destroyed for good: nothing is to bring it back. An old copy is not the shell, so its end changes nothing. */
