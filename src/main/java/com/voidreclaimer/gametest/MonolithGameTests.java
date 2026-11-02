@@ -13,6 +13,7 @@ import com.voidreclaimer.api.monolith.HouseDesign;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.monolith.Village;
 import com.voidreclaimer.monolith.VillageBuilder;
+import com.voidreclaimer.monolith.Villagers;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.registry.ModBlocks;
@@ -37,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: 0, 5, 6, 9, 10, 11, 12, 13 and 15. The test pack replaces the shape with a small one of 9 blocks.
+ * it. Sectors in use here: 0, 3, 5, 6, 9, 10, 11, 12, 13, 14 and 15. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -46,7 +47,6 @@ public final class MonolithGameTests {
     private static final int HEALED = 5;
     private static final int RUINED = 6;
     private static final int Y = 220;
-    private static final int TOWER_Y = 200;
 
     private MonolithGameTests() {}
 
@@ -260,19 +260,24 @@ public final class MonolithGameTests {
     /** A raised Monolith, dark so that only this test moves its village on, with the planet's chunks round it held. */
     private static void villageAt(GameTestHelper helper, int sector, java.util.function.BiConsumer<ServerLevel, MonolithBlockEntity> test) {
         ServerLevel earth = earth(helper);
-        BlockPos pos = spot(sector, 0).atY(TOWER_Y);
-        SpireGameTests.forceChunks(earth, pos, 64, true);
+        BlockPos above = spot(sector, 0);
+        SpireGameTests.forceChunks(earth, above, 64, true);
         helper.runAfterDelay(20, () -> {
+            // On the ground, as one stands in play: a village is counted within reach of its Monolith.
+            BlockPos pos = above.atY(earth.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, above.getX(), above.getZ()));
             earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
             MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
             Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(monolith.raised(), "it did not rise"))
+                    // Villagers only count where entities tick, which takes a held chunk's neighbours a little longer.
+                    .thenWaitUntil(() -> helper.assertTrue(earth.isPositionEntityTicking(pos.offset(44, 0, 44)) && earth.isPositionEntityTicking(pos.offset(-44, 0, -44))
+                            && earth.isPositionEntityTicking(pos.offset(44, 0, -44)) && earth.isPositionEntityTicking(pos.offset(-44, 0, 44)), "the chunks round it aren't ticking"))
                     .thenExecute(() -> test.accept(earth, monolith))
                     .thenExecute(() -> {
                         earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                         Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
-                        SpireGameTests.forceChunks(earth, pos, 64, false);
+                        SpireGameTests.forceChunks(earth, above, 64, false);
                     })
                     .thenSucceed();
         });
@@ -351,6 +356,132 @@ public final class MonolithGameTests {
                 clearHouse(earth, monolith.village().houses().get(0), design);
             } finally {
                 TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** One to each finished house, at its door. One who dies isn't replaced until a day has gone by. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aVillagerComesToEachHouseAndAnotherForOneWhoDies(GameTestHelper helper) {
+        villageAt(helper, 3, (earth, monolith) -> {
+            long now = earth.getGameTime();
+            monolith.setVillage(monolith.village().nextAt(now));
+            VillageBuilder.tick(earth, monolith, now);
+            VillageBuilder.tick(earth, monolith, now);
+            Village.House house = monolith.village().houses().get(0);
+            helper.assertTrue(house.finished(), "the house did not go up");
+
+            Villagers.tick(earth, monolith, now, false);
+            helper.assertTrue(Villagers.around(earth, monolith).isEmpty(), "someone came to a dark Monolith");
+            Villagers.tick(earth, monolith, now, true);
+            var here = Villagers.around(earth, monolith);
+            helper.assertTrue(here.size() == 1, "villagers at one house: " + here.size());
+            helper.assertTrue(here.get(0).blockPosition().distManhattan(house.corner().offset(designOf(earth, house).door())) <= 2, "she came nowhere near the door: " + here.get(0).blockPosition());
+            helper.assertTrue(TestEventListeners.VILLAGERS_ARRIVED.contains(here.get(0).getUUID()), "no event for her");
+            Villagers.tick(earth, monolith, now, true);
+            helper.assertTrue(Villagers.around(earth, monolith).size() == 1, "a second came to the one house");
+
+            here.get(0).discard();
+            Villagers.tick(earth, monolith, now, true);
+            helper.assertTrue(Villagers.around(earth, monolith).isEmpty(), "another came at once");
+            long day = Config.MONOLITH_VILLAGER_RETURN_TICKS.get();
+            Villagers.tick(earth, monolith, now + day - 1, true);
+            helper.assertTrue(Villagers.around(earth, monolith).isEmpty(), "another came before the day was out");
+            Villagers.tick(earth, monolith, now + day, true);
+            helper.assertTrue(Villagers.around(earth, monolith).size() == 1, "nobody came after a day");
+            Villagers.around(earth, monolith).forEach(net.minecraft.world.entity.Entity::discard);
+            clearHouse(earth, house, designOf(earth, house));
+        });
+    }
+
+    /** Tributes are how they give, so a survivor won't trade. Any other villager still would. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void aSurvivorDoesNotTrade(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos pos = spot(14, 0);
+        SpireGameTests.forceChunks(earth, pos, 2, true);
+        helper.runAfterDelay(10, () -> {
+            ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 2.5, pos.getY(), pos.getZ() + 0.5);
+            var survivor = net.minecraft.world.entity.EntityType.VILLAGER.create(earth);
+            var stranger = net.minecraft.world.entity.EntityType.VILLAGER.create(earth);
+            try {
+                survivor.addTag(Villagers.TAG);
+                survivor.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                stranger.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5);
+                earth.addFreshEntity(survivor);
+                earth.addFreshEntity(stranger);
+                helper.assertTrue(interact(player, survivor).isCanceled(), "a survivor opened her trades");
+                helper.assertFalse(interact(player, stranger).isCanceled(), "another villager was stopped from trading");
+                helper.succeed();
+            } finally {
+                survivor.discard();
+                stranger.discard();
+                TestPlayers.remove(player);
+                SpireGameTests.forceChunks(earth, pos, 2, false);
+            }
+        });
+    }
+
+    private static net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract interact(ServerPlayer player, net.minecraft.world.entity.Entity target) {
+        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, target));
+    }
+
+    /** Drizzle falls only past healed ground, and only on someone under the open sky. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void drizzleKillsAWandererButNotAtHomeOrUnderARoof(GameTestHelper helper) {
+        onEarth(helper, earth -> {
+            BlockPos ruined = spot(RUINED, 4);
+            BlockPos healed = spot(HEALED, 4);
+            BlockPos roofed = spot(RUINED, 8);
+            earth.setBlock(roofed.above(4), Blocks.STONE.defaultBlockState(), 3);
+            var wanderer = net.minecraft.world.entity.EntityType.VILLAGER.create(earth);
+            var home = net.minecraft.world.entity.EntityType.VILLAGER.create(earth);
+            var sheltered = net.minecraft.world.entity.EntityType.VILLAGER.create(earth);
+            try {
+                wanderer.setPos(Vec3.atCenterOf(ruined));
+                home.setPos(Vec3.atCenterOf(healed));
+                sheltered.setPos(Vec3.atCenterOf(roofed));
+                wanderer.setNoAi(true);
+                home.setNoAi(true);
+                sheltered.setNoAi(true);
+                earth.addFreshEntity(wanderer);
+                earth.addFreshEntity(home);
+                earth.addFreshEntity(sheltered);
+                float full = wanderer.getHealth();
+                Villagers.weather(wanderer);
+                Villagers.weather(home);
+                Villagers.weather(sheltered);
+                helper.assertTrue(wanderer.getHealth() < full, "the drizzle spared someone out on ruined ground");
+                helper.assertTrue(home.getHealth() == full, "the drizzle fell on healed ground");
+                helper.assertTrue(sheltered.getHealth() == full, "the drizzle came through a roof");
+                helper.succeed();
+            } finally {
+                wanderer.discard();
+                home.discard();
+                sheltered.discard();
+                earth.setBlock(roofed.above(4), Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+    }
+
+    /** Vanilla blows up a bed used where beds don't work. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void aBedOnEarthIsLeftAlone(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos pos = spot(14, 8);
+        SpireGameTests.forceChunks(earth, pos, 2, true);
+        helper.runAfterDelay(10, () -> {
+            ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 2.5, pos.getY(), pos.getZ() + 0.5);
+            try {
+                earth.setBlock(pos, Blocks.WHITE_BED.defaultBlockState(), 3);
+                var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+                var event = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit));
+                helper.assertTrue(event.getUseBlock() == net.neoforged.neoforge.common.util.TriState.FALSE, "the bed could be used");
+                helper.succeed();
+            } finally {
+                earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+                SpireGameTests.forceChunks(earth, pos, 2, false);
             }
         });
     }

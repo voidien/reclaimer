@@ -123,6 +123,8 @@ public final class TestEventListeners {
     /** Sectors restored, in order. */
     static final List<Integer> SECTORS_RESTORED = new java.util.concurrent.CopyOnWriteArrayList<>();
     static final java.util.concurrent.atomic.AtomicInteger PLANETS_RESTORED = new java.util.concurrent.atomic.AtomicInteger();
+    /** Villagers who came to a village, by their ids. */
+    static final List<java.util.UUID> VILLAGERS_ARRIVED = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Houses villagers finished, by their corners. */
     static final List<net.minecraft.core.BlockPos> HOUSES_BUILT = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Where Monoliths rose: tests in one batch can raise one each. */
@@ -199,6 +201,11 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onSectorRestored(com.voidreclaimer.api.event.SectorRestoredEvent event) {
         SECTORS_RESTORED.add(event.getSector());
+    }
+
+    @SubscribeEvent
+    static void onVillagerArrived(com.voidreclaimer.api.event.VillagerArrivedEvent event) {
+        VILLAGERS_ARRIVED.add(event.getVillager().getUUID());
     }
 
     @SubscribeEvent
