@@ -20,6 +20,8 @@ public final class ModLangProvider extends LanguageProvider {
 
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.hover", "HOVER");
+        add("hud.void_reclaimer.falling_fast", "FALLING");
+        add("hud.void_reclaimer.falling_engage", "FALLING: SPACE FOR THRUSTERS");
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
