@@ -6,6 +6,7 @@ Every new extension point is added here in the same change.
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
+| `void_reclaimer:asteroid_vein` | Datapack registry, server only (`api.asteroid.AsteroidVein`) | `block`, `kinds` (dust kinds, none means all), `min_radius`, `share`, `width`, `depth` (0 shows on the surface). New chunks only |
 | `void_reclaimer:milestone_criterion_type` | Code registry of `MapCodec<? extends MilestoneCriterion>` | Built-in: `always`, `dust_collected`, `dust_kinds_held` (both count dust *gathered* from clouds and drilling, `MilestoneContext.collected`, not the reserve), `blocks_placed`, `dust_full`, `dyson_tier`, `items_made` (a list of item ids the player must have held) |
 | `void_reclaimer:replicator_category` | Synced datapack registry (`api.replicator.ReplicatorCategory`) | Replicator tabs; `order`, `title` |
 | `void_reclaimer:casing` | Synced datapack registry (`api.body.Casing`) | `order`, `name`, `texture`, `requires` (milestone) |

@@ -1,0 +1,57 @@
+package com.voidreclaimer.asteroid;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.asteroid.AsteroidVein;
+import com.voidreclaimer.dust.DustKinds;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+
+/** The veins the mod ships. Each ore has a rock it belongs to and a size of asteroid it starts at, so a kind of ore means a kind of trip. */
+public final class BuiltinVeins {
+    /** Half-widths: any rock, a large body, the middle of the large ones, the biggest large ones, a giant. */
+    private static final double ANY = 0.0;
+    private static final double LARGE = 18.0;
+    private static final double BIG = 30.0;
+    private static final double HUGE = 40.0;
+    private static final double GIANT = 100.0;
+    /** How far in Void Alloy starts: it never shows on the surface. */
+    private static final double DEEP = 0.6;
+
+    public static final Map<ResourceKey<AsteroidVein>, AsteroidVein> ALL = build();
+
+    private BuiltinVeins() {}
+
+    private static Map<ResourceKey<AsteroidVein>, AsteroidVein> build() {
+        Map<ResourceKey<AsteroidVein>, AsteroidVein> veins = new LinkedHashMap<>();
+        ore(veins, "iron", List.of(DustKinds.METALLIC), ANY, 0.06, 5.0);
+        ore(veins, "copper", List.of(DustKinds.SILICATE), ANY, 0.06, 5.0);
+        ore(veins, "coal", List.of(DustKinds.CARBON), ANY, 0.08, 6.0);
+        ore(veins, "zinc", List.of(DustKinds.SILICATE), LARGE, 0.05, 5.0);
+        ore(veins, "lead", List.of(DustKinds.CARBON), LARGE, 0.05, 5.0);
+        ore(veins, "lithium", List.of(DustKinds.ICE), LARGE, 0.05, 5.0);
+        ore(veins, "nickel", List.of(DustKinds.METALLIC), BIG, 0.04, 5.0);
+        ore(veins, "gold", List.of(DustKinds.METALLIC, DustKinds.SILICATE), HUGE, 0.02, 4.0);
+        rich(veins, "silicate", DustKinds.SILICATE);
+        rich(veins, "ice", DustKinds.ICE);
+        rich(veins, "carbon", DustKinds.CARBON);
+        rich(veins, "metallic", DustKinds.METALLIC);
+        veins.put(key("void_alloy"), new AsteroidVein(VoidReclaimer.id("asteroid_void_alloy_ore"), List.of(), GIANT, 0.01, 3.0, DEEP));
+        return Map.copyOf(veins);
+    }
+
+    private static void ore(Map<ResourceKey<AsteroidVein>, AsteroidVein> veins, String name, List<ResourceLocation> kinds, double minRadius, double share, double width) {
+        veins.put(key(name), new AsteroidVein(VoidReclaimer.id("asteroid_" + name + "_ore"), kinds, minRadius, share, width, 0.0));
+    }
+
+    private static void rich(Map<ResourceKey<AsteroidVein>, AsteroidVein> veins, String name, ResourceLocation kind) {
+        veins.put(key("rich_" + name), new AsteroidVein(VoidReclaimer.id("rich_asteroid_" + name), List.of(kind), ANY, 0.03, 4.0, 0.0));
+    }
+
+    private static ResourceKey<AsteroidVein> key(String name) {
+        return ResourceKey.create(VoidReclaimerRegistries.ASTEROID_VEIN, VoidReclaimer.id(name));
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "block": "void_reclaimer:asteroid_void_alloy_ore",
+  "depth": 0.6,
+  "min_radius": 100.0,
+  "share": 0.01,
+  "width": 3.0
+}

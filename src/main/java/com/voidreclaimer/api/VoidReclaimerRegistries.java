@@ -34,6 +34,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<SizeClass>> SIZE_CLASS = key("size_class");
     /** Synced datapack registry: body layouts (sockets) named by core sections. */
     public static final ResourceKey<Registry<Chassis>> CHASSIS = key("chassis");
+    /** Datapack registry (server only): the veins that run through asteroid rock. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.asteroid.AsteroidVein>> ASTEROID_VEIN = key("asteroid_vein");
     /** Datapack registry (server only): what a Terraforming Spire pulse turns ruined ground into. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.terraform.TerraformProfile>> TERRAFORM_PROFILE = key("terraform_profile");
     /** Synced datapack registry: kinds of bad weather. */

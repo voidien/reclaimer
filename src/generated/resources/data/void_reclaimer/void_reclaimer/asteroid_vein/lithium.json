@@ -1,0 +1,8 @@
+{
+  "block": "void_reclaimer:asteroid_lithium_ore",
+  "kinds": [
+    "void_reclaimer:ice"
+  ],
+  "min_radius": 18.0,
+  "share": 0.05
+}
