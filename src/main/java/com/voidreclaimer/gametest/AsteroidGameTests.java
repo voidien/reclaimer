@@ -207,6 +207,83 @@ public final class AsteroidGameTests {
         });
     }
 
+    /** Rich rock gives its multiple, and of its own kind. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void richRockGivesMoreDust(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MECHANICAL_DRILL.get()), rock -> {
+            ServerPlayer player = rock.player();
+            player.serverLevel().setBlock(rock.pos(), ModBlocks.RICH_ASTEROID_METALLIC.get().defaultBlockState(), 3);
+            float dustBefore = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+            helper.assertTrue(rock.breakIt().isCanceled(), "the drill leaves the vanilla break to run");
+            float gained = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - dustBefore;
+            float wanted = (float) (Config.DRILL_DUST_YIELD.get() * Config.RICH_ROCK_DUST.get());
+            helper.assertTrue(Math.abs(gained - wanted) < 1e-3, "rich rock gave " + gained + " dust, not " + wanted);
+            helper.succeed();
+        });
+    }
+
+    /** Ore goes to dust under a Drill: only a tool that takes it whole gets the ore. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aDrillGrindsOre(GameTestHelper helper) {
+        oreIsGround(helper, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
+    }
+
+    /** The Harvester takes plain rock whole, and not ore: only the Mining Laser does. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aHarvesterGrindsOre(GameTestHelper helper) {
+        oreIsGround(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()));
+    }
+
+    /** Rich rock isn't ore: the Harvester still takes it whole. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aHarvesterTakesRichRockWhole(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
+            rock.player().serverLevel().setBlock(rock.pos(), ModBlocks.RICH_ASTEROID_METALLIC.get().defaultBlockState(), 3);
+            helper.assertFalse(rock.breakIt().isCanceled(), "the Harvester ground rich rock");
+            helper.succeed();
+        });
+    }
+
+    /** An addon's tool that takes ore whole can dig, and the ore drops for it. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void anAddonToolTakesOreWhole(GameTestHelper helper) {
+        ItemStack tool = new ItemStack(net.minecraft.world.item.Items.STICK);
+        tool.set(com.voidreclaimer.registry.ModDataComponents.MODULE.get(), com.voidreclaimer.api.body.ModuleStats.simple(ModuleKind.TOOL, 1, 0f));
+        tool.set(com.voidreclaimer.registry.ModDataComponents.TOOL_MODULE.get(), GameTestPack.ORE_TAKER);
+        withRock(helper, tool, rock -> {
+            rock.player().serverLevel().setBlock(rock.pos(), ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
+            helper.assertTrue(com.voidreclaimer.asteroid.Drilling.canDig(rock.player()), "an addon's tool can't dig");
+            float dustBefore = rock.player().getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+            helper.assertFalse(rock.breakIt().isCanceled(), "the addon's tool lost the ore");
+            helper.assertTrue(rock.player().getData(ModAttachments.DUST).get(DustKinds.METALLIC) == dustBefore, "it gave dust for ore it took whole");
+            helper.succeed();
+        });
+    }
+
+    /** A block a pack tags as ore is ground like any other, though it isn't our rock and has no dust to give. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aPacksOreDoesNotDropForAHarvester(GameTestHelper helper) {
+        withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {
+            rock.player().serverLevel().setBlock(rock.pos(), Blocks.DRIED_KELP_BLOCK.defaultBlockState(), 3);
+            helper.assertTrue(rock.breakIt().isCanceled(), "the pack's ore dropped");
+            helper.assertTrue(rock.state().isAir(), "the pack's ore is still there");
+            helper.succeed();
+        });
+    }
+
+    private static void oreIsGround(GameTestHelper helper, ItemStack tool) {
+        withRock(helper, tool, rock -> {
+            ServerPlayer player = rock.player();
+            player.serverLevel().setBlock(rock.pos(), ModBlocks.ASTEROID_IRON_ORE.get().defaultBlockState(), 3);
+            float dustBefore = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC);
+            helper.assertTrue(rock.breakIt().isCanceled(), tool + " let the ore drop");
+            helper.assertTrue(rock.state().isAir(), "the ore is still there");
+            float gained = player.getData(ModAttachments.DUST).get(DustKinds.METALLIC) - dustBefore;
+            helper.assertTrue(gained > 0f, tool + " gave no dust for ore");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void drillIsOfflineInLowPowerMode(GameTestHelper helper) {
         withRock(helper, new ItemStack(ModItems.MECHANICAL_DRILL.get()), rock -> {
