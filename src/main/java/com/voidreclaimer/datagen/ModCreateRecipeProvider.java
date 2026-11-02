@@ -193,6 +193,10 @@ public final class ModCreateRecipeProvider implements DataProvider {
         save("terraform/bio_nutrient_slurry", SLURRY, processing("create:mixing", 0, null,
                 List.of(fluid("void_reclaimer:purified_water", BUCKET_QUARTER), item("fine_carbon_powder"), item("ashen_slag")),
                 List.of(fluidResult("void_reclaimer:bio_nutrient_slurry", BUCKET_QUARTER))));
+        // What a village gives: no carbon or slag needed, and a reason to pipe tributes in.
+        save("terraform/bio_nutrient_slurry_from_tributes", SLURRY, processing("create:mixing", 0, null,
+                List.of(fluid("void_reclaimer:purified_water", BUCKET_QUARTER), tag("void_reclaimer:spire/slurry_feed"), tag("void_reclaimer:spire/slurry_feed")),
+                List.of(fluidResult("void_reclaimer:bio_nutrient_slurry", BUCKET_QUARTER))));
     }
 
     // ---- Sequenced Assembly -------------------------------------------------------------------------------
@@ -291,6 +295,12 @@ public final class ModCreateRecipeProvider implements DataProvider {
 
     private static JsonObject item(String name) {
         return vanillaItem("void_reclaimer:" + name);
+    }
+
+    private static JsonObject tag(String id) {
+        JsonObject json = new JsonObject();
+        json.addProperty("tag", id);
+        return json;
     }
 
     private static JsonObject vanillaItem(String id) {
