@@ -37,6 +37,7 @@ public final class ModPayloads {
         registrar.playToClient(HelmReadoutPayload.TYPE, HelmReadoutPayload.STREAM_CODEC, HelmReadoutPayload::handle);
         registrar.playToClient(SignalMapperPayload.TYPE, SignalMapperPayload.STREAM_CODEC, SignalMapperPayload::handle);
         registrar.playToClient(WreckFinderPayload.TYPE, WreckFinderPayload.STREAM_CODEC, WreckFinderPayload::handle);
+        registrar.playToClient(OreProspectorPayload.TYPE, OreProspectorPayload.STREAM_CODEC, OreProspectorPayload::handle);
         registrar.playToClient(ShellListPayload.TYPE, ShellListPayload.STREAM_CODEC, ShellListPayload::handle);
         registrar.playToClient(DeathShellsPayload.TYPE, DeathShellsPayload.STREAM_CODEC, DeathShellsPayload::handle);
     }

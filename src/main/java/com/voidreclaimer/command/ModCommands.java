@@ -212,6 +212,18 @@ public final class ModCommands {
         return 0;
     }
 
+    private static int prospect(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        net.minecraft.world.phys.Vec3 eyes = player.getEyePosition();
+        int range = com.voidreclaimer.Config.PROSPECTOR_RANGE.get();
+        long started = System.nanoTime();
+        var marks = com.voidreclaimer.asteroid.OreProspector.scan(player.serverLevel(), eyes, range);
+        long micros = (System.nanoTime() - started) / 1_000L;
+        source.sendSuccess(() -> Component.literal(marks.size() + " ores within " + range + " blocks of " + player.getScoreboardName() + ", in " + micros + " microseconds"), false);
+        marks.forEach(mark -> source.sendSuccess(() -> Component.literal(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(mark.block()) + " at " + mark.at().toShortString()
+                + ", " + Math.round(Math.sqrt(mark.at().distToCenterSqr(eyes))) + " m"), false));
+        return 1;
+    }
+
     private static int chunks(CommandSourceStack source, net.minecraft.world.level.ChunkPos pos) {
         com.voidreclaimer.debug.ChunkReadout.of(source.getLevel(), pos).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
@@ -266,6 +278,10 @@ public final class ModCommands {
                                 .executes(ctx -> helm(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> helm(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("prospect")
+                                .executes(ctx -> prospect(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> prospect(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("sit")
                                 .executes(ctx -> sit(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())

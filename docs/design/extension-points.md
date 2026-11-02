@@ -6,6 +6,7 @@ Every new extension point is added here in the same change.
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
+| `#void_reclaimer:prospected` | Block tag | What an Ore Prospector marks: `asteroid_ores` and `rich_rock`, and any block a pack adds |
 | `#void_reclaimer:asteroid_ores`, `#void_reclaimer:rich_rock` | Block tags | Rock only a tool with `ToolModuleType.takesOreWhole` drops, and rock that gives `asteroids.richRockDust` times the dust |
 | `void_reclaimer:asteroid_vein` | Datapack registry, server only (`api.asteroid.AsteroidVein`) | `block`, `kinds` (dust kinds, none means all), `min_radius`, `share`, `width`, `depth` (0 shows on the surface). New chunks only |
 | `void_reclaimer:milestone_criterion_type` | Code registry of `MapCodec<? extends MilestoneCriterion>` | Built-in: `always`, `dust_collected`, `dust_kinds_held` (both count dust *gathered* from clouds and drilling, `MilestoneContext.collected`, not the reserve), `blocks_placed`, `dust_full`, `dyson_tier`, `items_made` (a list of item ids the player must have held) |
@@ -23,6 +24,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:module` `plating` spec | Part of the module data component (`api.body.ModuleStats.Plating`) | On module items: `health` adds to the body's health and fades with the wear of the section holding it |
 | `void_reclaimer:modules/signal_mapper` | Item tag | Sensors that show coverage on a map on the HUD |
 | `void_reclaimer:modules/wreck_finder` | Item tag | Sensors that mark a player's wrecks and shells on the HUD |
+| `void_reclaimer:modules/ore_prospector` | Item tag | Sensors that mark the nearest block of each ore |
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |
 | `ShipPushedEvent` | NeoForge event, cancellable | A big body is about to push a ship it ran into; cancel and the ship stays as it was |
 | `BodySeparationEvent` (`Apart`, `Together`) | NeoForge event, cancellable | A body coming apart or going back together; cancel and nothing changes |

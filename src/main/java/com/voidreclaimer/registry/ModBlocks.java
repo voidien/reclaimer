@@ -135,6 +135,8 @@ public final class ModBlocks {
     public static final TagKey<Block> ASTEROID_ORES = BlockTags.create(VoidReclaimer.id("asteroid_ores"));
     /** Rock that gives more dust when ground up. */
     public static final TagKey<Block> RICH_ROCK = BlockTags.create(VoidReclaimer.id("rich_rock"));
+    /** What an Ore Prospector marks. */
+    public static final TagKey<Block> PROSPECTED = BlockTags.create(VoidReclaimer.id("prospected"));
     public static final DeferredBlock<AsteroidBlock> ASTEROID_IRON_ORE = asteroid("asteroid_iron_ore", DustKinds.METALLIC, MapColor.RAW_IRON);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_COPPER_ORE = asteroid("asteroid_copper_ore", DustKinds.SILICATE, MapColor.COLOR_ORANGE);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_ZINC_ORE = asteroid("asteroid_zinc_ore", DustKinds.SILICATE, MapColor.COLOR_LIGHT_GRAY);
