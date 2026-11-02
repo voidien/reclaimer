@@ -16,8 +16,10 @@ import java.util.Map;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.RandomizableContainer;
@@ -25,6 +27,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -50,8 +54,12 @@ public final class Relics {
     /** A design with its name. */
     public record Entry(ResourceLocation id, RelicDesign design) {}
 
-    /** One block of a wreck, in the world. */
-    public record Placed(BlockPos at, BlockState state) {}
+    /**
+     * One block of a wreck, in the world.
+     *
+     * @param tag what a template saved of its block entity, or null
+     */
+    public record Placed(BlockPos at, BlockState state, @Nullable CompoundTag tag) {}
 
     private Relics() {}
 
@@ -86,23 +94,26 @@ public final class Relics {
     }
 
     /** Every block of a wreck, the same every time for the same spot. */
-    public static List<Placed> build(RelicField.Spot spot, Entry entry) {
+    public static List<Placed> build(MinecraftServer server, RelicField.Spot spot, Entry entry) {
         RelicDesign design = entry.design();
-        RelicShape shape = ModRegistries.RELIC_SHAPES.get(design.shape().built());
+        RandomSource random = RandomSource.create(spot.seed() ^ entry.id().hashCode());
+        Rotation rotation = Rotation.values()[Math.floorMod(spot.turns(), Rotation.values().length)];
+        if (design.shape().template().isPresent()) {
+            return RelicTemplates.build(server.getStructureManager(), design.shape().template().get(), design.damage(), spot.at(), rotation, random);
+        }
+        RelicShape shape = design.shape().built().map(ModRegistries.RELIC_SHAPES::get).orElse(null);
         if (shape == null) {
             return List.of();
         }
-        RandomSource random = RandomSource.create(spot.seed() ^ entry.id().hashCode());
         int shortest = Math.min(design.shape().minLength(), design.shape().maxLength());
         int length = shortest + random.nextInt(Math.abs(design.shape().maxLength() - design.shape().minLength()) + 1);
         List<RelicShape.Cell> cells = RelicDamage.apply(shape.build(random, length), design.damage(), length, random,
                 part -> RelicShape.LOCKER.equals(part) || RelicShape.CORE.equals(part));
-        Rotation rotation = Rotation.values()[Math.floorMod(spot.turns(), Rotation.values().length)];
         List<Placed> placed = new ArrayList<>(cells.size());
         for (RelicShape.Cell cell : cells) {
             BlockState state = design.palette().get(cell.part());
             if (state != null) {
-                placed.add(new Placed(spot.at().offset(cell.at().rotate(rotation)), state.rotate(rotation)));
+                placed.add(new Placed(spot.at().offset(cell.at().rotate(rotation)), state.rotate(rotation), null));
             }
         }
         return placed;
@@ -110,11 +121,14 @@ public final class Relics {
 
     /** Writes the blocks of a wreck that {@code within} allows, with its lockers' loot and its core's kind. */
     public static void write(ServerLevelAccessor level, Entry entry, List<Placed> blocks, Predicate<BlockPos> within) {
-        BlockPos prize = prizeLocker(entry, blocks);
+        BlockPos prize = prizeLocker(blocks);
         for (Placed block : blocks) {
             if (within.test(block.at())) {
                 level.setBlock(block.at(), block.state(), Block.UPDATE_CLIENTS);
                 if (block.state().hasBlockEntity()) {
+                    if (block.tag() != null && level.getBlockEntity(block.at()) instanceof BlockEntity entity) {
+                        entity.loadWithComponents(block.tag(), level.registryAccess());
+                    }
                     RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), block.at(),
                             block.at().equals(prize) ? entry.design().prize().orElse(entry.design().loot()) : entry.design().loot());
                     if (level.getBlockEntity(block.at()) instanceof RelicCoreBlockEntity core) {
@@ -125,14 +139,15 @@ public final class Relics {
         }
     }
 
-    /** The one locker of a wreck that holds its prize: the first, so every chunk of the wreck agrees. */
+    /** The one locker of a wreck that holds its prize: the first, which is the same in every chunk, since each has the whole list. */
     @Nullable
-    private static BlockPos prizeLocker(Entry entry, List<Placed> blocks) {
-        BlockState locker = entry.design().palette().get(RelicShape.LOCKER);
-        if (locker == null) {
-            return null;
-        }
-        return blocks.stream().filter(block -> block.state().is(locker.getBlock())).map(Placed::at).findFirst().orElse(null);
+    private static BlockPos prizeLocker(List<Placed> blocks) {
+        return blocks.stream().filter(block -> holdsLoot(block.state())).map(Placed::at).findFirst().orElse(null);
+    }
+
+    /** Whether a block takes a loot table, as a locker does, and as a chest in a pack's template would. */
+    private static boolean holdsLoot(BlockState state) {
+        return state.hasBlockEntity() && state.getBlock() instanceof EntityBlock block && block.newBlockEntity(BlockPos.ZERO, state) instanceof RandomizableContainer;
     }
 
     /** Writes this chunk's share of its region's wreck. */
@@ -147,7 +162,7 @@ public final class Relics {
         }
         Entry entry = designOf(spot, field.distance(spot.at()), designs(level.getLevel()));
         if (entry != null) {
-            write(level, entry, BUILT.computeIfAbsent(spot.seed() ^ entry.design().hashCode(), key -> build(spot, entry)),
+            write(level, entry, BUILT.computeIfAbsent(spot.seed() ^ entry.design().hashCode(), key -> build(level.getServer(), spot, entry)),
                     at -> at.getX() >> 4 == pos.x && at.getZ() >> 4 == pos.z);
         }
     }

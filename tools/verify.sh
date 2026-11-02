@@ -65,6 +65,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land)'; then
     run verified bash tools/test_verified.sh
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/relic_templates|/structure/relic/'; then
+    run relics python3 tools/relic_templates.py --check
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/progress_fold|^docs/progress/'; then
     run progress python3 tools/test_progress_fold.py
 fi

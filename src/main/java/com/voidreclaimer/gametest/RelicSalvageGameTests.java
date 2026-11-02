@@ -169,7 +169,7 @@ public final class RelicSalvageGameTests {
         NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
             for (long seed = 0; seed < 40; seed++) {
                 RelicField.Spot spot = new RelicField.Spot(0, 0, at, seed, 0);
-                List<Relics.Placed> blocks = Relics.build(spot, entry);
+                List<Relics.Placed> blocks = Relics.build(helper.getLevel().getServer(), spot, entry);
                 List<BlockPos> lockers = blocks.stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get())).map(Relics.Placed::at).distinct().toList();
                 Relics.write(space, entry, blocks, pos -> true);
                 long prizes = lockers.stream().filter(pos -> entry.design().prize().equals(java.util.Optional.ofNullable(((RandomizableContainerBlockEntity) space.getBlockEntity(pos)).getLootTable()))).count();
