@@ -77,6 +77,18 @@ public record MonolithShape(ResourceLocation block, List<Layer> layers, List<Blo
         return false;
     }
 
+    /** Whether {@code cell} is on the outside of its layer. */
+    public boolean surface(BlockPos cell) {
+        int bottom = 0;
+        for (Layer layer : layers) {
+            if (cell.getY() >= bottom && cell.getY() < bottom + layer.height()) {
+                return Math.max(Math.abs(cell.getX()), Math.abs(cell.getZ())) == layer.half();
+            }
+            bottom += layer.height();
+        }
+        return false;
+    }
+
     public int height() {
         return layers.stream().mapToInt(Layer::height).sum();
     }

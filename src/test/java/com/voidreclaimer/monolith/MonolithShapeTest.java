@@ -36,6 +36,13 @@ class MonolithShapeTest {
     }
 
     @Test
+    void theSkinIsTheOutsideOfEachLayer() {
+        assertTrue(BUILT_IN.surface(new BlockPos(2, 0, 1)));
+        assertFalse(BUILT_IN.surface(new BlockPos(1, 0, 1)), "inside the wide layers");
+        assertTrue(BUILT_IN.surface(new BlockPos(1, 20, 0)), "the same place is outside a narrower layer");
+    }
+
+    @Test
     void holdsSaysTheSameAsTheCells() {
         List<BlockPos> cells = BUILT_IN.cells();
         for (int x = -4; x <= 4; x++) {

@@ -109,6 +109,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue REPLICATOR_ENERGY;
     public static final ModConfigSpec.DoubleValue SALVAGE_REFUND;
     public static final ModConfigSpec.DoubleValue NANITE_ENERGY;
+    public static final ModConfigSpec.DoubleValue PRINT_REACH;
+    public static final ModConfigSpec.IntValue PRINT_CELLS;
 
     public static final ModConfigSpec.BooleanValue WEAR_ENABLED;
     public static final ModConfigSpec.DoubleValue WEAR_PER_THRUST_MINUTE;
@@ -477,6 +479,8 @@ public final class Config {
         SALVAGE_REFUND = BUILDER
                 .comment("Fraction of a block's Replicator dust cost refunded when the Salvage Tool dismantles it.")
                 .defineInRange("salvageRefund", 0.5, 0.0, 1.0);
+        PRINT_REACH = BUILDER.comment("How far the Nanite Swarm reaches when it prints a ghost, in blocks.").defineInRange("printReach", 16.0, 1.0, 64.0);
+        PRINT_CELLS = BUILDER.comment("Cells the Nanite Swarm prints a use, at two uses a second.").defineInRange("printCells", 2, 1, 64);
         NANITE_ENERGY = BUILDER.comment("Energy per block built by the Nanite Swarm.").defineInRange("naniteEnergy", 1.0, 0.0, 1000.0);
         BUILDER.pop();
 

@@ -155,7 +155,7 @@ All start with `/vrphoto`, and they run on the client.
 | `gclick X Y`, `gsclick X Y`, `ghover X Y`, `gdrag X Y DX DY` | Mouse at GUI coordinates, the second with Shift held |
 | `key KEYSYM [SECONDS]`, `scroll N` | Presses a key, held for that long if given, or scrolls the wheel |
 | `mine SECONDS` | Holds the left mouse button, to break a block |
-| `use` | Clicks the right mouse button, to use a tool or a block |
+| `use [SECONDS]` | Clicks the right mouse button, or holds it for SECONDS, to use a tool or a block |
 | `stop` | Closes the game |
 
 Run these from bash. In zsh, a variable holding a command does not split into words.

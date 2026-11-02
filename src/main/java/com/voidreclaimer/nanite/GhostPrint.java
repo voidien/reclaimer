@@ -1,0 +1,132 @@
+package com.voidreclaimer.nanite;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.api.monolith.MonolithShape;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.monolith.Monoliths;
+import com.voidreclaimer.monolith.Raised;
+import com.voidreclaimer.registry.ModSounds;
+import com.voidreclaimer.replicator.Replicator;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The Nanite Swarm printing a ghost: with one in reach, using the Swarm fills its next cells by itself, from the bottom up, from what the body
+ * carries. There is nothing to aim. A structure the size of a pylon would otherwise be an hour of careful clicks, with no decisions in it.
+ */
+public final class GhostPrint {
+    /** How many chunks out to look, which the reach and a pylon's width fit inside. */
+    private static final int CHUNKS = 2;
+
+    private GhostPrint() {}
+
+    /** The ghost within {@code player}'s reach, or null. Both sides ask: the client, so a right-click goes to the Swarm and places nothing by hand. */
+    @Nullable
+    public static BlockEntity near(Player player) {
+        Level level = player.level();
+        ChunkPos here = player.chunkPosition();
+        for (int x = here.x - CHUNKS; x <= here.x + CHUNKS; x++) {
+            for (int z = here.z - CHUNKS; z <= here.z + CHUNKS; z++) {
+                if (level.hasChunk(x, z)) {
+                    for (BlockEntity entity : level.getChunk(x, z).getBlockEntities().values()) {
+                        if (entity instanceof Raised ghost && !ghost.raised() && inReach(player, entity.getBlockPos(), Monoliths.shape(level, ghost.shapeKey()))) {
+                            return entity;
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean inReach(Player player, BlockPos pos, MonolithShape shape) {
+        double reach = Config.PRINT_REACH.get();
+        Vec3 eyes = player.getEyePosition();
+        double across = Math.max(0.0, Math.max(Math.abs(eyes.x - pos.getX() - 0.5), Math.abs(eyes.z - pos.getZ() - 0.5)) - shape.half());
+        double up = Math.max(0.0, Math.max(pos.getY() - eyes.y, eyes.y - pos.getY() - shape.height()));
+        return across * across + up * up <= reach * reach;
+    }
+
+    /** One use of the Swarm on the ghost in reach. False if there is none, and the Swarm should do what it usually does. */
+    public static boolean use(ServerPlayer player) {
+        BlockEntity entity = near(player);
+        if (!(entity instanceof Raised ghost)) {
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        BlockPos origin = entity.getBlockPos();
+        if (!(Monoliths.fill(Monoliths.shape(level, ghost.shapeKey())).asItem() instanceof BlockItem item)) {
+            return false; // a datapack's block with no item can't be carried, so it can't be printed
+        }
+        if (!Energy.canPowerSystems(player)) {
+            reply(player, "message.void_reclaimer.nanite.no_power");
+            return true;
+        }
+        List<BlockPos> left = Monoliths.left(level, origin, ghost.shapeKey());
+        double reach = Config.PRINT_REACH.get();
+        Vec3 eyes = player.getEyePosition();
+        int placed = 0;
+        for (BlockPos cell : left) {
+            Nanites.Source stone = stone(player, item);
+            if (placed >= Config.PRINT_CELLS.get() || stone == null) {
+                break;
+            }
+            BlockPos at = origin.offset(cell);
+            if (level.hasChunkAt(at) && at.distToCenterSqr(eyes) <= reach * reach && place(player, item, stone, at)) {
+                Energy.consume(player, Config.NANITE_ENERGY.get().floatValue());
+                Replicator.countBlockPlaced(player);
+                placed++;
+            }
+        }
+        if (placed > 0) {
+            level.playSound(null, player.blockPosition(), ModSounds.NANITE_BUILD.get(), SoundSource.PLAYERS, 0.6f, 1.2f);
+        }
+        if (left.size() > placed && stone(player, item) == null) {
+            reply(player, "message.void_reclaimer.nanite.print_empty");
+        } else if (placed == 0 && !left.isEmpty()) {
+            reply(player, "message.void_reclaimer.nanite.print_far");
+        }
+        return true;
+    }
+
+    /** Places as a hand would, so a body in the cell stops it and anything that may refuse a placement can. A wrong block in the cell stays. */
+    private static boolean place(ServerPlayer player, BlockItem item, Nanites.Source stone, BlockPos at) {
+        BlockPlaceContext context = new BlockPlaceContext(player.level(), player, stone.hand(), stone.stack(), new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        return player.level().getBlockState(at).canBeReplaced(context) && item.place(context).consumesAction();
+    }
+
+    /** What to print with: the offhand, or else the pack. A creative body has as many as it wants. */
+    @Nullable
+    private static Nanites.Source stone(ServerPlayer player, BlockItem item) {
+        if (player.getOffhandItem().is(item)) {
+            return new Nanites.Source(player.getOffhandItem(), InteractionHand.OFF_HAND);
+        }
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(item)) {
+                return new Nanites.Source(stack, InteractionHand.MAIN_HAND);
+            }
+        }
+        return player.getAbilities().instabuild ? new Nanites.Source(new ItemStack(item), InteractionHand.MAIN_HAND) : null;
+    }
+
+    private static void reply(ServerPlayer player, String key) {
+        player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GRAY), true);
+    }
+}

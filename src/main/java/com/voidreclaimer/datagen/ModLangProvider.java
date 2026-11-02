@@ -135,6 +135,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.pylon.taken", "This corner already has a Shield Pylon");
         add("message.void_reclaimer.pylon.unraised", "Shield Pylon: %s of %s blocks left to fill with the Nanite Swarm");
         add("message.void_reclaimer.pylon.state", "Shield Pylon: %s of %s cells, %s of %s mB slurry, %s%% charged, shaft at %s RPM");
+        add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
+        add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.pylon.shield_up", "The Climate Shield is up.");
         add("screen.void_reclaimer.monolith.raise_shield", "Raise the Shield");
         add("milestone.void_reclaimer.shield_thanks", "What They Left");

@@ -30,6 +30,10 @@ public final class ToolModules {
             if (player.getCooldowns().isOnCooldown(module.getItem())) {
                 return false;
             }
+            if (!sneak && com.voidreclaimer.nanite.GhostPrint.use(player)) {
+                player.getCooldowns().addCooldown(module.getItem(), Nanites.BUILD_TICKS);
+                return true;
+            }
             HitResult hit = player.pick(player.blockInteractionRange(), 1f, false);
             Nanites.Result result;
             if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
