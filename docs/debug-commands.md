@@ -144,6 +144,8 @@ All start with `/vrphoto`, and they run on the client.
 | `test NAME` | Runs a GameTest in the live client, to watch it |
 | `gclick X Y`, `gsclick X Y`, `ghover X Y`, `gdrag X Y DX DY` | Mouse at GUI coordinates, the second with Shift held |
 | `key KEYSYM`, `scroll N` | Presses a key, or scrolls the wheel |
+| `mine SECONDS` | Holds the left mouse button, to break a block |
+| `use` | Clicks the right mouse button, to use a tool or a block |
 | `stop` | Closes the game |
 
 Run these from bash. In zsh, a variable holding a command does not split into words.

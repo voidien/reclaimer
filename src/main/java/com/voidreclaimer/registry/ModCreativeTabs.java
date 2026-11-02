@@ -61,6 +61,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.TRACTOR_BEAM.get());
                 output.accept(ModItems.MINING_LASER.get());
                 output.accept(ModItems.DEFLECTOR.get());
+                output.accept(ModItems.GYRO_STABILISER.get());
                 output.accept(ModItems.ION_SHIELDING.get());
                 output.accept(ModItems.TOXIC_AIR_FILTER.get());
                 output.accept(ModItems.ION_SHIELD_UPGRADE.get());

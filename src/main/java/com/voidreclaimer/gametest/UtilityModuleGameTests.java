@@ -89,6 +89,36 @@ public final class UtilityModuleGameTests {
         });
     }
 
+    /** A big body turns faster with one, a worn section takes that away again, and it won't go on a Mech. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGyroStabiliserTurnsABigBodyFaster(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(190_800, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ItemStack gyro = new ItemStack(ModItems.GYRO_STABILISER.get());
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH));
+            BodyView mech = Bodies.view(player);
+            BodyData.Mount small = mech.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
+            helper.assertTrue(BodyRules.canInstallModule(mech, small, gyro) != BodyRules.Check.OK, "a Mech took it");
+            for (ResourceKey<Chassis> chassis : java.util.List.of(BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.TITAN)) {
+                Bodies.store(player, Bodies.preset(chassis));
+                BodyView bare = Bodies.view(player);
+                BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
+                helper.assertTrue(BodyRules.canInstallModule(bare, mount, gyro) == BodyRules.Check.OK, chassis + " won't take it: " + BodyRules.canInstallModule(bare, mount, gyro));
+                float before = Bodies.stats(player).turnRate();
+                BodyData fitted = bare.data().withModule(mount, gyro);
+                Bodies.store(player, fitted);
+                float after = Bodies.stats(player).turnRate();
+                helper.assertTrue(after > before, chassis + " went from " + before + " to " + after);
+                ItemStack section = fitted.section(mount.socket());
+                Bodies.store(player, fitted.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
+                helper.assertTrue(Bodies.stats(player).turnRate() < after, "a worn section took nothing off");
+            }
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** Every body has somewhere for one, it takes that and nothing else, and a body wearing one saves and loads. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void everyBodyHasUtilityMounts(GameTestHelper helper) {

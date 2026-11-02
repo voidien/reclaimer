@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (41)
+### Tools & modules (42)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -129,6 +129,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | mining_laser | `item/mining_laser.png` | 16x16 | no | placeholder | long andesite barrel on a brass mount with a red glow at the muzzle |  |
 | repair_arm | `item/repair_arm.png` | 16x16 | no | placeholder | jointed brass arm ending in a small welding tip with a cyan spark |  |
 | ion_shield_upgrade | `item/ion_shield_upgrade.png` | 16x16 | no | placeholder | small brass ring with a cyan coil set in it and four copper contact pins |  |
+| gyro_stabiliser | `item/gyro_stabiliser.png` | 16x16 | no | placeholder | squat brass gimbal ring with a spinning steel flywheel in its middle |  |
 | ion_shielding | `item/ion_shielding.png` | 16x16 | no | placeholder | thin brass cage around a glowing cyan coil, with a copper earth strap |  |
 | storm_scanner | `item/storm_scanner.png` | 16x16 | no | placeholder | small brass dish on a stubby mast with a cyan lightning-shaped needle |  |
 | deflector | `item/deflector.png` | 16x16 | no | placeholder | small dished steel emitter with a cyan ring and a faint shield glow |  |
