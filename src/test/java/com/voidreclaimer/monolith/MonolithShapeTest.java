@@ -27,6 +27,19 @@ class MonolithShapeTest {
     }
 
     @Test
+    void holdsSaysTheSameAsTheCells() {
+        List<BlockPos> cells = BUILT_IN.cells();
+        for (int x = -4; x <= 4; x++) {
+            for (int y = -1; y <= 25; y++) {
+                for (int z = -4; z <= 4; z++) {
+                    BlockPos cell = new BlockPos(x, y, z);
+                    assertEquals(cells.contains(cell), BUILT_IN.holds(cell), "at " + cell);
+                }
+            }
+        }
+    }
+
+    @Test
     void cellsRunFromTheBottomUp() {
         List<BlockPos> cells = BUILT_IN.cells();
         for (int i = 1; i < cells.size(); i++) {
