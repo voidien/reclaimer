@@ -14,8 +14,8 @@ suite=${1:-main}
 filter=${2:-}
 width=${3:-300}
 case "$suite" in
-  main) task=runGameTestServer; run=gameTestServer ;;
-  aero) task=runGameTestAeronautics; run=gameTestAeronautics ;;
+  main) task=runGameTestServer; run=gameTestServer; dir=run ;;
+  aero) task=runGameTestAeronautics; run=gameTestAeronautics; dir=run-aero ;;
   *) echo "unknown suite $suite (main or aero)" >&2; exit 2 ;;
 esac
 log=build/gametest-$suite.log
@@ -42,6 +42,12 @@ slot
 killjvm() { ps -eo pid,args | awk -v root="$PWD/build/moddev/$run" '$2 ~ /\/bin\/java$/ && index($0, root) {print $1}' | xargs -r kill; }
 
 killjvm
+# What a failed run left behind would decide this one: a wreck on a test's spot refuses a block, and a shell left on a test's way stops
+# another in mid-air. Entities and forced chunks go; blocks stay, so a test still clears its own. A restart test's second half keeps it all.
+if [ -z "${VR_KEEP_WORLD:-}" ] && [ -d "$dir/world" ]; then
+  find "$dir/world" -type d -name entities -prune -exec rm -rf {} +
+  find "$dir/world" -type f -name chunks.dat -delete
+fi
 : > "$log"
 if [ -n "$filter" ]; then
   ./gradlew "$task" -PgametestFilter="$filter" > "$log" 2>&1 8>&- 9>&- &
