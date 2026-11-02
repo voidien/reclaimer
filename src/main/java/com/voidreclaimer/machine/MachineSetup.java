@@ -94,6 +94,10 @@ public final class MachineSetup {
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.RELAY.get(),
                 (entity, side) -> entity.energy());
+        for (var end : java.util.List.of(com.voidreclaimer.registry.ModBlockEntities.CARGO_RAILGUN.get(), com.voidreclaimer.registry.ModBlockEntities.RAILGUN_CATCHER.get())) {
+            event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, end, (entity, side) -> entity.energy());
+            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, end, (entity, side) -> entity.items());
+        }
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.CHARGING_PAD.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.PAYLOAD_CHAMBER.get(),

@@ -188,6 +188,14 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 | `getRelayCount()` | how many relays this dimension knows |
 
+## Cargo Railgun and Railgun Catcher (`RailgunPeripheral`)
+| Function | Returns |
+|---|---|
+| `getLoad()` | how many of its 27 slots hold something |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getRange()` | a railgun only: how far it reaches now, in blocks |
+| `getTarget()` | a railgun only: where its Catcher is, as `x`, `y` and `z`, or nothing |
+
 ## Probe Launcher (`ProbeLauncherPeripheral`)
 | Function | Returns |
 |---|---|

@@ -97,5 +97,11 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Licence and versions:** Sable is PolyForm Shield: depending on it is fine, copying its code into a competing physics mod is not. Everything above `api.*` is internal, so a mixin there is tied to our pinned version.
 - **Sources:** Sable source at commit `227077f`, `github.com/ryanhcode/sable`; `github.com/Chelovechic/Sable-collision-damage`; `github.com/MrDead2020/SableImpact`; `github.com/kltyton/BoneHitboxLib`.
 
+## The Cargo Railgun (`railgun/`)
+Two blocks fire a crate between places. The owner's brief is in `docs/design/plans.md`. **Built so far:** both ends, the link and the slots; firing, the hazard and the crash come next.
+- **Cargo Railgun and Railgun Catcher:** one block class, `RailgunBlock`, with an end each (`RailgunEnd`): 27 slots, the size of a crate, and a Forge Energy buffer that takes from any side. Funnels and pipes load a railgun. A Catcher only gives to them, since a full Catcher can't catch.
+- **Sensor Card:** used on a Catcher it reads it, and used on a railgun it gives it that Catcher. It keeps what it read, for the next railgun. It holds the Catcher's block and where that was in the world (`SensorLink`), because the far chunk is seldom loaded, and a Catcher on a ship has its block in the ship's own coordinates.
+- **Range:** the owner's "just under a Helper Drone's at every tier" has no number to go on, since a drone has no range rule. What grows with Dyson tier for a drone is the signal that reaches it, so a railgun reaches `railgun.rangeShare` (0.9) of what a relay does: about 1,840 blocks at no tier, 18,400 at tier 2 and 18 million at tier 4. Decided alone, and one number to change.
+
 ## The Probe Launcher (`probe/`)
 The owner wants travel to stay the main way around, so a launcher is short and slow as built and comes good only with many upgrades. It takes a shaft along its axis, Forge Energy from any side, one payload (a Remote Shell or a Relay, `#void_reclaimer:probe_payloads`), Probe Casings at one a shot, and up to 12 Launcher Coils. With none it fires `probe.baseRange` (250) blocks at 30 seconds a thousand; each adds `probe.rangePerCoil` (500), to 6,250 at 10 seconds a thousand. A coil takes a Void Alloy. The numbers are in `probe/ProbeMath`, pure.

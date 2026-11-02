@@ -199,6 +199,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue RELIC_REGION;
     public static final ModConfigSpec.DoubleValue RELIC_CLEARANCE;
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
+    public static final ModConfigSpec.DoubleValue RAILGUN_RANGE_SHARE;
+    public static final ModConfigSpec.IntValue RAILGUN_FE_BUFFER;
     public static final ModConfigSpec.DoubleValue PROBE_BASE_RANGE;
     public static final ModConfigSpec.DoubleValue PROBE_RANGE_PER_COIL;
     public static final ModConfigSpec.DoubleValue PROBE_SLOWEST;
@@ -620,6 +622,11 @@ public final class Config {
         MACHINE_ORE_SHARE = BUILDER.comment("The share of an ore block's drop a Create drill gets. The Mining Laser gets all of it, and a crash keeps all of it.")
                 .defineInRange("machineOreShare", 0.5, 0.0, 1.0);
         PROSPECTOR_RANGE = BUILDER.comment("How far an Ore Prospector reaches, in blocks, in chunks that are loaded.").defineInRange("prospectorRange", 128, 16, 512);
+        BUILDER.pop();
+
+        BUILDER.comment("The Cargo Railgun: fires a crate at a Railgun Catcher.").push("railgun");
+        RAILGUN_RANGE_SHARE = BUILDER.comment("How far a railgun reaches, as a share of what a relay reaches at the same Dyson tier.").defineInRange("rangeShare", 0.9, 0.01, 100.0);
+        RAILGUN_FE_BUFFER = BUILDER.comment("Forge Energy either end holds.").defineInRange("feBuffer", 50_000, 100, 10_000_000);
         BUILDER.pop();
 
         BUILDER.comment("The Probe Launcher: short and slow as built, and only good after many coils.").push("probe");

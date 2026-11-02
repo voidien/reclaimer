@@ -89,6 +89,17 @@ public final class Ships {
         return best;
     }
 
+    /** Where the middle of {@code pos} is in the world, whether or not it is on a ship, or null in a ship's plot with no ship there any more. */
+    @Nullable
+    public static Vec3 worldCentre(ServerLevel level, BlockPos pos) {
+        Vec3 middle = Vec3.atCenterOf(pos);
+        ServerSubLevel ship = shipAt(level, pos);
+        if (ship != null) {
+            return ship.logicalPose().transformPosition(middle);
+        }
+        return inPlots(level, pos) ? null : middle;
+    }
+
     /** Where the ship's block entities are, in its own coordinates: not its plain blocks, see {@code StationAssembly.blocksOf}. */
     public static Iterable<BlockPos> blocksOf(ServerLevel level, ServerSubLevel ship) {
         List<BlockPos> out = new ArrayList<>();

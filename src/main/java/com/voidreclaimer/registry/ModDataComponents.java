@@ -36,6 +36,9 @@ public final class ModDataComponents {
     /** What makes a part from a wreck one of a kind. */
     public static final Supplier<DataComponentType<com.voidreclaimer.relic.Artifact>> ARTIFACT = COMPONENTS.registerComponentType("artifact",
             builder -> builder.persistent(com.voidreclaimer.relic.Artifact.CODEC).networkSynchronized(com.voidreclaimer.relic.Artifact.STREAM_CODEC));
+    /** The Railgun Catcher a Sensor Card has read. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.railgun.SensorLink>> SENSOR_LINK = COMPONENTS.registerComponentType("sensor_link",
+            builder -> builder.persistent(com.voidreclaimer.railgun.SensorLink.CODEC).networkSynchronized(com.voidreclaimer.railgun.SensorLink.STREAM_CODEC));
     /** The milestone a schematic gives when used. */
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> SCHEMATIC = COMPONENTS.registerComponentType("schematic",
             builder -> builder.persistent(com.voidreclaimer.registry.ModCodecs.ID).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));

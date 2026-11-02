@@ -75,6 +75,10 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.helper.ChargingPadBlockEntity>> CHARGING_PAD = BLOCK_ENTITIES.register("charging_pad",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.helper.ChargingPadBlockEntity::new, ModBlocks.CHARGING_PAD.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.voidreclaimer.railgun.CargoRailgunBlockEntity>> CARGO_RAILGUN = BLOCK_ENTITIES.register("cargo_railgun",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.railgun.CargoRailgunBlockEntity::new, ModBlocks.CARGO_RAILGUN.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.railgun.RailgunCatcherBlockEntity>> RAILGUN_CATCHER = BLOCK_ENTITIES.register("railgun_catcher",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.railgun.RailgunCatcherBlockEntity::new, ModBlocks.RAILGUN_CATCHER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.probe.ProbeLauncherBlockEntity>> PROBE_LAUNCHER = BLOCK_ENTITIES.register("probe_launcher",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.probe.ProbeLauncherBlockEntity::new, ModBlocks.PROBE_LAUNCHER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.relic.RelicLockerBlockEntity>> RELIC_LOCKER = BLOCK_ENTITIES.register("relic_locker",

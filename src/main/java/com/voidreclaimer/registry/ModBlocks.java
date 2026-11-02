@@ -117,6 +117,14 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 12.0f).sound(SoundType.AMETHYST)
                     .lightLevel(state -> state.getValue(com.voidreclaimer.monolith.MonolithBlock.LIT) ? 10 : 0));
 
+    /** Fires a crate of up to 27 stacks at a Railgun Catcher. */
+    public static final DeferredBlock<com.voidreclaimer.railgun.RailgunBlock> CARGO_RAILGUN = BLOCKS.registerBlock("cargo_railgun",
+            properties -> new com.voidreclaimer.railgun.RailgunBlock(properties, com.voidreclaimer.railgun.CargoRailgunBlockEntity::new),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.5f, 9.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
+    /** Catches what a Cargo Railgun fires, and holds it for funnels and pipes. */
+    public static final DeferredBlock<com.voidreclaimer.railgun.RailgunBlock> RAILGUN_CATCHER = BLOCKS.registerBlock("railgun_catcher",
+            properties -> new com.voidreclaimer.railgun.RailgunBlock(properties, com.voidreclaimer.railgun.RailgunCatcherBlockEntity::new),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.5f, 9.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
     /** Fires Remote Shells and Relays to far places, once it has enough coils. */
     public static final DeferredBlock<com.voidreclaimer.probe.ProbeLauncherBlock> PROBE_LAUNCHER = BLOCKS.registerBlock("probe_launcher",
             com.voidreclaimer.probe.ProbeLauncherBlock::new,

@@ -18,6 +18,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:archive_complete` | Milestone criterion | Every relic log has been decoded |
 | `RelicLogDecodedEvent` | Event (`api.event`, cancellable) | A Monolith has finished decoding a log. Cancelled, the core or shards stay |
 | `void_reclaimer:archive_items`, `void_reclaimer:data_shards` | Item tags | What a Monolith's archive takes, and which of those need several to make a log |
+| Cargo Railgun | data component `void_reclaimer:sensor_link`; config section `railgun` | The Catcher a Sensor Card has read, and how far a railgun reaches. |
 | Probe Launcher | tags `void_reclaimer:probe_payloads`, `probe_casings`, `launcher_coils`; config section `probe` | What it fires, what a shot uses and what extends it. |
 | `void_reclaimer:shield_raised` | Milestone criterion | The Climate Shield is up |
 | `void_reclaimer:house_design` | Datapack registry, server only (`api.monolith.HouseDesign`) | `palette`, `layers` (text, a row at a time), `door`. Villagers pick one at random. An unknown letter leaves that block alone |
