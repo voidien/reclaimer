@@ -6,16 +6,23 @@ import com.voidreclaimer.client.hud.ScreenProjection;
 import com.voidreclaimer.client.render.body.BoneProbe;
 import com.voidreclaimer.debug.DebugReadout;
 import com.voidreclaimer.debug.DebugShapes;
-import com.voidreclaimer.debug.ShipOverlay;
 import com.voidreclaimer.debug.DebugTime;
 import com.voidreclaimer.debug.LogisticsOverlay;
+import com.voidreclaimer.debug.ShipGap;
+import com.voidreclaimer.debug.ShipOverlay;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -24,11 +31,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -36,6 +43,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 /**
@@ -180,6 +188,35 @@ public final class PhotoDebug {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
     }
 
+    /** Where this client has the ships near the camera. */
+    private static Map<UUID, Vec3> clientShips(Minecraft mc, Vec3 from) {
+        Map<UUID, Vec3> seen = new LinkedHashMap<>();
+        var ships = SubLevelContainer.getContainer(mc.level);
+        if (ships != null) {
+            for (var ship : ships.getAllSubLevels()) {
+                var at = ship.logicalPose().position();
+                Vec3 where = new Vec3(at.x(), at.y(), at.z());
+                if (where.distanceTo(from) <= OVERLAY_RANGE) {
+                    seen.put(ship.getUniqueId(), where);
+                }
+            }
+        }
+        return seen;
+    }
+
+    private static void addClientShips(ServerLevel level, Map<UUID, Vec3> seen, Vec3 body, List<String> lines) {
+        SubLevelContainer ships = SubLevelContainer.getContainer(level);
+        seen.forEach((ship, where) -> {
+            SubLevel found = ships == null ? null : ships.getSubLevel(ship);
+            RigidBodyHandle handle = found instanceof ServerSubLevel server ? RigidBodyHandle.of(server) : null;
+            if (found != null && handle != null && handle.isValid()) {
+                var at = found.logicalPose().position();
+                var speed = handle.getLinearVelocity(new Vector3d());
+                lines.add(ShipGap.line(found.getName(), where, new Vec3(at.x(), at.y(), at.z()), new Vec3(speed.x, speed.y, speed.z), body));
+            }
+        });
+    }
+
     /** The facts as seen by a camera, read on the server thread. */
     private static java.util.concurrent.CompletableFuture<List<String>> read(Minecraft mc, Vec3 from, Vec3 look) {
         MinecraftServer server = mc.getSingleplayerServer();
@@ -188,6 +225,8 @@ public final class PhotoDebug {
         }
         var dimension = mc.level.dimension();
         UUID id = mc.player.getUUID();
+        Map<UUID, Vec3> seen = clientShips(mc, from);
+        Vec3 body = mc.player.position();
         return server.submit(() -> {
             ServerLevel level = server.getLevel(dimension);
             if (level == null) {
@@ -196,6 +235,7 @@ public final class PhotoDebug {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             target = DebugReadout.target(level, from, look);
             List<String> lines = new ArrayList<>(DebugReadout.lines(level, from, look, player));
+            addClientShips(level, seen, body, lines);
             if (overlay) {
                 DebugShapes built = new DebugShapes();
                 ShipOverlay.add(level, from, OVERLAY_RANGE, built, lines);

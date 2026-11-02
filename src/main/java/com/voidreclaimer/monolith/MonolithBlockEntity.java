@@ -130,7 +130,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
 
     /** Houses the village here may hold at this trust. */
     public int housesAllowed() {
-        return Trust.houses(trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());
+        return Trust.scale(trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());
     }
 
     public Village village() {
@@ -198,6 +198,9 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         }
         if (level.getGameTime() % NOTE_TICKS == 0) {
             Villagers.tick((ServerLevel) level, monolith, level.getGameTime(), runs);
+            if (runs) {
+                Tributes.tick((ServerLevel) level, monolith, level.getGameTime());
+            }
         }
         // Dark, the village carries on as it is, and nothing new goes up.
         if (runs && level.getGameTime() % Config.MONOLITH_BUILD_TICKS.get() == 0) {
@@ -218,7 +221,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     private void raise(ServerLevel level) {
         raised = true;
         raisedAt = level.getGameTime();
-        village = village.nextAt(raisedAt);
+        village = village.nextAt(raisedAt).tributeAt(raisedAt + Config.MONOLITH_TRIBUTE_TICKS.get());
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
         Monoliths.note(level, new MonolithList.Entry(worldPosition, isLit(), true));

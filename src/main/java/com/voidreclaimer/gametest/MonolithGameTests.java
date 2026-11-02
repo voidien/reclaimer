@@ -38,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: 0, 3, 5, 6, 9, 10, 11, 12, 13, 14 and 15. The test pack replaces the shape with a small one of 9 blocks.
+ * it. Sectors in use here: 0, 1, 3, 5, 6, 9, 10, 11, 12, 13, 14 and 15. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -486,6 +486,83 @@ public final class MonolithGameTests {
         });
     }
 
+    private static int held(MonolithBlockEntity monolith) {
+        int items = 0;
+        for (int slot = 0; slot < MonolithBlockEntity.SLOTS; slot++) {
+            items += monolith.tributes().getStackInSlot(slot).getCount();
+        }
+        return items;
+    }
+
+    /** Once a day, and none before; a long absence is made up only so far, and a pack can stop one. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aVillageGivesOnceADay(GameTestHelper helper) {
+        villageAt(helper, 1, (earth, monolith) -> {
+            long now = earth.getGameTime();
+            long day = Config.MONOLITH_TRIBUTE_TICKS.get();
+            monolith.setVillage(monolith.village().nextAt(now).tributeAt(now + day));
+            com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + day);
+            helper.assertTrue(held(monolith) == 0, "a village with no house gave a tribute");
+
+            VillageBuilder.tick(earth, monolith, now);
+            VillageBuilder.tick(earth, monolith, now);
+            Village.House house = monolith.village().houses().get(0);
+            com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + day - 1);
+            helper.assertTrue(held(monolith) == 0, "a tribute came early");
+            com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + day);
+            int first = held(monolith);
+            helper.assertTrue(first > 0, "no tribute on the day");
+            helper.assertTrue(monolith.village().nextTributeAt() == now + 2 * day, "the next one is due at " + monolith.village().nextTributeAt());
+            com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + day);
+            helper.assertTrue(held(monolith) == first, "two tributes came on one day");
+
+            TestEventListeners.NO_TRIBUTES.add(monolith.getBlockPos());
+            com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + 2 * day);
+            TestEventListeners.NO_TRIBUTES.remove(monolith.getBlockPos());
+            helper.assertTrue(held(monolith) == first, "a cancelled tribute came anyway");
+
+            // Thirty days away: the next day's still falls on its day, and only a week of them is made up.
+            com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + 33 * day);
+            helper.assertTrue(monolith.village().nextTributeAt() == now + 34 * day, "the days lost their step: " + monolith.village().nextTributeAt());
+            clearHouse(earth, house, designOf(earth, house));
+        });
+    }
+
+    /** Void Alloy only from a village that trusts you, and a tribute grows with trust. The tables are the real ones. */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = BATCH)
+    public static void trustSizesATributeAndOpensVoidAlloy(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        int wary = 0;
+        int trusting = 0;
+        int alloy = 0;
+        for (int i = 0; i < 400; i++) {
+            for (ItemStack stack : com.voidreclaimer.monolith.Tributes.roll(earth, 0)) {
+                helper.assertFalse(stack.is(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get()), "a wary village gave Void Alloy");
+                wary += stack.getCount();
+            }
+            for (ItemStack stack : com.voidreclaimer.monolith.Tributes.roll(earth, com.voidreclaimer.monolith.Trust.MOST)) {
+                if (stack.is(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get())) {
+                    alloy += stack.getCount();
+                } else {
+                    trusting += stack.getCount();
+                }
+            }
+        }
+        helper.assertTrue(alloy > 0 && alloy < 400, "Void Alloy should come slowly: " + alloy + " in 400 tributes");
+        helper.assertTrue(trusting > wary * 2, "trust did not grow the tribute: " + wary + " wary, " + trusting + " trusting");
+        helper.succeed();
+    }
+
+    /** What villages give can go straight into the Slurry a Spire drinks. */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void tributesFeedTheSlurryRecipe(GameTestHelper helper) {
+        var holder = helper.getLevel().getRecipeManager().byKey(VoidReclaimer.id("create/terraform/bio_nutrient_slurry_from_tributes"));
+        helper.assertTrue(holder.isPresent(), "no Slurry recipe for tributes");
+        helper.assertTrue(holder.get().value().getIngredients().size() == 2 && holder.get().value().getIngredients().get(0).test(new ItemStack(Items.WHEAT))
+                && holder.get().value().getIngredients().get(1).test(new ItemStack(Items.CARROT)), "the recipe doesn't take farm goods: " + holder.get().value().getIngredients());
+        helper.succeed();
+    }
+
     /** A typo in a pack's shape must not read as air, or every empty cell would count as filled and a Monolith would rise for nothing. */
     @GameTest(template = "empty", batch = BATCH)
     public static void aShapeNamingNoBlockTakesMonolithStone(GameTestHelper helper) {
@@ -514,7 +591,7 @@ public final class MonolithGameTests {
                             var menu = (com.voidreclaimer.monolith.MonolithMenu) monolith.createMenu(1, player.getInventory(), player);
                             helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.TRUST) == monolith.trust(), "the screen's trust reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.TRUST));
                             helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.POWER) == 50, "the screen's power reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.POWER));
-                            int expected = com.voidreclaimer.monolith.Trust.houses(monolith.trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());
+                            int expected = com.voidreclaimer.monolith.Trust.scale(monolith.trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());
                             helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.HOUSES_ALLOWED) == expected, "houses allowed reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.HOUSES_ALLOWED));
                             helper.assertFalse(menu.slots.get(1).mayPlace(new ItemStack(Items.STONE)), "a slot took an item");
                             ItemStack moved = menu.quickMoveStack(player, 0);
