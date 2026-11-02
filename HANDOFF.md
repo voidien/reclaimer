@@ -7,9 +7,11 @@ Last updated 2026-11-02, during the owner's long unattended run.
 ## Where things stand (2026-11-02): read this first
 The owner's long-run list has landed, in their order: hit boxes, the Relay, turning with weight, the Helm speed cap, the main-body wreck and crash damage, weather and hazards, the module list, Titan separation, the Gyroscope, and the airship kit. Each area's design doc says what was built, `docs/progress/*` (or `PROGRESS.md` once folded) says what was decided alone, and "Ideas for the owner" and "Decisions pending" at the top of `PROGRESS.md` hold what waits on the owner.
 
-**Next:** what is left of the module list is in `docs/design/plans.md`, "New modules". After that nothing decided is left unbuilt: the old Mass Driver blocks each need their own interview, and the Data Monolith is blocked on open questions, so ask the owner.
+**Next:** the owner's open calls are on one page, https://claude.ai/artifact/HpVmL1mtRYJ2oTGufppbro: the ending, the climate shield, the Data Monolith, what an ore vein gives, which old Mass Driver idea comes first, and some small yeses. Read their answers with `ArtifactData`, `list` on the collection `picks`, and treat them as the owner's answers. Those are the only design calls left: `docs/design/plans.md` said more was done than the code showed, so check the code before believing either. Still to build from approved plans: goggle tooltips, machine rotation, a JEI freezing category, the helper drone battery (all with the T14) and Ponder scenes.
 
-**Seen in a client, 2026-11-02:** the drive half flying, a balloon lifting, a body pushing and tugging ships, the Uplink key linking and waking, shell orders, the Wreck Finder's marks, the Mining Laser breaking rock at 8 blocks, the Tractor Beam drawing items from 14, the Repair Arm mending. **Not seen in a client:** the Bio Engine's sound, blades turning on the Airship Propeller, and RCS Jets flown.
+**Two finished PRs are on hold:** the debug tools (`photo-client-facts`, a local commit in `reclaimer-main`, not pushed) and Running Lights (`module-running-lights`). The system stopped both while landing, for low memory, and said not to restart them unless asked. The page's first question asks. The Shuttle's lamps on Running Lights still want a look.
+
+**Seen in a client, 2026-11-02:** the drive half flying, a balloon lifting, a body pushing and tugging ships, the Uplink key linking and waking, shell orders, the Wreck Finder's marks, the Mining Laser breaking rock at 8 blocks, the Tractor Beam drawing items from 14, the Repair Arm mending, the three sky eras, hover flight and the Mech walking, the death screen's choice of wake, the Helm's HUD and steering, cockpit views on the Ship, Shuttle and Titan, the launch complex's lean and kick, helper drones ferrying and mining, a CC computer writing to a Holo Projector, propeller blades turning, RCS Jets on a Ship (25% more side push; on a Mech they show nothing, since it reaches top speed at once). **Not seen in a client:** docking, ships through the portal, the Bio Engine's sound.
 
 **Machines:** this desktop (four GameTest slots) and the ThinkPad T14 (`reclaimer-bot-thinkpad`, one at a time) work together: each reviews the other's risky PRs, and those reviews have found something real almost every time. The old PC's RAM is faulty, so it runs no GameTests.
 
@@ -33,7 +35,7 @@ Verified on `main`: 228 GameTests in `runGameTestServer`, 36 Aeronautics GameTes
 - Hazards: the level of danger is settled (`docs/design/plans.md`, "Danger"), but each hazard needs its own interview before it is built.
 - The owner has no time to playtest: do not wait for feedback, but list what to look at.
 
-**Not seen in a real client yet (list these when the owner asks what to try):** the three-era sky's colours, hover flight beyond the HUD text and the Mech walking, the Helm HUD and the camera riding a ship, stations and docking, ships through the portal, the launch complex renderer (its orientation relative to the controller and the lean and kick), the helper drones' flight, the CC peripherals from a real computer, the cockpit offsets. No RD tool has run against the real service: that needs the owner's key in `$RD_API_KEY`; never ask for it, store it or print it.
+**Not seen in a real client yet (list these when the owner asks what to try):** docking, ships through the portal, and the launch complex's orientation relative to its controller from the player's side. No RD tool has run against the real service: that needs the owner's key in `$RD_API_KEY`; never ask for it, store it or print it.
 
 ## The owner's standing rules
 - **New features:** interview with the AskUserQuestion tool (recommended option first), then a file list, then wait for a go. Bug fixes and root-cause fixes of flaky tests go straight to a PR. For an unattended stretch the owner says so; then take the safest reversible default for every open design choice and record it under "Decisions pending (for the owner)" in `PROGRESS.md`.
@@ -47,6 +49,7 @@ Verified on `main`: 228 GameTests in `runGameTestServer`, 36 Aeronautics GameTes
 - **Agents:** the Opus reviewer agent (`.claude/agents/reviewer.md`) only for risky gameplay, saved data, networking or extension-point changes; other agents only when they save real time (a council on a stuck bug, parallel independent work).
 
 ## This machine (the owner's new PC, CachyOS, zsh; 16 threads, 31 GB)
+**One heavy job at a time here.** Two `tools/verify.sh` runs side by side ran this machine out of memory on 2026-11-02, and the system stopped both. A verify, a landing and a client each count as one. A job stopped that way stays stopped until the owner asks.
 - Java 21 (Temurin) is the default `java` (`archlinux-java`); Gradle 9.2.1 does not run on the also-installed Java 27. `gh` is logged in as `voidien`. `~/.gradle/gradle.properties` sets `gametestHeap=10G`.
 - Git has no global identity: commit with `git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com commit ...` (the identity the history uses).
 - **Worktrees:** `/home/void/Projects/reclaimer` (capital P) is the primary checkout, detached at `origin/main`; Claude Code starts there and loads its `CLAUDE.md`, so keep it on a current `main` and do not build there. `/home/void/Projects/reclaimer-main` is the working checkout: branch from `origin/main` there, build and test there (`run/` holds the main GameTest world, `run-aero/` the Aeronautics one). Never checkout, stash or rebase in `reclaimer-main` while a background Gradle chain runs there: it corrupts that run. A second checkout, `reclaimer-ci`, is useful for landing while tests run in the first. The shell is zsh: an unquoted variable holding a command does not split into words, and `g` is an alias, so put anything long in a bash script.
@@ -88,6 +91,11 @@ Verified on `main`: 228 GameTests in `runGameTestServer`, 36 Aeronautics GameTes
 - **Long jobs:** to skip a long Replicator job, rewrite the job's progress with `Replicator.store` (see `ReplicatorGameTests.kitsDeliverEveryPartAndKeepSalvagePrices`).
 - Timeouts are at most 900 ticks; a test that needs more splits its work.
 
+- A filter that matches nothing ends with "No test functions were given!", and `gametest.sh` reports that as a server with no summary: the test is in the other suite. `StationGameTests`, `RuinedEarthShipGameTests` and `AeronauticsGameTests` are `aero`.
+- Milestones are read from the generated JSON at runtime, not from `Milestones.java`, so a fault check goes in `src/generated/.../milestone/*.json`; changing the Java alone does nothing.
+- The aero world keeps its ships between runs, so a scene built once is only really tested on a fresh world.
+- A test that calls a tool's own method skips the check on the hand in `Modules.activeType`. Go through the real tick, or the fault that matters can't show.
+
 ### Photo mode as a diagnostic
 F8 (photo mode), then G: exact facts about whatever the camera looks at, read from the server. Enter saves `run/screenshots/photo_<time>.png` and a `.txt` beside it with the full facts: read the text file instead of guessing from pixels.
 `tools/client-test/quick.sh photo NAME [distance]` shoots four views of the body in about 5 s and prints the facts; `/vrphoto focus x y z` first to look at something else. `/vrphoto labels true` names every socket and mount and lists their positions in the text file. `/vrphoto debug true` shows the hit box, which is the fastest way to compare a model with its real size. For a clean background and a scale to read, build the arena first: `/void_reclaimer scene arena`. Other scenes: `launch`, `drones`, `station`. Give the world a few seconds after joining before the first command: commands typed straight away can be lost.
@@ -126,6 +134,14 @@ Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). With a re
 5. **JEI:** open the inventory (E), hover an item with `xt hover X Y`, then press R for its recipes.
 6. **Screenshots:** `shot file.png`, then view the PNG. **Stopping:** `kill $(clientpid)`. There is no sound in the headless client.
 - **Seeing a body:** `/void_reclaimer scene arena`, then `/void_reclaimer body preset @s mech full` (or `drone`, `ship`, `shuttle`, `titan`) and `quick.sh photo NAME`. Wait about 45 s after "joined the game" before typing commands. Zoom screenshots with ImageMagick `convert shot.png -crop WxH+X+Y -filter point -resize 300% out.png`.
+
+- **Some faults only show in a client:** a seat's position, a block entity's animation and anything else drawn from what a client was sent. A GameTest sees the server, where those were right all along. Fly it.
+- `/void_reclaimer scene ship`, then `debug sit`, gives a flying ship in two commands. A shot's text file has `Client:` lines for where the client has the player and each ship, to set against the server's.
+- `gclick` takes GUI pixels: a real pixel divided by 3.
+- `tp ... facing` aims from the feet. To aim from the eyes: `/execute anchored eyes run tp @s X Y Z facing A B C`.
+- `/data merge` on a creative motor changes its number and not its speed. Place it with the NBT: `/setblock ... create:creative_motor[facing=south]{ScrollValue:64}`.
+- `/sable remove @e` removes every ship in the level, which is fine in a test world.
+- Don't drive a body at a ship you mean to sit in: a body pushes ships now.
 
 ### Placeholder art
 - **Test Starship** (`void_reclaimer:test_starship`): a placeholder entity for checking RD models and animations in game. To replace its model, see `PROGRESS.md` ("Test Starship").
