@@ -207,4 +207,53 @@ public final class ArtifactGameTests {
         helper.assertTrue(found > rolls / 6 && found < rolls / 3, found + " of " + rolls);
         helper.succeed();
     }
+
+    /** The debug command makes what it was told, and says what it can't. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theDebugCommandMakesAnArtifact(GameTestHelper helper) {
+        BlockPos at = new BlockPos(216_000, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            try {
+                player.getInventory().clearContent();
+                var source = player.createCommandSourceStack().withPermission(4);
+                var dispatcher = player.getServer().getCommands().getDispatcher();
+                helper.assertTrue(dispatcher.execute("void_reclaimer debug artifact mechanical_drill 5 faster leaky", source) == 1, "the command refused");
+                ItemStack made = player.getInventory().items.stream().filter(stack -> !stack.isEmpty()).findFirst().orElse(ItemStack.EMPTY);
+                Artifact artifact = Artifact.of(made);
+                helper.assertTrue(artifact != null && artifact.tier() == 5, "it made " + made + ", " + artifact);
+                helper.assertTrue(artifact.good().equals(java.util.List.of(com.voidreclaimer.VoidReclaimer.id("faster"))) && artifact.bad().equals(java.util.List.of(com.voidreclaimer.VoidReclaimer.id("leaky"))), "its traits are " + artifact);
+                helper.assertTrue(Math.abs(artifact.multipliers().get(com.voidreclaimer.api.relic.ArtifactStat.WORK_SPEED) - 1.45f) < 0.001f, "its speed is " + artifact.multipliers());
+                helper.assertTrue(dispatcher.execute("void_reclaimer debug artifact mechanical_drill 2", source) == 1, "a rolled one was refused");
+                helper.assertTrue(dispatcher.execute("void_reclaimer debug artifact mechanical_drill 2 nonsense", source) == 0, "it made up a trait");
+                helper.assertTrue(dispatcher.execute("void_reclaimer debug artifact minecraft:stone 2", source) == 0, "it made an artifact of stone");
+                helper.succeed();
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                helper.fail(e.getMessage());
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** A plain part swapped for an artifact of the same item is a change: the count of items alone would miss it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCensusTellsAnArtifactFromAPlainPart(GameTestHelper helper) {
+        BlockPos at = new BlockPos(216_400, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            try {
+                player.getInventory().clearContent();
+                player.getInventory().setItem(5, new ItemStack(ModItems.MECHANICAL_DRILL.get()));
+                var plain = com.voidreclaimer.debug.ItemCensus.of(player);
+                player.getInventory().setItem(5, Artifacts.make(new ItemStack(ModItems.MECHANICAL_DRILL.get()), 5, Artifacts.traits(player.registryAccess()).stream().filter(entry -> entry.trait().good()).limit(1).toList(), java.util.List.of()));
+                var changes = com.voidreclaimer.debug.ItemCensus.of(player).since(plain);
+                helper.assertTrue(changes.size() == 2 && changes.values().stream().mapToInt(Integer::intValue).sum() == 0, "the swap reads " + changes);
+                helper.assertTrue(com.voidreclaimer.debug.ItemCensus.of(player).since(com.voidreclaimer.debug.ItemCensus.of(player)).isEmpty(), "two counts of the same stack differ");
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
 }

@@ -5,13 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class ItemCensusTest {
-    private static final ResourceLocation STONE = ResourceLocation.withDefaultNamespace("stone");
-    private static final ResourceLocation DIRT = ResourceLocation.withDefaultNamespace("dirt");
-    private static final ResourceLocation GOLD = ResourceLocation.withDefaultNamespace("gold_ingot");
+    private static final String STONE = "minecraft:stone";
+    private static final String DIRT = "minecraft:dirt";
+    private static final String GOLD = "minecraft:gold_ingot";
 
     @Test
     void twoPlacesAddUp() {
