@@ -7,6 +7,9 @@ import com.voidreclaimer.body.CrashRules;
 import com.voidreclaimer.registry.ModBlocks;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,10 +31,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3d;
 
 /**
- * Ships breaking things. Each tick the server compares a ship's speed with the last tick's: a ship that lost a lot of speed all at once has
- * hit something. Only then does it look at what: the hull's blocks that ran into the world's, the weakest first, by the same rule as a
- * body's crash. Nothing here touches Sable's collision callbacks: one on every block turns off its collider culling, and changing a block
- * inside the physics step can hang the server.
+ * Ships breaking things. Each tick the server compares a ship's speed with the last tick's: a ship whose speed changed a lot all at once has
+ * hit something, or been hit, so a light ship rammed by a heavy one counts as well as the heavy one that stopped. Only then does it look at
+ * what: the hull's blocks that ran into the world's or another ship's, the weakest first, by the same rule as a body's crash. Nothing here
+ * touches Sable's collision callbacks: one on every block turns off its collider culling, and changing a block inside the physics step can
+ * hang the server.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipCrash {
@@ -68,9 +73,10 @@ public final class ShipCrash {
         Vector3d now = body.getLinearVelocity(new Vector3d());
         Vector3d before = LAST_SPEED.put(ship.getUniqueId(), now);
         if (before != null) {
-            double lost = CrashRules.speedLost(before.x, before.y, before.z, now.x, now.y, now.z);
-            if (lost > Config.CRASH_SAFE_SPEED.get()) {
-                hit(level, ship, new Vec3(before.x, before.y, before.z).normalize(), lost);
+            // Towards what it hit: where it was going for a ship that stopped, and back the way it came from for one that was hit.
+            Vec3 change = new Vec3(before.x - now.x, before.y - now.y, before.z - now.z);
+            if (change.length() > Config.CRASH_SAFE_SPEED.get()) {
+                hit(level, ship, change.normalize(), change.length());
             }
         }
     }
@@ -80,11 +86,12 @@ public final class ShipCrash {
         double hardest = CrashRules.hardness(speed, mass, Config.CRASH_SAFE_SPEED.get());
         Set<BlockPos> seen = new HashSet<>();
         List<Target> targets = new ArrayList<>();
+        List<ServerSubLevel> others = others(level, ship);
         for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
             Vec3 at = ship.logicalPose().transformPosition(Vec3.atCenterOf(block));
             for (double ahead = 0.5; ahead <= REACH; ahead += 0.5) {
-                BlockPos met = BlockPos.containing(at.add(way.scale(ahead)));
-                if (!level.getBlockState(met).isAir() && !Ships.inPlots(level, met)) {
+                BlockPos met = solidAt(level, others, at.add(way.scale(ahead)));
+                if (met != null) {
                     add(targets, seen, level, met, hardest);
                     add(targets, seen, level, block.immutable(), hardest);
                     break;
@@ -93,6 +100,35 @@ public final class ShipCrash {
         }
         targets.stream().sorted(Comparator.comparingDouble(Target::hardness)).limit(CrashRules.blocks(speed, mass, Config.CRASH_SAFE_SPEED.get(), Config.CRASH_MOST_BLOCKS.get()))
                 .forEach(target -> breakBlock(level, target.pos(), speed));
+    }
+
+    /** The ships close enough to {@code ship} to have been what it hit. */
+    private static List<ServerSubLevel> others(ServerLevel level, ServerSubLevel ship) {
+        BoundingBox3d near = new BoundingBox3d(ship.boundingBox());
+        near.expand(REACH, near);
+        List<ServerSubLevel> others = new ArrayList<>();
+        for (SubLevelAccess other : SableCompanion.INSTANCE.getAllIntersecting(level, near)) {
+            if (other != ship && other instanceof ServerSubLevel found) {
+                others.add(found);
+            }
+        }
+        return others;
+    }
+
+    /** The block at {@code at} in the world, in the world's own place or on one of {@code ships}, in its plot; null if there's only air. */
+    @Nullable
+    private static BlockPos solidAt(ServerLevel level, List<ServerSubLevel> ships, Vec3 at) {
+        BlockPos world = BlockPos.containing(at);
+        if (!level.getBlockState(world).isAir() && !Ships.inPlots(level, world)) {
+            return world;
+        }
+        for (ServerSubLevel ship : ships) {
+            BlockPos plot = BlockPos.containing(ship.logicalPose().transformPositionInverse(at));
+            if (!level.getBlockState(plot).isAir()) {
+                return plot;
+            }
+        }
+        return null;
     }
 
     private static void add(List<Target> targets, Set<BlockPos> seen, ServerLevel level, BlockPos pos, double hardest) {

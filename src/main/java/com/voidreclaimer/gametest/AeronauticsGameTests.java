@@ -1276,6 +1276,91 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /** The same against a ship: the glass on the far hull goes, as it would in the world, and the obsidian behind it stays. Glass and obsidian float, so it's a ship in open space. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_crash")
+    public static void aShipCrashBreaksTheShipItHits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(159_600, 200, 3_000);
+        BlockPos other = pos.offset(1, 0, -13);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -2; chunks <= 1; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + (x - 1) + " " + (y - 1) + " " + (z - 1) + " " + (x + 1) + " " + (y + 1) + " " + (z + 1) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + y + " " + (z - 2) + " minecraft:glass");
+            command(server, space, pos, "fill " + (x - 3) + " " + (y - 3) + " " + (z - 12) + " " + (x + 3) + " " + (y + 3) + " " + (z - 12) + " minecraft:glass");
+            command(server, space, pos, "fill " + (x - 3) + " " + (y - 3) + " " + (z - 13) + " " + (x + 3) + " " + (y + 3) + " " + (z - 13) + " minecraft:obsidian");
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                command(server, space, pos, "sable assemble connected " + other.getX() + " " + other.getY() + " " + other.getZ());
+                helper.runAfterDelay(10, () -> {
+                    nameShip(server, space, pos);
+                    nameShip(server, space, other);
+                    var ship = shipNamed(space, pos);
+                    var target = shipNamed(space, other);
+                    helper.assertTrue(ship != null && target != null && ship != target, "two ships were not made: " + ship + ", " + target);
+                    int blocks = com.voidreclaimer.station.StationAssembly.blocksOf(space, target).size();
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -18.0), new org.joml.Vector3d());
+                    helper.runAfterDelay(80, () -> {
+                        int left = com.voidreclaimer.station.StationAssembly.blocksOf(space, target).size();
+                        int obsidian = 0;
+                        for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(space, target)) {
+                            obsidian += space.getBlockState(block).is(net.minecraft.world.level.block.Blocks.OBSIDIAN) ? 1 : 0;
+                        }
+                        removeShip(server, space, pos);
+                        removeShip(server, space, other);
+                        helper.assertTrue(left < blocks, "nothing on the other ship broke, of " + blocks);
+                        helper.assertTrue(obsidian == 49, 49 - obsidian + " obsidian broke");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** A heavy ship hardly notices a light one, so it's the light one's sudden speed that has to count as the crash. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_crash")
+    public static void aLightShipRammedByAHeavyOneBreaks(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(160_400, 200, 3_000);
+        BlockPos other = pos.offset(1, 0, -14);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -8; chunks <= 1; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + (x - 3) + " " + (y - 3) + " " + (z - 3) + " " + (x + 3) + " " + (y + 3) + " " + (z + 3) + " minecraft:stone");
+            command(server, space, pos, "fill " + (x - 1) + " " + (y - 1) + " " + (z - 14) + " " + (x + 1) + " " + (y + 1) + " " + (z - 14) + " minecraft:glass");
+            command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + (z - 15) + " minecraft:obsidian");
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                command(server, space, pos, "sable assemble connected " + other.getX() + " " + other.getY() + " " + other.getZ());
+                helper.runAfterDelay(10, () -> {
+                    nameShip(server, space, pos);
+                    nameShip(server, space, other);
+                    var ship = shipNamed(space, pos);
+                    var target = shipNamed(space, other);
+                    helper.assertTrue(ship != null && target != null && ship != target, "two ships were not made: " + ship + ", " + target);
+                    int blocks = com.voidreclaimer.station.StationAssembly.blocksOf(space, target).size();
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -18.0), new org.joml.Vector3d());
+                    // Soon after the hit, with the chunks ahead held: a ship flown out of what's loaded would read as having lost its blocks.
+                    helper.runAfterDelay(25, () -> {
+                        int left = com.voidreclaimer.station.StationAssembly.blocksOf(space, target).size();
+                        removeShip(server, space, pos);
+                        removeShip(server, space, other);
+                        helper.assertTrue(left < blocks, "nothing on the light ship broke, of " + blocks);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** However hard it hits, a ship stops at a wall: its blocks and the wall's stay solid to each other. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_crash")
     public static void aCrashingShipStopsAtTheObsidianBehindTheGlass(GameTestHelper helper) {
