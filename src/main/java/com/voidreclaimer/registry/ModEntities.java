@@ -32,6 +32,12 @@ public final class ModEntities {
                     .sized(0.9f, 0.9f).fireImmune().clientTrackingRange(10).updateInterval(2)
                     .build(VoidReclaimer.id("helper_drone").toString()));
 
+    /** A crate out in the world, knocked off course or uncaught (see {@code railgun.CargoCrate}). */
+    public static final Supplier<EntityType<com.voidreclaimer.railgun.CargoCrate>> CARGO_CRATE = ENTITY_TYPES.register("cargo_crate",
+            () -> EntityType.Builder.<com.voidreclaimer.railgun.CargoCrate>of(com.voidreclaimer.railgun.CargoCrate::new, MobCategory.MISC)
+                    .sized(0.8f, 0.8f).noSummon().fireImmune().clientTrackingRange(10).updateInterval(5)
+                    .build(VoidReclaimer.id("cargo_crate").toString()));
+
     /** A body with nobody in it (see {@code link.BodyHost}): the hit box is a player's, scaled by the body like a player's. */
     public static final Supplier<EntityType<com.voidreclaimer.link.BodyHost>> BODY_HOST = ENTITY_TYPES.register("body_host",
             () -> EntityType.Builder.<com.voidreclaimer.link.BodyHost>of(com.voidreclaimer.link.BodyHost::new, MobCategory.MISC)
