@@ -57,6 +57,18 @@ public record MonolithShape(ResourceLocation block, List<Layer> layers) {
         return cells;
     }
 
+    /** Whether {@code cell}, relative to the Monolith's block, is one to fill. */
+    public boolean holds(BlockPos cell) {
+        int bottom = 0;
+        for (Layer layer : layers) {
+            if (cell.getY() >= bottom && cell.getY() < bottom + layer.height()) {
+                return Math.abs(cell.getX()) <= layer.half() && Math.abs(cell.getZ()) <= layer.half() && !cell.equals(BlockPos.ZERO);
+            }
+            bottom += layer.height();
+        }
+        return false;
+    }
+
     public int height() {
         return layers.stream().mapToInt(Layer::height).sum();
     }

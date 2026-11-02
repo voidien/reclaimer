@@ -34,7 +34,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: 5, 6, 9, 10 and 11. The test pack replaces the shape with a small one of 9 blocks.
+ * it. Sectors in use here: 5, 6, 9, 10, 11, 12 and 13. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -218,6 +218,84 @@ public final class MonolithGameTests {
                         })
                         .thenSucceed();
             });
+        });
+    }
+
+    /** The Monolith's block is buried in its base, so power and funnels reach it through any stone of the shape, and no stone beyond it. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void anyStoneOfTheShapeStandsInForTheMonolith(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos pos = spot(13, 0);
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
+            Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
+            BlockPos stone = pos.offset(Monoliths.shape(earth).cells().get(3));
+            BlockPos stray = pos.offset(5, 0, 0);
+            earth.setBlock(stray, ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3);
+            helper.assertTrue(Monoliths.at(earth, stone) == monolith, "a stone of the shape did not find its Monolith");
+            helper.assertTrue(Monoliths.at(earth, stray) == null, "a stray stone found a Monolith");
+
+            var energy = earth.getCapability(Capabilities.EnergyStorage.BLOCK, stone, null);
+            helper.assertTrue(energy != null && energy.receiveEnergy(100, false) == 100 && monolith.storedEnergy() == 100, "power did not reach it through a stone");
+            helper.assertTrue(earth.getCapability(Capabilities.EnergyStorage.BLOCK, stray, null) == null, "a stray stone took power");
+
+            monolith.tributes().setStackInSlot(0, new ItemStack(Items.WHEAT, 3));
+            var slots = earth.getCapability(Capabilities.ItemHandler.BLOCK, stone, null);
+            helper.assertTrue(slots != null && slots.extractItem(0, 3, false).getCount() == 3, "a funnel could not reach it through a stone");
+
+            earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            earth.setBlock(stray, Blocks.AIR.defaultBlockState(), 3);
+            Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+            SpireGameTests.forceChunks(earth, pos, 3, false);
+            helper.succeed();
+        });
+    }
+
+    /** A typo in a pack's shape must not read as air, or every empty cell would count as filled and a Monolith would rise for nothing. */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void aShapeNamingNoBlockTakesMonolithStone(GameTestHelper helper) {
+        var typo = new com.voidreclaimer.api.monolith.MonolithShape(VoidReclaimer.id("no_such_block"), java.util.List.of());
+        helper.assertTrue(Monoliths.fill(typo) == ModBlocks.MONOLITH_STONE.get(), "an unknown block read as " + Monoliths.fill(typo));
+        helper.succeed();
+    }
+
+    /** The screen's slots give up a tribute and refuse anything put in, and its numbers read the block. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void theScreenTakesTributesAndShowsTrust(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos pos = spot(12, 0);
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
+            Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(monolith.raised(), "it did not rise"))
+                    .thenExecute(() -> {
+                        ServerPlayer player = TestPlayers.survivalOnRuinedEarth(helper, pos.getX() + 3.5, pos.getY(), pos.getZ() + 0.5);
+                        try {
+                            monolith.tributes().setStackInSlot(0, new ItemStack(Items.WHEAT, 4));
+                            monolith.energy().receiveEnergy(monolith.energyCapacity() / 2, false);
+                            var menu = (com.voidreclaimer.monolith.MonolithMenu) monolith.createMenu(1, player.getInventory(), player);
+                            helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.TRUST) == monolith.trust(), "the screen's trust reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.TRUST));
+                            helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.POWER) == 50, "the screen's power reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.POWER));
+                            int expected = com.voidreclaimer.monolith.Trust.houses(monolith.trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());
+                            helper.assertTrue(menu.value(com.voidreclaimer.monolith.MonolithMenu.HOUSES_ALLOWED) == expected, "houses allowed reads " + menu.value(com.voidreclaimer.monolith.MonolithMenu.HOUSES_ALLOWED));
+                            helper.assertFalse(menu.slots.get(1).mayPlace(new ItemStack(Items.STONE)), "a slot took an item");
+                            ItemStack moved = menu.quickMoveStack(player, 0);
+                            helper.assertTrue(moved.getCount() == 4 && monolith.tributes().getStackInSlot(0).isEmpty(), "shift-click left the tribute: " + monolith.tributes().getStackInSlot(0));
+                            helper.assertTrue(player.getInventory().countItem(Items.WHEAT) == 4, "the wheat did not reach the player");
+                            helper.assertTrue(menu.quickMoveStack(player, 20).isEmpty(), "a shift-click put something in");
+                        } finally {
+                            TestPlayers.remove(player);
+                            earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                            Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                            SpireGameTests.forceChunks(earth, pos, 3, false);
+                        }
+                    })
+                    .thenSucceed();
         });
     }
 

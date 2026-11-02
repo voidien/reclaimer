@@ -24,6 +24,18 @@ public final class MonolithPeripheral implements GenericPeripheral {
         return monolith.sector();
     }
 
+    /** Whether its whole shape has been filled. */
+    @LuaFunction(mainThread = true)
+    public final boolean isRaised(MonolithBlockEntity monolith) {
+        return monolith.raised();
+    }
+
+    /** How far the villagers here trust you, from 0 to 100. */
+    @LuaFunction(mainThread = true)
+    public final int getTrust(MonolithBlockEntity monolith) {
+        return monolith.trust();
+    }
+
     /** Forge Energy in the buffer. */
     @LuaFunction(mainThread = true)
     public final int getEnergy(MonolithBlockEntity monolith) {

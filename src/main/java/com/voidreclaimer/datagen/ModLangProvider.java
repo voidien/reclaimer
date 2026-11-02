@@ -119,6 +119,14 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RELAY.get(), "Relay");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
+        add("screen.void_reclaimer.monolith.power", "Power: %s%%");
+        add("screen.void_reclaimer.monolith.trust", "Trust: %s of %s, %s");
+        add("screen.void_reclaimer.monolith.trust.0", "wary");
+        add("screen.void_reclaimer.monolith.trust.1", "watchful");
+        add("screen.void_reclaimer.monolith.trust.2", "warming");
+        add("screen.void_reclaimer.monolith.trust.3", "grateful");
+        add("screen.void_reclaimer.monolith.houses", "Houses: %s of %s, %s villagers");
+        add("screen.void_reclaimer.monolith.tributes", "Tributes");
         add("message.void_reclaimer.monolith.logs", "A Data Monolith needs %s logs to hold, and you have %s");
         add("message.void_reclaimer.monolith.unraised", "Data Monolith: %s of %s blocks left to fill with the Nanite Swarm");
         add("message.void_reclaimer.monolith.not_earth", "A Data Monolith only stands on Earth");

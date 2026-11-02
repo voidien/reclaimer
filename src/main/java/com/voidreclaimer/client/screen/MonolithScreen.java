@@ -1,0 +1,58 @@
+package com.voidreclaimer.client.screen;
+
+import com.voidreclaimer.monolith.MonolithBlockEntity;
+import com.voidreclaimer.monolith.MonolithMenu;
+import com.voidreclaimer.monolith.Trust;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+
+/** What a Data Monolith shows: its power, how far the villagers trust you, how the village stands, and what they have left for you. */
+public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
+    private static final int WIDTH = 176;
+    private static final int HEIGHT = 178;
+    private static final int PANEL = 0xE0101820;
+    private static final int BORDER = 0xFF3A6A80;
+    private static final int SLOT = 0xFF1C2A36;
+    private static final int LOCKED = 0xFF0C1218;
+    private static final int TEXT = 0xCFE8FF;
+    private static final int DIM = 0x8899AA;
+    private static final int ACCENT = 0xB9A2FF;
+    private static final int LINE = 11;
+
+    public MonolithScreen(MonolithMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        imageWidth = WIDTH;
+        imageHeight = HEIGHT;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL);
+        graphics.renderOutline(leftPos, topPos, imageWidth, imageHeight, BORDER);
+        for (Slot slot : menu.slots) {
+            boolean open = slot.index < MonolithBlockEntity.SLOTS || !minecraft.player.getInventory().equals(slot.container) || !com.voidreclaimer.body.InventoryLock.isLocked(minecraft.player, slot.getContainerSlot());
+            graphics.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, open ? SLOT : LOCKED);
+        }
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, title, 8, 6, ACCENT, false);
+        int trust = menu.value(MonolithMenu.TRUST);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.power", menu.value(MonolithMenu.POWER)), 8, 20, TEXT, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.trust", trust, Trust.MOST,
+                Component.translatable("screen.void_reclaimer.monolith.trust." + Trust.word(trust))), 8, 20 + LINE, TEXT, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.houses", menu.value(MonolithMenu.HOUSES), menu.value(MonolithMenu.HOUSES_ALLOWED),
+                menu.value(MonolithMenu.VILLAGERS)), 8, 20 + 2 * LINE, TEXT, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.tributes"), 8, 56, DIM, false);
+    }
+}

@@ -8,6 +8,7 @@ import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -36,11 +37,16 @@ public final class Monoliths {
         return level.registryAccess().registryOrThrow(VoidReclaimerRegistries.MONOLITH_SHAPE).getOptional(SHAPE).orElse(BUILT_IN);
     }
 
+    /** The block {@code shape} takes. A typo in a pack would read as air, and every empty cell would count as filled. */
+    public static Block fill(MonolithShape shape) {
+        return BuiltInRegistries.BLOCK.getOptional(shape.block()).orElseGet(ModBlocks.MONOLITH_STONE::get);
+    }
+
     /** The cells of the shape still to fill around the Monolith at {@code pos}, relative to it, from the bottom up. */
     public static List<BlockPos> left(Level level, BlockPos pos) {
         MonolithShape shape = shape(level);
-        Block block = BuiltInRegistries.BLOCK.get(shape.block());
-        return shape.cells().stream().filter(cell -> !level.getBlockState(pos.offset(cell)).is(block)).toList();
+        Block block = fill(shape);
+        return shape.cells().stream().filter(cell -> !level.hasChunkAt(pos.offset(cell)) || !level.getBlockState(pos.offset(cell)).is(block)).toList();
     }
 
     public static MonolithList of(ServerLevel level) {
@@ -61,6 +67,19 @@ public final class Monoliths {
 
     public static void forget(ServerLevel level, BlockPos pos) {
         level.setData(ModAttachments.MONOLITHS, of(level).without(pos));
+    }
+
+    /** The Monolith whose shape holds the block at {@code pos}, or null. Server only: the list of Monoliths is. */
+    @Nullable
+    public static MonolithBlockEntity at(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel server)) {
+            return null;
+        }
+        Optional<MonolithList.Entry> entry = in(server, Sectors.at(pos.getX(), pos.getZ()));
+        if (entry.isEmpty() || !server.isLoaded(entry.get().pos()) || !shape(server).holds(pos.subtract(entry.get().pos()))) {
+            return null;
+        }
+        return server.getBlockEntity(entry.get().pos()) instanceof MonolithBlockEntity monolith ? monolith : null;
     }
 
     /**
