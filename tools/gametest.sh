@@ -6,10 +6,19 @@
 #   tools/gametest.sh aero                 the Aeronautics suite (runGameTestAeronautics)
 #   tools/gametest.sh aero theHoldsStop    only tests whose class or name contains the term (comma-separated terms)
 #   tools/gametest.sh main "" 600          third argument: how wide to print failure lines (default 300)
+#   tools/gametest.sh --tick-rate 20 main  held at that many ticks a second, not flat out: a test's timeout is in ticks, so this
+#                                          changes how much real time each tick gives chunks, saves and physics threads. The main
+#                                          suite takes about 4 minutes at 20. VR_TICK_RATE=20 does the same, and reaches
+#                                          tools/restart-test.sh.
 #
 # Exit status is 0 when every test passed. The full log is kept in build/gametest-<suite>.log.
 set -u
 cd "$(dirname "$0")/.."
+rate=${VR_TICK_RATE:-}
+if [ "${1:-}" = "--tick-rate" ]; then
+  rate=${2:?a tick rate, in ticks a second}
+  shift 2
+fi
 suite=${1:-main}
 filter=${2:-}
 width=${3:-300}
@@ -49,13 +58,13 @@ if [ -z "${VR_KEEP_WORLD:-}" ] && [ -d "$dir/world" ]; then
   find "$dir/world" -type f -name chunks.dat -delete
 fi
 : > "$log"
-if [ -n "$filter" ]; then
-  ./gradlew "$task" -PgametestFilter="$filter" > "$log" 2>&1 8>&- 9>&- &
-else
-  ./gradlew "$task" > "$log" 2>&1 8>&- 9>&- &
-fi
+args=()
+[ -n "$filter" ] && args+=(-PgametestFilter="$filter")
+[ -n "$rate" ] && args+=(-PgametestTickRate="$rate")
+./gradlew "$task" "${args[@]}" > "$log" 2>&1 8>&- 9>&- &
 gradle=$!
-for _ in $(seq 1 450); do
+# Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
+for _ in $(seq 1 "$([ -n "$rate" ] && echo 5400 || echo 450)"); do
   grep -aq "required tests\|BUILD FAILED\|error:" "$log" && break
   # A server that dies while mods load says none of those, and Gradle calls it a success.
   if ! kill -0 $gradle 2>/dev/null; then
