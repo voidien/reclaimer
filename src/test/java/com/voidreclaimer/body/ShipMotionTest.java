@@ -81,6 +81,21 @@ class ShipMotionTest {
         assertEquals(0.2, seen, 1e-9);
     }
 
+    /** A client's pose can stand still for the tick a body touches. A ship watched from afar still has its average then. */
+    @Test
+    void aShipWatchedFromAfarKeepsItsSpeedAtTheFirstTouch() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        double x = 0.0;
+        for (long tick = 100L; tick < 110L; tick++) {
+            motion.see(ship, tick);
+            x += 0.2;
+            ship.moveTo(x);
+        }
+        ship.moveTo(x);
+        assertEquals(0.2, motion.perTick(ship, 110L, POINT).x, 1e-9);
+    }
+
     @Test
     void itForgetsWhatIsOlderThanItsWindow() {
         Ship ship = new Ship();

@@ -1,11 +1,14 @@
 package com.voidreclaimer.body;
 
+import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -14,12 +17,17 @@ import net.minecraft.world.phys.Vec3;
  * change says is noisy, and a body that kept that speed would drop off a hull it is pushing. This only steadies how a body flies against a
  * hull: what a hit costs is worked out on the server, from the ship's real speed. Each side keeps its own, on its own thread.
  */
-final class ShipMotion {
+public final class ShipMotion {
     private static final int TICKS = 5;
+    /**
+     * How far from a body a ship is kept track of, in blocks. A ship needs {@link #TICKS} of history by the time a box touches it: far enough
+     * for a Titan's length plus those ticks at the top closing speed.
+     */
+    private static final double WATCH_REACH = 64.0;
     private static final ShipMotion CLIENT = new ShipMotion();
     private static final ShipMotion SERVER = new ShipMotion();
 
-    private record Seen(long tick, Pose3d pose) {}
+    record Seen(long tick, Pose3d pose) {}
 
     private final Map<UUID, ArrayDeque<Seen>> ships = new HashMap<>();
 
@@ -27,8 +35,28 @@ final class ShipMotion {
         return level.isClientSide ? CLIENT : SERVER;
     }
 
-    /** How far {@code point}, in the ship's own coordinates, goes in a tick, as of game tick {@code tick}. */
-    Vec3 perTick(SubLevelAccess ship, long tick, Vec3 point) {
+    /**
+     * Notes every ship near {@code body}, every tick and not only once they touch. A body that drops off a hull for a moment would otherwise
+     * come back to a ship with no history, whose one-tick change on a client can be nothing, and stop dead on a moving hull: it then falls
+     * behind and does the same again, which reads as the ship being tugged in pulses.
+     */
+    public static void watch(LivingEntity body) {
+        Level level = body.level();
+        ShipMotion motion = of(level);
+        long tick = level.getGameTime();
+        for (SubLevelAccess ship : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(body.getBoundingBox().inflate(WATCH_REACH)))) {
+            motion.see(ship, tick);
+        }
+    }
+
+    /** How many ticks back this side can see {@code ship}: what {@link #perTick} averages over. */
+    public static int history(Level level, SubLevelAccess ship) {
+        ArrayDeque<Seen> seen = of(level).ships.get(ship.getUniqueId());
+        return seen == null || seen.isEmpty() ? 0 : (int) (seen.peekLast().tick() - seen.peekFirst().tick());
+    }
+
+    /** Adds {@code ship} as it is at game tick {@code tick}, and drops what has gone out of the window. */
+    ArrayDeque<Seen> see(SubLevelAccess ship, long tick) {
         ArrayDeque<Seen> seen = ships.computeIfAbsent(ship.getUniqueId(), id -> new ArrayDeque<>());
         if (seen.isEmpty() || seen.peekLast().tick() != tick) {
             seen.addLast(new Seen(tick, new Pose3d(ship.logicalPose())));
@@ -36,7 +64,12 @@ final class ShipMotion {
         while (seen.peekFirst().tick() < tick - TICKS) {
             seen.removeFirst();
         }
-        Seen oldest = seen.peekFirst();
+        return seen;
+    }
+
+    /** How far {@code point}, in the ship's own coordinates, goes in a tick, as of game tick {@code tick}. */
+    Vec3 perTick(SubLevelAccess ship, long tick, Vec3 point) {
+        Seen oldest = see(ship, tick).peekFirst();
         long ticks = tick - oldest.tick();
         Vec3 now = ship.logicalPose().transformPosition(point);
         // Nothing to go on yet: this ship has only just come near a body.
