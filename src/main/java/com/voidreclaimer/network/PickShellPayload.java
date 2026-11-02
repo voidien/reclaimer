@@ -11,11 +11,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Client to server: a shell was picked at the seat at {@code seat}. */
-public record PickShellPayload(BlockPos seat, UUID shell) implements CustomPacketPayload {
+/** Client to server: a shell was picked, at the seat at {@code seat}, or at the seat the body carries if there is none. */
+public record PickShellPayload(java.util.Optional<BlockPos> seat, UUID shell) implements CustomPacketPayload {
     public static final Type<PickShellPayload> TYPE = new Type<>(VoidReclaimer.id("pick_shell"));
     public static final StreamCodec<ByteBuf, PickShellPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, PickShellPayload::seat,
+            net.minecraft.network.codec.ByteBufCodecs.optional(BlockPos.STREAM_CODEC), PickShellPayload::seat,
             UUIDUtil.STREAM_CODEC, PickShellPayload::shell,
             PickShellPayload::new);
     /** As far as a Backup Core's screen stays open. */
@@ -28,7 +28,7 @@ public record PickShellPayload(BlockPos seat, UUID shell) implements CustomPacke
 
     static void handle(PickShellPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player) {
-            apply(player, payload.seat(), payload.shell());
+            payload.seat().ifPresentOrElse(seat -> apply(player, seat, payload.shell()), () -> com.voidreclaimer.link.BodyUplink.connect(player, payload.shell()));
         }
     }
 

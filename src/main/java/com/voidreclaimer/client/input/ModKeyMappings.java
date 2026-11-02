@@ -27,6 +27,8 @@ public final class ModKeyMappings {
     public static final KeyMapping SEPARATE = new KeyMapping("key.void_reclaimer.separate",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     /** Leaves a shell and goes home (H for home). */
+    public static final KeyMapping OPEN_UPLINK = new KeyMapping("key.void_reclaimer.open_uplink",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
     public static final KeyMapping UNLINK = new KeyMapping("key.void_reclaimer.unlink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 
@@ -81,6 +83,7 @@ public final class ModKeyMappings {
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
         event.register(UNLINK);
+        event.register(OPEN_UPLINK);
         event.register(SEPARATE);
         event.register(MODULE_WHEEL);
         event.register(ORBIT_CAMERA);

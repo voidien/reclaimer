@@ -22,6 +22,11 @@ public final class ClientLinkController {
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         LocalPlayer player = Minecraft.getInstance().player;
+        while (ModKeyMappings.OPEN_UPLINK.consumeClick()) {
+            if (player != null) {
+                PacketDistributor.sendToServer(new com.voidreclaimer.network.OpenUplinkPayload());
+            }
+        }
         while (ModKeyMappings.SEPARATE.consumeClick()) {
             if (player != null) {
                 PacketDistributor.sendToServer(new com.voidreclaimer.network.SeparateBodyPayload());

@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.link.ShellRow;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -11,11 +12,11 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Server to client: opens the picker at the seat at {@code seat}. */
-public record ShellListPayload(BlockPos seat, List<ShellRow> rows) implements CustomPacketPayload {
+/** Server to client: opens the picker, at the seat at {@code seat}, or for the seat the body carries if there is none. */
+public record ShellListPayload(Optional<BlockPos> seat, List<ShellRow> rows) implements CustomPacketPayload {
     public static final Type<ShellListPayload> TYPE = new Type<>(VoidReclaimer.id("shell_list"));
     public static final StreamCodec<ByteBuf, ShellListPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, ShellListPayload::seat,
+            ByteBufCodecs.optional(BlockPos.STREAM_CODEC), ShellListPayload::seat,
             ShellRow.STREAM_CODEC.apply(ByteBufCodecs.list()), ShellListPayload::rows,
             ShellListPayload::new);
 

@@ -10,6 +10,8 @@ import net.minecraft.world.level.material.Fluid;
 /** Item and fluid tags other mods and datapacks can add to. Block tags live in {@link ModBlocks}. */
 public final class ModTags {
     /** Installed in a sensor slot, these items work as a Dust Sensor (cloud readout, pulse, hum, scanner). */
+    /** Modules that give a body a seat of its own. */
+    public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
     public static final TagKey<Item> DUST_SENSOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/dust_sensor"));
 
     /** Payloads the Kinetic Mass Driver launches as one Dyson Swarm Satellite each. */

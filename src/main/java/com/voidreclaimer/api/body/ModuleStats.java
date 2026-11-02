@@ -66,6 +66,11 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
         return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(plating), Optional.empty(), Optional.empty());
     }
 
+    /** This module, for a body of at least {@code size}. */
+    public ModuleStats withMinSize(ResourceKey<SizeClass> size) {
+        return new ModuleStats(kind, tier, mass, Optional.of(size), core, thruster, storage, collector, plating, afterburner, lander);
+    }
+
     /** A utility module that burns for a higher top speed while the sprint key is held. */
     public static ModuleStats utility(int tier, float mass, Afterburner afterburner) {
         return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(afterburner), Optional.empty());

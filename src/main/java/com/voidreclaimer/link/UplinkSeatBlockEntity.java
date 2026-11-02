@@ -125,7 +125,7 @@ public class UplinkSeatBlockEntity extends BlockEntity {
         } else if (rows.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.no_shell"), true);
         } else {
-            PacketDistributor.sendToPlayer(player, new ShellListPayload(worldPosition, rows));
+            PacketDistributor.sendToPlayer(player, new ShellListPayload(Optional.of(worldPosition), rows));
         }
     }
 
