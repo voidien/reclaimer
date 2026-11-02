@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.ProbeAimPayload;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.probe.ProbeFlight;
@@ -169,6 +170,38 @@ public final class ProbeLauncherGameTests {
         var flight = ProbeFlights.of(helper.getLevel()).stream().filter(f -> f.target().equals(near)).findFirst().orElse(null);
         helper.assertTrue(flight != null && flight.owner().filter(placer::equals).isPresent(), "the flight is " + flight);
         ProbeFlights.forget(helper.getLevel(), near);
+        helper.succeed();
+    }
+
+    /** The screen aims and fires for the player who has it open, and for nobody else. */
+    @GameTest(template = "empty")
+    public static void theScreenAimsAndFires(GameTestHelper helper) {
+        ProbeLauncherBlockEntity launcher = place(helper, new BlockPos(1, 2, 1));
+        BlockPos at = launcher.getBlockPos();
+        BlockPos near = at.offset(0, 0, 40);
+        var player = TestPlayers.join(helper);
+        player.teleportTo(at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5);
+        var aim = new ProbeAimPayload(at, near);
+        aim.aim(player);
+        helper.assertTrue(launcher.target() == null, "aimed with no screen open");
+        var menu = (ProbeMenu) launcher.createMenu(1, player.getInventory(), player);
+        player.containerMenu = menu;
+        ProbeLauncherBlockEntity other = place(helper, new BlockPos(3, 2, 1));
+        new ProbeAimPayload(other.getBlockPos(), near).aim(player);
+        helper.assertTrue(other.target() == null, "aimed a launcher whose screen isn't open");
+        aim.aim(player);
+        helper.assertTrue(near.equals(launcher.target()), "the target is " + launcher.target());
+        launcher.payload().setStackInSlot(0, new ItemStack(ModItems.DRONE_SHELL.get()));
+        launcher.casings().setStackInSlot(0, new ItemStack(ModItems.PROBE_CASING.get()));
+        launcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+        launcher.setSpeed(Config.PROBE_MIN_RPM.get());
+        helper.assertTrue(menu.value(ProbeMenu.STATUS) == 0 && menu.value(ProbeMenu.FLIGHT_SECONDS) == 1, "status " + menu.value(ProbeMenu.STATUS) + ", " + menu.value(ProbeMenu.FLIGHT_SECONDS) + " s");
+        helper.assertTrue(menu.clickMenuButton(player, ProbeMenu.FIRE), "the button did nothing");
+        var flight = ProbeFlights.of(helper.getLevel()).stream().filter(f -> f.target().equals(near)).findFirst().orElse(null);
+        helper.assertTrue(flight != null && flight.owner().filter(player.getUUID()::equals).isPresent(), "the flight is " + flight);
+        helper.assertTrue(ProbeLauncherBlockEntity.WHY_NOT.get(menu.value(ProbeMenu.STATUS) - 1).equals("no_payload"), "status after firing " + menu.value(ProbeMenu.STATUS));
+        ProbeFlights.forget(helper.getLevel(), near);
+        TestPlayers.remove(player);
         helper.succeed();
     }
 

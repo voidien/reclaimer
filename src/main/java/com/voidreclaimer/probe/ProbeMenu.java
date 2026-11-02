@@ -21,12 +21,18 @@ public class ProbeMenu extends AbstractContainerMenu {
     public static final int ENERGY_PERCENT = 0;
     public static final int SPEED = 1;
     public static final int RANGE = 2;
-    public static final int DATA = 3;
+    /** 0 when it can fire, or one more than its reason's place in {@link ProbeLauncherBlockEntity#WHY_NOT}. */
+    public static final int STATUS = 3;
+    public static final int FLIGHT_SECONDS = 4;
+    public static final int DATA = 5;
+    public static final int FIRE = 0;
     public static final int SLOT_X = 8;
     public static final int PAYLOAD_Y = 20;
     public static final int COILS_Y = 42;
-    public static final int INVENTORY_Y = 90;
-    public static final int HOTBAR_Y = 148;
+    public static final int AIM_Y = 82;
+    public static final int STATUS_Y = 98;
+    public static final int INVENTORY_Y = 114;
+    public static final int HOTBAR_Y = 172;
     public static final int STEP = 18;
     private static final int COLUMNS = 9;
     private static final int COIL_ROWS = 2;
@@ -85,6 +91,19 @@ public class ProbeMenu extends AbstractContainerMenu {
 
     public int value(int index) {
         return data.get(index);
+    }
+
+    public BlockPos pos() {
+        return pos;
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id == FIRE && player.level().getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher) {
+            launcher.fire(player.getUUID());
+            return true;
+        }
+        return false;
     }
 
     /** A click with shift sends a stack to the slot that takes it, or back to the inventory. */
