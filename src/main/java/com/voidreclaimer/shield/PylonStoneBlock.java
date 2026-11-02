@@ -35,7 +35,9 @@ public class PylonStoneBlock extends Block {
         if (pylon == null) {
             return InteractionResult.PASS;
         }
-        player.displayClientMessage(pylon.readout(), true);
+        if (!Pylons.raiseBy((net.minecraft.server.level.ServerLevel) level, player)) {
+            player.displayClientMessage(pylon.readout(), true);
+        }
         return InteractionResult.CONSUME;
     }
 }

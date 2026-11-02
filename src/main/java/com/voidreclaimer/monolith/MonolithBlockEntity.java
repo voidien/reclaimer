@@ -67,6 +67,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
                 case MonolithMenu.TRUST -> trust();
                 case MonolithMenu.HOUSES -> village.finished();
                 case MonolithMenu.VILLAGERS -> villagers;
+                case MonolithMenu.SHIELD_READY -> level instanceof ServerLevel server && com.voidreclaimer.shield.Pylons.allCharged(server) && !com.voidreclaimer.earth.ClimateShield.isUp(server) ? 1 : 0;
                 case MonolithMenu.HOUSES_ALLOWED -> housesAllowed();
                 default -> 0;
             };
@@ -77,7 +78,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
 
         @Override
         public int getCount() {
-            return 5;
+            return 6;
         }
     };
 

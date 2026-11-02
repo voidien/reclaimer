@@ -30,6 +30,12 @@ public final class PylonPeripheral implements GenericPeripheral {
         return pylon.cellsNeeded();
     }
 
+    /** Millibuckets of Bio-Nutrient Slurry it holds. */
+    @LuaFunction(mainThread = true)
+    public final int getSlurry(PylonBlockEntity pylon) {
+        return pylon.slurry().getFluidAmount();
+    }
+
     /** How far its charge has come, from 0 to 1. */
     @LuaFunction(mainThread = true)
     public final double getCharge(PylonBlockEntity pylon) {

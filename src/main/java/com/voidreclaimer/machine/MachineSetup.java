@@ -47,6 +47,12 @@ public final class MachineSetup {
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(),
                 (entity, side) -> entity.input());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(),
+                (entity, side) -> entity.slurry());
+        event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, entity, side) -> {
+            var pylon = com.voidreclaimer.shield.Pylons.at(level, pos);
+            return pylon == null ? null : pylon.slurry();
+        }, ModBlocks.PYLON_STONE.get());
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
             var pylon = com.voidreclaimer.shield.Pylons.at(level, pos);
             return pylon == null ? null : pylon.input();

@@ -17,7 +17,7 @@
   ],
   "milestone": "void_reclaimer:restoration",
   "result": {
-    "count": 16,
+    "count": 64,
     "id": "void_reclaimer:pylon_stone"
   },
   "ticks": 300

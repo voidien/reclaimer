@@ -134,7 +134,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.pylon.too_soon", "A Shield Pylon needs every sector healed and a Data Monolith standing");
         add("message.void_reclaimer.pylon.taken", "This corner already has a Shield Pylon");
         add("message.void_reclaimer.pylon.unraised", "Shield Pylon: %s of %s blocks left to fill with the Nanite Swarm");
-        add("message.void_reclaimer.pylon.state", "Shield Pylon: %s of %s cells, %s%% charged, shaft at %s RPM");
+        add("message.void_reclaimer.pylon.state", "Shield Pylon: %s of %s cells, %s of %s mB slurry, %s%% charged, shaft at %s RPM");
+        add("message.void_reclaimer.pylon.shield_up", "The Climate Shield is up.");
+        add("screen.void_reclaimer.monolith.raise_shield", "Raise the Shield");
+        add("milestone.void_reclaimer.shield_thanks", "What They Left");
+        add("milestone.void_reclaimer.shield_thanks.hint", "See what the villagers do once the Shield is up");
+        add("log.void_reclaimer.shield_thanks.title", "Log: What They Left");
+        add("log.void_reclaimer.shield_thanks.text", "Scratched into the Monolith's stone, low down, in a child's careful letters: The rain has stopped. Grandmother says it was you. She says to thank you and to watch you. I am doing both. There was bread left under it. I have no use for bread. I have left it there.");
         add(ModItems.SHIELD_CELL.get(), "Shield Cell");
         add("screen.void_reclaimer.monolith.power", "Power: %s%%");
         add("screen.void_reclaimer.monolith.trust", "Trust: %s of %s, %s");
@@ -1044,8 +1050,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.data_monolith", "Stands in a healed sector and calls survivors back to it, one to a sector. Set it down and a ghost shows what to fill with Monolith Stone. Runs on Forge Energy.");
         add("replicator.void_reclaimer.description.shield_pylon", "One of four, in the planet's corner sectors, once every sector is healed and a Data Monolith stands. Set it down and a ghost shows what to fill with Pylon Stone.");
-        add("replicator.void_reclaimer.description.shield_cell", "What a Shield Pylon charges from. Each takes 64, and they don't stack, so a load wants a ship with a hold.");
-        add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 1,100.");
+        add("replicator.void_reclaimer.description.shield_cell", "What a Shield Pylon charges from, with Bio-Nutrient Slurry. Each takes 64, and they don't stack, so a load wants a ship with a hold.");
+        add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 2,600.");
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");

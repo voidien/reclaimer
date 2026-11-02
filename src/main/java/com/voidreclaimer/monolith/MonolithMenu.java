@@ -21,7 +21,10 @@ public class MonolithMenu extends AbstractContainerMenu {
     public static final int HOUSES = 2;
     public static final int HOUSES_ALLOWED = 3;
     public static final int VILLAGERS = 4;
-    private static final int DATA = 5;
+    public static final int SHIELD_READY = 5;
+    private static final int DATA = 6;
+    /** The button that raises the Climate Shield, once all four pylons are full. */
+    public static final int RAISE_SHIELD = 0;
     public static final int SLOT_X = 8;
     public static final int TRIBUTES_Y = 66;
     public static final int INVENTORY_Y = 96;
@@ -61,6 +64,11 @@ public class MonolithMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
         }
         addDataSlots(data);
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        return id == RAISE_SHIELD && player.level() instanceof net.minecraft.server.level.ServerLevel level && com.voidreclaimer.shield.Pylons.raiseBy(level, player);
     }
 
     public int value(int index) {
