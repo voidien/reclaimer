@@ -41,6 +41,25 @@ class ProbeMathTest {
     }
 
     @Test
+    void aStormKnocksByChanceAndStrength() {
+        assertTrue(com.voidreclaimer.railgun.RailgunMath.knocked(0.004, 0.01, 0.5));
+        assertTrue(!com.voidreclaimer.railgun.RailgunMath.knocked(0.006, 0.01, 0.5));
+        assertTrue(!com.voidreclaimer.railgun.RailgunMath.knocked(0.0, 0.01, 0.0), "no storm, no knock");
+    }
+
+    @Test
+    void aKnockedCrateDriftsOnItsWay() {
+        var from = new net.minecraft.world.phys.Vec3(0.0, 0.0, 0.0);
+        var to = new net.minecraft.world.phys.Vec3(0.0, 0.0, 100.0);
+        assertEquals(50.0, com.voidreclaimer.railgun.RailgunMath.along(from, to, 0.5).z);
+        assertEquals(100.0, com.voidreclaimer.railgun.RailgunMath.along(from, to, 3.0).z, "never past the end");
+        var drift = com.voidreclaimer.railgun.RailgunMath.drift(from, to, 0.05, 0.02, true);
+        assertEquals(0.05, drift.z, 1.0E-9);
+        assertEquals(0.02, Math.abs(drift.x), 1.0E-9);
+        assertEquals(-drift.x, com.voidreclaimer.railgun.RailgunMath.drift(from, to, 0.05, 0.02, false).x, 1.0E-9);
+    }
+
+    @Test
     void aMapPixelAndAPlaceAreTheSame() {
         assertEquals(100, ProbeMath.chartPixel(0.0, 500.0, 200), "the launcher is in the middle");
         assertEquals(200, ProbeMath.chartPixel(500.0, 500.0, 200));

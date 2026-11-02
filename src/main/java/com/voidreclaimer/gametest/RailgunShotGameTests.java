@@ -34,6 +34,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class RailgunShotGameTests {
+    private static final net.minecraft.resources.ResourceLocation STORM = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "test_storm");
+
     private RailgunShotGameTests() {}
 
     private static CargoRailgunBlockEntity gun(ServerLevel level, BlockPos pos) {
@@ -254,14 +256,67 @@ public final class RailgunShotGameTests {
         });
     }
 
+    private static RailgunFlight halfway(ServerLevel space, BlockPos middle, UUID id, UUID owner) {
+        long now = space.getGameTime();
+        BlockPos catcher = middle.north(1_000);
+        var flight = new RailgunFlight(id, stacks(space), link(space, catcher), Optional.of(owner), Vec3.atCenterOf(middle.south(1_000)), now - 1_000L, now + 1_000L, Optional.empty(), false);
+        space.setData(com.voidreclaimer.registry.ModAttachments.RAILGUN_FLIGHTS, java.util.stream.Stream.concat(RailgunFlights.of(space).stream(), java.util.stream.Stream.of(flight)).toList());
+        return flight;
+    }
+
+    /** Knocked off course it never reaches the Catcher: it comes down where it was hit, in a chunk it loads itself, drifting on along its way, for whoever linked the gun. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aKnockedCrateDriftsFromWhereItWasHit(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos middle = new BlockPos(218_400, 80, 0);
+        UUID owner = UUID.randomUUID();
+        var flight = halfway(space, middle, UUID.randomUUID(), owner);
+        RailgunFlights.knock(space, flight.id());
+        helper.succeedWhen(() -> {
+            helper.assertFalse(cratesAt(space, middle).isEmpty(), "no crate near where it was hit");
+            CargoCrate crate = cratesAt(space, middle).get(0);
+            helper.assertTrue(crate.load() == 2 && owner.equals(crate.owner()) && crate.getUUID().equals(flight.id()), "it holds " + crate.load() + " for " + crate.owner());
+            helper.assertTrue(crate.getDeltaMovement().z < -0.01, "it isn't going on its way: " + crate.getDeltaMovement());
+            helper.assertTrue(Math.abs(crate.getDeltaMovement().x) > 0.001, "it isn't going aside: " + crate.getDeltaMovement());
+            crate.discard();
+            RailgunFlights.forget(space, flight.id());
+        });
+    }
+
+    /** A storm does that by itself, and calm weather never does. Weather is the whole level's and the chance is a config, so this runs alone. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "railgun_storm")
+    public static void aStormKnocksACrate(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos middle = new BlockPos(219_400, 80, 0);
+        UUID id = UUID.randomUUID();
+        double chance = Config.RAILGUN_HAZARD_CHANCE.get();
+        Config.RAILGUN_HAZARD_CHANCE.set(1.0);
+        halfway(space, middle, id, UUID.randomUUID());
+        java.util.function.BooleanSupplier knocked = () -> RailgunFlights.of(space).stream().anyMatch(flight -> flight.id().equals(id) && flight.knocked().isPresent());
+        helper.startSequence()
+                .thenExecuteAfter(45, () -> {
+                    helper.assertFalse(knocked.getAsBoolean(), "calm weather knocked a crate");
+                    space.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, new com.voidreclaimer.weather.WeatherState(Optional.of(STORM), 0, 1_000, 1f, -1));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(knocked.getAsBoolean(), "the storm didn't knock it"))
+                .thenExecute(() -> {
+                    Config.RAILGUN_HAZARD_CHANCE.set(chance);
+                    space.setData(com.voidreclaimer.registry.ModAttachments.WEATHER, com.voidreclaimer.weather.WeatherState.NONE);
+                    cratesAt(space, middle).forEach(CargoCrate::discard);
+                    RailgunFlights.forget(space, id);
+                })
+                .thenSucceed();
+    }
+
     /** A flight reads back from a save as not done, so what it delivered can't be lost if that never reached the disk. */
     @GameTest(template = "empty")
     public static void aFinishedFlightIsSavedAsNotFinished(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        var flight = new RailgunFlight(new UUID(1L, 2L), stacks(level), link(level, BlockPos.ZERO), Optional.of(new UUID(3L, 4L)), new Vec3(1.0, 2.0, 3.0), 10L, 20L, true);
+        var flight = new RailgunFlight(new UUID(1L, 2L), stacks(level), link(level, BlockPos.ZERO), Optional.of(new UUID(3L, 4L)), new Vec3(1.0, 2.0, 3.0), 10L, 20L, Optional.of(new Vec3(4.0, 5.0, 6.0)), true);
         var read = RailgunFlight.CODEC.parse(ops, RailgunFlight.CODEC.encodeStart(ops, flight).getOrThrow()).getOrThrow();
         helper.assertFalse(read.done(), "it read back as done");
+        helper.assertTrue(read.knocked().equals(flight.knocked()), "its place off course came back as " + read.knocked());
         helper.assertTrue(read.id().equals(flight.id()) && read.stacks().equals(flight.stacks()) && read.owner().equals(flight.owner()) && read.landsAt() == 20L, "it came back as " + read);
         helper.succeed();
     }

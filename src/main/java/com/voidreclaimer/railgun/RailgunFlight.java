@@ -14,10 +14,11 @@ import net.minecraft.world.phys.Vec3;
  *
  * @param id      fixed as it leaves and given to any crate it becomes, so that arriving twice after a crash can't make two
  * @param owner   whoever linked the railgun: a crate that isn't caught is theirs to fetch
+ * @param knocked where a storm knocked it off course, if one did
  * @param done    it has arrived and only waits for a save. Left out of the saved copy on purpose: a flight read back from the disk arrives again,
  *                because whether what it delivered reached the disk can't be known, and doubling a crate is better than losing one
  */
-public record RailgunFlight(UUID id, List<CompoundTag> stacks, SensorLink link, Optional<UUID> owner, Vec3 from, long leftAt, long landsAt, boolean done) {
+public record RailgunFlight(UUID id, List<CompoundTag> stacks, SensorLink link, Optional<UUID> owner, Vec3 from, long leftAt, long landsAt, Optional<Vec3> knocked, boolean done) {
     public static final Codec<RailgunFlight> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(RailgunFlight::id),
             CompoundTag.CODEC.listOf().fieldOf("stacks").forGetter(RailgunFlight::stacks),
@@ -25,18 +26,28 @@ public record RailgunFlight(UUID id, List<CompoundTag> stacks, SensorLink link, 
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(RailgunFlight::owner),
             Vec3.CODEC.fieldOf("from").forGetter(RailgunFlight::from),
             Codec.LONG.fieldOf("left_at").forGetter(RailgunFlight::leftAt),
-            Codec.LONG.fieldOf("lands_at").forGetter(RailgunFlight::landsAt)
-    ).apply(instance, (id, stacks, link, owner, from, leftAt, landsAt) -> new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, false)));
+            Codec.LONG.fieldOf("lands_at").forGetter(RailgunFlight::landsAt),
+            Vec3.CODEC.optionalFieldOf("knocked").forGetter(RailgunFlight::knocked)
+    ).apply(instance, (id, stacks, link, owner, from, leftAt, landsAt, knocked) -> new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, knocked, false)));
 
     public RailgunFlight {
         stacks = List.copyOf(stacks);
     }
 
     RailgunFlight finished() {
-        return new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, true);
+        return new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, knocked, true);
     }
 
     RailgunFlight hurried(long now) {
-        return new RailgunFlight(id, stacks, link, owner, from, leftAt, Math.min(landsAt, now), done);
+        return new RailgunFlight(id, stacks, link, owner, from, leftAt, Math.min(landsAt, now), knocked, done);
+    }
+
+    RailgunFlight knockedAt(Vec3 place) {
+        return new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, Optional.of(place), done);
+    }
+
+    /** Where it is on its line at {@code now}. */
+    public Vec3 placeAt(long now) {
+        return RailgunMath.along(from, link.place(), landsAt <= leftAt ? 1.0 : (double) (now - leftAt) / (landsAt - leftAt));
     }
 }

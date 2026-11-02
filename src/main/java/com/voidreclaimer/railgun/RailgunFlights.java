@@ -1,10 +1,12 @@
 package com.voidreclaimer.railgun;
 
 import com.mojang.logging.LogUtils;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.RailgunArrivedEvent;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.weather.SpaceWeatherTicker;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -34,6 +36,10 @@ import org.slf4j.Logger;
 public final class RailgunFlights {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int HOLD_EVERY_TICKS = 20;
+    private static final int TICKS_PER_SECOND = 20;
+    /** How a knocked crate goes on, in blocks a tick: slowly enough to catch up with. */
+    private static final double DRIFT_ONWARD = 0.05;
+    private static final double DRIFT_ASIDE = 0.02;
     /** Ends by itself, so a flight that goes leaves nothing loaded. */
     private static final TicketType<ChunkPos> ARRIVING = TicketType.create("void_reclaimer_railgun", Comparator.comparingLong(ChunkPos::toLong), 2 * HOLD_EVERY_TICKS);
     private static final int HOLD_RADIUS = 2;
@@ -55,7 +61,7 @@ public final class RailgunFlights {
     public static void launch(ServerLevel level, List<CompoundTag> stacks, SensorLink link, @Nullable UUID owner, Vec3 from, int ticks) {
         List<RailgunFlight> flights = new ArrayList<>(of(level));
         long now = level.getGameTime();
-        flights.add(new RailgunFlight(UUID.randomUUID(), stacks, link, Optional.ofNullable(owner), from, now, now + ticks, false));
+        flights.add(new RailgunFlight(UUID.randomUUID(), stacks, link, Optional.ofNullable(owner), from, now, now + ticks, Optional.empty(), false));
         store(level, flights);
         level.getDataStorage().save();
     }
@@ -110,17 +116,45 @@ public final class RailgunFlights {
     }
 
     private static RailgunFlight step(ServerLevel level, RailgunFlight flight, long now) {
-        if (flight.done() || now < flight.landsAt()) {
+        if (flight.done()) {
             return flight;
         }
-        BlockPos place = BlockPos.containing(flight.link().place());
+        if (flight.knocked().isEmpty() && now < flight.landsAt()) {
+            return now % TICKS_PER_SECOND == 0 && inAStorm(level) ? flight.knockedAt(flight.placeAt(now)) : flight;
+        }
+        BlockPos place = BlockPos.containing(flight.knocked().orElse(flight.link().place()));
         ChunkPos chunk = new ChunkPos(place);
         level.getChunkSource().addRegionTicket(ARRIVING, chunk, HOLD_RADIUS, chunk);
         if (!level.isPositionEntityTicking(place)) {
             return flight;
         }
-        arrive(level, flight);
+        if (flight.knocked().isPresent()) {
+            adrift(level, flight, flight.knocked().get());
+        } else {
+            arrive(level, flight);
+        }
         return flight.finished();
+    }
+
+    /** Whether the weather knocks a crate this second. */
+    private static boolean inAStorm(ServerLevel level) {
+        return SpaceWeatherTicker.active(level).isPresent()
+                && RailgunMath.knocked(level.getRandom().nextDouble(), Config.RAILGUN_HAZARD_CHANCE.get(), SpaceWeatherTicker.of(level).strength());
+    }
+
+    /** Knocks a crate off course where it is now, for a test or a tool: the rest happens as it does in a storm. */
+    public static void knock(ServerLevel level, UUID id) {
+        long now = level.getGameTime();
+        store(level, of(level).stream().map(flight -> flight.id().equals(id) ? flight.knockedAt(flight.placeAt(now)) : flight).toList());
+    }
+
+    /** Off course it goes on as a crate from where it was hit, along its way and a little aside, until someone comes for it. */
+    private static void adrift(ServerLevel level, RailgunFlight flight, Vec3 at) {
+        Vec3 drift = RailgunMath.drift(flight.from(), flight.link().place(), DRIFT_ONWARD, DRIFT_ASIDE, (flight.id().getLeastSignificantBits() & 1L) == 0L);
+        CargoCrate crate = CargoCrate.make(level, at, drift, flight.stacks(), flight.id(), flight.owner().orElse(null));
+        flight.owner().map(level.getServer().getPlayerList()::getPlayer).ifPresent(owner -> owner.displayClientMessage(
+                Component.translatable("message.void_reclaimer.railgun.knocked", (int) crate.getX(), (int) crate.getY(), (int) crate.getZ()).withStyle(ChatFormatting.YELLOW), false));
+        tellAddons(level, at, false, flight);
     }
 
     private static void arrive(ServerLevel level, RailgunFlight flight) {
@@ -134,6 +168,10 @@ public final class RailgunFlights {
         } else {
             crash(level, flight, at);
         }
+        tellAddons(level, at, caught, flight);
+    }
+
+    private static void tellAddons(ServerLevel level, Vec3 at, boolean caught, RailgunFlight flight) {
         try {
             NeoForge.EVENT_BUS.post(new RailgunArrivedEvent(level, at, caught, flight.owner().orElse(null)));
         } catch (RuntimeException e) {

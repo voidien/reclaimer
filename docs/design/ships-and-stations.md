@@ -98,7 +98,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Sources:** Sable source at commit `227077f`, `github.com/ryanhcode/sable`; `github.com/Chelovechic/Sable-collision-damage`; `github.com/MrDead2020/SableImpact`; `github.com/kltyton/BoneHitboxLib`.
 
 ## The Cargo Railgun (`railgun/`)
-Two blocks fire a crate between places. The owner's brief is in `docs/design/plans.md`. **Built so far:** both ends, the link, the slots, the shot, the catch and the crash; the hazard comes next.
+Two blocks fire a crate between places. The owner's brief is in `docs/design/plans.md`. **Built so far:** both ends, the link, the slots, the shot, the catch, the crash and the hazard.
 - **Cargo Railgun and Railgun Catcher:** one block class, `RailgunBlock`, with an end each (`RailgunEnd`): 27 slots, the size of a crate, and a Forge Energy buffer that takes from any side. Funnels and pipes load a railgun. A Catcher only gives to them, since a full Catcher can't catch.
 - **Sensor Card:** used on a Catcher it reads it, and used on a railgun it gives it that Catcher. It keeps what it read, for the next railgun. It holds the Catcher's block and where that was in the world (`SensorLink`), because the far chunk is seldom loaded, and a Catcher on a ship has its block in the ship's own coordinates.
 - **Range:** the owner's "just under a Helper Drone's at every tier" has no number to go on, since a drone has no range rule. What grows with Dyson tier for a drone is the signal that reaches it, so a railgun reaches `railgun.rangeShare` (0.9) of what a relay does: about 1,840 blocks at no tier, 18,400 at tier 2 and 18 million at tier 4. Decided alone and not yet put to the owner; it is one number to change.
@@ -111,8 +111,7 @@ Two blocks fire a crate between places. The owner's brief is in `docs/design/pla
 - **Saves:** a flight that has ended waits on the list for a level save, and the row goes then and is written at once. It reads back from the disk as not ended, so a crash can double a crate but never lose one.
 - **Taking an end away** leaves what it held in a Cargo Crate, because a stack on the floor despawns.
 
-**Plan for the last PR, not built:**
-- **The hazard:** once a second in the air, while `SpaceWeatherTicker.active` has a storm in the level, a flight has a chance, `railgun.hazardChance` scaled by the storm's strength, of being knocked off course. It then holds the chunk under its place along the line, becomes a `CargoCrate` there, drifting along its way and a little aside, and its owner is told where. The owner of a crate is whoever linked the railgun, so `SensorCardItem.link` needs to keep that.
+- **The hazard:** once a second in the air, while a storm is active in the level, a flight has a chance of `railgun.hazardChance` scaled by the storm's strength of being knocked off course. It holds the chunk where it was hit, becomes a Cargo Crate there, drifting on along its way and a little aside, and whoever linked the railgun is told where.
 - **A Catcher on a ship:** `SensorLink.place` goes stale when the ship moves. Read `Ships.worldCentre` when the Catcher is loaded, and treat a ship that has gone as no Catcher. Keeping the ship's id in the link is what would let a shot find a ship that has moved while unloaded.
 
 ## The Probe Launcher (`probe/`)
