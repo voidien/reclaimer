@@ -51,6 +51,12 @@ fi
 gradle=$!
 for _ in $(seq 1 450); do
   grep -aq "required tests\|BUILD FAILED\|error:" "$log" && break
+  # A server that dies while mods load says none of those, and Gradle calls it a success.
+  if ! kill -0 $gradle 2>/dev/null; then
+    echo "the server ended with no test summary:"
+    grep -a "Exception message\|Caused by 0" "$log" | head -3 | cut -c1-"$width"
+    break
+  fi
   sleep 2
 done
 sleep 2
