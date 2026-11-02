@@ -263,6 +263,7 @@ public final class ModRecipeProvider extends RecipeProvider {
     private static void aeronautics(RecipeOutput output) {
         replicator(output, "airship_envelope", ModItems.AIRSHIP_ENVELOPE.get(), 4, DustCost.of(20, 10, 0, 10), 20, ReplicatorCategories.PARTS, Milestones.EARTHFALL);
         replicator(output, "gondola_hull", ModItems.GONDOLA_HULL.get(), 4, DustCost.of(0, 20, 0, 10), 20, ReplicatorCategories.PARTS, Milestones.EARTHFALL);
+        replicator(output, "bio_engine", ModItems.BIO_ENGINE.get(), 1, DustCost.of(160, 120, 80, 120), 120, ReplicatorCategories.PARTS, Milestones.EARTHFALL);
         replicator(output, "airship_propeller", ModItems.AIRSHIP_PROPELLER.get(), 1, DustCost.of(10, 40, 10, 30), 40, ReplicatorCategories.PARTS, Milestones.EARTHFALL);
         aero(output, "wooden_propeller", 1, DustCost.of(0, 20, 0, 10), 20);
         aero(output, "andesite_propeller", 1, DustCost.of(0, 30, 0, 20), 30);

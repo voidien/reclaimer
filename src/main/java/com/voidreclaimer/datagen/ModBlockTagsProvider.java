@@ -23,7 +23,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aeronautics", "envelope"))).add(ModBlocks.AIRSHIP_ENVELOPE.get());
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("sable", "light"))).add(ModBlocks.GONDOLA_HULL.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.GONDOLA_HULL.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.AIRSHIP_PROPELLER.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.AIRSHIP_PROPELLER.get(), ModBlocks.BIO_ENGINE.get());
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).addTag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.

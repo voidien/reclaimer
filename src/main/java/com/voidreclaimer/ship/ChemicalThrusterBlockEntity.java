@@ -43,9 +43,20 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         this(ModBlockEntities.CHEMICAL_THRUSTER.get(), pos, state);
     }
 
+    /** What {@code stack} is worth to this engine: null if it won't burn it. */
     @Nullable
-    private static ThrusterFuel fuelOf(FluidStack stack) {
+    protected ThrusterFuel fuelOf(FluidStack stack) {
         return stack.isEmpty() ? null : stack.getFluidHolder().getData(ModDataMaps.THRUSTER_FUEL);
+    }
+
+    /** Force at full throttle on a fuel worth 1. */
+    protected double fullForce() {
+        return Config.CHEMICAL_THRUST.get();
+    }
+
+    /** Whether it can fire here at all. */
+    protected boolean works() {
+        return Config.isEnabled("chemicalThruster");
     }
 
     /** What pipes see: only fuels go in. */
@@ -80,11 +91,11 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
     @Override
     public double maxForce() {
         ThrusterFuel fuel = fuelOf(tank.getFluid());
-        if (fuel == null || tank.isEmpty() || level == null) {
+        if (fuel == null || tank.isEmpty() || level == null || !works()) {
             return 0.0;
         }
         double spin = MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get());
-        return ThrusterMath.chemicalForce(Config.CHEMICAL_THRUST.get(), fuel.thrust(), 1.0, spin);
+        return ThrusterMath.chemicalForce(fullForce(), fuel.thrust(), 1.0, spin);
     }
 
     /** The way the ship is pushed: away from the nozzle. */
@@ -105,7 +116,7 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         ThrusterFuel fuel = fuelOf(tank.getFluid());
         double throttle = throttle();
         double spin = MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get());
-        if (!Config.isEnabled("chemicalThruster") || fuel == null || throttle <= 0.0 || spin <= 0.0) {
+        if (!works() || fuel == null || throttle <= 0.0 || spin <= 0.0) {
             force = 0.0;
             return;
         }
@@ -115,7 +126,7 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
             burnDebt -= tank.drain(whole, IFluidHandler.FluidAction.EXECUTE).getAmount();
             setChanged();
         }
-        force = tank.isEmpty() ? 0.0 : ThrusterMath.chemicalForce(Config.CHEMICAL_THRUST.get(), fuel.thrust(), throttle, spin);
+        force = tank.isEmpty() ? 0.0 : ThrusterMath.chemicalForce(fullForce(), fuel.thrust(), throttle, spin);
     }
 
     @Override

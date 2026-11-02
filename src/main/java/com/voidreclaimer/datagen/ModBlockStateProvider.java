@@ -17,6 +17,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
         simpleBlockWithItem(ModBlocks.AIRSHIP_ENVELOPE.get(), cubeAll(ModBlocks.AIRSHIP_ENVELOPE.get()));
         simpleBlockWithItem(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()));
+        var bioEngine = models().cubeBottomTop("bio_engine", modLoc("block/bio_engine_side"), modLoc("block/bio_engine_back"), modLoc("block/bio_engine_nozzle"));
+        directionalBlock(ModBlocks.BIO_ENGINE.get(), bioEngine);
+        simpleBlockItem(ModBlocks.BIO_ENGINE.get(), bioEngine);
         // The hub and the blades are the Andesite Propeller's, placeholders until our art.
         var hub = new net.neoforged.neoforge.client.model.generators.ModelFile.UncheckedModelFile(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aeronautics", "block/andesite_propeller/block"));
         directionalBlock(ModBlocks.AIRSHIP_PROPELLER.get(), hub);

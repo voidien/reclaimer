@@ -94,6 +94,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.AIRSHIP_ENVELOPE.get(), "Airship Envelope");
         add(ModItems.GONDOLA_HULL.get(), "Gondola Hull");
         add(ModItems.AIRSHIP_PROPELLER.get(), "Airship Propeller");
+        add(ModItems.BIO_ENGINE.get(), "Bio Engine");
         add(ModItems.SALVAGE_TOOL.get(), "Salvage Tool");
 
         add(ModItems.NANITE_SWARM.get(), "Nanite Swarm");
@@ -847,6 +848,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.rotor_arm_mk2", "A better Drone rotor arm: lighter, tougher and turns the Drone faster.");
         add("replicator.void_reclaimer.description.salvage_tool", "Breaks salvageable blocks without drops and gives back half of their dust.");
         add("replicator.void_reclaimer.description.airship_envelope", "Four blocks of airship cloth. It holds hot air and steam as an Aeronautics envelope does, and weighs next to nothing.");
+        add("replicator.void_reclaimer.description.bio_engine", "Twice a Chemical Thruster's push, on Purified Water or, better, Bio-Nutrient Slurry. It needs a turning shaft and a throttle as a thruster does, and it only fires on ruined Earth, where there is air to burn them with.");
         add("replicator.void_reclaimer.description.airship_propeller", "A propeller half as strong again as an Andesite one. It needs air and a turning shaft, so it does nothing in space, and it is flown as other propellers are, with no Helm.");
         add("replicator.void_reclaimer.description.gondola_hull", "Four blocks of light hull for what hangs under an envelope, at half the weight of a normal block.");
         add("replicator.void_reclaimer.description.scaffold", "Eight cheap building blocks. Place them by hand or build with them using the Nanite Swarm.");

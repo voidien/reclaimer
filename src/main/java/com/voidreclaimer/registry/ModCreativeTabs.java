@@ -20,6 +20,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.AIRSHIP_ENVELOPE.get());
                 output.accept(ModItems.GONDOLA_HULL.get());
                 output.accept(ModItems.AIRSHIP_PROPELLER.get());
+                output.accept(ModItems.BIO_ENGINE.get());
                 output.accept(ModItems.SALVAGE_TOOL.get());
                 output.accept(ModItems.NANITE_SWARM.get());
                 output.accept(ModItems.BODY_BLUEPRINT.get());
