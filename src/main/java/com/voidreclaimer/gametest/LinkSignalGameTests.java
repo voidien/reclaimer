@@ -195,7 +195,7 @@ public final class LinkSignalGameTests {
     }
 
     /** The map shows the seat a link runs from, by how far a seat reaches, and a lit relay by how far a relay does; a dark one reaches nothing. */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "signal_map")
     public static void aSignalMapperShowsTheSeatAndTheRelays(GameTestHelper helper) {
         BlockPos pos = new BlockPos(149_400, 80, 0);
         linked(helper, pos, 8.0, (player, id) -> {
