@@ -76,7 +76,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int scroll;
     @Nullable
     private RecipeHolder<ReplicatorRecipe> selected;
-    private int selectedLog;
+    /** The log being read, or -1 until the tab first opens on the newest. */
+    private int selectedLog = -1;
+    private int logScroll;
     private Start start = Start.RECIPES;
     /** Queue position being dragged (never 0, the running job), or -1. */
     private int dragFrom = -1;
@@ -436,10 +438,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_logs"), x + 6, y + 6, DIM, false);
             return;
         }
+        int furthest = Math.max(0, logs.size() - VISIBLE_ROWS);
+        if (selectedLog < 0) {
+            selectedLog = logs.size() - 1;
+            logScroll = furthest;
+        }
         selectedLog = Mth.clamp(selectedLog, 0, logs.size() - 1);
-        for (int i = 0; i < Math.min(logs.size(), VISIBLE_ROWS); i++) {
-            int rowY = y + i * 12;
+        logScroll = Mth.clamp(logScroll, 0, furthest);
+        for (int i = logScroll; i < Math.min(logs.size(), logScroll + VISIBLE_ROWS); i++) {
+            int rowY = y + (i - logScroll) * 12;
             graphics.drawString(font, Milestones.logTitle(access, logs.get(i)), x + 4, rowY + 3, i == selectedLog ? ACCENT : TEXT, false);
+        }
+        if (logs.size() > VISIBLE_ROWS) {
+            graphics.drawString(font, (logScroll + 1) + "-" + Math.min(logs.size(), logScroll + VISIBLE_ROWS) + "/" + logs.size(), left + 104, top + HEIGHT - 19, DIM, false);
         }
         ResourceKey<Milestone> log = logs.get(selectedLog);
         int textY = y + Math.min(logs.size(), VISIBLE_ROWS) * 12 + 8;
@@ -529,8 +540,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 }
             }
         } else {
-            for (int i = 0; i < Math.min(data.unlocked().size(), VISIBLE_ROWS); i++) {
-                if (inside(mouseX, mouseY, x, y + i * 12, LIST_WIDTH, 12)) {
+            for (int i = logScroll; i < Math.min(data.unlocked().size(), logScroll + VISIBLE_ROWS); i++) {
+                if (inside(mouseX, mouseY, x, y + (i - logScroll) * 12, LIST_WIDTH, 12)) {
                     selectedLog = i;
                     return true;
                 }
@@ -593,6 +604,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (player != null && tab < categoryTabs) {
             int max = Math.max(0, recipesForTab(player.getData(ModAttachments.REPLICATOR)).size() - VISIBLE_ROWS);
             scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, max);
+            return true;
+        }
+        if (player != null && tab == logsTab) {
+            int max = Math.max(0, player.getData(ModAttachments.REPLICATOR).unlocked().size() - VISIBLE_ROWS);
+            logScroll = Mth.clamp(logScroll - (int) Math.signum(scrollY), 0, max);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
