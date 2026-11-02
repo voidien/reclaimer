@@ -52,9 +52,9 @@ public record SectionStats(ResourceLocation socketType, int tier, float mass, fl
     public static final StreamCodec<ByteBuf, SectionStats> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
     /** This section with its numbers multiplied, for an artifact. Its wear is what gets through its resistance. */
-    public SectionStats scaled(float massBy, float healthBy, float reachBy, float wearBy) {
+    public SectionStats scaled(float massBy, float healthBy, float reachBy) {
         return new SectionStats(socketType, tier, mass * massBy, massBudget, maxHealth * healthBy, reach * reachBy, dustIntake, baseRows, stability, turnRate,
-                Math.min(1f, Math.max(0f, 1f - (1f - wearResistance) * wearBy)), mounts, chassis);
+                wearResistance, mounts, chassis);
     }
 
     public int mounts(ModuleKind kind) {

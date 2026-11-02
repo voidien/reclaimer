@@ -30,11 +30,16 @@ public final class RecipeInputs {
         return slots;
     }
 
+    /** Whether {@code input} can use {@code stack}. An artifact is one of a kind, so it is never spent as a part in a recipe. */
+    private static boolean takes(SizedIngredient input, ItemStack stack) {
+        return input.ingredient().test(stack) && com.voidreclaimer.relic.Artifact.of(stack) == null;
+    }
+
     /** How many of the items {@code input} takes are in {@code inventory}. */
     public static int held(List<ItemStack> inventory, SizedIngredient input) {
         int held = 0;
         for (ItemStack stack : inventory) {
-            if (input.ingredient().test(stack)) {
+            if (takes(input, stack)) {
                 held += stack.getCount();
             }
         }
@@ -54,7 +59,7 @@ public final class RecipeInputs {
             int needed = input.count();
             for (int slot = 0; slot < spare.length && needed > 0; slot++) {
                 ItemStack stack = inventory.get(slot);
-                if (spare[slot] > 0 && input.ingredient().test(stack)) {
+                if (spare[slot] > 0 && takes(input, stack)) {
                     int taken = Math.min(needed, spare[slot]);
                     spare[slot] -= taken;
                     needed -= taken;

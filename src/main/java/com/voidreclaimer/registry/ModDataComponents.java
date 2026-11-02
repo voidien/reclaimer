@@ -33,7 +33,6 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<Float>> CONDITION = COMPONENTS.registerComponentType("condition",
             builder -> builder.persistent(Codec.floatRange(0f, 1f)).networkSynchronized(ByteBufCodecs.FLOAT));
 
-    /** The chassis a Remote Shell item unfolds into; a default component, so a recipe can give another. */
     /** What makes a part from a wreck one of a kind. */
     public static final Supplier<DataComponentType<com.voidreclaimer.relic.Artifact>> ARTIFACT = COMPONENTS.registerComponentType("artifact",
             builder -> builder.persistent(com.voidreclaimer.relic.Artifact.CODEC).networkSynchronized(com.voidreclaimer.relic.Artifact.STREAM_CODEC));
@@ -43,6 +42,7 @@ public final class ModDataComponents {
     /** Which kind of logs a Data Core or Data Shard holds: an open id, see {@code RelicDesign}. Nothing shows it until a log is decoded. */
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> RELIC_KIND = COMPONENTS.registerComponentType("relic_kind",
             builder -> builder.persistent(com.voidreclaimer.registry.ModCodecs.ID).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
+    /** The chassis a Remote Shell item unfolds into; a default component, so a recipe can give another. */
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> SHELL_BODY = COMPONENTS.registerComponentType("shell_body",
             builder -> builder.persistent(net.minecraft.resources.ResourceLocation.CODEC).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
 

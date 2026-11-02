@@ -29,6 +29,9 @@ public final class Artifacts {
     /** A trait with its name. */
     public record Entry(ResourceLocation id, ArtifactTrait trait) {}
 
+    /** No trait takes a stat below this, however a pack's numbers add up: a stat at nothing or below it would run backwards. */
+    private static final float SMALLEST = 0.05f;
+
     private Artifacts() {}
 
     public static List<Entry> traits(RegistryAccess access) {
@@ -53,15 +56,16 @@ public final class Artifacts {
     public static boolean applies(ArtifactStat stat, ItemStack stack) {
         ModuleStats module = Parts.module(stack);
         SectionStats section = Parts.section(stack);
-        boolean tool = Parts.toolType(stack) != null;
+        var tool = Parts.toolType(stack);
         return switch (stat) {
             case MASS -> true;
             case THRUST, TOP_SPEED -> module != null && module.thruster().isPresent();
             case ENERGY_CAPACITY, SOLAR -> module != null && module.core().isPresent();
             case STORAGE -> module != null && module.storage().isPresent();
-            case MAX_HEALTH, REACH -> section != null;
-            case WORK_SPEED, USE_ENERGY, MISFIRE -> tool;
-            case WEAR -> tool || section != null;
+            case MAX_HEALTH -> section != null && section.maxHealth() > 0f;
+            case REACH -> section != null && section.reach() > 0f;
+            case WORK_SPEED, USE_ENERGY, MISFIRE -> tool != null && tool.takes(stat);
+            case WEAR -> tool != null && tool.takes(stat) || section != null && section.wearResistance() < 1f;
             case DRAIN -> module != null;
         };
     }
@@ -76,6 +80,7 @@ public final class Artifacts {
         Map<ArtifactStat, Float> multipliers = new EnumMap<>(ArtifactStat.class);
         add(multipliers, good, ArtifactRolls.strength(tier), base);
         add(multipliers, bad, 1f, base);
+        multipliers.replaceAll((stat, by) -> Math.max(SMALLEST, by));
         ItemStack stack = base.copy();
         ModuleStats module = Parts.module(stack);
         SectionStats section = Parts.section(stack);
@@ -103,7 +108,7 @@ public final class Artifacts {
         for (Entry entry : traits) {
             entry.trait().effects().forEach((stat, effect) -> {
                 if (applies(stat, base)) {
-                    multipliers.merge(stat, 1f + effect * strength, (now, more) -> Math.max(0.05f, now + more - 1f));
+                    multipliers.merge(stat, 1f + effect * strength, (now, more) -> now + more - 1f);
                 }
             });
         }
@@ -119,7 +124,7 @@ public final class Artifacts {
     }
 
     static SectionStats bake(SectionStats stats, Map<ArtifactStat, Float> multipliers) {
-        return stats.scaled(times(multipliers, ArtifactStat.MASS), times(multipliers, ArtifactStat.MAX_HEALTH), times(multipliers, ArtifactStat.REACH), times(multipliers, ArtifactStat.WEAR));
+        return stats.scaled(times(multipliers, ArtifactStat.MASS), times(multipliers, ArtifactStat.MAX_HEALTH), times(multipliers, ArtifactStat.REACH));
     }
 
     /** What to call {@code stack}: its tier and {@code name} for an artifact, and just {@code name} for anything else. */
