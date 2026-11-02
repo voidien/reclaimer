@@ -484,6 +484,22 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.diversified.text", "Metal, glass, ice, carbon: enough variety to copy myself. "
                 + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
 
+        add("void_reclaimer.ponder.spinner.header", "Spinning Graphite into Carbon Thread");
+        add("void_reclaimer.ponder.spinner.text_1", "The Spinner runs from a shaft through two opposite sides");
+        add("void_reclaimer.ponder.spinner.text_2", "Hoppers, funnels and belts put High-Purity Graphite in");
+        add("void_reclaimer.ponder.spinner.text_3", "It spins the graphite into Carbon Thread");
+        add("void_reclaimer.ponder.spinner.text_4", "They take the thread back out, and graphite can only go in");
+        add("void_reclaimer.ponder.cloud_siphon.header", "Condensing a Dust Cloud");
+        add("void_reclaimer.ponder.cloud_siphon.text_1", "The Cloud Siphon only works inside a dense dust cloud");
+        add("void_reclaimer.ponder.cloud_siphon.text_2", "A shaft runs it, and it condenses the cloud into that cloud's raw material");
+        add("void_reclaimer.ponder.cloud_siphon.text_3", "The denser the cloud and the faster the shaft, the more it makes");
+        add("void_reclaimer.ponder.cloud_siphon.text_4", "Hoppers, funnels and belts take what it makes. When it is full it waits, and nothing is lost");
+        add("void_reclaimer.ponder.chemical_thruster.header", "Pushing a Ship with a Chemical Thruster");
+        add("void_reclaimer.ponder.chemical_thruster.text_1", "A Chemical Thruster pushes the ship it is built into, away from its nozzle");
+        add("void_reclaimer.ponder.chemical_thruster.text_2", "It needs a shaft turning at its back");
+        add("void_reclaimer.ponder.chemical_thruster.text_3", "Pipes fill it with fuel");
+        add("void_reclaimer.ponder.chemical_thruster.text_4", "Redstone opens the throttle: the stronger the signal, the harder it pushes");
+        add("void_reclaimer.ponder.chemical_thruster.text_5", "A pilot at a Helm sets the throttle too, and off-centre it also turns the ship");
         add("void_reclaimer.ponder.electrolyzer.header", "Splitting Water with the Electrolyzer");
         add("void_reclaimer.ponder.electrolyzer.text_1", "The Electrolyzer runs from a shaft through two opposite sides");
         add("void_reclaimer.ponder.electrolyzer.text_2", "The faster the shaft turns, the faster it works");

@@ -16,5 +16,8 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.addStoryBoard(ModBlocks.ELECTROLYZER.getId(), "electrolyzer", MachineScenes::electrolyzer);
+        helper.addStoryBoard(ModBlocks.SPINNER.getId(), "spinner", MachineScenes::spinner);
+        helper.addStoryBoard(ModBlocks.CLOUD_SIPHON.getId(), "cloud_siphon", MachineScenes::cloudSiphon);
+        helper.addStoryBoard(ModBlocks.CHEMICAL_THRUSTER.getId(), "chemical_thruster", MachineScenes::chemicalThruster);
     }
 }
