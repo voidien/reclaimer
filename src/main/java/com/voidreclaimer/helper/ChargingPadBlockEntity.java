@@ -3,8 +3,6 @@ package com.voidreclaimer.helper;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.Ships;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -73,19 +71,8 @@ public class ChargingPadBlockEntity extends BlockEntity {
         }
     }
 
-    /** Where this pad is in the world, or null in a ship's plot with no ship there any more. */
-    @Nullable
-    private Vec3 place(ServerLevel level) {
-        Vec3 middle = Vec3.atCenterOf(worldPosition);
-        ServerSubLevel ship = Ships.shipAt(level, worldPosition);
-        if (ship != null) {
-            return ship.logicalPose().transformPosition(middle);
-        }
-        return Ships.inPlots(level, worldPosition) ? null : middle;
-    }
-
     private void look(ServerLevel level) {
-        Vec3 place = place(level);
+        Vec3 place = Ships.worldCentre(level, worldPosition);
         int cost = energyPerTick() * LOOK_TICKS;
         int served = 0;
         if (place != null) {

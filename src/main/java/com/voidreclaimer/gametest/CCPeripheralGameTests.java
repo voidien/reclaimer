@@ -500,6 +500,33 @@ public final class CCPeripheralGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theRailgunIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(61_048, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.RailgunPeripheral();
+            var gun = place(level, pos, ModBlocks.CARGO_RAILGUN.get(), com.voidreclaimer.railgun.CargoRailgunBlockEntity.class);
+            var catcher = place(level, pos.east(), ModBlocks.RAILGUN_CATCHER.get(), com.voidreclaimer.railgun.RailgunCatcherBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Cargo Railgun", "getLoad", "getEnergy", "getEnergyCapacity", "getRange", "getTarget");
+            requireMethods(helper, Lookup.of(level, pos.east()), "Railgun Catcher", "getLoad", "getEnergy", "getEnergyCapacity");
+            helper.assertTrue(lua.getEnergyCapacity(gun) == com.voidreclaimer.Config.RAILGUN_FE_BUFFER.get(), "its buffer reads " + lua.getEnergyCapacity(gun));
+            helper.assertTrue(lua.getRange(gun) == gun.range(), "its range reads " + lua.getRange(gun));
+            helper.assertTrue(lua.getTarget(gun) == null, "a fresh railgun has a target");
+            var card = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SENSOR_CARD.get());
+            com.voidreclaimer.railgun.SensorCardItem.use(level, card, catcher);
+            com.voidreclaimer.railgun.SensorCardItem.use(level, card, gun);
+            var target = lua.getTarget(gun);
+            helper.assertTrue(target != null && target.get("x").equals(pos.getX() + 1), "its target reads " + target);
+            catcher.crate().setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
+            catcher.energy().receiveEnergy(500, false);
+            helper.assertTrue(lua.getLoad(catcher) == 1 && lua.getEnergy(catcher) == 500, "the Catcher reads " + lua.getLoad(catcher) + " and " + lua.getEnergy(catcher));
+            level.removeBlock(pos, false);
+            level.removeBlock(pos.east(), false);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
     public static void theProbeLauncherIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(61_040, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {

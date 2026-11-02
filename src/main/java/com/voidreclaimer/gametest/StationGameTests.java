@@ -618,6 +618,46 @@ public final class StationGameTests {
         });
     }
 
+    /** A Sensor Card reads where a Catcher on a ship really is, not its block in the ship's own coordinates, and a railgun beside the ship takes it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSensorCardReadsACatcherOnAShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(106_400, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:railgun_catcher");
+            command(server, space, pos, "setblock " + (x + 1) + " " + y + " " + z + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos);
+                var ship = shipNamed(space, "vr_test_" + pos.getX());
+                helper.assertTrue(ship != null, "no ship");
+                com.voidreclaimer.railgun.RailgunEnd catcher = null;
+                for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                    if (space.getBlockEntity(block) instanceof com.voidreclaimer.railgun.RailgunCatcherBlockEntity found) {
+                        catcher = found;
+                    }
+                }
+                helper.assertTrue(catcher != null, "no Catcher aboard");
+                var card = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SENSOR_CARD.get());
+                com.voidreclaimer.railgun.SensorCardItem.use(space, card, catcher);
+                var link = card.get(com.voidreclaimer.registry.ModDataComponents.SENSOR_LINK.get());
+                helper.assertTrue(link != null && catcher.getBlockPos().equals(link.catcher().pos()), "it read " + link);
+                helper.assertTrue(link.place().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 4.0, "it read the Catcher at " + link.place() + ", near " + pos);
+                BlockPos beside = pos.south(3);
+                space.setBlock(beside, ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
+                var gun = (com.voidreclaimer.railgun.CargoRailgunBlockEntity) space.getBlockEntity(beside);
+                com.voidreclaimer.railgun.SensorCardItem.use(space, card, gun);
+                helper.assertTrue(gun.target() != null && gun.distanceTo(gun.target()) < 8.0, "the railgun has " + gun.target());
+                space.removeBlock(beside, false);
+                helper.succeed();
+            });
+        });
+    }
+
     /** Scenes exist to be used at once: this ship has its engine turning, fuel in it and a Helm aboard, and building again makes no second one. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theShipSceneIsReadyToFly(GameTestHelper helper) {

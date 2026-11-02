@@ -148,6 +148,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         oldPart(output, "cutting_torch", ModItems.CUTTING_TORCH.get(), DustCost.of(120, 60, 20, 60), 90, Milestones.PART_CUTTING_TORCH, 2);
         oldPart(output, "minds_eye", ModItems.MINDS_EYE.get(), DustCost.of(60, 140, 60, 100), 150, Milestones.PART_MINDS_EYE, 3);
         oldPart(output, "seed_vault", ModItems.SEED_VAULT.get(), DustCost.of(80, 80, 160, 80), 180, Milestones.PART_SEED_VAULT, 4);
+        replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), 150, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), 120, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_launcher", ModItems.PROBE_LAUNCHER.get(), 1, DustCost.of(200, 120, 60, 120), 180, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_casing", ModItems.PROBE_CASING.get(), 1, DustCost.of(30, 20, 0, 10), 30, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         output.accept(VoidReclaimer.id("replicator/launcher_coil"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.LAUNCHER_COIL.get())), DustCost.of(120, 80, 20, 60), 120 * 20,

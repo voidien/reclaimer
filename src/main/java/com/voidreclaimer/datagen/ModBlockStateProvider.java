@@ -99,6 +99,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.RELAY.get(), relay);
         simpleBlockWithItem(ModBlocks.MONOLITH_STONE.get(), cubeAll(ModBlocks.MONOLITH_STONE.get()));
         simpleBlockWithItem(ModBlocks.PYLON_STONE.get(), cubeAll(ModBlocks.PYLON_STONE.get()));
+        simpleBlockWithItem(ModBlocks.CARGO_RAILGUN.get(), cubeAll(ModBlocks.CARGO_RAILGUN.get()));
+        simpleBlockWithItem(ModBlocks.RAILGUN_CATCHER.get(), cubeAll(ModBlocks.RAILGUN_CATCHER.get()));
         simpleBlockWithItem(ModBlocks.PROBE_LAUNCHER.get(), cubeAll(ModBlocks.PROBE_LAUNCHER.get()));
         getVariantBuilder(ModBlocks.PROBE_CAPSULE.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(capsuleStage(state.getValue(com.voidreclaimer.probe.ProbeCapsuleBlock.STAGE))).build());
