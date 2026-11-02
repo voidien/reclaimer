@@ -27,6 +27,7 @@ public final class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
             .add(VoidReclaimerRegistries.SIZE_CLASS, context -> BuiltinBodies.SIZE_CLASSES.forEach(context::register))
             .add(VoidReclaimerRegistries.CHASSIS, context -> BuiltinBodies.CHASSIS.forEach(context::register))
             .add(VoidReclaimerRegistries.ASTEROID_VEIN, context -> com.voidreclaimer.asteroid.BuiltinVeins.ALL.forEach(context::register))
+            .add(VoidReclaimerRegistries.HOUSE_DESIGN, context -> com.voidreclaimer.monolith.BuiltinHouses.ALL.forEach(context::register))
             .add(VoidReclaimerRegistries.MONOLITH_SHAPE, context -> context.register(com.voidreclaimer.monolith.Monoliths.SHAPE, com.voidreclaimer.monolith.Monoliths.BUILT_IN))
             .add(VoidReclaimerRegistries.TERRAFORM_PROFILE, context -> context.register(
                     com.voidreclaimer.terraform.TerraformProfiles.RESTORED, com.voidreclaimer.terraform.TerraformProfiles.restored()));

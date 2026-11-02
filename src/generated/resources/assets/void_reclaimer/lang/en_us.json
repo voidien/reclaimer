@@ -707,6 +707,7 @@
   "message.void_reclaimer.station.not_level": "The station must be level to set it down.",
   "message.void_reclaimer.station.nothing": "Nothing is connected to the core.",
   "message.void_reclaimer.station.too_big": "Too many connected blocks (the limit is %s).",
+  "message.void_reclaimer.survivor.no_trade": "They have nothing to trade with a machine",
   "message.void_reclaimer.tether.blocked": "No room to arrive at the anchor.",
   "message.void_reclaimer.tether.clipped": "Tether clipped on.",
   "message.void_reclaimer.tether.cooldown": "Recall teleport recharging: %s s.",

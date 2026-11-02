@@ -10,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -39,6 +40,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     private static final String TRIBUTES = "tributes";
     private static final String RAISED = "raised";
     private static final String RAISED_AT = "raised_at";
+    private static final String VILLAGE = "village";
     private static final long DAY_TICKS = 24_000L;
     private static final int NOTE_TICKS = 20;
 
@@ -53,12 +55,16 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     private int stored;
     private boolean raised;
     private long raisedAt;
+    private Village village = Village.NONE;
+    private int villagers;
     private final ContainerData menuData = new ContainerData() {
         @Override
         public int get(int index) {
             return switch (index) {
                 case MonolithMenu.POWER -> stored * 100 / Math.max(energyCapacity(), 1);
                 case MonolithMenu.TRUST -> trust();
+                case MonolithMenu.HOUSES -> village.finished();
+                case MonolithMenu.VILLAGERS -> villagers;
                 case MonolithMenu.HOUSES_ALLOWED -> housesAllowed();
                 default -> 0;
             };
@@ -127,6 +133,24 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         return Trust.houses(trust(), Config.MONOLITH_HOUSES_FEWEST.get(), Config.MONOLITH_HOUSES_MOST.get());
     }
 
+    public Village village() {
+        return village;
+    }
+
+    public void setVillage(Village village) {
+        this.village = village;
+        setChanged();
+    }
+
+    /** How many villagers were here at the last look. */
+    public int villagers() {
+        return villagers;
+    }
+
+    void setVillagers(int villagers) {
+        this.villagers = villagers;
+    }
+
     /** The sector this one calls villagers to. */
     public int sector() {
         return Sectors.at(worldPosition.getX(), worldPosition.getZ());
@@ -172,6 +196,13 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         if (runs != lit || level.getGameTime() % NOTE_TICKS == 0) {
             Monoliths.note((ServerLevel) level, new MonolithList.Entry(pos, runs, true));
         }
+        if (level.getGameTime() % NOTE_TICKS == 0) {
+            Villagers.tick((ServerLevel) level, monolith, level.getGameTime(), runs);
+        }
+        // Dark, the village carries on as it is, and nothing new goes up.
+        if (runs && level.getGameTime() % Config.MONOLITH_BUILD_TICKS.get() == 0) {
+            VillageBuilder.tick((ServerLevel) level, monolith, level.getGameTime());
+        }
     }
 
     @Override
@@ -187,6 +218,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     private void raise(ServerLevel level) {
         raised = true;
         raisedAt = level.getGameTime();
+        village = village.nextAt(raisedAt);
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
         Monoliths.note(level, new MonolithList.Entry(worldPosition, isLit(), true));
@@ -212,6 +244,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         tag.putInt(ENERGY, stored);
         tag.putBoolean(RAISED, raised);
         tag.putLong(RAISED_AT, raisedAt);
+        Village.CODEC.encodeStart(NbtOps.INSTANCE, village).ifSuccess(saved -> tag.put(VILLAGE, saved));
         tag.put(TRIBUTES, tributes.serializeNBT(registries));
     }
 
@@ -221,6 +254,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         stored = Math.max(0, tag.getInt(ENERGY));
         raised = tag.getBoolean(RAISED);
         raisedAt = tag.getLong(RAISED_AT);
+        village = Village.CODEC.parse(NbtOps.INSTANCE, tag.getCompound(VILLAGE)).result().orElse(Village.NONE);
         if (tag.contains(TRIBUTES)) {
             tributes.deserializeNBT(registries, tag.getCompound(TRIBUTES));
         }

@@ -38,6 +38,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.asteroid.AsteroidVein>> ASTEROID_VEIN = key("asteroid_vein");
     /** Datapack registry (server only): what a Terraforming Spire pulse turns ruined ground into. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.terraform.TerraformProfile>> TERRAFORM_PROFILE = key("terraform_profile");
+    /** Datapack registry (server only): the small houses villagers build. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.monolith.HouseDesign>> HOUSE_DESIGN = key("house_design");
     /** Synced datapack registry: what a Data Monolith is raised from. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.monolith.MonolithShape>> MONOLITH_SHAPE = key("monolith_shape");
     /** Synced datapack registry: kinds of bad weather. */

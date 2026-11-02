@@ -1,0 +1,93 @@
+{
+  "door": [
+    2,
+    1,
+    4
+  ],
+  "layers": [
+    [
+      "#####",
+      "#####",
+      "#####",
+      "#####"
+    ],
+    [
+      "L###L",
+      "#b.T#",
+      "#B..#",
+      "L#D#L"
+    ],
+    [
+      "L#G#L",
+      "G...G",
+      "#...#",
+      "L#d#L"
+    ],
+    [
+      "#####",
+      "#####",
+      "#####",
+      "#####"
+    ]
+  ],
+  "palette": {
+    "#": {
+      "Name": "minecraft:birch_planks"
+    },
+    "B": {
+      "Name": "minecraft:light_gray_bed",
+      "Properties": {
+        "facing": "north",
+        "occupied": "false",
+        "part": "foot"
+      }
+    },
+    "D": {
+      "Name": "minecraft:birch_door",
+      "Properties": {
+        "facing": "north",
+        "half": "lower",
+        "hinge": "left",
+        "open": "false",
+        "powered": "false"
+      }
+    },
+    "G": {
+      "Name": "minecraft:glass_pane",
+      "Properties": {
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "waterlogged": "false",
+        "west": "false"
+      }
+    },
+    "L": {
+      "Name": "minecraft:stripped_birch_log",
+      "Properties": {
+        "axis": "y"
+      }
+    },
+    "T": {
+      "Name": "minecraft:torch"
+    },
+    "b": {
+      "Name": "minecraft:light_gray_bed",
+      "Properties": {
+        "facing": "north",
+        "occupied": "false",
+        "part": "head"
+      }
+    },
+    "d": {
+      "Name": "minecraft:birch_door",
+      "Properties": {
+        "facing": "north",
+        "half": "upper",
+        "hinge": "left",
+        "open": "false",
+        "powered": "false"
+      }
+    }
+  }
+}
