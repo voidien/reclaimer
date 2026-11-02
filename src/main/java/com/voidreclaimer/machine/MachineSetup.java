@@ -51,10 +51,7 @@ public final class MachineSetup {
                 (entity, side) -> entity.input());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(),
                 (entity, side) -> entity.slurry());
-        event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, entity, side) -> {
-            var pylon = com.voidreclaimer.shield.Pylons.at(level, pos);
-            return pylon == null ? null : pylon.slurry();
-        }, ModBlocks.PYLON_STONE.get());
+        // No fluid handler on a stone: Create's pump only looks for one at a block entity, so a pipe has to reach the pylon's own block, down a tunnel.
         event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, entity, side) -> {
             var pylon = com.voidreclaimer.shield.Pylons.at(level, pos);
             return pylon == null ? null : pylon.input();

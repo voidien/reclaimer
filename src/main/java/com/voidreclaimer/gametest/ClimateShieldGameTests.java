@@ -181,6 +181,53 @@ public final class ClimateShieldGameTests {
         });
     }
 
+    /** A real pump down a tunnel fills a pylon, and a stone offers no fluid handler, since Create's pump would not use one. */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = BATCH)
+    public static void aRealPumpFillsAPylonDownATunnel(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos pos = spot(14);
+        BlockPos pipe = pos.east();
+        BlockPos pump = pipe.east();
+        BlockPos tank = pump.east();
+        BlockPos cog = pump.above();
+        BlockPos motor = cog.east();
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pos, ModBlocks.SHIELD_PYLON.get().defaultBlockState(), 3);
+            PylonBlockEntity pylon = (PylonBlockEntity) earth.getBlockEntity(pos);
+            var cells = Monoliths.shape(earth, Pylons.SHAPE).cells();
+            cells.forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.PYLON_STONE.get().defaultBlockState(), 3));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.raised(), "it did not rise"))
+                    .thenExecute(() -> {
+                        earth.setBlock(pipe, com.simibubi.create.AllBlocks.FLUID_PIPE.getDefaultState(), 3);
+                        earth.setBlock(tank, com.simibubi.create.AllBlocks.FLUID_TANK.getDefaultState(), 3);
+                        earth.setBlock(pump, com.simibubi.create.AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(com.simibubi.create.content.fluids.pump.PumpBlock.FACING, Direction.WEST), 3);
+                        earth.setBlock(cog, com.simibubi.create.AllBlocks.COGWHEEL.getDefaultState().setValue(com.simibubi.create.content.kinetics.simpleRelays.CogWheelBlock.AXIS, Direction.Axis.X), 3);
+                        earth.setBlock(motor, com.simibubi.create.AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(com.simibubi.create.content.kinetics.motor.CreativeMotorBlock.FACING, Direction.WEST), 3);
+                    })
+                    .thenExecuteAfter(5, () -> {
+                        var fluids = earth.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, tank, null);
+                        helper.assertTrue(fluids != null, "the tank has no handler");
+                        fluids.fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(), 4_000),
+                                net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                        BlockPos stone = pos.offset(cells.get(0));
+                        helper.assertTrue(earth.getBlockState(stone).is(ModBlocks.PYLON_STONE.get()), "no stone at " + stone);
+                        helper.assertTrue(earth.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, stone, null) == null, "a stone offers a fluid handler no pump will use");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.slurry().getFluidAmount() > 0, "the pump delivered nothing; it turns at "
+                            + (earth.getBlockEntity(pump) instanceof com.simibubi.create.content.kinetics.base.KineticBlockEntity kinetic ? kinetic.getSpeed() : -1f) + " RPM"))
+                    .thenExecute(() -> {
+                        for (BlockPos at : java.util.List.of(pipe, pump, tank, cog, motor, pos)) {
+                            earth.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        cells.forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                        SpireGameTests.forceChunks(earth, pos, 3, false);
+                    })
+                    .thenSucceed();
+        });
+    }
+
     /** Nothing happens without its cells and slurry or below the slowest shaft. A stopped shaft keeps what was charged, and the Shield waits for a hand. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void theFourthPylonRaisesTheShield(GameTestHelper helper) {
@@ -200,10 +247,9 @@ public final class ClimateShieldGameTests {
                 pylon.chargeAt(earth, fast);
                 helper.assertTrue(pylon.charge() == 0f, "it charged with no slurry");
                 var bucket = new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(), com.voidreclaimer.Config.PYLON_SLURRY.get());
-                var stone = earth.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos.offset(Monoliths.shape(earth, Pylons.SHAPE).cells().get(0)), null);
-                helper.assertTrue(stone != null, "a pipe can't reach it through a stone");
-                helper.assertTrue(stone.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0, "it took lava");
-                helper.assertTrue(stone.fill(bucket, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == bucket.getAmount(), "it would not take its slurry");
+                var slurry = pylon.slurry();
+                helper.assertTrue(slurry.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) == 0, "it took lava");
+                helper.assertTrue(slurry.fill(bucket, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == bucket.getAmount(), "it would not take its slurry");
                 pylon.chargeAt(earth, com.voidreclaimer.Config.PYLON_MIN_RPM.get() - 1f);
                 helper.assertTrue(pylon.charge() == 0f, "it charged on too slow a shaft");
                 pylon.chargeAt(earth, fast);
