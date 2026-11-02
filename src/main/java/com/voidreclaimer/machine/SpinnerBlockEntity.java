@@ -76,6 +76,29 @@ public class SpinnerBlockEntity extends KineticBlockEntity {
         }
     }
 
+    /** What a client knows of this machine is what the goggles show, so it hears twice a second. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level != null && !level.isClientSide) {
+            sendData();
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        super.addToGoggleTooltip(tooltip, sneaking);
+        addMachineLines(tooltip);
+        return true;
+    }
+
+    /** What this machine adds to the goggles, see {@link ElectrolyzerBlockEntity#addMachineLines}. */
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        MachineGoggles.progress(tooltip, progress());
+        MachineGoggles.items(tooltip, inventory.getStackInSlot(INPUT));
+        MachineGoggles.items(tooltip, inventory.getStackInSlot(OUTPUT));
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);

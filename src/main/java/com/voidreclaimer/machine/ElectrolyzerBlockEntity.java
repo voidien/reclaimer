@@ -82,6 +82,31 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity {
         }
     }
 
+    /** What a client knows of this machine is what the goggles show, so it hears twice a second. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level != null && !level.isClientSide) {
+            sendData();
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        super.addToGoggleTooltip(tooltip, sneaking);
+        addMachineLines(tooltip);
+        return true;
+    }
+
+    /** What this machine adds to the goggles. Create's own lines reach for client classes, so a test on a server reads only these. */
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
+        MachineGoggles.progress(tooltip, progress());
+        int capacity = Config.ELECTROLYZER_TANK.get();
+        MachineGoggles.tank(tooltip, net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.water"), water.getFluid(), capacity);
+        MachineGoggles.tank(tooltip, net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.oxygen"), oxygen.getFluid(), capacity);
+        MachineGoggles.tank(tooltip, net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.hydrogen"), hydrogen.getFluid(), capacity);
+    }
+
     /** The tank size is a config value, which isn't loaded when the block entity is constructed. */
     private void applyCapacity() {
         int capacity = Config.ELECTROLYZER_TANK.get();
