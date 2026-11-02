@@ -34,6 +34,9 @@ public final class TitanSplitGameTests {
         helper.assertTrue(saucer.stats().flight().maxSpeed() > 0.0 && saucer.stats().flight().acceleration() > 0.0, "the saucer can't fly");
         helper.assertTrue(half.stats().flight().maxSpeed() > 0.0 && half.stats().flight().acceleration() > 0.0, "the drive half can't fly");
         helper.assertTrue(half.stats().mass() < Bodies.preview(whole, access).stats().mass(), "the half is as heavy as the whole");
+        helper.assertTrue(!saucer.stats().overloaded(), "the saucer is overloaded: " + saucer.stats().mass() + " on " + saucer.stats().massBudget());
+        helper.assertTrue(!half.stats().overloaded(), "the drive half is overloaded: " + half.stats().mass() + " on " + half.stats().massBudget());
+        helper.assertTrue(half.stats().flight().maxSpeed() >= Bodies.preview(whole, access).stats().flight().maxSpeed(), "the drive half is slower than the whole Titan: " + half.stats().flight().maxSpeed());
         helper.assertTrue(!BodySplit.canSplit(parts.rest(), drive), "a saucer can split again");
         BodyData back = BodySplit.join(parts.rest(), parts.half());
         helper.assertTrue(back.sections().size() == whole.sections().size() && back.modules().size() == whole.modules().size(), "parts went missing");
@@ -99,6 +102,40 @@ public final class TitanSplitGameTests {
             helper.assertTrue(half.isRemoved(), "the shell stayed");
             helper.assertTrue(com.voidreclaimer.link.Links.state(player).known(half.getUUID()).filter(com.voidreclaimer.link.LinkState.KnownShell::gone).isPresent(), "an old copy could come back");
             helper.assertTrue(com.voidreclaimer.link.Links.state(player).outbox(half.getUUID()).isEmpty(), "the outbox could bring it back");
+            helper.succeed();
+        });
+    }
+
+    /** A heavy body gains less in a tick than vanilla's smallest speed, which would zero it every tick: a body that heavy never starts. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aHeavyBodyCanStartFromRest(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(180_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            player.setDeltaMovement(0.002, 0.002, 0.002);
+            player.aiStep();
+            helper.assertTrue(player.getDeltaMovement().length() > 0.003, "a slow start was zeroed: " + player.getDeltaMovement());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** A key that can't join leaves the player flying: flying a half with a Drone at home, it does nothing. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aJoinThatCantWorkDoesNotWake(GameTestHelper helper) {
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(180_200, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN));
+            com.voidreclaimer.link.Links.separate(player);
+            var half = halfOf(player);
+            Bodies.store(player, Bodies.starter());
+            helper.assertTrue(com.voidreclaimer.link.Links.link(player, half) == com.voidreclaimer.link.Links.Result.LINKED, "no link");
+            var result = com.voidreclaimer.link.Links.separate(player);
+            helper.assertTrue(result == com.voidreclaimer.link.Links.Result.NO_HALF_NEAR, "the key said " + result);
+            helper.assertTrue(com.voidreclaimer.link.Links.state(player).linked(), "the key woke the player for nothing");
+            com.voidreclaimer.link.Links.wake(player);
+            player.serverLevel().getEntitiesOfClass(com.voidreclaimer.link.BodyHost.class, player.getBoundingBox().inflate(32.0)).forEach(com.voidreclaimer.link.BodyHost::discard);
             helper.succeed();
         });
     }

@@ -307,7 +307,8 @@ public final class Links {
         var stats = Bodies.preview(parts.half(), player.registryAccess()).stats();
         float healthShare = player.getHealth() / player.getMaxHealth();
         float energy = player.getData(ModAttachments.ENERGY).energy();
-        float given = Math.min(energy, stats.energyCapacity());
+        float capacity = player.getData(ModAttachments.ENERGY).capacity();
+        float given = energy * stats.energyCapacity() / (capacity + stats.energyCapacity());
         BodySnapshot leaving = new BodySnapshot(parts.half(), new EnergyData(given, stats.energyCapacity(), false), TetherData.NONE, new net.minecraft.nbt.ListTag(), 0,
                 healthShare * stats.maxHealth(), new net.minecraft.nbt.ListTag());
         CompoundTag tag = saved(leaving, player);
@@ -339,18 +340,24 @@ public final class Links {
 
     /** {@code player} flies a half: home, if the rest of the body is in reach, and then together. */
     private static Result joinFromTheHalf(ServerPlayer player, LinkState.Link link) {
-        if (Bodies.view(player).chassis().halfOf().isEmpty()) {
+        Chassis half = Bodies.view(player).chassis();
+        if (half.halfOf().isEmpty()) {
             return Result.ALREADY_LINKED;
         }
-        if (!link.from().dimension().equals(player.level().dimension()) || link.from().position().distanceTo(player.position()) > Config.LINK_REJOIN_RANGE.get()) {
+        // All before the wake: a key that can't join must leave the player flying.
+        Optional<BodySnapshot> home = BodySnapshot.load(link.home(), player.registryAccess());
+        boolean near = link.from().dimension().equals(player.level().dimension()) && link.from().position().distanceTo(player.position()) <= Config.LINK_REJOIN_RANGE.get();
+        if (!near || home.flatMap(body -> Bodies.half(player.registryAccess(), body.body())).filter(half::equals).isEmpty()) {
             return Result.NO_HALF_NEAR;
+        }
+        if (!BodySplit.canJoin(home.get().body(), Bodies.data(player))) {
+            return Result.PARTS_IN_THE_WAY;
         }
         Result woken = wake(player);
         if (woken != Result.WOKEN) {
             return woken;
         }
-        return player.serverLevel().getEntity(link.shell()) instanceof BodyHost shell && Bodies.half(player.registryAccess(), Bodies.data(player)).isPresent()
-                ? join(player, shell) : Result.NO_HALF_NEAR;
+        return player.serverLevel().getEntity(link.shell()) instanceof BodyHost shell ? join(player, shell) : Result.NOT_FOUND;
     }
 
     /**

@@ -6,7 +6,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -21,5 +23,14 @@ abstract class LivingEntityTravelMixin {
             ThrusterFlight.travel(player);
             ci.cancel();
         }
+    }
+
+    /**
+     * Vanilla zeroes any axis of a speed under 0.003 a tick, before travel. A heavy body gains less than that in a tick, so under thrusters
+     * it could never start from rest, and a whole Titan could not start on the weaker axis of a slant.
+     */
+    @ModifyConstant(method = "aiStep", constant = @Constant(doubleValue = 0.003))
+    private double void_reclaimer$keepASlowStart(double slowest) {
+        return (Object) this instanceof Player player && ThrusterFlight.isActive(player) ? 0.0 : slowest;
     }
 }

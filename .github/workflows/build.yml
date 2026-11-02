@@ -91,6 +91,7 @@ jobs:
           - aShellsQueuedItemsOutliveACrash
           - aMainBodyWreckOutlivesACrash
           - aSeparatedHalfOutlivesACrash
+          - aJoinedHalfStaysGoneAfterACrash
           - anOldShellGoesAfterACrash
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered

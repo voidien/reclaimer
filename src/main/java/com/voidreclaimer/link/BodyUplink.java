@@ -3,6 +3,8 @@ package com.voidreclaimer.link;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.ShellLinkEvent;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.Wear;
 import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.registry.ModTags;
 import java.util.HashMap;
@@ -36,14 +38,24 @@ public final class BodyUplink {
 
     private BodyUplink() {}
 
-    /** Whether {@code body} carries a seat. */
+    /** Whether {@code body} carries a seat that works: one on a section worn right out does nothing until it is repaired. */
     public static boolean has(LivingEntity body) {
-        return Bodies.data(body).modules().values().stream().anyMatch(stack -> stack.is(ModTags.UPLINK_MODULES));
+        BodyData data = Bodies.data(body);
+        return data.modules().entrySet().stream().anyMatch(entry -> entry.getValue().is(ModTags.UPLINK_MODULES)
+                && Wear.efficiency(Wear.condition(data.section(entry.getKey().socket()))) > 0f);
+    }
+
+    /**
+     * Whether {@code player} can leave their body from here. A seat aboard a ship rides with it and keeps the ship loaded; a body doesn't, so
+     * a passenger stays: stepping out of a moving ship would leave the body where the ship was.
+     */
+    private static boolean free(ServerPlayer player) {
+        return has(player) && !player.isPassenger() && !Links.state(player).linked();
     }
 
     /** Opens the picker for {@code player}, or tells them why not. A body with no Uplink hears nothing: the key does nothing for it. */
     public static void showPicker(ServerPlayer player) {
-        if (!has(player)) {
+        if (!free(player)) {
             return;
         }
         List<ShellRow> rows = Signal.rows(player);
@@ -56,7 +68,7 @@ public final class BodyUplink {
 
     /** Takes {@code player} to {@code shell}, or tells them why not. */
     public static void connect(ServerPlayer player, UUID shell) {
-        if (!has(player)) {
+        if (!free(player)) {
             return;
         }
         Links.requestLink(player, shell, player.getUUID(), result -> {
