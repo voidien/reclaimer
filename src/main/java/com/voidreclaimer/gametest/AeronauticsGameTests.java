@@ -1055,6 +1055,23 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /** A ship's history starts when a body comes near, not when it touches: a body back on a hull after a gap has the hull's real speed at once. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "bodyPush")
+    public static void aBodyKeepsTrackOfAShipBeforeTouchingIt(GameTestHelper helper) {
+        bodyAtAShip(helper, new BlockPos(186_400, 200, 0), new org.joml.Quaterniond(), (player, ship) -> {
+            player.setPos(player.getX(), player.getY(), player.getZ() - 40.0);
+            int before = com.voidreclaimer.body.ShipMotion.history(player.level(), ship);
+            helper.assertTrue(before == 0, "the test needs a ship with no history yet, and it had " + before);
+            for (int tick = 1; tick <= 6; tick++) {
+                helper.runAfterDelay(tick, () -> com.voidreclaimer.body.BoxCollision.move(player, Vec3.ZERO));
+            }
+            helper.runAfterDelay(8, () -> {
+                int seen = com.voidreclaimer.body.ShipMotion.history(player.level(), ship);
+                helper.assertTrue(seen == 5, "a still body 40 blocks off saw " + seen + " ticks of the ship, not 5");
+            });
+        });
+    }
+
     /** A short ship, a body 10 blocks short of it looking at it, and {@code act}. */
     private static void beamAtAShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
         MinecraftServer server = helper.getLevel().getServer();

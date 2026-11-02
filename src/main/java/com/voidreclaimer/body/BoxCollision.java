@@ -61,6 +61,7 @@ public final class BoxCollision {
 
     /** What a tick of flight at {@code velocity} comes to. A big body stops at what its boxes hit, and a small one only at big bodies, as vanilla does the rest. */
     public static BodyBoxes.Moved move(LivingEntity player, Vec3 velocity) {
+        ShipMotion.watch(player);
         if (velocity.lengthSqr() == 0.0) {
             return new BodyBoxes.Moved(velocity, velocity);
         }
