@@ -1017,6 +1017,52 @@ public final class AeronauticsGameTests {
     }
 
     /** A ship with a Helm, a gyroscope and no thrusters, held tilted so a world-frame slip would show. */
+    /** A launcher on a ship faces the way the ship has turned it, and reaches from where the ship took it. A Swivel Bearing does the same to one. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aTurnedLauncherFiresTheWayItFaces(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(196_400, 200, 0);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int chunks = -2; chunks <= 2; chunks++) {
+            space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
+        }
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z - 2) + " " + x + " " + y + " " + (z + 2) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:probe_launcher[facing=north]");
+            helper.runAfterDelay(10, () -> {
+                command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
+                helper.runAfterDelay(1, () -> {
+                    nameShip(server, space, pos);
+                    var ship = shipNamed(space, pos);
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(ship.logicalPose().position(), new org.joml.Quaterniond().rotateY(Math.PI / 2.0));
+                    whenAboardTicks(helper, space, pos, 3, () -> {
+                        BlockPos plot = null;
+                        for (BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                            if (space.getBlockState(block).is(com.voidreclaimer.registry.ModBlocks.PROBE_LAUNCHER.get())) {
+                                plot = block.immutable();
+                            }
+                        }
+                        helper.assertTrue(plot != null, "no launcher aboard");
+                        var launcher = (com.voidreclaimer.probe.ProbeLauncherBlockEntity) space.getBlockEntity(plot);
+                        var heading = launcher.heading();
+                        var expected = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0.0, 0.0, -1.0));
+                        helper.assertTrue(Math.abs(heading.z) < 0.2 && Math.abs(heading.x) > 0.9, "it still faces " + heading);
+                        helper.assertTrue(heading.distanceTo(new net.minecraft.world.phys.Vec3(expected.x, expected.y, expected.z)) < 0.01, "it faces " + heading + ", the ship says " + expected);
+                        launcher.setBlind(true);
+                        var from = ship.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.atCenterOf(plot));
+                        var aim = launcher.aim();
+                        double reach = from.distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(aim));
+                        helper.assertTrue(Math.abs(reach - launcher.range()) < 4.0, "it reaches " + reach + " of " + launcher.range() + ", from " + from + " to " + aim);
+                        removeShip(server, space, pos);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     private static void gyroShip(GameTestHelper helper, BlockPos pos, org.joml.Quaterniond tilt, java.util.function.Consumer<dev.ryanhcode.sable.sublevel.ServerSubLevel> check) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);

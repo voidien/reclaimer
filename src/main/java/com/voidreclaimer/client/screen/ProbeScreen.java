@@ -37,9 +37,11 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
     private static final int LONGEST_NUMBER = 9;
     private static final int STATUS_INSET = 3;
     private static final int AXES = 3;
+    private static final int BLIND_Y = 4;
     private static final int STATUS_WIDTH = BUTTON_X - BOX_X - 4;
 
     private final List<EditBox> boxes = new ArrayList<>();
+    private Button aimButton;
 
     public ProbeScreen(ProbeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -62,8 +64,10 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
             box.setValue(typed.size() == AXES ? typed.get(axis) : aimed == null ? "" : Integer.toString(aimed[axis]));
             boxes.add(addRenderableWidget(box));
         }
-        addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.aim"), button -> aim())
+        aimButton = addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.aim"), button -> aim())
                 .bounds(leftPos + BUTTON_X, topPos + ProbeMenu.AIM_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.blind"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.TOGGLE_BLIND))
+                .bounds(leftPos + BUTTON_X, topPos + BLIND_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.fire"), button -> fire())
                 .bounds(leftPos + BUTTON_X, topPos + ProbeMenu.STATUS_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
     }
@@ -77,6 +81,18 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
         }
     }
 
+    private boolean blind() {
+        return menu.value(ProbeMenu.BLIND) != 0;
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        boolean typing = !blind();
+        boxes.forEach(box -> box.visible = typing);
+        aimButton.visible = typing;
+    }
+
     private void aim() {
         BlockPos target = typed();
         if (target != null) {
@@ -86,7 +102,9 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
 
     /** Aims first, so what the boxes say is what it fires at. */
     private void fire() {
-        aim();
+        if (!blind()) {
+            aim();
+        }
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.FIRE);
     }
 
@@ -119,6 +137,10 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
         graphics.drawString(font, title, 8, 6, ACCENT, false);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.stats", menu.value(ProbeMenu.RANGE), menu.value(ProbeMenu.SPEED), menu.value(ProbeMenu.ENERGY_PERCENT)),
                 STATS_X, ProbeMenu.PAYLOAD_Y + 4, TEXT, false);
+        if (blind()) {
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.heading", menu.value(ProbeMenu.COMPASS), menu.value(ProbeMenu.ELEVATION)),
+                    BOX_X, ProbeMenu.AIM_Y + STATUS_INSET, TEXT, false);
+        }
         int status = menu.value(ProbeMenu.STATUS);
         Component line = status == 0 ? Component.translatable("screen.void_reclaimer.probe.ready", menu.value(ProbeMenu.FLIGHT_SECONDS))
                 : Component.translatable("screen.void_reclaimer.probe." + ProbeLauncherBlockEntity.WHY_NOT.get(status - 1));

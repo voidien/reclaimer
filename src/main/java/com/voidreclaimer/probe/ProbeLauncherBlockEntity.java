@@ -5,6 +5,7 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
+import org.joml.Vector3d;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -42,6 +43,9 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     private static final String ENERGY = "energy";
     private static final String TARGET = "target";
     private static final String OWNER = "owner";
+    private static final String BLIND = "blind";
+    /** A blind shot stops this short of its range, so rounding to a block can't put it out of range. */
+    private static final double BLIND_MARGIN = 2.0;
     private static final int PUFFS = 24;
     private static final int TICKS_PER_SECOND = 20;
     /** The reasons a launcher can't fire, in the order it finds them. */
@@ -96,6 +100,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     private BlockPos target;
     @Nullable
     private UUID owner;
+    private boolean blind;
     private final ContainerData menuData = new ContainerData() {
         @Override
         public int get(int index) {
@@ -104,7 +109,10 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
                 case ProbeMenu.SPEED -> Math.round(Math.abs(getSpeed()));
                 case ProbeMenu.RANGE -> (int) range();
                 case ProbeMenu.STATUS -> status();
-                case ProbeMenu.FLIGHT_SECONDS -> target == null ? 0 : Math.min(Short.MAX_VALUE, flightTicks(distanceTo(target)) / TICKS_PER_SECOND);
+                case ProbeMenu.BLIND -> blind ? 1 : 0;
+                case ProbeMenu.COMPASS -> ProbeMath.compass(heading().x, heading().z);
+                case ProbeMenu.ELEVATION -> ProbeMath.elevation(heading().y);
+                case ProbeMenu.FLIGHT_SECONDS -> aim() == null ? 0 : Math.min(Short.MAX_VALUE, flightTicks(distanceTo(aim())) / TICKS_PER_SECOND);
                 default -> 0;
             };
         }
@@ -175,11 +183,42 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         setChanged();
     }
 
+    @Nullable
+    private ServerSubLevel ship() {
+        return level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
+    }
+
     /** Where this is, for a launcher on a ship too. */
     private Vec3 place() {
         Vec3 middle = Vec3.atCenterOf(worldPosition);
-        ServerSubLevel ship = level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
+        ServerSubLevel ship = ship();
         return ship == null ? middle : ship.logicalPose().transformPosition(middle);
+    }
+
+    /** Which way it faces in the world: the way it was placed, turned with whatever carries it, such as a Swivel Bearing. */
+    public Vec3 heading() {
+        Vector3d way = Ships.unit(getBlockState().getValue(ProbeLauncherBlock.HORIZONTAL_FACING));
+        ServerSubLevel ship = ship();
+        if (ship != null) {
+            Ships.orientation(ship).transform(way);
+        }
+        return new Vec3(way.x, way.y, way.z);
+    }
+
+    /** Whether it ignores its target and fires as far as it can the way it faces. */
+    public boolean blind() {
+        return blind;
+    }
+
+    public void setBlind(boolean blind) {
+        this.blind = blind;
+        notifyUpdate();
+    }
+
+    /** Where a shot would go now, or null with nothing to aim at. */
+    @Nullable
+    public BlockPos aim() {
+        return blind ? BlockPos.containing(place().add(heading().scale(Math.max(0.0, range() - BLIND_MARGIN)))) : target;
     }
 
     private double distanceTo(BlockPos spot) {
@@ -216,10 +255,11 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         if (casings.getStackInSlot(0).isEmpty()) {
             return "no_casing";
         }
-        if (target == null) {
+        BlockPos aim = aim();
+        if (aim == null) {
             return "no_target";
         }
-        double distance = distanceTo(target);
+        double distance = distanceTo(aim);
         if (!ProbeMath.inRange(distance, range())) {
             return "out_of_range";
         }
@@ -237,14 +277,15 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
             return blocked;
         }
         ItemStack shot = payload.getStackInSlot(0);
-        if (NeoForge.EVENT_BUS.post(new ProbeFiredEvent(server, worldPosition, shot.copy(), target)).isCanceled()) {
+        BlockPos aim = aim();
+        if (NeoForge.EVENT_BUS.post(new ProbeFiredEvent(server, worldPosition, shot.copy(), aim)).isCanceled()) {
             return "refused";
         }
-        double distance = distanceTo(target);
+        double distance = distanceTo(aim);
         int ticks = flightTicks(distance);
         stored -= shotEnergy(distance);
         casings.extractItem(0, 1, false);
-        ProbeFlights.launch(server, payload.extractItem(0, 1, false), target, by != null ? by : owner, ticks);
+        ProbeFlights.launch(server, payload.extractItem(0, 1, false), aim, by != null ? by : owner, ticks);
         setChanged();
         Vec3 from = place();
         server.playSound(null, from.x, from.y, from.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 2.0f, 0.7f);
@@ -286,6 +327,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         if (owner != null) {
             tag.putUUID(OWNER, owner);
         }
+        tag.putBoolean(BLIND, blind);
     }
 
     @Override
@@ -303,6 +345,7 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         }
         target = NbtUtils.readBlockPos(tag, TARGET).orElse(null);
         owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
+        blind = tag.getBoolean(BLIND);
     }
 
     /** Takes energy up to its buffer. A shot spends it; nothing else gets it back out. */
