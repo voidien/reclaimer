@@ -71,21 +71,24 @@ public final class ShellOrderGameTests {
         NaniteGameTests.inEntityTickingArea(helper, origin, 3, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
-            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 70.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHIP), player.getUUID());
+            // The world outlives a failed run, and a shell left here would stop this one.
+            space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(origin).inflate(128.0)).forEach(BodyHost::discard);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 96.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHIP), player.getUUID());
             for (int x = -12; x <= 12; x++) {
                 for (int y = -12; y <= 12; y++) {
-                    space.setBlock(origin.offset(x, y, 40), Blocks.STONE.defaultBlockState(), 3);
+                    space.setBlock(origin.offset(x, y, 30), Blocks.STONE.defaultBlockState(), 3);
                 }
             }
-            shell.setOrder(ShellOrder.FOLLOW);
+            // Past what the test holds: the order has to find it, and it has to hold its own chunks from there.
+            ShellOrders.give(player, shell.getUUID(), ShellOrder.FOLLOW);
             helper.runAfterDelay(200, () -> {
                 double reached = shell.getZ() - origin.getZ();
                 for (int x = -12; x <= 12; x++) {
                     for (int y = -12; y <= 12; y++) {
-                        space.setBlock(origin.offset(x, y, 40), Blocks.AIR.defaultBlockState(), 3);
+                        space.setBlock(origin.offset(x, y, 30), Blocks.AIR.defaultBlockState(), 3);
                     }
                 }
-                helper.assertTrue(reached > 41.0 && reached < 69.0, "it stopped " + reached + " from the owner, with the wall at 40");
+                helper.assertTrue(reached > 38.0 && reached < 90.0, "its middle stopped " + reached + " from the owner, with the wall at 30 and a long nose ahead of it");
                 finish(helper, player, shell);
             });
         });

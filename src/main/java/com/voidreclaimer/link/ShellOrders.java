@@ -43,8 +43,17 @@ public final class ShellOrders {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", Links.Result.OUT_OF_RANGE.name()), true);
             return;
         }
-        ShellReach.requestOrder(player, shell, host -> host.setOrder(order), result ->
+        ShellReach.requestOrder(player, shell, host -> {
+            host.setOrder(order);
+            hold(host);
+        }, result ->
                 player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.name()), true));
+    }
+
+    /** A shell far off is loaded but not ticking: this is what starts it, and what keeps it going. */
+    private static void hold(BodyHost shell) {
+        ChunkPos chunk = shell.chunkPosition();
+        ((ServerLevel) shell.level()).getChunkSource().addRegionTicket(UNDER_ORDERS, chunk, HOLD_RADIUS, chunk);
     }
 
     /** One tick of {@code shell}'s order. */
@@ -55,8 +64,7 @@ public final class ShellOrders {
             return;
         }
         if (shell.tickCount % HOLD_TICKS == 0) {
-            ChunkPos chunk = shell.chunkPosition();
-            ((ServerLevel) shell.level()).getChunkSource().addRegionTicket(UNDER_ORDERS, chunk, HOLD_RADIUS, chunk);
+            hold(shell);
         }
         double near = shell.order() == ShellOrder.FOLLOW ? Config.LINK_FOLLOW_DISTANCE.get() : Config.LINK_REJOIN_RANGE.get() * 0.75;
         Vec3 way = owner.position().subtract(shell.position());
