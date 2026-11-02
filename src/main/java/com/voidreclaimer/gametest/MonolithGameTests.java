@@ -38,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The Data Monolith. The sector map is one value for the whole test world, so these tests run in a batch of their own and leave it as they found
- * it. Sectors in use here: 0, 1, 3, 5, 6, 9, 10, 11, 12, 13, 14 and 15. The test pack replaces the shape with a small one of 9 blocks.
+ * it. Sectors in use here: all but 4, 7 and 8. The test pack replaces the shape with a small one of 9 blocks.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -498,6 +498,47 @@ public final class MonolithGameTests {
                 TestPlayers.remove(player);
                 SpireGameTests.forceChunks(earth, pos, 2, false);
             }
+        });
+    }
+
+    /** A rock from the belt breaks a house, and the villagers put it back. */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = BATCH)
+    public static void aRockFallsOnAHouseAndTheVillagersMendIt(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        BlockPos above = spot(2, 0);
+        SpireGameTests.forceChunks(earth, above, 64, true);
+        helper.runAfterDelay(20, () -> {
+            BlockPos pos = above.atY(earth.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, above.getX(), above.getZ()));
+            earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
+            Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(monolith.raised(), "it did not rise"))
+                    .thenExecute(() -> {
+                        long now = earth.getGameTime();
+                        monolith.setVillage(monolith.village().nextAt(now));
+                        VillageBuilder.tick(earth, monolith, now);
+                        VillageBuilder.tick(earth, monolith, now);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.monolith.VillageRocks.strike(earth, monolith), "no rock could fall"))
+                    .thenWaitUntil(() -> {
+                        Village.House house = monolith.village().houses().get(0);
+                        helper.assertTrue(designOf(earth, house).cells().stream().anyMatch(cell -> !earth.getBlockState(house.corner().offset(cell.at())).is(cell.state().getBlock())), "the rock broke nothing");
+                    })
+                    .thenExecute(() -> {
+                        long now = earth.getGameTime();
+                        VillageBuilder.tick(earth, monolith, now + 100_000L);
+                        helper.assertFalse(monolith.village().houses().get(0).finished(), "the damage went unseen");
+                        VillageBuilder.tick(earth, monolith, now + 100_000L);
+                        Village.House house = monolith.village().houses().get(0);
+                        helper.assertTrue(house.finished(), "with nobody near it was not mended at once");
+                        helper.assertTrue(designOf(earth, house).cells().stream().allMatch(cell -> earth.getBlockState(house.corner().offset(cell.at())).is(cell.state().getBlock())), "the house was not mended");
+                        clearHouse(earth, house, designOf(earth, house));
+                        earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                        SpireGameTests.forceChunks(earth, above, 64, false);
+                    })
+                    .thenSucceed();
         });
     }
 

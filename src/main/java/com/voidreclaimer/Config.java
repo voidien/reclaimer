@@ -231,6 +231,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_FEWEST;
     public static final ModConfigSpec.IntValue MONOLITH_TRIBUTE_MOST;
     public static final ModConfigSpec.IntValue MONOLITH_ALLOY_TRUST;
+    public static final ModConfigSpec.DoubleValue MONOLITH_ROCKS_A_DAY;
     public static final ModConfigSpec.DoubleValue EARTH_THIN_AIR;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_HEIGHT;
     public static final ModConfigSpec.IntValue EARTH_ARRIVAL_EDGE;
@@ -436,6 +437,7 @@ public final class Config {
         MONOLITH_TRIBUTE_FEWEST = BUILDER.comment("Shares of a tribute from a village at no trust. The tribute/village loot table is rolled once a share.").defineInRange("monolithTributeFewest", 1, 0, 64);
         MONOLITH_TRIBUTE_MOST = BUILDER.comment("Shares of a tribute from a village at full trust.").defineInRange("monolithTributeMost", 6, 0, 64);
         MONOLITH_ALLOY_TRUST = BUILDER.comment("Trust out of 100 a village needs before it gives Void Alloy.").defineInRange("monolithAlloyTrust", 60, 0, 101);
+        MONOLITH_ROCKS_A_DAY = BUILDER.comment("Rocks from the debris belt that fall on a village in a Minecraft day. They break a little of a house, and the villagers mend it.").defineInRange("monolithRocksADay", 0.25, 0.0, 100.0);
         MONOLITH_WATCH_RANGE = BUILDER.comment("With nobody this near, in blocks, villagers finish a house at once.").defineInRange("monolithWatchRange", 96.0, 0.0, 1024.0);
         EARTH_WIND_SPEED = BUILDER
                 .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts ships and the flying body (the dampener holds). 0 switches it off.")
