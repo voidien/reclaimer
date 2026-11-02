@@ -1,0 +1,13 @@
+{
+  "values": [
+    "void_reclaimer:asteroid_iron_ore",
+    "void_reclaimer:asteroid_copper_ore",
+    "void_reclaimer:asteroid_zinc_ore",
+    "void_reclaimer:asteroid_gold_ore",
+    "void_reclaimer:asteroid_coal_ore",
+    "void_reclaimer:asteroid_lead_ore",
+    "void_reclaimer:asteroid_nickel_ore",
+    "void_reclaimer:asteroid_lithium_ore",
+    "void_reclaimer:asteroid_void_alloy_ore"
+  ]
+}

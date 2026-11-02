@@ -1,0 +1,7 @@
+{
+  "block": "void_reclaimer:asteroid_iron_ore",
+  "kinds": [
+    "void_reclaimer:metallic"
+  ],
+  "share": 0.06
+}

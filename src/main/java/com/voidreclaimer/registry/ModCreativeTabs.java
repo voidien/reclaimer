@@ -101,6 +101,19 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HOLO_PROJECTOR.get());
                 output.accept(ModItems.ASTEROID_CARBON.get());
                 output.accept(ModItems.ASTEROID_METALLIC.get());
+                output.accept(ModItems.ASTEROID_IRON_ORE.get());
+                output.accept(ModItems.ASTEROID_COPPER_ORE.get());
+                output.accept(ModItems.ASTEROID_ZINC_ORE.get());
+                output.accept(ModItems.ASTEROID_GOLD_ORE.get());
+                output.accept(ModItems.ASTEROID_COAL_ORE.get());
+                output.accept(ModItems.ASTEROID_LEAD_ORE.get());
+                output.accept(ModItems.ASTEROID_NICKEL_ORE.get());
+                output.accept(ModItems.ASTEROID_LITHIUM_ORE.get());
+                output.accept(ModItems.ASTEROID_VOID_ALLOY_ORE.get());
+                output.accept(ModItems.RICH_ASTEROID_SILICATE.get());
+                output.accept(ModItems.RICH_ASTEROID_ICE.get());
+                output.accept(ModItems.RICH_ASTEROID_CARBON.get());
+                output.accept(ModItems.RICH_ASTEROID_METALLIC.get());
                 for (var material : ModMaterials.ALL) {
                     output.accept(material.item().get());
                 }

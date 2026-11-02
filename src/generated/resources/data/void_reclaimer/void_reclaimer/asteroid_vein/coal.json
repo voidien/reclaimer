@@ -1,0 +1,8 @@
+{
+  "block": "void_reclaimer:asteroid_coal_ore",
+  "kinds": [
+    "void_reclaimer:carbon"
+  ],
+  "share": 0.08,
+  "width": 6.0
+}
