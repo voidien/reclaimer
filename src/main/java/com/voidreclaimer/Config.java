@@ -48,6 +48,9 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
     public static final ModConfigSpec.DoubleValue CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue EARTH_WIND_SPEED;
+    public static final ModConfigSpec.DoubleValue TRACTOR_REACH;
+    public static final ModConfigSpec.DoubleValue TRACTOR_ENERGY;
+    public static final ModConfigSpec.DoubleValue TRACTOR_MOST_MASS;
     public static final ModConfigSpec.DoubleValue REPAIR_ARM_ENERGY;
     public static final ModConfigSpec.DoubleValue REPAIR_ARM_REACH;
     public static final ModConfigSpec.DoubleValue LINK_SEAT_RANGE;
@@ -311,6 +314,9 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.comment("Remote control. The ranges are first guesses, all placeholders.").push("link");
+        TRACTOR_REACH = BUILDER.comment("How far a Tractor Beam reaches, in blocks.").defineInRange("tractorReach", 16.0, 1.0, 128.0);
+        TRACTOR_ENERGY = BUILDER.comment("Energy a Tractor Beam uses: each second it draws items, and each tug on a ship.").defineInRange("tractorEnergy", 2.0, 0.0, 1000.0);
+        TRACTOR_MOST_MASS = BUILDER.comment("The heaviest ship a Tractor Beam can drag.").defineInRange("tractorMostMass", 200.0, 0.0, 100_000_000.0);
         REPAIR_ARM_ENERGY = BUILDER.comment("Energy one use of a Repair Arm costs the body using it.").defineInRange("repairArmEnergy", 20.0, 0.0, 100_000.0);
         REPAIR_ARM_REACH = BUILDER.comment("How far a Repair Arm reaches to a shell, in blocks.").defineInRange("repairArmReach", 16.0, 1.0, 256.0);
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
