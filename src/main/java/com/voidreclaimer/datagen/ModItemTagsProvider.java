@@ -26,6 +26,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.TRIM_MODULES).add(ModItems.BRASS_TRIM.get(), ModItems.COGWHEEL_CROWN.get());
         tag(ModTags.ORE_PROSPECTOR_MODULES).add(ModItems.ORE_PROSPECTOR.get(), ModItems.MINDS_EYE.get());
         tag(ModTags.RELIC_SCANNER_MODULES).add(ModItems.RELIC_SCANNER.get());
+        ModItems.ITEMS.getEntries().stream().map(holder -> holder.get()).filter(ModItemTagsProvider::canBeAnArtifact).forEach(item -> tag(ModTags.ARTIFACT_BASES).add(item));
         tag(ModTags.MINDS_EYE_MODULES).add(ModItems.MINDS_EYE.get());
         tag(ModTags.SEED_VAULT_MODULES).add(ModItems.SEED_VAULT.get());
         tag(ModTags.ARCHIVE_ITEMS).add(ModItems.DATA_CORE.get(), ModItems.DATA_SHARD.get());
@@ -39,5 +40,13 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.DYSON_SATELLITE_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get());
         tag(ModTags.DYSON_TRUSS_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SHELL_TRUSS_MODULE.get());
         tag(ModTags.SPIRE_CATALYSTS).add(com.voidreclaimer.registry.ModMaterials.ATMOSPHERIC_CATALYST_CORE.get());
+    }
+
+    /** Any section or module but a frame, which a body is built round, and cosmetics, which have nothing to change. */
+    private static boolean canBeAnArtifact(net.minecraft.world.item.Item item) {
+        var stack = item.getDefaultInstance();
+        var module = com.voidreclaimer.body.Parts.module(stack);
+        var section = com.voidreclaimer.body.Parts.section(stack);
+        return module != null && module.kind() != com.voidreclaimer.api.body.ModuleKind.COSMETIC || section != null && !section.isCore();
     }
 }

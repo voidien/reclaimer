@@ -34,6 +34,9 @@ public final class ModDataComponents {
             builder -> builder.persistent(Codec.floatRange(0f, 1f)).networkSynchronized(ByteBufCodecs.FLOAT));
 
     /** The chassis a Remote Shell item unfolds into; a default component, so a recipe can give another. */
+    /** What makes a part from a wreck one of a kind. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.relic.Artifact>> ARTIFACT = COMPONENTS.registerComponentType("artifact",
+            builder -> builder.persistent(com.voidreclaimer.relic.Artifact.CODEC).networkSynchronized(com.voidreclaimer.relic.Artifact.STREAM_CODEC));
     /** The milestone a schematic gives when used. */
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> SCHEMATIC = COMPONENTS.registerComponentType("schematic",
             builder -> builder.persistent(com.voidreclaimer.registry.ModCodecs.ID).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));

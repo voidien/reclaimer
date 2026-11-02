@@ -21,8 +21,14 @@ public class SectionItem extends Item {
     }
 
     @Override
+    public Component getName(ItemStack stack) {
+        return com.voidreclaimer.relic.Artifacts.named(stack, super.getName(stack));
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         description(this, tooltip);
+        com.voidreclaimer.relic.Artifacts.describe(stack, tooltip);
         SectionStats stats = Parts.section(stack);
         if (stats == null) {
             return;
