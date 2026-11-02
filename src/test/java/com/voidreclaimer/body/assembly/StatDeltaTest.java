@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class StatDeltaTest {
     private static BodyStats stats(float mass, double thrust, float health) {
-        return new BodyStats(BuiltinBodies.DRONE_SIZE, 0.4, 0, mass, 2f, 1, new FlightStats(mass, thrust, 0.04, 0.5), 1f, 100f, 1f, health, 0f, 1f, 1, 0f, 0f, 0f);
+        return new BodyStats(BuiltinBodies.DRONE_SIZE, 0.4, 0, mass, 2f, 1, new FlightStats(mass, thrust, 0.04, 0.5), 1f, 100f, 1f, health, 0f, 1f, 1, 0f, 0f, 0f, 0f);
     }
 
     @Test

@@ -36,7 +36,8 @@ public final class EnergyTicker {
             return;
         }
 
-        EnergyData updated = simulate(player.getData(ModAttachments.ENERGY), sunExposure(player), EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player)));
+        EnergyRules rules = EnergyRules.forBody(com.voidreclaimer.body.Bodies.stats(player), com.voidreclaimer.dyson.DysonSphereData.of(player.level()).tier());
+        EnergyData updated = simulate(player.getData(ModAttachments.ENERGY), sunExposure(player), rules);
         Energy.update(player, updated, player.tickCount % PERIODIC_SYNC_TICKS == 0);
     }
 

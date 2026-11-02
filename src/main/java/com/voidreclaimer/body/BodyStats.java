@@ -35,10 +35,11 @@ import net.minecraft.resources.ResourceKey;
  * @param dustCapacity   extra dust storage per kind from storage modules
  * @param stability      footing on solid ground
  * @param turnRate       rotation help
+ * @param dysonSolar     what each Dyson tier adds to {@code solarRate}, as a share of it
  */
 public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank, float mass, float massBudget, int coreTier,
                         FlightStats flight, float energyUse, float energyCapacity, float solarRate, float maxHealth,
-                        float reach, float dustIntake, int rows, float dustCapacity, float stability, float turnRate) {
+                        float reach, float dustIntake, int rows, float dustCapacity, float stability, float turnRate, float dysonSolar) {
     public static final int MAX_ROWS = 3;
     /** Handling lost per unit of overload (mass/budget - 1). */
     static final double HANDLING_PENALTY = 2.0;
@@ -92,6 +93,7 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
         float topSpeed = 0f;
         float energyCapacity = NO_CORE_CAPACITY;
         float solarRate = 1f;
+        float dysonSolar = 0f;
         int coreTier = 0;
         float dustCapacity = 0f;
         // Wear leaves the last thrusters a little life, but a save can hold them at nothing, and then the body limps on what it has.
@@ -109,6 +111,7 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
             if (module.core().isPresent()) {
                 energyCapacity = module.core().get().energyCapacity();
                 solarRate = module.core().get().solarRate();
+                dysonSolar = module.core().get().dysonSolar();
                 coreTier = module.tier();
             }
             if (module.storage().isPresent()) {
@@ -129,7 +132,7 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
                 bySize * speedFactor / FlightStats.TICKS_PER_SECOND);
         return new BodyStats(sizeKey, size.scale(), size.rank(), mass, budget, coreTier, flight,
                 (float) (1.0 + ENERGY_PENALTY * overload), energyCapacity, solarRate, Math.max(MIN_HEALTH, health), reach,
-                intake, Math.min(MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate);
+                intake, Math.min(MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate, dysonSolar);
     }
 
     /** How far over the budget: 0 within budget, 0.5 at 150% of it. */

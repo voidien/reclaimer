@@ -11,8 +11,10 @@ import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.body.BodyStats;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.energy.EnergyRules;
 import com.voidreclaimer.flight.AfterburnerState;
 import com.voidreclaimer.flight.Afterburners;
 import com.voidreclaimer.flight.FlightInput;
@@ -139,6 +141,43 @@ public final class UtilityModuleGameTests {
         });
     }
 
+    /** Twice a plain core's sunlight on 60% of its store, more with each Dyson tier, and the plain core is left alone. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "solar_core")
+    public static void aSolarCoreTradesItsStoreForSunlight(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(187_488, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            BodyView drone = Bodies.view(player);
+            BodyData.Mount mount = drone.mounts().stream().filter(found -> found.kind() == ModuleKind.CORE).findFirst().orElseThrow();
+            ItemStack solar = new ItemStack(ModItems.SOLAR_CORE_MK1.get());
+            helper.assertTrue(BodyRules.canInstallModule(drone, mount, solar) == BodyRules.Check.OK, "a Drone could not take a Solar Core Mk I");
+
+            EnergyRules plain = EnergyRules.forBody(drone.stats(), 3);
+            helper.assertTrue(plain.sunChargePerTick() == EnergyRules.forBody(drone.stats(), 0).sunChargePerTick(), "the Dyson Sphere changed a plain core");
+
+            Bodies.store(player, drone.data().withModule(mount, solar));
+            BodyStats stats = Bodies.stats(player);
+            helper.assertTrue(Math.abs(stats.energyCapacity() - drone.stats().energyCapacity() * 0.6f) < 1e-3f, "a Solar Core holds " + stats.energyCapacity());
+            EnergyRules none = EnergyRules.forBody(stats, 0);
+            EnergyRules two = EnergyRules.forBody(stats, 2);
+            helper.assertTrue(Math.abs(none.sunChargePerTick() - plain.sunChargePerTick() * 2f) < 1e-6f, "a Solar Core charges at " + none.sunChargePerTick() + " against " + plain.sunChargePerTick());
+            helper.assertTrue(Math.abs(two.sunChargePerTick() - none.sunChargePerTick() * 1.5f) < 1e-6f, "two Dyson tiers took it to " + two.sunChargePerTick() + " from " + none.sunChargePerTick());
+
+            // And the tick itself goes by the real sphere, put back before anything else can see it.
+            var server = helper.getLevel().getServer();
+            var before = com.voidreclaimer.dyson.DysonSphereData.of(server);
+            float beforeGain = chargedInATick(player);
+            com.voidreclaimer.dyson.Dyson.set(server, before.withTrusses(before.trusses() + 100_000L).withSatellites(before.satellites() + 100_000L));
+            float raised = chargedInATick(player);
+            com.voidreclaimer.dyson.Dyson.set(server, before);
+            helper.assertTrue(raised > beforeGain, "a higher Dyson tier charged " + raised + " against " + beforeGain);
+            Bodies.store(player, Bodies.starter());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** Sprint and thrust burn for a higher top speed and heavy energy; a full burn locks it, and the top speed fades rather than stops. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void anAfterburnerBurnsThenCools(GameTestHelper helper) {
@@ -179,6 +218,13 @@ public final class UtilityModuleGameTests {
             TestPlayers.remove(player);
             helper.succeed();
         });
+    }
+
+    private static float chargedInATick(ServerPlayer player) {
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        Energy.update(player, new EnergyData(5f, energy.capacity(), false), true);
+        player.doTick();
+        return player.getData(ModAttachments.ENERGY).energy() - 5f;
     }
 
     /** With no energy left it does not light, whatever is held. */

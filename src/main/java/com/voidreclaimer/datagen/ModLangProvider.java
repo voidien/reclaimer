@@ -516,6 +516,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CORE_MK2.get(), "Core Mk II");
         add(ModItems.CORE_MK3.get(), "Core Mk III");
         add(ModItems.CORE_MK4.get(), "Core Mk IV");
+        add(ModItems.SOLAR_CORE_MK1.get(), "Solar Core Mk I");
+        add(ModItems.SOLAR_CORE_MK2.get(), "Solar Core Mk II");
+        add(ModItems.SOLAR_CORE_MK3.get(), "Solar Core Mk III");
+        add(ModItems.SOLAR_CORE_MK4.get(), "Solar Core Mk IV");
         add(ModItems.THRUSTER_MK1.get(), "Thruster Mk I");
         add(ModItems.THRUSTER_MK2.get(), "Thruster Mk II");
         add(ModItems.STORAGE_MK1.get(), "Storage Pod Mk I");
@@ -533,6 +537,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic. Shown on the body once body models arrive.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
+        add("tooltip.void_reclaimer.module.dyson_solar", "+%s%% solar per Dyson tier");
         add("tooltip.void_reclaimer.module.thruster", "Thrust %s · top speed %s m/s");
         add("tooltip.void_reclaimer.module.storage", "+%s inventory rows · +%s dust per kind");
         add("tooltip.void_reclaimer.module.plating", "+%s hearts");
@@ -856,6 +861,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.spinner", "A Create machine that spins High-Purity Graphite into Carbon Thread when a shaft turns it.");
         add("replicator.void_reclaimer.description.storage_mk1", "A storage pod. It adds inventory rows and dust capacity.");
         add("replicator.void_reclaimer.description.storage_mk2", "A larger storage pod with more inventory rows and dust capacity.");
+        add("replicator.void_reclaimer.description.solar_core_mk1", "A core that drinks sunlight: twice a Core Mk I's solar charge on 60% of its store, and more with each Dyson tier.");
+        add("replicator.void_reclaimer.description.solar_core_mk2", "Twice a Core Mk II's solar charge on 60% of its store, and more with each Dyson tier.");
+        add("replicator.void_reclaimer.description.solar_core_mk3", "Twice a Core Mk III's solar charge on 60% of its store, and more with each Dyson tier.");
+        add("replicator.void_reclaimer.description.solar_core_mk4", "Twice a Core Mk IV's solar charge on 60% of its store, and more with each Dyson tier.");
         add("replicator.void_reclaimer.description.dust_compressor_mk1", "Holds 600 more of every dust kind in a utility mount, with no extra inventory.");
         add("replicator.void_reclaimer.description.dust_compressor_mk2", "Holds 1200 more of every dust kind in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.dust_compressor_mk3", "Holds 2400 more of every dust kind in a utility mount. Needs a Core Mk IV.");

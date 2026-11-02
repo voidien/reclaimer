@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (23)
+### Tools & modules (27)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -104,6 +104,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | body_blueprint | `item/body_blueprint.png` | 16x16 | no | art drop 1 (redo optional) | rolled blue engineering blueprint of a small robot drone, white line drawing |  |
 | core_mk1 | `item/core_mk1.png` | 16x16 | no | art drop 1 (redo optional) | small round power core: andesite shell, glowing cyan center, cog teeth around the rim |  |
 | core_mk2 | `item/core_mk2.png` | 16x16 | no | art drop 1 (redo optional) | larger power core: brass shell, bright white-cyan glowing center, two rings of cog teeth |  |
+| solar_core_mk1 | `item/solar_core_mk1.png` | 16x16 | no | placeholder | small round power core with a gold shell and a warm yellow center, thin solar vanes around the rim |  |
+| solar_core_mk2 | `item/solar_core_mk2.png` | 16x16 | no | placeholder | larger gold power core with a bright yellow center and two rings of solar vanes |  |
+| solar_core_mk3 | `item/solar_core_mk3.png` | 16x16 | no | placeholder | heavy gold and steel power core with a white-gold center and overlapping solar vanes |  |
+| solar_core_mk4 | `item/solar_core_mk4.png` | 16x16 | no | placeholder | dark gold power core with a blazing white center, solar vanes spread like a corona |  |
 | thruster_mk1 | `item/thruster_mk1.png` | 16x16 | no | art drop 1 (redo optional) | small copper rocket thruster nozzle with an andesite mount |  |
 | thruster_mk2 | `item/thruster_mk2.png` | 16x16 | no | art drop 1 (redo optional) | larger brass rocket thruster with a flared nozzle and a faint blue exhaust glow |  |
 | storage_mk1 | `item/storage_mk1.png` | 16x16 | no | art drop 1 (redo optional) | small andesite storage pod with a hatch and brass latches |  |

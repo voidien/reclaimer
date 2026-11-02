@@ -41,6 +41,11 @@ public final class ModItems {
     /** Ship sections are tier 3 and Titan sections tier 4, and a section can't be above the core's tier: these two open them. */
     public static final DeferredItem<ModuleItem> CORE_MK3 = module("core_mk3", ModuleStats.core(3, 1.0f, new ModuleStats.Core(500f, 2.0f)));
     public static final DeferredItem<ModuleItem> CORE_MK4 = module("core_mk4", ModuleStats.core(4, 1.6f, new ModuleStats.Core(1000f, 3.0f)));
+    /** Twice the plain core's sunlight on 60% of its store, and more with each Dyson tier. */
+    public static final DeferredItem<ModuleItem> SOLAR_CORE_MK1 = module("solar_core_mk1", ModuleStats.core(1, 0.2f, new ModuleStats.Core(60f, 2.0f, 0.25f)));
+    public static final DeferredItem<ModuleItem> SOLAR_CORE_MK2 = module("solar_core_mk2", ModuleStats.core(2, 0.5f, new ModuleStats.Core(150f, 3.0f, 0.25f)));
+    public static final DeferredItem<ModuleItem> SOLAR_CORE_MK3 = module("solar_core_mk3", ModuleStats.core(3, 1.0f, new ModuleStats.Core(300f, 4.0f, 0.25f)));
+    public static final DeferredItem<ModuleItem> SOLAR_CORE_MK4 = module("solar_core_mk4", ModuleStats.core(4, 1.6f, new ModuleStats.Core(600f, 6.0f, 0.25f)));
     /** Starter thruster: exactly the Phase 2 starter drone handling (thrust 0.03, brake 0.04, 10 m/s). */
     public static final DeferredItem<ModuleItem> THRUSTER_MK1 = module("thruster_mk1",
             ModuleStats.thruster(1, 0.3f, Optional.empty(), new ModuleStats.Thruster(0.03f, 0.04f, 10f)));
