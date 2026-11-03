@@ -23,6 +23,8 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 | `mixer` | Every unheated mixing recipe | `BasinRigGameTests` | None yet |
 | `mixer_heated` | Every heated and superheated mixing recipe, on a Blaze Burner | `BasinRigGameTests` | None yet |
 | `compactor` | Every compacting recipe, on a Press over a Basin | `BasinRigGameTests` | None yet |
+| `millstone` | Every milling recipe | `GrindRigGameTests` | None yet |
+| `crusher` | Every crushing recipe, on two wheels feeding a Depot | `GrindRigGameTests` | None yet |
 
 ## Machines with no scene
 Blocks with a block entity. The first group would teach most, because how they work can't be guessed from the block.

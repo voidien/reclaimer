@@ -288,7 +288,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `carbon_composite_plate` | Mechanical Press | Carbon Paste | Carbon Composite Plate |  | PressRigGameTests |
 | `carbon_paste` | Basin and Mixer | Fine Carbon Powder, Water | Carbon Paste |  | BasinRigGameTests |
 | `high_purity_graphite` | Mechanical Press | Fine Carbon Powder | High-Purity Graphite |  | PressRigGameTests |
-| `milling_carbon_flakes` | Millstone | Carbon Flakes | Fine Carbon Powder |  | not yet |
+| `milling_carbon_flakes` | Millstone | Carbon Flakes | Fine Carbon Powder |  | GrindRigGameTests |
 | `silicon_carbide_coating` | Basin and Press | Silicon-Carbide Slurry, Carbon Composite Plate | Silicon-Carbide Coating |  | BasinRigGameTests |
 | `silicon_carbide_slurry` | Basin and Mixer | Fine Carbon Powder, Liquid Silicon | Silicon-Carbide Slurry |  | BasinRigGameTests |
 | `spinner_run` | Spinner | High-Purity Graphite | Carbon Thread |  | MachineGameTests |
@@ -301,7 +301,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `zero_g_precision_frame` | Sequenced Assembly x2 | Micro-Alloy Sheet, High-Purity Graphite | Zero-G Precision Frame |  | not yet |
 | `coolant_fluid` | Basin and Mixer | Purified Water, Crushed Cryo-Ice | Coolant Fluid |  | BasinRigGameTests |
 | `coolant_frame_plate` | Mechanical Press | Packed Ice | Coolant Frame Plate |  | PressRigGameTests |
-| `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | not yet |
+| `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | GrindRigGameTests |
 | `electrolyzer_run` | Electrolyzer | Water | Oxygen Gas, Hydrogen Gas |  | MachineGameTests |
 | `nebulite_propellant` | Basin and Mixer | Oxygen Gas, Hydrogen Gas | Nebulite Propellant | superheated | BasinRigGameTests |
 | `purified_water` | Basin and Mixer | Water | Purified Water | superheated | BasinRigGameTests |
@@ -311,11 +311,11 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `refined_metal_nodule` | Fan blasting | Metallic Grains | Refined Metal Nodule |  | not yet |
 | `quantum_receiver` | Sequenced Assembly | Micro-Alloy Sheet, High-Efficiency Solar Cell, Carbon Composite Plate, Precision Mechanism, Coolant Fluid | Sub-Light Quantum Receiver |  | not yet |
 | `high_output_solar_sail` | Sequenced Assembly | Micro-Alloy Sheet, High-Efficiency Solar Cell, Carbon Composite Plate, Water | High-Output Solar Sail |  | not yet |
-| `advanced_sensor_unit` | Deployer | Doped Silicon Ingot, Electron Tube | Advanced Sensor Unit |  | not yet |
+| `advanced_sensor_unit` | Deployer | Doped Silicon Ingot, Electron Tube | Advanced Sensor Unit |  | DeployerRigGameTests |
 | `doped_silicon_ingot` | Basin and Mixer | Liquid Silicon, Metallic Grains | Doped Silicon Ingot | heated | BasinRigGameTests |
-| `high_efficiency_solar_cell` | Deployer | Quartz Wafer, Carbon Thread | High-Efficiency Solar Cell |  | not yet |
+| `high_efficiency_solar_cell` | Deployer | Quartz Wafer, Carbon Thread | High-Efficiency Solar Cell |  | DeployerRigGameTests |
 | `liquid_silicon` | Basin and Mixer | Pure Silicon Dust | Liquid Silicon | heated | BasinRigGameTests |
-| `pure_silicon_dust` | Fan washing | Silicon Grit | Pure Silicon Dust |  | not yet |
+| `pure_silicon_dust` | Fan washing | Silicon Grit | Pure Silicon Dust |  | FanRigGameTests |
 | `spout_casting` | Spout on a Depot | Liquid Silicon | Quartz Wafer |  | MachineGameTests |
 | `bio_nutrient_slurry` | Basin and Mixer | Purified Water, Fine Carbon Powder, Ashen Slag | Bio-Nutrient Slurry |  | BasinRigGameTests |
 | `bio_nutrient_slurry_from_tributes` | Basin and Mixer | Purified Water, Slurry Feed | Bio-Nutrient Slurry |  | BasinRigGameTests |
