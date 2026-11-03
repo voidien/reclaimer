@@ -169,10 +169,11 @@ public final class ModCreateRecipeProvider implements DataProvider {
         assembly("frame/dyson_shell_truss_module", PAYLOADS, item("zero_g_precision_frame"), "dyson_shell_truss_module", 3,
                 deploy(item("thermal_shielding_tile")), deploy(item("micro_alloy_sheet")),
                 spout("void_reclaimer:coolant_fluid"), press());
-        // Machinery, from a Frame (Precision Mechanism is Create's).
+        // Machinery, from a Frame (Precision Mechanism is Create's). No two assemblies can share an input and a first step: Create takes the first it
+        // finds, and the other can never be made. That is why this starts with the mechanism, as the Satellite Payload starts with a Composite Plate.
         assembly("frame/rcs_thruster", RCS, item("zero_g_precision_frame"), "rcs_thruster", 1,
-                deploy(item("carbon_composite_plate")), spout("void_reclaimer:nebulite_propellant"),
-                deploy(vanillaItem("create:precision_mechanism")), press());
+                deploy(vanillaItem("create:precision_mechanism")), spout("void_reclaimer:nebulite_propellant"),
+                deploy(item("carbon_composite_plate")), press());
         assembly("frame/reaction_wheel_gyroscope", GYRO, item("zero_g_precision_frame"), "reaction_wheel_gyroscope", 1,
                 spout("void_reclaimer:liquid_silicon"), deploy(item("high_purity_graphite")),
                 deploy(vanillaItem("create:precision_mechanism")), press());
@@ -181,10 +182,10 @@ public final class ModCreateRecipeProvider implements DataProvider {
                 deploy(item("quartz_wafer")), spout("void_reclaimer:nebulite_propellant"), press());
     }
 
-    /** Sub-Light Quantum Receiver: Micro-Alloy Sheet base, Deploy Solar Cell, Deploy Composite Plate, Deploy Precision Mechanism, Spout Coolant. */
+    /** Sub-Light Quantum Receiver: Micro-Alloy Sheet base, Deploy Composite Plate, Deploy Solar Cell, Deploy Precision Mechanism, Spout Coolant. The plate comes first, as the Solar Sail starts with the cell. */
     private void quantumReceiver() {
         assembly("receiver/quantum_receiver", RECEIVER, item("micro_alloy_sheet"), "quantum_receiver", 1,
-                deploy(item("high_efficiency_solar_cell")), deploy(item("carbon_composite_plate")),
+                deploy(item("carbon_composite_plate")), deploy(item("high_efficiency_solar_cell")),
                 deploy(vanillaItem("create:precision_mechanism")), spout("void_reclaimer:coolant_fluid"));
     }
 

@@ -23,7 +23,7 @@
           "item": "void_reclaimer:incomplete_rcs_thruster"
         },
         {
-          "item": "void_reclaimer:carbon_composite_plate"
+          "item": "create:precision_mechanism"
         }
       ],
       "results": [
@@ -57,7 +57,7 @@
           "item": "void_reclaimer:incomplete_rcs_thruster"
         },
         {
-          "item": "create:precision_mechanism"
+          "item": "void_reclaimer:carbon_composite_plate"
         }
       ],
       "results": [

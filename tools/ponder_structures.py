@@ -32,6 +32,10 @@ BASIN = {'Name': 'create:basin', 'Properties': {'facing': 'down'}}
 LEVER = {'Name': 'minecraft:lever', 'Properties': {'face': 'floor', 'facing': 'north', 'powered': 'false'}}
 
 
+def belt(part):
+    return {'Name': 'create:belt', 'Properties': {'casing': 'false', 'facing': 'east', 'part': part, 'slope': 'horizontal', 'waterlogged': 'false'}}
+
+
 def machine(name):
     return {'Name': 'void_reclaimer:' + name, 'Properties': {'axis': 'x'}}
 
@@ -56,6 +60,10 @@ STRUCTURES = {
     'mixer_heated': {(1, 5, 2): MOTOR_DOWN, (1, 4, 2): COG_UP, (2, 4, 2): MIXER, (2, 2, 2): BASIN, (2, 1, 2): BURNER},
     'compactor': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS, (2, 1, 2): BASIN},
     'deployer': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): DEPLOYER, (2, 1, 2): {'Name': 'create:depot'}},
+    # A belt sets itself up when it is placed, so it needs no block entity data. The block at its end stops an item under the Spout.
+    'assembly': {(0, 1, 1): {'Name': 'create:creative_motor', 'Properties': {'facing': 'south', 'waterlogged': 'false'}},
+                 (0, 1, 2): belt('start'), (1, 1, 2): belt('middle'), (2, 1, 2): belt('middle'), (3, 1, 2): belt('end'), (4, 1, 2): BASE,
+                 (0, 3, 2): MOTOR, (1, 3, 2): DEPLOYER, (2, 3, 2): PRESS, (3, 3, 2): {'Name': 'create:spout'}},
 }
 
 
