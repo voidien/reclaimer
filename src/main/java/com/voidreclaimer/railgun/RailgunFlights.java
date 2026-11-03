@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.RailgunArrivedEvent;
+import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.weather.SpaceWeatherTicker;
@@ -15,6 +16,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +42,9 @@ public final class RailgunFlights {
     /** How a knocked crate goes on, in blocks a tick: slowly enough to catch up with. */
     private static final double DRIFT_ONWARD = 0.05;
     private static final double DRIFT_ASIDE = 0.02;
+    /** Long enough for the rolling save to have written a Catcher's chunk: it skips one saved in the last ten seconds. */
+    private static final int SETTLE_TICKS = 400;
+    private static final int REFUSED_LOG_TICKS = 1_200;
     /** Ends by itself, so a flight that goes leaves nothing loaded. */
     private static final TicketType<ChunkPos> ARRIVING = TicketType.create("void_reclaimer_railgun", Comparator.comparingLong(ChunkPos::toLong), 2 * HOLD_EVERY_TICKS);
     private static final int HOLD_RADIUS = 2;
@@ -57,13 +62,18 @@ public final class RailgunFlights {
         level.setData(ModAttachments.RAILGUN_FLIGHTS, List.copyOf(flights));
     }
 
-    /** Sends {@code stacks} off to arrive in {@code ticks}. The flight reaches the disk at once, for a gun's chunk can save by unloading long before an autosave. */
+    /** Sends {@code stacks} off to arrive in {@code ticks}. The flight reaches the disk before anything else, for a gun's chunk can save long before an autosave. */
     public static void launch(ServerLevel level, List<CompoundTag> stacks, SensorLink link, @Nullable UUID owner, Vec3 from, int ticks) {
         List<RailgunFlight> flights = new ArrayList<>(of(level));
         long now = level.getGameTime();
-        flights.add(new RailgunFlight(UUID.randomUUID(), stacks, link, Optional.ofNullable(owner), from, now, now + ticks, Optional.empty(), false));
+        flights.add(new RailgunFlight(UUID.randomUUID(), stacks, link, Optional.ofNullable(owner), from, now, now + ticks, Optional.empty(), 0L));
         store(level, flights);
-        level.getDataStorage().save();
+        Links.saveLevelDataNow(level);
+    }
+
+    /** What an end held when it was taken away, sent as a flight that is due at once to where it stood, so a crash can't take the crate before it reaches the disk. */
+    public static void spill(ServerLevel level, BlockPos block, Vec3 place, List<CompoundTag> stacks) {
+        launch(level, stacks, new SensorLink(GlobalPos.of(level.dimension(), block), place), null, place, 0);
     }
 
     /** Makes every flight in {@code level} arrive now. */
@@ -87,15 +97,23 @@ public final class RailgunFlights {
     }
 
     /**
-     * A save has written what the flights that ended delivered, so they can go. Written at once: a save puts the level's data down before its
-     * chunks, so a row kept until the next save could deliver the same crate again for up to five minutes after a crash.
+     * A flight goes only when what it delivered is safe. A save puts the level's data down before its chunks, skips any chunk saved in the last
+     * ten seconds and only queues the rest, and a crate is an entity, written only by a save or an unload. So a flight stays through
+     * {@link #SETTLE_TICKS} of game time, in which the rolling save has written its Catcher, and the next save after that writes its crate. Paused time
+     * doesn't count, and that is right: nothing is written while the game is paused either.
      */
     @SubscribeEvent
     static void onLevelSave(LevelEvent.Save event) {
-        if (event.getLevel() instanceof ServerLevel level && level.hasData(ModAttachments.RAILGUN_FLIGHTS) && of(level).stream().anyMatch(RailgunFlight::done)) {
-            store(level, of(level).stream().filter(flight -> !flight.done()).toList());
-            level.getDataStorage().save();
+        if (event.getLevel() instanceof ServerLevel level && level.hasData(ModAttachments.RAILGUN_FLIGHTS)) {
+            long now = level.getGameTime();
+            if (of(level).stream().anyMatch(flight -> settled(flight, now))) {
+                store(level, of(level).stream().filter(flight -> !settled(flight, now)).toList());
+            }
         }
+    }
+
+    private static boolean settled(RailgunFlight flight, long now) {
+        return flight.done() && now - flight.doneAt() >= SETTLE_TICKS;
     }
 
     private static void tick(ServerLevel level) {
@@ -125,15 +143,12 @@ public final class RailgunFlights {
         BlockPos place = BlockPos.containing(flight.knocked().orElse(flight.link().place()));
         ChunkPos chunk = new ChunkPos(place);
         level.getChunkSource().addRegionTicket(ARRIVING, chunk, HOLD_RADIUS, chunk);
-        if (!level.isPositionEntityTicking(place)) {
+        // Its entities too: a crate of this id that is already on the disk has to be seen, or a second would be made.
+        if (!level.isPositionEntityTicking(place) || !level.areEntitiesLoaded(chunk.toLong())) {
             return flight;
         }
-        if (flight.knocked().isPresent()) {
-            adrift(level, flight, flight.knocked().get());
-        } else {
-            arrive(level, flight);
-        }
-        return flight.finished();
+        boolean ended = flight.knocked().isPresent() ? adrift(level, flight, flight.knocked().get()) : arrive(level, flight);
+        return ended ? flight.finished(now) : flight;
     }
 
     /** Whether the weather knocks a crate this second. */
@@ -149,26 +164,32 @@ public final class RailgunFlights {
     }
 
     /** Off course it goes on as a crate from where it was hit, along its way and a little aside, until someone comes for it. */
-    private static void adrift(ServerLevel level, RailgunFlight flight, Vec3 at) {
+    private static boolean adrift(ServerLevel level, RailgunFlight flight, Vec3 at) {
         Vec3 drift = RailgunMath.drift(flight.from(), flight.link().place(), DRIFT_ONWARD, DRIFT_ASIDE, (flight.id().getLeastSignificantBits() & 1L) == 0L);
         CargoCrate crate = CargoCrate.make(level, at, drift, flight.stacks(), flight.id(), flight.owner().orElse(null));
+        if (crate == null) {
+            return false;
+        }
         flight.owner().map(level.getServer().getPlayerList()::getPlayer).ifPresent(owner -> owner.displayClientMessage(
                 Component.translatable("message.void_reclaimer.railgun.knocked", (int) crate.getX(), (int) crate.getY(), (int) crate.getZ()).withStyle(ChatFormatting.YELLOW), false));
         tellAddons(level, at, false, flight);
+        return true;
     }
 
-    private static void arrive(ServerLevel level, RailgunFlight flight) {
+    /** Delivers {@code flight}, and says whether it could. */
+    private static boolean arrive(ServerLevel level, RailgunFlight flight) {
         BlockPos block = flight.link().catcher().pos();
         RailgunCatcherBlockEntity catcher = level.isLoaded(block) && level.getBlockEntity(block) instanceof RailgunCatcherBlockEntity found ? found : null;
         List<ItemStack> stacks = readable(level, flight);
-        boolean caught = catcher != null && stacks != null && catcher.take(stacks);
+        boolean caught = catcher != null && stacks != null && catcher.take(flight.id(), stacks);
         Vec3 at = catcher == null ? flight.link().place() : Optional.ofNullable(Ships.worldCentre(level, block)).orElse(flight.link().place());
         if (caught) {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.6f, 1.4f);
-        } else {
-            crash(level, flight, at);
+        } else if (!crash(level, flight, at)) {
+            return false;
         }
         tellAddons(level, at, caught, flight);
+        return true;
     }
 
     private static void tellAddons(ServerLevel level, Vec3 at, boolean caught, RailgunFlight flight) {
@@ -194,14 +215,21 @@ public final class RailgunFlights {
         return stacks;
     }
 
-    /** Nothing caught it, so it comes down over the Catcher with everything in it. Nothing is lost: the cost is the trip to fetch it. */
-    private static void crash(ServerLevel level, RailgunFlight flight, Vec3 at) {
+    /** Nothing caught it, so it comes down over the Catcher with everything in it. Nothing is lost: the cost is the trip to fetch it. If the level refuses the crate the flight stays, stacks and all. */
+    private static boolean crash(ServerLevel level, RailgunFlight flight, Vec3 at) {
         CargoCrate crate = CargoCrate.make(level, at.add(0.0, ABOVE, 0.0), Vec3.ZERO, flight.stacks(), flight.id(), flight.owner().orElse(null));
+        if (crate == null) {
+            if (level.getGameTime() % REFUSED_LOG_TICKS == 0L) {
+                LOGGER.warn("A listener refused the crate of flight {} at {}: it waits", flight.id(), at);
+            }
+            return false;
+        }
         for (int climb = 0; climb < MOST_CLIMB && !level.noCollision(crate); climb++) {
             crate.setPos(crate.position().add(0.0, 1.0, 0.0));
         }
         level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.0f, 0.5f);
         flight.owner().map(level.getServer().getPlayerList()::getPlayer).ifPresent(owner -> owner.displayClientMessage(
                 Component.translatable("message.void_reclaimer.railgun.crashed", (int) crate.getX(), (int) crate.getY(), (int) crate.getZ()).withStyle(ChatFormatting.YELLOW), false));
+        return true;
     }
 }

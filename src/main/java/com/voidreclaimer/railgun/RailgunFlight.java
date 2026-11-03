@@ -15,10 +15,10 @@ import net.minecraft.world.phys.Vec3;
  * @param id      fixed as it leaves and given to any crate it becomes, so that arriving twice after a crash can't make two
  * @param owner   whoever linked the railgun: a crate that isn't caught is theirs to fetch
  * @param knocked where a storm knocked it off course, if one did
- * @param done    it has arrived and only waits for a save. Left out of the saved copy on purpose: a flight read back from the disk arrives again,
- *                because whether what it delivered reached the disk can't be known, and doubling a crate is better than losing one
+ * @param doneAt  the game time it arrived, or 0 on its way. Left out of the saved copy on purpose: a flight read back from the disk arrives again,
+ *                because whether what it delivered reached the disk can't be known. A Catcher remembers the id, so that can't double a catch.
  */
-public record RailgunFlight(UUID id, List<CompoundTag> stacks, SensorLink link, Optional<UUID> owner, Vec3 from, long leftAt, long landsAt, Optional<Vec3> knocked, boolean done) {
+public record RailgunFlight(UUID id, List<CompoundTag> stacks, SensorLink link, Optional<UUID> owner, Vec3 from, long leftAt, long landsAt, Optional<Vec3> knocked, long doneAt) {
     public static final Codec<RailgunFlight> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(RailgunFlight::id),
             CompoundTag.CODEC.listOf().fieldOf("stacks").forGetter(RailgunFlight::stacks),
@@ -28,22 +28,27 @@ public record RailgunFlight(UUID id, List<CompoundTag> stacks, SensorLink link, 
             Codec.LONG.fieldOf("left_at").forGetter(RailgunFlight::leftAt),
             Codec.LONG.fieldOf("lands_at").forGetter(RailgunFlight::landsAt),
             Vec3.CODEC.optionalFieldOf("knocked").forGetter(RailgunFlight::knocked)
-    ).apply(instance, (id, stacks, link, owner, from, leftAt, landsAt, knocked) -> new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, knocked, false)));
+    ).apply(instance, (id, stacks, link, owner, from, leftAt, landsAt, knocked) -> new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, knocked, 0L)));
 
     public RailgunFlight {
         stacks = List.copyOf(stacks);
     }
 
-    RailgunFlight finished() {
-        return new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, knocked, true);
+    /** Whether it has arrived. */
+    public boolean done() {
+        return doneAt > 0L;
+    }
+
+    RailgunFlight finished(long now) {
+        return new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, knocked, Math.max(1L, now));
     }
 
     RailgunFlight hurried(long now) {
-        return new RailgunFlight(id, stacks, link, owner, from, leftAt, Math.min(landsAt, now), knocked, done);
+        return new RailgunFlight(id, stacks, link, owner, from, leftAt, Math.min(landsAt, now), knocked, doneAt);
     }
 
     RailgunFlight knockedAt(Vec3 place) {
-        return new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, Optional.of(place), done);
+        return new RailgunFlight(id, stacks, link, owner, from, leftAt, landsAt, Optional.of(place), doneAt);
     }
 
     /** Where it is on its line at {@code now}. */

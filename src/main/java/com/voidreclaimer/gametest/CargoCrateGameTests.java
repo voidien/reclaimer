@@ -105,6 +105,47 @@ public final class CargoCrateGameTests {
         });
     }
 
+    /** A creative body with no room takes nothing: its pack would swallow the stack and keep none of it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFullCreativePackLeavesACrateAlone(GameTestHelper helper) {
+        BlockPos at = new BlockPos(214_200, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            try {
+                player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
+                var inventory = player.getInventory();
+                for (int slot = 0; slot < inventory.items.size(); slot++) {
+                    inventory.setItem(slot, new ItemStack(Items.DIRT, 64));
+                }
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), null);
+                crate.interact(player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(crate.load() == 3 && !crate.isRemoved(), "a full creative pack left it holding " + crate.load());
+                crate.discard();
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** A level that refuses it leaves the stacks with whoever asked: an addon can cancel an entity joining. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRefusedCrateWaitsInItsFlight(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(214_600, TestEventListeners.REFUSED_CRATE_Y, 8);
+        var link = new com.voidreclaimer.railgun.SensorLink(net.minecraft.core.GlobalPos.of(space.dimension(), at), Vec3.atCenterOf(at));
+        var stack = (net.minecraft.nbt.CompoundTag) new ItemStack(Items.IRON_INGOT).save(space.registryAccess());
+        com.voidreclaimer.railgun.RailgunFlights.launch(space, List.of(stack), link, null, Vec3.ZERO, 1);
+        helper.startSequence()
+                .thenExecuteAfter(60, () -> {
+                    var flight = com.voidreclaimer.railgun.RailgunFlights.of(space).stream().filter(each -> each.link().catcher().pos().equals(at)).findFirst().orElse(null);
+                    helper.assertTrue(flight != null && !flight.done(), "a refused crate ended its flight: " + flight);
+                    com.voidreclaimer.railgun.RailgunFlights.forget(space, flight.id());
+                })
+                .thenSucceed();
+    }
+
     /** Nothing can destroy it: what it holds is the only copy. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrateCantBeDestroyed(GameTestHelper helper) {

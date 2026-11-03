@@ -33,6 +33,8 @@ public final class TestEventListeners {
     /** A probe landing at this height fires another, that much higher. */
     public static final int CHAINED_PROBE_Y = 317;
     public static final int CHAINED_PROBE_RISE = 9;
+    /** A crate coming down over a Catcher at this height is refused. */
+    public static final int REFUSED_CRATE_Y = 401;
     /** A shot of just this many stacks is refused. */
     public static final int REFUSED_CRATE_STACKS = 13;
     /** Where crates have been caught. */
@@ -51,6 +53,13 @@ public final class TestEventListeners {
 
     /** A log of this kind is refused when it is done. */
     public static final net.minecraft.resources.ResourceLocation REFUSED_LOG_KIND = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "refused");
+
+    @SubscribeEvent
+    static void onCrateJoining(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof com.voidreclaimer.railgun.CargoCrate && (int) event.getEntity().getY() == REFUSED_CRATE_Y + 2) {
+            event.setCanceled(true);
+        }
+    }
 
     @SubscribeEvent
     static void onRailgunFired(com.voidreclaimer.api.event.RailgunFiredEvent event) {

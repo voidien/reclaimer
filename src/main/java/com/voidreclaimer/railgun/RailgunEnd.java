@@ -4,7 +4,6 @@ import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -100,7 +99,7 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider {
         List<net.minecraft.nbt.CompoundTag> stacks = takeAll(level);
         if (!stacks.isEmpty()) {
             Vec3 place = Optional.ofNullable(Ships.worldCentre(level, worldPosition)).orElse(Vec3.atCenterOf(worldPosition));
-            CargoCrate.make(level, place, Vec3.ZERO, stacks, UUID.randomUUID(), null);
+            RailgunFlights.spill(level, worldPosition, place, stacks);
         }
     }
 
