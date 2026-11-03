@@ -42,7 +42,7 @@ Parts from wrecks, one of a kind, as the owner asked (https://claude.ai/artifact
 - **Tiers:** Worn, Sound, Fine, Exceptional, and Ancient, which only huge wrecks give. A tier sets how many buffs it has, from 1 to 4, and how strong they are, up to three times.
 - **Debuffs** come by chance, up to two, whatever the tier.
 - **Traits are data** (`void_reclaimer:artifact_trait`): ten buffs and ten debuffs ship, and a pack adds more. Each says what it adds to which stats (`api.relic.ArtifactStat`).
-- **Rolled once:** a trait's numbers go into the stack as rolled, into the part's own stats where it has them, so every rule of the body picks them up by itself, and a pack changing a trait later doesn't change a part already found.
+- **Rolled once:** a trait's multipliers go on the stack as rolled, so a pack changing a trait later doesn't change a part already found. They go on the item's own stats as those are read (`Parts`, `Artifacts.applied`), so every rule of the body picks them up by itself, and a balance change to the item reaches parts already found. One rolled before this keeps the finished stats it carries.
 - **How often:** one small wreck in four, one medium in two, and every large or huge one.
 - **Tools:** their speed, wear and energy traits are asked for where a tool is used (`Modules.spend`, `Wear.onToolUse`), and an unstable one now and then does nothing: a use goes unspent, and a mining tool fails a break at no cost. A leaky part drains energy a second while fitted (`relic/ArtifactUse`).
 - **Known by fitting:** the tier shows when you find one, and its traits once it has been fitted, for good. A part's stat lines still show its rolled numbers before that, so a close look can guess.
