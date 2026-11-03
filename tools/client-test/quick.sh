@@ -5,7 +5,7 @@
 #   tools/client-test/quick.sh window [world]  your own game in a real window, in this terminal; `swap` works on it from anywhere
 #   tools/client-test/quick.sh swap            compile, then replace the changed classes in the running game
 #   tools/client-test/quick.sh shot NAME       screenshot to build/client-shots/NAME.png
-#   tools/client-test/quick.sh cmd "/command"  run a chat command
+#   tools/client-test/quick.sh cmd "/command"  run a command or say something, with any screen open, and print what came back in chat
 #   tools/client-test/quick.sh photo NAME [d]  four views (see PhotoScript) joined into build/client-shots/NAME.png, facts printed
 #   tools/client-test/quick.sh compare A B     how two shots differ: changed pixels, where, and a picture marking them (build/client-shots/compare.png)
 #   tools/client-test/quick.sh gui             with a screen open: print its buttons, click regions and overlaps (F6 outlines them on screen)
@@ -33,6 +33,15 @@ SHOTS=build/client-shots
 OWN_DISPLAY=${DISPLAY:-:0}
 export DISPLAY=:99
 XT="python3 -I $ROOT/tools/client-test/xt.py"
+
+# Leaves a command for the game (client/debug/CommandFile): nothing is typed, so no letter is lost, and any screen can be open.
+send() {
+    mkdir -p run/debug
+    printf '%s\n' "$1" >> run/debug/commands.txt
+    for _ in $(seq 1 50); do [ -e run/debug/commands.txt ] || return 0; sleep 0.1; done
+    echo "the game took no command: is it running, and in a world?" >&2
+    return 1
+}
 SCALE=3
 PORT=5005
 
@@ -117,7 +126,7 @@ reload)
     SECONDS=0
     ./gradlew processResources -q || exit 1
     lines=$(wc -l < "$LOG")
-    $XT key t; sleep 0.4; $XT type "/vrphoto reload"; sleep 0.1; $XT key Return
+    send "/vrphoto reload" || exit 1
     for _ in $(seq 1 300); do
         tail -n +"$lines" "$LOG" | grep -aq "TextureAtlas.*Created" && break
         sleep 0.2
@@ -137,7 +146,11 @@ shot)
     import -window root "$SHOTS/$2.png" && echo "$ROOT/$SHOTS/$2.png"
     ;;
 cmd)
-    $XT key t; sleep 0.4; $XT type "$2"; sleep 0.2; $XT key Return; sleep 0.6
+    mark=$(stat -c %s "$LOG")
+    send "$2" || exit 1
+    sleep 0.6
+    # What it said, if anything: `data get`, a debug readout or an error comes back as the answer.
+    tail -c +"$((mark + 1))" "$LOG" | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //' || true
     ;;
 photo)
     shots=run/screenshots
@@ -145,7 +158,7 @@ photo)
     # A sheet is fresh when its last file is newer than this moment; an older sheet of the same name is overwritten.
     touch build/client-photo.stamp
     sleep 0.05
-    $XT key t; sleep 0.4; $XT type "/vrphoto sheet $2 ${3:-0}"; sleep 0.1; $XT key Return
+    send "/vrphoto sheet $2 ${3:-0}" || exit 1
     for _ in $(seq 1 100); do [ "$shots/$2_top.txt" -nt build/client-photo.stamp ] && break; sleep 0.2; done
     [ "$shots/$2_top.txt" -nt build/client-photo.stamp ] || { echo "no sheet appeared" >&2; exit 1; }
     sleep 0.4
@@ -176,7 +189,7 @@ test)
     # Slower than tools/gametest.sh and for the odd look only. Tests at far coordinates need the camera there: /vrphoto focus x y z.
     name=$(tr '[:upper:]' '[:lower:]' <<< "$2")
     lines=$(wc -l < "$LOG")
-    $XT key t; sleep 0.4; $XT type "/test run $name"; sleep 0.1; $XT key Return
+    send "/test run $name" || exit 1
     for _ in $(seq 1 ${3:-150}); do
         tail -n +"$lines" "$LOG" | grep -aqE "CHAT\] .*($name|No such test)|$name failed at" && break
         sleep 0.2

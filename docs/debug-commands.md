@@ -157,7 +157,7 @@ All start with `/vrphoto`, and they run on the client.
 | `shot NAME` | A screenshot to `build/client-shots/NAME.png` |
 | `photo NAME [distance]` | Four views joined into one picture, with the facts printed |
 | `compare A B` | How two shots differ |
-| `cmd "/command"` | Runs a chat command, with no screen open |
+| `cmd "/command"` | Runs a command, or says a line, with any screen open, and prints what came back in chat. Nothing is typed: it goes through `debug/commands.txt` in the game folder (`client/debug/CommandFile`, dev runs only), so `data get`, a debug readout or an error is an answer a script can read |
 | `gui` | With a screen open, prints its buttons, click regions and overlaps |
 | `test NAME` | Runs a GameTest in the live client, to watch it |
 | `gclick X Y`, `gsclick X Y`, `ghover X Y`, `gdrag X Y DX DY` | Mouse at GUI coordinates, the second with Shift held |
