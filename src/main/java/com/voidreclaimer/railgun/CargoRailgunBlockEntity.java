@@ -36,6 +36,8 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
     private UUID linkedBy;
     private long reloadUntil;
     private boolean powered;
+    /** Whether {@link #powered} has been read or worked out yet: false only in one just placed. */
+    private boolean known;
 
     public CargoRailgunBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CARGO_RAILGUN.get(), pos, state);
@@ -105,6 +107,16 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
         return null;
     }
 
+    /** Placed against a signal already on, it takes that as the way things are, and only a signal that comes on later fires it. */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (!known && level != null && !level.isClientSide()) {
+            powered = level.hasNeighborSignal(worldPosition);
+            known = true;
+        }
+    }
+
     /** A redstone signal: it fires as one comes on, and not again until it has gone off. */
     void signal(boolean on) {
         if (on && !powered) {
@@ -156,5 +168,6 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
         linkedBy = tag.hasUUID(LINKED_BY) ? tag.getUUID(LINKED_BY) : null;
         reloadUntil = tag.getLong(RELOAD_UNTIL);
         powered = tag.getBoolean(POWERED);
+        known = true;
     }
 }

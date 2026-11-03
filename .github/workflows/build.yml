@@ -90,6 +90,9 @@ jobs:
           - aProbeOutlivesARestart
           - aShotOutlivesACrash
           - aCrateInFlightOutlivesACrash
+          - aCaughtCrateOutlivesACrash
+          - aCaughtCrateIsNotDoubledByACrash
+          - aSpilledCrateOutlivesACrash
           - aLandedShellIsNotDoubledByACrash
           - aLandedShellOutlivesACrash
           - aWokenShellOutlivesACrash

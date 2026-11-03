@@ -117,12 +117,14 @@ public final class RailgunShotGameTests {
             gun.setTarget(link(space, far), null);
             gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
             gun.crate().setItem(0, new ItemStack(Items.IRON_INGOT));
-            space.setBlock(pos.north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
-            helper.assertTrue(gun.load() == 0, "a signal didn't fire it");
-            clear(space, far);
-            space.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), 3);
-            space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-            helper.succeed();
+            helper.runAfterDelay(2, () -> {
+                space.setBlock(pos.north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                helper.assertTrue(gun.load() == 0, "a signal didn't fire it");
+                clear(space, far);
+                space.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            });
         });
     }
 
@@ -174,8 +176,8 @@ public final class RailgunShotGameTests {
         });
     }
 
-    /** A Catcher with power and room takes the lot and pays for it, an addon hears, and the flight goes once a save has written that. */
-    @GameTest(template = "empty", timeoutTicks = 200)
+    /** A Catcher with power and room takes the lot and pays for it, an addon hears, and the flight goes only at a save once its chunk is safe. */
+    @GameTest(template = "empty", timeoutTicks = 700)
     public static void aCatcherCatchesACrate(GameTestHelper helper) {
         BlockPos at = new BlockPos(216_000, 80, 0);
         NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
@@ -183,17 +185,80 @@ public final class RailgunShotGameTests {
             RailgunCatcherBlockEntity catcher = catcher(space, at);
             catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
             RailgunFlights.launch(space, stacks(space), link(space, at), null, Vec3.ZERO, 1);
-            helper.succeedWhen(() -> {
-                helper.assertTrue(flightTo(space, at).filter(RailgunFlight::done).isPresent(), "it hasn't arrived");
-                helper.assertTrue(catcher.load() == 2, "it caught " + catcher.load() + " stacks");
-                helper.assertTrue(catcher.crate().countItem(Items.IRON_INGOT) == 40, "it holds " + catcher.crate().countItem(Items.IRON_INGOT) + " iron");
-                helper.assertTrue(catcher.storedEnergy() == catcher.energyCapacity() - Config.RAILGUN_CATCH_FE.get(), "it has " + catcher.storedEnergy() + " FE");
-                helper.assertTrue(cratesAt(space, at).isEmpty(), "a caught crate came down too");
-                helper.assertTrue(TestEventListeners.CAUGHT_CRATES.contains(at), "no event");
-                NeoForge.EVENT_BUS.post(new LevelEvent.Save(space));
-                helper.assertTrue(flightTo(space, at).isEmpty(), "the flight outlived a save");
-                catcher.crate().clearContent();
-                space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(flightTo(space, at).filter(RailgunFlight::done).isPresent(), "it hasn't arrived"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(catcher.load() == 2, "it caught " + catcher.load() + " stacks");
+                        helper.assertTrue(catcher.crate().countItem(Items.IRON_INGOT) == 40, "it holds " + catcher.crate().countItem(Items.IRON_INGOT) + " iron");
+                        helper.assertTrue(catcher.storedEnergy() == catcher.energyCapacity() - Config.RAILGUN_CATCH_FE.get(), "it has " + catcher.storedEnergy() + " FE");
+                        helper.assertTrue(cratesAt(space, at).isEmpty(), "a caught crate came down too");
+                        helper.assertTrue(TestEventListeners.CAUGHT_CRATES.contains(at), "no event");
+                        NeoForge.EVENT_BUS.post(new LevelEvent.Save(space));
+                        helper.assertTrue(flightTo(space, at).isPresent(), "a save straight after took the flight, before its chunk was safe");
+                    })
+                    .thenExecuteAfter(420, () -> {
+                        NeoForge.EVENT_BUS.post(new LevelEvent.Save(space));
+                        helper.assertTrue(flightTo(space, at).isEmpty(), "the flight outlived a save long after");
+                        catcher.crate().clearContent();
+                        space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A flight that arrives again adds nothing, however it got its second chance. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCatcherCatchesOnlyOnce(GameTestHelper helper) {
+        BlockPos at = new BlockPos(220_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            RailgunCatcherBlockEntity catcher = catcher(space, at);
+            catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            RailgunFlights.launch(space, stacks(space), link(space, at), null, Vec3.ZERO, 1);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(flightTo(space, at).filter(RailgunFlight::done).isPresent(), "it hasn't arrived"))
+                    .thenExecute(() -> {
+                        var flight = flightTo(space, at).orElseThrow();
+                        var ops = space.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+                        var read = RailgunFlight.CODEC.parse(ops, RailgunFlight.CODEC.encodeStart(ops, flight).getOrThrow()).getOrThrow();
+                        catcher.loadWithComponents(catcher.saveWithoutMetadata(space.registryAccess()), space.registryAccess());
+                        space.setData(com.voidreclaimer.registry.ModAttachments.RAILGUN_FLIGHTS, RailgunFlights.of(space).stream().map(each -> each.id().equals(flight.id()) ? read : each).toList());
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(flightTo(space, at).filter(RailgunFlight::done).isPresent(), "it didn't arrive again"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(catcher.crate().countItem(Items.IRON_INGOT) == 40, "after arriving twice it holds " + catcher.crate().countItem(Items.IRON_INGOT) + " iron");
+                        helper.assertTrue(catcher.storedEnergy() == catcher.energyCapacity() - Config.RAILGUN_CATCH_FE.get(), "it paid twice: " + catcher.storedEnergy());
+                        helper.assertTrue(cratesAt(space, at).isEmpty(), "a crate came down as well");
+                        catcher.crate().clearContent();
+                        clear(space, at);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A gun placed against a signal already on isn't fired by the next thing to change beside it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGunPlacedOnASignalWaitsForTheNext(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(220_400, 80, 0);
+        BlockPos far = pos.south(20);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            space.setBlock(pos.north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            CargoRailgunBlockEntity gun = gun(space, pos);
+            catcher(space, far);
+            gun.setTarget(link(space, far), null);
+            gun.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            gun.crate().setItem(0, new ItemStack(Items.IRON_INGOT));
+            // A new block entity reads the world on the tick after it is placed.
+            helper.runAfterDelay(2, () -> {
+                space.setBlock(pos.east(), Blocks.STONE.defaultBlockState(), 3);
+                helper.assertTrue(gun.load() == 1, "it fired on a signal that was already on");
+                gun.crate().clearContent();
+                clear(space, far);
+                space.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
             });
         });
     }
@@ -259,7 +324,7 @@ public final class RailgunShotGameTests {
     public static void aFinishedFlightIsSavedAsNotFinished(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        var flight = new RailgunFlight(new UUID(1L, 2L), stacks(level), link(level, BlockPos.ZERO), Optional.of(new UUID(3L, 4L)), new Vec3(1.0, 2.0, 3.0), 10L, 20L, true);
+        var flight = new RailgunFlight(new UUID(1L, 2L), stacks(level), link(level, BlockPos.ZERO), Optional.of(new UUID(3L, 4L)), new Vec3(1.0, 2.0, 3.0), 10L, 20L, 15L);
         var read = RailgunFlight.CODEC.parse(ops, RailgunFlight.CODEC.encodeStart(ops, flight).getOrThrow()).getOrThrow();
         helper.assertFalse(read.done(), "it read back as done");
         helper.assertTrue(read.id().equals(flight.id()) && read.stacks().equals(flight.stacks()) && read.owner().equals(flight.owner()) && read.landsAt() == 20L, "it came back as " + read);

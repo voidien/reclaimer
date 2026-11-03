@@ -32,6 +32,9 @@ public final class RestartGameTests {
     private static final BlockPos PROBE_TARGET = new BlockPos(211_000, 300, 8);
     private static final java.util.UUID PROBE_OWNER = new java.util.UUID(70L, 71L);
     private static final int PROBE_TICKS = 100_000;
+    private static final BlockPos CATCH_SPOT = new BlockPos(213_000, 300, 8);
+    private static final BlockPos ONCE_SPOT = new BlockPos(213_400, 300, 8);
+    private static final BlockPos SPILL_SPOT = new BlockPos(213_800, 300, 8);
     private static final BlockPos RAILGUN_SPOT = new BlockPos(212_600, 300, 8);
     private static final BlockPos RAILGUN_TARGET = RAILGUN_SPOT.south(100);
     private static final BlockPos SHOT_SPOT = new BlockPos(211_400, 300, 8);
@@ -415,6 +418,117 @@ public final class RestartGameTests {
                     helper.assertTrue(wreck.items().size() > Bodies.data(wreck).sections().size(), "the sections are not in the wreck");
                     helper.succeed();
                 });
+    }
+
+    private static com.voidreclaimer.railgun.RailgunFlight flightTo(ServerLevel space, BlockPos catcher) {
+        return com.voidreclaimer.railgun.RailgunFlights.of(space).stream().filter(each -> each.link().catcher().pos().equals(catcher)).findFirst().orElse(null);
+    }
+
+    private static com.voidreclaimer.railgun.RailgunCatcherBlockEntity charged(ServerLevel space, BlockPos at) {
+        space.setBlock(at, com.voidreclaimer.registry.ModBlocks.RAILGUN_CATCHER.get().defaultBlockState(), 3);
+        var catcher = (com.voidreclaimer.railgun.RailgunCatcherBlockEntity) space.getBlockEntity(at);
+        catcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+        return catcher;
+    }
+
+    private static void sendCrate(ServerLevel space, BlockPos catcher) {
+        var stack = (net.minecraft.nbt.CompoundTag) new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 9).save(space.registryAccess());
+        var link = new com.voidreclaimer.railgun.SensorLink(net.minecraft.core.GlobalPos.of(space.dimension(), catcher), Vec3.atCenterOf(catcher));
+        com.voidreclaimer.railgun.RailgunFlights.launch(space, java.util.List.of(stack), link, null, Vec3.ZERO, 1);
+    }
+
+    /** A level save right after a catch must not let the flight go: the Catcher's chunk can still be unwritten, and then the crate would be nowhere. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCaughtCrateOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, CATCH_SPOT, 1, () -> {
+            charged(space, CATCH_SPOT);
+            space.getChunkSource().save(true);
+            sendCrate(space, CATCH_SPOT);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(flightTo(space, CATCH_SPOT) != null && flightTo(space, CATCH_SPOT).done(), "it hasn't arrived"))
+                    .thenExecute(() -> {
+                        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Save(space));
+                        com.voidreclaimer.link.Links.saveLevelDataNow(space);
+                        RestartTests.crash();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCaughtCrateOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new net.minecraft.world.level.ChunkPos(CATCH_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.succeedWhen(() -> {
+            var catcher = (com.voidreclaimer.railgun.RailgunCatcherBlockEntity) space.getChunk(CATCH_SPOT).getBlockEntity(CATCH_SPOT);
+            helper.assertTrue(catcher != null && catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND) == 9, "the Catcher came back with " + (catcher == null ? "nothing" : catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND) + " diamonds"));
+            space.setChunkForced(chunk.x, chunk.z, false);
+        });
+    }
+
+    /** With the Catcher's chunk on the disk and the flight still on the list, the crate arrives again and must add nothing. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCaughtCrateIsNotDoubledByACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, ONCE_SPOT, 1, () -> {
+            charged(space, ONCE_SPOT);
+            sendCrate(space, ONCE_SPOT);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(flightTo(space, ONCE_SPOT) != null && flightTo(space, ONCE_SPOT).done(), "it hasn't arrived"))
+                    .thenExecute(() -> {
+                        space.getChunkSource().save(true);
+                        RestartTests.crash();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCaughtCrateIsNotDoubledByACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new net.minecraft.world.level.ChunkPos(ONCE_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flightTo(space, ONCE_SPOT) != null && flightTo(space, ONCE_SPOT).done(), "it hasn't arrived again"))
+                .thenExecute(() -> {
+                    var catcher = (com.voidreclaimer.railgun.RailgunCatcherBlockEntity) space.getChunk(ONCE_SPOT).getBlockEntity(ONCE_SPOT);
+                    helper.assertTrue(catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND) == 9, "it holds " + catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND) + " diamonds");
+                    space.setChunkForced(chunk.x, chunk.z, false);
+                })
+                .thenSucceed();
+    }
+
+    /** Taking an end away empties the chunk at once, and a crate reaches the disk only at a save: the flight has to carry it until then. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSpilledCrateOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, SPILL_SPOT, 1, () -> {
+            var catcher = charged(space, SPILL_SPOT);
+            catcher.crate().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 9));
+            space.destroyBlock(SPILL_SPOT, false);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertFalse(space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(SPILL_SPOT).inflate(4.0)).isEmpty(), "no crate"))
+                    .thenExecute(() -> {
+                        space.getChunkSource().save(true);
+                        RestartTests.crash();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSpilledCrateOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new net.minecraft.world.level.ChunkPos(SPILL_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.succeedWhen(() -> {
+            var crates = space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(SPILL_SPOT).inflate(4.0));
+            helper.assertTrue(crates.size() == 1 && crates.get(0).load() == 1, "after the crash there are " + crates.size() + " crates");
+            crates.forEach(com.voidreclaimer.railgun.CargoCrate::discard);
+            space.setChunkForced(chunk.x, chunk.z, false);
+        });
     }
 
     /** A crate leaves the railgun's chunk for the level's list, and that chunk can reach the disk first: the flight has to be there before it. */

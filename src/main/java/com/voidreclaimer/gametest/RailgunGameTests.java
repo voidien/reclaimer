@@ -133,10 +133,11 @@ public final class RailgunGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             catcher(level, pos).crate().setItem(5, new ItemStack(Items.DIAMOND, 7));
             level.destroyBlock(pos, false);
-            var crates = level.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new AABB(pos).inflate(3.0));
-            helper.assertTrue(crates.size() == 1 && crates.get(0).load() == 1, "it left " + crates);
-            crates.forEach(com.voidreclaimer.railgun.CargoCrate::discard);
-            helper.succeed();
+            helper.succeedWhen(() -> {
+                var crates = level.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new AABB(pos).inflate(4.0));
+                helper.assertTrue(crates.size() == 1 && crates.get(0).load() == 1, "it left " + crates);
+                crates.forEach(com.voidreclaimer.railgun.CargoCrate::discard);
+            });
         });
     }
 }
