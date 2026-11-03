@@ -36,6 +36,7 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
     private static final double AIR = 0.98;
     /** Slower than this it has stopped, and need not be moved. */
     private static final double STILL = 1.0E-7;
+    private static final int NOTE_TICKS = 100;
 
     private ListTag items = new ListTag();
     @Nullable
@@ -60,7 +61,11 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
         crate.setDeltaMovement(drift);
         crate.owner = owner;
         crate.items.addAll(stacks);
-        return level.addFreshEntity(crate) ? crate : null;
+        if (!level.addFreshEntity(crate)) {
+            return null;
+        }
+        CrateList.note(level, crate);
+        return crate;
     }
 
     /** How many stacks it holds. */
@@ -88,6 +93,18 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
             motion = horizontalCollision || verticalCollision ? Vec3.ZERO : motion;
         }
         setDeltaMovement(motion);
+        if (level() instanceof ServerLevel server && tickCount % NOTE_TICKS == 0) {
+            CrateList.note(server, this);
+        }
+    }
+
+    /** Gone for good, as an unload isn't, it leaves the list. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && level() instanceof ServerLevel server) {
+            CrateList.forget(server, getUUID());
+        }
+        super.remove(reason);
     }
 
     @Override
@@ -126,6 +143,8 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
         items = left;
         if (items.isEmpty()) {
             discard();
+        } else {
+            CrateList.note(server.serverLevel(), this);
         }
         server.displayClientMessage(Component.translatable("message.void_reclaimer.crate.taken", taken, items.size()), true);
         return InteractionResult.CONSUME;

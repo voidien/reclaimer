@@ -88,7 +88,8 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `relic near [range]` | The nearest wrecks to you, up to six, with their designs, kinds, how far they lie from you and from spawn, and whether they have gone dark |
 | `relic build <design>` | Builds a wreck of that design 40 blocks ahead of you, a new one each time, to look at it |
 | `debug pylon` | The Shield Pylon of the sector you're in: cells left and in the way, Shield Cells, slurry, charge, its shaft's axis, live RPM, and whether it is overstressed |
-| `debug railguns` | Every crate in flight in this level: its Catcher, its stacks and how long it has left |
+| `debug railguns` | Every crate in flight in this level: its Catcher, its stacks and its stage, from ticks left to when its row is safe to drop |
+| `debug crates` | Every Cargo Crate in this level, loaded or not, from where it was last seen (`railgun/CrateList`): its stacks and who it is for |
 | `debug railguns hurry` | Makes them all arrive now |
 | `debug probes` | Every probe in this level: where it is aimed, what it carries, how far along it is |
 | `debug probes hurry` | Lands them all now, and lets go of any chunk they still hold |
