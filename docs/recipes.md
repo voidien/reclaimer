@@ -308,7 +308,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `water_bucket` | Fan freezing | Water Bucket | Packed Ice, Bucket |  | MachineGameTests |
 | `water_from_cryo_ice` | Basin and Mixer | Crushed Cryo-Ice | Water | heated | BasinRigGameTests |
 | `micro_alloy_sheet` | Mechanical Press | Refined Metal Nodule | Micro-Alloy Sheet |  | PressRigGameTests |
-| `refined_metal_nodule` | Fan blasting | Metallic Grains | Refined Metal Nodule |  | not yet |
+| `refined_metal_nodule` | Fan blasting | Metallic Grains | Refined Metal Nodule |  | FanRigGameTests |
 | `quantum_receiver` | Sequenced Assembly | Micro-Alloy Sheet, Carbon Composite Plate, High-Efficiency Solar Cell, Precision Mechanism, Coolant Fluid | Sub-Light Quantum Receiver |  | AssemblyRigGameTests |
 | `high_output_solar_sail` | Sequenced Assembly | Micro-Alloy Sheet, High-Efficiency Solar Cell, Carbon Composite Plate, Water | High-Output Solar Sail |  | AssemblyRigGameTests |
 | `advanced_sensor_unit` | Deployer | Doped Silicon Ingot, Electron Tube | Advanced Sensor Unit |  | DeployerRigGameTests |
