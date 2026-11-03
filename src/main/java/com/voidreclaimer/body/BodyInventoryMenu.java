@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
  * ({@link InventoryLock}); the screen greys them out. Menu slots 0..26 are the main rows (inventory slots 9..35), 27..35 the hotbar.
  */
 public class BodyInventoryMenu extends AbstractContainerMenu {
+    public static final int BREAK_DOWN = 0;
     public static final int COLUMNS = 9;
     public static final int MAIN_SLOTS = 27;
     public static final int HOTBAR_SLOTS = 9;
@@ -52,6 +53,12 @@ public class BodyInventoryMenu extends AbstractContainerMenu {
     /** Whether the main-inventory slot behind a menu slot is locked by the body. */
     public boolean isLocked(Slot slot) {
         return InventoryLock.isLocked(owner, slot.getContainerSlot());
+    }
+
+    /** The artifact on the cursor is broken down: a choice made on purpose, as no click in the hand or held button can be. */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        return id == BREAK_DOWN && player instanceof net.minecraft.server.level.ServerPlayer server && com.voidreclaimer.relic.ArtifactUse.breakDownCarried(server, this);
     }
 
     @Override

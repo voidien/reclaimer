@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -26,6 +27,10 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     private static final int LOCKED = 0xCC05070A;
     private static final int ACCENT = 0xFF7FD4FF;
     private static final int DIM = 0xFF7A8794;
+    private static final int ARMED_TICKS = 60;
+
+    private Button breakDown;
+    private int armedFor;
 
     public BodyInventoryScreen(BodyInventoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -43,7 +48,30 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         x += 62;
         x = tab(x, 66, "replicator.void_reclaimer.tab.replicator", ReplicatorScreen.Start.RECIPES);
         x = tab(x, 44, "replicator.void_reclaimer.tab.body", ReplicatorScreen.Start.BODY);
-        tab(x, 44, "replicator.void_reclaimer.tab.logs", ReplicatorScreen.Start.LOGS);
+        x = tab(x, 44, "replicator.void_reclaimer.tab.logs", ReplicatorScreen.Start.LOGS);
+        breakDown = addRenderableWidget(Button.builder(Component.translatable("menu.void_reclaimer.break_down"), b -> pressBreakDown())
+                .bounds(x, topPos + 18, leftPos + WIDTH - 6 - x, 16)
+                .tooltip(Tooltip.create(Component.translatable("menu.void_reclaimer.break_down.hint"))).build());
+        breakDown.active = false;
+    }
+
+    /** The first press asks and the second, soon after, does it: what it breaks is gone for good. */
+    private void pressBreakDown() {
+        if (armedFor > 0) {
+            armedFor = 0;
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, BodyInventoryMenu.BREAK_DOWN);
+        } else {
+            armedFor = ARMED_TICKS;
+        }
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        boolean carrying = com.voidreclaimer.relic.Artifact.of(menu.getCarried()) != null;
+        breakDown.active = carrying;
+        armedFor = carrying ? Math.max(0, armedFor - 1) : 0;
+        breakDown.setMessage(Component.translatable(armedFor > 0 ? "menu.void_reclaimer.break_down.sure" : "menu.void_reclaimer.break_down"));
     }
 
     private int tab(int x, int width, String key, ReplicatorScreen.Start start) {

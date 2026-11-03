@@ -21,12 +21,6 @@ public class ModuleItem extends Item {
     }
 
     @Override
-    public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
-        var artifact = com.voidreclaimer.relic.ArtifactUse.use(level, player, hand);
-        return artifact.getResult() == net.minecraft.world.InteractionResult.PASS ? super.use(level, player, hand) : artifact;
-    }
-
-    @Override
     public Component getName(ItemStack stack) {
         return com.voidreclaimer.relic.Artifacts.named(stack, super.getName(stack));
     }
