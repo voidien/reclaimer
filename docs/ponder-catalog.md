@@ -19,6 +19,9 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 |---|---|---|---|
 | `press` | Every pressing recipe, on a Mechanical Press over a Depot | `PressRigGameTests` | None yet |
 | `fan` | Every fan recipe, on an Encased Fan blowing through water, lava or powder snow onto a Depot | `FanRigGameTests` | None yet |
+| `mixer` | Every unheated mixing recipe | `BasinRigGameTests` | None yet |
+| `mixer_heated` | Every heated and superheated mixing recipe, on a Blaze Burner | `BasinRigGameTests` | None yet |
+| `compactor` | Every compacting recipe, on a Press over a Basin | `BasinRigGameTests` | None yet |
 
 ## Machines with no scene
 Blocks with a block entity. The first group would teach most, because how they work can't be guessed from the block.

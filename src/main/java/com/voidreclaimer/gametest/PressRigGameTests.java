@@ -3,8 +3,6 @@ package com.voidreclaimer.gametest;
 import com.simibubi.create.AllRecipeTypes;
 import com.simibubi.create.content.logistics.depot.DepotBlockEntity;
 import com.voidreclaimer.VoidReclaimer;
-import java.util.Comparator;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,13 +26,6 @@ public final class PressRigGameTests {
 
     private PressRigGameTests() {}
 
-    private static List<RecipeHolder<?>> recipes(ServerLevel level, RecipeType<?> type) {
-        return level.getRecipeManager().getRecipes().stream()
-                .filter(holder -> holder.value().getType() == type && holder.id().getNamespace().equals(VoidReclaimer.MOD_ID))
-                .sorted(Comparator.comparing(holder -> holder.id().toString()))
-                .toList();
-    }
-
     @GameTest(template = "empty", timeoutTicks = 800)
     public static void everyPressingRecipeRunsOnARealPress(GameTestHelper helper) {
         NaniteGameTests.inLoadedArea(helper, AREA, 6, () -> {
@@ -43,7 +34,7 @@ public final class PressRigGameTests {
             Rigs.turn(level, AREA.offset(MOTOR), 256);
             BlockPos at = AREA.offset(DEPOT);
             RecipeType<?> pressing = AllRecipeTypes.PRESSING.getType();
-            Rigs.<RecipeHolder<?>>runAll(helper, recipes(level, pressing), 100, holder -> holder.id().getPath(),
+            Rigs.<RecipeHolder<?>>runAll(helper, Rigs.recipes(level, pressing), 100, holder -> holder.id().getPath(),
                     holder -> {
                         ItemStack input = holder.value().getIngredients().get(0).getItems()[0].copy();
                         IItemHandler depot = level.getCapability(Capabilities.ItemHandler.BLOCK, at, null);
