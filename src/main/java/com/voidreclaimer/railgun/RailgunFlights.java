@@ -76,6 +76,18 @@ public final class RailgunFlights {
         launch(level, stacks, new SensorLink(GlobalPos.of(level.dimension(), block), place), null, place, 0);
     }
 
+    /** Where {@code flight} is in its life, for a debug readout: a crash window should be easy to see. */
+    public static String stage(RailgunFlight flight, long now) {
+        if (flight.done()) {
+            long left = SETTLE_TICKS - (now - flight.doneAt());
+            return left > 0L ? "arrived, safe to drop in " + left + " ticks" : "arrived, goes at the next save";
+        }
+        if (flight.knocked().isPresent()) {
+            return "knocked off course at " + BlockPos.containing(flight.knocked().get()).toShortString() + ", waiting for its chunk";
+        }
+        return now < flight.landsAt() ? (flight.landsAt() - now) + " ticks left" : "here, waiting for its chunk or a Catcher";
+    }
+
     /** Makes every flight in {@code level} arrive now. */
     public static void hurry(ServerLevel level) {
         long now = level.getGameTime();

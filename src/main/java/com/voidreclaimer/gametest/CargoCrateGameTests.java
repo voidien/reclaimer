@@ -146,6 +146,27 @@ public final class CargoCrateGameTests {
                 .thenSucceed();
     }
 
+    /** One in an unloaded chunk can't be found any other way, so a crate keeps a row: added as it is made, updated as it goes, and gone when it is. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrateIsOnTheList(GameTestHelper helper) {
+        BlockPos at = new BlockPos(214_800, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            UUID owner = UUID.randomUUID();
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), new Vec3(0.5, 0.0, 0.0), stacks(space), UUID.randomUUID(), owner);
+            var row = com.voidreclaimer.railgun.CrateList.of(space).stream().filter(each -> each.id().equals(crate.getUUID())).findFirst().orElse(null);
+            helper.assertTrue(row != null && row.at().equals(at) && row.stacks() == 3 && row.owner().filter(owner::equals).isPresent(), "its row is " + row);
+            for (int tick = 0; tick < 110; tick++) {
+                crate.tick();
+            }
+            var moved = com.voidreclaimer.railgun.CrateList.of(space).stream().filter(each -> each.id().equals(crate.getUUID())).findFirst().orElseThrow();
+            helper.assertTrue(moved.at().getX() > at.getX() + 40, "the list has it at " + moved.at() + ", and it is at " + crate.blockPosition());
+            crate.discard();
+            helper.assertTrue(com.voidreclaimer.railgun.CrateList.of(space).stream().noneMatch(each -> each.id().equals(crate.getUUID())), "a gone crate stayed on the list");
+            helper.succeed();
+        });
+    }
+
     /** Nothing can destroy it: what it holds is the only copy. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrateCantBeDestroyed(GameTestHelper helper) {

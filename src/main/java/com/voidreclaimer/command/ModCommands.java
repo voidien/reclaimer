@@ -233,11 +233,22 @@ public final class ModCommands {
         var flights = com.voidreclaimer.railgun.RailgunFlights.of(level);
         source.sendSuccess(() -> Component.literal(flights.size() + " crates in this level"), false);
         for (var flight : flights) {
-            long left = flight.landsAt() - level.getGameTime();
             source.sendSuccess(() -> Component.literal(flight.link().catcher().pos().toShortString() + ": " + flight.stacks().size() + " stacks, "
-                    + (flight.done() ? "arrived, waiting for a save" : Math.max(0L, left) + " ticks left")), false);
+                    + com.voidreclaimer.railgun.RailgunFlights.stage(flight, level.getGameTime())), false);
         }
         return flights.size();
+    }
+
+    private static int crates(CommandSourceStack source) {
+        var level = source.getLevel();
+        var rows = com.voidreclaimer.railgun.CrateList.of(level);
+        source.sendSuccess(() -> Component.literal(rows.size() + " crates in this level"), false);
+        for (var row : rows) {
+            boolean here = level.getEntity(row.id()) != null;
+            source.sendSuccess(() -> Component.literal(row.at().toShortString() + ": " + row.stacks() + " stacks, " + (here ? "loaded" : "not loaded, last seen there")
+                    + row.owner().map(owner -> ", for " + owner).orElse("")), false);
+        }
+        return rows.size();
     }
 
     private static int probes(CommandSourceStack source) {
@@ -351,6 +362,7 @@ public final class ModCommands {
                                 .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
                                 .then(Commands.literal("down").executes(ctx -> shield(ctx.getSource(), false))))
                         .then(Commands.literal("pylon").executes(ctx -> pylon(ctx.getSource())))
+                        .then(Commands.literal("crates").executes(ctx -> crates(ctx.getSource())))
                         .then(Commands.literal("railguns")
                                 .executes(ctx -> railguns(ctx.getSource()))
                                 .then(Commands.literal("hurry").executes(ctx -> {
