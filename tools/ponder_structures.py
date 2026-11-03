@@ -20,6 +20,7 @@ TANK = {'Name': 'create:fluid_tank', 'Properties': {'bottom': 'true', 'top': 'tr
 HOPPER_DOWN = {'Name': 'minecraft:hopper', 'Properties': {'enabled': 'true', 'facing': 'down'}}
 HOPPER_SOUTH = {'Name': 'minecraft:hopper', 'Properties': {'enabled': 'true', 'facing': 'south'}}
 CHEST = {'Name': 'minecraft:chest', 'Properties': {'facing': 'north', 'type': 'single', 'waterlogged': 'false'}}
+GLASS = {'Name': 'minecraft:glass'}
 LEVER = {'Name': 'minecraft:lever', 'Properties': {'face': 'floor', 'facing': 'north', 'powered': 'false'}}
 
 
@@ -39,6 +40,9 @@ STRUCTURES = {
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): {'Name': 'create:mechanical_press', 'Properties': {'facing': 'east'}},
               (2, 1, 2): {'Name': 'create:depot'}},
+    # The space at (2, 1, 2) is for the catalyst, which a test or a scene puts there; the glass keeps its fluid in.
+    'fan': {(0, 1, 2): MOTOR, (1, 1, 2): {'Name': 'create:encased_fan', 'Properties': {'facing': 'east', 'waterlogged': 'false'}},
+            (3, 1, 2): {'Name': 'create:depot'}, (2, 1, 1): GLASS, (2, 1, 3): GLASS, (2, 2, 2): GLASS},
 }
 
 
