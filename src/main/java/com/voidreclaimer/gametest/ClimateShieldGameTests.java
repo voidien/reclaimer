@@ -301,13 +301,22 @@ public final class ClimateShieldGameTests {
         });
     }
 
+    private static void whenEntitiesTick(GameTestHelper helper, ServerLevel level, BlockPos pos, Runnable then) {
+        if (level.isPositionEntityTicking(pos) && level.isPositionEntityTicking(pos.west(8))) {
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> whenEntitiesTick(helper, level, pos, then));
+        }
+    }
+
     /** They come out to their Monolith for a while, and then go back to their days. */
-    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    @GameTest(template = "empty", timeoutTicks = 1_000, batch = BATCH)
     public static void villagersGatherWhenItGoesUp(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
         BlockPos pos = spot(9);
         SpireGameTests.forceChunks(earth, pos, 3, true);
-        helper.runAfterDelay(10, () -> {
+        // A villager in a chunk that isn't up yet can't be found, so what it does there would prove nothing.
+        whenEntitiesTick(helper, earth, pos.east(8), () -> {
             earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
             var monolith = (com.voidreclaimer.monolith.MonolithBlockEntity) earth.getBlockEntity(pos);
             var villager = net.minecraft.world.entity.EntityType.VILLAGER.create(earth);
