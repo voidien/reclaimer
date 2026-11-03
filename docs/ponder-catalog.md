@@ -17,6 +17,7 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 
 | Rig | Runs | Test | Scene |
 |---|---|---|---|
+| `press` | Every pressing recipe, on a Mechanical Press over a Depot | `PressRigGameTests` | None yet |
 
 ## Machines with no scene
 Blocks with a block entity. The first group would teach most, because how they work can't be guessed from the block.
