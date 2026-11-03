@@ -1,0 +1,328 @@
+# Recipes
+
+Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
+
+163 rows, with the 16 envelope colours as one and shells at the default price. 73 open in survival today.
+
+## Replicator
+
+Dust is Metallic / Silicate / Ice / Carbon.
+
+### Awakening
+
+Available from the start
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `scaffold` | Scaffold x8 | blocks | 0 / 8 / 0 / 0 | 5 s |  |  |  |
+| `dust_sensor` | Dust Sensor | modules | 10 / 15 / 0 / 5 | 20 s |  | 1 |  |
+| `rotor_arm` | Rotor Arm | parts | 5 / 2 / 0 / 0 | 15 s |  | 1 |  |
+| `thruster_mk1` | Thruster Mk I | parts | 10 / 5 / 0 / 0 | 30 s |  | 1 |  |
+
+### First Dust
+
+Collect any cosmic dust
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `carbon_flakes` | Carbon Flakes x4 | materials | 0 / 0 / 0 / 8 | 10 s |  |  |  |
+| `metallic_grains` | Metallic Grains x4 | materials | 8 / 0 / 0 / 0 | 10 s |  |  |  |
+| `raw_ice_shards` | Raw Ice Shards x4 | materials | 0 / 0 / 8 / 0 | 10 s |  |  |  |
+| `silicon_grit` | Silicon Grit x4 | materials | 0 / 8 / 0 / 0 | 10 s |  |  |  |
+| `core_mk1` | Core Mk I | parts | 15 / 10 / 0 / 5 | 45 s |  | 1 |  |
+| `drone_hull` | Drone Hull | parts | 20 / 10 / 0 / 0 | 60 s |  | 1 |  |
+| `drone_kit` | Drone Kit x7 | parts | 40 / 20 / 0 / 0 | 80 s |  | 1 |  |
+| `sensor_dome` | Sensor Dome | parts | 4 / 4 / 0 / 0 | 15 s |  | 1 |  |
+| `storage_mk1` | Storage Pod Mk I | parts | 8 / 8 / 0 / 0 | 30 s |  | 1 |  |
+| `tool_claw` | Tool Claw | parts | 5 / 3 / 0 / 0 | 15 s |  | 1 |  |
+| `body_blueprint` | Body Blueprint | tools | 2 / 3 / 0 / 0 | 10 s |  |  |  |
+| `matter_harvester` | Matter Harvester | tools | 40 / 25 / 10 / 20 | 60 s |  | 1 |  |
+| `mechanical_drill` | Mechanical Drill | tools | 25 / 15 / 0 / 10 | 40 s |  | 1 |  |
+| `nanite_swarm` | Nanite Swarm | tools | 20 / 10 / 0 / 10 | 40 s |  | 1 |  |
+| `salvage_tool` | Salvage Tool | tools | 15 / 5 / 0 / 0 | 30 s |  | 1 |  |
+
+### First Structure
+
+Place 10 blocks
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `tether_anchor` | Tether Anchor | blocks | 15 / 5 / 0 / 0 | 20 s |  |  |  |
+| `brass_trim` | Brass Trim | parts | 5 / 0 / 0 / 0 | 10 s |  | 1 |  |
+
+### Diversified
+
+Hold three kinds of dust at once
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `backup_core` | Backup Core | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
+| `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 35 / 25 / 20 / 25 | 60 s |  |  |  |
+| `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
+| `holo_projector` | Holo Projector | blocks | 30 / 40 / 10 / 20 | 60 s |  |  |  |
+| `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 90 / 65 / 20 / 70 | 60 s |  |  |  |
+| `spinner` | Spinner (needs rotation) | blocks | 25 / 15 / 0 / 15 | 60 s |  |  |  |
+| `cloud_collector` | Cloud Collector | modules | 30 / 25 / 15 / 20 | 60 s |  | 1 |  |
+| `wreck_finder` | Wreck Finder | modules | 20 / 20 / 10 / 20 | 60 s |  | 1 |  |
+| `cogwheel_crown` | Cogwheel Crown | parts | 8 / 0 / 0 / 4 | 15 s |  | 1 |  |
+| `hull_plating_mk1` | Hull Plating Mk I | parts | 40 / 20 / 10 / 0 | 60 s |  | 1 |  |
+| `running_lights` | Running Lights | parts | 8 / 4 / 0 / 4 | 20 s |  |  |  |
+| `solar_core_mk1` | Solar Core Mk I | parts | 25 / 15 / 5 / 10 | 60 s |  | 1 |  |
+
+### Expansion
+
+Fill one kind of dust to capacity
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `uplink_seat` | Uplink Seat | blocks | 40 / 30 / 20 / 40 | 60 s |  |  |  |
+| `mining_laser` | Mining Laser | modules | 50 / 40 / 30 / 40 | 120 s |  | 2 | Mech up |
+| `ore_prospector` | Ore Prospector | modules | 40 / 30 / 20 / 30 | 90 s |  | 1 |  |
+| `rcs_jets` | RCS Jets | modules | 30 / 20 / 10 / 20 | 60 s |  | 2 |  |
+| `relic_scanner` | Relic Scanner | modules | 120 / 120 / 60 / 120 | 180 s | 4 Void Alloy | 1 |  |
+| `repair_arm` | Repair Arm | modules | 40 / 30 / 20 / 30 | 90 s |  | 2 |  |
+| `storm_scanner` | Storm Scanner | modules | 30 / 30 / 20 / 40 | 90 s |  | 2 |  |
+| `tractor_beam` | Tractor Beam | modules | 30 / 40 / 30 / 30 | 90 s |  | 2 |  |
+| `afterburner` | Afterburner | parts | 50 / 30 / 20 / 30 | 90 s |  | 2 |  |
+| `core_mk2` | Core Mk II | parts | 40 / 30 / 10 / 20 | 90 s |  | 2 |  |
+| `deflector` | Deflector | parts | 60 / 40 / 30 / 40 | 120 s |  | 2 | Mech up |
+| `dust_compressor_mk1` | Dust Compressor Mk I | parts | 60 / 60 / 40 / 40 | 90 s |  | 2 |  |
+| `ion_shield_upgrade` | Ion Shield Upgrade | parts | 30 / 20 / 30 / 30 | 90 s |  |  |  |
+| `ion_shielding` | Ion Shielding | parts | 50 / 30 / 40 / 40 | 120 s |  | 2 |  |
+| `mech_core_kit` | Mech Core Kit x3 | parts | 48 / 36 / 12 / 24 | 150 s |  | 2 |  |
+| `mech_foot` | Mech Foot | parts | 3 / 2 / 1 / 1 | 15 s |  | 2 |  |
+| `mech_forearm` | Mech Forearm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
+| `mech_forearm_mk2` | Mech Forearm Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  | 2 |  |
+| `mech_hand` | Mech Hand | parts | 3 / 2 / 1 / 1 | 15 s |  | 2 |  |
+| `mech_head` | Mech Head | parts | 8 / 6 / 2 / 4 | 30 s |  | 2 |  |
+| `mech_pelvis` | Mech Pelvis | parts | 8 / 6 / 2 / 4 | 30 s |  | 2 |  |
+| `mech_shin` | Mech Shin | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
+| `mech_shin_mk2` | Mech Shin Mk II | parts | 12 / 8 / 4 / 6 | 60 s |  | 2 |  |
+| `mech_thigh` | Mech Thigh | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
+| `mech_torso` | Mech Torso | parts | 40 / 30 / 10 / 20 | 120 s |  | 2 |  |
+| `mech_upper_arm` | Mech Upper Arm | parts | 4 / 3 / 1 / 2 | 20 s |  | 2 |  |
+| `rotor_arm_mk2` | Rotor Arm Mk II | parts | 15 / 5 / 5 / 5 | 40 s |  | 2 |  |
+| `solar_core_mk2` | Solar Core Mk II | parts | 60 / 45 / 20 / 30 | 120 s |  | 2 |  |
+| `storage_mk2` | Storage Pod Mk II | parts | 20 / 20 / 10 / 0 | 60 s |  | 2 |  |
+| `thruster_mk2` | Thruster Mk II | parts | 30 / 10 / 0 / 10 | 60 s |  | 2 | Mech up |
+| `charging_pad` | Charging Pad (needs Forge Energy) | tools | 15 / 10 / 5 / 15 | 30 s |  |  |  |
+| `helper_drone` | Helper Drone | tools | 60 / 40 / 10 / 40 | 90 s |  |  |  |
+| `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |
+| `mech_shell_parts` | Remote Shell: Mech | tools | 190 / 130 / 30 / 55 | 240 s |  |  |  |
+
+### Cutting Torch schematic
+
+Find its schematic in a wreck
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `cutting_torch` | Cutting Torch | modules | 120 / 60 / 20 / 60 | 90 s | 2 Void Alloy | 2 |  |
+
+### Runaway Thruster schematic
+
+Find its schematic in a wreck
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `runaway_thruster` | Runaway Thruster | modules | 120 / 40 / 40 / 80 | 120 s | 2 Void Alloy | 2 | Mech up |
+
+### Ark Cell schematic
+
+Find its schematic in a wreck
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `ark_cell` | Ark Cell | modules | 80 / 120 / 40 / 120 | 150 s | 3 Void Alloy | 3 |  |
+
+### Cargo Hold schematic
+
+Find its schematic in a wreck
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `cargo_hold` | Cargo Hold | modules | 160 / 60 / 40 / 60 | 120 s | 2 Void Alloy | 2 |  |
+
+### Mind's Eye schematic
+
+Find its schematic in a wreck
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `minds_eye` | Mind's Eye | modules | 60 / 140 / 60 / 100 | 150 s | 3 Void Alloy | 2 |  |
+
+### Seed Vault schematic
+
+Find its schematic in a wreck
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `seed_vault` | Seed Vault | modules | 80 / 80 / 160 / 80 | 180 s | 4 Void Alloy | 2 |  |
+
+### Starship (locked in survival)
+
+Make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |
+| `cargo_railgun` | Cargo Railgun | blocks | 160 / 80 / 40 / 80 | 150 s |  |  |  |
+| `chemical_thruster` | Chemical Thruster | blocks | 60 / 40 / 30 / 40 | 40 s |  |  |  |
+| `docking_clamp` | Docking Clamp | blocks | 40 / 30 / 10 / 60 | 60 s |  |  |  |
+| `helm` | Helm | blocks | 40 / 30 / 20 / 50 | 60 s |  |  |  |
+| `ion_thruster` | Ion Thruster | blocks | 50 / 50 / 40 / 30 | 40 s |  |  |  |
+| `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |
+| `probe_casing` | Probe Casing | blocks | 30 / 20 / 0 / 10 | 30 s |  |  |  |
+| `probe_launcher` | Probe Launcher | blocks | 200 / 120 / 60 / 120 | 180 s |  |  |  |
+| `railgun_catcher` | Railgun Catcher | blocks | 120 / 60 / 30 / 60 | 120 s |  |  |  |
+| `relay` | Relay | blocks | 60 / 45 / 30 / 60 | 90 s |  |  |  |
+| `sensor_card` | Sensor Card | blocks | 10 / 10 / 0 / 5 | 15 s |  |  |  |
+| `station_core` | Station Core | blocks | 80 / 60 / 40 / 100 | 120 s |  |  |  |
+| `terraforming_spire` | Terraforming Spire | blocks | 60 / 50 / 40 / 50 | 60 s |  |  |  |
+| `ion_drive` | Ion Drive | modules | 90 / 70 / 50 / 60 | 120 s |  | 3 | Ship up |
+| `signal_mapper` | Signal Mapper | modules | 30 / 30 / 10 / 20 | 60 s |  | 1 |  |
+| `ship_cargo_bay` | Cargo Bay | parts | 24 / 20 / 10 / 14 | 60 s |  | 3 |  |
+| `core_mk3` | Core Mk III | parts | 120 / 90 / 50 / 70 | 180 s |  | 3 |  |
+| `ship_dorsal_spine` | Dorsal Spine | parts | 28 / 22 / 12 / 18 | 60 s |  | 3 |  |
+| `dust_compressor_mk2` | Dust Compressor Mk II | parts | 140 / 140 / 90 / 90 | 180 s |  | 3 |  |
+| `ship_engine_nacelle` | Engine Nacelle | parts | 30 / 20 / 10 / 24 | 70 s |  | 3 |  |
+| `ship_engine_nacelle_mk2` | Engine Nacelle Mk II | parts | 70 / 50 / 30 / 60 | 140 s |  | 3 |  |
+| `filter_cartridge` | Filter Cartridge x4 | parts | 6 / 2 / 2 / 6 | 20 s |  |  |  |
+| `gyro_stabiliser` | Gyro Stabiliser | parts | 80 / 60 / 40 / 60 | 150 s |  | 3 | Ship up |
+| `ship_hardpoint` | Hardpoint | parts | 12 / 8 / 6 / 10 | 40 s |  | 3 |  |
+| `hull_plating_mk2` | Hull Plating Mk II | parts | 120 / 60 / 30 / 20 | 150 s |  | 3 |  |
+| `ship_hull_segment` | Hull Segment | parts | 20 / 16 / 10 / 14 | 50 s |  | 3 |  |
+| `ship_hull_segment_mk2` | Hull Segment Mk II | parts | 50 / 40 / 25 / 35 | 120 s |  | 3 |  |
+| `landing_module` | Landing Module | parts | 40 / 30 / 20 / 20 | 60 s |  | 1 |  |
+| `ship_rcs_cluster` | RCS Cluster | parts | 14 / 10 / 8 / 12 | 40 s |  | 3 |  |
+| `ship_sensor_mast` | Sensor Mast | parts | 14 / 10 / 8 / 12 | 40 s |  | 3 |  |
+| `ship_bow` | Ship Bow | parts | 24 / 18 / 12 / 16 | 60 s |  | 3 |  |
+| `ship_bridge` | Ship Bridge | parts | 30 / 22 / 14 / 20 | 70 s |  | 3 |  |
+| `ship_core_kit` | Ship Core Kit x3 | parts | 150 / 114 / 74 / 102 | 300 s |  | 3 |  |
+| `ship_keel` | Ship Keel | parts | 120 / 90 / 60 / 80 | 240 s |  | 3 |  |
+| `ship_wing` | Ship Wing | parts | 18 / 14 / 8 / 12 | 45 s |  | 3 |  |
+| `shuttle_aft` | Shuttle Aft Section | parts | 28 / 22 / 14 / 20 | 70 s |  | 3 |  |
+| `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 130 / 98 / 64 / 85 | 270 s |  | 3 |  |
+| `shuttle_dome` | Shuttle Dome | parts | 20 / 15 / 10 / 14 | 50 s |  | 3 |  |
+| `shuttle_hull` | Shuttle Hull | parts | 100 / 75 / 50 / 65 | 240 s |  | 3 |  |
+| `shuttle_nacelle` | Shuttle Nacelle | parts | 30 / 22 / 14 / 20 | 70 s |  | 3 |  |
+| `shuttle_nose` | Shuttle Nose | parts | 20 / 15 / 10 / 14 | 60 s |  | 3 |  |
+| `shuttle_ridge` | Shuttle Ridge | parts | 16 / 12 / 8 / 11 | 45 s |  | 3 |  |
+| `shuttle_strut` | Shuttle Strut | parts | 10 / 8 / 5 / 7 | 30 s |  | 3 |  |
+| `shuttle_windshield` | Shuttle Windshield | parts | 24 / 18 / 12 / 16 | 60 s |  | 3 |  |
+| `solar_core_mk3` | Solar Core Mk III | parts | 180 / 130 / 80 / 100 | 240 s |  | 3 |  |
+| `toxic_air_filter` | Toxic Air Filter | parts | 40 / 30 / 30 / 20 | 90 s |  | 1 |  |
+| `uplink_module` | Uplink Module | parts | 60 / 40 / 40 / 30 | 90 s |  | 2 | Ship up |
+| `ship_ventral_fin` | Ventral Fin | parts | 16 / 12 / 8 / 10 | 45 s |  | 3 |  |
+| `portal_igniter` | Portal Igniter | tools | 12 / 10 / 8 / 12 | 15 s |  |  |  |
+| `ship_shell_parts` | Remote Shell: Ship | tools | 950 / 700 / 380 / 585 | 780 s |  |  |  |
+| `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 490 / 365 / 200 / 280 | 390 s |  |  |  |
+
+### Earthfall (locked in survival)
+
+Step through the Atmospheric Portal onto ruined Earth
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `aeronautics_adjustable_burner` | Adjustable Burner | blocks | 20 / 30 / 10 / 40 | 45 s |  |  |  |
+| `aeronautics_andesite_propeller` | Andesite Propeller | blocks | 0 / 30 / 0 / 20 | 30 s |  |  |  |
+| `aeronautics_aviators_goggles` | Aviators Goggles | blocks | 5 / 10 / 5 / 20 | 20 s |  |  |  |
+| `data_monolith` | Data Monolith | blocks | 600 / 450 / 300 / 400 | 300 s | 4 Void Alloy, 8 Micro-Alloy Sheet |  |  |
+| `aeronautics_end_stone_powder` | End Stone Powder x4 | blocks | 0 / 20 / 0 / 0 | 10 s |  |  |  |
+| `aeronautics_<colour>_envelope` | Envelope (16 colours) x4 | blocks | 20 / 10 / 0 / 10 | 20 s |  |  |  |
+| `aeronautics_<colour>_envelope_encased_shaft` | Envelope Encased Shaft (16 colours) | blocks | 10 / 5 / 0 / 15 | 15 s |  |  |  |
+| `aeronautics_gyroscopic_propeller_bearing` | Gyroscopic Propeller Bearing | blocks | 20 / 30 / 40 / 80 | 90 s |  |  |  |
+| `aeronautics_levitite` | Levitite | blocks | 20 / 10 / 60 / 20 | 60 s |  |  |  |
+| `monolith_stone` | Monolith Stone x16 | blocks | 30 / 20 / 10 / 20 | 15 s | 1 Micro-Alloy Sheet |  |  |
+| `aeronautics_mounted_potato_cannon` | Mounted Potato Cannon | blocks | 10 / 20 / 20 / 40 | 60 s |  |  |  |
+| `aeronautics_pearlescent_levitite` | Pearlescent Levitite | blocks | 30 / 20 / 90 / 30 | 90 s |  |  |  |
+| `aeronautics_propeller_bearing` | Propeller Bearing | blocks | 10 / 20 / 10 / 50 | 45 s |  |  |  |
+| `aeronautics_smart_propeller` | Smart Propeller | blocks | 10 / 40 / 20 / 30 | 45 s |  |  |  |
+| `aeronautics_steam_vent` | Steam Vent | blocks | 40 / 10 / 0 / 30 | 40 s |  |  |  |
+| `aeronautics_wooden_propeller` | Wooden Propeller | blocks | 0 / 20 / 0 / 10 | 20 s |  |  |  |
+| `airship_envelope` | Airship Envelope x4 | parts | 20 / 10 / 0 / 10 | 20 s |  |  |  |
+| `airship_propeller` | Airship Propeller | parts | 10 / 40 / 10 / 30 | 40 s |  |  |  |
+| `bio_engine` | Bio Engine | parts | 160 / 120 / 80 / 120 | 120 s |  |  |  |
+| `gondola_hull` | Gondola Hull x4 | parts | 0 / 20 / 0 / 10 | 20 s |  |  |  |
+| `planetary_grid` | Planetary Grid | tools | 10 / 15 / 5 / 10 | 10 s |  |  |  |
+
+### Dyson Tier 3 (locked in survival)
+
+Raise the Dyson Sphere to sky tier 3
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `core_mk4` | Core Mk IV | parts | 400 / 300 / 200 / 250 | 360 s | 2 Void Alloy | 4 |  |
+| `dust_compressor_mk3` | Dust Compressor Mk III | parts | 320 / 320 / 200 / 200 | 300 s |  | 4 |  |
+| `hull_plating_mk3` | Hull Plating Mk III | parts | 300 / 160 / 80 / 60 | 300 s |  | 4 |  |
+| `solar_core_mk4` | Solar Core Mk IV | parts | 600 / 450 / 300 / 380 | 420 s | 3 Void Alloy | 4 |  |
+| `titan_bay_door` | Titan Bay Door | parts | 340 / 250 / 170 / 230 | 360 s | 2 Void Alloy | 4 |  |
+| `titan_bridge` | Titan Bridge | parts | 360 / 260 / 180 / 240 | 360 s | 3 Void Alloy | 4 |  |
+| `titan_core_kit` | Titan Core Kit x3 | parts | 1650 / 1220 / 830 / 1100 | 1500 s | 13 Void Alloy | 4 |  |
+| `titan_deflector` | Titan Deflector | parts | 260 / 190 / 130 / 180 | 300 s | 2 Void Alloy | 4 |  |
+| `titan_nacelle` | Titan Nacelle | parts | 300 / 220 / 150 / 200 | 300 s | 2 Void Alloy | 4 |  |
+| `titan_neck` | Titan Neck | parts | 280 / 200 / 140 / 180 | 300 s | 2 Void Alloy | 4 |  |
+| `titan_pylon` | Titan Pylon | parts | 220 / 160 / 110 / 150 | 240 s | 1 Void Alloy | 4 |  |
+| `titan_saucer` | Titan Saucer | parts | 1200 / 900 / 600 / 800 | 900 s | 8 Void Alloy | 4 |  |
+| `titan_sensor_array` | Titan Sensor Array | parts | 200 / 150 / 100 / 140 | 240 s | 2 Void Alloy | 4 |  |
+| `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge |  |  |
+
+### Restoration (locked in survival)
+
+Restore every sector of ruined Earth
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `pylon_stone` | Pylon Stone x64 | blocks | 40 / 30 / 20 / 30 | 15 s | 1 Micro-Alloy Sheet |  |  |
+| `shield_cell` | Shield Cell x2 | blocks | 120 / 90 / 60 / 90 | 60 s | 1 Void Alloy |  |  |
+| `shield_pylon` | Shield Pylon | blocks | 800 / 600 / 400 / 500 | 300 s | 8 Void Alloy, 16 Micro-Alloy Sheet |  |  |
+
+## Machine recipes
+
+No milestone gates these: having the machines is the gate. Rig is the test that runs the recipe on a real machine.
+
+| Recipe | Machine | Takes | Makes | Heat | Rig |
+|---|---|---|---|---|---|
+| `andesite_propeller` | Mechanical Press | Carbon Composite Plate | Andesite Propeller |  | PressRigGameTests |
+| `levitite_blend` | Basin and Mixer | Pure Silicon Dust, Fine Carbon Powder | Levitite Blend | heated | BasinRigGameTests |
+| `steam_vent` | Mechanical Press | Micro-Alloy Sheet | Steam Vent |  | PressRigGameTests |
+| `carbon_composite_plate` | Mechanical Press | Carbon Paste | Carbon Composite Plate |  | PressRigGameTests |
+| `carbon_paste` | Basin and Mixer | Fine Carbon Powder, Water | Carbon Paste |  | BasinRigGameTests |
+| `high_purity_graphite` | Mechanical Press | Fine Carbon Powder | High-Purity Graphite |  | PressRigGameTests |
+| `milling_carbon_flakes` | Millstone | Carbon Flakes | Fine Carbon Powder |  | not yet |
+| `silicon_carbide_coating` | Basin and Press | Silicon-Carbide Slurry, Carbon Composite Plate | Silicon-Carbide Coating |  | BasinRigGameTests |
+| `silicon_carbide_slurry` | Basin and Mixer | Fine Carbon Powder, Liquid Silicon | Silicon-Carbide Slurry |  | BasinRigGameTests |
+| `spinner_run` | Spinner | High-Purity Graphite | Carbon Thread |  | MachineGameTests |
+| `thermal_shielding_tile` | Mechanical Press | Silicon-Carbide Slurry | Thermal Shielding Tile |  | PressRigGameTests |
+| `atmospheric_catalyst_core` | Sequenced Assembly | Advanced Sensor Unit, Quartz Wafer, Nebulite Propellant | Atmospheric Catalyst Core |  | not yet |
+| `dyson_shell_truss_module` | Sequenced Assembly x3 | Zero-G Precision Frame, Thermal Shielding Tile, Micro-Alloy Sheet, Coolant Fluid | Dyson Shell Truss Module |  | not yet |
+| `dyson_swarm_satellite_payload` | Sequenced Assembly x2 | Zero-G Precision Frame, Carbon Composite Plate, High-Efficiency Solar Cell, Liquid Silicon | Dyson Swarm Satellite Payload |  | not yet |
+| `rcs_thruster` | Sequenced Assembly | Zero-G Precision Frame, Carbon Composite Plate, Nebulite Propellant, Precision Mechanism | RCS Thruster |  | not yet |
+| `reaction_wheel_gyroscope` | Sequenced Assembly | Zero-G Precision Frame, Liquid Silicon, High-Purity Graphite, Precision Mechanism | Reaction Wheel Gyroscope |  | not yet |
+| `zero_g_precision_frame` | Sequenced Assembly x2 | Micro-Alloy Sheet, High-Purity Graphite | Zero-G Precision Frame |  | not yet |
+| `coolant_fluid` | Basin and Mixer | Purified Water, Crushed Cryo-Ice | Coolant Fluid |  | BasinRigGameTests |
+| `coolant_frame_plate` | Mechanical Press | Packed Ice | Coolant Frame Plate |  | PressRigGameTests |
+| `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | not yet |
+| `electrolyzer_run` | Electrolyzer | Water | Oxygen Gas, Hydrogen Gas |  | MachineGameTests |
+| `nebulite_propellant` | Basin and Mixer | Oxygen Gas, Hydrogen Gas | Nebulite Propellant | superheated | BasinRigGameTests |
+| `purified_water` | Basin and Mixer | Water | Purified Water | superheated | BasinRigGameTests |
+| `water_bucket` | Fan freezing | Water Bucket | Packed Ice, Bucket |  | MachineGameTests |
+| `water_from_cryo_ice` | Basin and Mixer | Crushed Cryo-Ice | Water | heated | BasinRigGameTests |
+| `micro_alloy_sheet` | Mechanical Press | Refined Metal Nodule | Micro-Alloy Sheet |  | PressRigGameTests |
+| `refined_metal_nodule` | Fan blasting | Metallic Grains | Refined Metal Nodule |  | not yet |
+| `quantum_receiver` | Sequenced Assembly | Micro-Alloy Sheet, High-Efficiency Solar Cell, Carbon Composite Plate, Precision Mechanism, Coolant Fluid | Sub-Light Quantum Receiver |  | not yet |
+| `high_output_solar_sail` | Sequenced Assembly | Micro-Alloy Sheet, High-Efficiency Solar Cell, Carbon Composite Plate, Water | High-Output Solar Sail |  | not yet |
+| `advanced_sensor_unit` | Deployer | Doped Silicon Ingot, Electron Tube | Advanced Sensor Unit |  | not yet |
+| `doped_silicon_ingot` | Basin and Mixer | Liquid Silicon, Metallic Grains | Doped Silicon Ingot | heated | BasinRigGameTests |
+| `high_efficiency_solar_cell` | Deployer | Quartz Wafer, Carbon Thread | High-Efficiency Solar Cell |  | not yet |
+| `liquid_silicon` | Basin and Mixer | Pure Silicon Dust | Liquid Silicon | heated | BasinRigGameTests |
+| `pure_silicon_dust` | Fan washing | Silicon Grit | Pure Silicon Dust |  | not yet |
+| `spout_casting` | Spout on a Depot | Liquid Silicon | Quartz Wafer |  | MachineGameTests |
+| `bio_nutrient_slurry` | Basin and Mixer | Purified Water, Fine Carbon Powder, Ashen Slag | Bio-Nutrient Slurry |  | BasinRigGameTests |
+| `bio_nutrient_slurry_from_tributes` | Basin and Mixer | Purified Water, Slurry Feed | Bio-Nutrient Slurry |  | BasinRigGameTests |
+
+## Made and used by nothing
+
+A chain makes these, and no recipe, tag or milestone takes them.
+
+- High-Output Solar Sail (`high_output_solar_sail`)
+- Silicon-Carbide Coating (`silicon_carbide_coating`)
