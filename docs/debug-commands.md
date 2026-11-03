@@ -178,6 +178,8 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | `tools/gametest.sh --chunk-delay N main\|aero [filter]` | The same, with a chunk's main-thread tasks waiting for every Nth tick and a ship's plot chunks not ticking for their first N ticks (`-PgametestChunkDelay=N`), so a test that needs a chunk within so many ticks fails every time, and not one run in fifty. `VR_CHUNK_DELAY=N` does it too, and reaches `tools/restart-test.sh`. A failure here is a test relying on chunks being quick, or a real wait to look at |
 | `tools/restart-test.sh main\|aero <name>` | Runs a test that spans a restart, on a fresh world |
 | `tools/verify.sh [all]` | The checks a branch needs before it merges |
+| `tools/fault.py "main FILTER" FILE OLD NEW [FILE OLD NEW ...]` | Breaks the code on purpose, runs the test, prints how it failed and puts the code back. Also `aero FILTER`, `restart main NAME` and `unit FILTER`. It tells a fault that was caught from one that wasn't, and from a run that proved nothing because it didn't compile |
+| `tools/ship.sh "commit subject" "PR title" body.md` | Commits, merges main, runs `fastTest` and `tools/verify.sh`, opens the PR and lands it, stopping at the first failure. It regenerates a conflicted `en_us.json`; `$CLAUDE_SESSION_URL` goes on the commit and the PR |
 | `tools/test-slots.sh` | How many GameTest servers this machine runs at once (`VR_GAMETEST_SLOTS` overrides it) |
 | `tools/verified.sh` | Records and reads which commits passed |
 | `tools/test_verified.sh` | Tests that record |
