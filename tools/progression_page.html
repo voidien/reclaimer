@@ -1,0 +1,451 @@
+<title>Reclaimer Progression Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a survey of the mod's unlock chain. One page per way of reading it, the same tick-and-note controls everywhere. */
+:root{--bg:#eef2f5;--panel:#fff;--sunk:#e3e9ee;--line:#d3dde4;--fg:#142029;--dim:#566875;--cyan:#1b6f93;--pick:#dceff7;--on:#fff;--rec:#1f7a56;
+--ok:#1f7a56;--okbg:#dff2e9;--warn:#8a5a00;--warnbg:#fbeed0;--bad:#b3362b;--badbg:#fbe3df;--brass:#8c6420;
+--d-m:#b8c2cc;--d-s:#d9b38c;--d-i:#9fe2ff;--d-c:#6e6a80;
+--display:"Oxanium","IBM Plex Sans",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1218;--panel:#101820;--sunk:#0e161d;--line:#26394a;--fg:#dcebf5;--dim:#8ba2b3;--cyan:#7fd4ff;--pick:#163242;--on:#0b1218;--rec:#5ad29c;--ok:#5ad29c;--okbg:#12322a;--warn:#f2c14e;--warnbg:#3a2d0c;--bad:#ff9a8c;--badbg:#431c18;--brass:#e0b15a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1218;--panel:#101820;--sunk:#0e161d;--line:#26394a;--fg:#dcebf5;--dim:#8ba2b3;--cyan:#7fd4ff;--pick:#163242;--on:#0b1218;--rec:#5ad29c;--ok:#5ad29c;--okbg:#12322a;--warn:#f2c14e;--warnbg:#3a2d0c;--bad:#ff9a8c;--badbg:#431c18;--brass:#e0b15a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+h1,h2,h3{font-family:var(--display);line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:30px}h2{font-size:20px;color:var(--cyan)}h3{font-size:16px}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding-block:8px}
+.brand{font:700 15px var(--display);margin-right:6px}
+nav{display:flex;flex-wrap:wrap;gap:2px;min-width:0}
+nav button{font:500 13px var(--body);padding:5px 9px;border:0;border-bottom:2px solid transparent;background:none;color:var(--dim);cursor:pointer}
+nav button[aria-current="page"]{color:var(--fg);border-bottom-color:var(--cyan)}
+.tally{margin-left:auto;font:12px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+main{padding-block:24px 72px}
+[hidden]{display:none!important}
+.view{display:grid;gap:22px}
+.lead{color:var(--dim);max-width:70ch}
+.read{max-width:760px;display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);padding:12px 14px}
+.stat b{display:block;font:700 26px var(--display);font-variant-numeric:tabular-nums}
+.stat span{color:var(--dim);font-size:13px}
+.stat.bad b{color:var(--bad)}.stat.ok b{color:var(--ok)}.stat.warn b{color:var(--warn)}
+section{display:grid;gap:12px;min-width:0}
+.sub{color:var(--dim);font-size:14px;max-width:70ch}
+.mod{background:var(--panel);border:1px solid var(--line);padding:14px;display:grid;gap:8px;min-width:0}
+.mod.sev{border-top:3px solid var(--bad)}
+.what{color:var(--dim);font-size:14px;max-width:72ch}
+.needs{font:12px/1.5 var(--mono);color:var(--dim);max-width:80ch}
+.opts{display:grid;gap:6px;border:0;padding:0;margin:0;min-width:0}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:8px 10px;border:1px solid var(--line);cursor:pointer}
+.opt:has(input:checked){background:var(--pick);border-color:var(--cyan)}
+.opt input{grid-row:1/span 2;margin-top:4px;accent-color:var(--cyan)}
+.opt b{font-weight:600}.opt span{grid-column:2;color:var(--dim);font-size:14px}
+.rec{font:11px var(--mono);color:var(--rec);margin-left:6px;white-space:nowrap}
+textarea,input[type=text],input[type=search],select{font:14px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:7px 8px;box-sizing:border-box;max-width:100%}
+textarea{width:100%;min-height:44px;resize:vertical}
+button.act{font:500 13px var(--body);padding:6px 10px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;justify-self:start}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,.opt:focus-within,a:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+a{color:var(--cyan)}
+code{font:13px var(--mono)}
+.pill{display:inline-block;font:11px/1.6 var(--mono);padding:0 6px;white-space:nowrap}
+.p-open{background:var(--okbg);color:var(--ok)}.p-stranded{background:var(--warnbg);color:var(--warn)}.p-blocked{background:var(--badbg);color:var(--bad)}.p-hole{background:var(--bad);color:var(--on)}
+.scroll{overflow-x:auto;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{font:500 12px var(--mono);color:var(--dim);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel);position:sticky;top:0}
+th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var(--cyan)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl{background:var(--panel);border:1px solid var(--line);max-height:72vh;overflow:auto}
+tbody tr.rowlink{cursor:pointer}tbody tr.rowlink:hover{background:var(--sunk)}
+.num{text-align:right}
+.dust{display:inline-flex;flex-wrap:wrap;gap:2px 8px;font:12px var(--mono);white-space:nowrap}
+.dust i{display:inline-block;width:9px;height:9px;margin-right:3px;border:1px solid var(--line)}
+.d-m{background:var(--d-m)}.d-s{background:var(--d-s)}.d-i{background:var(--d-i)}.d-c{background:var(--d-c)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters input[type=search]{flex:1 1 200px;min-width:0}
+.mark{color:var(--cyan);font:12px var(--mono)}
+/* Ladder */
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--dim);align-items:center}
+.ladder-scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);padding:16px}
+.ladder{position:relative;display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:26px 22px;min-width:860px}
+.ladder svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lane{font:11px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.node{position:relative;z-index:1;display:grid;gap:2px;text-align:left;padding:8px 9px;border:1px solid var(--line);border-left-width:4px;background:var(--bg);color:var(--fg);cursor:pointer;font:13px/1.3 var(--body);min-width:0}
+.node b{font:500 13px var(--display)}
+.node small{color:var(--dim);font:11px var(--mono)}
+.node.open{border-left-color:var(--ok)}.node.stranded{border-left-color:var(--warn)}.node.blocked{border-left-color:var(--bad)}
+.node.hole{border:1px dashed var(--bad);border-left:4px solid var(--bad);background:var(--badbg)}
+.node.fb::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;background:var(--cyan)}
+/* Steps */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.step{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ok);padding:12px 14px}
+.step.warn{border-left-color:var(--warn)}.step.bad{border-left-color:var(--bad)}
+.step::before{content:counter(s);font:700 22px var(--display);color:var(--dim);grid-row:1/span 3}
+.step h3{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.step .kv{display:grid;grid-template-columns:62px minmax(0,1fr);gap:2px 8px;font-size:14px;margin-top:4px}
+.step .kv dt{font:12px/1.7 var(--mono);color:var(--dim)}.step .kv dd{margin:0}
+.step dl{margin:0}
+/* Tree */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:13px var(--body);padding:5px 9px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--pick);border-color:var(--cyan)}
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{margin-left:9px;padding-left:14px;border-left:1px solid var(--line)}
+.tree li{padding:3px 0}
+.tree .row{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.tree .via{font:12px var(--mono);color:var(--dim)}
+.treebox{background:var(--panel);border:1px solid var(--line);padding:14px;overflow-x:auto}
+/* Drawer */
+#drawer{position:fixed;top:0;right:0;bottom:0;z-index:20;width:min(430px,100%);box-sizing:border-box;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;display:grid;gap:12px;align-content:start;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+#drawer ul{margin:0;padding-left:18px;font-size:14px}
+.dhead{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.fbrow{display:flex;flex-wrap:wrap;gap:6px}
+.seg{display:inline-flex}
+.seg input{position:absolute;opacity:0}
+.seg span{font:13px var(--body);padding:5px 9px;border:1px solid var(--line);cursor:pointer}
+.seg input:checked+span{background:var(--pick);border-color:var(--cyan)}
+.seg input:focus-visible+span{outline:2px solid var(--cyan)}
+.stack{display:grid;gap:6px}
+.lab{font:12px var(--mono);color:var(--dim)}
+.off{color:var(--warn);font-size:14px}
+.fbitem{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fbitem b{font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+@media (prefers-reduced-motion:no-preference){.opt,.chip{transition:background-color .12s}}
+</style>
+
+<div class="bar"><div class="wrap">
+  <span class="brand">Progression Map</span>
+  <nav id="nav" aria-label="Views"></nav>
+  <span class="tally" aria-live="polite"><span id="tl">0 of 0 decided</span> · <span id="st">Connecting</span></span>
+</div></div>
+<div class="wrap"><main id="main">
+
+<div class="view" id="v-verdict">
+  <div class="read">
+    <h1>Survival stops at Expansion</h1>
+    <p class="lead">A survival player can reach the first five milestones and the wreck schematics. Starship can't be reached, so nothing after it can either: the Ship, Shuttle and Titan, Earth, the Dyson Sphere and the Climate Shield. The playtest checklist's <code>/give</code> and creative motor steps have been hiding this.</p>
+    <p class="needs">Built from the repo by tools/progression.py and tools/reachability.py, which work out what a survival player can get from every recipe in vanilla, Create and the addons. This is a paper result, not a played run. Your answers are in docs/progression.md, and the Next questions tab has what they opened up.</p>
+  </div>
+  <div class="stats">
+    <div class="stat ok"><b>73 of 193</b><span>recipes a survival player can reach today</span></div>
+    <div class="stat bad"><b>120</b><span>recipes locked behind Starship or later</span></div>
+    <div class="stat bad"><b>1</b><span>Create item reachable: Raw Zinc, as ore</span></div>
+    <div class="stat warn"><b>5</b><span>blocks you can make but can't run</span></div>
+  </div>
+  <section>
+    <h2>What each fix opens</h2>
+    <div class="tbl scroll" style="max-height:none"><table>
+      <thead><tr><th>Added to today's game</th><th class="num">Starship items</th><th class="num">Create items</th><th>Still missing</th></tr></thead>
+      <tbody>
+      <tr><td>Nothing</td><td class="num">0 of 4</td><td class="num">1</td><td>Everything below</td></tr>
+      <tr><td>A crafting grid</td><td class="num">0 of 4</td><td class="num">3</td><td>Wood, stone and kelp don't exist in space</td></tr>
+      <tr><td>19 Create machines from the Replicator</td><td class="num">0 of 4</td><td class="num">41</td><td>Heat, so no water either</td></tr>
+      <tr><td>Those machines and heat</td><td class="num">3 of 4</td><td class="num">59</td><td>Packed Ice, Electron Tube, Bucket</td></tr>
+      <tr><td>Crafting Table, wood, andesite, kelp, Crushing Wheels or Tubes, and heat</td><td class="num">3 of 4</td><td class="num">245</td><td>Packed Ice</td></tr>
+      <tr><td>All of that and a Packed Ice route</td><td class="num">4 of 4</td><td class="num">245</td><td>Sails, which need wool. Rotation still needs a choice.</td></tr>
+      </tbody></table></div>
+  </section>
+  <section><h2>Five holes to close</h2><p class="sub">Each one alone keeps Starship out of reach. The first option is what I recommend. Tick as many as you like and add a note.</p><button class="act" type="button" id="recHoles">Take the recommended option for the rest</button><div id="holes" style="display:grid;gap:12px"></div></section>
+  <section><h2>Order and design questions</h2><p class="sub">Nothing here stops a player. These are places where the order the rules allow differs from the order the docs describe.</p><button class="act" type="button" id="recQs">Take the recommended option for the rest</button><div id="questions" style="display:grid;gap:12px"></div></section>
+</div>
+
+<div class="view" id="v-next" hidden>
+  <div class="read"><h1>Next questions</h1><p class="lead">Your answers are recorded in <code>docs/progression.md</code>, each with its status. These are what they opened up. The first option is what I recommend. Tick as many as you like and add a note.</p></div>
+  <button class="act" type="button" id="recNext">Take the recommended option for the rest</button>
+  <div id="nextCards" style="display:grid;gap:12px"></div>
+</div>
+
+<div class="view" id="v-ladder" hidden>
+  <div class="read"><h1>Unlock ladder</h1><p class="lead">Every milestone and what it needs, top to bottom. Click any box to see what it opens and tell me what should change.</p></div>
+  <div class="legend">
+    <span class="pill p-open">reachable today</span><span class="pill p-blocked">locked</span><span class="pill p-hole">missing piece</span>
+    <span>Solid line: a rule enforces it. Dashed: the usual order, and nothing enforces it.</span>
+  </div>
+  <div class="ladder-scroll"><div class="ladder" id="ladderGrid"></div></div>
+</div>
+
+<div class="view" id="v-playthrough" hidden>
+  <div class="read"><h1>Playthrough order</h1><p class="lead">What you have to do, in order, with what each step asks for and gives you. The coloured edge shows whether a survival player can do it today.</p></div>
+  <ol class="steps" id="steps"></ol>
+</div>
+
+<div class="view" id="v-materials" hidden>
+  <div class="read"><h1>Material chains</h1><p class="lead">Pick something to see everything that goes into it, down to the raw items. Create recipes have no milestone of their own, so these machines are the whole gate. A red tag names the hole that stops that step today.</p></div>
+  <div class="chips" id="targets"></div>
+  <div class="treebox"><ul class="tree" id="tree"></ul></div>
+  <section><h2>What the big goals add up to</h2><div class="two" id="bills"></div></section>
+</div>
+
+<div class="view" id="v-recipes" hidden>
+  <div class="read"><h1>All recipes</h1><p class="lead">Every Replicator recipe at the default shell price. The 16 envelope colours share a row. Set your call in the last column, or click a row for detail and a note.</p></div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search recipes" aria-label="Search recipes">
+    <select id="fm" aria-label="Filter by milestone"></select>
+    <select id="fc" aria-label="Filter by tab"></select>
+    <select id="fs" aria-label="Filter by status"><option value="">Any status</option><option value="open">Reachable today</option><option value="stranded">Can't run yet</option><option value="blocked">Locked</option></select>
+    <span class="lab" id="count"></span>
+  </div>
+  <div class="tbl"><table id="tb"><thead><tr id="th"></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+
+<div class="view" id="v-limits" hidden>
+  <div class="read"><h1>Gates that aren't recipes</h1><p class="lead">These rules stop you even when a recipe is open. Click a row to leave feedback on it.</p></div>
+  <section><h2>Bodies</h2><p class="sub">Section prices use the first section listed for each socket. A body's modules cost extra, and the shell price at the default setting includes them. Capacity is the most one dust kind can hold: 200, plus Mk II pods on every storage mount.</p>
+    <div class="tbl scroll" style="max-height:none"><table><thead><tr><th>Body</th><th>Needs core</th><th>Opens at</th><th>Sections</th><th class="num">Job time</th><th>Whole shell</th><th class="num">Storage mounts</th><th class="num">Capacity</th><th class="num">Utility</th><th>On Earth</th></tr></thead><tbody id="bodies"></tbody></table></div></section>
+  <section><h2>Other rules</h2><div class="tbl scroll" style="max-height:none"><table><thead><tr><th>Gate</th><th>Rule</th><th>Where it bites</th></tr></thead><tbody id="rules"></tbody></table></div></section>
+</div>
+
+<div class="view" id="v-mods" hidden>
+  <div class="read"><h1>Borrow or build</h1><p class="lead">None of these three is in the mod today. It ships JEI, Ponder through Create, and CC: Tweaked. My rule: borrow plumbing, and keep anything that is the game's own voice. Whatever we add stays optional, because a required mod is one more version that can break a start-up.</p></div>
+  <button class="act" type="button" id="recMods">Take the recommended option for the rest</button>
+  <div id="modCards" style="display:grid;gap:12px"></div>
+  <p class="needs">Checked 2 Nov 2026 on Modrinth for NeoForge 1.21.1. Sources: <a href="https://modrinth.com/mod/jade">Jade</a>, <a href="https://jademc.readthedocs.io/en/1.x/plugins22/getting-started/">Jade plugin docs</a>, <a href="https://modrinth.com/mod/the-one-probe">The One Probe</a>, <a href="https://modrinth.com/mod/odyssey-quests">Odyssey Quests</a>, <a href="https://www.curseforge.com/minecraft/mc-mods/ftb-quests-forge/files/7775452">FTB Quests</a>, <a href="https://modrinth.com/mod/open-loader">Open Loader</a>, <a href="https://modrinth.com/mod/paxi">Paxi</a>.</p>
+</div>
+
+<div class="view" id="v-feedback" hidden>
+  <div class="read"><h1>Your feedback</h1><p class="lead">Everything you've ticked or noted, saved as you go. When you're done, tell me to read it and I'll turn it into a file list for your go-ahead.</p></div>
+  <p class="off" id="off" hidden>Your picks can't reach me from this view, so they're being kept in this browser only. Open the page signed in to claude.ai, or use Copy below and paste it to me.</p>
+  <section><h2>Add something new</h2><p class="sub">A recipe, a milestone or a gate that doesn't exist yet.</p>
+    <form id="addf" class="mod"><label class="lab" for="nt">What should exist</label><input type="text" id="nt" required>
+      <label class="lab" for="nm">When it should open</label><select id="nm"></select>
+      <label class="lab" for="nn">Why, or how it should work</label><textarea id="nn"></textarea><button class="act" type="submit">Add it</button></form></section>
+  <section><h2>So far</h2><div class="fbrow"><button class="act" type="button" id="copy">Copy all as text</button><span class="lab" id="copied"></span></div><div class="mod" id="fblist"></div></section>
+</div>
+
+</main></div>
+<aside id="drawer" hidden aria-label="Details"></aside>
+
+<script>
+const DATA=/*DATA*/null;
+const $=(s,r=document)=>r.querySelector(s);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const VIEWS=[['verdict','Verdict'],['next','Next questions'],['ladder','Ladder'],['playthrough','Playthrough'],['materials','Materials'],['recipes','Recipes'],['limits','Other gates'],['mods','Borrow or build'],['feedback','Feedback']];
+const MNAME=m=>DATA.titles[m]||m.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+const NAMES={awakening:'Awakening',first_dust:'First Dust',first_structure:'First Structure',diversified:'Diversified',expansion:'Expansion',starship:'Starship',earthfall:'Earthfall',dyson_tier_3:'Dyson Tier 3',restoration:'Restoration',schematic_cutting_torch:'Cutting Torch schematic',schematic_runaway_thruster:'Runaway Thruster schematic',schematic_ark_cell:'Ark Cell schematic',schematic_cargo_hold:'Cargo Hold schematic',schematic_minds_eye:"Mind's Eye schematic",schematic_seed_vault:'Seed Vault schematic'};
+const mn=m=>NAMES[m]||MNAME(m);
+const dustHTML=c=>{const s=el('span','dust');[['m','Metallic'],['s','Silicate'],['i','Ice'],['c','Carbon']].forEach(([k,n],i)=>{if(!c[i])return;const b=el('span');b.title=n;b.append(el('i','d-'+k),document.createTextNode(c[i].toLocaleString('en-US')));s.append(b)});return s};
+const mins=s=>s>=60?(s%60?Math.floor(s/60)+'m '+(s%60)+'s':(s/60)+'m'):s+'s';
+
+/* Decisions */
+const HOLES=[
+{id:'hole-machines',title:'1. Create machines have no source',what:"The Replicator makes no Create item and the body inventory has no crafting grid. Deep space has no wood, stone, andesite or kelp, so a grid alone wouldn't help: none of 23 Create parts could be made.",need:'Stops: every chain, so all four Starship items.',opts:[["Replicator makes a Crafting Table, wood, stripped logs, andesite and dried kelp","Five recipes. With the heat and Crushing Wheel fixes below, normal crafting opens about 245 Create items and the addons' parts too."],["Replicator makes the machines directly","Closest to the design doc's \"basic machines\", and needs no crafting. It takes about 19 recipes for the bare minimum, and every funnel, gearbox or tank later needs its own."],["Machines lie in wrecks","Good for the story, but a chain that waits on a loot roll can stall. Best as an extra on top of one of the others."]]},
+{id:'hole-machines-when',title:'1b. Which milestone should open them?',what:"The Electrolyzer, Spinner and Cloud Siphon already open at Diversified, so that's the natural place.",opts:[["Diversified","The factory starts once you've seen three kinds of dust."],["Expansion","Makes the Mech and storage come before any factory."],["First Dust","Create from nearly the start."],["A new milestone for the first factory","Room for its own AI log entry."]]},
+{id:'hole-power',title:'2. Nothing makes rotation or Forge Energy',what:"No source is reachable. Once crafting works, a Hand Crank turns things by hand, and water wheels need placed water, which has to be melted from ice first. Windmill sails need wool, and deep space has no sheep. The Launch Controller wants 64 RPM at 32 SU per RPM, so 2,048 SU. Until this is settled, the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can be made and can't run.",need:'New block for option 1, so it gets its own interview first.',opts:[["A new block that turns sunlight into rotation","Fits deep space, works from the first base and can grow with Dyson tier."],["Steam: Create's engine on a boiler","No new block, and the solver reaches it. It needs heat and a lot of water melted from ice, so it comes later."],["Replicator makes sails, so windmills work","Cheapest, and it means wind in a vacuum."]]},
+{id:'hole-heat',title:'3. No heat for Basins or fans',what:"Heated and superheated Basins need a Blaze Burner, which takes netherrack and a caught Blaze, and the Nether is locked. This also stops water: in space the only water comes from melting Crushed Cryo-Ice in a heated Basin. All four Starship items depend on heat, including fan blasting for Micro-Alloy Sheet.",need:"Checked in Create's bytecode: a Basin reads the HEAT_LEVEL property from whatever block is under it, and fan blasting reads the block tag create:fan_processing_catalysts/blasting.",opts:[["Our own heater block that Create treats as a Burner","Those two checks suggest it's small, since any block can carry the property. Not built or tested. New block, so it gets an interview."],["Replicator makes a Blaze Burner","One recipe, and you'd need a story for a caged Blaze in deep space."],["Blaze spawners in some wrecks","A good find, but the whole game would wait on finding one."]]},
+{id:'hole-ice',title:'4. Coolant Frame Plate has no route',what:"The plate is pressed from Packed Ice. The only Packed Ice is a Water Bucket carried by a fan through Powder Snow, and Powder Snow doesn't exist in deep space or on Earth. The plate is one of the four Starship items, and nothing else uses it.",opts:[["Add a Basin recipe: Raw Ice Shards compact into Packed Ice","One data recipe. Keeps the ice chain and drops the bucket and snow."],["Replicator makes Powder Snow Buckets","Keeps the fan step, and you still need a Bucket."],["Fan freezing works through an Ice asteroid block","Suits space well, and still needs a Bucket."]]},
+{id:'hole-tube',title:'5. Electron Tubes go in a circle',what:"Tubes need rose quartz, which needs redstone and quartz from crushing ore. Crushing Wheels are built in a Mechanical Crafter, which needs Tubes. Deployers need Tubes, and every Catalyst Core does too: 16 to heal Earth. A Bucket also has no route without a crafting surface.",opts:[["Replicator makes Crushing Wheels","Breaks the circle at one point and leaves Tubes as a real Create product. The solver confirms the rest opens."],["Replicator makes Electron Tubes","Also breaks it, and skips the ore step."],["Replicator makes redstone and quartz","Two recipes, useful for more of Create."]]}];
+const QS=[
+{id:'q-mech',title:'The Mech can be skipped',what:"Starship doesn't ask for Expansion, and every Ship section fits the starting 200 dust, so a Drone with a Core Mk III can step straight into a Ship. The design says Drone, then Mech, then Ship.",opts:[["Make Expansion a requirement of Starship","Keeps the ladder in order, for a one-line data change."],["Keep it: skipping is a valid route","Fast players may enjoy it, and the Mech becomes a choice."],["Make one Starship item need a Mech-only tool","The Mining Laser, say. Stronger, and harder to explain in game."]]},
+{id:'q-storage',title:'A storage pod moves the Expansion goal',what:"Expansion needs one dust kind full to your capacity. Storage Mk I opens at First Dust and raises that from 200 to 300. A player who upgrades early waits longer for the upgrade milestone.",opts:[["Set the goal at a fixed 200 of one dust","One number, the same for everyone."],["Count dust gathered in total, across kinds","The criterion already exists (dust_collected), and spending stops hurting."],["Keep it: a bigger tank should take longer","Simple, and it reads like a trap."]]},
+{id:'q-launch',title:'The Launch Controller opens far too early',what:"It opens at Diversified for 90/65/20/70 dust, long before any payload can exist. It would sit in the list for most of the game.",opts:[["Move it to Starship","Opens with the rest of Act II."],["Move it to a new milestone for the first payload","Most exact, and needs a criterion."],["Keep it","An early goal to aim at."]]},
+{id:'q-satellites',title:'Satellites gate nothing',what:"Tiers 1 and 2 open no recipes, and tier 3 counts only trusses, so a player can skip the swarm. Tiers still add relay range and Solar Core output.",opts:[["Require some satellites before trusses count","Keeps the swarm-then-shell story."],["Give tiers 1 and 2 an unlock of their own","A reward for the swarm, and the lattice stays open."],["Keep it","Satellites stay a side bonus."]]},
+{id:'q-earth',title:"Earth doesn't wait for the Dyson Sphere",what:"The docs call the Sphere Act II and Earth Act III, but Earthfall needs only Portal Frames and an Igniter, both at Starship. A Drone can land with no satellites launched. Nothing connects the two until the Shield.",opts:[["Keep them parallel","Two goals at once, chosen by the player."],["Portal needs a Dyson tier","Enforces the acts."],["Spire needs a Dyson tier","You may land early, and healing waits."]]},
+{id:'q-pylon',title:"Pylons don't need Dyson power",what:"Your answer was four pylons charged by Dyson power. The code takes any shaft from 64 RPM, and a Quantum Receiver is only the fastest way to fill one.",opts:[["Keep any rotation","Simple, and a Receiver is still the natural choice."],["Require a Quantum Receiver's rotation","Ties the Shield to the Sphere, and needs a way to tell."]]},
+{id:'q-logs',title:"The Monolith's log gate never bites",what:"It wants 6 logs in the Logs tab, and that count is every milestone unlocked. Anyone on Earth already has at least 7. Relic logs can't be the count, because decoding them needs a Monolith.",opts:[["Count Data Cores and Shards you've collected","Matches \"the logs you have collected\" and avoids the circle."],["Remove the gate","Less to explain."],["Keep it","It does no harm."]]},
+{id:'q-create',title:'Create recipes ignore milestones',what:"With the machines you can make a Truss before Starship. Only the Replicator's parts wait for milestones. Starship is then a moment you notice, and not a door.",opts:[["Keep it","Fits Create: what you can build, you can use."],["Hide chain recipes in JEI until they're open","Same rules, a tidier list."]]},
+{id:'q-dead',title:'Materials nothing uses',what:"High-Output Solar Sail and Silicon-Carbide Coating are made and then used by nothing. The Coolant Frame Plate only counts for Starship.",opts:[["Give them a use","Solar Sail in a Solar Core or the Launch ring, say."],["Remove them","A shorter chain."],["Keep them","A home for later content."]]},
+{id:'q-tier4',title:'Dyson tier 4 opens nothing',what:"2,000 trusses is 12,000 Micro-Alloy Sheets, for a log entry and a Receiver at full output. It's the biggest number in the game, with no unlock.",opts:[["Keep it as a long goal","Receiver output and the sky are the reward."],["Add a reward","A last unlock at tier 4."],["Lower the number","Reachable in a normal playthrough."]]},
+{id:'q-shield',title:'The Climate Shield is a very long queue',what:"Four pylons, 10,284 Pylon Stone and 256 Shield Cells come to 25,000 Metallic, 160 Void Alloy and 3.1 hours of Replicator queue, half that at a station. Void Alloy comes only from deep inside giant asteroids, wrecks and trusted villages.",opts:[["Keep it","It's the last build before the next act."],["Halve the Shield Cells","Set earth.pylonCells to 32. 80 Void Alloy."],["Let helper drones or Create make the stone","Keeps the scale and moves the work to the factory."]]}];
+const MODS=[
+{id:'mod-tooltip',title:'Look at a block, see what it is: Jade, WTHIT, The One Probe',what:"We have nothing like it for players. The nearest things are the photo-mode debug panel, which is dev-only, right-clicks on a Relay or Pad, and Holo Projector readouts. Create goggle info isn't built for our machines. This one saves time and doesn't water anything down: it's a general layer players bring themselves, and it can't change a rule.",need:"Jade: CC BY-NC-SA, no required mods, 15.10.6 for NeoForge 1.21.1, updated regularly, 75M downloads. The One Probe: MIT, last NeoForge 1.21 build Dec 2025. The licence is why we'd compile against it and never bundle it. Catch: Jade doesn't read blocks on Sable ships without a separate Jade Sable Compat add-on, and wreck lockers need hiding so finds stay finds.",opts:[["Optional Jade plugin, and Create goggle tooltips on our machines","Speed, stored energy and progress on hover. Goggles work for everyone, and Jade for those who have it. Two or three small PRs by my estimate."],["Optional Jade plugin only","The least work."],["Our own scan HUD in the AI's voice","Fits the story best, and costs far more to build and keep working."],["Not now","Keep right-clicks and readouts."]]},
+{id:'mod-quests',title:'Quest book: Heracles, FTB Quests',what:"Heracles is now Odyssey Quests, and this is the one that would water the mod down. Milestones already hold criteria, hints, toasts, log text and recipe unlocks, as datapack entries. A quest mod would be a second copy that has to agree with them, and the AI's log is the story's voice. It would save little. The real gap is smaller: nothing shows the player what comes next, which is what this page had to work out by hand.",need:"Odyssey Quests: MIT, 2.0.3 for NeoForge 1.21.1 on 18 Oct 2026, needs Resourceful Lib. FTB Quests has NeoForge 1.21.1 builds on CurseForge, and I didn't confirm its licence.",opts:[["An Objectives panel in the Logs tab, built on milestones","The next milestones, live progress and what each opens, with no second system. A few small PRs by my estimate."],["The same, and support Odyssey Quests for pack makers","A small hook on MilestoneReachedEvent, which already exists, so packs can add their own quests."],["Use Odyssey Quests as the main guide","Fast to fill in, but the book replaces the log as the voice of the game."],["Leave it as logs and hints","No work. Players may get lost at Create."]]},
+{id:'mod-loader',title:'Global packs: Open Loader, Paxi',what:"I've read \"Pax\" as Paxi; say if you meant something else. These load one datapack into every world, which helps pack makers and doesn't touch the mod. Our data ships in the jar, and the GameTest pack has its own loader, so neither saves us any work or waters anything down.",need:"Open Loader: LGPL-2.1, needs Bookshelf and Prickle. Paxi: LGPL-3.0, needs YUNG's API. Both have NeoForge 1.21.1 builds, dated May 2025.",opts:[["No dependency: a docs line and one test","Check that a global pack can add a milestone and a recipe, then name both in extension-points.md."],["Do nothing","Pack makers will find them anyway."],["Bundle one","Adds a dependency for no gain to players."]]}];
+const NEXT=[
+{id:'n-machine',title:'What is the more complex machine?',what:"You said the Replicator makes basic resources and complex Create and Void Reclaimer items need a more complex machine. The solver found a Crafting Table and raw materials open 245 Create items, so a table does a lot of the work cheaply.",opts:[["Both: a Crafting Table for simple Create parts, and a new Fabricator block for complex ones","Normal Create crafting stays, and Tubes and our own parts come from a machine you build and run."],["A Fabricator block only, with no crafting table","Everything complex goes through it, so it needs a recipe for each item, and no grid exists in the game."],["A Crafting Table only","No new block. It doesn't give you the machine you described."]]},
+{id:'n-basic',title:'What counts as a basic resource?',what:"The solver needs the first four. The rest make more of Create reachable.",opts:[["Planks and logs","Cogwheels, casings."],["Andesite","Andesite Alloy, and so every Create basic."],["Dried Kelp","Belts and Spouts."],["A Crafting Table","If you want one at all."],["Cobblestone or stone","Furnaces, and a lot of building."],["Sand and wool","Glass, sandpaper, sails."]],noRec:true},
+{id:'n-factory',title:'How do First Dust and the new factory milestone fit?',what:"You ticked both. I read that as resources early and the machine a step later.",opts:[["First Dust opens basic resources, and a new First Factory milestone opens the complex machine","Reached by making your first Create part, with its own AI log entry."],["First Dust opens everything","Simple, and the factory comes very early."],["First Factory opens everything","One clear moment, and First Dust gives less."]]},
+{id:'n-tube',title:'What breaks the Electron Tube circle?',what:"Tubes need rose quartz, and rose quartz needs redstone and quartz. The solver confirms the first two options below open the same 245 Create items.",opts:[["The complex machine makes Crushing Wheels","Ore crushing then gives Tubes a real Create chain."],["Redstone and quartz ore in asteroid rock","No machine needed for them, and it suits your note on what asteroids hold."],["The complex machine makes Tubes","Direct, and it skips rose quartz."]]},
+{id:'n-asteroid',title:'Which new rock should asteroids hold?',what:"You said some asteroids aren't just rock. Tick what you want. Powder Snow would also make the existing fan freezing route work.",opts:[["Ice and Packed Ice","Direct sources for the ice chain."],["Snow and Powder Snow","Makes fan freezing reachable."],["Redstone and quartz ore","See the Tube question."],["Stone and andesite veins","A mined source for basics, alongside the Replicator."]],noRec:true},
+{id:'n-expansion',title:'How do the two Expansion goals fit?',what:"You ticked a fixed 200 of one dust and counting dust gathered in total.",opts:[["Gather 200 of one kind in total","Spending doesn't set you back, and storage doesn't move the goal."],["Gather 200 across all kinds together","Faster, and it stops rewarding one cloud."],["A fixed 200 held at once","Simple, and spending still sets you back."]]},
+{id:'n-pace',title:'Dust feels slow at the very start',what:"Your notes: dust seems slow, and gathering three kinds is boring with nothing else to do.",opts:[["Raise gathering early on, tapering once you have a Mech","Faster start, and later balance stays the same."],["Give a job to do while gathering: the first drill, or a Cloud Collector, much sooner","Something to do, and it changes the order of recipes."],["Turn the starter nebula on by default","Clouds lie close to spawn, and it's one setting."],["Diversified needs two kinds, not three","A shorter wait."]]},
+{id:'n-structure',title:'First Structure has no purpose',what:"You asked why players build at all, when Scaffold is the only block and there's no reason to. Tether Anchor and Brass Trim wait on it.",opts:[["Replace it with a useful build: place a Tether Anchor at a cloud or rock","A reason to place something, and the Anchor opens at First Dust."],["Build a first base: a Backup Core on a platform","Gives the building a purpose, and comes later."],["Remove it and open its recipes at First Dust","One less step."]]},
+{id:'n-press',title:'A press eats two key materials',what:"Found by the press rig. On a Depot, Carbon Paste goes past Carbon Composite Plate to an Andesite Propeller, and a Refined Metal Nodule past Micro-Alloy Sheet to a Steam Vent. Both are Starship items.",opts:[["Move those two routes to compacting in a Basin","A Press on a Depot then stops at the plate, and the routes stay."],["Remove the two routes","The Replicator already makes both parts on Earth."],["Keep it","A player learns to pull items away in time."]]},
+{id:'n-portal',title:'Which Dyson tier does the portal need?',what:"You chose a Dyson tier for the portal.",opts:[["Tier 1: any satellite launched","Keeps Earth close after Starship, and gives the first launch a clear reward."],["Tier 2: 51 satellites","A real swarm before Earth."],["Tier 3: 50 trusses","Earth waits until nearly the Titan."]]},
+{id:'n-tiers',title:'What should Dyson tiers 1, 2 and 4 unlock?',what:"You wanted tiers 1 and 2 to open something, and tier 4 to have a reward. Tick any, and add ideas in the note.",opts:[["Tier 1: the portal","From the question above."],["Tier 2: the Cargo Railgun","Its range already grows with Dyson tier."],["Tier 2: Solar Core Mk III","Suits power from the swarm."],["Tier 4: a last core or thruster","A part only the finished Sphere gives."],["Tier 4: a Sphere-scale power block","Free power at a base, to go with the Receiver."]],noRec:true},
+{id:'n-unused',title:'What should the unused materials do?',what:"Both are made and used by nothing.",opts:[["Solar Sail goes into the sunlight rotation block or Solar Cores","Gives the solar chain a real end."],["Coating goes into the Landing Module or Hull Plating Mk II","Heat protection, for a part that meets Earth's air."],["Coating goes into Dyson Trusses","Makes the top goal harder."]],noRec:true},
+{id:'n-pylon',title:'How should a pylon know it has Dyson power?',what:"You chose to require a Quantum Receiver's rotation. Today a pylon only reads its shaft's speed.",opts:[["It checks that a Receiver drives its rotation network","Create knows a network's source, so this looks possible. Not tested."],["It reads Dyson tier 3 or more, and any shaft will do","Simple, and it doesn't make you use a Receiver."],["It only charges when a Receiver stands within range","Easy to check, and a pipe of rotation from further away wouldn't count."]]},
+{id:'n-stone',title:'How should Pylon Stone get made in bulk?',what:"You kept the Shield's size and wanted helper drones or Create to make the stone.",opts:[["A Create route: compact Ashen Slag and a Micro-Alloy Sheet in a Basin","Moves the job to your factory, and uses Earth's own rock."],["Helper Drones run Replicator jobs at a station","More queue, and no player waiting."],["Both","Most work."]]}];
+const ALL=[...HOLES,...QS,...MODS,...NEXT];
+
+/* Answers and saving */
+const answers={};let db=null,dbOff=false;
+function setSt(t){$('#st').textContent=t}
+function store(){try{localStorage.setItem('vr-picks',JSON.stringify(answers))}catch(e){}}
+async function save(id,v){const empty=!v||(!(v.picks&&v.picks.length)&&!v.note&&!v.action);if(empty)delete answers[id];else answers[id]=v;paint();store();if(!db){setSt('Kept in this browser');return}setSt('Saving');try{if(empty)await db.doc('picks/'+id).delete();else await db.doc('picks/'+id).set(answers[id]);setSt('Saved')}catch(e){setSt('Not saved: try again')}}
+
+function card(d,sev){const b=el('div','mod'+(sev?' sev':''));b.id='m-'+d.id;b.append(el('h3',null,d.title));if(d.what)b.append(el('p','what',d.what));if(d.need)b.append(el('div','needs',d.need));
+ const f=el('fieldset','opts');const leg=el('legend',null,d.title);leg.hidden=true;f.append(leg);
+ d.opts.forEach((o,i)=>{const l=el('label','opt'),r=el('input');r.type='checkbox';r.name='p-'+d.id;r.id='p-'+d.id+'-'+i;r.value=String(i);r.onchange=()=>{const now=new Set(answers[d.id]?.picks||[]);if(r.checked)now.add(i);else now.delete(i);const picks=[...now].sort((a,b)=>a-b);save(d.id,{kind:'decision',title:d.title,picks,labels:picks.map(p=>d.opts[p][0]),note:answers[d.id]?.note||''})};
+  const n=el('b',null,o[0]);if(i===0&&!d.noRec)n.append(el('span','rec','recommended'));l.append(r,n,el('span',null,o[1]));f.append(l)});
+ const t=el('textarea');t.id='n-'+d.id;t.placeholder='Notes, or your own idea';t.setAttribute('aria-label','Notes for '+d.title);t.onchange=()=>save(d.id,{kind:'decision',title:d.title,picks:answers[d.id]?.picks||[],labels:answers[d.id]?.labels||[],note:t.value});
+ b.append(f,t);return b}
+function takeRec(list){list.forEach(d=>{if(!answers[d.id]?.picks?.length)save(d.id,{kind:'decision',title:d.title,picks:[0],labels:[d.opts[0][0]],note:answers[d.id]?.note||''})})}
+HOLES.forEach(d=>$('#holes').append(card(d,true)));QS.forEach(d=>$('#questions').append(card(d)));MODS.forEach(d=>$('#modCards').append(card(d)));
+NEXT.forEach(d=>$('#nextCards').append(card(d)));$('#recNext').onclick=()=>takeRec(NEXT.filter(d=>!d.noRec));
+$('#recHoles').onclick=()=>takeRec(HOLES);$('#recQs').onclick=()=>takeRec(QS);$('#recMods').onclick=()=>takeRec(MODS);
+
+/* Drawer */
+const ACTIONS=['Keep as is','Move earlier','Move later','Change the price','Change the recipe','Remove'];
+function openDrawer(it){const d=$('#drawer');d.textContent='';const h=el('div','dhead');h.append(el('h2',null,it.title));const x=el('button','act','Close');x.type='button';x.onclick=closeDrawer;h.append(x);d.append(h);
+ if(it.pill)d.append(it.pill);(it.body||[]).forEach(n=>d.append(n));
+ const fid='item-'+it.id,cur=answers[fid]||{};const box=el('div','stack');box.append(el('span','lab','What should change?'));const row=el('div','fbrow');
+ ACTIONS.forEach((a,i)=>{const l=el('label','seg'),r=el('input');r.type='radio';r.name='act-'+it.id;r.id='act-'+it.id+'-'+i;r.value=a;r.checked=cur.action===a;r.onchange=()=>commit();l.append(r,el('span',null,a));row.append(l)});box.append(row);
+ const lm=el('label','lab','Move to');lm.htmlFor='to-'+it.id;const s=el('select');s.id='to-'+it.id;s.append(new Option('No change',''));DATA.order.forEach(m=>s.append(new Option(mn(m),m)));s.value=cur.target||'';s.onchange=()=>commit();
+ const t=el('textarea');t.id='nt-'+it.id;t.placeholder='What should it be instead?';t.setAttribute('aria-label','Note on '+it.title);t.value=cur.note||'';t.onchange=()=>commit();box.append(lm,s,t);d.append(box);
+ function commit(){const a=d.querySelector('input[name="act-'+it.id+'"]:checked');save(fid,{kind:it.kind||'item',title:it.title,action:a?a.value:'',target:s.value,note:t.value})}
+ d.hidden=false;x.focus()}
+function closeDrawer(){$('#drawer').hidden=true}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+function list(items){const u=el('ul');items.forEach(i=>u.append(el('li',null,i)));return u}
+function recipesFor(m){return DATA.rows.filter(r=>r.ms===m)}
+
+/* Ladder */
+const NODES=[
+{id:'awakening',c:3,r:1,st:'open',t:'Awakening',s:'4 recipes',how:'Given when the AI first comes online, with 25 Metallic, 30 Silicate and 5 Carbon.',ms:'awakening'},
+{id:'body_drone',c:1,r:2,st:'open',t:'Drone',s:'Core Mk I',how:'The starting body. Tier 1 parts only until the core is upgraded.'},
+{id:'first_structure',c:2,r:2,st:'open',t:'First Structure',s:'2 recipes',how:'Place 10 blocks. Scaffold from Awakening is enough, so it can come before First Dust.',ms:'first_structure'},
+{id:'first_dust',c:3,r:2,st:'open',t:'First Dust',s:'15 recipes',how:'Gather any dust from a cloud or by drilling. The starter gift does not count.',ms:'first_dust'},
+{id:'diversified',c:3,r:3,st:'open',t:'Diversified',s:'12 recipes',how:'Gather three different kinds of dust. Five of its blocks are made here and can\'t run yet.',ms:'diversified'},
+{id:'wrecks',c:5,r:3,st:'open',t:'Wrecks',s:'6 old parts, 4 paints',how:'Any wreck with a Salvage Tool. Lockers hold scrap, iron, copper, Void Alloy, schematics and Data Shards. Each schematic is its own milestone, and only a wreck can teach it.',ms:null},
+{id:'expansion',c:3,r:4,st:'open',t:'Expansion',s:'34 recipes',how:'Fill any one dust kind to capacity. Also starts storms.',ms:'expansion'},
+{id:'body_mech',c:1,r:4,st:'open',t:'Mech',s:'Core Mk II',how:'Needs Core Mk II, the torso and the limbs, all at Expansion. Only a Mech or bigger can use the Mining Laser, the one tool that gives ore.'},
+{id:'h1',c:1,r:5,st:'hole',t:'Create machines',s:'Hole 1',how:'No survival source.',hole:'hole-machines'},
+{id:'h2',c:2,r:5,st:'hole',t:'Rotation and FE',s:'Hole 2',how:'No survival source.',hole:'hole-power'},
+{id:'h3',c:3,r:5,st:'hole',t:'Heat',s:'Hole 3',how:'A Blaze Burner needs a Blaze, and the Nether is locked.',hole:'hole-heat'},
+{id:'h4',c:4,r:5,st:'hole',t:'Packed Ice',s:'Hole 4',how:'Needs Powder Snow, which doesn\'t exist here.',hole:'hole-ice'},
+{id:'h5',c:5,r:5,st:'hole',t:'Electron Tubes',s:'Hole 5',how:'Tubes need crushing, and Crushing Wheels need Tubes.',hole:'hole-tube'},
+{id:'starship',c:3,r:6,st:'blocked',t:'Starship',s:'52 recipes',how:'Hold a Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell and Micro-Alloy Sheet once each.',ms:'starship'},
+{id:'body_ship',c:1,r:7,st:'blocked',t:'Ship or Shuttle',s:'Core Mk III',how:'Needs Core Mk III. Ship and Titan stay in orbit, and a Shuttle fits the portal.'},
+{id:'dyson12',c:2,r:7,st:'blocked',t:'Swarm',s:'Tiers 1, 2: 0 recipes',how:'Launch 1, then 51 satellites. Each tier adds relay range and Solar Core output, and opens no recipe.'},
+{id:'earthfall',c:4,r:7,st:'blocked',t:'Earthfall',s:'51 recipes',how:'Step onto ruined Earth. Takes at least 12 Portal Frames and an Igniter, and a Drone can do it. You arrive at y 300 on the far side and fight through the debris belt.',ms:'earthfall'},
+{id:'dyson3',c:2,r:8,st:'blocked',t:'Lattice',s:'Tier 3: 14 recipes',how:'50 Trusses launched. Satellites don\'t count, so the swarm can be skipped.',ms:'dyson_tier_3'},
+{id:'sector',c:4,r:8,st:'blocked',t:'First sector',s:'opens the Monolith',how:'A Spire tower on Earth, a Catalyst Core, 8 buckets of water, 4 of slurry, and rotation for the charge.'},
+{id:'monolith',c:5,r:8,st:'blocked',t:'Data Monolith',s:'village, archive',how:'On healed ground, one to a sector: 4 Void Alloy, 8 sheets, 455 Monolith Stone, Forge Energy. Calls villagers and decodes logs.'},
+{id:'body_titan',c:1,r:9,st:'blocked',t:'Titan',s:'Core Mk IV',how:'Needs Dyson tier 3 and Core Mk IV. Sections take 1 to 8 Void Alloy each.'},
+{id:'dyson4',c:2,r:9,st:'blocked',t:'Shell',s:'Tier 4: 0 recipes',how:'2,000 Trusses launched. A log entry and full Receiver output.'},
+{id:'restoration',c:4,r:9,st:'blocked',t:'Restoration',s:'3 recipes',how:'All 16 sectors healed.',ms:'restoration'},
+{id:'archive',c:5,r:9,st:'blocked',t:'Archive',s:'10 logs',how:'Feed Data Cores and Shards to a lit Monolith. 5 minutes a log, by kind, in story order.'},
+{id:'shield',c:4,r:10,st:'blocked',t:'Climate Shield',s:'ends storms',how:'All 16 sectors, a raised Monolith and four charged pylons in the corner sectors.'},
+{id:'calling',c:5,r:10,st:'blocked',t:'Still Calling',s:'next act',how:'The last log, once every other log is decoded. It points onward.'}];
+const EDGES=[['awakening','first_dust',1],['awakening','first_structure',1],['awakening','body_drone',0],['first_dust','diversified',1],['first_dust','wrecks',1],['first_dust','expansion',1],['diversified','expansion',0],['expansion','body_mech',1],['body_drone','body_mech',0],
+['diversified','h1',2],['diversified','h2',2],['diversified','h3',2],['diversified','h4',2],['diversified','h5',2],['h1','starship',2],['h2','starship',2],['h3','starship',2],['h4','starship',2],['h5','starship',2],
+['starship','body_ship',1],['starship','earthfall',1],['starship','dyson12',0],['body_mech','body_ship',0],['dyson12','dyson3',0],['dyson3','dyson4',1],['dyson3','body_titan',1],['body_ship','body_titan',0],['earthfall','sector',1],['sector','monolith',1],['sector','restoration',1],['restoration','shield',1],['monolith','shield',1],['monolith','archive',1],['wrecks','archive',0],['archive','calling',1]];
+const nodeEls={};
+(function(){const L=$('#ladderGrid');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='edges';svg.setAttribute('aria-hidden','true');L.append(svg);
+ NODES.forEach(n=>{const b=el('button','node '+n.st);b.type='button';b.id='n-node-'+n.id;b.style.gridColumn=n.c;b.style.gridRow=n.r;b.append(el('b',null,n.t),el('small',null,n.s));b.onclick=()=>openNode(n);L.append(b);nodeEls[n.id]=b})})();
+function openNode(n){if(n.hole){const d=$('#m-'+n.hole);go('verdict');d.scrollIntoView({block:'center'});return}
+ const body=[el('p',null,n.how)];if(n.ms){const r=recipesFor(n.ms);body.push(el('h3',null,'Opens '+r.length+' rows'),list(r.map(x=>x.name)))}
+ if(n.id==='wrecks')body.push(list(DATA.rows.filter(r=>r.ms.startsWith('schematic_')).map(r=>r.name)));
+ const p=el('span','pill '+({open:'p-open',blocked:'p-blocked'})[n.st],n.st==='open'?'reachable today':'locked');openDrawer({id:'node-'+n.id,title:n.t,pill:p,body,kind:'milestone'})}
+function drawEdges(){const L=$('#ladderGrid'),svg=$('#edges');if(!L.offsetWidth)return;svg.textContent='';const base=L.getBoundingClientRect();
+ EDGES.forEach(([a,b,k])=>{const A=nodeEls[a].getBoundingClientRect(),B=nodeEls[b].getBoundingClientRect();let x1,y1,x2,y2,d;
+  if(Math.abs(A.top-B.top)<6){const right=B.left>A.left;x1=(right?A.right:A.left)-base.left;x2=(right?B.left:B.right)-base.left;y1=y2=A.top+A.height/2-base.top;d=`M${x1} ${y1}L${x2} ${y2}`}
+  else{x1=A.left+A.width/2-base.left;y1=A.bottom-base.top;x2=B.left+B.width/2-base.left;y2=B.top-base.top;const m=(y1+y2)/2;d=`M${x1} ${y1}C${x1} ${m},${x2} ${m},${x2} ${y2}`}
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke-width','1.4');p.setAttribute('stroke',k===2?'var(--bad)':k===0?'var(--dim)':'var(--cyan)');if(k===0)p.setAttribute('stroke-dasharray','4 4');svg.append(p)})}
+try{new ResizeObserver(drawEdges).observe($('#ladderGrid'))}catch(e){}
+
+/* Steps */
+const STEPS=[
+{id:'wake',st:'',t:'Wake up',do:'Press R and build a Dust Sensor. You start with 25 Metallic, 30 Silicate and 5 Carbon.',need:'Nothing',get:'Awakening: Dust Sensor, Thruster Mk I, Rotor Arm, Scaffold.'},
+{id:'dust',st:'',t:'Fly into a cloud',do:'Find a cloud by the hum and the drag. Gather any dust.',need:'Dust gathered, not the starter gift',get:'First Dust: 15 recipes, among them the Drone Kit, Mechanical Drill, Nanite Swarm, Salvage Tool and the four raw items.'},
+{id:'structure',st:'',t:'Place 10 blocks',do:'Any blocks. It can happen before step 2.',need:'8 Scaffold for 8 Silicate',get:'First Structure: Tether Anchor, Brass Trim.'},
+{id:'diverse',st:'',t:'Gather three kinds',do:'Visit clouds of different kinds or drill different rock.',need:'Three kinds gathered',get:'Diversified: 12 recipes, including the Backup Core, Solar Core, Cloud Collector and Wreck Finder.'},
+{id:'expand',st:'',t:'Fill one dust kind',do:'Hold one kind at capacity. Installing storage first raises the bar.',need:'200 of one kind with no pods',get:'Expansion: 34 recipes. Mech sections, Core Mk II, Storage Mk II, Mining Laser, Prospector, Uplink Seat, Helper Drone. Storms start.'},
+{id:'mech',st:'',t:'Build a Mech',do:'Core Mk II, then the Mech Core Kit and limbs. The Mining Laser needs a Mech or bigger, and it\'s the only tool that gives ore.',need:'105/76/26/48 dust of sections, about 7 minutes of jobs, plus modules',get:'Ore, and Void Alloy from giant asteroids.'},
+{id:'wreck',st:'',t:'Loot wrecks',do:'Any time after the Salvage Tool. Small ones lie near spawn, bigger ones past 2,500 and 6,000 blocks.',need:'Salvage Tool',get:'Iron, copper, scrap, Void Alloy, Data Shards, schematics for six old parts and four paints.'},
+{id:'factory',st:'bad',t:'Build a Create factory',do:'Press, Basin and Mixer, Millstone, Crushing Wheels, fans, Spout, Deployer, Electrolyzer and Spinner.',need:'All five holes on the Verdict page',get:'The four nebula chains. No milestone gates these recipes.',tag:'Blocked today'},
+{id:'starship',st:'bad',t:'Hold the four Starship items',do:'One each of Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell and Micro-Alloy Sheet.',need:'Each from its own chain',get:'Starship: 52 recipes. Ship, Shuttle, Core Mk III, Helm, thrusters, Station Core, portal parts, Spire, Relay, Probe Launcher, railgun.',tag:'Blocked today'},
+{id:'ship',st:'bad',t:'Build a Ship or Shuttle',do:'Core Mk III first. The Mech isn\'t required.',need:'664/500/300/458 dust for a Ship, 308/233/152/208 for a Shuttle',get:'Top speed and storage. A Shuttle can go through the portal, and a Ship can\'t.',tag:'Blocked today'},
+{id:'launch',st:'bad',t:'Launch 50 Trusses',do:'Build the 15 x 15 ring and Launch Controller. Each Truss is 6 sheets, 2 graphite, 3 tiles and 750 mB of coolant.',need:'64 RPM or more, 20 s a shot at 64 RPM',get:'Dyson tier 3: 14 recipes. Titan, Core Mk IV, top modules.',tag:'Blocked today'},
+{id:'earth',st:'bad',t:'Land on Earth',do:'Build a portal, at least 3 x 3 inside, and light it. Bring a Landing Module, as fall damage applies.',need:'12 Portal Frames and an Igniter for the smallest',get:'Earthfall: 51 recipes. Aeronautics, airship kit, Bio Engine, Planetary Grid, Monolith.',tag:'Blocked today'},
+{id:'heal',st:'bad',t:'Heal 16 sectors',do:'One Spire pulse a sector. Each burns a Catalyst Core, 8 buckets of water and 4 of slurry.',need:'16 Catalyst Cores, 128 buckets of water, 64 of slurry',get:'Restoration: 3 recipes. The sky clears and the drizzle stops.',tag:'Blocked today'},
+{id:'mono',st:'bad',t:'Raise a Monolith',do:'On healed ground. Fill the 455-block ghost with the Nanite Swarm, and feed it Forge Energy.',need:'4 Void Alloy, 37 sheets, 1,470/1,030/590/980 dust',get:'A village, daily tributes, and the archive.',tag:'Blocked today'},
+{id:'shield',st:'bad',t:'Raise the Climate Shield',do:'Four pylons in the corner sectors, each filled and charged, then raised by hand.',need:'See the Materials page',get:'Ends storms and the belt. Villagers leave a log.',tag:'Blocked today'},
+{id:'last',st:'bad',t:'Decode every log',do:'Feed cores and shards to a Monolith. One log comes from a trusted village, as a shard in a tribute.',need:'All kinds of wreck, and high trust',get:'Still Calling: the last log, which points to the next act.',tag:'Blocked today'}];
+STEPS.forEach(s=>{const li=el('li','step '+s.st);const h=el('h3',null,s.t);if(s.tag)h.append(el('span','pill p-blocked',s.tag));const dl=el('dl','kv');[['Do',s.do],['Needs',s.need],['Gives',s.get]].forEach(([k,v])=>{dl.append(el('dt',null,k),el('dd',null,v))});const wrap=el('div');wrap.append(h,dl);const b=el('button','act','Feedback on this step');b.type='button';b.id='fb-step-'+s.id;b.style.marginTop='8px';b.onclick=()=>openDrawer({id:'step-'+s.id,title:s.t,kind:'step',body:[el('p',null,s.do)]});wrap.append(b);li.append(wrap);$('#steps').append(li)});
+
+/* Materials */
+const P={};DATA.procs.forEach(p=>p.out.forEach(o=>{(P[o]=P[o]||[]).push(p)}));
+Object.values(P).forEach(a=>a.sort((x,y)=>(/tributes/.test(x.id)?1:0)-(/tributes/.test(y.id)?1:0)));
+const RAW={'void_reclaimer:raw_ice_shards':'i','void_reclaimer:carbon_flakes':'c','void_reclaimer:silicon_grit':'s','void_reclaimer:metallic_grains':'m'};
+const LEAF={'create:electron_tube':['Hole 5','Tubes need crushing, and Crushing Wheels need Tubes'],'create:precision_mechanism':['Hole 1','Create part: gold sheet, cogs and brass on a belt'],'minecraft:water_bucket':['Hole 4','A Bucket needs a crafting surface'],'void_reclaimer:ashen_slag':[null,"Earth's surface block"],'minecraft:packed_ice':['Hole 4','Needs Powder Snow']};
+const NM=i=>DATA.names[i]||i.split(':').pop().replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+function tagsFor(p){const t=[];if(['crushing','milling','mixing','compacting','pressing','deploying','splashing','sequenced_assembly','freezing','blasting','custom'].includes(p.t))t.push('Hole 1');if(p.heat)t.push('Hole 3');if(p.t==='blasting')t.push('Hole 3');if(p.t==='freezing')t.push('Hole 4');return[...new Set(t)]}
+function treeNode(id,seen,qty){const li=el('li');const r=el('div','row');r.append(el('span',null,NM(id)));const ps=P[id]||[];
+ if(RAW[id]){const c=[0,0,0,0];c[{m:0,s:1,i:2,c:3}[RAW[id]]]=8;r.append(dustHTML(c),el('span','via','Replicator Raw tab makes 4, or a Cloud Siphon'))}
+ else if(!ps.length){const l=LEAF[id];if(l){if(l[0])r.append(el('span','pill p-blocked',l[0]));r.append(el('span','via',l[1]))}else r.append(el('span','via',id.startsWith('#')?'Tribute goods':'Item from outside the chains'))}
+ else{const p=ps[0];r.append(el('span','via',p.m+(p.loops>1?' x'+p.loops:'')+(p.heat?', '+p.heat+' Basin':'')));tagsFor(p).forEach(t=>r.append(el('span','pill p-blocked',t)))}
+ li.append(r);
+ if(ps.length&&!seen.has(id)){const s2=new Set(seen);s2.add(id);const u=el('ul');ps[0].inp.forEach(i=>u.append(treeNode(i,s2)));li.append(u)}
+ return li}
+const TARGETS=[['void_reclaimer:coolant_frame_plate','Coolant Frame Plate'],['void_reclaimer:carbon_composite_plate','Carbon Composite Plate'],['void_reclaimer:high_efficiency_solar_cell','High-Efficiency Solar Cell'],['void_reclaimer:micro_alloy_sheet','Micro-Alloy Sheet'],['void_reclaimer:dyson_shell_truss_module','Dyson Truss'],['void_reclaimer:dyson_swarm_satellite_payload','Satellite Payload'],['void_reclaimer:atmospheric_catalyst_core','Catalyst Core'],['void_reclaimer:quantum_receiver','Quantum Receiver'],['fluid:void_reclaimer:bio_nutrient_slurry','Bio-Nutrient Slurry'],['fluid:void_reclaimer:nebulite_propellant','Nebulite Propellant']];
+function showTree(id){$('#tree').textContent='';$('#tree').append(treeNode(id,new Set()));document.querySelectorAll('#targets .chip').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.id===id)))}
+TARGETS.forEach(([id,n],i)=>{const b=el('button','chip',n);b.type='button';b.id='t-'+i;b.dataset.id=id;b.onclick=()=>showTree(id);$('#targets').append(b)});showTree(TARGETS[0][0]);
+const BILLS=[['Dyson tier 3 (Titan unlock)',[['50 Trusses','300 sheets, 100 graphite, 150 tiles, 37.5 buckets of coolant'],['Launch time','At least 17 minutes at 64 RPM, 2.5 at 256 RPM']]],
+['Healing Earth',[['16 Catalyst Cores','16 Sensor Units, so 16 Electron Tubes; 16 wafers; 4 buckets of propellant'],['Spire feed','128 buckets of water, 64 of slurry']]],
+['Data Monolith',[['Block','600/450/300/400 dust, 4 Void Alloy, 8 sheets, 5 minutes'],['455 stone','29 jobs: 29 sheets, 870/580/290/580 dust, about 7 minutes']]],
+['Climate Shield',[['4 pylons','3,200/2,400/1,600/2,000 dust, 32 Void Alloy, 64 sheets'],['10,284 stone','161 jobs: 161 sheets, 6,440/4,830/3,220/4,830 dust'],['256 Shield Cells','128 jobs: 128 Void Alloy, 15,360/11,520/7,680/11,520 dust'],['Slurry and charge','128 buckets, then a Minecraft day at 128 RPM'],['Queue','About 3.1 hours, half at a station']]]];
+BILLS.forEach(([t,rows])=>{const m=el('div','mod');m.append(el('h3',null,t));const dl=el('dl','kv');dl.style.cssText='display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:2px 10px;margin:0;font-size:14px';rows.forEach(([k,v])=>{const dt=el('dt',null,k);dt.style.color='var(--dim)';const dd=el('dd',null,v);dd.style.margin='0';dl.append(dt,dd)});m.append(dl);$('#bills').append(m)});
+
+/* Recipes */
+const COLS=[['name','Item'],['ms','Opens at'],['cat','Tab'],['total','Dust'],['sec','Time'],['items','Also takes'],['tier','Tier'],['minb','Body'],['st','Today'],['fb','Your call']];
+let sortK='ms',sortD=1;const mi=m=>DATA.order.indexOf(m);DATA.rows.forEach(r=>r.total=r.cost.reduce((a,b)=>a+b,0));
+COLS.forEach(([k,n])=>{const th=el('th');if(k==='items'||k==='fb')th.textContent=n;else{const b=el('button',null,n);b.type='button';b.onclick=()=>{sortD=sortK===k?-sortD:1;sortK=k;renderRows()};th.append(b)}$('#th').append(th)});
+const fm=$('#fm');fm.append(new Option('Any milestone',''));DATA.order.forEach(m=>{if(DATA.counts[m])fm.append(new Option(mn(m)+' ('+DATA.counts[m]+')',m))});
+const fc=$('#fc');fc.append(new Option('Any tab',''));[...new Set(DATA.rows.map(r=>r.cat))].sort().forEach(c=>fc.append(new Option(c[0].toUpperCase()+c.slice(1),c)));
+['q','fm','fc','fs'].forEach(i=>{$('#'+i).oninput=renderRows});
+const STL={open:['p-open','reachable'],stranded:['p-stranded',"can't run yet"],blocked:['p-blocked','locked']};
+function renderRows(){const q=$('#q').value.toLowerCase(),m=fm.value,c=fc.value,s=$('#fs').value;let a=DATA.rows.filter(r=>(!q||r.name.toLowerCase().includes(q))&&(!m||r.ms===m)&&(!c||r.cat===c)&&(!s||r.st===s));
+ const val=r=>sortK==='ms'?mi(r.ms)*1e4+r.total:sortK==='st'?({open:0,stranded:1,blocked:2})[r.st]:(r[sortK]==null?-1:r[sortK]);
+ a=a.slice().sort((x,y)=>{const v=val(x),w=val(y);return(v>w?1:v<w?-1:0)*sortD});
+ const tb=$('#rows');tb.textContent='';a.forEach(r=>{const tr=el('tr','rowlink');tr.onclick=e=>{if(e.target.tagName!=='SELECT')openRecipe(r)};
+  const n=el('td');const nb=el('b',null,r.name);nb.style.fontWeight='500';n.append(nb);if(r.n>1)n.append(document.createTextNode(' x'+r.n));tr.append(n,el('td',null,mn(r.ms)),el('td',null,r.cat));
+  const d=el('td');d.append(dustHTML(r.cost));tr.append(d,el('td','num',mins(r.sec)),el('td',null,r.items.map(i=>i[1]+' '+i[0]).join(', ')),el('td','num',r.tier||''),el('td',null,r.minb?r.minb+'+':''));
+  const st=el('td');st.append(el('span','pill '+STL[r.st][0],STL[r.st][1]));tr.append(st);
+  const f=el('td');const se=el('select');se.id='cs-'+r.id;se.setAttribute('aria-label','Your call on '+r.name);se.append(new Option('No change',''));ACTIONS.slice(1).forEach(x=>se.append(new Option(x,x)));se.value=answers['item-rec-'+r.id]?.action||'';se.onchange=()=>{const cur=answers['item-rec-'+r.id]||{};save('item-rec-'+r.id,{kind:'recipe',title:r.name,action:se.value,target:cur.target||'',note:cur.note||''})};f.append(se);tr.append(f);tb.append(tr)});
+ $('#count').textContent=a.length+' rows'}
+function openRecipe(r){const b=[];if(r.desc)b.push(el('p',null,r.desc));const k=el('p');k.append(dustHTML(r.cost));b.push(k);b.push(el('p','what','Opens at '+mn(r.ms)+', '+mins(r.sec)+' job'+(r.tier?', tier '+r.tier:'')+(r.minb?', '+r.minb+' or bigger':'')+'.'));if(r.items.length)b.push(el('p','what','Also takes '+r.items.map(i=>i[1]+' '+i[0]).join(', ')+'.'));if(r.why)b.push(el('p','off',r.why+'.'));openDrawer({id:'rec-'+r.id,title:r.name,kind:'recipe',pill:el('span','pill '+STL[r.st][0],STL[r.st][1]),body:b})}
+renderRows();
+
+/* Other gates */
+const BODIES=[['Drone','Mk I','Start',[49,25,0,0],150,[115,65,0,5],1,'500',1,'Yes'],['Mech','Mk II','Expansion',[105,76,26,48],415,[190,130,30,55],2,'800',1,'Yes, walks'],['Shuttle','Mk III','Starship',[308,233,152,208],785,[490,365,200,280],3,'1,100',2,'Yes'],['Ship','Mk III','Starship',[664,500,300,458],1635,[950,700,380,585],11,'3,500',2,'Stays in orbit'],['Titan','Mk IV','Dyson tier 3',[3680,2710,1840,2470],3540,[1400,1030,670,900],4,'5,000',3,'Stays in orbit']];
+BODIES.forEach(b=>{const tr=el('tr','rowlink');tr.onclick=()=>openDrawer({id:'body-'+b[0].toLowerCase(),title:b[0],kind:'body',body:[el('p','what','Needs Core '+b[1]+'. Opens at '+b[2]+'.'+(b[0]==='Titan'?' Its basic sections take 25 Void Alloy, and its shell also takes the Core Kit\'s three sections.':''))]});
+ tr.append(el('td',null,b[0]),el('td',null,b[1]),el('td',null,b[2]));const a=el('td');a.append(dustHTML(b[3]));const c=el('td');c.append(dustHTML(b[5]));tr.append(a,el('td','num',mins(b[4])),c,el('td','num',b[6]),el('td','num',b[7]),el('td','num',b[8]),el('td',null,b[9]));$('#bodies').append(tr)});
+const RULES=[['Core tier','A section or module can\'t be above the core\'s tier. Mech parts are tier 2, Ship and Shuttle 3, Titan 4.','Core Mk III opens at Starship and Core Mk IV at Dyson tier 3.'],
+['Body size','Mining Laser, Thruster Mk II, Runaway Thruster and Deflector need a Mech or bigger. Ion Drive, Uplink Module and Gyro Stabiliser need a Ship or bigger.','The Drone can\'t take ore.'],
+['Dust capacity','Dust is paid when a job starts, so a body can only buy what it can hold. Dust Compressors add 600, 1,200 and 2,400.','Dearest: Titan Core Kit 1,650 Metallic, Titan Saucer 1,200, Ship shell 950, Shield Pylon 800, Monolith 600. All fit a body available by then.'],
+['Portal size','Ship and Titan stay in orbit. A frame is 3 to 32 blocks across inside.','Earth bodies are the Drone, Mech and Shuttle.'],
+['Spire placement','Only on Earth, in a sector not yet healed, with a 5 x 5 frame of Scaffold or similar.','One tower can heal the sector it stands in.'],
+['Monolith placement','Only on healed ground, one to a sector, with 6 milestones reached.','The milestone count never stops anyone.'],
+['Pylon placement','Corner sectors only, once all 16 are healed and a Monolith is raised.','Needs 64 RPM or more on a shaft.'],
+['Forge Energy','Relay 20 FE a tick, Monolith 40, Charging Pad 10 a drone.','Nothing makes FE until Create works.'],
+['Blueprints','A Blueprint never takes items, so recipes with item inputs are queued by hand.','Void Alloy parts, and all Titan sections.'],
+['Weather','Storms and flares begin after Expansion.','The first danger arrives with the Mech.']];
+RULES.forEach(r=>{const tr=el('tr','rowlink');tr.onclick=()=>openDrawer({id:'rule-'+r[0].toLowerCase().replace(/[^a-z]+/g,'-'),title:r[0],kind:'rule',body:[el('p',null,r[1]),el('p','what',r[2])]});tr.append(el('td',null,r[0]),el('td',null,r[1]),el('td',null,r[2]));$('#rules').append(tr)});
+
+/* Feedback list */
+const nm=$('#nm');DATA.order.forEach(m=>nm.append(new Option(mn(m),m)));nm.append(new Option('A new milestone',''));
+$('#addf').onsubmit=e=>{e.preventDefault();const t=$('#nt').value.trim();if(!t)return;save('new-'+Date.now(),{kind:'new',title:t,action:'Add',target:nm.value,note:$('#nn').value});$('#nt').value='';$('#nn').value=''};
+function line(k,a){const bits=[];if(a.labels?.length)bits.push(a.labels.join('; '));if(a.action)bits.push(a.action);if(a.target)bits.push('to '+mn(a.target));if(a.note)bits.push('Note: '+a.note);return bits.join(' · ')}
+function asText(){const g={};Object.entries(answers).forEach(([k,a])=>{(g[a.kind||'item']=g[a.kind||'item']||[]).push(a)});let s='Progression feedback\n';Object.entries(g).forEach(([k,v])=>{s+='\n'+k.toUpperCase()+'\n';v.forEach(a=>{s+='- '+a.title+': '+line(k,a)+'\n'})});return s}
+$('#copy').onclick=async()=>{const tx=asText();try{await navigator.clipboard.writeText(tx);$('#copied').textContent='Copied'}catch(e){$('#copied').textContent='Copy failed: select the text below';const t=el('textarea');t.value=tx;t.id='copyfallback';$('#fblist').prepend(t);t.select()}};
+function paint(){let n=0;ALL.forEach(d=>{const a=answers[d.id];document.querySelectorAll('input[name="p-'+d.id+'"]').forEach(r=>{r.checked=!!a?.picks?.includes(Number(r.value))});const t=document.getElementById('n-'+d.id);if(t&&document.activeElement!==t)t.value=a?.note||'';if(a?.picks?.length)n++});
+ const others=Object.keys(answers).filter(k=>!ALL.some(d=>d.id===k)).length;$('#tl').textContent=n+' of '+ALL.length+' decided'+(others?', '+others+' more':'');
+ NODES.forEach(x=>nodeEls[x.id].classList.toggle('fb',!!answers['item-node-'+x.id]));
+ DATA.rows.forEach(r=>{const s=document.getElementById('cs-'+r.id);if(s&&document.activeElement!==s)s.value=answers['item-rec-'+r.id]?.action||''});
+ const box=$('#fblist');const keep=$('#copyfallback');box.textContent='';if(keep)box.append(keep);const es=Object.entries(answers);if(!es.length)box.append(el('p','what','Nothing yet. Tick an option on the Verdict page, or click anything on the Ladder or Recipes pages.'));
+ es.forEach(([k,a])=>{const i=el('div','fbitem');i.append(el('b',null,a.title),el('span','what',line(k,a)));const b=el('button','act','Clear');b.type='button';b.id='clr-'+k;b.onclick=()=>save(k,null);i.append(b);box.append(i)})}
+
+/* Routing */
+function go(v){if(!VIEWS.some(x=>x[0]===v))v='verdict';VIEWS.forEach(([k])=>{$('#v-'+k).hidden=k!==v;const b=$('#nb-'+k);if(v===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});closeDrawer();if(location.hash!=='#'+v)try{location.hash=v}catch(e){}window.scrollTo(0,0);if(v==='ladder')requestAnimationFrame(drawEdges)}
+VIEWS.forEach(([k,n])=>{const b=el('button',null,n);b.type='button';b.id='nb-'+k;b.onclick=()=>go(k);$('#nav').append(b)});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+try{Object.assign(answers,JSON.parse(localStorage.getItem('vr-picks')||'{}'))}catch(e){}
+paint();go(location.hash.slice(1)||'verdict');
+(async()=>{const off=()=>{$('#off').hidden=false;setSt('Kept in this browser')};const t=setTimeout(off,10000);try{db=await claude.use('db')}catch(e){db=null}
+ if(!db){clearTimeout(t);off();return}
+ db.collection('picks').onSnapshot(s=>{clearTimeout(t);$('#off').hidden=true;setSt('Saved');const local=JSON.parse(JSON.stringify(answers));Object.keys(answers).forEach(k=>delete answers[k]);s.docs.forEach(d=>{answers[d.id]=d.data()});if(!s.docs.length&&Object.keys(local).length){Object.assign(answers,local);Object.entries(local).forEach(([k,v])=>db.doc('picks/'+k).set(v).catch(()=>{}))}paint();store()},()=>{clearTimeout(t);off()})})();
+</script>

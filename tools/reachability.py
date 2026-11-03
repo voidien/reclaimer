@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""What can a survival player actually get? Works it out from every recipe in the game and writes docs/reachability.md.
+
+    python3 tools/reachability.py
+
+Reads vanilla and every required mod from the Gradle cache and build/, so run ./gradlew build once first. It starts from what deep
+space gives (SOURCES), and repeats until nothing new turns up: a recipe counts once its inputs and machine are in hand. This is a
+paper result, not a played run. Add a scenario to SCENARIOS to ask "what would this change open?" before building it.
+"""
+import glob
+import json
+import os
+import re
+import zipfile
+from collections import defaultdict
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE = os.path.expanduser('~/.gradle/caches/modules-2/files-2.1')
+JARS = ['build/moddev/artifacts/neoforge-*-client-extra-aka-minecraft-resources.jar', 'build/create-libs/dev.eriksonn.aeronautics*.jar',
+        'build/create-libs/dev.simulated_team.simulated*.jar', 'build/create-libs/dev.ryanhcode.offroad*.jar']
+CACHED = ['net.neoforged/neoforge/*/*/neoforge-*-universal.jar', 'maven.modrinth/create/*/*/create-*.jar', 'maven.modrinth/createaddition/*/*/*.jar',
+          'maven.modrinth/create-tfmg/*/*/*.jar', 'maven.modrinth/create-propulsion-simulated/*/*/*.jar', 'curse.maven/create-advanced-electricity-addon-*/*/*/*.jar',
+          'curse.maven/create-advanced-computer-technic-*/*/*/*.jar', 'cc.tweaked/cc-tweaked-1.21.1-forge/*/*/cc-tweaked-1.21.1-forge-*.jar']
+LOADED = {'minecraft', 'create', 'createaddition', 'tfmg', 'createpropulsion', 'aeronautics', 'simulated', 'offroad', 'computercraft', 'neoforge', 'void_reclaimer',
+          'light_bulb_addon_create_crafts_and__addions', 'advanced_computer_technic', 'sable', 'jei', 'geckolib'}
+OURS = 'void_reclaimer:'
+# What a survival player can take from deep space: rock, ore with a Mining Laser, and wreck lockers. Replicator recipes are added by milestone.
+SOURCES = {OURS + name for name in ('asteroid_silicate', 'asteroid_ice', 'asteroid_carbon', 'asteroid_metallic', 'rich_asteroid_silicate', 'rich_asteroid_ice', 'rich_asteroid_carbon',
+                                    'rich_asteroid_metallic', 'void_alloy', 'relic_scrap', 'data_shard', 'schematic')} | {
+    'minecraft:raw_iron', 'minecraft:raw_copper', 'create:raw_zinc', 'minecraft:raw_gold', 'minecraft:coal', 'tfmg:raw_lead', 'tfmg:raw_nickel', 'tfmg:raw_lithium',
+    'minecraft:iron_ingot', 'minecraft:copper_ingot'}
+EARLY = ['awakening', 'first_dust', 'first_structure', 'diversified', 'expansion']
+MACHINES = {'create:' + name for name in ('shaft', 'cogwheel', 'large_cogwheel', 'hand_crank', 'mechanical_press', 'basin', 'mechanical_mixer', 'deployer', 'encased_fan', 'spout',
+                                          'depot', 'millstone', 'crushing_wheel', 'belt_connector', 'fluid_pipe', 'mechanical_pump', 'fluid_tank', 'item_drain', 'mechanical_saw')}
+RAW = {'minecraft:crafting_table', 'minecraft:oak_planks', 'minecraft:oak_log', 'minecraft:stripped_oak_log', 'minecraft:andesite', 'minecraft:dried_kelp'}
+HEAT = {'@HEATED', '@SUPERHEATED', '@FANHEAT', '@FANCAMP'}
+STARSHIP = [OURS + name for name in ('coolant_frame_plate', 'carbon_composite_plate', 'high_efficiency_solar_cell', 'micro_alloy_sheet')]
+LATER = [OURS + name for name in ('dyson_shell_truss_module', 'atmospheric_catalyst_core', 'quantum_receiver')]
+# (what is added to today's game, extra items, extra abilities)
+SCENARIOS = [('Nothing', set(), set()), ('A crafting grid', set(), {'@GRID'}), ('19 Create machines from the Replicator', MACHINES, set()),
+             ('Those machines and heat', MACHINES, HEAT), ('Table, wood, andesite, kelp and heat', RAW, HEAT),
+             ('Those and Crushing Wheels', RAW | {'create:crushing_wheel'}, HEAT), ('Those and a Packed Ice route', RAW | {'create:crushing_wheel', 'minecraft:packed_ice'}, HEAT),
+             ('Redstone and quartz in rock in place of the Wheels', RAW | {'minecraft:redstone', 'minecraft:quartz', 'minecraft:packed_ice'}, HEAT)]
+ROTATION = ['create:hand_crank', 'create:water_wheel', 'create:large_water_wheel', 'create:windmill_bearing', 'create:steam_engine', 'createaddition:electric_motor']
+STATIONS = {'crafting': [['minecraft:crafting_table', 'create:mechanical_crafter', '@GRID']], 'smelting': [['minecraft:furnace', '@FANHEAT']], 'blasting': [['minecraft:blast_furnace', '@FANHEAT']],
+            'smoking': [['minecraft:smoker', '@FANCAMP']], 'campfire_cooking': [['minecraft:campfire', '@FANCAMP']], 'stonecutting': [['minecraft:stonecutter', 'create:mechanical_saw']],
+            'smithing': [['minecraft:smithing_table']], 'pressing': [['create:mechanical_press'], ['@ROT']], 'crushing': [['create:crushing_wheel'], ['@ROT']],
+            'milling': [['create:millstone', 'create:crushing_wheel'], ['@ROT']], 'mixing': [['create:mechanical_mixer'], ['create:basin'], ['@ROT']],
+            'compacting': [['create:mechanical_press'], ['create:basin'], ['@ROT']], 'deploying': [['create:deployer'], ['@ROT']], 'item_application': [], 'filling': [['create:spout']],
+            'emptying': [['create:item_drain']], 'splashing': [['create:encased_fan'], ['@ROT'], ['fluid:minecraft:water']],
+            'haunting': [['create:encased_fan'], ['@ROT'], ['minecraft:soul_sand', 'minecraft:soul_soil']], 'cutting': [['create:mechanical_saw'], ['@ROT']],
+            'mechanical_crafting': [['create:mechanical_crafter'], ['@ROT']], 'sandpaper_polishing': [], 'freezing': [['create:encased_fan'], ['@ROT'], ['minecraft:powder_snow_bucket']],
+            'rolling': [['createaddition:rolling_mill'], ['@ROT']], 'charging': [['createaddition:tesla_coil']]}
+
+
+def jars():
+    found = []
+    for pattern in JARS:
+        found += glob.glob(os.path.join(ROOT, pattern))
+    for pattern in CACHED:
+        found += [path for path in glob.glob(os.path.join(CACHE, pattern)) if 'sources' not in path]
+    return found
+
+
+def read_all():
+    """Every recipe and tag file, from the jars and our generated data, as (path inside data/, parsed json)."""
+    files = []
+    for jar in jars():
+        with zipfile.ZipFile(jar) as archive:
+            for name in archive.namelist():
+                if name.startswith('data/') and name.endswith('.json') and ('/recipe/' in name or '/tags/' in name) and '/datapacks/' not in name and '/advancement/' not in name:
+                    try:
+                        files.append((name[5:], json.loads(archive.read(name))))
+                    except ValueError:
+                        pass
+    for base in ('src/generated/resources/data', 'src/main/resources/data'):
+        for path in glob.glob(os.path.join(ROOT, base, '**/*.json'), recursive=True):
+            relative = os.path.relpath(path, os.path.join(ROOT, base))
+            if '/recipe/' in relative or '/tags/' in relative:
+                with open(path) as file:
+                    files.append((relative, json.load(file)))
+    return files
+
+
+class Graph:
+    def __init__(self):
+        self.tags = defaultdict(set)
+        self.recipes = []
+        self.replicator = []
+        files = read_all()
+        for path, data in files:
+            found = re.match(r'([^/]+)/tags/(item|items|fluid|fluids)/(.+)\.json$', path)
+            if found:
+                kind = found.group(2).rstrip('s')
+                for value in data.get('values', []):
+                    self.tags[(kind, f'{found.group(1)}:{found.group(3)}')].add(value.get('id') if isinstance(value, dict) else value)
+        self.fluids = {'minecraft:water', 'minecraft:lava', 'minecraft:milk'}
+        for path, data in files:
+            if '/recipe/' not in path:
+                continue
+            for entry in data.get('ingredients', []) if isinstance(data.get('ingredients'), list) else []:
+                if isinstance(entry, dict) and 'fluid' in entry:
+                    self.fluids.add(entry['fluid'])
+            for result in data.get('results') or []:
+                if isinstance(result, dict) and 'amount' in result and 'id' in result:
+                    self.fluids.add(result['id'])
+        for path, data in files:
+            if '/recipe/' in path:
+                self.add(path, data)
+        self.add_custom()
+
+    def expand(self, kind, tag, seen=None):
+        seen = seen if seen is not None else set()
+        if (kind, tag) in seen:
+            return set()
+        seen.add((kind, tag))
+        out = set()
+        for value in self.tags.get((kind, tag), ()):
+            out |= self.expand(kind, value[1:], seen) if value.startswith('#') else {value}
+        return out
+
+    def groups(self, value):
+        """An input as a list of groups: every group is needed, and any one member of a group will do."""
+        if value is None:
+            return []
+        if isinstance(value, str):
+            return [{value}]
+        if isinstance(value, list):
+            any_of = set()
+            for child in value:
+                for group in self.groups(child):
+                    any_of |= group
+            return [any_of] if any_of else []
+        if 'item' in value:
+            return [{value['item']}]
+        if 'tag' in value:
+            return [self.expand('item', value['tag']) or {'#' + value['tag']}]
+        if 'fluid' in value:
+            return [{'fluid:' + value['fluid']}]
+        if 'fluid_tag' in value or 'fluidTag' in value:
+            tag = value.get('fluid_tag') or value.get('fluidTag')
+            return [{'fluid:' + f for f in self.expand('fluid', tag)}]
+        if 'ingredient' in value:
+            return self.groups(value['ingredient'])
+        if 'children' in value:
+            return self.groups(value['children'])
+        return []
+
+    def outputs(self, value):
+        if value is None:
+            return []
+        if isinstance(value, list):
+            return [o for child in value for o in self.outputs(child)]
+        if isinstance(value, str):
+            item = value
+        else:
+            item = value.get('id') or value.get('item') or (value.get('fluid') and 'fluid:' + value['fluid'])
+        if not item:
+            return []
+        return ['fluid:' + item if item in self.fluids else item]
+
+    def add(self, path, data):
+        conditions = data.get('neoforge:conditions') or []
+        for condition in conditions:
+            if condition.get('type') == 'neoforge:mod_loaded' and condition.get('modid') not in LOADED:
+                return
+            inner = condition.get('value')
+            if condition.get('type') == 'neoforge:not' and isinstance(inner, dict) and inner.get('type') == 'neoforge:mod_loaded' and inner.get('modid') in LOADED:
+                return
+        kind = data.get('type', '?')
+        short = kind.split(':')[-1]
+        inputs, outputs, steps = [], [], []
+        if kind == 'minecraft:crafting_shaped':
+            short = 'crafting'
+            for key in set(''.join(data.get('pattern', []))) - {' '}:
+                inputs += self.groups(data.get('key', {}).get(key))
+            outputs = self.outputs(data.get('result'))
+        elif kind == 'minecraft:crafting_shapeless':
+            short = 'crafting'
+            for entry in data.get('ingredients', []):
+                inputs += self.groups(entry)
+            outputs = self.outputs(data.get('result'))
+        elif kind in ('minecraft:smelting', 'minecraft:blasting', 'minecraft:smoking', 'minecraft:campfire_cooking', 'minecraft:stonecutting'):
+            inputs, outputs = self.groups(data.get('ingredient')), self.outputs(data.get('result'))
+        elif kind == 'minecraft:smithing_transform':
+            short = 'smithing'
+            for key in ('template', 'base', 'addition'):
+                inputs += self.groups(data.get(key))
+            outputs = self.outputs(data.get('result'))
+        elif kind == 'create:sequenced_assembly':
+            inputs = self.groups(data.get('ingredient'))
+            transitional = data.get('transitional_item') or data.get('transitionalItem') or {}
+            transitional = transitional.get('id') or transitional.get('item')
+            for step in data.get('sequence', []):
+                steps.append(step['type'].split(':')[1])
+                for entry in step.get('ingredients', []):
+                    inputs += [g for g in self.groups(entry) if transitional not in g]
+            outputs = self.outputs(data.get('results'))
+        elif kind == 'void_reclaimer:replicator':
+            results = data.get('results') or [data['result']]
+            needed = [g for i in data.get('inputs', []) for g in self.groups(i['ingredient'])]
+            self.replicator.append((data['milestone'].split(':')[1], [r['id'] for r in results], needed))
+            return
+        elif kind.split(':')[0] in ('create', 'createaddition', 'tfmg') or kind == 'void_reclaimer:freezing':
+            source = data.get('ingredients')
+            source = [data['ingredient']] if source is None and data.get('ingredient') else source or []
+            for entry in [source] if isinstance(source, dict) else source:
+                inputs += self.groups(entry)
+            outputs = self.outputs(data.get('results') if 'results' in data else data.get('result'))
+        else:
+            return
+        self.recipes.append(self.recipe(short, inputs, outputs, data.get('heat_requirement'), steps))
+
+    def recipe(self, kind, inputs, outputs, heat=None, steps=()):
+        stations = [list(group) for group in STATIONS.get(kind, [['@' + kind]])]
+        if kind == 'sequenced_assembly':
+            stations = [['create:belt_connector'], ['@ROT']] + [group for step in steps for group in STATIONS.get(step, [['@' + step]])]
+        return dict(inputs=inputs, outputs=outputs, heat=heat, stations=stations)
+
+    def add_custom(self):
+        """Our machines that work from code, and a Spout filling a Bucket, which Create does with no recipe file."""
+        for inputs, outputs, kind in (
+                (['fluid:minecraft:water', OURS + 'electrolyzer'], ['fluid:' + OURS + 'oxygen_gas', 'fluid:' + OURS + 'hydrogen_gas'], 'pressing'),
+                ([OURS + 'high_purity_graphite', OURS + 'spinner'], [OURS + 'carbon_thread'], 'pressing'),
+                (['fluid:' + OURS + 'liquid_silicon', 'create:depot'], [OURS + 'quartz_wafer'], 'filling'),
+                (['minecraft:bucket', 'fluid:minecraft:water'], ['minecraft:water_bucket'], 'filling')):
+            self.recipes.append(self.recipe(kind, [{i} for i in inputs], outputs))
+
+    def solve(self, items, abilities):
+        have = set(SOURCES) | set(items) | set(abilities)
+        pending = [r for r in self.recipes if r['heat'] != 'heated' or '@HEATED' in have]
+        pending = [r for r in pending if r['heat'] != 'superheated' or '@SUPERHEATED' in have]
+        changed = True
+        while changed:
+            changed = False
+            if '@ROT' not in have and any(source in have for source in ROTATION):
+                have.add('@ROT')
+                changed = True
+            for milestone, outputs, inputs in self.replicator:
+                if milestone in EARLY or milestone.startswith('schematic_'):
+                    if all(have & group for group in inputs) and not have.issuperset(outputs):
+                        have.update(outputs)
+                        changed = True
+            left = []
+            for recipe in pending:
+                if have.issuperset(recipe['outputs']):
+                    continue
+                if all(any(s in have for s in group) for group in recipe['stations']) and all(have & group for group in recipe['inputs']):
+                    have.update(recipe['outputs'])
+                    changed = True
+                else:
+                    left.append(recipe)
+            pending = left
+        return have
+
+
+def main():
+    graph = Graph()
+    lines = ['# Reachability', '', f'Written by `tools/reachability.py` from {len(graph.recipes)} recipes in vanilla, Create and the addons: run it after changing what a player can get. It starts from what deep space gives and asks what a survival player can make. A paper result, not a played run.', '',
+             '| Added to today\'s game | Starship items | Dust payloads and Catalyst | Create items |', '|---|---|---|---|']
+    for name, items, abilities in SCENARIOS:
+        have = graph.solve(items, abilities)
+        lines.append(f"| {name} | {sum(i in have for i in STARSHIP)} of {len(STARSHIP)} | {sum(i in have for i in LATER)} of {len(LATER)} | {sum(1 for i in have if i.startswith('create:'))} |")
+    with open(os.path.join(ROOT, 'docs/reachability.md'), 'w') as file:
+        file.write('\n'.join(lines) + '\n')
+    print('\n'.join(lines[6:]))
+
+
+if __name__ == '__main__':
+    main()

@@ -40,6 +40,7 @@ code=$(grep -Ev '^(docs/|art/|.*\.md$)' <<< "$changed" || true)
 if [ "${1:-}" = "all" ] || [ -n "$code" ]; then
     run build ./gradlew build
 fi
+run recipes python3 tools/progression.py --check
 if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
     if [ "$(tools/test-slots.sh)" -gt 1 ]; then
         run main tools/gametest.sh main &

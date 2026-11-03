@@ -41,6 +41,7 @@ jobs:
           python3 tools/art/test_rig_check.py
           python3 tools/art/test_anim_slice.py
           python3 tools/test_progress_fold.py
+          python3 tools/progression.py --check
 
       - name: GameTests
         # A healthy run takes a few minutes. A hang is a new bug to read, so it fails the run after a thread dump.

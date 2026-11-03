@@ -193,6 +193,8 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | Script | What it does |
 |---|---|
 | `tools/mcsrc.sh 'text'`, `tools/mcsrc.sh -f Name` | Searches the decompiled Minecraft and NeoForge sources |
+| `python3 tools/progression.py [--check] [--page FILE]` | Writes `docs/recipes.md` from the generated data, fails if it's stale, or builds the Progression Map page from `tools/progression_page.html` |
+| `python3 tools/reachability.py` | Works out what a survival player can really get, in about a second, and writes `docs/reachability.md`. Add a scenario to ask what a change would open |
 | `python3 tools/ponder_structures.py` | Writes every Ponder scene's structure from the layouts in the script, after changing one |
 | `python3 tools/relic_templates.py` | Writes the relic templates from their text layers in `tools/relic_templates/`, after changing one; `--check` says if any is out of date |
 

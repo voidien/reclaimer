@@ -110,6 +110,8 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **The archive:** Data Cores, and Data Shards with several making one log, fed into a slot on a Monolith's screen. About 5 minutes a log on the Monolith's power, and you can leave. Cores wait in storage until you have a Monolith. Logs come by kind, in story order within a kind, and a last log points to the next act.
 - **Also yes:** a test option that delays chunk tasks (done), Helms over 8 chunks from a ship's centre, helper drones flying home to charge, a cheap charging pad, blocked ghost cells drawn in red, and fixing riders stalling on fast ships.
 
+**Owner's answers on progression (2026-11-02; https://claude.ai/artifact/SQg5xtaspgjtRoVzaJ4CcE):** kept in `docs/progression.md`, with each one's status.
+
 **Owner's answers on the launcher, railgun and tug (2026-11-02; https://claude.ai/artifact/KdkJKRGVinDDAPzmQYEfK6):**
 - **Probe launcher:** "I want you to have to travel more than just using a launcher. Launcher should not be good until it's been upgraded many time." Aim on a map screen or by typed coordinates, or by turning it with Create rotation and firing blind. A shot costs rotation, Forge Energy and a consumable casing. 30 seconds a thousand blocks, falling to 10 with upgrades. It lands in a capsule that unfolds, and its chunk stays loaded for a minute.
 - **Cargo railgun:** linked with a sensor card you carry between the two blocks. A full crate of up to 27 stacks, fired slowly, just under a Helper Drone's range at every tier. A crate knocked off course drifts as a real object you can fetch. The far end holds it in slots for funnels and pipes, and needs power to catch, or the crate crashes.
