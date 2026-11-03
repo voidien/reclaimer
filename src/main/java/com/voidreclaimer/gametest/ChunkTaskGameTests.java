@@ -30,6 +30,11 @@ public final class ChunkTaskGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void chunkTasksAreNotLimitedToOnePerTick(GameTestHelper helper) {
+        // Slow chunks are what --chunk-delay is for, so the rate can't be measured under it.
+        if (Integer.getInteger(GameTestFilter.CHUNK_DELAY_PROPERTY, 0) > 0) {
+            helper.succeed();
+            return;
+        }
         ServerLevel space = TestPlayers.deepSpace(helper);
         ChunkMapAccessor chunks = (ChunkMapAccessor) space.getChunkSource().chunkMap;
         if (chunks.void_reclaimer$queueSorter().hasWork() || space.getChunkSource().getPendingTasksCount() > 0) {

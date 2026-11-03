@@ -84,7 +84,7 @@ Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`
 - Verify new tests can fail: break the feature and check that the test catches it, with `tools/fault.py`, which reads the failure and restores the code.
 - Run `./gradlew fastTest` before each commit: a filtered GameTest run doesn't compile or run the unit tests. `tools/ship.sh` does it, then verifies and lands.
 - In-game client checks still happen for visuals, input, and HUD.
-- **CI:** `.github/workflows/build.yml` runs build + unit tests, GameTests, the restart tests and a datagen up-to-date check on every code push to `main`, and by hand with `gh workflow run build.yml --ref <branch>`.
+- **CI:** `.github/workflows/build.yml` runs build + unit tests, GameTests, the restart tests and a datagen up-to-date check on every code push to `main`, and by hand with `gh workflow run build.yml --ref <branch>`. `.github/workflows/chunk-delay.yml` runs both suites with slow chunks, weekly and by hand.
 
 ## Debug tools
 **Every debug command, key and script is listed in `docs/debug-commands.md` (the owner's rule, 2026-11-01). Read it before you click through a screen, write a throwaway test or suggest a new tool: what you want may already exist.** A new one goes there in the same PR, and `DebugCommandsListedTest` fails otherwise. Whoever spawns an agent passes this on.
