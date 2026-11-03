@@ -1,5 +1,12 @@
 package com.voidreclaimer.railgun;
 
+import com.voidreclaimer.ship.Ships;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import com.voidreclaimer.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -61,6 +68,52 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider {
 
     public int energyCapacity() {
         return Config.RAILGUN_FE_BUFFER.get();
+    }
+
+    /** Spends {@code amount} of Forge Energy, if it has it. */
+    protected boolean spend(int amount) {
+        if (stored < amount) {
+            return false;
+        }
+        stored -= amount;
+        setChanged();
+        return true;
+    }
+
+    /** Whether all of {@code stacks} would fit. */
+    protected boolean fits(List<ItemStack> stacks) {
+        SimpleContainer trial = new SimpleContainer(SLOTS);
+        for (int slot = 0; slot < crate.getContainerSize(); slot++) {
+            trial.setItem(slot, crate.getItem(slot).copy());
+        }
+        return stacks.stream().allMatch(stack -> trial.addItem(stack.copy()).isEmpty());
+    }
+
+    /** Adds {@code stack}, which has to fit. */
+    protected void stow(ItemStack stack) {
+        crate.addItem(stack);
+    }
+
+    /** Taken out of the world, it leaves what it held in a crate, because a stack on the floor despawns. */
+    void spill(ServerLevel level) {
+        List<net.minecraft.nbt.CompoundTag> stacks = takeAll(level);
+        if (!stacks.isEmpty()) {
+            Vec3 place = Optional.ofNullable(Ships.worldCentre(level, worldPosition)).orElse(Vec3.atCenterOf(worldPosition));
+            RailgunFlights.spill(level, worldPosition, place, stacks);
+        }
+    }
+
+    /** Empties it, as saved tags. */
+    protected List<net.minecraft.nbt.CompoundTag> takeAll(ServerLevel level) {
+        List<net.minecraft.nbt.CompoundTag> stacks = new ArrayList<>();
+        for (int slot = 0; slot < crate.getContainerSize(); slot++) {
+            ItemStack stack = crate.removeItemNoUpdate(slot);
+            if (!stack.isEmpty()) {
+                stacks.add((net.minecraft.nbt.CompoundTag) stack.save(level.registryAccess()));
+            }
+        }
+        crate.setChanged();
+        return stacks;
     }
 
     /** How many of its slots hold something. */

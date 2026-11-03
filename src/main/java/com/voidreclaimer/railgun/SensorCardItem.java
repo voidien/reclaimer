@@ -27,15 +27,20 @@ public class SensorCardItem extends Item {
             return InteractionResult.PASS;
         }
         if (context.getLevel() instanceof ServerLevel level && context.getPlayer() != null) {
-            context.getPlayer().displayClientMessage(use(level, stack, end), true);
+            context.getPlayer().displayClientMessage(use(level, stack, end, context.getPlayer().getUUID()), true);
         }
         return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
     }
 
     /** What the card does on {@code end}, and what to tell the player. */
     public static Component use(ServerLevel level, ItemStack card, RailgunEnd end) {
+        return use(level, card, end, null);
+    }
+
+    /** The same, for {@code by}: a crate from a railgun they link and nothing catches is theirs to fetch. */
+    public static Component use(ServerLevel level, ItemStack card, RailgunEnd end, @javax.annotation.Nullable java.util.UUID by) {
         if (end instanceof CargoRailgunBlockEntity gun) {
-            return link(level, card, gun);
+            return link(level, card, gun, by);
         }
         Vec3 place = Ships.worldCentre(level, end.getBlockPos());
         if (place == null) {
@@ -45,7 +50,7 @@ public class SensorCardItem extends Item {
         return Component.translatable("message.void_reclaimer.sensor_card.read").withStyle(ChatFormatting.AQUA);
     }
 
-    private static Component link(ServerLevel level, ItemStack card, CargoRailgunBlockEntity gun) {
+    private static Component link(ServerLevel level, ItemStack card, CargoRailgunBlockEntity gun, @javax.annotation.Nullable java.util.UUID by) {
         SensorLink link = card.get(ModDataComponents.SENSOR_LINK.get());
         if (link == null) {
             return Component.translatable("message.void_reclaimer.sensor_card.empty").withStyle(ChatFormatting.GRAY);
@@ -57,7 +62,7 @@ public class SensorCardItem extends Item {
         if (distance < 0.0 || distance > gun.range()) {
             return Component.translatable("message.void_reclaimer.sensor_card.too_far", Math.round(distance), Math.round(gun.range())).withStyle(ChatFormatting.RED);
         }
-        gun.setTarget(link);
+        gun.setTarget(link, by);
         return Component.translatable("message.void_reclaimer.sensor_card.linked", Math.round(distance)).withStyle(ChatFormatting.AQUA);
     }
 

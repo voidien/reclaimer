@@ -628,6 +628,12 @@ public final class Links {
     }
 
     /** What ends a move: the player's state on disk, in both places a server reads it from. */
+    /** Writes {@code level}'s saved data and waits until it is on the disk: a save alone only queues it. For something rare that must not be lost. */
+    public static void saveLevelDataNow(ServerLevel level) {
+        level.getDataStorage().save();
+        net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
+    }
+
     static void saveNow(MinecraftServer server) {
         server.getPlayerList().saveAll();
         // Singleplayer loads its owner from level.dat, which only an autosave or a quit writes, not the player file.

@@ -45,8 +45,12 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
         super(type, level);
     }
 
-    /** A crate of {@code stacks} at {@code where}. {@code id} keeps it one crate if it is made twice; the first is the one that stays. */
-    public static CargoCrate make(ServerLevel level, Vec3 where, Vec3 drift, List<ItemStack> stacks, UUID id, @Nullable UUID owner) {
+    /**
+     * A crate of {@code stacks} at {@code where}. {@code id} keeps it one crate if it is made twice; the first is the one that stays, as long as the chunk's
+     * entities have been read. Null if the level refuses it, which a listener can do: the caller still holds the stacks and must not let them go.
+     */
+    @Nullable
+    public static CargoCrate make(ServerLevel level, Vec3 where, Vec3 drift, List<? extends Tag> stacks, UUID id, @Nullable UUID owner) {
         if (level.getEntity(id) instanceof CargoCrate already) {
             return already;
         }
@@ -55,14 +59,8 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
         crate.setPos(where);
         crate.setDeltaMovement(drift);
         crate.owner = owner;
-        HolderLookup.Provider registries = level.registryAccess();
-        for (ItemStack stack : stacks) {
-            if (!stack.isEmpty()) {
-                crate.items.add(stack.save(registries));
-            }
-        }
-        level.addFreshEntity(crate);
-        return crate;
+        crate.items.addAll(stacks);
+        return level.addFreshEntity(crate) ? crate : null;
     }
 
     /** How many stacks it holds. */
@@ -113,14 +111,16 @@ public class CargoCrate extends Entity implements com.voidreclaimer.api.body.Han
                 left.add(items.get(i));
                 continue;
             }
+            // Not offered with no room at all: a creative body's add() takes a stack it has nowhere to put, and it is gone.
+            if (inventory.getFreeSlot() < 0 && inventory.getSlotWithRemainingSpace(stack) < 0) {
+                left.add(items.get(i));
+                continue;
+            }
             int before = stack.getCount();
             inventory.add(stack);
-            taken += stack.getCount() == 0 ? 1 : 0;
+            taken += stack.getCount() < before ? 1 : 0;
             if (!stack.isEmpty()) {
                 left.add(stack.save(registries));
-                if (stack.getCount() < before) {
-                    taken++;
-                }
             }
         }
         items = left;

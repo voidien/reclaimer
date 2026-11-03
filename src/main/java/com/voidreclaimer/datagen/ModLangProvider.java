@@ -146,6 +146,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");
         add("replicator.void_reclaimer.description.sensor_card", "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.");
         add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
+        add("message.void_reclaimer.railgun.crashed", "Nothing caught your crate. It came down at %s %s %s.");
         add("message.void_reclaimer.crate.taken", "You took %s stacks from the crate, and %s are left.");
         add(ModItems.PROBE_LAUNCHER.get(), "Probe Launcher");
         add(ModItems.PROBE_CASING.get(), "Probe Casing");

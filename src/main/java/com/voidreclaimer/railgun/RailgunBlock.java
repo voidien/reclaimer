@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import java.util.function.BiFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -49,9 +48,16 @@ public class RailgunBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
-        if (!state.is(replacement.getBlock()) && level.getBlockEntity(pos) instanceof RailgunEnd rail) {
-            Containers.dropContents(level, pos, rail.crate());
+        if (!state.is(replacement.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server && level.getBlockEntity(pos) instanceof RailgunEnd rail) {
+            rail.spill(server);
         }
         super.onRemove(state, level, pos, replacement, moved);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from, boolean moved) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CargoRailgunBlockEntity gun) {
+            gun.signal(level.hasNeighborSignal(pos));
+        }
     }
 }

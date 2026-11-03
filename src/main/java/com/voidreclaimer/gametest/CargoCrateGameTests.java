@@ -24,8 +24,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CargoCrateGameTests {
     private CargoCrateGameTests() {}
 
-    private static List<ItemStack> stacks() {
-        return List.of(new ItemStack(Items.IRON_INGOT, 40), new ItemStack(Items.COPPER_INGOT, 12), new ItemStack(Items.GOLD_INGOT, 3));
+    private static List<net.minecraft.nbt.Tag> stacks(ServerLevel level) {
+        return java.util.stream.Stream.of(new ItemStack(Items.IRON_INGOT, 40), new ItemStack(Items.COPPER_INGOT, 12), new ItemStack(Items.GOLD_INGOT, 3))
+                .map(stack -> stack.save(level.registryAccess())).toList();
     }
 
     /** It gives what fits, keeps the rest, and goes when it is empty. */
@@ -36,7 +37,7 @@ public final class CargoCrateGameTests {
             var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
             try {
-                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), player.getUUID());
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), player.getUUID());
                 helper.assertTrue(crate.load() == 3, "it holds " + crate.load());
                 var inventory = player.getInventory();
                 inventory.clearContent();
@@ -66,8 +67,8 @@ public final class CargoCrateGameTests {
             ServerLevel space = TestPlayers.deepSpace(helper);
             UUID id = UUID.randomUUID();
             UUID owner = UUID.randomUUID();
-            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), id, owner);
-            helper.assertTrue(CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), id, owner) == crate, "made twice, it is two crates");
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), id, owner);
+            helper.assertTrue(CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), id, owner) == crate, "made twice, it is two crates");
             CompoundTag saved = new CompoundTag();
             crate.saveWithoutId(saved);
             var read = new CargoCrate(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), space);
@@ -86,7 +87,7 @@ public final class CargoCrateGameTests {
             var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             ServerLevel space = player.serverLevel();
             try {
-                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), null);
                 helper.assertTrue(crate.usedByHand(player), "a crate doesn't want a hand");
                 var shell = com.voidreclaimer.link.BodyHost.spawn(space, Vec3.atCenterOf(at), com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.data(player), player.getUUID());
                 helper.assertFalse(shell.usedByHand(player), "a right-click on a shell doesn't reach the tool");
@@ -104,13 +105,54 @@ public final class CargoCrateGameTests {
         });
     }
 
+    /** A creative body with no room takes nothing: its pack would swallow the stack and keep none of it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFullCreativePackLeavesACrateAlone(GameTestHelper helper) {
+        BlockPos at = new BlockPos(214_200, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            try {
+                player.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
+                var inventory = player.getInventory();
+                for (int slot = 0; slot < inventory.items.size(); slot++) {
+                    inventory.setItem(slot, new ItemStack(Items.DIRT, 64));
+                }
+                var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), null);
+                crate.interact(player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(crate.load() == 3 && !crate.isRemoved(), "a full creative pack left it holding " + crate.load());
+                crate.discard();
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** A level that refuses it leaves the stacks with whoever asked: an addon can cancel an entity joining. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRefusedCrateWaitsInItsFlight(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(214_600, TestEventListeners.REFUSED_CRATE_Y, 8);
+        var link = new com.voidreclaimer.railgun.SensorLink(net.minecraft.core.GlobalPos.of(space.dimension(), at), Vec3.atCenterOf(at));
+        var stack = (net.minecraft.nbt.CompoundTag) new ItemStack(Items.IRON_INGOT).save(space.registryAccess());
+        com.voidreclaimer.railgun.RailgunFlights.launch(space, List.of(stack), link, null, Vec3.ZERO, 1);
+        helper.startSequence()
+                .thenExecuteAfter(60, () -> {
+                    var flight = com.voidreclaimer.railgun.RailgunFlights.of(space).stream().filter(each -> each.link().catcher().pos().equals(at)).findFirst().orElse(null);
+                    helper.assertTrue(flight != null && !flight.done(), "a refused crate ended its flight: " + flight);
+                    com.voidreclaimer.railgun.RailgunFlights.forget(space, flight.id());
+                })
+                .thenSucceed();
+    }
+
     /** Nothing can destroy it: what it holds is the only copy. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrateCantBeDestroyed(GameTestHelper helper) {
         BlockPos at = new BlockPos(213_400, 300, 8);
         NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
-            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), Vec3.ZERO, stacks(space), UUID.randomUUID(), null);
             helper.assertFalse(crate.hurt(space.damageSources().generic(), 1_000.0f), "it took damage");
             crate.setPos(at.getX(), space.getMinBuildHeight() - 100.0, at.getZ());
             crate.baseTick();
@@ -127,7 +169,7 @@ public final class CargoCrateGameTests {
         BlockPos at = new BlockPos(213_800, 300, 8);
         NaniteGameTests.inLoadedArea(helper, at, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
-            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), new Vec3(0.2, 0.0, 0.0), stacks(), UUID.randomUUID(), null);
+            var crate = CargoCrate.make(space, Vec3.atCenterOf(at), new Vec3(0.2, 0.0, 0.0), stacks(space), UUID.randomUUID(), null);
             double from = crate.getX();
             for (int tick = 0; tick < 10; tick++) {
                 crate.tick();
@@ -145,7 +187,7 @@ public final class CargoCrateGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos floor = helper.absolutePos(new BlockPos(2, 1, 2));
         level.setBlock(floor, Blocks.STONE.defaultBlockState(), 3);
-        var crate = CargoCrate.make(level, Vec3.atBottomCenterOf(floor.above(2)), Vec3.ZERO, stacks(), UUID.randomUUID(), null);
+        var crate = CargoCrate.make(level, Vec3.atBottomCenterOf(floor.above(2)), Vec3.ZERO, stacks(level), UUID.randomUUID(), null);
         for (int tick = 0; tick < 60; tick++) {
             crate.tick();
         }

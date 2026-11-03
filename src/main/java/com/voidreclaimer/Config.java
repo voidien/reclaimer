@@ -201,6 +201,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue RELIC_HEIGHT_RANGE;
     public static final ModConfigSpec.DoubleValue RAILGUN_RANGE_SHARE;
     public static final ModConfigSpec.IntValue RAILGUN_FE_BUFFER;
+    public static final ModConfigSpec.IntValue RAILGUN_SHOT_FE;
+    public static final ModConfigSpec.IntValue RAILGUN_CATCH_FE;
+    public static final ModConfigSpec.IntValue RAILGUN_RELOAD_SECONDS;
+    public static final ModConfigSpec.DoubleValue RAILGUN_SPEED;
     public static final ModConfigSpec.DoubleValue PROBE_BASE_RANGE;
     public static final ModConfigSpec.DoubleValue PROBE_RANGE_PER_COIL;
     public static final ModConfigSpec.DoubleValue PROBE_SLOWEST;
@@ -629,6 +633,10 @@ public final class Config {
         BUILDER.comment("The Cargo Railgun: fires a crate at a Railgun Catcher.").push("railgun");
         RAILGUN_RANGE_SHARE = BUILDER.comment("How far a railgun reaches, as a share of what a relay reaches at the same Dyson tier.").defineInRange("rangeShare", 0.9, 0.01, 100.0);
         RAILGUN_FE_BUFFER = BUILDER.comment("Forge Energy either end holds.").defineInRange("feBuffer", 50_000, 100, 10_000_000);
+        RAILGUN_SHOT_FE = BUILDER.comment("Forge Energy a shot costs.").defineInRange("shotFe", 20_000, 0, 10_000_000);
+        RAILGUN_CATCH_FE = BUILDER.comment("Forge Energy a Catcher needs to catch a crate. Short of it the crate comes down beside it.").defineInRange("catchFe", 10_000, 0, 10_000_000);
+        RAILGUN_RELOAD_SECONDS = BUILDER.comment("How long a railgun waits between shots.").defineInRange("reloadSeconds", 60, 0, 3_600);
+        RAILGUN_SPEED = BUILDER.comment("How fast a crate flies, in blocks a second.").defineInRange("speed", 100.0, 1.0, 100_000.0);
         BUILDER.pop();
 
         BUILDER.comment("The Probe Launcher: short and slow as built, and only good after many coils.").push("probe");

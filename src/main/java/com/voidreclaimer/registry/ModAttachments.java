@@ -141,6 +141,11 @@ public final class ModAttachments {
                     .serialize(com.voidreclaimer.relic.Archive.CODEC)
                     .build());
     /** The wrecks of a level that have gone dark. */
+    /** A level's crates in flight, and those that have arrived and wait for a save. */
+    public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.railgun.RailgunFlight>>> RAILGUN_FLIGHTS = ATTACHMENT_TYPES.register("railgun_flights",
+            () -> AttachmentType.<java.util.List<com.voidreclaimer.railgun.RailgunFlight>>builder(() -> java.util.List.of())
+                    .serialize(com.voidreclaimer.railgun.RailgunFlight.CODEC.listOf())
+                    .build());
     /** A level's probes in flight, and those still holding the chunk they landed in. */
     public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.probe.ProbeFlight>>> PROBE_FLIGHTS = ATTACHMENT_TYPES.register("probe_flights",
             () -> AttachmentType.<java.util.List<com.voidreclaimer.probe.ProbeFlight>>builder(() -> java.util.List.of())
