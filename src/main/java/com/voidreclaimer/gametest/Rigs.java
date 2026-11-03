@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -15,6 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -47,6 +50,14 @@ final class Rigs {
     /** Sets a rig's creative motor turning. It starts at 16 RPM. */
     static void turn(ServerLevel level, BlockPos motor, int rpm) {
         ((CreativeMotorBlockEntity) level.getBlockEntity(motor)).generatedSpeed.setValue(rpm);
+    }
+
+    /** Every recipe of a type that we ship, in a fixed order. */
+    static List<RecipeHolder<?>> recipes(ServerLevel level, RecipeType<?> type) {
+        return level.getRecipeManager().getRecipes().stream()
+                .filter(holder -> holder.value().getType() == type && holder.id().getNamespace().equals(VoidReclaimer.MOD_ID))
+                .sorted(Comparator.comparing(holder -> holder.id().toString()))
+                .toList();
     }
 
     /**

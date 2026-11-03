@@ -1,0 +1,129 @@
+package com.voidreclaimer.gametest;
+
+import com.simibubi.create.AllItems;
+import com.simibubi.create.AllRecipeTypes;
+import com.simibubi.create.content.processing.basin.BasinRecipe;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
+import com.simibubi.create.content.processing.recipe.HeatCondition;
+import com.voidreclaimer.VoidReclaimer;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+
+/**
+ * Rigs {@code mixer}, {@code mixer_heated} and {@code compactor}: every Basin recipe we ship runs on a real Basin, at the heat it
+ * asks for. Items and fluids go in through the Basin's own handlers, as funnels and pipes do.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class BasinRigGameTests {
+    private static final int LIMIT = 120;
+
+    private BasinRigGameTests() {}
+
+    /** A rig: where its motor and Basin stand, and what its burner burns, if it has one. */
+    private record Rig(String name, BlockPos area, BlockPos motor, BlockPos basin, BlockPos burner, ItemStack fuel) {}
+
+    private static boolean holds(IItemHandler items, ItemStack wanted) {
+        for (int slot = 0; slot < items.getSlots(); slot++) {
+            if (ItemStack.isSameItem(items.getStackInSlot(slot), wanted)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean holds(IFluidHandler fluids, FluidStack wanted) {
+        for (int tank = 0; tank < fluids.getTanks(); tank++) {
+            FluidStack held = fluids.getFluidInTank(tank);
+            if (FluidStack.isSameFluid(held, wanted) && held.getAmount() >= wanted.getAmount()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void run(GameTestHelper helper, Rig rig, RecipeType<?> type, HeatCondition heat) {
+        NaniteGameTests.inLoadedArea(helper, rig.area(), 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            Rigs.place(level, rig.area(), rig.name());
+            Rigs.turn(level, rig.area().offset(rig.motor()), 256);
+            BlockPos at = rig.area().offset(rig.basin());
+            BlockState basin = level.getBlockState(at);
+            List<RecipeHolder<?>> recipes = Rigs.recipes(level, type).stream()
+                    .filter(holder -> ((BasinRecipe) holder.value()).getRequiredHeat() == heat)
+                    .toList();
+            Rigs.<RecipeHolder<?>>runAll(helper, recipes, LIMIT, holder -> holder.id().getPath(),
+                    holder -> {
+                        BasinRecipe recipe = (BasinRecipe) holder.value();
+                        if (rig.burner() != null) {
+                            BlockPos burner = rig.area().offset(rig.burner());
+                            BlazeBurnerBlock.tryInsert(level.getBlockState(burner), level, burner, rig.fuel().copy(), false, true, false);
+                        }
+                        IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, at, null);
+                        recipe.getIngredients().forEach(input -> helper.assertTrue(ItemHandlerHelper.insertItem(items, input.getItems()[0].copy(), false).isEmpty(), "the basin refused " + input));
+                        IFluidHandler fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, at, null);
+                        recipe.getFluidIngredients().forEach(input -> {
+                            FluidStack fluid = input.getFluids()[0];
+                            helper.assertTrue(fluids.fill(fluid.copy(), IFluidHandler.FluidAction.EXECUTE) == fluid.getAmount(), "the basin refused " + fluid.getHoverName().getString());
+                        });
+                    },
+                    holder -> {
+                        BasinRecipe recipe = (BasinRecipe) holder.value();
+                        IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, at, null);
+                        IFluidHandler fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, at, null);
+                        boolean done = recipe.getRollableResultsAsItemStacks().stream().allMatch(result -> holds(items, result))
+                                && recipe.getFluidResults().stream().allMatch(result -> holds(fluids, result));
+                        return done ? "" : null;
+                    },
+                    holder -> {
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(at, basin, 3);
+                    });
+        });
+    }
+
+    private static Rig plain(int x) {
+        return new Rig("mixer", new BlockPos(x, 80, 0), new BlockPos(1, 4, 2), new BlockPos(2, 1, 2), null, ItemStack.EMPTY);
+    }
+
+    private static Rig heated(int x, ItemStack fuel) {
+        return new Rig("mixer_heated", new BlockPos(x, 80, 0), new BlockPos(1, 5, 2), new BlockPos(2, 2, 2), new BlockPos(2, 1, 2), fuel);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void everyUnheatedMixingRecipeRuns(GameTestHelper helper) {
+        run(helper, plain(198_000), AllRecipeTypes.MIXING.getType(), HeatCondition.NONE);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void everyHeatedMixingRecipeRuns(GameTestHelper helper) {
+        run(helper, heated(199_000, new ItemStack(Items.COAL_BLOCK)), AllRecipeTypes.MIXING.getType(), HeatCondition.HEATED);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void everySuperheatedMixingRecipeRuns(GameTestHelper helper) {
+        run(helper, heated(200_000, AllItems.BLAZE_CAKE.asStack()), AllRecipeTypes.MIXING.getType(), HeatCondition.SUPERHEATED);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void everyCompactingRecipeRuns(GameTestHelper helper) {
+        Rig rig = new Rig("compactor", new BlockPos(201_000, 80, 0), new BlockPos(0, 3, 2), new BlockPos(2, 1, 2), null, ItemStack.EMPTY);
+        run(helper, rig, AllRecipeTypes.COMPACTING.getType(), HeatCondition.NONE);
+    }
+}
