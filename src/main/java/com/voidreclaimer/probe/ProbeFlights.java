@@ -45,6 +45,7 @@ import org.slf4j.Logger;
 public final class ProbeFlights {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int TICKS_PER_SECOND = 20;
+    private static final int REFUSED_LOG_TICKS = 1_200;
     private static final int HOLD_EVERY_TICKS = 20;
     /** Ends by itself, so a flight that is forgotten leaves nothing loaded. */
     private static final TicketType<ChunkPos> LANDING = TicketType.create("void_reclaimer_probe", Comparator.comparingLong(ChunkPos::toLong), 2 * HOLD_EVERY_TICKS);
@@ -66,8 +67,8 @@ public final class ProbeFlights {
         List<ProbeFlight> flights = new ArrayList<>(of(level));
         flights.add(new ProbeFlight(UUID.randomUUID(), payload.copy(), target, Optional.ofNullable(owner), level.getGameTime() + ticks, Optional.empty(), 0L));
         store(level, flights);
-        // On the disk now: the launcher's chunk can save by unloading long before the next autosave, and a crash between the two would lose the shot.
-        level.getDataStorage().save();
+        // On the disk before anything else: the launcher's chunk can save long before the next autosave, and a crash between the two would lose the shot.
+        Links.saveLevelDataNow(level);
     }
 
     /** Drops every flight aimed at {@code target}, payload and all. */
@@ -111,7 +112,7 @@ public final class ProbeFlights {
         }
         if (shellOut) {
             // Once the shell is out and in its outbox the flight must not land again: the shell could be anywhere by the next autosave.
-            level.getDataStorage().save();
+            Links.saveLevelDataNow(level);
         }
     }
 
@@ -129,7 +130,8 @@ public final class ProbeFlights {
         if (flight.delivered()) {
             return now < flight.until() ? flight : null;
         }
-        if (!level.isPositionEntityTicking(at)) {
+        // Its entities too: a shell of this id that is already on the disk has to be seen, or a second would be made.
+        if (!level.isPositionEntityTicking(at) || !level.areEntitiesLoaded(ChunkPos.asLong(at))) {
             return flight;
         }
         int unfolding = Config.PROBE_UNFOLD_SECONDS.get() * TICKS_PER_SECOND;
@@ -147,7 +149,12 @@ public final class ProbeFlights {
             open(level, spot, ProbeMath.capsuleStage(flight.until() - now, unfolding, ProbeCapsuleBlock.LAST_STAGE));
             return flight;
         }
-        deliver(level, flight, spot);
+        if (!deliver(level, flight, spot)) {
+            if (now % REFUSED_LOG_TICKS == 0L) {
+                LOGGER.warn("A listener refused what a probe carries at {}: it waits", spot);
+            }
+            return flight;
+        }
         return flight.emptied(now + Config.PROBE_LOAD_SECONDS.get() * TICKS_PER_SECOND);
     }
 
@@ -176,8 +183,8 @@ public final class ProbeFlights {
         return new BlockPos(target.getX(), y, target.getZ());
     }
 
-    /** Puts the payload out, whatever has become of the capsule in the meantime. */
-    private static void deliver(ServerLevel level, ProbeFlight flight, BlockPos spot) {
+    /** Puts the payload out, whatever has become of the capsule in the meantime, and says whether it could: a listener can refuse an entity, and the flight still holds the only copy. */
+    private static boolean deliver(ServerLevel level, ProbeFlight flight, BlockPos spot) {
         ItemStack payload = flight.payload();
         BlockState there = level.getBlockState(spot);
         boolean clear = there.is(ModBlocks.PROBE_CAPSULE.get()) || there.isAir();
@@ -186,7 +193,11 @@ public final class ProbeFlights {
         }
         BlockPos at = clear ? spot : landingSpot(level, spot);
         if (payload.has(ModDataComponents.SHELL_BODY.get())) {
-            Links.landed(BodyHost.shellAt(level, Vec3.atBottomCenterOf(at), RemoteShellItem.bodyOf(payload), flight.owner().orElse(null), flight.id()));
+            BodyHost shell = BodyHost.shellAt(level, Vec3.atBottomCenterOf(at), RemoteShellItem.bodyOf(payload), flight.owner().orElse(null), flight.id());
+            if (!shell.isAddedToLevel()) {
+                return false;
+            }
+            Links.landed(shell);
         } else if (payload.getItem() instanceof BlockItem block) {
             level.setBlockAndUpdate(at, block.getBlock().defaultBlockState());
             // It lands far from any power, so its capsule's battery is what gets it started.
@@ -195,7 +206,9 @@ public final class ProbeFlights {
                 energy.receiveEnergy(Integer.MAX_VALUE, false);
             }
         } else {
-            level.addFreshEntity(new ItemEntity(level, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, payload.copy()));
+            if (!level.addFreshEntity(new ItemEntity(level, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, payload.copy()))) {
+                return false;
+            }
         }
         level.playSound(null, at, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.8f, 0.8f);
         try {
@@ -205,6 +218,7 @@ public final class ProbeFlights {
             LOGGER.error("A listener failed on a probe landing at {}", at, e);
         }
         flight.owner().map(level.getServer().getPlayerList()::getPlayer).ifPresent(owner -> tell(owner, at));
+        return true;
     }
 
     private static void tell(ServerPlayer owner, BlockPos at) {

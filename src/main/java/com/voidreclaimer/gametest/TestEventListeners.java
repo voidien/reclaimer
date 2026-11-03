@@ -35,6 +35,8 @@ public final class TestEventListeners {
     public static final int CHAINED_PROBE_RISE = 9;
     /** A crate coming down over a Catcher at this height is refused. */
     public static final int REFUSED_CRATE_Y = 401;
+    /** A shell joining at this height is refused. */
+    public static final int REFUSED_SHELL_Y = 405;
     /** A shot of just this many stacks is refused. */
     public static final int REFUSED_CRATE_STACKS = 13;
     /** Where crates have been caught. */
@@ -57,6 +59,13 @@ public final class TestEventListeners {
     @SubscribeEvent
     static void onCrateJoining(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof com.voidreclaimer.railgun.CargoCrate && (int) event.getEntity().getY() == REFUSED_CRATE_Y + 2) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onShellJoining(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof com.voidreclaimer.link.BodyHost && (int) event.getEntity().getY() == REFUSED_SHELL_Y) {
             event.setCanceled(true);
         }
     }
