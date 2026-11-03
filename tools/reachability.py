@@ -34,13 +34,20 @@ MACHINES = {'create:' + name for name in ('shaft', 'cogwheel', 'large_cogwheel',
                                           'depot', 'millstone', 'crushing_wheel', 'belt_connector', 'fluid_pipe', 'mechanical_pump', 'fluid_tank', 'item_drain', 'mechanical_saw')}
 RAW = {'minecraft:crafting_table', 'minecraft:oak_planks', 'minecraft:oak_log', 'minecraft:stripped_oak_log', 'minecraft:andesite', 'minecraft:dried_kelp'}
 HEAT = {'@HEATED', '@SUPERHEATED', '@FANHEAT', '@FANCAMP'}
+# The owner's plan (docs/progression.md): the Replicator makes wood, asteroids hold stone and more, and a Fabricator does the rest.
+WOOD = {'minecraft:oak_planks', 'minecraft:oak_log', 'minecraft:stripped_oak_log'}
+ROCK = {'minecraft:stone', 'minecraft:cobblestone', 'minecraft:andesite', 'minecraft:granite', 'minecraft:diorite', 'minecraft:redstone', 'minecraft:quartz',
+        'minecraft:ice', 'minecraft:packed_ice', 'minecraft:snowball', 'minecraft:powder_snow_bucket'}
 STARSHIP = [OURS + name for name in ('coolant_frame_plate', 'carbon_composite_plate', 'high_efficiency_solar_cell', 'micro_alloy_sheet')]
 LATER = [OURS + name for name in ('dyson_shell_truss_module', 'atmospheric_catalyst_core', 'quantum_receiver')]
 # (what is added to today's game, extra items, extra abilities)
 SCENARIOS = [('Nothing', set(), set()), ('A crafting grid', set(), {'@GRID'}), ('19 Create machines from the Replicator', MACHINES, set()),
              ('Those machines and heat', MACHINES, HEAT), ('Table, wood, andesite, kelp and heat', RAW, HEAT),
              ('Those and Crushing Wheels', RAW | {'create:crushing_wheel'}, HEAT), ('Those and a Packed Ice route', RAW | {'create:crushing_wheel', 'minecraft:packed_ice'}, HEAT),
-             ('Redstone and quartz in rock in place of the Wheels', RAW | {'minecraft:redstone', 'minecraft:quartz', 'minecraft:packed_ice'}, HEAT)]
+             ('Redstone and quartz in rock in place of the Wheels', RAW | {'minecraft:redstone', 'minecraft:quartz', 'minecraft:packed_ice'}, HEAT),
+             ('Owner\'s plan, if the Fabricator runs crafting recipes', WOOD | ROCK, HEAT | {'@GRID'}),
+             ('Owner\'s plan, with kelp from the Fabricator too', WOOD | ROCK | {'minecraft:dried_kelp'}, HEAT | {'@GRID'}),
+             ('Owner\'s plan, if the Fabricator has only its own list of 19 machines', WOOD | ROCK | MACHINES, HEAT)]
 ROTATION = ['create:hand_crank', 'create:water_wheel', 'create:large_water_wheel', 'create:windmill_bearing', 'create:steam_engine', 'createaddition:electric_motor']
 STATIONS = {'crafting': [['minecraft:crafting_table', 'create:mechanical_crafter', '@GRID']], 'smelting': [['minecraft:furnace', '@FANHEAT']], 'blasting': [['minecraft:blast_furnace', '@FANHEAT']],
             'smoking': [['minecraft:smoker', '@FANCAMP']], 'campfire_cooking': [['minecraft:campfire', '@FANCAMP']], 'stonecutting': [['minecraft:stonecutter', 'create:mechanical_saw']],

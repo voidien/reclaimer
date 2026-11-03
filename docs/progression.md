@@ -13,11 +13,11 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 
 | Hole | What's missing | Status |
 |---|---|---|
-| Create machines | The Replicator makes no Create item, there's no crafting surface, and space has no wood, stone, andesite or kelp | Decided in outline, details open |
-| Rotation and Forge Energy | Nothing makes either, so the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can't run | Decided, needs an interview |
-| Heat | A Blaze Burner needs a Blaze, and the Nether is locked. This also stops water, which comes from melting ice in a heated Basin | Decided, needs an interview |
-| Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | Decided, ready to build |
-| Electron Tubes | Tubes need crushing, and Crushing Wheels need Tubes | Decided in outline, details open |
+| Create machines | The Replicator makes no Create item, there's no crafting surface, and space has no wood, stone, andesite or kelp | Decided: the Fabricator |
+| Rotation and Forge Energy | Nothing makes either, so the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can't run | Decided: a sunlight block |
+| Heat | A Blaze Burner needs a Blaze, and the Nether is locked. This also stops water, which comes from melting ice in a heated Basin | Decided: our own heater |
+| Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | Decided: a Basin recipe, and rock that holds it |
+| Electron Tubes | Tubes need crushing, and Crushing Wheels need Tubes | Decided: Fabricator and rock |
 
 ## The order of play
 | Step | Milestone | How it's reached | Opens |
@@ -51,33 +51,42 @@ Create recipes have no milestone of their own: having the machines is the gate.
 ## Decisions (owner's answers, 2026-11-02)
 **Status:** Ready means settled and small enough to build once the owner says go. Open means a question is waiting. Done means landed.
 
+**The early game:** the Replicator makes wood. Asteroids hold the rest. A new **Fabricator** block makes everything complex, from items, dust and energy. There's no crafting table. First Dust opens all of it.
+
 | Topic | The owner's answer | Status |
 |---|---|---|
-| Create machines | The Replicator makes basic resources. More complex Create and Void Reclaimer items need a more complex machine | Open: what that machine is |
-| When they open | First Dust, and a new milestone for the first factory | Open: how the two fit |
-| Rotation and FE | A new block that turns sunlight into rotation, and steam. Mostly rely on a Create electric mod | Open: interview for the block |
-| Heat | Our own heater block that Create treats as a Burner | Open: interview for the block |
-| Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice. Some asteroids should also hold ice, packed ice, snow and powder snow | Ready for the recipe. Open: the asteroid blocks |
-| Electron Tubes | Not basic, so not from the Replicator: their own machinery | Open: what breaks the circle |
+| The Fabricator | No crafting table. Its screen runs vanilla and Create crafting recipes plus our own, for items, dust and energy. It works like Refined Storage or Applied Energistics: a system that hooks into storage, including storage modules on a ship, and auto-crafts through its screen | Decided, needs a design pass |
+| Its first power | The body's energy, as the Replicator does. Forge Energy later makes it faster | Decided |
+| What the Replicator makes | Planks and logs. Most other things come from the four dusts and vanilla items, mostly in the Fabricator | Ready with the Fabricator |
+| When it opens | First Dust opens everything, with no new milestone | Ready with the Fabricator |
+| Rotation and FE | A new block that turns sunlight into rotation: 128 SU, tuneable in settings. Also steam. Mostly rely on a Create electric mod | Decided |
+| Heat | Our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy | Decided |
+| Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Ready |
+| New asteroid rock | Ice, Packed Ice, snow, Powder Snow, redstone and quartz ore, every type of stone, andesite veins, and other basic ores Create and its addons need | Ready, the list of ores to confirm from the addons |
+| Electron Tubes | All three: the Fabricator makes Crushing Wheels and Tubes, and asteroids hold redstone and quartz. The Fabricator still needs items, dust and energy | Ready with the Fabricator |
+| Expansion | Gather 200 of one kind in total | Ready |
+| Diversified | Two kinds of dust, not three | Ready |
+| First Structure | Build a first base: a Backup Core on a platform | Ready: the Backup Core has to open earlier |
+| A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Ready |
+| The Mech | Make Expansion a requirement of Starship | Ready |
+| Launch Controller | Move it to Starship | Ready |
+| Monolith log gate | Remove it | Ready |
+| Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Ready |
+| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Ready. Open: tier 1 has no unlock yet |
+| Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Ready, to prove in a test |
+| Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Ready |
+| Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Ready once the sunlight block exists |
+| Chain recipes in JEI | Hide them until they're open | Open: First Dust now opens the factory, so this hides them for only the first minutes |
 | Global packs | No dependency: a docs line and one test | Ready |
 | Quest book | An Objectives panel in the Logs tab, built on milestones | Ready |
 | Block info | Optional Jade plugin and Create goggle tooltips on our machines. Also look into Jade Sable Compat | Ready |
-| Chain recipes | Hide them in JEI until they're open | Open: tied to the factory milestone |
-| Unused materials | Give High-Output Solar Sail and Silicon-Carbide Coating a use | Open: what use |
-| Earth and the Sphere | The portal needs a Dyson tier | Open: which tier |
-| Launch Controller | Move it to Starship | Ready |
-| Monolith log gate | Remove it | Ready |
-| The Mech | Make Expansion a requirement of Starship | Ready |
-| Pylons | Require a Quantum Receiver's rotation | Open: how a pylon can tell |
-| Satellites | Give tiers 1 and 2 an unlock of their own | Open: what they unlock |
-| Climate Shield | Keep its size, and let helper drones or Create make the stone | Open: which |
-| Expansion goal | A fixed 200 of one dust, and count dust gathered in total | Open: how the two fit |
-| Dyson tier 4 | Keep it as a long goal and add a reward | Open: what reward |
 
-**The owner's notes on pace, none of it settled yet:**
+**What the solver says about this plan:** with the Fabricator running crafting recipes and making a Dried Kelp substitute, everything opens: 4 of 4 Starship items and 245 Create items. See `docs/reachability.md`.
+
+**The owner's notes on pace:**
 - **Fly into a cloud:** dust seems slow.
-- **Gather three kinds:** this can take a while. That isn't bad in itself, but at the very beginning, with nothing else to do, it's boring.
-- **Place 10 blocks:** why are players building? Scaffold is the only block so far, and there's no reason to build yet.
+- **Gather three kinds:** this can take a while. That isn't bad in itself, but at the very beginning, with nothing else to do, it's boring. Answered above: two kinds.
+- **Place 10 blocks:** why are players building? Scaffold is the only block so far, and there's no reason to build yet. Answered above: a first base.
 
 ## Found by running rigs
-- **A press eats two key materials.** On a Depot, Carbon Paste goes past Carbon Composite Plate to an Andesite Propeller, and a Refined Metal Nodule past Micro-Alloy Sheet to a Steam Vent, because a press runs again on whatever it just made. Open: moving the Earth-flight routes to Basin compacting would stop it.
+- **A press eats two key materials.** On a Depot, Carbon Paste goes past Carbon Composite Plate to an Andesite Propeller, and a Refined Metal Nodule past Micro-Alloy Sheet to a Steam Vent, because a press runs again on whatever it just made. The fix is decided above.
