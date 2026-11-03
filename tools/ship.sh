@@ -5,7 +5,8 @@
 #   tools/ship.sh "commit subject" "PR title" body.md
 #
 # It commits under the owner's name with no model name (HANDOFF.md). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the PR.
-# A merge that only conflicts in en_us.json is regenerated: the datagen cache skips a file whose hash it knows, so its line is removed first.
+# A merge that only conflicts in generated files is regenerated: en_us.json (the datagen cache skips a file whose hash it knows, so its line is
+# removed first) and docs/recipes.md.
 # Anything else stops here for a person to merge. One heavy job at a time on the desktop: don't run this beside another verify.
 set -u
 cd "$(dirname "$0")/.." || exit 2
@@ -22,16 +23,23 @@ if [ -n "$(git diff --cached --name-only)" ]; then
 fi
 git fetch -q origin
 if ! git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com merge -q --no-edit origin/main >/dev/null 2>&1; then
-    conflicts=$(git diff --name-only --diff-filter=U)
     lang=src/generated/resources/assets/void_reclaimer/lang/en_us.json
-    if [ "$conflicts" != "$lang" ]; then
+    recipes=docs/recipes.md
+    others=$(git diff --name-only --diff-filter=U | grep -vxF -e "$lang" -e "$recipes")
+    if [ -n "$others" ]; then
         echo "These need a person to merge:" >&2
-        echo "$conflicts" >&2
+        echo "$others" >&2
         exit 1
     fi
-    git checkout --ours "$lang" 2>/dev/null
-    grep -l "lang/en_us.json" src/generated/resources/.cache/* | head -1 | xargs -r sed -i '/lang\/en_us.json/d'
-    timeout 240 ./gradlew runData -q >/dev/null 2>&1 || { echo "runData failed after the merge" >&2; exit 1; }
+    if git diff --name-only --diff-filter=U | grep -qxF "$lang"; then
+        git checkout --ours "$lang" 2>/dev/null
+        grep -l "lang/en_us.json" src/generated/resources/.cache/* | head -1 | xargs -r sed -i '/lang\/en_us.json/d'
+        timeout 240 ./gradlew runData -q >/dev/null 2>&1 || { echo "runData failed after the merge" >&2; exit 1; }
+    fi
+    if git diff --name-only --diff-filter=U | grep -qxF "$recipes"; then
+        git checkout --ours "$recipes" 2>/dev/null
+    fi
+    python3 tools/progression.py >/dev/null
     git add -A
     commit "Merge main" || exit 1
 fi

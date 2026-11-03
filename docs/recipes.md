@@ -288,7 +288,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `carbon_composite_plate` | Mechanical Press | Carbon Paste | Carbon Composite Plate |  | PressRigGameTests |
 | `carbon_paste` | Basin and Mixer | Fine Carbon Powder, Water | Carbon Paste |  | BasinRigGameTests |
 | `high_purity_graphite` | Mechanical Press | Fine Carbon Powder | High-Purity Graphite |  | PressRigGameTests |
-| `milling_carbon_flakes` | Millstone | Carbon Flakes | Fine Carbon Powder |  | not yet |
+| `milling_carbon_flakes` | Millstone | Carbon Flakes | Fine Carbon Powder |  | GrindRigGameTests |
 | `silicon_carbide_coating` | Basin and Press | Silicon-Carbide Slurry, Carbon Composite Plate | Silicon-Carbide Coating |  | BasinRigGameTests |
 | `silicon_carbide_slurry` | Basin and Mixer | Fine Carbon Powder, Liquid Silicon | Silicon-Carbide Slurry |  | BasinRigGameTests |
 | `spinner_run` | Spinner | High-Purity Graphite | Carbon Thread |  | MachineGameTests |
@@ -301,7 +301,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `zero_g_precision_frame` | Sequenced Assembly x2 | Micro-Alloy Sheet, High-Purity Graphite | Zero-G Precision Frame |  | AssemblyRigGameTests |
 | `coolant_fluid` | Basin and Mixer | Purified Water, Crushed Cryo-Ice | Coolant Fluid |  | BasinRigGameTests |
 | `coolant_frame_plate` | Mechanical Press | Packed Ice | Coolant Frame Plate |  | PressRigGameTests |
-| `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | not yet |
+| `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | GrindRigGameTests |
 | `electrolyzer_run` | Electrolyzer | Water | Oxygen Gas, Hydrogen Gas |  | MachineGameTests |
 | `nebulite_propellant` | Basin and Mixer | Oxygen Gas, Hydrogen Gas | Nebulite Propellant | superheated | BasinRigGameTests |
 | `purified_water` | Basin and Mixer | Water | Purified Water | superheated | BasinRigGameTests |
