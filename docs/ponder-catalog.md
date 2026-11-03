@@ -18,6 +18,7 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 | Rig | Runs | Test | Scene |
 |---|---|---|---|
 | `press` | Every pressing recipe, on a Mechanical Press over a Depot | `PressRigGameTests` | None yet |
+| `deployer` | Every deploying recipe, on a Deployer over a Depot | `DeployerRigGameTests` | None yet |
 | `fan` | Every fan recipe, on an Encased Fan blowing through water, lava or powder snow onto a Depot | `FanRigGameTests` | None yet |
 | `mixer` | Every unheated mixing recipe | `BasinRigGameTests` | None yet |
 | `mixer_heated` | Every heated and superheated mixing recipe, on a Blaze Burner | `BasinRigGameTests` | None yet |

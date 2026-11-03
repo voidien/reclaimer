@@ -21,6 +21,7 @@ HOPPER_DOWN = {'Name': 'minecraft:hopper', 'Properties': {'enabled': 'true', 'fa
 HOPPER_SOUTH = {'Name': 'minecraft:hopper', 'Properties': {'enabled': 'true', 'facing': 'south'}}
 CHEST = {'Name': 'minecraft:chest', 'Properties': {'facing': 'north', 'type': 'single', 'waterlogged': 'false'}}
 GLASS = {'Name': 'minecraft:glass'}
+DEPLOYER = {'Name': 'create:deployer', 'Properties': {'axis_along_first': 'true', 'facing': 'down', 'waterlogged': 'false'}}
 MOTOR_DOWN = {'Name': 'create:creative_motor', 'Properties': {'facing': 'down', 'waterlogged': 'false'}}
 PRESS = {'Name': 'create:mechanical_press', 'Properties': {'facing': 'east'}}
 MIXER = {'Name': 'create:mechanical_mixer'}
@@ -54,6 +55,7 @@ STRUCTURES = {
     'mixer': {(1, 4, 2): MOTOR_DOWN, (1, 3, 2): COG_UP, (2, 3, 2): MIXER, (2, 1, 2): BASIN},
     'mixer_heated': {(1, 5, 2): MOTOR_DOWN, (1, 4, 2): COG_UP, (2, 4, 2): MIXER, (2, 2, 2): BASIN, (2, 1, 2): BURNER},
     'compactor': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS, (2, 1, 2): BASIN},
+    'deployer': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): DEPLOYER, (2, 1, 2): {'Name': 'create:depot'}},
 }
 
 
