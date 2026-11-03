@@ -88,5 +88,38 @@ Create recipes have no milestone of their own: having the machines is the gate.
 - **Gather three kinds:** this can take a while. That isn't bad in itself, but at the very beginning, with nothing else to do, it's boring. Answered above: two kinds.
 - **Place 10 blocks:** why are players building? Scaffold is the only block so far, and there's no reason to build yet. Answered above: a first base.
 
+## Proposed build order
+Proposed to the owner on 2026-11-02, and not started: it waits for their go.
+
+1. **Rule changes, no new blocks:** Diversified at two kinds, Expansion at 200 gathered of one kind, Starship requiring Expansion, the Launch Controller at Starship, no Monolith log gate, the two press routes as Basin compacting, the Packed Ice recipe, the portal at Dyson tier 2, the Cargo Railgun and Solar Core Mk III at tier 2, pylons checking for a Receiver, and the Pylon Stone route.
+2. **The blocks that open survival:** the Fabricator, starting with a crafting grid on body energy, then the heater, the sunlight block, new asteroid rock and ores, and Planks and logs in the Replicator.
+3. **The Fabricator as a storage system:** storage links, then auto-crafting, after its own decisions page.
+4. **Player help:** the Objectives panel, the Jade plugin and goggle tooltips, and the pack test.
+5. **Ponders:** turn the rigs into scenes.
+
+**Not placed yet:** the asteroid tug, the last of the owner's launcher, railgun and tug answers and the only one not started. `asteroid/Fracture` and `station/DockingClampBlockEntity` already do the hard parts.
+
+**Still open from the same round:** the Fabricator's design, an unlock for Dyson tier 1, and whether hiding chain recipes in JEI is still worth doing.
+
+## Open questions from the launcher, railgun and tug
+From Omen, 2026-11-02. None blocks anything on `main`.
+
+| Question | What's built now | Choice |
+|---|---|---|
+| **Railgun range.** The answer was "just under a Helper Drone's range at every tier", but a drone has no range rule | `railgun.rangeShare`, 0.9 of a Relay's range at the same Dyson tier: about 1,840 blocks at no tier, 3,690 at tier 1, 18,400 at tier 2, 254,000 at tier 3 and 18 million at tier 4 | Is this what the owner meant? It's one config number |
+| **Crate crash.** A crate nothing catches: no Catcher, no power or no room | It comes down whole as a Cargo Crate, so the only cost is fetching it | Should a crash destroy part of it? |
+| **Fired Relay.** It lands with about 100 seconds in its buffer, and `probe.loadSeconds` holds its chunk for 60 | It unloads still lit, stays a live node, and goes dark about 40 seconds after something next loads that chunk, so flying past your own Relay can kill it | Leave it, or hold the chunk for the full 100 seconds so it goes dark before unloading. The second is one config number |
+| **Blind fire.** "Turning the block with Create rotation" was read as a launcher on a Swivel Bearing | It fires the way it faces in the world, at full range. On the ground it has only its four placed directions, and it has no barrel of its own. Not yet seen on a real Swivel Bearing in a client | Does this match what the owner meant? |
+
+**Yes or no:**
+- **A map marker for a lost crate?** Today its owner gets coordinates in chat and `debug crates` lists it, so a player has nothing lasting to find it by. `railgun/CrateList` already holds the data.
+- **A save-order rule in `CLAUDE.md`?** From the railgun review: never drop a saved row that vouches for chunk or entity data inside `LevelEvent.Save`, because `getDataStorage().save()` only queues the write. `Links.saveLevelDataNow` waits for it.
+
+**Decided alone by Omen, for the owner to overrule:**
+- The slow-chunk CI run is weekly and by hand, not on every push.
+- A click in the hand no longer does anything to an artifact.
+- `/kill` can still remove a crate.
+- The RCS Thruster now starts with the Precision Mechanism, and the Quantum Receiver with the Composite Plate.
+
 ## Found by running rigs
 - **A press eats two key materials.** On a Depot, Carbon Paste goes past Carbon Composite Plate to an Andesite Propeller, and a Refined Metal Nodule past Micro-Alloy Sheet to a Steam Vent, because a press runs again on whatever it just made. The fix is decided above.
