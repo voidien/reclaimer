@@ -1,0 +1,48 @@
+# Ponder catalog
+
+Every Ponder scene, every rig that could become one, and every machine that has neither. Hold W over an item in the game to play a scene. `PonderCatalogTest` fails when a scene, a structure or a block entity is missing from this file, so add yours in the same PR.
+
+Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer/ponder/`. How to add a scene is in `docs/design/machines-and-materials.md`, "Ponder scenes".
+
+## Scenes
+| Item | Structure | Title |
+|---|---|---|
+| Electrolyzer | `electrolyzer` | Splitting Water with the Electrolyzer |
+| Spinner | `spinner` | Spinning Graphite into Carbon Thread |
+| Cloud Siphon | `cloud_siphon` | Condensing a Dust Cloud |
+| Chemical Thruster | `chemical_thruster` | Pushing a Ship with a Chemical Thruster |
+
+## Rigs
+A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
+
+| Rig | Runs | Test | Scene |
+|---|---|---|---|
+
+## Machines with no scene
+Blocks with a block entity. The first group would teach most, because how they work can't be guessed from the block.
+
+| Block | Why a scene would help |
+|---|---|
+| `launch_controller` | The 15 x 15 ring, sneak-use to assemble, the 64 RPM minimum |
+| `terraforming_spire` | The tower's shape and what a pulse burns |
+| `data_monolith` | The ghost, printing it, power and the slots |
+| `shield_pylon` | The ghost, the tunnels, which way the shaft runs |
+| `quantum_receiver` | Output grows with the trusses launched |
+| `cargo_railgun` | Linking the two ends with a Sensor Card |
+| `railgun_catcher` | Power to catch, slots for funnels and pipes |
+| `probe_launcher` | Aiming, casings and rotation |
+| `station_core` | Assembling a station |
+| `docking_clamp` | Alignment between two ships |
+| `helm` | What it steers and how a ship is assembled |
+| `ion_thruster` | How it differs from the Chemical Thruster |
+| `rcs_thruster` | Side push on a ship |
+| `gyroscope` | Turning a ship with Forge Energy |
+| `bio_engine` | Fuels, and that it only fires on Earth |
+| `airship_propeller` | Rotation and thin air |
+| `uplink_seat` | Linking to a shell |
+| `relay` | Forge Energy and signal range |
+| `charging_pad` | Forge Energy and drones in range |
+| `holo_projector` | Readouts, and sneak-use to pick one |
+| `backup_core` | Charges and waking |
+
+Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built).

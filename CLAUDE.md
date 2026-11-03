@@ -134,6 +134,7 @@ The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFas
 | `docs/design/art.md` | art, textures, models, the Retro Diffusion tools |
 | `docs/design/hit-boxes.md` | big-body collision, heading, anything that moves a big body |
 | `docs/debug-commands.md` | any check in the game, any throwaway test, any new debug tool |
+| `docs/ponder-catalog.md` | any Ponder scene, any Create rig for a test |
 | `docs/design/original-phases.md` | history only |
 
 **Standing rule:** every new block or item with state or actions gets a CC: Tweaked peripheral in the same PR (`docs/design/ships-and-stations.md`, the `new-block` skill).
