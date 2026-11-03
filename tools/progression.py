@@ -153,7 +153,7 @@ def rig_tests():
     tests = {'custom': 'MachineGameTests', 'freezing': 'MachineGameTests'}
     for path in glob.glob(os.path.join(ROOT, 'src/main/java/com/voidreclaimer/gametest/*Rig*GameTests.java')):
         with open(path) as file:
-            for kind in re.findall(r'AllRecipeTypes\.([A-Z_]+)', file.read()):
+            for kind in re.findall(r'(?:AllRecipeTypes|RecipeType)\.([A-Z_]+)', file.read()):
                 tests[kind.lower()] = os.path.basename(path)[:-5]
     return tests
 
