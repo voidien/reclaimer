@@ -163,6 +163,7 @@ All start with `/vrphoto`, and they run on the client.
 | `test NAME` | Runs a GameTest in the live client, to watch it |
 | `gclick X Y`, `gsclick X Y`, `ghover X Y`, `gdrag X Y DX DY` | Mouse at GUI coordinates, the second with Shift held |
 | `key KEYSYM [SECONDS]`, `scroll N` | Presses a key, held for that long if given, or scrolls the wheel |
+| `look YAW PITCH` | Turns the view by real mouse motion, in degrees, worked out from the game's mouse sensitivity. Helm and body steering can only be checked this way |
 | `mine SECONDS` | Holds the left mouse button, to break a block |
 | `use [SECONDS]` | Clicks the right mouse button, or holds it for SECONDS, to use a tool or a block |
 | `stop` | Closes the game |

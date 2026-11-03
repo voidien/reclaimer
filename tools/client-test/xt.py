@@ -50,6 +50,14 @@ elif a[1] == 'chord':  # chord ctrl+f : hold the modifiers, tap the last key
     for m in parts[:-1]: key(m, 1)
     tap(parts[-1])
     for m in reversed(parts[:-1]): key(m, 0)
+elif a[1] == 'look':  # look YAW PITCH SENSITIVITY: turn the view by real mouse motion, in degrees. SENSITIVITY is mouseSensitivity from options.txt.
+    speed = float(a[4]) * 0.6 + 0.2
+    degrees = speed * speed * speed * 8 * 0.15  # Degrees a pixel, as the game works it out.
+    dx, dy = round(float(a[2]) / degrees), round(float(a[3]) / degrees)
+    steps = max(1, min(30, max(abs(dx), abs(dy)) // 8))
+    for i in range(steps):  # Even steps, so the rounding adds up to the whole turn.
+        T.XTestFakeRelativeMotionEvent(d, dx * (i + 1) // steps - dx * i // steps, dy * (i + 1) // steps - dy * i // steps, 0); X.XFlush(d); time.sleep(0.02)
+    time.sleep(1.5)  # A headless client renders slowly, and the server hears of a turn a moment after that.
 elif a[1] == 'mdrag':  # mdrag DX DY [steps]: hold the middle mouse button and move the pointer by DX, DY (relative) in steps
     steps = int(a[4]) if len(a) > 4 else 20
     T.XTestFakeButtonEvent(d, 2, 1, 0); X.XFlush(d); time.sleep(0.3)
