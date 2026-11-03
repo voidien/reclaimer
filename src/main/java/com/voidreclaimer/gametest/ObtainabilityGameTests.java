@@ -70,7 +70,7 @@ public final class ObtainabilityGameTests {
     }
 
     /** The most dust of any kind the biggest body can store: every chassis with Mk II storage pods on all storage mounts. */
-    private static float biggestCapacity(ServerPlayer player) {
+    static float biggestCapacity(ServerPlayer player) {
         return biggestCapacity(player, Integer.MAX_VALUE);
     }
 
@@ -160,7 +160,7 @@ public final class ObtainabilityGameTests {
     }
 
     /** Makes the recipe the way a player does: unlock its milestone, pay the dust, wait for the job, take the item. */
-    private static String craft(ServerPlayer player, RecipeHolder<ReplicatorRecipe> holder) {
+    static String craft(ServerPlayer player, RecipeHolder<ReplicatorRecipe> holder) {
         ReplicatorRecipe recipe = holder.value();
         player.getInventory().clearContent();
         Replicator.store(player, ReplicatorData.EMPTY.withUnlocked(recipe.milestone()));
@@ -174,6 +174,18 @@ public final class ObtainabilityGameTests {
         ReplicatorLogic.QueueResult queued = Replicator.queue(player, holder.id());
         if (queued != ReplicatorLogic.QueueResult.QUEUED) {
             return "queue refused: " + queued;
+        }
+        for (ResourceLocation kind : recipe.cost().amounts().keySet()) {
+            float left = player.getData(ModAttachments.DUST).get(kind);
+            if (left > 0.001f) {
+                return "queued with " + left + " " + kind.getPath() + " left unpaid";
+            }
+        }
+        for (var input : recipe.inputs()) {
+            Item taken = input.getItems()[0].getItem();
+            if (player.getInventory().countItem(taken) > 0) {
+                return "queued without taking its " + taken;
+            }
         }
         ReplicatorData data = Replicator.data(player);
         ReplicatorJob job = data.jobs().get(0);
