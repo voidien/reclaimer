@@ -87,14 +87,6 @@ public final class Artifacts {
         add(multipliers, bad, 1f, base);
         multipliers.replaceAll((stat, by) -> Math.max(SMALLEST, by));
         ItemStack stack = base.copy();
-        ModuleStats module = Parts.module(stack);
-        SectionStats section = Parts.section(stack);
-        if (module != null) {
-            stack.set(ModDataComponents.MODULE.get(), bake(module, multipliers));
-        }
-        if (section != null) {
-            stack.set(ModDataComponents.SECTION.get(), bake(section, multipliers));
-        }
         stack.set(ModDataComponents.ARTIFACT.get(), new Artifact(tier, good.stream().map(Entry::id).toList(), bad.stream().map(Entry::id).toList(), multipliers, false));
         return stack;
     }
@@ -121,6 +113,21 @@ public final class Artifacts {
 
     private static float times(Map<ArtifactStat, Float> multipliers, ArtifactStat stat) {
         return multipliers.getOrDefault(stat, 1f);
+    }
+
+    /**
+     * {@code stats} with {@code stack}'s traits on them. Only the multipliers are kept, so a change to the item's own numbers reaches parts already found.
+     * A part rolled before that carries its finished stats in its own component, and those stand as they are.
+     */
+    public static ModuleStats applied(ItemStack stack, ModuleStats stats) {
+        Artifact artifact = Artifact.of(stack);
+        return artifact == null || stack.getComponentsPatch().get(ModDataComponents.MODULE.get()) != null ? stats : bake(stats, artifact.multipliers());
+    }
+
+    /** As {@link #applied(ItemStack, ModuleStats)}, for a section. */
+    public static SectionStats applied(ItemStack stack, SectionStats stats) {
+        Artifact artifact = Artifact.of(stack);
+        return artifact == null || stack.getComponentsPatch().get(ModDataComponents.SECTION.get()) != null ? stats : bake(stats, artifact.multipliers());
     }
 
     static ModuleStats bake(ModuleStats stats, Map<ArtifactStat, Float> multipliers) {

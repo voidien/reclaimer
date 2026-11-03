@@ -6,6 +6,7 @@ import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.api.body.ToolModuleType;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModRegistries;
+import com.voidreclaimer.relic.Artifacts;
 import net.minecraft.resources.ResourceKey;
 import javax.annotation.Nullable;
 import net.minecraft.world.item.ItemStack;
@@ -14,14 +15,18 @@ import net.minecraft.world.item.ItemStack;
 public final class Parts {
     private Parts() {}
 
+    /** What {@code stack} is as a section, with any artifact's traits on it. */
     @Nullable
     public static SectionStats section(ItemStack stack) {
-        return stack.isEmpty() ? null : stack.get(ModDataComponents.SECTION.get());
+        SectionStats stats = stack.isEmpty() ? null : stack.get(ModDataComponents.SECTION.get());
+        return stats == null ? null : Artifacts.applied(stack, stats);
     }
 
+    /** What {@code stack} is as a module, with any artifact's traits on it. */
     @Nullable
     public static ModuleStats module(ItemStack stack) {
-        return stack.isEmpty() ? null : stack.get(ModDataComponents.MODULE.get());
+        ModuleStats stats = stack.isEmpty() ? null : stack.get(ModDataComponents.MODULE.get());
+        return stats == null ? null : Artifacts.applied(stack, stats);
     }
 
     public static boolean isModule(ItemStack stack, ModuleKind kind) {

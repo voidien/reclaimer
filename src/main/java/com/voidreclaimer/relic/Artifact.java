@@ -15,8 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * What makes a part from a wreck one of a kind, on its stack. Its numbers are kept here, as rolled, so a pack that changes a trait later doesn't
- * change a part already found. Stats a part already has are rolled into its own components; these are the ones the game has to ask about as it runs.
+ * What makes a part from a wreck one of a kind, on its stack. Its multipliers are kept here, as rolled, so a pack that changes a trait later doesn't
+ * change a part already found, and {@link Artifacts#applied} puts them on the item's own stats as they are read, so a change to the item does.
  *
  * @param tier        from 1 for Worn to 5 for Ancient
  * @param good        the buffs it rolled

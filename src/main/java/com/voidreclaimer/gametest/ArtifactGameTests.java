@@ -101,6 +101,22 @@ public final class ArtifactGameTests {
         helper.succeed();
     }
 
+    /** A found part keeps only its multipliers, so the item's own numbers can change under it, and one rolled when stats were copied onto it stands as it is. */
+    @GameTest(template = "empty")
+    public static void aFoundPartFollowsItsItem(GameTestHelper helper) {
+        ItemStack base = new ItemStack(ModItems.THRUSTER_MK2.get());
+        float thrust = Parts.module(base).thruster().orElseThrow().thrust();
+        ItemStack rolled = Artifacts.roll(base, ArtifactRolls.WORN, List.of(MIGHTY), RandomSource.create(1L));
+        helper.assertTrue(rolled.getComponentsPatch().get(com.voidreclaimer.registry.ModDataComponents.MODULE.get()) == null, "a roll froze the part's stats on the stack");
+        float rolledThrust = Parts.module(rolled).thruster().orElseThrow().thrust();
+        helper.assertTrue(Math.abs(rolledThrust - thrust * 1.1f) < 0.0001f, "its thrust reads " + rolledThrust);
+        ItemStack old = rolled.copy();
+        old.set(com.voidreclaimer.registry.ModDataComponents.MODULE.get(), Parts.module(rolled));
+        float oldThrust = Parts.module(old).thruster().orElseThrow().thrust();
+        helper.assertTrue(Math.abs(oldThrust - thrust * 1.1f) < 0.0001f, "a part from before this counted its trait twice: " + oldThrust);
+        helper.succeed();
+    }
+
     /** A debuff doesn't grow with the tier. */
     @GameTest(template = "empty")
     public static void aDebuffStaysAsItIs(GameTestHelper helper) {
