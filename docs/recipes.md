@@ -293,12 +293,12 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `silicon_carbide_slurry` | Basin and Mixer | Fine Carbon Powder, Liquid Silicon | Silicon-Carbide Slurry |  | BasinRigGameTests |
 | `spinner_run` | Spinner | High-Purity Graphite | Carbon Thread |  | MachineGameTests |
 | `thermal_shielding_tile` | Mechanical Press | Silicon-Carbide Slurry | Thermal Shielding Tile |  | PressRigGameTests |
-| `atmospheric_catalyst_core` | Sequenced Assembly | Advanced Sensor Unit, Quartz Wafer, Nebulite Propellant | Atmospheric Catalyst Core |  | not yet |
-| `dyson_shell_truss_module` | Sequenced Assembly x3 | Zero-G Precision Frame, Thermal Shielding Tile, Micro-Alloy Sheet, Coolant Fluid | Dyson Shell Truss Module |  | not yet |
-| `dyson_swarm_satellite_payload` | Sequenced Assembly x2 | Zero-G Precision Frame, Carbon Composite Plate, High-Efficiency Solar Cell, Liquid Silicon | Dyson Swarm Satellite Payload |  | not yet |
-| `rcs_thruster` | Sequenced Assembly | Zero-G Precision Frame, Carbon Composite Plate, Nebulite Propellant, Precision Mechanism | RCS Thruster |  | not yet |
-| `reaction_wheel_gyroscope` | Sequenced Assembly | Zero-G Precision Frame, Liquid Silicon, High-Purity Graphite, Precision Mechanism | Reaction Wheel Gyroscope |  | not yet |
-| `zero_g_precision_frame` | Sequenced Assembly x2 | Micro-Alloy Sheet, High-Purity Graphite | Zero-G Precision Frame |  | not yet |
+| `atmospheric_catalyst_core` | Sequenced Assembly | Advanced Sensor Unit, Quartz Wafer, Nebulite Propellant | Atmospheric Catalyst Core |  | AssemblyRigGameTests |
+| `dyson_shell_truss_module` | Sequenced Assembly x3 | Zero-G Precision Frame, Thermal Shielding Tile, Micro-Alloy Sheet, Coolant Fluid | Dyson Shell Truss Module |  | AssemblyRigGameTests |
+| `dyson_swarm_satellite_payload` | Sequenced Assembly x2 | Zero-G Precision Frame, Carbon Composite Plate, High-Efficiency Solar Cell, Liquid Silicon | Dyson Swarm Satellite Payload |  | AssemblyRigGameTests |
+| `rcs_thruster` | Sequenced Assembly | Zero-G Precision Frame, Precision Mechanism, Nebulite Propellant, Carbon Composite Plate | RCS Thruster |  | AssemblyRigGameTests |
+| `reaction_wheel_gyroscope` | Sequenced Assembly | Zero-G Precision Frame, Liquid Silicon, High-Purity Graphite, Precision Mechanism | Reaction Wheel Gyroscope |  | AssemblyRigGameTests |
+| `zero_g_precision_frame` | Sequenced Assembly x2 | Micro-Alloy Sheet, High-Purity Graphite | Zero-G Precision Frame |  | AssemblyRigGameTests |
 | `coolant_fluid` | Basin and Mixer | Purified Water, Crushed Cryo-Ice | Coolant Fluid |  | BasinRigGameTests |
 | `coolant_frame_plate` | Mechanical Press | Packed Ice | Coolant Frame Plate |  | PressRigGameTests |
 | `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | not yet |
@@ -309,13 +309,13 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `water_from_cryo_ice` | Basin and Mixer | Crushed Cryo-Ice | Water | heated | BasinRigGameTests |
 | `micro_alloy_sheet` | Mechanical Press | Refined Metal Nodule | Micro-Alloy Sheet |  | PressRigGameTests |
 | `refined_metal_nodule` | Fan blasting | Metallic Grains | Refined Metal Nodule |  | not yet |
-| `quantum_receiver` | Sequenced Assembly | Micro-Alloy Sheet, High-Efficiency Solar Cell, Carbon Composite Plate, Precision Mechanism, Coolant Fluid | Sub-Light Quantum Receiver |  | not yet |
-| `high_output_solar_sail` | Sequenced Assembly | Micro-Alloy Sheet, High-Efficiency Solar Cell, Carbon Composite Plate, Water | High-Output Solar Sail |  | not yet |
-| `advanced_sensor_unit` | Deployer | Doped Silicon Ingot, Electron Tube | Advanced Sensor Unit |  | not yet |
+| `quantum_receiver` | Sequenced Assembly | Micro-Alloy Sheet, Carbon Composite Plate, High-Efficiency Solar Cell, Precision Mechanism, Coolant Fluid | Sub-Light Quantum Receiver |  | AssemblyRigGameTests |
+| `high_output_solar_sail` | Sequenced Assembly | Micro-Alloy Sheet, High-Efficiency Solar Cell, Carbon Composite Plate, Water | High-Output Solar Sail |  | AssemblyRigGameTests |
+| `advanced_sensor_unit` | Deployer | Doped Silicon Ingot, Electron Tube | Advanced Sensor Unit |  | DeployerRigGameTests |
 | `doped_silicon_ingot` | Basin and Mixer | Liquid Silicon, Metallic Grains | Doped Silicon Ingot | heated | BasinRigGameTests |
-| `high_efficiency_solar_cell` | Deployer | Quartz Wafer, Carbon Thread | High-Efficiency Solar Cell |  | not yet |
+| `high_efficiency_solar_cell` | Deployer | Quartz Wafer, Carbon Thread | High-Efficiency Solar Cell |  | DeployerRigGameTests |
 | `liquid_silicon` | Basin and Mixer | Pure Silicon Dust | Liquid Silicon | heated | BasinRigGameTests |
-| `pure_silicon_dust` | Fan washing | Silicon Grit | Pure Silicon Dust |  | not yet |
+| `pure_silicon_dust` | Fan washing | Silicon Grit | Pure Silicon Dust |  | FanRigGameTests |
 | `spout_casting` | Spout on a Depot | Liquid Silicon | Quartz Wafer |  | MachineGameTests |
 | `bio_nutrient_slurry` | Basin and Mixer | Purified Water, Fine Carbon Powder, Ashen Slag | Bio-Nutrient Slurry |  | BasinRigGameTests |
 | `bio_nutrient_slurry_from_tributes` | Basin and Mixer | Purified Water, Slurry Feed | Bio-Nutrient Slurry |  | BasinRigGameTests |
