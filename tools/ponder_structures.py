@@ -3,6 +3,7 @@
 
 A structure is plain data here, so a scene's layout can be read and changed without a game. Run it from the repo root
 after changing one. Each has a 5 x 5 base plate at y 0, which the scene shows with showBasePlate, and its parts above that.
+A rig is a structure a GameTest also runs for real: see gametest/Rigs.
 """
 import gzip
 import os
@@ -35,6 +36,9 @@ STRUCTURES = {
                      (2, 1, 2): HOPPER_SOUTH, (2, 1, 3): CHEST},
     'chemical_thruster': {(3, 1, 2): {'Name': 'void_reclaimer:chemical_thruster', 'Properties': {'facing': 'east'}},
                           (2, 1, 2): MOTOR, (3, 1, 1): PIPE, (3, 1, 0): TANK, (3, 2, 2): LEVER},
+    # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
+    'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): {'Name': 'create:mechanical_press', 'Properties': {'facing': 'east'}},
+              (2, 1, 2): {'Name': 'create:depot'}},
 }
 
 
