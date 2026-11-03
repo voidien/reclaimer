@@ -356,6 +356,22 @@ public final class ProbeLauncherGameTests {
         });
     }
 
+    /** A level that refuses a shell leaves it in its flight, which holds the only copy: an addon can cancel an entity joining. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRefusedShellWaitsInItsFlight(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos target = new BlockPos(210_600, TestEventListeners.REFUSED_SHELL_Y, 8);
+        ProbeFlights.launch(space, new ItemStack(ModItems.DRONE_SHELL.get()), target, UUID.randomUUID(), 1);
+        helper.startSequence()
+                .thenExecuteAfter(Config.PROBE_UNFOLD_SECONDS.get() * 20 + 60, () -> {
+                    var flight = ProbeFlights.of(space).stream().filter(f -> f.target().equals(target)).findFirst().orElse(null);
+                    helper.assertTrue(flight != null && !flight.delivered(), "a refused shell ended its flight: " + flight);
+                    ProbeFlights.forget(space, target);
+                    space.setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+                })
+                .thenSucceed();
+    }
+
     /** A listener that throws is an addon's fault: the probe still moves on, or it would land again at every start and take the world with it. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aFailingListenerCantStopALanding(GameTestHelper helper) {

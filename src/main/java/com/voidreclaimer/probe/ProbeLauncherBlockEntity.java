@@ -188,11 +188,10 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
     }
 
-    /** Where this is, for a launcher on a ship too. */
+    /** Where this is, for a launcher on a ship too. A ship that has gone leaves it where its plot is, far out of any range. */
     public Vec3 place() {
-        Vec3 middle = Vec3.atCenterOf(worldPosition);
-        ServerSubLevel ship = ship();
-        return ship == null ? middle : ship.logicalPose().transformPosition(middle);
+        Vec3 centre = level instanceof ServerLevel server ? Ships.worldCentre(server, worldPosition) : null;
+        return centre == null ? Vec3.atCenterOf(worldPosition) : centre;
     }
 
     /** Which way it faces in the world: the way it was placed, turned with whatever carries it, such as a Swivel Bearing. */
