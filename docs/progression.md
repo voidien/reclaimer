@@ -15,7 +15,7 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 |---|---|---|
 | Create machines | The Replicator makes no Create item, there's no crafting surface, and space has no wood, stone, andesite or kelp | Decided: the Fabricator |
 | Rotation and Forge Energy | Nothing makes either, so the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can't run | Decided: a sunlight block |
-| Heat | A Blaze Burner needs a Blaze, and the Nether is locked. This also stops water, which comes from melting ice in a heated Basin | Decided: our own heater |
+| Heat | A Blaze Burner needs a Blaze, and the Nether is locked. This also stops water, which comes from melting ice in a heated Basin | Done: the Heater, at First Dust |
 | Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | The Basin recipe is done (4 Raw Ice Shards); rock that holds it comes with step 2 |
 | Electron Tubes | Tubes need crushing, and Crushing Wheels need Tubes | Decided: Fabricator and rock |
 
@@ -61,7 +61,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | What the Replicator makes | Planks and logs. Most other things come from the four dusts and vanilla items, mostly in the Fabricator | Ready with the Fabricator |
 | When it opens | First Dust opens everything, with no new milestone | Ready with the Fabricator |
 | Rotation and FE | A new block that turns sunlight into rotation: 128 SU, tuneable in settings. Also steam. Mostly rely on a Create electric mod | Decided |
-| Heat | Our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy | Decided |
+| Heat | Our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy | Done |
 | Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Done: 4 shards to 1 |
 | New asteroid rock | Ice, Packed Ice, snow, Powder Snow, redstone and quartz ore, every type of stone, andesite veins, and other basic ores Create and its addons need | Ready, the list of ores to confirm from the addons |
 | Electron Tubes | All three: the Fabricator makes Crushing Wheels and Tubes, and asteroids hold redstone and quartz. The Fabricator still needs items, dust and energy | Ready with the Fabricator |

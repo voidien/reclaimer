@@ -32,6 +32,7 @@
     "void_reclaimer:launch_pad",
     "void_reclaimer:spire_column",
     "void_reclaimer:reaction_wheel_gyroscope",
+    "void_reclaimer:heater",
     "void_reclaimer:data_monolith",
     "void_reclaimer:monolith_stone",
     "void_reclaimer:shield_pylon",

@@ -1,0 +1,70 @@
+package com.voidreclaimer.gametest;
+
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.processing.basin.BasinBlockEntity;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
+import com.simibubi.create.content.processing.recipe.HeatCondition;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.cc.HeaterPeripheral;
+import com.voidreclaimer.machine.HeaterBlockEntity;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModMaterials;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+
+/** The Heater: Create's Basin reads it as a Burner. The recipes themselves run on it in BasinRigGameTests. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class HeaterGameTests {
+    private static HeatLevel basinSees(ServerLevel level, BlockPos heater) {
+        return BasinBlockEntity.getHeatLevelOf(level.getBlockState(heater));
+    }
+
+    /** Cold, heated on Carbon Flakes taken one at a time, superheated on Forge Energy while the fuel waits; only fuel goes in. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBasinReadsTheHeaterAsABurner(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(217_000, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
+            level.setBlock(pos.above(), AllBlocks.BASIN.getDefaultState(), 3);
+            HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
+            HeaterPeripheral lua = new HeaterPeripheral();
+            IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+            helper.startSequence()
+                    .thenExecuteAfter(2, () -> {
+                        helper.assertTrue(basinSees(level, pos) == HeatLevel.NONE, "cold with nothing in it, but a Basin sees " + basinSees(level, pos));
+                        helper.assertTrue(items.insertItem(0, new ItemStack(Items.COAL), false).getCount() == 1, "it took coal, which isn't in #void_reclaimer:heater_fuel");
+                        helper.assertTrue(items.insertItem(0, new ItemStack(ModMaterials.CARBON_FLAKES.get(), 3), false).isEmpty(), "it refused Carbon Flakes");
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(HeatCondition.HEATED.testBlazeBurner(basinSees(level, pos)), "not heated on its fuel: " + basinSees(level, pos)))
+                    .thenExecute(() -> {
+                        helper.assertTrue(lua.getHeat(heater).equals("heated"), "the peripheral says " + lua.getHeat(heater));
+                        helper.assertTrue(lua.getFuel(heater) == 2, "it should burn one piece at a time, and has " + lua.getFuel(heater) + " left");
+                        helper.assertFalse(HeatCondition.SUPERHEATED.testBlazeBurner(basinSees(level, pos)), "superheated on fuel alone");
+                        level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, null).receiveEnergy(heater.energyCapacity(), false);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(HeatCondition.SUPERHEATED.testBlazeBurner(basinSees(level, pos)), "not superheated on power: " + basinSees(level, pos)))
+                    .thenExecute(() -> {
+                        int burning = heater.burningTicks();
+                        helper.runAfterDelay(10, () -> helper.assertTrue(heater.burningTicks() == burning, "its fuel burned while power superheated it"));
+                        helper.assertTrue(lua.getHeat(heater).equals("superheated"), "the peripheral says " + lua.getHeat(heater));
+                        helper.assertTrue(heater.storedEnergy() < heater.energyCapacity(), "superheating cost no power");
+                    })
+                    .thenExecuteAfter(12, () -> {
+                        level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenSucceed();
+        });
+    }
+}

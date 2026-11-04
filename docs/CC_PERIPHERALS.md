@@ -235,6 +235,15 @@ Read-only. Its tributes come out through any inventory peripheral.
 | `isDecoding()` | whether it is decoding a log now |
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 
+## Heater (`HeaterPeripheral`)
+Read-only: fuel goes in through funnels and hoppers, power through Forge Energy cables.
+
+| Function | Returns |
+|---|---|
+| `getHeat()` | `"cold"`, `"heated"` or `"superheated"`: what a Basin above it gets |
+| `getFuel()`, `getBurnTicks()` | pieces of fuel waiting, and ticks left on the piece burning now |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.
 

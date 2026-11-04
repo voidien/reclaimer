@@ -36,8 +36,15 @@ public final class BasinRigGameTests {
 
     private BasinRigGameTests() {}
 
-    /** A rig: where its motor and Basin stand, and what its burner burns, if it has one. */
-    private record Rig(String name, BlockPos area, BlockPos motor, BlockPos basin, BlockPos burner, ItemStack fuel) {}
+    /**
+     * A rig: where its motor and Basin stand, and what its burner burns, if it has one. With {@code heater}, our Heater stands where
+     * the Blaze Burner was, on its fuel, or on Forge Energy when the fuel is empty.
+     */
+    private record Rig(String name, BlockPos area, BlockPos motor, BlockPos basin, BlockPos burner, ItemStack fuel, boolean heater) {
+        Rig(String name, BlockPos area, BlockPos motor, BlockPos basin, BlockPos burner, ItemStack fuel) {
+            this(name, area, motor, basin, burner, fuel, false);
+        }
+    }
 
     private static boolean holds(IItemHandler items, ItemStack wanted) {
         for (int slot = 0; slot < items.getSlots(); slot++) {
@@ -62,6 +69,9 @@ public final class BasinRigGameTests {
         NaniteGameTests.inLoadedArea(helper, rig.area(), 6, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             Rigs.place(level, rig.area(), rig.name());
+            if (rig.heater()) {
+                level.setBlock(rig.area().offset(rig.burner()), com.voidreclaimer.registry.ModBlocks.HEATER.get().defaultBlockState(), 3);
+            }
             Rigs.turn(level, rig.area().offset(rig.motor()), 256);
             BlockPos at = rig.area().offset(rig.basin());
             BlockState basin = level.getBlockState(at);
@@ -71,7 +81,14 @@ public final class BasinRigGameTests {
             Rigs.<RecipeHolder<?>>runAll(helper, recipes, LIMIT, holder -> holder.id().getPath(),
                     holder -> {
                         BasinRecipe recipe = (BasinRecipe) holder.value();
-                        if (rig.burner() != null) {
+                        if (rig.heater()) {
+                            BlockPos heater = rig.area().offset(rig.burner());
+                            if (rig.fuel().isEmpty()) {
+                                level.getCapability(Capabilities.EnergyStorage.BLOCK, heater, null).receiveEnergy(com.voidreclaimer.Config.HEATER_FE_BUFFER.get(), false);
+                            } else {
+                                level.getCapability(Capabilities.ItemHandler.BLOCK, heater, null).insertItem(0, rig.fuel().copy(), false);
+                            }
+                        } else if (rig.burner() != null) {
                             BlockPos burner = rig.area().offset(rig.burner());
                             BlazeBurnerBlock.tryInsert(level.getBlockState(burner), level, burner, rig.fuel().copy(), false, true, false);
                         }
@@ -119,6 +136,22 @@ public final class BasinRigGameTests {
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void everySuperheatedMixingRecipeRuns(GameTestHelper helper) {
         run(helper, heated(200_000, AllItems.BLAZE_CAKE.asStack()), AllRecipeTypes.MIXING.getType(), HeatCondition.SUPERHEATED);
+    }
+
+    /** Our Heater in the Blaze Burner's place, on Carbon Flakes: Create takes it as heated. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void everyHeatedMixingRecipeRunsOnAHeater(GameTestHelper helper) {
+        Rig burner = heated(205_000, ItemStack.EMPTY);
+        run(helper, new Rig(burner.name(), burner.area(), burner.motor(), burner.basin(), burner.burner(),
+                new ItemStack(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get(), 2), true), AllRecipeTypes.MIXING.getType(), HeatCondition.HEATED);
+    }
+
+    /** Our Heater on Forge Energy alone: Create takes it as superheated. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void everySuperheatedMixingRecipeRunsOnAHeater(GameTestHelper helper) {
+        Rig burner = heated(207_000, ItemStack.EMPTY);
+        run(helper, new Rig(burner.name(), burner.area(), burner.motor(), burner.basin(), burner.burner(), ItemStack.EMPTY, true),
+                AllRecipeTypes.MIXING.getType(), HeatCondition.SUPERHEATED);
     }
 
     @GameTest(template = "empty", timeoutTicks = 900)

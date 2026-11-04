@@ -72,6 +72,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.RelayBlockEntity>> RELAY = BLOCK_ENTITIES.register("relay",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.RelayBlockEntity::new, ModBlocks.RELAY.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.HeaterBlockEntity>> HEATER = BLOCK_ENTITIES.register("heater",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.HeaterBlockEntity::new, ModBlocks.HEATER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.helper.ChargingPadBlockEntity>> CHARGING_PAD = BLOCK_ENTITIES.register("charging_pad",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.helper.ChargingPadBlockEntity::new, ModBlocks.CHARGING_PAD.get()).build(null));
 
