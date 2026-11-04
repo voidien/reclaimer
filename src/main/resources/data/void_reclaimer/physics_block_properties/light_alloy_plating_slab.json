@@ -1,0 +1,12 @@
+{
+  "selector": "#void_reclaimer:hull/light_alloy_plating_slab",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.15
+  },
+  "overrides": {
+    "type=double": {
+      "sable:mass": 0.3
+    }
+  }
+}

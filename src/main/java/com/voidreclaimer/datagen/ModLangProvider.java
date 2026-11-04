@@ -129,6 +129,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CHARGING_PAD.get(), "Charging Pad");
         add(ModItems.HEATER.get(), "Heater");
         add(ModItems.FABRICATOR.get(), "Fabricator");
+        com.voidreclaimer.hull.HullGrade.ALL.forEach(grade -> {
+            add(ModItems.HULL.get(grade.name()).get(), grade.title());
+            add(ModItems.HULL.get(grade.slab()).get(), grade.title() + " Slab");
+            add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
+        });
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
         add(ModItems.CARGO_RAILGUN.get(), "Cargo Railgun");
@@ -1393,6 +1398,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
         add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
+        add("replicator.void_reclaimer.description.hull_plating", "Eight plates to build a ship or station from, lighter than stone. The Fabricator turns them into light alloy or armored plating.");
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");

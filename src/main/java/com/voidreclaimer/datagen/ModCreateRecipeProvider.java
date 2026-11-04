@@ -55,6 +55,7 @@ public final class ModCreateRecipeProvider implements DataProvider {
         frameAndMachinery();
         quantumReceiver();
         terraforming();
+        hullPlating();
         return CompletableFuture.allOf(pending.toArray(CompletableFuture[]::new));
     }
 
@@ -192,6 +193,14 @@ public final class ModCreateRecipeProvider implements DataProvider {
         assembly("receiver/quantum_receiver", RECEIVER, item("micro_alloy_sheet"), "quantum_receiver", 1,
                 deploy(item("carbon_composite_plate")), deploy(item("high_efficiency_solar_cell")),
                 deploy(vanillaItem("create:precision_mechanism")), spout("void_reclaimer:coolant_fluid"));
+    }
+
+    /** Iron Sheet + Andesite Alloy -> Basin, then Press (compacting) -> 4 Hull Plating: a Create route to the basic plating. Placeholder amounts. */
+    private void hullPlating() {
+        JsonObject plating = processing("create:compacting", 0, null,
+                List.of(vanillaItem("create:iron_sheet"), vanillaItem("create:andesite_alloy")), List.of(result("hull_plating")));
+        plating.getAsJsonArray("results").get(0).getAsJsonObject().addProperty("count", 4);
+        save("hull/hull_plating", "shipBlockRecipes", plating);
     }
 
     /** Purified Water + Fine Carbon Powder + Ashen Slag (ruined Earth's own minerals) -> Basin -> Bio-Nutrient Slurry. */

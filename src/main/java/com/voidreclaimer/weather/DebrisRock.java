@@ -38,11 +38,13 @@ public class DebrisRock extends Entity implements ItemSupplier {
     private static final double SPAWN_NEAR = 32.0;
     private static final double SPAWN_FAR = 48.0;
     private static final double SLOWEST = 18.0;
-    private static final double FASTEST = 30.0;
+    /** The fastest a rock flies, blocks a second: armored plating stands up to it (HullGameTests). */
+    public static final double FASTEST = 30.0;
     /** How far from a body's middle a rock may be aimed. */
     private static final double SCATTER = 3.0;
     /** A rock counts as this heavy in the crash rule: light, so even the fastest rock breaks glass and stops at stone. */
-    private static final double MASS = 0.5;
+    /** A rock's mass to the crash rules. */
+    public static final double MASS = 0.5;
     private static final int LIFE_TICKS = 200;
     private static final ItemStack LOOK = new ItemStack(Items.COBBLESTONE);
 

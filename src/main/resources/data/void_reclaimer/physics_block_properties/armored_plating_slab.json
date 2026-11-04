@@ -1,0 +1,12 @@
+{
+  "selector": "#void_reclaimer:hull/armored_plating_slab",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.45
+  },
+  "overrides": {
+    "type=double": {
+      "sable:mass": 0.9
+    }
+  }
+}

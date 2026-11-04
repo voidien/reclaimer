@@ -122,6 +122,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Space has no kelp (the owner's answers of 2026-11-02: the Fabricator); belts and the Spout need Dried Kelp, the last gap the
         // reachability solver found. From Carbon and Ice dust alone. Placeholder price.
         fabricating(output, "dried_kelp", new ItemStack(net.minecraft.world.item.Items.DRIED_KELP, 4), List.of(), DustCost.of(0, 0, 2, 4), 2f, 40);
+        hullPlating(output);
         // No crafting table in space (the owner's answers of 2026-11-04): vanilla's recipe, written over here, loads only with the
         // craftingTableRecipe toggle, which is off. The Fabricator crafts; a table found in a wreck still works.
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.DECORATIONS, net.minecraft.world.item.Items.CRAFTING_TABLE)
@@ -385,6 +386,39 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(key)
                 .orElseThrow(() -> new IllegalStateException("Create Aeronautics item missing in datagen: " + key));
         replicator(output, "aeronautics_" + id, item, count, cost, seconds, ReplicatorCategories.BLOCKS, Milestones.EARTHFALL);
+    }
+
+    /**
+     * Hull plating (the owner's answers of 2026-11-04): basic plating from the Replicator at First Structure, the better grades from the
+     * Fabricator later, and every grade's slab and stairs by crafting or a saw. Placeholder prices.
+     */
+    private static void hullPlating(RecipeOutput output) {
+        var standard = com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name());
+        replicator(output, "hull_plating", standard.block().get(), 8, DustCost.of(6, 2, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        var plating = net.neoforged.neoforge.common.crafting.SizedIngredient.of(standard.block().get(), 4);
+        output.accept(VoidReclaimer.id("fabricator/light_alloy_plating"), new com.voidreclaimer.fabricator.FabricatingRecipe(
+                List.of(new ItemStack(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.LIGHT_ALLOY.name()).block().get(), 4)),
+                List.of(plating, net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:ingots/aluminum")), 1)),
+                DustCost.of(4, 0, 0, 0), 6f, 100, java.util.Optional.of(Milestones.EXPANSION)), null);
+        output.accept(VoidReclaimer.id("fabricator/armored_plating"), new com.voidreclaimer.fabricator.FabricatingRecipe(
+                List.of(new ItemStack(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.ARMORED.name()).block().get(), 4)),
+                List.of(plating, net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:ingots/iron")), 2)),
+                DustCost.of(6, 0, 0, 2), 10f, 200, java.util.Optional.of(Milestones.EXPANSION)), null);
+        for (var set : com.voidreclaimer.registry.ModBlocks.HULL.values()) {
+            String name = set.grade().name();
+            net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.slab().get(), 6)
+                    .define('#', set.block().get()).pattern("###").unlockedBy("has_" + name, has(set.block().get()))
+                    .save(output, VoidReclaimer.id("hull/" + set.grade().slab()));
+            net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.stairs().get(), 4)
+                    .define('#', set.block().get()).pattern("#  ").pattern("## ").pattern("###").unlockedBy("has_" + name, has(set.block().get()))
+                    .save(output, VoidReclaimer.id("hull/" + set.grade().stairs()));
+            net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(set.block().get()),
+                            net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.slab().get(), 2)
+                    .unlockedBy("has_" + name, has(set.block().get())).save(output, VoidReclaimer.id("hull/" + set.grade().slab() + "_cut"));
+            net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(set.block().get()),
+                            net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.stairs().get())
+                    .unlockedBy("has_" + name, has(set.block().get())).save(output, VoidReclaimer.id("hull/" + set.grade().stairs() + "_cut"));
+        }
     }
 
     /** One of the Fabricator's own recipes, {@code void_reclaimer:fabricator/<name>}, open from the start. */
