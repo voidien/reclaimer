@@ -64,7 +64,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Heat | Our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy | Done |
 | Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Done: 4 shards to 1 |
 | New asteroid rock | Ice, Packed Ice, snow, Powder Snow, redstone and quartz ore, every type of stone, andesite veins, and other basic ores Create and its addons need | Confirmed 2026-11-04, diamonds, lapis and emerald left out. Done: redstone, Nether Quartz and platinum ore, and 21 asteroid stones, ice and snow (`ModBlocks.STONE_TYPES`), drawn with the real textures, that the Harvester takes out as the real block |
-| Electron Tubes | All three: the Fabricator makes Crushing Wheels and Tubes, and asteroids hold redstone and quartz. The Fabricator still needs items, dust and energy | Ready with the Fabricator |
+| Electron Tubes | All three: the Fabricator makes Crushing Wheels and Tubes, and asteroids hold redstone and quartz. The Fabricator still needs items, dust and energy | Done: `void_reclaimer:fabricator/electron_tube` (iron, 2 redstone, quartz, 4 Metallic and 4 Silicate for 2 Tubes) and `fabricator/crushing_wheel` (4 andesite alloy, 4 andesite, 12 Metallic and 8 Silicate for 2 Wheels), placeholder prices |
 | Expansion | Gather 200 of one kind in total | Done |
 | Diversified | Two kinds of dust, not three | Done |
 | First Structure | Build a first base: a Backup Core on a platform | Done: a Backup Core made and 10 blocks placed (`all_of` of `items_made` and `blocks_placed`); the core opens at First Dust |

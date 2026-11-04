@@ -49,7 +49,7 @@ SCENARIOS = [('Nothing', set(), set()), ('A crafting grid', set(), {'@GRID'}), (
              ('Owner\'s plan, with kelp from the Fabricator too', WOOD | ROCK | {'minecraft:dried_kelp'}, HEAT | {'@GRID'}),
              ('Owner\'s plan, if the Fabricator has only its own list of 19 machines', WOOD | ROCK | MACHINES, HEAT)]
 ROTATION = ['create:hand_crank', 'create:water_wheel', 'create:large_water_wheel', 'create:windmill_bearing', 'create:steam_engine', 'createaddition:electric_motor']
-STATIONS = {'crafting': [['minecraft:crafting_table', 'create:mechanical_crafter', '@GRID']], 'smelting': [['minecraft:furnace', '@FANHEAT']], 'blasting': [['minecraft:blast_furnace', '@FANHEAT']],
+STATIONS = {'crafting': [['minecraft:crafting_table', 'create:mechanical_crafter', '@GRID', OURS + 'fabricator']], 'fabricating': [[OURS + 'fabricator']], 'smelting': [['minecraft:furnace', '@FANHEAT']], 'blasting': [['minecraft:blast_furnace', '@FANHEAT']],
             'smoking': [['minecraft:smoker', '@FANCAMP']], 'campfire_cooking': [['minecraft:campfire', '@FANCAMP']], 'stonecutting': [['minecraft:stonecutter', 'create:mechanical_saw']],
             'smithing': [['minecraft:smithing_table']], 'pressing': [['create:mechanical_press'], ['@ROT']], 'crushing': [['create:crushing_wheel'], ['@ROT']],
             'milling': [['create:millstone', 'create:crushing_wheel'], ['@ROT']], 'mixing': [['create:mechanical_mixer'], ['create:basin'], ['@ROT']],
@@ -203,6 +203,12 @@ class Graph:
                 for entry in step.get('ingredients', []):
                     inputs += [g for g in self.groups(entry) if transitional not in g]
             outputs = self.outputs(data.get('results'))
+        elif kind == 'void_reclaimer:fabricating':
+            # The Fabricator's own recipes: items, dust and energy, at a Fabricator (made in the Replicator).
+            short = 'fabricating'
+            for entry in data.get('inputs', []):
+                inputs += self.groups(entry['ingredient'])
+            outputs = self.outputs(data.get('results') if 'results' in data else data.get('result'))
         elif kind == 'void_reclaimer:replicator':
             results = data.get('results') or [data['result']]
             needed = [g for i in data.get('inputs', []) for g in self.groups(i['ingredient'])]

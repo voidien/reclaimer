@@ -320,6 +320,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // A click anywhere but the search box ends typing, so JEI's keys and the inventory key work again.
+        if (search.isFocused() && !search.isMouseOver(mouseX, mouseY)) {
+            search.setFocused(false);
+            setFocused(null);
+        }
         int x = leftPos + LIST_X;
         int y = topPos + LIST_Y;
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
