@@ -61,7 +61,7 @@ if [ "${1:-}" = "all" ] || touches '^src/main/java/com/voidreclaimer/(datagen|re
     if ! git diff --quiet -- src/generated; then echo "FAIL  runData changed src/generated: commit it"; failed=1; fi
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/art/'; then
-    run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py'
+    run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py'
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land)'; then
     run verified bash tools/test_verified.sh

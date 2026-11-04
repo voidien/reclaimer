@@ -1,0 +1,4 @@
+## Art drop checker
+- `tools/art/inspect_drop.py FILE...` checks every file of an art drop. For a Blockbench model: its facts, whether it converts, whether the mod already has it (the same boxes at some scale, and which animations match), a rig check against the body rigs whose bones it mostly has, and a preview. For an image: its pixel grid and true size, any pink 9-slice guides, every sprite cut out at true size, and each guided panel written without its guides. The whole 2026-11-03 drop goes through in about 5 s and gives the same answers as the check by hand. Test: `tools/art/test_inspect_drop.py` (in CI), with each of its four checks broken once to see the test fail.
+- `bbgeo.preview_png` at zoom 1 drew nothing and failed (`zoom // 2` was 0); it now draws the views at their own size.
+- `docs/design/art.md` records the owner's picks for the 2026-11-03 drop.
