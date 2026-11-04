@@ -35,6 +35,16 @@ public final class Kit {
 
     private Kit() {}
 
+    /** A container screen drawn in the kit's frame, which reaches outside its slots area: a recipe viewer keeps clear of the whole frame. */
+    public interface Framed {
+        net.minecraft.client.renderer.Rect2i frameArea();
+    }
+
+    /** The area a frame of {@code margin} covers round a panel at x, y. */
+    public static net.minecraft.client.renderer.Rect2i area(int x, int y, int width, int height, int margin) {
+        return new net.minecraft.client.renderer.Rect2i(x - margin, y - margin, width + 2 * margin, height + 2 * margin);
+    }
+
     /**
      * How far the frame reaches out round content of this size: {@link #MARGIN}, or less on a screen with no room for it (a 720p
      * window at GUI scale 3 is 240 tall, and the Replicator 236), where the frame's band shows inside the content's margins instead.
