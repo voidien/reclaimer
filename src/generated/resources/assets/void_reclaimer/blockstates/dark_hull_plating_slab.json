@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "void_reclaimer:block/dark_hull_plating_slab"
+    },
+    "type=double": {
+      "model": "void_reclaimer:block/dark_hull_plating"
+    },
+    "type=top": {
+      "model": "void_reclaimer:block/dark_hull_plating_slab_top"
+    }
+  }
+}

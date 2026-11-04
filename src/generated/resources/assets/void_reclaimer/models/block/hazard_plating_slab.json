@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "void_reclaimer:block/hazard_plating",
+    "side": "void_reclaimer:block/hazard_plating",
+    "top": "void_reclaimer:block/hazard_plating"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 1.0,
+    "void_reclaimer:metallic": 6.0,
+    "void_reclaimer:silicate": 2.0
+  },
+  "milestone": "void_reclaimer:first_structure",
+  "result": {
+    "count": 8,
+    "id": "void_reclaimer:hazard_plating"
+  },
+  "ticks": 400
+}

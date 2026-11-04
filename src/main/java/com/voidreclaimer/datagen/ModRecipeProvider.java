@@ -419,6 +419,16 @@ public final class ModRecipeProvider extends RecipeProvider {
                             net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.stairs().get())
                     .unlockedBy("has_" + name, has(set.block().get())).save(output, VoidReclaimer.id("hull/" + set.grade().stairs() + "_cut"));
         }
+        // Paints: eight Hull Plates around a dye; the Replicator makes hazard plates too, for marking a dock before dyes.
+        for (com.voidreclaimer.hull.HullGrade paint : com.voidreclaimer.hull.HullGrade.PAINTS) {
+            var set = com.voidreclaimer.registry.ModBlocks.HULL.get(paint.name());
+            net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.block().get(), 8)
+                    .define('#', standard.block().get()).define('D', paint.paintDye().orElseThrow().getTag())
+                    .pattern("###").pattern("#D#").pattern("###").unlockedBy("has_hull_plating", has(standard.block().get()))
+                    .save(output, VoidReclaimer.id("hull/" + paint.name()));
+        }
+        replicator(output, "hazard_plating", com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.HAZARD.name()).block().get(), 8,
+                DustCost.of(6, 2, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         // Viewports and grating: the Replicator's at First Structure, with crafting routes from plates and glass.
         replicator(output, "viewport", ModItems.VIEWPORT.get(), 4, DustCost.of(2, 4, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "deck_grating", ModItems.DECK_GRATING.get(), 8, DustCost.of(4, 0, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);

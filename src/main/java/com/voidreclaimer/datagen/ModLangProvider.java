@@ -129,7 +129,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CHARGING_PAD.get(), "Charging Pad");
         add(ModItems.HEATER.get(), "Heater");
         add(ModItems.FABRICATOR.get(), "Fabricator");
-        com.voidreclaimer.hull.HullGrade.ALL.forEach(grade -> {
+        com.voidreclaimer.hull.HullGrade.EVERY.forEach(grade -> {
             add(ModItems.HULL.get(grade.name()).get(), grade.title());
             add(ModItems.HULL.get(grade.slab()).get(), grade.title() + " Slab");
             add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
@@ -1414,6 +1414,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
         add("replicator.void_reclaimer.description.hull_plating", "Eight plates to build a ship or station from, lighter than stone. The Fabricator turns them into light alloy or armored plates.");
         add("replicator.void_reclaimer.description.viewport", "Four windows for a hull: steel-framed glass, sturdier than glass. Six make sixteen thin panes.");
+        add("replicator.void_reclaimer.description.hazard_plating", "Eight Hull Plates in yellow and black stripes, to mark a dock, an edge or a door. Eight plates around a dye paint them too, in plum, cyan, pale, dark or hazard.");
         add("replicator.void_reclaimer.description.hull_frame", "Four steel beams, the skeleton of a ship: stronger than a plate and lighter. Place them along any axis. Three plates in a column make six.");
         add("replicator.void_reclaimer.description.hull_truss", "Eight open lattices of struts, for long reaches that must weigh little; you can see through them. Five frames make eight, or a Mechanical Saw cuts a frame into two.");
         add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a ship, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");

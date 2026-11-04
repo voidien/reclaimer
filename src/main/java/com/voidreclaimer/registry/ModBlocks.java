@@ -276,7 +276,7 @@ public final class ModBlocks {
 
     private static java.util.Map<String, HullSet> hull() {
         java.util.Map<String, HullSet> sets = new java.util.LinkedHashMap<>();
-        for (com.voidreclaimer.hull.HullGrade grade : com.voidreclaimer.hull.HullGrade.ALL) {
+        for (com.voidreclaimer.hull.HullGrade grade : com.voidreclaimer.hull.HullGrade.EVERY) {
             java.util.function.Supplier<BlockBehaviour.Properties> properties = () -> BlockBehaviour.Properties.of().mapColor(grade.color())
                     .strength(grade.hardness(), grade.blast()).sound(grade.sound());
             DeferredBlock<net.minecraft.world.level.block.Block> block = BLOCKS.registerBlock(grade.name(), net.minecraft.world.level.block.Block::new, properties.get());

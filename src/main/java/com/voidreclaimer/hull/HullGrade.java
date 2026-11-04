@@ -25,6 +25,36 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
     /** Every grade, lightest first. */
     public static final List<HullGrade> ALL = List.of(LIGHT_ALLOY, STANDARD, ARMORED);
 
+    /**
+     * Hull Plate in a few tones from the GUI kit's palette, and hazard stripes for docks and edges (the owner's answers: "a few tones"):
+     * paint only, so each weighs and breaks as a Hull Plate does. Each is painted with its {@link #paintDye()}.
+     */
+    public static final HullGrade PLUM = paint("plum_hull_plating", "Plum Hull Plate", MapColor.COLOR_PURPLE);
+    public static final HullGrade CYAN = paint("cyan_hull_plating", "Cyan Hull Plate", MapColor.COLOR_CYAN);
+    public static final HullGrade PALE = paint("pale_hull_plating", "Pale Hull Plate", MapColor.QUARTZ);
+    public static final HullGrade DARK = paint("dark_hull_plating", "Dark Hull Plate", MapColor.COLOR_BLACK);
+    public static final HullGrade HAZARD = paint("hazard_plating", "Hazard Plate", MapColor.COLOR_YELLOW);
+    public static final List<HullGrade> PAINTS = List.of(PLUM, CYAN, PALE, DARK, HAZARD);
+
+    /** The grades and the paints: every set of plate blocks. */
+    public static final List<HullGrade> EVERY = java.util.stream.Stream.concat(ALL.stream(), PAINTS.stream()).toList();
+
+    private static HullGrade paint(String name, String title, MapColor color) {
+        return new HullGrade(name, title, color, STANDARD.hardness(), STANDARD.blast(), STANDARD.mass(), STANDARD.sound());
+    }
+
+    /** The dye that paints eight Hull Plates into this, or none for a grade. */
+    public java.util.Optional<net.minecraft.world.item.DyeColor> paintDye() {
+        return java.util.Optional.ofNullable(switch (name) {
+            case "plum_hull_plating" -> net.minecraft.world.item.DyeColor.PURPLE;
+            case "cyan_hull_plating" -> net.minecraft.world.item.DyeColor.CYAN;
+            case "pale_hull_plating" -> net.minecraft.world.item.DyeColor.WHITE;
+            case "dark_hull_plating" -> net.minecraft.world.item.DyeColor.BLACK;
+            case "hazard_plating" -> net.minecraft.world.item.DyeColor.YELLOW;
+            default -> null;
+        });
+    }
+
     public String slab() {
         return name + "_slab";
     }
