@@ -254,6 +254,8 @@ A job is paid from a body, so only a player queues one. A computer reads the que
 | `getOutput()` | its nine output slots: slot number to `{name, count}`, empty slots left out |
 | `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them) and puts what it took into the output, as a computer has no body to give it back to; `false`, with nothing changed, when that wouldn't fit. An index with no job raises an error |
 | `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in its buffer, and its size |
+| `isPowered()` | whether its last tick of work ran on Forge Energy, and so faster |
 
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.

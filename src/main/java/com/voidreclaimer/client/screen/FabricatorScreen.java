@@ -225,6 +225,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             Component what = items.length == 0 ? Component.literal("?") : items[0].getHoverName();
             lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, need.held()).withColor(need.missing() > 0 ? WARN : DIM));
         }
+        lines.add(Component.translatable("screen.void_reclaimer.fabricator.job", formatEnergy(Config.FABRICATOR_ENERGY.get()),
+                formatSeconds(Config.FABRICATOR_CRAFT_TICKS.get() / 20.0)).withColor(DIM));
         lines.add(Component.translatable(can ? "screen.void_reclaimer.fabricator.click" : "screen.void_reclaimer.fabricator.missing").withColor(can ? ACCENT : WARN));
         return lines;
     }
@@ -276,8 +278,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             color = Kit.CYAN;
         }
         graphics.drawWordWrap(font, status, QUEUE_X, STATUS_Y, COLUMN_WIDTH + 4, color);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.each"), QUEUE_X, STATUS_Y + 22, DIM, false);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.cost", formatEnergy(Config.FABRICATOR_ENERGY.get())), QUEUE_X, STATUS_Y + 32, DIM, false);
+        if (menu.value(FabricatorMenu.POWERED) != 0) {
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.powered", Config.FABRICATOR_FE_SPEED.get()), QUEUE_X, STATUS_Y + 22, Kit.CYAN, false);
+        }
+    }
+
+    private static String formatSeconds(double seconds) {
+        return seconds == Math.rint(seconds) ? Long.toString(Math.round(seconds)) : String.format(Locale.ROOT, "%.1f", seconds);
     }
 
     private static String formatEnergy(double energy) {

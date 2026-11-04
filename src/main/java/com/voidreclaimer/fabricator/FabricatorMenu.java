@@ -24,7 +24,9 @@ public class FabricatorMenu extends AbstractContainerMenu {
     public static final int TOTAL = 1;
     /** 1 when the job in front is done and waits for room in the output. */
     public static final int WAITING = 2;
-    public static final int DATA = 3;
+    /** 1 while the job in front works on Forge Energy. */
+    public static final int POWERED = 3;
+    public static final int DATA = 4;
     public static final int STEP = 18;
     public static final int OUTPUT_X = 184;
     public static final int INVENTORY_X = 8;

@@ -60,6 +60,24 @@ public final class FabricatorPeripheral implements GenericPeripheral {
         return fabricator.cancelIntoOutput(index - 1);
     }
 
+    /** Forge Energy in its buffer. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergy(FabricatorBlockEntity fabricator) {
+        return fabricator.storedEnergy();
+    }
+
+    /** The size of its buffer. */
+    @LuaFunction(mainThread = true)
+    public final int getEnergyCapacity(FabricatorBlockEntity fabricator) {
+        return fabricator.energyCapacity();
+    }
+
+    /** Whether its last tick of work ran on power, so faster. */
+    @LuaFunction(mainThread = true)
+    public final boolean isPowered(FabricatorBlockEntity fabricator) {
+        return fabricator.powered();
+    }
+
     /** Whether the job in front is done and waits for room in the output. */
     @LuaFunction(mainThread = true)
     public final boolean isWaitingForRoom(FabricatorBlockEntity fabricator) {

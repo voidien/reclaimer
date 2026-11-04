@@ -41,6 +41,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     public static final int OUTPUT_SLOTS = 9;
     private static final String JOBS = "jobs";
     private static final String OUTPUT = "output";
+    private static final String ENERGY = "energy";
     private static final Codec<List<FabricatorJob>> JOBS_CODEC = ModCodecs.eachOnItsOwn(FabricatorJob.CODEC, "a Fabricator job");
     /** Ticks between checks of what the goggles show, which go to the client only when they change. */
     private static final int SYNC_TICKS = 20;
@@ -55,6 +56,11 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     };
     /** Whether the output has changed since a done job last found no room, so a waiting job looks again only then. */
     private boolean roomChanged = true;
+    /** Forge Energy stored: a tick's worth makes a tick of work {@code feSpeed} times as much (the owner's answer of 2026-11-04). */
+    private int stored;
+    /** Whether the last tick of work ran on power, for the screen and the goggles. */
+    private boolean powered;
+    private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
     private final IItemHandler takeOnly = new TakeOnly();
     /** What the client was last sent for the goggles, so an unchanged Fabricator sends nothing. */
     private int sent = -1;
@@ -76,6 +82,24 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** The output for pipes, funnels and hoppers: they take what's made, and nothing goes in. */
     public IItemHandler takeOnly() {
         return takeOnly;
+    }
+
+    /** Forge Energy input from any side; nothing can be taken out. */
+    public net.neoforged.neoforge.energy.IEnergyStorage energy() {
+        return energy;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    public int energyCapacity() {
+        return Config.FABRICATOR_FE_BUFFER.get();
+    }
+
+    /** Whether its last tick of work ran on power. */
+    public boolean powered() {
+        return powered;
     }
 
     void add(FabricatorJob job) {
@@ -157,7 +181,12 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (!fabricator.jobs.isEmpty()) {
             FabricatorJob head = fabricator.jobs.get(0);
             if (!head.isDone()) {
-                head = head.advanced();
+                int perTick = Config.FABRICATOR_FE_PER_TICK.get();
+                fabricator.powered = FabricatorRules.powered(fabricator.stored, perTick);
+                if (fabricator.powered) {
+                    fabricator.stored -= perTick;
+                }
+                head = head.advanced(fabricator.powered ? Config.FABRICATOR_FE_SPEED.get() : 1);
                 fabricator.jobs.set(0, head);
                 fabricator.roomChanged |= head.isDone();
                 fabricator.setChanged();
@@ -226,6 +255,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 case FabricatorMenu.PROGRESS -> head == null ? 0 : head.progress();
                 case FabricatorMenu.TOTAL -> head == null ? 0 : head.total();
                 case FabricatorMenu.WAITING -> head != null && head.isDone() ? 1 : 0;
+                case FabricatorMenu.POWERED -> head != null && !head.isDone() && powered ? 1 : 0;
                 default -> 0;
             };
         }
@@ -261,11 +291,15 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     public void addMachineLines(List<Component> lines) {
         ChatFormatting style = jobs.isEmpty() ? ChatFormatting.GRAY : waitingForRoom() ? ChatFormatting.RED : ChatFormatting.GOLD;
         lines.add(status().copy().withStyle(style));
+        if (!jobs.isEmpty() && !jobs.get(0).isDone() && powered) {
+            MachineGoggles.say(lines, ChatFormatting.AQUA, "fabricator.powered", Config.FABRICATOR_FE_SPEED.get());
+        }
         MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.queue", jobs.size(), Config.FABRICATOR_QUEUE.get());
         int waiting = itemsToTake();
         if (waiting > 0) {
             MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.output", waiting);
         }
+        MachineGoggles.energy(lines, stored, energyCapacity());
     }
 
     /** The client gets the queue and the output, which is what its goggles and screen show. */
@@ -283,6 +317,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put(OUTPUT, output.serializeNBT(registries));
+        tag.putInt(ENERGY, stored);
         // Each job on its own: one that can't be written is lost alone, and said, not the whole queue in silence.
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
         ListTag saved = new ListTag();
@@ -298,10 +333,48 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         output.deserializeNBT(registries, tag.getCompound(OUTPUT));
+        stored = Math.max(0, tag.getInt(ENERGY));
         jobs.clear();
         roomChanged = true;
         if (tag.contains(JOBS)) {
             JOBS_CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(JOBS)).ifSuccess(jobs::addAll);
+        }
+    }
+
+    private final class Energy implements net.neoforged.neoforge.energy.IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = Math.max(0, Math.min(maxReceive, energyCapacity() - stored));
+            if (!simulate && accepted > 0) {
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return energyCapacity();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
         }
     }
 

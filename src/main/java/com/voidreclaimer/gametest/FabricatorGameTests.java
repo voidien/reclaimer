@@ -581,6 +581,34 @@ public class FabricatorGameTests {
         helper.succeed();
     }
 
+    /**
+     * On Forge Energy a Fabricator works {@code feSpeed} times as fast, and pays {@code fePerTick} for each tick it works: a stick job of
+     * 40 ticks takes 10 powered ticks and 500 FE. Idle, it spends nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void forgeEnergyMakesItFaster(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(274_200, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 2)), (level, fabricator, player) -> {
+            int perTick = Config.FABRICATOR_FE_PER_TICK.get();
+            int speed = Config.FABRICATOR_FE_SPEED.get();
+            int total = Config.FABRICATOR_CRAFT_TICKS.get();
+            var cable = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos, null);
+            helper.assertTrue(cable != null && cable.receiveEnergy(100_000, false) == Config.FABRICATOR_FE_BUFFER.get(), "a cable could not fill the Fabricator");
+            helper.assertTrue(cable.extractEnergy(10, false) == 0, "a cable took energy out");
+            int full = fabricator.storedEnergy();
+            helper.startSequence()
+                    .thenExecuteAfter(5, () -> helper.assertTrue(fabricator.storedEnergy() == full, "it spent energy idle: " + fabricator.storedEnergy() + " of " + full))
+                    .thenExecute(() -> helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the job"))
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, Items.STICK) == 4, "sticks out: " + inOutput(fabricator, Items.STICK)))
+                    .thenExecute(() -> {
+                        int powered = (total + speed - 1) / speed;
+                        int spent = full - fabricator.storedEnergy();
+                        helper.assertTrue(spent == powered * perTick, "the job spent " + spent + " FE, want " + powered + " powered ticks of " + perTick);
+                        done(helper, level, pos, player);
+                    });
+        });
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {
