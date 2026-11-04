@@ -757,6 +757,48 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * The Grid's pattern (the owner's answers of 2026-11-04): three ghost ingots laid in a V pick the bucket recipe; making it is
+     * paid from the body, and the ghosts stay. The pattern is saved, is no item (a broken Fabricator drops only what jobs took), takes a
+     * ghost of one whatever the cursor holds, and is set only from that Fabricator's open screen. Lua reads it and its recipe.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPatternPicksARecipeAndIsKept(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_000, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT, 3)), (level, fabricator, player) -> {
+            var lay = new com.voidreclaimer.network.FabricatorPatternPayload(pos, 0, new ItemStack(Items.IRON_INGOT, 64));
+            helper.assertTrue(!lay.apply(player) && fabricator.pattern().get(0).isEmpty(), "a ghost was laid with no screen open");
+            player.openMenu(fabricator);
+            helper.assertTrue(lay.apply(player) && new com.voidreclaimer.network.FabricatorPatternPayload(pos, 2, new ItemStack(Items.IRON_INGOT)).apply(player)
+                    && new com.voidreclaimer.network.FabricatorPatternPayload(pos, 4, new ItemStack(Items.IRON_INGOT)).apply(player), "the screen could not lay ghosts");
+            helper.assertTrue(fabricator.pattern().get(0).getCount() == 1, "a ghost holds " + fabricator.pattern().get(0).getCount() + ", want 1");
+            var recipe = fabricator.patternRecipe();
+            helper.assertTrue(recipe != null && recipe.id().equals(vanilla("bucket")), "the pattern lays out " + (recipe == null ? "nothing" : recipe.id()));
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            helper.assertTrue("minecraft:bucket".equals(lua.getPatternRecipe(fabricator)) && lua.getPattern(fabricator).keySet().equals(java.util.Set.of(1, 3, 5)),
+                    "Lua reads the pattern as " + lua.getPattern(fabricator) + " making " + lua.getPatternRecipe(fabricator));
+            helper.assertTrue(com.voidreclaimer.network.FabricatorActionPayload.queue(pos, recipe.id(), 1).apply(player) && carried(player, Items.IRON_INGOT) == 0,
+                    "making the pattern: ingots left " + carried(player, Items.IRON_INGOT));
+            helper.assertTrue(fabricator.pattern().get(0).is(Items.IRON_INGOT) && fabricator.pattern().get(4).is(Items.IRON_INGOT), "making it spent the ghosts");
+            var saved = fabricator.saveWithFullMetadata(level.registryAccess());
+            var copy = (FabricatorBlockEntity) BlockEntity.loadStatic(pos, fabricator.getBlockState(), saved, level.registryAccess());
+            helper.assertTrue(copy != null && copy.pattern().get(2).is(Items.IRON_INGOT) && copy.pattern().get(4).is(Items.IRON_INGOT), "the pattern was not saved");
+            player.closeContainer();
+            level.removeBlock(pos, false);
+            int ingots = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2)).stream()
+                    .filter(e -> e.getItem().is(Items.IRON_INGOT)).mapToInt(e -> e.getItem().getCount()).sum();
+            helper.assertTrue(ingots == 3, "a broken Fabricator dropped " + ingots + " ingots, want the job's 3 and no ghosts");
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            var fresh = (FabricatorBlockEntity) level.getBlockEntity(pos);
+            fresh.setPattern(0, new ItemStack(Items.STONE));
+            player.openMenu(fresh);
+            helper.assertTrue(com.voidreclaimer.network.FabricatorPatternPayload.clearAll(pos).apply(player) && fresh.pattern().stream().allMatch(ItemStack::isEmpty),
+                    "Clear left " + fresh.pattern());
+            player.closeContainer();
+            done(helper, level, pos, player);
+        });
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {
