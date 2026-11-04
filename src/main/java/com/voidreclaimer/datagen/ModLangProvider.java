@@ -878,6 +878,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.ship_parts.text_4", "A Reaction Wheel Gyroscope turns the ship with no thrust at all, wherever it sits");
         add("void_reclaimer.ponder.ship_parts.text_5", "A redstone signal opens a thruster's throttle. A Helm flies them all, and asks the Gyroscope to turn");
         add("void_reclaimer.ponder.ship_parts.text_6", "Engineer's Goggles show whether each one fires, and its power");
+        add("void_reclaimer.ponder.bio_engine.header", "Flying on Earth with a Bio Engine");
+        add("void_reclaimer.ponder.bio_engine.text_1", "The Bio Engine is the late engine for Earth's skies, with twice a Chemical Thruster's push");
+        add("void_reclaimer.ponder.bio_engine.text_2", "It burns Purified Water or, better, Bio-Nutrient Slurry, piped in");
+        add("void_reclaimer.ponder.bio_engine.text_3", "As a thruster does, it needs a turning shaft, and redstone or a Helm opens its throttle");
+        add("void_reclaimer.ponder.bio_engine.text_4", "It only fires on ruined Earth, where there is air to burn its fuel with");
+        add("void_reclaimer.ponder.holo_projector.header", "Showing Words with a Holo Projector");
+        add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
+        add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");
+        add("void_reclaimer.ponder.holo_projector.text_3", "A computer or a Create Display Link can write its lines instead");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");

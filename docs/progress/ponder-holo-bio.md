@@ -1,0 +1,4 @@
+## Ponder scenes for the Holo Projector and the Bio Engine
+- `/ponder void_reclaimer:holo_projector`: "Showing Words with a Holo Projector". The projector shows real words in the scene: a line, then the readout of an Electrolyzer beside it after a sneak-use. Three lines: eight lines of text, the built-in readouts, and computers and Display Links. A display that turns to the camera turns to the player's, which in a scene is not the one looking, so the scene's display faces the way the projector does.
+- `/ponder void_reclaimer:bio_engine`: "Flying on Earth with a Bio Engine", on the Chemical Thruster scene's layout. Four lines: twice the push, its two fuels, the shaft and throttle, and ruined Earth only.
+- Checked in the client with `quick.sh ponder`: every line in order, and the projected words readable.
