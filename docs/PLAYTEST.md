@@ -48,11 +48,11 @@ Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner,
 - **Skip:** `/void_reclaimer milestone grant @s void_reclaimer:first_dust`, fill dust, then wait out the 80 s or use a smaller part.
 
 ## 4. Tools and structures
-- [ ] **Scaffold** (8 per job). Place blocks by hand; after 10 blocks **First Structure** unlocks the Tether Anchor and Brass Trim.
+- [ ] **Scaffold** (8 per job). Place blocks by hand. **First Structure** is a first base: make a **Backup Core** (it opens at First Dust and costs all four dusts) and place 10 blocks for its platform; it unlocks the Tether Anchor and Brass Trim. Ten blocks alone are not enough.
 - [ ] **Nanite Swarm** (tool module, empty hand): right-click builds the offhand block or Scaffold in empty space ahead; sneak + scroll changes range (outline shown). Costs energy.
 - [ ] **Salvage Tool** breaks Scaffold, Tether Anchor and Backup Core with no drop and refunds dust.
 - [ ] **Tether Anchor**: right-click to clip; you drift up to 16 blocks then get pulled back. Hold **G** to recall (long hold teleports for 25 energy, 60 s cooldown).
-- [ ] Hold three dust kinds to reach **Diversified**: Backup Core (up to 3 per player, charges cost 10 metallic + 10 silicate). Die with `/kill @s`: the death screen offers charged cores; "DROPS" marker points at your items.
+- [ ] **Backup Core** (up to 3 per player, charges cost 10 metallic + 10 silicate). Die with `/kill @s`: the death screen offers charged cores; "DROPS" marker points at your items. Two dust kinds reach **Diversified** (Solar Core, Electrolyzer, Spinner, Cloud Siphon).
 - **Skip:** `milestone grant @s void_reclaimer:first_structure` and `diversified`.
 
 ## 5. Asteroids and the Mech
@@ -110,7 +110,16 @@ New since the last round. Each box is something to try; tell me what looks wrong
 - [ ] **Big ships first person:** `body preset @s ship` (also `shuttle`, `titan`), first person (F5 until it cycles): no hand, and the camera is forward of your eyes. Tell me where the camera should sit.
 - [ ] **Mech:** `body preset @s mech full`: it leans into its motion (forward, back, sideways), keeps the flying animation while cruising, its flames follow its feet, and swinging a tool moves only the right arm.
 
+## 9c. Round 3: block info, Ponder and the first base (2026-11-04)
+New tonight. Tell me what reads wrong, overflows or is missing.
+- [ ] **Goggles:** wear Create's Engineer's Goggles and look at our machines: the Heater, Charging Pad, Relay (it counts the relays in its dimension), Backup Core, Electrolyzer, Spinner, Cloud Siphon, Shield Pylon, Quantum Receiver (its stress capacity now follows the shell), Probe Launcher, Launch Controller, Cargo Railgun and Catcher, Terraforming Spire, and on a ship the Ion and RCS Thrusters, Gyroscope, Chemical Thruster and Bio Engine. Each says what it is doing or what it lacks.
+- [ ] **Jade:** the dev run has Jade. Looking at those machines shows the same lines under the block's name, with Jade's own energy, fluid and item bars. An Old Locker in a wreck shows nothing of what it holds. On a ship Jade needs Jade Sable Compat, which isn't in the dev run.
+- [ ] **Ponder:** hold W over an item, or `/ponder void_reclaimer:<item>`, for the Heater, Quantum Receiver, Probe Launcher, Relay, Charging Pad, Backup Core, Uplink Seat, Cargo Railgun (and Catcher), Ion and RCS Thrusters and Gyroscope (one scene), Bio Engine, Holo Projector, Station Core and Docking Clamp (one scene), Data Monolith, Launch Controller, Terraforming Spire, Helm and Shield Pylon. The words are guesses at what a player needs: tell me what's wrong or missing.
+- [ ] **First base:** in a new world, ten placed blocks no longer reach First Structure; a Backup Core made, and ten blocks, do.
+- [ ] **Heater:** under a Basin it heats as a Blaze Burner does, on Carbon Flakes, and Forge Energy superheats it.
+- **Skip:** `/void_reclaimer milestone grant @s void_reclaimer:restoration` for the late machines, `/void_reclaimer dyson set trusses 40` for a Receiver.
+
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
 
-Known gaps, so you don't report them again: the Mass Driver, machines and the Titan have static models (no spinning), Quantum Receiver tooltip shows the per-RPM figure, first person still shows the vanilla hand for the Drone and the Mech, sounds are vanilla stand-ins, and some item icons are placeholders (`docs/art/ASSETS.md`).
+Known gaps, so you don't report them again: the Mass Driver, machines and the Titan have static models (no spinning), first person still shows the vanilla hand for the Drone and the Mech, sounds are vanilla stand-ins, and some item icons are placeholders (`docs/art/ASSETS.md`).
