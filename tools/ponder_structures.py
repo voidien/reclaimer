@@ -68,6 +68,10 @@ STRUCTURES = {
     'uplink_seat': {(1, 1, 3): {'Name': 'void_reclaimer:uplink_seat'}, (4, 1, 0): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'true'}}},
     # A Cargo Railgun with a lever beside it, and its Catcher across the plate: the scene links them and fires.
     'cargo_railgun': {(0, 1, 2): {'Name': 'void_reclaimer:cargo_railgun'}, (0, 1, 1): LEVER, (4, 1, 2): {'Name': 'void_reclaimer:railgun_catcher'}},
+    # The three ship parts on Forge Energy, side by side, the thrusters' nozzles to the camera.
+    'ship_parts': {(3, 1, 2): {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'west'}},
+                   (2, 1, 1): {'Name': 'void_reclaimer:rcs_thruster', 'Properties': {'facing': 'west'}},
+                   (1, 1, 3): {'Name': 'void_reclaimer:reaction_wheel_gyroscope'}},
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},

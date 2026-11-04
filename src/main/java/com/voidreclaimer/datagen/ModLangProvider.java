@@ -871,6 +871,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.cargo_railgun.text_5", "A redstone signal fires it");
         add("void_reclaimer.ponder.cargo_railgun.text_6", "The Catcher needs power to catch. Without it, or without room, the crate lands beside it to be fetched");
         add("void_reclaimer.ponder.cargo_railgun.text_7", "Funnels and pipes take what it caught out of the Catcher");
+        add("void_reclaimer.ponder.ship_parts.header", "Flying a Ship on Forge Energy");
+        add("void_reclaimer.ponder.ship_parts.text_1", "These run on Forge Energy, and only push or turn a ship they are built into");
+        add("void_reclaimer.ponder.ship_parts.text_2", "An Ion Thruster pushes the ship away from its nozzle. Weaker than a Chemical Thruster, it needs no fuel and no shaft");
+        add("void_reclaimer.ponder.ship_parts.text_3", "An RCS Thruster is a small jet: away from the ship's centre of mass, it turns the ship");
+        add("void_reclaimer.ponder.ship_parts.text_4", "A Reaction Wheel Gyroscope turns the ship with no thrust at all, wherever it sits");
+        add("void_reclaimer.ponder.ship_parts.text_5", "A redstone signal opens a thruster's throttle. A Helm flies them all, and asks the Gyroscope to turn");
+        add("void_reclaimer.ponder.ship_parts.text_6", "Engineer's Goggles show whether each one fires, and its power");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");

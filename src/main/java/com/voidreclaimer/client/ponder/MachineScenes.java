@@ -446,4 +446,46 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().blockSurface(catcher, Direction.WEST));
         scene.idle(80);
     }
+
+    /** Structure {@code ponder/ship_parts.nbt}: an Ion Thruster, an RCS Thruster and a Gyroscope, side by side. */
+    static void shipParts(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("ship_parts", "Flying a Ship on Forge Energy");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos ion = util.grid().at(3, 1, 2);
+        BlockPos rcs = util.grid().at(2, 1, 1);
+        BlockPos gyro = util.grid().at(1, 1, 3);
+        scene.world().showSection(util.select().position(ion), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(rcs), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(util.select().position(gyro), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("These run on Forge Energy, and only push or turn a ship they are built into").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(rcs));
+        scene.idle(90);
+
+        scene.overlay().showText(90).text("An Ion Thruster pushes the ship away from its nozzle. Weaker than a Chemical Thruster, it needs no fuel and no shaft").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(ion, Direction.WEST));
+        scene.idle(100);
+
+        scene.overlay().showText(80).text("An RCS Thruster is a small jet: away from the ship's centre of mass, it turns the ship").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(rcs, Direction.WEST));
+        scene.idle(90);
+
+        scene.overlay().showText(80).text("A Reaction Wheel Gyroscope turns the ship with no thrust at all, wherever it sits").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(gyro));
+        scene.idle(90);
+
+        scene.overlay().showText(80).text("A redstone signal opens a thruster's throttle. A Helm flies them all, and asks the Gyroscope to turn").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(ion));
+        scene.idle(90);
+
+        scene.overlay().showText(70).text("Engineer's Goggles show whether each one fires, and its power").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(rcs));
+        scene.idle(80);
+    }
 }
