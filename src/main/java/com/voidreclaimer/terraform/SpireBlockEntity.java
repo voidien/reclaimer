@@ -14,6 +14,8 @@ import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModTags;
 import java.util.Locale;
 import java.util.Optional;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -55,7 +57,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * the wave leaves, so nothing is spent on a charge that does not finish. Automation only puts things in ({@link #items()},
  * {@link #fluids()}).
  */
-public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEntity {
+public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout {
     public enum Start {
         STARTED, BUSY, WRONG_WORLD, NOT_ASSEMBLED, OFF_PLANET, SECTOR_RESTORED, NO_PROFILE, NO_CATALYST, NO_WATER, NO_SLURRY, NO_ROTATION;
 
@@ -220,6 +222,20 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
      * under way, the cost is there and the shaft turns. {@link Start#STARTED} means charging has begun.
      */
     public Start tryStart() {
+        Start blocked = blocked();
+        if (blocked != null) {
+            return blocked;
+        }
+        charging = true;
+        charge = 0f;
+        setChanged();
+        level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 0.6f);
+        return Start.STARTED;
+    }
+
+    /** Why {@link #tryStart} would not start a charge now, or null when it would: its checks, with nothing started. */
+    @javax.annotation.Nullable
+    private Start blocked() {
         if (level == null || !RuinedEarth.is(level)) {
             return Start.WRONG_WORLD;
         }
@@ -251,11 +267,63 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         if (!MachineMath.runs(getSpeed(), Config.SPIRE_MIN_RPM.get())) {
             return Start.NO_ROTATION;
         }
-        charging = true;
-        charge = 0f;
-        setChanged();
-        level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 0.6f);
-        return Start.STARTED;
+        return null;
+    }
+
+    /** On a client, what the goggles show as the server said: a client has no sector map and is never sent the tanks. */
+    private String stateSeen = "";
+    private int catalystsSeen;
+    private int waterSeen;
+    private int slurrySeen;
+    /** What the goggles said when the client last heard, see {@link com.voidreclaimer.machine.MachineGoggles#shown}. */
+    private int shown;
+
+    /** The goggles' first line as a lang key, server side: the pulse or the charge under way, ready, or why not. */
+    private String goggleState() {
+        if (running()) {
+            return "goggles.void_reclaimer.spire.pulse";
+        }
+        if (charging) {
+            return "goggles.void_reclaimer.spire.charging";
+        }
+        Start blocked = blocked();
+        return "goggles.void_reclaimer.spire." + (blocked == null ? "ready" : blocked.key());
+    }
+
+    /** What a client knows of it is what the goggles show, so it hears when that changes, about twice a second at most. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level != null && !level.isClientSide) {
+            int now = com.voidreclaimer.machine.MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean sneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
+    }
+
+    /** The pulse or the charge and how far along, ready, or why not; then what it holds of a pulse's cost. */
+    @Override
+    public void addMachineLines(java.util.List<Component> lines) {
+        boolean client = level != null && level.isClientSide;
+        String state = client ? stateSeen : goggleState();
+        if (state.endsWith(".pulse")) {
+            lines.add(Component.translatable(state, Math.round(progress() * 100f)).withStyle(ChatFormatting.AQUA));
+        } else if (state.endsWith(".charging")) {
+            lines.add(Component.translatable(state, Math.round(chargeProgress() * 100f)).withStyle(ChatFormatting.AQUA));
+        } else if (!state.isEmpty()) {
+            lines.add(Component.translatable(state).withStyle(state.endsWith(".ready") ? ChatFormatting.AQUA : ChatFormatting.GOLD));
+        }
+        com.voidreclaimer.machine.MachineGoggles.say(lines, ChatFormatting.GRAY, "spire.catalysts",
+                client ? catalystsSeen : catalyst.getStackInSlot(0).getCount(), Config.SPIRE_CATALYSTS.get());
+        com.voidreclaimer.machine.MachineGoggles.say(lines, ChatFormatting.GRAY, "spire.water", client ? waterSeen : water.getFluidAmount(), Config.SPIRE_WATER.get());
+        com.voidreclaimer.machine.MachineGoggles.say(lines, ChatFormatting.GRAY, "spire.slurry", client ? slurrySeen : slurry.getFluidAmount(), Config.SPIRE_SLURRY.get());
     }
 
     /** One tick of the charge: stops if the tower fell; waits while the shaft is still; pays and fires at the end. */
@@ -437,6 +505,12 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         tag.putInt("sector", sector);
         tag.putBoolean("charging", charging);
         tag.putFloat("charge", charge);
+        if (clientPacket) {
+            tag.putString("goggles", goggleState());
+            tag.putInt("catalysts", catalyst.getStackInSlot(0).getCount());
+            tag.putInt("waterAmount", water.getFluidAmount());
+            tag.putInt("slurryAmount", slurry.getFluidAmount());
+        }
         if (!clientPacket) {
             tag.put("catalyst", catalyst.serializeNBT(registries));
             tag.put("water", water.writeToNBT(registries, new CompoundTag()));
@@ -457,6 +531,12 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         sector = tag.contains("sector") ? tag.getInt("sector") : Sectors.NONE;
         charging = tag.getBoolean("charging");
         charge = tag.getFloat("charge");
+        if (clientPacket) {
+            stateSeen = tag.getString("goggles");
+            catalystsSeen = tag.getInt("catalysts");
+            waterSeen = tag.getInt("waterAmount");
+            slurrySeen = tag.getInt("slurryAmount");
+        }
         if (!clientPacket) {
             if (tag.contains("catalyst")) {
                 catalyst.deserializeNBT(registries, tag.getCompound("catalyst"));
