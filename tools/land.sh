@@ -1,37 +1,58 @@
 #!/usr/bin/env bash
-# Merges a pull request that has passed tools/verify.sh and moves the primary checkout to the new main. CI runs on main after the
-# merge, not before it: read it with `gh run list --branch main --limit 1`. Usage: tools/land.sh 181
+# Merges a branch that has passed tools/verify.sh into main on the forge (origin), then moves the primary checkout to the new main.
+# The forge has no CI runner yet: run tools/ci-local.sh on main after merging code. Usage:
 #
-# Exit status is 0 once merged. A draft, a PR that has not passed tools/verify.sh or one that cannot merge exits non-zero and merges
-# nothing.
+#   tools/land.sh BRANCH ["title" [body.md]]
+#
+# The merge commit reads "Merge BRANCH: title", with the body under it. That is the record a pull request kept on GitHub.
+# Exit status 0 means main on the forge has the merge. A branch that has not passed tools/verify.sh (3), one that does not merge
+# cleanly (1), a refused push (1) or a failed fetch before the merge (4) merges nothing. A failure after the push exits 5.
 set -u
-cd "$(dirname "$0")/.."
-pr=${1:?usage: tools/land.sh PR_NUMBER}
+cd "$(dirname "$0")/.." || exit 2
+branch=${1:?usage: tools/land.sh BRANCH [\"title\" [body.md]]}
+title=${2:-$branch}
+body=${3:-}
+[ -z "$body" ] || [ -f "$body" ] || { echo "no file $body" >&2; exit 2; }
+head=$(git rev-parse -q --verify "refs/heads/$branch^{commit}") || { echo "no local branch $branch" >&2; exit 2; }
 
-[ "$(gh pr view "$pr" --json isDraft -q .isDraft)" = "false" ] || { echo "PR $pr is a draft" >&2; exit 2; }
-
-# CI no longer stands between a branch and main, so this does. A docs-only PR has nothing to check.
-# The commit itself, from git: right after a push GitHub's API can still give the one before, which may have passed when this hasn't.
-# GitHub can take a while to make pull/N/head, so the branch itself will do. With neither, stop: rev-parse would hand on the word FETCH_HEAD.
-branch=$(gh pr view "$pr" --json headRefName -q .headRefName)
-git fetch -q origin "pull/$pr/head" 2>/dev/null || git fetch -q origin "refs/heads/$branch" || { echo "could not fetch PR $pr's commit, so nothing was merged: run it again" >&2; exit 4; }
-head=$(git rev-parse FETCH_HEAD)
-# A failed lookup must not read as "no code here", or a hiccup at GitHub would wave a branch past the check.
-files=$(gh pr diff "$pr" --name-only) || { echo "could not read PR $pr's files, so nothing was merged: run it again" >&2; exit 4; }
+git fetch -q origin || { echo "could not fetch origin, so nothing was merged: run it again" >&2; exit 4; }
+base=$(git merge-base origin/main "$head") || { echo "$branch shares no history with main" >&2; exit 2; }
+files=$(git diff --name-only "$base" "$head")
+[ -n "$files" ] || { echo "$branch has nothing that main lacks" >&2; exit 2; }
+# Only docs and art can skip the check.
 if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)" ] && ! tools/verified.sh "$head"; then
-    echo "PR $pr has not passed tools/verify.sh here: run it on this branch, or on a stack above it" >&2
+    echo "$branch has not passed tools/verify.sh here: run it on this branch, or on a stack above it" >&2
     exit 3
 fi
 
-# Not --delete-branch: that also removes any clean worktree on the branch, with its worlds and build, even one somebody is using.
-gh pr merge "$pr" --merge --match-head-commit "$head" || { echo "PR $pr did not merge" >&2; exit 1; }
-git push -q origin --delete "$branch" 2>/dev/null || echo "branch $branch is still on origin" >&2
+# Made without a checkout, so no worktree is touched. A conflict stops here.
+if ! tree=$(git merge-tree --write-tree origin/main "$head" 2>/dev/null); then
+    echo "$branch does not merge cleanly with main: merge main into it first (tools/ship.sh does)" >&2
+    exit 1
+fi
+trailer=${CLAUDE_SESSION_URL:+$'\n\n'"Claude-Session: $CLAUDE_SESSION_URL"}
+message="Merge $branch: $title"
+[ -z "$body" ] || message+=$'\n\n'"$(cat "$body")"
+merge=$(printf '%s%s\n' "$message" "$trailer" \
+    | git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com commit-tree "$tree" -p origin/main -p "$head" -F -) \
+    || { echo "could not make the merge commit, so nothing was merged" >&2; exit 1; }
+# No force: if main moved since the fetch, the forge refuses the push and nothing changes.
+if ! git push -q origin "$merge:refs/heads/main"; then
+    echo "the push to main was refused (main moved, or the forge said no), so nothing was merged: run it again" >&2
+    exit 1
+fi
+# Pushed branches go once merged, so the forge stays at main plus the parked ones.
+if git ls-remote --exit-code -q origin "refs/heads/$branch" >/dev/null 2>&1; then
+    git push -q origin --delete "$branch" || echo "branch $branch is still on origin" >&2
+fi
 
+git fetch -q origin || { echo "merged $branch as $(git rev-parse --short "$merge"), but the fetch after it failed: the primary checkout was not moved" >&2; exit 5; }
+[ "$(git rev-parse origin/main)" = "$merge" ] || { echo "merged $branch, but origin/main is not that merge: look before going on" >&2; exit 5; }
 # Claude Code starts in the first worktree and loads its CLAUDE.md: a stale one means old rules.
 primary=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
-git fetch -q origin
 if git -C "$primary" diff --quiet HEAD; then
-    git -C "$primary" checkout -q --detach origin/main && echo "primary checkout at $(git -C "$primary" rev-parse --short HEAD)"
+    git -C "$primary" checkout -q --detach origin/main || { echo "merged, but the primary checkout did not move" >&2; exit 5; }
+    echo "merged $branch as $(git rev-parse --short "$merge"); primary checkout at $(git -C "$primary" rev-parse --short HEAD)"
 else
-    echo "primary checkout has local changes, left where it is" >&2
+    echo "merged $branch as $(git rev-parse --short "$merge"); the primary checkout has local changes, left where it is" >&2
 fi

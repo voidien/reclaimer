@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Takes the current branch to main in one step, stopping at the first thing that goes wrong:
-#   commit, merge main, ./gradlew fastTest (about 5 s, before the two minutes of tools/verify.sh), tools/verify.sh, open the PR, tools/land.sh.
+#   commit, merge main, ./gradlew fastTest (about 5 s, before the two minutes of tools/verify.sh), tools/verify.sh, tools/land.sh.
 #
-#   tools/ship.sh "commit subject" "PR title" body.md
+#   tools/ship.sh "commit subject" "merge title" body.md
 #
-# It commits under the owner's name with no model name (HANDOFF.md). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the PR.
+# The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
+# It commits under the owner's name with no model name (HANDOFF.md). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
 # A merge that only conflicts in generated files is regenerated: en_us.json (the datagen cache skips a file whose hash it knows, so its line is
 # removed first) and docs/recipes.md.
 # Anything else stops here for a person to merge. One heavy job at a time on the desktop: don't run this beside another verify.
@@ -21,7 +22,7 @@ git add -A
 if [ -n "$(git diff --cached --name-only)" ]; then
     commit "$subject" || exit 1
 fi
-git fetch -q origin
+git fetch -q origin || { echo "could not fetch origin: nothing was merged or pushed" >&2; exit 4; }
 if ! git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com merge -q --no-edit origin/main >/dev/null 2>&1; then
     lang=src/generated/resources/assets/void_reclaimer/lang/en_us.json
     recipes=docs/recipes.md
@@ -53,12 +54,4 @@ if ! timeout 400 tools/verify.sh >"$log" 2>&1; then
     grep -E "FAIL|failed at" "$log" | cut -c1-200 | head -8 >&2
     exit 1
 fi
-git push -q -u origin "$branch" 2>&1 | grep -v "^remote:" | head -3
-full=$(mktemp)
-{ cat "$body"; [ -z "${CLAUDE_SESSION_URL:-}" ] || printf '\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n%s\n' "$CLAUDE_SESSION_URL"; } >"$full"
-url=$(gh pr create --head "$branch" --base main --title "$title" --body-file "$full" 2>&1 | tail -1)
-rm -f "$full"
-echo "$url"
-number=${url##*/}
-case "$number" in ''|*[!0-9]*) echo "No PR number in that: nothing was landed." >&2; exit 1 ;; esac
-tools/land.sh "$number" 2>&1 | tail -3 | cut -c1-160
+tools/land.sh "$branch" "$title" "$body"

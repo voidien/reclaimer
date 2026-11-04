@@ -120,6 +120,12 @@ python3 tools/art/rd_generate.py --balance
 - Saved files: `model.bbmodel` (with every animation), `atlas.png`, `render.png` and `turntable.png`.
 - RD's `minecraft` export is not used: it needs Minecraft 1.21.11+ for tilted boxes, and the mod is on 1.21.1.
 
+**Checking a drop (`inspect_drop.py`)**
+- `python3 tools/art/inspect_drop.py FILE... [--out DIR]` reports on each file of an art drop before anything goes into the mod. Pictures go to `build/inspect_drop/` unless `--out` says otherwise. The files are read only as JSON and PNG data, never run.
+- **A Blockbench model:** its name, boxes (and how many are tilted), size in pixels and blocks, texture size, groups and animations. It also says whether `bbgeo` converts it and how many effect groups a promote would put back under their bone. It checks whether the mod already has the model (the same boxes as a `.geo.json` at some scale, with a count of the animations that match) and runs a rig check against every body rig whose bones it mostly has. A preview, `<file>_preview.png`, shows the front, right, back, left and top.
+- **An image:** its size and pixel grid (pixel art drawn at 4x has a grid of 4), its true size, transparency and colours, and any pink 9-slice guide lines. On a transparent sheet, it cuts every sprite out at true size into `<file>/` and writes the whole sheet at true size as `<file>_native.png`. Each panel the guides cross is written without the guides, as `<file>/panel_<x>_<y>_<w>x<h>.png`, with its border, ready for a `nine_slice` GUI sprite.
+- Exit code 1 when a file can't be read or converted. Test: `python3 tools/art/test_inspect_drop.py` (runs in CI).
+
 **Checking a rig (`rig_check.py`)**
 - `python3 tools/art/rig_check.py MODEL.bbmodel [--spec src/main/resources/assets/void_reclaimer/body_rigs/mech.json]` compares an RD model with a rig spec: every bone the spec names exists and is unique, every animation the poses name exists, animations only key real bones, and effect groups (flames, tool and watch pieces) are parented. A group left at the model's top level is moved by no bone, so a flame there floats in the air.
 - It prints the problems and Re-rig instructions of at most 250 characters (the limit of RD's Re-rig box). Paste them one at a time, re-export, and run the check again.
