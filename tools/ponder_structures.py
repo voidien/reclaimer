@@ -57,6 +57,9 @@ STRUCTURES = {
     # A Receiver turning an Encased Fan down a shaft: the fan faces the camera, so its blades show the rotation.
     'quantum_receiver': {(3, 1, 2): machine('quantum_receiver'), (2, 1, 2): SHAFT,
                          (1, 1, 2): {'Name': 'create:encased_fan', 'Properties': {'facing': 'west', 'waterlogged': 'false'}}},
+    # A launcher facing east, so a blind shot goes east, turned from the west by a motor down a shaft along its facing.
+    'probe_launcher': {(0, 1, 2): MOTOR, (1, 1, 2): SHAFT,
+                       (2, 1, 2): {'Name': 'void_reclaimer:probe_launcher', 'Properties': {'facing': 'east'}}},
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},

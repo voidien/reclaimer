@@ -236,4 +236,45 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().topOf(receiver));
         scene.idle(90);
     }
+
+    /** Structure {@code ponder/probe_launcher.nbt}: a launcher facing east, turned by a motor down a shaft from the west. */
+    static void probeLauncher(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("probe_launcher", "Firing a Probe Launcher");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos launcher = util.grid().at(2, 1, 2);
+        scene.world().showSection(util.select().position(launcher), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("The Probe Launcher fires a Remote Shell or a Relay to a far place").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(launcher));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 1, 1, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(0, 1, 2, 2, 1, 2), 64f);
+        scene.overlay().showText(80).text("It fires only on a shaft turning fast enough, and each shot costs Forge Energy").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(launcher, Direction.WEST));
+        scene.idle(90);
+
+        scene.overlay().showControls(util.vector().topOf(launcher), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(80).text("Right-click to load it: one payload, and a Probe Casing for each shot. Funnels can bring both").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(launcher, Direction.NORTH));
+        scene.idle(90);
+
+        scene.overlay().showText(80).text("Type where to aim on its screen, and it fires there if that is in range").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(launcher));
+        scene.idle(90);
+
+        scene.overlay().showBigLine(net.createmod.ponder.api.PonderPalette.GREEN, util.vector().centerOf(launcher), util.vector().centerOf(launcher).add(4.5, 0, 0), 80);
+        scene.overlay().showText(80).text("Or fire blind: it shoots as far as it can the way it faces").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(launcher, Direction.EAST));
+        scene.idle(90);
+
+        scene.overlay().showText(80).text("As built it is short and slow: Launcher Coils in its screen add range and speed").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(launcher));
+        scene.idle(90);
+    }
 }
