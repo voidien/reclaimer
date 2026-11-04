@@ -467,4 +467,47 @@ public final class ReplicatorGameTests {
         }
         return count;
     }
+
+    /**
+     * The Objectives panel's list, from the real milestones: a new player works toward First Dust first; once it's reached, First
+     * Structure (a Backup Core made and ten blocks placed) is among the next, at nothing done yet; what's sent survives the wire.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theObjectivesAreTheNextMilestones(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 275_600.5, 300, 0.5);
+        com.voidreclaimer.replicator.Replicator.checkMilestones(player);
+        var access = player.registryAccess();
+        var names = new com.voidreclaimer.replicator.MilestoneProgress.Names() {
+            @Override
+            public net.minecraft.network.chat.Component dustKind(net.minecraft.resources.ResourceLocation kind) {
+                return net.minecraft.network.chat.Component.literal(kind.toString());
+            }
+
+            @Override
+            public net.minecraft.network.chat.Component item(net.minecraft.resources.ResourceLocation item) {
+                return net.minecraft.network.chat.Component.literal(item.toString());
+            }
+
+            @Override
+            public net.minecraft.network.chat.Component dimension(net.minecraft.resources.ResourceLocation dimension) {
+                return net.minecraft.network.chat.Component.literal(dimension.toString());
+            }
+        };
+        java.util.function.Supplier<java.util.List<String>> next = () -> com.voidreclaimer.replicator.Objectives.next(
+                com.voidreclaimer.replicator.Milestones.all(access), com.voidreclaimer.replicator.Replicator.context(player, com.voidreclaimer.replicator.Replicator.data(player)),
+                names, com.voidreclaimer.replicator.Objectives.SHOWN).stream().map(o -> o.key().location().getPath()).toList();
+        var first = next.get();
+        helper.assertTrue(!first.isEmpty() && first.get(0).equals("first_dust") && first.size() <= 3, "a new player's objectives: " + first);
+        com.voidreclaimer.replicator.Replicator.grant(player, com.voidreclaimer.replicator.Milestones.FIRST_DUST);
+        var after = next.get();
+        helper.assertTrue(!after.contains("first_dust") && after.contains("first_structure"), "after First Dust: " + after);
+        var sent = com.voidreclaimer.replicator.ObjectivesSync.of(player);
+        var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), access);
+        com.voidreclaimer.network.ObjectivesPayload.STREAM_CODEC.encode(buffer, new com.voidreclaimer.network.ObjectivesPayload(sent));
+        var read = com.voidreclaimer.network.ObjectivesPayload.STREAM_CODEC.decode(buffer);
+        helper.assertTrue(read.objectives().size() == sent.size() && !read.objectives().isEmpty()
+                && read.objectives().get(0).line().getString().equals(sent.get(0).line().getString()), "the payload read back as " + read.objectives());
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
 }

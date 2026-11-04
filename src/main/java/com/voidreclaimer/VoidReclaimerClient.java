@@ -57,6 +57,7 @@ public final class VoidReclaimerClient {
         BackupCoreBlock.screenOpener = pos -> Minecraft.getInstance().setScreen(new BackupCoreScreen(pos));
         com.voidreclaimer.network.DeathShellsPayload.clientHandler = com.voidreclaimer.client.screen.DeathScreenCores::onShells;
         com.voidreclaimer.network.ProbeChartPayload.clientHandler = com.voidreclaimer.client.screen.ProbeScreen::showChart;
+        com.voidreclaimer.network.ObjectivesPayload.clientHandler = com.voidreclaimer.client.screen.ClientObjectives::set;
         com.voidreclaimer.network.SignalMapperPayload.clientHandler = com.voidreclaimer.client.hud.SignalMapperLayer::onMap;
         com.voidreclaimer.network.WreckFinderPayload.clientHandler = com.voidreclaimer.client.hud.WreckFinderLayer::onMarks;
         com.voidreclaimer.network.RelicScanPayload.Result.clientHandler = com.voidreclaimer.client.hud.RelicScannerLayer::onResult;

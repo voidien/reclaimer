@@ -280,7 +280,7 @@ tasks.register('fastTest', Test) {
     classpath = sourceSets.test.runtimeClasspath.filter { !it.name.startsWith('junit-fml') } + fileTree(layout.buildDirectory.dir('create-libs')) { include '*.jar' }
     maxHeapSize = '1G'
     exclude '**/ConfigConditionTest.class', '**/ItemsMadeCriterionTest.class', '**/LinkStateTest.class',
-            '**/RecipeDescriptionTest.class', '**/ReplicatorLogicTest.class', '**/RecipeInputsTest.class'
+            '**/RecipeDescriptionTest.class', '**/ReplicatorLogicTest.class', '**/RecipeInputsTest.class', '**/ObjectivesTest.class'
 }
 
 // Mods are constructed in parallel, and Registrate has a race: an addon's callback that arrives between two steps of Create registering

@@ -12,6 +12,7 @@ public final class ModPayloads {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
         registrar.playToClient(ProbeChartPayload.TYPE, ProbeChartPayload.STREAM_CODEC, ProbeChartPayload::handle);
+        registrar.playToClient(ObjectivesPayload.TYPE, ObjectivesPayload.STREAM_CODEC, ObjectivesPayload::handle);
         registrar.playToServer(ProbeAimPayload.TYPE, ProbeAimPayload.STREAM_CODEC, ProbeAimPayload::handle);
         registrar.playToServer(FabricatorActionPayload.TYPE, FabricatorActionPayload.STREAM_CODEC, FabricatorActionPayload::handle);
         registrar.playToServer(FabricatorPatternPayload.TYPE, FabricatorPatternPayload.STREAM_CODEC, FabricatorPatternPayload::handle);

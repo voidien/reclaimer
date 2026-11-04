@@ -174,6 +174,7 @@ public final class Replicator {
         }
         if (player.tickCount >= MILESTONE_GRACE_TICKS && player.tickCount % MILESTONE_CHECK_TICKS == 0) {
             checkMilestones(player);
+            ObjectivesSync.send(player);
         }
         ReplicatorData data = data(player);
         if (data.jobs().isEmpty()) {
