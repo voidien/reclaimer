@@ -103,6 +103,7 @@ jobs:
           - aSeparatedHalfOutlivesACrash
           - aJoinedHalfStaysGoneAfterACrash
           - aSalvagedWreckIsNotDoubledByACrash
+          - aFabricatorJobSurvivesACrashLikeAChest
           - aSalvagedSavedWreckIsNotDoubled
           - aSalvagedOldWreckIsNotDoubled
           - anOldShellGoesAfterACrash
