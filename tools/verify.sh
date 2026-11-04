@@ -56,7 +56,9 @@ if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
 else
     echo "skip  GameTests: nothing here reaches the server (tools/ci-local.sh runs them on main after the merge)"
 fi
-if [ "${1:-}" = "all" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; then
+# Datagen reads built-in maps all over the code (Milestones.BUILTIN, DustKinds.BUILTIN, Pylons.BUILT_IN, ...), so any server-side change
+# can change its output: the check is about ten seconds, cheaper than a stale data file found on main.
+if [ "${1:-}" = "all" ] || [ -n "$server" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; then
     run data timeout 300 ./gradlew runData
     if ! git diff --quiet -- src/generated; then echo "FAIL  runData changed src/generated: commit it"; failed=1; fi
 fi

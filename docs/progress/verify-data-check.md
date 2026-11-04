@@ -1,0 +1,2 @@
+## verify.sh checks datagen output on any server change
+- `tools/verify.sh` ran `runData` only when `datagen/`, `registry/` or `src/generated` changed. Datagen also reads built-in maps elsewhere (`Milestones.BUILTIN`, `DustKinds.BUILTIN`, `Pylons.BUILT_IN` and more), so a change to one of those alone left the data files stale and would get through. The reviewer agent found this on the milestone rules. Now any change that reaches the server runs the data check, about ten seconds.
