@@ -309,6 +309,19 @@ public final class ModItems {
     /** The asteroid stones' items, by name, in {@link ModBlocks#STONE_TYPES}' order. */
     public static final Map<String, DeferredItem<BlockItem>> ASTEROID_STONES = asteroidStones();
 
+    /** Every hull plating block's item, by block id: each grade's block, slab and stairs. */
+    public static final Map<String, DeferredItem<BlockItem>> HULL = hull();
+
+    private static Map<String, DeferredItem<BlockItem>> hull() {
+        Map<String, DeferredItem<BlockItem>> items = new java.util.LinkedHashMap<>();
+        ModBlocks.HULL.values().forEach(set -> {
+            items.put(set.grade().name(), ITEMS.registerSimpleBlockItem(set.block()));
+            items.put(set.grade().slab(), ITEMS.registerSimpleBlockItem(set.slab()));
+            items.put(set.grade().stairs(), ITEMS.registerSimpleBlockItem(set.stairs()));
+        });
+        return java.util.Collections.unmodifiableMap(items);
+    }
+
     private static Map<String, DeferredItem<BlockItem>> asteroidStones() {
         Map<String, DeferredItem<BlockItem>> items = new java.util.LinkedHashMap<>();
         ModBlocks.ASTEROID_STONES.forEach((name, block) -> items.put(name, ITEMS.registerSimpleBlockItem(block)));

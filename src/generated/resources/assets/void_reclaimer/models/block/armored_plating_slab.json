@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "void_reclaimer:block/armored_plating",
+    "side": "void_reclaimer:block/armored_plating",
+    "top": "void_reclaimer:block/armored_plating"
+  }
+}

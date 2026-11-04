@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-167 rows, with the 16 envelope colours as one and shells at the default price. 76 open in survival today.
+168 rows, with the 16 envelope colours as one and shells at the default price. 77 open in survival today.
 
 ## Replicator
 
@@ -52,6 +52,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
+| `hull_plating` | Hull Plating x8 | blocks | 6 / 2 / 0 / 0 | 20 s |  |  |  |
 | `tether_anchor` | Tether Anchor | blocks | 15 / 5 / 0 / 0 | 20 s |  |  |  |
 | `brass_trim` | Brass Trim | parts | 5 / 0 / 0 / 0 | 10 s |  | 1 |  |
 
@@ -298,6 +299,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `rcs_thruster` | Sequenced Assembly | Zero-G Precision Frame, Precision Mechanism, Nebulite Propellant, Carbon Composite Plate | RCS Thruster |  | AssemblyRigGameTests |
 | `reaction_wheel_gyroscope` | Sequenced Assembly | Zero-G Precision Frame, Liquid Silicon, High-Purity Graphite, Precision Mechanism | Reaction Wheel Gyroscope |  | AssemblyRigGameTests |
 | `zero_g_precision_frame` | Sequenced Assembly x2 | Micro-Alloy Sheet, High-Purity Graphite | Zero-G Precision Frame |  | AssemblyRigGameTests |
+| `hull_plating` | Basin and Press | Iron Sheet, Andesite Alloy | Hull Plating |  | BasinRigGameTests |
 | `coolant_fluid` | Basin and Mixer | Purified Water, Crushed Cryo-Ice | Coolant Fluid |  | BasinRigGameTests |
 | `coolant_frame_plate` | Mechanical Press | Packed Ice | Coolant Frame Plate |  | PressRigGameTests |
 | `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | GrindRigGameTests |

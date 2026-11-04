@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "void_reclaimer:block/light_alloy_plating",
+    "side": "void_reclaimer:block/light_alloy_plating",
+    "top": "void_reclaimer:block/light_alloy_plating"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "selector": "#void_reclaimer:hull/hull_plating",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.6
+  }
+}

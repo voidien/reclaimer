@@ -1,0 +1,26 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:metallic": 4.0
+  },
+  "energy": 6.0,
+  "inputs": [
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "void_reclaimer:hull_plating"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:ingots/aluminum"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:expansion",
+  "result": {
+    "count": 4,
+    "id": "void_reclaimer:light_alloy_plating"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_armored_plating": {
+      "conditions": {
+        "items": [
+          {
+            "items": "void_reclaimer:armored_plating"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "void_reclaimer:hull/armored_plating_slab_cut"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_armored_plating"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "void_reclaimer:hull/armored_plating_slab_cut"
+    ]
+  }
+}

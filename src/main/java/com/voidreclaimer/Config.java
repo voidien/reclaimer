@@ -574,6 +574,7 @@ public final class Config {
         toggle("replicatorRawItems", "The Replicator can turn dust into the raw nebula items (Raw Ice Shards, Carbon Flakes, Silicon Grit, Metallic Grains).");
         toggle("craftingTableRecipe", "The vanilla crafting table has its recipe. Off: there is no crafting table in space, the Fabricator crafts, and one found in a wreck still works.", false);
         toggle("iceChain", "Create recipes of the Ice nebula chain (cryo-ice, purified water, propellant, coolant).");
+        toggle("shipBlockRecipes", "Create recipes that make ship and station blocks (Hull Plating by compacting).");
         toggle("carbonChain", "Create recipes of the Carbon nebula chain (powder, paste, composite plate, slurry, tiles, graphite).");
         toggle("siliconChain", "Create recipes of the Silicon nebula chain (silicon dust, liquid silicon, doped ingot, solar cell, sensor unit).");
         toggle("metallicChain", "Create recipes of the Metallic nebula chain (nodules, micro-alloy sheets).");

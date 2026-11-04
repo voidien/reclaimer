@@ -12,6 +12,8 @@ public final class ModTags {
     /** Installed in a sensor slot, these items work as a Dust Sensor (cloud readout, pulse, hum, scanner). */
     /** Modules that give a body a seat of its own. */
     public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
+    /** Every hull plating block, of every grade and shape ({@code hull/HullGrade}). */
+    public static final TagKey<net.minecraft.world.level.block.Block> HULL_PLATING = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("hull_plating"));
     /** Items the Fabricator never makes: a recipe whose result is in it is neither listed nor run. Empty here; for packs and the progression. */
     public static final TagKey<Item> NOT_FABRICATED = ItemTags.create(VoidReclaimer.id("not_fabricated"));
     public static final TagKey<Item> DUST_SENSOR_MODULES = ItemTags.create(VoidReclaimer.id("modules/dust_sensor"));

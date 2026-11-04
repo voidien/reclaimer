@@ -162,6 +162,16 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             simpleBlockWithItem(ModBlocks.ASTEROID_STONES.get(stone.name()).get(), models().cubeAll(stone.id(), stone.texture()));
         });
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_SILICATE.get(), cubeAll(ModBlocks.RICH_ASTEROID_SILICATE.get()));
+        // Hull plating: each grade's block, slab and stairs share its plate texture.
+        ModBlocks.HULL.values().forEach(set -> {
+            var texture = modLoc("block/" + set.grade().name());
+            var full = models().cubeAll(set.grade().name(), texture);
+            simpleBlockWithItem(set.block().get(), full);
+            slabBlock(set.slab().get(), modLoc("block/" + set.grade().name()), texture);
+            simpleBlockItem(set.slab().get(), models().getExistingFile(modLoc("block/" + set.grade().slab())));
+            stairsBlock(set.stairs().get(), texture);
+            simpleBlockItem(set.stairs().get(), models().getExistingFile(modLoc("block/" + set.grade().stairs())));
+        });
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));

@@ -34,6 +34,7 @@ src/main/java/com/voidreclaimer/
 ├── asteroid/                     Phase 6: AsteroidField/AsteroidBody (pure), AsteroidChunkGenerator, AsteroidBlock, Drilling
 ├── machine/                      Phase 7: machine blocks, block entities, menus, transport
 ├── fabricator/                   the Fabricator: crafting recipes from the body's items and energy, a timed queue, its output
+├── hull/                         ship and station blocks: HullGrade (the plating grades and their numbers)
 ├── station/                      Phase 8: multiblock validation & controllers
 ├── helper/                       Phase 8: helper drone entity, steering, task logic
 ├── earth/                        Phase 9: ruined_earth keys, Atmospheric Portal

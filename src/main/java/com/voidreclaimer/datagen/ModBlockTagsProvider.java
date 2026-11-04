@@ -29,6 +29,15 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.PYLON_DRIVERS).add(ModBlocks.QUANTUM_RECEIVER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HEATER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.FABRICATOR.get());
+        // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
+        ModBlocks.HULL.values().forEach(set -> {
+            tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get());
+            tag(net.minecraft.tags.BlockTags.SLABS).add(set.slab().get());
+            tag(net.minecraft.tags.BlockTags.STAIRS).add(set.stairs().get());
+            tag(com.voidreclaimer.registry.ModTags.HULL_PLATING).add(set.block().get(), set.slab().get(), set.stairs().get());
+            tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().name()))).add(set.block().get(), set.stairs().get());
+            tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().slab()))).add(set.slab().get());
+        });
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.DATA_MONOLITH.get(), ModBlocks.MONOLITH_STONE.get(), ModBlocks.SHIELD_PYLON.get(), ModBlocks.PYLON_STONE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.AIRSHIP_PROPELLER.get(), ModBlocks.BIO_ENGINE.get());
         // Rock needs a drill, and these hold up a working machine or a way home.

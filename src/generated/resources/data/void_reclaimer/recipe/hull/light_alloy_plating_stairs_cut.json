@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "void_reclaimer:light_alloy_plating"
+  },
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:light_alloy_plating_stairs"
+  }
+}

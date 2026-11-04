@@ -145,6 +145,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ASTEROID_QUARTZ_ORE.get());
                 output.accept(ModItems.ASTEROID_PLATINUM_ORE.get());
                 ModItems.ASTEROID_STONES.values().forEach(item -> output.accept(item.get()));
+                ModItems.HULL.values().forEach(item -> output.accept(item.get()));
                 output.accept(ModItems.RICH_ASTEROID_SILICATE.get());
                 output.accept(ModItems.RICH_ASTEROID_ICE.get());
                 output.accept(ModItems.RICH_ASTEROID_CARBON.get());

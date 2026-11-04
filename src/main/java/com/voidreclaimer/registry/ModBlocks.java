@@ -267,6 +267,27 @@ public final class ModBlocks {
             new AsteroidStone("snow", DustKinds.ICE, MapColor.SNOW, ResourceLocation.parse("minecraft:snow_block"), ResourceLocation.parse("minecraft:block/snow")),
             new AsteroidStone("powder_snow", DustKinds.ICE, MapColor.SNOW, ResourceLocation.parse("minecraft:powder_snow_bucket"), ResourceLocation.parse("minecraft:block/powder_snow"))
     );
+    /** One grade of hull plating's three blocks ({@code hull/HullGrade}). */
+    public record HullSet(com.voidreclaimer.hull.HullGrade grade, DeferredBlock<net.minecraft.world.level.block.Block> block,
+                          DeferredBlock<net.minecraft.world.level.block.SlabBlock> slab, DeferredBlock<net.minecraft.world.level.block.StairBlock> stairs) {}
+
+    /** Each grade's blocks, by its block id, lightest first. */
+    public static final java.util.Map<String, HullSet> HULL = hull();
+
+    private static java.util.Map<String, HullSet> hull() {
+        java.util.Map<String, HullSet> sets = new java.util.LinkedHashMap<>();
+        for (com.voidreclaimer.hull.HullGrade grade : com.voidreclaimer.hull.HullGrade.ALL) {
+            java.util.function.Supplier<BlockBehaviour.Properties> properties = () -> BlockBehaviour.Properties.of().mapColor(grade.color())
+                    .strength(grade.hardness(), grade.blast()).sound(grade.sound());
+            DeferredBlock<net.minecraft.world.level.block.Block> block = BLOCKS.registerBlock(grade.name(), net.minecraft.world.level.block.Block::new, properties.get());
+            DeferredBlock<net.minecraft.world.level.block.SlabBlock> slab = BLOCKS.registerBlock(grade.slab(), net.minecraft.world.level.block.SlabBlock::new, properties.get());
+            DeferredBlock<net.minecraft.world.level.block.StairBlock> stairs = BLOCKS.registerBlock(grade.stairs(),
+                    p -> new net.minecraft.world.level.block.StairBlock(block.get().defaultBlockState(), p), properties.get());
+            sets.put(grade.name(), new HullSet(grade, block, slab, stairs));
+        }
+        return java.util.Collections.unmodifiableMap(sets);
+    }
+
     /** Each of {@link #STONE_TYPES}' blocks, by name, in the same order. */
     public static final java.util.Map<String, DeferredBlock<AsteroidBlock>> ASTEROID_STONES = stones();
 
