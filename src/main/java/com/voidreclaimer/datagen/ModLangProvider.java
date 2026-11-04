@@ -667,6 +667,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.missing_dust", "You haven't the dust that takes.");
         add("message.void_reclaimer.fabricator.locked_until", "That opens at %s.");
         add("message.void_reclaimer.fabricator.not_yours", "Only who queued it can cancel a job that took dust.");
+        add("message.void_reclaimer.fabricator.dust_back", "A Fabricator job's dust came back to you.");
         add("goggles.void_reclaimer.fabricator.idle", "Idle");
         add("screen.void_reclaimer.fabricator.search", "Search");
         add("screen.void_reclaimer.fabricator.grid", "Grid");

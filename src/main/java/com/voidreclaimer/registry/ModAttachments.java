@@ -165,6 +165,12 @@ public final class ModAttachments {
                     .serialize(com.voidreclaimer.monolith.MonolithList.CODEC)
                     .build());
 
+    /** The overworld's: dust owed to players by Fabricator jobs that couldn't give it back (fabricator/DustOwed). Saved, not synced. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.fabricator.DustOwed>> DUST_OWED = ATTACHMENT_TYPES.register("dust_owed",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.fabricator.DustOwed.EMPTY)
+                    .serialize(com.voidreclaimer.fabricator.DustOwed.CODEC)
+                    .build());
+
     /** A level's relays, saved with it so that an unloaded relay still counts. The server's alone. */
     public static final Supplier<AttachmentType<com.voidreclaimer.link.RelayList>> RELAYS = ATTACHMENT_TYPES.register("relays",
             () -> AttachmentType.builder(() -> com.voidreclaimer.link.RelayList.EMPTY)

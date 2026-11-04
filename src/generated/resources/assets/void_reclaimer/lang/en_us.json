@@ -821,6 +821,7 @@
   "message.void_reclaimer.dimension_locked": "Navigation error: no viable route to that destination.",
   "message.void_reclaimer.drill.needed": "This rock needs a powered Mechanical Drill or Matter Harvester.",
   "message.void_reclaimer.fabricator.cancelled": "Cancelled: %s. Its items are back",
+  "message.void_reclaimer.fabricator.dust_back": "A Fabricator job's dust came back to you.",
   "message.void_reclaimer.fabricator.locked": "You haven't learned that recipe yet.",
   "message.void_reclaimer.fabricator.locked_until": "That opens at %s.",
   "message.void_reclaimer.fabricator.low_power": "Not enough energy to fabricate.",

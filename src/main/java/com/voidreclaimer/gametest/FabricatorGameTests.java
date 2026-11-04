@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.fabricator.DustOwed;
 import com.voidreclaimer.fabricator.Fabricator;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorJob;
@@ -11,6 +12,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -801,6 +803,41 @@ public class FabricatorGameTests {
             helper.assertTrue(com.voidreclaimer.network.FabricatorPatternPayload.clearAll(pos).apply(player) && fresh.pattern().stream().allMatch(ItemStack::isEmpty),
                     "Clear left " + fresh.pattern());
             player.closeContainer();
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * A broken Fabricator gives a job's dust back to whoever paid it, as dust never drops: to an online owner at once, and to one who's
+     * away through the overworld's ledger, paid at their next login.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenFabricatorGivesItsDustBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_200, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT, 2)), (level, fabricator, player) -> {
+            var server = level.getServer();
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(20, 0, 0, 0));
+            helper.assertTrue(Fabricator.queue(player, fabricator, testRecipe("dusty")) == Result.QUEUED, "the dusty job");
+            // A second job, its owner away: what a save holds for someone who has logged out.
+            UUID away = UUID.randomUUID();
+            var job = new FabricatorJob(vanilla("stick"), List.of(new ItemStack(Items.STICK, 4)), List.of(), java.util.Optional.of(away),
+                    com.voidreclaimer.replicator.DustCost.of(3, 0, 0, 0), 0, 40);
+            var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            CompoundTag tag = fabricator.saveCustomOnly(level.registryAccess());
+            ListTag jobs = tag.getList("jobs", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            jobs.add(FabricatorJob.CODEC.encodeStart(ops, job).getOrThrow());
+            tag.put("jobs", jobs);
+            fabricator.loadCustomOnly(tag, level.registryAccess());
+            helper.assertTrue(fabricator.jobs().size() == 2, "the jobs: " + describe(fabricator.jobs()));
+            level.removeBlock(pos, false);
+            helper.assertTrue(Math.abs(metallic(player) - 20f) < 1e-3f, "the owner's Metallic after the break: " + metallic(player) + ", want 20");
+            var owed = DustOwed.of(server, away);
+            helper.assertTrue(!owed.isFree(), "nothing was owed to the absent owner");
+            ServerPlayer back = TestPlayers.joinAs(helper, away);
+            float got = metallic(back);
+            boolean cleared = DustOwed.of(server, away).isFree();
+            TestPlayers.remove(back);
+            helper.assertTrue(cleared && got >= 3f - 1e-3f, "at login: Metallic " + got + " (want at least 3), ledger cleared " + cleared);
             done(helper, level, pos, player);
         });
     }
