@@ -7,7 +7,7 @@
     "void_reclaimer:metallic": 120.0,
     "void_reclaimer:silicate": 60.0
   },
-  "milestone": "void_reclaimer:starship",
+  "milestone": "void_reclaimer:dyson_tier_2",
   "result": {
     "count": 1,
     "id": "void_reclaimer:railgun_catcher"

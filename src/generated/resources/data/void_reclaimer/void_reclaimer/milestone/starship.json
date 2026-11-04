@@ -1,11 +1,20 @@
 {
   "criterion": {
-    "type": "void_reclaimer:items_made",
-    "items": [
-      "void_reclaimer:coolant_frame_plate",
-      "void_reclaimer:carbon_composite_plate",
-      "void_reclaimer:high_efficiency_solar_cell",
-      "void_reclaimer:micro_alloy_sheet"
+    "type": "void_reclaimer:all_of",
+    "criteria": [
+      {
+        "type": "void_reclaimer:milestone_reached",
+        "milestone": "void_reclaimer:expansion"
+      },
+      {
+        "type": "void_reclaimer:items_made",
+        "items": [
+          "void_reclaimer:coolant_frame_plate",
+          "void_reclaimer:carbon_composite_plate",
+          "void_reclaimer:high_efficiency_solar_cell",
+          "void_reclaimer:micro_alloy_sheet"
+        ]
+      }
     ]
   },
   "order": 50

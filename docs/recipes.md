@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-163 rows, with the 16 envelope colours as one and shells at the default price. 73 open in survival today.
+163 rows, with the 16 envelope colours as one and shells at the default price. 72 open in survival today.
 
 ## Replicator
 
@@ -52,7 +52,7 @@ Place 10 blocks
 
 ### Diversified
 
-Hold three kinds of dust at once
+Gather two kinds of dust
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
@@ -60,7 +60,6 @@ Hold three kinds of dust at once
 | `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 35 / 25 / 20 / 25 | 60 s |  |  |  |
 | `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
 | `holo_projector` | Holo Projector | blocks | 30 / 40 / 10 / 20 | 60 s |  |  |  |
-| `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 90 / 65 / 20 / 70 | 60 s |  |  |  |
 | `spinner` | Spinner (needs rotation) | blocks | 25 / 15 / 0 / 15 | 60 s |  |  |  |
 | `cloud_collector` | Cloud Collector | modules | 30 / 25 / 15 / 20 | 60 s |  | 1 |  |
 | `wreck_finder` | Wreck Finder | modules | 20 / 20 / 10 / 20 | 60 s |  | 1 |  |
@@ -71,7 +70,7 @@ Hold three kinds of dust at once
 
 ### Expansion
 
-Fill one kind of dust to capacity
+Gather 200 dust of one kind
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
@@ -160,20 +159,18 @@ Find its schematic in a wreck
 
 ### Starship (locked in survival)
 
-Make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet
+Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
-| `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |
-| `cargo_railgun` | Cargo Railgun | blocks | 160 / 80 / 40 / 80 | 150 s |  |  |  |
 | `chemical_thruster` | Chemical Thruster | blocks | 60 / 40 / 30 / 40 | 40 s |  |  |  |
 | `docking_clamp` | Docking Clamp | blocks | 40 / 30 / 10 / 60 | 60 s |  |  |  |
 | `helm` | Helm | blocks | 40 / 30 / 20 / 50 | 60 s |  |  |  |
 | `ion_thruster` | Ion Thruster | blocks | 50 / 50 / 40 / 30 | 40 s |  |  |  |
+| `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 90 / 65 / 20 / 70 | 60 s |  |  |  |
 | `launcher_coil` | Launcher Coil | blocks | 120 / 80 / 20 / 60 | 120 s | 1 Void Alloy |  |  |
 | `probe_casing` | Probe Casing | blocks | 30 / 20 / 0 / 10 | 30 s |  |  |  |
 | `probe_launcher` | Probe Launcher | blocks | 200 / 120 / 60 / 120 | 180 s |  |  |  |
-| `railgun_catcher` | Railgun Catcher | blocks | 120 / 60 / 30 / 60 | 120 s |  |  |  |
 | `relay` | Relay | blocks | 60 / 45 / 30 / 60 | 90 s |  |  |  |
 | `sensor_card` | Sensor Card | blocks | 10 / 10 / 0 / 5 | 15 s |  |  |  |
 | `station_core` | Station Core | blocks | 80 / 60 / 40 / 100 | 120 s |  |  |  |
@@ -209,11 +206,9 @@ Make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Ce
 | `shuttle_ridge` | Shuttle Ridge | parts | 16 / 12 / 8 / 11 | 45 s |  | 3 |  |
 | `shuttle_strut` | Shuttle Strut | parts | 10 / 8 / 5 / 7 | 30 s |  | 3 |  |
 | `shuttle_windshield` | Shuttle Windshield | parts | 24 / 18 / 12 / 16 | 60 s |  | 3 |  |
-| `solar_core_mk3` | Solar Core Mk III | parts | 180 / 130 / 80 / 100 | 240 s |  | 3 |  |
 | `toxic_air_filter` | Toxic Air Filter | parts | 40 / 30 / 30 / 20 | 90 s |  | 1 |  |
 | `uplink_module` | Uplink Module | parts | 60 / 40 / 40 / 30 | 90 s |  | 2 | Ship up |
 | `ship_ventral_fin` | Ventral Fin | parts | 16 / 12 / 8 / 10 | 45 s |  | 3 |  |
-| `portal_igniter` | Portal Igniter | tools | 12 / 10 / 8 / 12 | 15 s |  |  |  |
 | `ship_shell_parts` | Remote Shell: Ship | tools | 950 / 700 / 380 / 585 | 780 s |  |  |  |
 | `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 490 / 365 / 200 / 280 | 390 s |  |  |  |
 
@@ -282,9 +277,9 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 
 | Recipe | Machine | Takes | Makes | Heat | Rig |
 |---|---|---|---|---|---|
-| `andesite_propeller` | Mechanical Press | Carbon Composite Plate | Andesite Propeller |  | PressRigGameTests |
+| `andesite_propeller` | Basin and Press | Carbon Composite Plate | Andesite Propeller |  | BasinRigGameTests |
 | `levitite_blend` | Basin and Mixer | Pure Silicon Dust, Fine Carbon Powder | Levitite Blend | heated | BasinRigGameTests |
-| `steam_vent` | Mechanical Press | Micro-Alloy Sheet | Steam Vent |  | PressRigGameTests |
+| `steam_vent` | Basin and Press | Micro-Alloy Sheet | Steam Vent |  | BasinRigGameTests |
 | `carbon_composite_plate` | Mechanical Press | Carbon Paste | Carbon Composite Plate |  | PressRigGameTests |
 | `carbon_paste` | Basin and Mixer | Fine Carbon Powder, Water | Carbon Paste |  | BasinRigGameTests |
 | `high_purity_graphite` | Mechanical Press | Fine Carbon Powder | High-Purity Graphite |  | PressRigGameTests |
@@ -304,6 +299,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | GrindRigGameTests |
 | `electrolyzer_run` | Electrolyzer | Water | Oxygen Gas, Hydrogen Gas |  | MachineGameTests |
 | `nebulite_propellant` | Basin and Mixer | Oxygen Gas, Hydrogen Gas | Nebulite Propellant | superheated | BasinRigGameTests |
+| `packed_ice` | Basin and Press | Raw Ice Shards | Packed Ice |  | BasinRigGameTests |
 | `purified_water` | Basin and Mixer | Water | Purified Water | superheated | BasinRigGameTests |
 | `water_bucket` | Fan freezing | Water Bucket | Packed Ice, Bucket |  | MachineGameTests |
 | `water_from_cryo_ice` | Basin and Mixer | Crushed Cryo-Ice | Water | heated | BasinRigGameTests |
@@ -319,6 +315,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `spout_casting` | Spout on a Depot | Liquid Silicon | Quartz Wafer |  | MachineGameTests |
 | `bio_nutrient_slurry` | Basin and Mixer | Purified Water, Fine Carbon Powder, Ashen Slag | Bio-Nutrient Slurry |  | BasinRigGameTests |
 | `bio_nutrient_slurry_from_tributes` | Basin and Mixer | Purified Water, Slurry Feed | Bio-Nutrient Slurry |  | BasinRigGameTests |
+| `pylon_stone` | Basin and Press | Micro-Alloy Sheet, Ashen Slag | Pylon Stone |  | BasinRigGameTests |
 
 ## Made and used by nothing
 

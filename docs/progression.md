@@ -16,7 +16,7 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 | Create machines | The Replicator makes no Create item, there's no crafting surface, and space has no wood, stone, andesite or kelp | Decided: the Fabricator |
 | Rotation and Forge Energy | Nothing makes either, so the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can't run | Decided: a sunlight block |
 | Heat | A Blaze Burner needs a Blaze, and the Nether is locked. This also stops water, which comes from melting ice in a heated Basin | Decided: our own heater |
-| Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | Decided: a Basin recipe, and rock that holds it |
+| Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | The Basin recipe is done (4 Raw Ice Shards); rock that holds it comes with step 2 |
 | Electron Tubes | Tubes need crushing, and Crushing Wheels need Tubes | Decided: Fabricator and rock |
 
 ## The order of play
@@ -25,10 +25,11 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 | 1 | Awakening | Coming online, with 25 Metallic, 30 Silicate and 5 Carbon | Dust Sensor, Thruster Mk I, Rotor Arm, Scaffold |
 | 2 | First Dust | Gather any dust | Drone Kit, Core Mk I, tools, raw items |
 | 3 | First Structure | Place 10 blocks | Tether Anchor, Brass Trim |
-| 4 | Diversified | Gather three kinds of dust | Backup Core, Solar Core, Electrolyzer, Spinner, Cloud Siphon |
-| 5 | Expansion | One kind of dust full to capacity | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
+| 4 | Diversified | Gather two kinds of dust | Backup Core, Solar Core, Electrolyzer, Spinner, Cloud Siphon |
+| 5 | Expansion | Gather 200 of one kind of dust | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
 | Any time | Schematics | Used from wrecks | Six old parts and four paints |
-| 6 | Starship (locked) | Hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, portal parts, Spire |
+| 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, Launch Controller, Spire |
+| 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III |
 | 7a | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV |
 | 7b | Earthfall (locked) | Step onto ruined Earth | Aeronautics, airship kit, Monolith |
 | 8 | Restoration (locked) | 16 sectors healed | Shield Pylon, Pylon Stone, Shield Cell |
@@ -61,20 +62,20 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | When it opens | First Dust opens everything, with no new milestone | Ready with the Fabricator |
 | Rotation and FE | A new block that turns sunlight into rotation: 128 SU, tuneable in settings. Also steam. Mostly rely on a Create electric mod | Decided |
 | Heat | Our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy | Decided |
-| Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Ready |
+| Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Done: 4 shards to 1 |
 | New asteroid rock | Ice, Packed Ice, snow, Powder Snow, redstone and quartz ore, every type of stone, andesite veins, and other basic ores Create and its addons need | Ready, the list of ores to confirm from the addons |
 | Electron Tubes | All three: the Fabricator makes Crushing Wheels and Tubes, and asteroids hold redstone and quartz. The Fabricator still needs items, dust and energy | Ready with the Fabricator |
-| Expansion | Gather 200 of one kind in total | Ready |
-| Diversified | Two kinds of dust, not three | Ready |
+| Expansion | Gather 200 of one kind in total | Done |
+| Diversified | Two kinds of dust, not three | Done |
 | First Structure | Build a first base: a Backup Core on a platform | Ready: the Backup Core has to open earlier |
-| A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Ready |
-| The Mech | Make Expansion a requirement of Starship | Ready |
-| Launch Controller | Move it to Starship | Ready |
-| Monolith log gate | Remove it | Ready |
-| Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Ready |
-| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Ready. Open: tier 1 has no unlock yet |
+| A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Done |
+| The Mech | Make Expansion a requirement of Starship | Done |
+| Launch Controller | Move it to Starship | Done |
+| Monolith log gate | Remove it | Open (2026-11-04): which gate? Nothing in the code or the docs names one, so it waits for the owner |
+| Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Done |
+| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Open: tier 1 has no unlock yet, and tier 4's part |
 | Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Done: `#void_reclaimer:pylon_drivers` |
-| Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Ready |
+| Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Done: a sheet and 4 slag make 16 |
 | Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Ready once the sunlight block exists |
 | Chain recipes in JEI | Hide them until they're open | Open: First Dust now opens the factory, so this hides them for only the first minutes |
 | Global packs | No dependency: a docs line and one test | Ready |
@@ -122,4 +123,4 @@ From Omen, 2026-11-02. None blocks anything on `main`.
 - The RCS Thruster now starts with the Precision Mechanism, and the Quantum Receiver with the Composite Plate.
 
 ## Found by running rigs
-- **A press eats two key materials.** On a Depot, Carbon Paste goes past Carbon Composite Plate to an Andesite Propeller, and a Refined Metal Nodule past Micro-Alloy Sheet to a Steam Vent, because a press runs again on whatever it just made. The fix is decided above.
+- **A press ate two key materials (fixed).** On a Depot, Carbon Paste went past Carbon Composite Plate to an Andesite Propeller, and a Refined Metal Nodule past Micro-Alloy Sheet to a Steam Vent, because a press runs again on whatever it just made. Both routes are compacting in a Basin now.

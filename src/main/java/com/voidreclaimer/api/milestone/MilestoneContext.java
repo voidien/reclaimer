@@ -18,14 +18,28 @@ import net.minecraft.resources.ResourceLocation;
  * @param shieldUp     whether the Climate Shield is up, the same for every player
  * @param logsDecoded  how many logs of each kind have been decoded, the same for every player
  * @param archiveComplete whether every log there is has been decoded, the same for every player
+ * @param reached      ids of the milestones the player has already reached, including any reached earlier in the same check
  */
 public record MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
                                Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp,
-                               java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete) {
+                               java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete, Set<ResourceLocation> reached) {
     public MilestoneContext {
         itemsMade = Set.copyOf(itemsMade);
         dimensionsVisited = Set.copyOf(dimensionsVisited);
         logsDecoded = java.util.Map.copyOf(logsDecoded);
+        reached = Set.copyOf(reached);
+    }
+
+    public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,
+                            Set<ResourceLocation> itemsMade, Set<ResourceLocation> dimensionsVisited, int sectorsRestored, boolean shieldUp,
+                            java.util.Map<ResourceLocation, Integer> logsDecoded, boolean archiveComplete) {
+        this(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp, logsDecoded, archiveComplete, Set.of());
+    }
+
+    /** The same state with these milestones counted as reached. */
+    public MilestoneContext withReached(Set<ResourceLocation> milestones) {
+        return new MilestoneContext(dust, collected, blocksPlaced, dustCapacity, dysonTier, itemsMade, dimensionsVisited, sectorsRestored, shieldUp,
+                logsDecoded, archiveComplete, milestones);
     }
 
     public MilestoneContext(DustData dust, DustData collected, int blocksPlaced, float dustCapacity, int dysonTier,

@@ -40,6 +40,8 @@ public final class StarshipGameTests {
     public static void starshipNeedsOneItemFromEveryChainEvenIfLaterGivenAway(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 88_000.5, 80, 0.5);
         try {
+            // Starship follows Expansion (starshipWaitsForExpansion); this test is about the four chains.
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
             Replicator.checkMilestones(player);
             give(player, ModMaterials.COOLANT_FRAME_PLATE.get());
             Replicator.checkMilestones(player);
@@ -66,6 +68,7 @@ public final class StarshipGameTests {
     public static void shipRecipesWaitForTheStarshipMilestone(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 88_020.5, 80, 0.5);
         try {
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
             Replicator.checkMilestones(player);
             player.setData(ModAttachments.DUST, DustData.of(1000, 1000, 1000, 1000));
             helper.assertTrue(Replicator.queue(player, SHIP_KEEL) == ReplicatorLogic.QueueResult.LOCKED, "keel unlocked before the milestone");
@@ -84,6 +87,55 @@ public final class StarshipGameTests {
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
+        }
+    }
+
+    /** Starship follows Expansion (the owner's answer of 2026-11-02), and both can come in the same check. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void starshipWaitsForExpansion(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 88_200.5, 80, 0.5);
+        try {
+            give(player, ModMaterials.COOLANT_FRAME_PLATE.get());
+            give(player, ModMaterials.CARBON_COMPOSITE_PLATE.get());
+            give(player, ModMaterials.HIGH_EFFICIENCY_SOLAR_CELL.get());
+            give(player, ModMaterials.MICRO_ALLOY_SHEET.get());
+            Replicator.checkMilestones(player);
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.STARSHIP), "Starship with all four plates and no Expansion");
+            player.setData(ModAttachments.DUST_COLLECTED, DustData.of(Milestones.EXPANSION_DUST, 0, 0, 0));
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "Expansion with 200 of one kind gathered");
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.STARSHIP), "Starship did not follow Expansion in the same check");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** all_of, milestone_reached and dust_collected's of_one_kind, from a datapack: a pack's milestone can follow another one. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void datapackMilestonesCanFollowOthers(GameTestHelper helper) {
+        ResourceKey<com.voidreclaimer.api.milestone.Milestone> follower = ResourceKey.create(
+                com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "follower"));
+        ServerPlayer first = TestPlayers.survivalInDeepSpace(helper, 88_220.5, 80, 0.5);
+        ServerPlayer second = TestPlayers.survivalInDeepSpace(helper, 88_240.5, 80, 0.5);
+        try {
+            first.setData(ModAttachments.DUST_COLLECTED, DustData.of(30, 0, 0, 0));
+            Replicator.checkMilestones(first);
+            helper.assertFalse(Replicator.data(first).isUnlocked(follower), "followed a milestone it had not reached");
+            give(first, Items.STICK);
+            give(first, Items.FLINT);
+            Replicator.checkMilestones(first);
+            helper.assertTrue(Replicator.data(first).isUnlocked(follower), "did not follow toolmaker in the same check");
+
+            second.setData(ModAttachments.DUST_COLLECTED, DustData.of(20, 20, 0, 0));
+            give(second, Items.STICK);
+            give(second, Items.FLINT);
+            Replicator.checkMilestones(second);
+            helper.assertFalse(Replicator.data(second).isUnlocked(follower), "40 over two kinds counted as 30 of one");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(first);
+            TestPlayers.remove(second);
         }
     }
 
