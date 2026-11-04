@@ -197,13 +197,13 @@ final class BodyPanel {
             boolean selected = socketId.equals(selectedSocket);
             boolean hover = inside(mouseX, mouseY, x, ry, layout.treeWidth(), TREE_ROW);
             if (selected || hover) {
-                graphics.fill(x, ry, x + layout.treeWidth(), ry + TREE_ROW, selected ? 0xFF2E4A5E : 0xFF232D38);
+                graphics.fill(x, ry, x + layout.treeWidth(), ry + TREE_ROW, selected ? Kit.ROW_SELECTED : Kit.ROW);
             }
             int indent = x + 2 + 8 * Math.min(row.depth(), 4);
             boolean filled = !view.data().section(socketId).isEmpty();
-            graphics.fill(indent, ry + 3, indent + 5, ry + 8, filled ? ACCENT : 0xFF3A4A5A);
+            graphics.fill(indent, ry + 3, indent + 5, ry + 8, filled ? ACCENT : Kit.RIM);
             if (!filled) {
-                graphics.fill(indent + 1, ry + 4, indent + 4, ry + 7, 0xFF141A22);
+                graphics.fill(indent + 1, ry + 4, indent + 4, ry + 7, Kit.OUTLINE);
             }
             Component name = socketName(socketId);
             graphics.drawString(font, font.plainSubstrByWidth(name.getString(), x + layout.treeWidth() - indent - 10), indent + 8, ry + 2,
@@ -324,11 +324,11 @@ final class BodyPanel {
             for (BodyData.Mount mount : mounts) {
                 boolean selected = mount.equals(selectedMount);
                 boolean over = inside(mouseX, mouseY, mx, ty, SLOT, SLOT);
-                graphics.fill(mx, ty, mx + SLOT, ty + SLOT, selected ? 0xFF2E4A5E : over ? 0xFF2A3644 : 0xFF1E2630);
-                graphics.renderOutline(mx, ty, SLOT, SLOT, mount.equals(active) ? ACCENT : 0xFF3A4A5A);
+                graphics.fill(mx, ty, mx + SLOT, ty + SLOT, selected ? Kit.ROW_SELECTED : over ? Kit.ROW : Kit.INSET);
+                graphics.renderOutline(mx, ty, SLOT, SLOT, mount.equals(active) ? ACCENT : Kit.RIM);
                 ItemStack module = view.data().module(mount);
                 if (module.isEmpty()) {
-                    graphics.drawCenteredString(font, kindLetter(mount.kind()), mx + 8, ty + 4, 0xFF4A5A6A);
+                    graphics.drawCenteredString(font, kindLetter(mount.kind()), mx + 8, ty + 4, Kit.RIM);
                 } else {
                     graphics.renderItem(module, mx, ty);
                 }
@@ -384,7 +384,8 @@ final class BodyPanel {
             BodyRules.Check check = mount == null ? BodyRules.canInstallSection(view, socketId, stack)
                     : BodyRules.canInstallModule(view, mount, stack);
             boolean over = inside(mouseX, mouseY, sx, sy, SLOT, SLOT);
-            graphics.fill(sx, sy, sx + SLOT, sy + SLOT, over ? 0xFF2A3644 : 0xFF1E2630);
+            graphics.fill(sx, sy, sx + SLOT, sy + SLOT, over ? Kit.ROW : Kit.INSET);
+            graphics.renderOutline(sx, sy, SLOT, SLOT, Kit.RIM);
             graphics.renderItem(stack, sx, sy);
             if (check != BodyRules.Check.OK) {
                 graphics.fill(sx, sy, sx + SLOT, sy + SLOT, 0xA0101418);
@@ -463,7 +464,8 @@ final class BodyPanel {
             int sy = ty + 11 + (i / perRow) * STEP;
             ItemStack result = recipes.get(i).value().result();
             boolean over = inside(mouseX, mouseY, sx, sy, SLOT, SLOT);
-            graphics.fill(sx, sy, sx + SLOT, sy + SLOT, over ? 0xFF2A3644 : 0xFF1E2630);
+            graphics.fill(sx, sy, sx + SLOT, sy + SLOT, over ? Kit.ROW : Kit.INSET);
+            graphics.renderOutline(sx, sy, SLOT, SLOT, Kit.RIM);
             graphics.renderItem(result, sx, sy);
             if (over) {
                 hover.stack = result;
@@ -560,7 +562,7 @@ final class BodyPanel {
         ty += 13;
         int sx = tx;
         // "Default" swatch, then the palette.
-        graphics.renderOutline(sx, ty, 9, 9, paint.accent().isEmpty() ? 0xFFFFFFFF : 0xFF3A4A5A);
+        graphics.renderOutline(sx, ty, 9, 9, paint.accent().isEmpty() ? 0xFFFFFFFF : Kit.RIM);
         graphics.drawString(font, "-", sx + 2, ty, DIM, false);
         regions.add(new Region(sx, ty, 9, 9, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
                 cosmetics.withPaint(socketId, new Cosmetics.SectionPaint(paint.casing(), java.util.Optional.empty()))))));
@@ -664,7 +666,8 @@ final class BodyPanel {
 
     private void chip(GuiGraphics graphics, int bx, int by, int bw, Component label, boolean active, int mouseX, int mouseY) {
         boolean hover = inside(mouseX, mouseY, bx, by, bw, 11);
-        graphics.fill(bx, by, bx + bw, by + 11, active ? 0xFF2E4A5E : hover ? 0xFF2A3644 : 0xFF1E2630);
+        graphics.fill(bx, by, bx + bw, by + 11, active ? Kit.ROW_SELECTED : hover ? Kit.ROW : Kit.INSET);
+        graphics.renderOutline(bx, by, bw, 11, active ? ACCENT : Kit.RIM);
         graphics.drawString(font, label, bx + 3, by + 2, active ? ACCENT : TEXT, false);
     }
 
