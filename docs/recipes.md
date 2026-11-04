@@ -52,7 +52,7 @@ Place 10 blocks
 
 ### Diversified
 
-Hold three kinds of dust at once
+Gather two kinds of dust
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
@@ -71,7 +71,7 @@ Hold three kinds of dust at once
 
 ### Expansion
 
-Fill one kind of dust to capacity
+Gather 200 dust of one kind
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
@@ -160,7 +160,7 @@ Find its schematic in a wreck
 
 ### Starship (locked in survival)
 
-Make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet
+Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
