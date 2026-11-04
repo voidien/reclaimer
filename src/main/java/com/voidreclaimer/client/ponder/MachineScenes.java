@@ -557,6 +557,48 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /** Structure {@code ponder/data_monolith.nbt}: the Monolith's block and its tower of Monolith Stone, the built-in shape, as built. */
+    static void dataMonolith(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("data_monolith", "Raising a Data Monolith");
+        scene.configureBasePlate(0, 0, 5);
+        // 24 blocks tall on a 5-wide base: small, and lowered, so the whole tower is in view.
+        scene.scaleSceneView(0.18f);
+        scene.setSceneOffsetY(-2f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos monolith = util.grid().at(2, 1, 2);
+        scene.world().showSection(util.select().position(monolith), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("A Data Monolith stands on healed ground, one to a sector, and calls the survivors back").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(monolith));
+        scene.idle(90);
+
+        scene.overlay().showText(90).text("Set down, it shows a ghost of its tower. Fill the ghost with Monolith Stone: near one, the Nanite Swarm prints it by itself")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(monolith));
+        // The tower goes up as print mode builds it, from the bottom.
+        for (int y = 1; y <= 24; y += 3) {
+            scene.world().showSection(util.select().fromTo(0, y, 0, 4, Math.min(24, y + 2), 4).substract(util.select().position(monolith)), Direction.DOWN);
+            scene.idle(12);
+        }
+        scene.idle(10);
+
+        scene.world().modifyBlock(monolith, state -> state.setValue(com.voidreclaimer.monolith.MonolithBlock.LIT, true), false);
+        scene.overlay().showText(80).text("Once full, it rises and runs on Forge Energy, which any stone of the tower takes").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 4, 0), Direction.NORTH));
+        scene.idle(90);
+
+        scene.overlay().showText(90).text("Lit, it builds a village a house at a time, and a villager comes to each finished house").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 24, 2)));
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 3, 0), Direction.NORTH), net.createmod.catnip.math.Pointing.RIGHT, 60).rightClick();
+        scene.overlay().showText(90).text("Right-click it for its screen: power, trust, houses, and the tributes the village leaves, which funnels can take")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 3, 0), Direction.NORTH));
+        scene.idle(100);
+    }
+
     /** Structure {@code ponder/station.nbt}: a Station Core in a ring of casing, a Docking Clamp facing east with a lever, and a small ship off east. */
     static void station(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

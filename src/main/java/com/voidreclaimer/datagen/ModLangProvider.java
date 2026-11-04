@@ -887,6 +887,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
         add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");
         add("void_reclaimer.ponder.holo_projector.text_3", "A computer or a Create Display Link can write its lines instead");
+        add("void_reclaimer.ponder.data_monolith.header", "Raising a Data Monolith");
+        add("void_reclaimer.ponder.data_monolith.text_1", "A Data Monolith stands on healed ground, one to a sector, and calls the survivors back");
+        add("void_reclaimer.ponder.data_monolith.text_2", "Set down, it shows a ghost of its tower. Fill the ghost with Monolith Stone: near one, the Nanite Swarm prints it by itself");
+        add("void_reclaimer.ponder.data_monolith.text_3", "Once full, it rises and runs on Forge Energy, which any stone of the tower takes");
+        add("void_reclaimer.ponder.data_monolith.text_4", "Lit, it builds a village a house at a time, and a villager comes to each finished house");
+        add("void_reclaimer.ponder.data_monolith.text_5", "Right-click it for its screen: power, trust, houses, and the tributes the village leaves, which funnels can take");
         add("void_reclaimer.ponder.station.header", "Building a Station and Docking at It");
         add("void_reclaimer.ponder.station.text_1", "A Station Core is the heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station");
         add("void_reclaimer.ponder.station.text_2", "Right-click it to open the station's chest. The Replicator works faster near it");
