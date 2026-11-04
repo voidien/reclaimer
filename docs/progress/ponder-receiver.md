@@ -1,0 +1,3 @@
+## A Ponder scene for the Quantum Receiver
+- `/ponder void_reclaimer:quantum_receiver`, or W over the item: "Drawing Power from the Dyson Sphere". A Receiver turns an Encased Fan down a shaft, the fan facing the camera so its blades show the turning. Five lines: what it is, nothing without a truss in orbit, capacity growing with each truss a Mass Driver launches, goggles showing the shell, and that it alone charges a Shield Pylon. No numbers, as they are config values.
+- Checked in the client: the words read in order, and the fan turns once the Receiver does. The first layout had the fan facing away, so its blades never showed.

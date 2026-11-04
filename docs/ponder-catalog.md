@@ -12,6 +12,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Cloud Siphon | `cloud_siphon` | Condensing a Dust Cloud |
 | Chemical Thruster | `chemical_thruster` | Pushing a Ship with a Chemical Thruster |
 | Heater | `heater` | Heating a Basin with the Heater |
+| Quantum Receiver | `quantum_receiver` | Drawing Power from the Dyson Sphere |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -37,7 +38,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `data_monolith` | The ghost, printing it, power and the slots |
 | `shield_pylon` | The ghost, the tunnels, which way the shaft runs |
-| `quantum_receiver` | Output grows with the trusses launched |
 | `cargo_railgun` | Linking the two ends with a Sensor Card |
 | `railgun_catcher` | Power to catch, slots for funnels and pipes |
 | `probe_launcher` | Aiming, casings and rotation |

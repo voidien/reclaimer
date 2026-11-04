@@ -201,4 +201,39 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().blockSurface(heater, Direction.WEST));
         scene.idle(90);
     }
+
+    /** Structure {@code ponder/quantum_receiver.nbt}: a Receiver turning an Encased Fan down a shaft, the fan facing the camera. */
+    static void quantumReceiver(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("quantum_receiver", "Drawing Power from the Dyson Sphere");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos receiver = util.grid().at(3, 1, 2);
+        scene.world().showSection(util.select().position(receiver), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(receiver));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().fromTo(1, 1, 2, 2, 1, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(70).text("With no Shell Truss Module in orbit it gives nothing").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(receiver));
+        scene.idle(80);
+
+        scene.world().setKineticSpeed(util.select().fromTo(1, 1, 2, 3, 1, 2), 128f);
+        scene.overlay().showText(80).text("Each truss a Mass Driver launches into the shell adds to its stress capacity, up to the full amount once the shell is whole")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(receiver));
+        scene.idle(90);
+
+        scene.overlay().showText(70).text("Engineer's Goggles show how much of the shell is up").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(receiver));
+        scene.idle(80);
+
+        scene.overlay().showText(80).text("It is the only source that charges a Shield Pylon: another one turns a pylon and charges nothing").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(receiver));
+        scene.idle(90);
+    }
 }
