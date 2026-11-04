@@ -1357,6 +1357,8 @@ public final class ModLangProvider extends LanguageProvider {
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
+        add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
+        add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");

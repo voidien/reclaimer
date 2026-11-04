@@ -161,7 +161,11 @@ public final class Config {
     }
 
     private static void toggle(String key, String comment) {
-        TOGGLES.put(key, BUILDER.comment(comment, "Recipes read this when they load: restart or /reload after changing it.").define(key, true));
+        toggle(key, comment, true);
+    }
+
+    private static void toggle(String key, String comment, boolean on) {
+        TOGGLES.put(key, BUILDER.comment(comment, "Recipes read this when they load: restart or /reload after changing it.").define(key, on));
     }
 
     public static final ModConfigSpec.DoubleValue ELECTROLYZER_STRESS;
@@ -565,6 +569,7 @@ public final class Config {
 
         BUILDER.comment("Materials from the four nebulae and the Create chains that process them. Switch off what you don't want.").push("materials");
         toggle("replicatorRawItems", "The Replicator can turn dust into the raw nebula items (Raw Ice Shards, Carbon Flakes, Silicon Grit, Metallic Grains).");
+        toggle("craftingTableRecipe", "The vanilla crafting table has its recipe. Off: there is no crafting table in space, the Fabricator crafts, and one found in a wreck still works.", false);
         toggle("iceChain", "Create recipes of the Ice nebula chain (cryo-ice, purified water, propellant, coolant).");
         toggle("carbonChain", "Create recipes of the Carbon nebula chain (powder, paste, composite plate, slurry, tiles, graphite).");
         toggle("siliconChain", "Create recipes of the Silicon nebula chain (silicon dust, liquid silicon, doped ingot, solar cell, sensor unit).");

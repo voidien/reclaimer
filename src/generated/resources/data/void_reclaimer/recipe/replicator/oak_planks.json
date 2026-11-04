@@ -1,0 +1,13 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:materials",
+  "cost": {
+    "void_reclaimer:carbon": 8.0
+  },
+  "milestone": "void_reclaimer:first_dust",
+  "result": {
+    "count": 4,
+    "id": "minecraft:oak_planks"
+  },
+  "ticks": 400
+}

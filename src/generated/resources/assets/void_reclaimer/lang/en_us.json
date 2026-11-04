@@ -1193,6 +1193,8 @@
   "replicator.void_reclaimer.description.mining_laser": "A drill you don't have to fly up to: it grinds asteroid rock to dust from 16 blocks off, half as fast as the Mechanical Drill and for three times the energy. For a Mech or bigger.",
   "replicator.void_reclaimer.description.monolith_stone": "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.",
   "replicator.void_reclaimer.description.nanite_swarm": "Builds blocks for you in empty space in front of you, for a little energy each.",
+  "replicator.void_reclaimer.description.oak_log": "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.",
+  "replicator.void_reclaimer.description.oak_planks": "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.",
   "replicator.void_reclaimer.description.ore_prospector": "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.",
   "replicator.void_reclaimer.description.payload_chamber": "The middle of the old three-block Mass Driver. Inert: load payloads into the Launch Controller instead.",
   "replicator.void_reclaimer.description.planetary_grid": "Hold it to see ruined Earth's 16 sectors and which ones are restored, from anywhere.",
