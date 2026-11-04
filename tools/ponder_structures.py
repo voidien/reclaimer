@@ -78,6 +78,14 @@ STRUCTURES = {
     # A Holo Projector, and an Electrolyzer beside it for the readout of the device beside it.
     'holo_projector': {(2, 1, 2): {'Name': 'void_reclaimer:holo_projector', 'Properties': {'facing': 'north'}},
                        (3, 1, 2): machine('electrolyzer')},
+    # A small station: a Station Core in a ring of casing, a Docking Clamp facing out east with a lever on it, and a two-block ship off to the
+    # east, which the scene slides in to touch the clamp's face.
+    'station': {(0, 1, 1): {'Name': 'create:andesite_casing'}, (0, 1, 2): {'Name': 'create:andesite_casing'}, (0, 1, 3): {'Name': 'create:andesite_casing'},
+                (1, 1, 1): {'Name': 'create:andesite_casing'}, (1, 1, 3): {'Name': 'create:andesite_casing'},
+                (2, 1, 1): {'Name': 'create:andesite_casing'}, (2, 1, 3): {'Name': 'create:andesite_casing'},
+                (1, 1, 2): {'Name': 'void_reclaimer:station_core', 'Properties': {'facing': 'west'}},
+                (2, 1, 2): {'Name': 'void_reclaimer:docking_clamp', 'Properties': {'facing': 'east'}}, (2, 2, 2): LEVER,
+                (4, 1, 2): {'Name': 'create:brass_casing'}, (4, 1, 3): {'Name': 'create:brass_casing'}},
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},

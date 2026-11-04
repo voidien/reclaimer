@@ -22,6 +22,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Ion Thruster (`ion_thruster`), RCS Thruster (`rcs_thruster`) and Gyroscope (`gyroscope`) | `ship_parts` | Flying a Ship on Forge Energy |
 | Bio Engine | `bio_engine` | Flying on Earth with a Bio Engine |
 | Holo Projector | `holo_projector` | Showing Words with a Holo Projector |
+| Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -47,8 +48,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `data_monolith` | The ghost, printing it, power and the slots |
 | `shield_pylon` | The ghost, the tunnels, which way the shaft runs |
-| `station_core` | Assembling a station |
-| `docking_clamp` | Alignment between two ships |
 | `helm` | What it steers and how a ship is assembled |
 | `airship_propeller` | Rotation and thin air |
 

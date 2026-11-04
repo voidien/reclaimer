@@ -557,6 +557,57 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /** Structure {@code ponder/station.nbt}: a Station Core in a ring of casing, a Docking Clamp facing east with a lever, and a small ship off east. */
+    static void station(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("station", "Building a Station and Docking at It");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos core = util.grid().at(1, 1, 2);
+        BlockPos clamp = util.grid().at(2, 1, 2);
+        BlockPos lever = util.grid().at(2, 2, 2);
+        scene.world().showSection(util.select().fromTo(0, 1, 1, 2, 1, 3).substract(util.select().position(clamp)), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(core), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick().whileSneaking();
+        scene.overlay().showText(90).text("A Station Core is the heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(core));
+        scene.idle(100);
+
+        scene.overlay().showText(80).text("Right-click it to open the station's chest. The Replicator works faster near it").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(core, Direction.WEST));
+        scene.idle(90);
+
+        scene.overlay().showText(80).text("A Backup Core aboard brings you back wherever the station has gone").placeNearTarget()
+                .pointAt(util.vector().topOf(core));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().position(clamp), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(70).text("Build a Docking Clamp into it, its face outward").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
+        scene.idle(80);
+
+        var ship = scene.world().showIndependentSection(util.select().fromTo(4, 1, 2, 4, 1, 3), Direction.WEST);
+        scene.idle(15);
+        scene.world().moveSection(ship, new net.minecraft.world.phys.Vec3(-1, 0, 0), 20);
+        scene.idle(25);
+        scene.world().showSection(util.select().position(lever), Direction.DOWN);
+        scene.idle(10);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.overlay().showText(90).text("A ship touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(100);
+
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.idle(10);
+        scene.world().moveSection(ship, new net.minecraft.world.phys.Vec3(1, 0, 0), 20);
+        scene.overlay().showText(70).text("Power off, or sneak-use again, and it goes free as its own ship").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
+        scene.idle(80);
+    }
+
     /**
      * A projector's saved display, showing {@code lines}, facing the way the projector does: a display that turns to the camera turns to the
      * player's, which in a scene is not the one looking.
