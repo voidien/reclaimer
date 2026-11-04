@@ -783,6 +783,7 @@
   "message.void_reclaimer.probe.landed": "A probe has landed at %s %s %s. Its chunk stays loaded for %s seconds.",
   "message.void_reclaimer.pylon.axis.x": "east to west",
   "message.void_reclaimer.pylon.axis.z": "north to south",
+  "message.void_reclaimer.pylon.no_receiver": "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM, but no Quantum Receiver drives it: only the Sphere's power charges it",
   "message.void_reclaimer.pylon.no_shaft": "Pylon: %s/%s cells, %s/%s mB, %s%%, no shaft: it runs %s",
   "message.void_reclaimer.pylon.not_corner": "A Shield Pylon stands in a corner sector of the planet",
   "message.void_reclaimer.pylon.not_earth": "A Shield Pylon only stands on Earth",

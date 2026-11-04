@@ -74,7 +74,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Monolith log gate | Remove it | Open (2026-11-04): which gate? Nothing in the code or the docs names one, so it waits for the owner |
 | Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Done |
 | Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Open: tier 1 has no unlock yet, and tier 4's part |
-| Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Ready, to prove in a test |
+| Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Done: `#void_reclaimer:pylon_drivers` |
 | Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Done: a sheet and 4 slag make 16 |
 | Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Ready once the sunlight block exists |
 | Chain recipes in JEI | Hide them until they're open | Open: First Dust now opens the factory, so this hides them for only the first minutes |

@@ -198,6 +198,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.pylon.unraised", "Shield Pylon: %s of %s blocks left to fill with the Nanite Swarm");
         add("message.void_reclaimer.pylon.state", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM");
         add("message.void_reclaimer.pylon.no_shaft", "Pylon: %s/%s cells, %s/%s mB, %s%%, no shaft: it runs %s");
+        add("message.void_reclaimer.pylon.no_receiver", "Pylon: %s/%s cells, %s/%s mB, %s%%, %s RPM, but no Quantum Receiver drives it: only the Sphere's power charges it");
         add("message.void_reclaimer.pylon.axis.x", "east to west");
         add("message.void_reclaimer.pylon.axis.z", "north to south");
         add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
