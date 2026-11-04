@@ -925,6 +925,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.shield_pylon.text_3", "A tunnel runs in from each side at the bottom. A shaft down the two along the way it faces charges it, and only a Quantum Receiver's does");
         add("void_reclaimer.ponder.shield_pylon.text_4", "Pipe Bio-Nutrient Slurry down one of the other two, and give it Shield Cells by hand or a funnel on any of its stones");
         add("void_reclaimer.ponder.shield_pylon.text_5", "With all four pylons charged, a right-click on one, or the Monolith's screen, raises the Climate Shield");
+        add("void_reclaimer.ponder.assembly.header", "Making Parts by Sequenced Assembly");
+        add("void_reclaimer.ponder.assembly.text_1", "Some of our parts, such as the Zero-G Precision Frame, are made by Create's Sequenced Assembly");
+        add("void_reclaimer.ponder.assembly.text_2", "The part rides the belt under a Deployer, a Mechanical Press and a Spout, which each do their step in the order its recipe says");
+        add("void_reclaimer.ponder.assembly.text_3", "Send it round again as many times as the recipe asks. JEI shows each part's steps and loops");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");
