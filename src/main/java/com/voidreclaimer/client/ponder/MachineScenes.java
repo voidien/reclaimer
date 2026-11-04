@@ -771,6 +771,50 @@ final class MachineScenes {
         scene.idle(80);
     }
 
+    /** Structure {@code ponder/shield_pylon.nbt}: a pylon's base, 8 of its 60 layers, with a Receiver's shaft and a slurry pipe in the near tunnels. */
+    static void shieldPylon(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("shield_pylon", "Charging a Shield Pylon");
+        scene.configureBasePlate(0, 0, 10);
+        scene.scaleSceneView(0.55f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos pylon = util.grid().at(5, 1, 5);
+        Selection shaft = util.select().fromTo(0, 1, 5, 4, 1, 5);
+        Selection pipe = util.select().fromTo(5, 1, 0, 5, 1, 4);
+        scene.world().showSection(util.select().position(pylon), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("A Shield Pylon stands in one of the planet's corner sectors, once every sector is healed and a Data Monolith stands")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(pylon));
+        scene.idle(100);
+
+        for (int y = 1; y <= 8; y += 2) {
+            scene.world().showSection(util.select().fromTo(1, y, 1, 9, y + 1, 9).substract(util.select().position(pylon)).substract(shaft).substract(pipe), Direction.DOWN);
+            scene.idle(12);
+        }
+        scene.overlay().showText(100).text("Set down, it shows a ghost to fill with Pylon Stone. It narrows as it rises, 60 blocks in all: only its base is shown here")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 8, 1)));
+        scene.idle(110);
+
+        scene.world().showSection(shaft, Direction.EAST);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(0, 1, 5, 5, 1, 5), 128f);
+        scene.overlay().showText(100).text("A tunnel runs in from each side at the bottom. A shaft down the two along the way it faces charges it, and only a Quantum Receiver's does")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(0, 1, 5)));
+        scene.idle(110);
+
+        scene.world().showSection(pipe, Direction.SOUTH);
+        scene.idle(10);
+        scene.overlay().showText(100).text("Pipe Bio-Nutrient Slurry down one of the other two, and give it Shield Cells by hand or a funnel on any of its stones")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(5, 1, 0)));
+        scene.idle(110);
+
+        scene.overlay().showText(90).text("With all four pylons charged, a right-click on one, or the Monolith's screen, raises the Climate Shield")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 8, 1)));
+        scene.idle(100);
+    }
+
     /**
      * A projector's saved display, showing {@code lines}, facing the way the projector does: a display that turns to the camera turns to the
      * player's, which in a scene is not the one looking.
