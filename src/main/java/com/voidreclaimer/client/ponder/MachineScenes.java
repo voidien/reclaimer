@@ -815,6 +815,38 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /** Structure {@code ponder/heater.nbt}, the heated mixer rig with our Heater: what our mixed parts are made on. */
+    static void mixing(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("mixing", "Mixing Parts in a Basin");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos heater = util.grid().at(2, 1, 2);
+        BlockPos basin = util.grid().at(2, 2, 2);
+        scene.world().showSection(util.select().position(basin), Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(1, 4, 2, 2, 5, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(1, 4, 2, 2, 5, 2), 64f);
+        scene.overlay().showText(80).text("Carbon Paste, Silicon-Carbide Slurry and Doped Silicon Ingots are mixed in a Basin under a Mechanical Mixer").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(basin));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().position(heater), Direction.UP);
+        scene.idle(10);
+        scene.world().modifyBlock(heater, state -> state.setValue(com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+                com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED), false);
+        scene.overlay().showText(90).text("Some need heat, and a few need it superheated: a Heater under the Basin gives both, with no Blaze").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(heater, Direction.WEST));
+        scene.idle(100);
+
+        scene.overlay().showText(80).text("Our fluids, such as Purified Water and Nebulite Propellant, are mixed the same way. JEI shows each recipe and its heat")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(basin));
+        scene.idle(90);
+    }
+
     /** Structure {@code ponder/assembly.nbt}, the assembly rig: a belt under a Deployer, a Press and a Spout. */
     static void assembly(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

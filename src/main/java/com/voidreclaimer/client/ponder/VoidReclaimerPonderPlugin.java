@@ -34,6 +34,11 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.RCS_THRUSTER.getId(), "ship_parts", MachineScenes::shipParts);
         helper.addStoryBoard(ModBlocks.GYROSCOPE.getId(), "ship_parts", MachineScenes::shipParts);
         helper.addStoryBoard(ModBlocks.BIO_ENGINE.getId(), "bio_engine", MachineScenes::bioEngine);
+        // Basin mixing on the heated mixer rig, with our Heater under it, for the parts mixed that way.
+        for (var part : java.util.List.of(com.voidreclaimer.registry.ModMaterials.CARBON_PASTE, com.voidreclaimer.registry.ModMaterials.SILICON_CARBIDE_SLURRY,
+                com.voidreclaimer.registry.ModMaterials.DOPED_SILICON_INGOT)) {
+            helper.addStoryBoard(part.getId(), "heater", MachineScenes::mixing);
+        }
         // The assembly rig, which AssemblyRigGameTests runs for every Sequenced Assembly recipe of ours, for the parts it makes.
         for (var part : java.util.List.of(com.voidreclaimer.registry.ModMaterials.ZERO_G_PRECISION_FRAME, com.voidreclaimer.registry.ModMaterials.ATMOSPHERIC_CATALYST_CORE,
                 com.voidreclaimer.registry.ModMaterials.DYSON_SHELL_TRUSS_MODULE, com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD,
