@@ -50,7 +50,8 @@ public final class FabricatorPeripheral implements GenericPeripheral {
 
     /**
      * Cancels job {@code index} (from 1, as {@link #getJobs} lists them) and puts what it took into the output, as a computer has no body
-     * to give it back to. Returns false, with nothing changed, when the items would not all fit.
+     * to give it back to. Returns false, with nothing changed, when the items would not all fit, or when the job took dust: only a body holds
+     * dust, so only its owner cancels that job.
      */
     @LuaFunction(mainThread = true)
     public final boolean cancel(FabricatorBlockEntity fabricator, int index) throws LuaException {

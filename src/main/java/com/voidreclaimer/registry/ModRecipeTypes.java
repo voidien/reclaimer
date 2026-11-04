@@ -16,5 +16,9 @@ public final class ModRecipeTypes {
     public static final Supplier<RecipeType<com.voidreclaimer.machine.FreezingRecipe>> FREEZING = RECIPE_TYPES.register("freezing",
             () -> RecipeType.simple(VoidReclaimer.id("freezing")));
 
+    /** The Fabricator's own recipes: items, dust and energy in, each with its own time. */
+    public static final Supplier<RecipeType<com.voidreclaimer.fabricator.FabricatingRecipe>> FABRICATING = RECIPE_TYPES.register("fabricating",
+            () -> RecipeType.simple(VoidReclaimer.id("fabricating")));
+
     private ModRecipeTypes() {}
 }

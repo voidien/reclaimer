@@ -118,10 +118,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
 
     /**
      * Cancels job {@code index} and puts what it took into the output, for a computer, which has no body to give it back to. Refused, with
-     * nothing changed, when it would not all fit.
+     * nothing changed, when it would not all fit, or when the job took dust: only a body holds dust.
      */
     public boolean cancelIntoOutput(int index) {
-        if (index < 0 || index >= jobs.size() || !fits(jobs.get(index).paid())) {
+        if (index < 0 || index >= jobs.size() || !jobs.get(index).dust().isFree() || !fits(jobs.get(index).paid())) {
             return false;
         }
         FabricatorJob job = remove(index);
@@ -194,6 +194,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             if (head.isDone() && fabricator.roomChanged) {
                 fabricator.roomChanged = false;
                 if (fabricator.fits(head.delivers())) {
+                    if (head.results().isEmpty() && !head.dust().isFree()) {
+                        LOGGER.warn("A Fabricator job at {} makes what can't be read back ({}): it gives back its items, but its dust {} is lost",
+                                pos, head.recipe(), head.dust().amounts());
+                    }
                     List<ItemStack> delivered = head.delivers().stream().map(ItemStack::copy).toList();
                     if (!head.results().isEmpty() && level instanceof ServerLevel server) {
                         Fabricator.credit(server, head, delivered.get(0));

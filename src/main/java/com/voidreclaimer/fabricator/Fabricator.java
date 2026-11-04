@@ -245,6 +245,10 @@ public final class Fabricator {
     /** {@link #queue}, saying what came of it only when {@code tell}: a batch says it once, at the end ({@link #tell}). */
     public static FabricatorRules.Result queue(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id, boolean tell) {
         Level level = player.level();
+        RecipeHolder<FabricatingRecipe> own = fabricating(level, id);
+        if (own != null) {
+            return queueOwn(player, fabricator, own, tell);
+        }
         RecipeHolder<CraftingRecipe> holder = recipe(level, id);
         boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || player.getRecipeBook().contains(holder);
         EnergyData energy = player.getData(ModAttachments.ENERGY);
@@ -269,10 +273,78 @@ public final class Fabricator {
         ItemStack made = payment.results().get(0);
         // The recipe is learned now; the crafting stat and triggers wait for the item itself (credit), so a cancel can't farm them.
         player.awardRecipes(List.<RecipeHolder<?>>of(holder));
-        fabricator.add(new FabricatorJob(id, payment.results(), payment.plan().items(), java.util.Optional.of(player.getUUID()), 0,
-                Config.FABRICATOR_CRAFT_TICKS.get()));
+        fabricator.add(new FabricatorJob(id, payment.results(), payment.plan().items(), java.util.Optional.of(player.getUUID()),
+                com.voidreclaimer.replicator.DustCost.NONE, 0, Config.FABRICATOR_CRAFT_TICKS.get()));
         if (tell) {
             tell(player, result, made, 1);
+        }
+        return result;
+    }
+
+    /** One of the Fabricator's own recipes with this id, or null. Its result may be kept out by {@code #void_reclaimer:not_fabricated} too. */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    public static RecipeHolder<FabricatingRecipe> fabricating(Level level, ResourceLocation id) {
+        return level.getRecipeManager().byKey(id)
+                .filter(holder -> holder.value() instanceof FabricatingRecipe recipe && !recipe.result().is(com.voidreclaimer.registry.ModTags.NOT_FABRICATED))
+                .map(holder -> (RecipeHolder<FabricatingRecipe>) holder)
+                .orElse(null);
+    }
+
+    /**
+     * How to pay one of our recipes' items from {@code inventory}, or null. As for a crafting job, nothing worn, enchanted, named or damaged
+     * is spent (those stacks are left out, their slots kept, so the plan still takes from the right slots), and the narrowest inputs go
+     * first, so a tag never takes the one item a single-item input needs.
+     */
+    @Nullable
+    static RecipeInputs.Plan planOwn(List<ItemStack> inventory, FabricatingRecipe recipe) {
+        List<ItemStack> usable = inventory.stream().map(stack -> usable(stack) ? stack : ItemStack.EMPTY).toList();
+        List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = recipe.inputs().stream()
+                .sorted(java.util.Comparator.comparingInt(input -> input.ingredient().getItems().length)).toList();
+        return RecipeInputs.plan(usable, inputs);
+    }
+
+    /** Whether the player may run {@code recipe} yet: it has no milestone, or they have reached it. */
+    public static boolean unlocked(net.minecraft.world.entity.player.Player player, FabricatingRecipe recipe) {
+        return recipe.milestone().map(milestone -> player.getData(ModAttachments.REPLICATOR).isUnlocked(milestone)).orElse(true);
+    }
+
+    /**
+     * Queues one of the Fabricator's own recipes: its milestone, the room, its energy, its dust, then its items, checked in that order and
+     * paid in full together. The dust goes with the job, so a cancel gives it back.
+     */
+    private static FabricatorRules.Result queueOwn(ServerPlayer player, FabricatorBlockEntity fabricator, RecipeHolder<FabricatingRecipe> holder, boolean tell) {
+        FabricatingRecipe recipe = holder.value();
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        FabricatorRules.Result result = FabricatorRules.check(true, unlocked(player, recipe), fabricator.jobs().size(), Config.FABRICATOR_QUEUE.get(),
+                Energy.isExempt(player), energy.lowPower(), energy.energy(), recipe.energy());
+        com.voidreclaimer.dust.DustData dust = player.getData(ModAttachments.DUST);
+        if (result == FabricatorRules.Result.QUEUED && !recipe.cost().canAfford(dust)) {
+            result = FabricatorRules.Result.MISSING_DUST;
+        }
+        List<ItemStack> inventory = slots(player.getInventory());
+        RecipeInputs.Plan plan = result == FabricatorRules.Result.QUEUED ? planOwn(inventory, recipe) : null;
+        if (result == FabricatorRules.Result.QUEUED && plan == null) {
+            result = FabricatorRules.Result.MISSING_ITEMS;
+        } else if (result == FabricatorRules.Result.QUEUED && !FabricatorBlockEntity.fitsEmpty(recipe.results())) {
+            result = FabricatorRules.Result.NOT_A_RECIPE;
+        }
+        if (result != FabricatorRules.Result.QUEUED) {
+            if (tell && result == FabricatorRules.Result.LOCKED && recipe.milestone().isPresent()) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.locked_until",
+                        com.voidreclaimer.replicator.Milestones.title(player.registryAccess(), recipe.milestone().get())).withStyle(ChatFormatting.GRAY), true);
+            } else if (tell) {
+                tell(player, result, ItemStack.EMPTY, 0);
+            }
+            return result;
+        }
+        plan.take(inventory);
+        player.setData(ModAttachments.DUST, recipe.cost().takeFrom(dust));
+        player.syncData(ModAttachments.DUST);
+        Energy.consume(player, recipe.energy());
+        fabricator.add(new FabricatorJob(holder.id(), recipe.results(), plan.items(), java.util.Optional.of(player.getUUID()), recipe.cost(), 0, recipe.ticks()));
+        if (tell) {
+            tell(player, result, recipe.result(), 1);
         }
         return result;
     }
@@ -295,10 +367,7 @@ public final class Fabricator {
             return;
         }
         made.onCraftedBy(owner.level(), owner, made.getCount());
-        RecipeHolder<CraftingRecipe> holder = recipe(level, job.recipe());
-        if (holder != null) {
-            owner.triggerRecipeCrafted(holder, job.paid());
-        }
+        level.getRecipeManager().byKey(job.recipe()).ifPresent(holder -> owner.triggerRecipeCrafted(holder, job.paid()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent(
                 owner, made, new net.minecraft.world.SimpleContainer(job.paid().stream().map(ItemStack::copy).toArray(ItemStack[]::new))));
     }
@@ -308,9 +377,20 @@ public final class Fabricator {
         if (index < 0 || index >= fabricator.jobs().size()) {
             return false;
         }
+        // Dust is a mind's own, not a shared pile: only who paid it can take a dust job back, as the Replicator lets only the paying body.
+        FabricatorJob asked = fabricator.jobs().get(index);
+        if (!asked.dust().isFree() && asked.owner().isPresent() && !asked.owner().get().equals(player.getUUID())) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.not_yours").withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
         FabricatorJob job = fabricator.remove(index);
         for (ItemStack paid : job.paid()) {
             player.getInventory().placeItemBackInInventory(paid.copy());
+        }
+        if (!job.dust().isFree()) {
+            // In full, past the body's capacity: it is the body's own dust, held a while, and a reserve that filled meanwhile mustn't eat it.
+            player.setData(ModAttachments.DUST, job.dust().giveTo(player.getData(ModAttachments.DUST), Float.MAX_VALUE));
+            player.syncData(ModAttachments.DUST);
         }
         player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.cancelled", job.result().getHoverName())
                 .withStyle(ChatFormatting.GRAY), true);

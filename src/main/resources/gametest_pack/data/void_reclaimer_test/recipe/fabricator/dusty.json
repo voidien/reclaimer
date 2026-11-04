@@ -1,0 +1,8 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "result": {"id": "minecraft:chain", "count": 2},
+  "inputs": [{"ingredient": {"item": "minecraft:iron_ingot"}, "count": 2}],
+  "cost": {"void_reclaimer:metallic": 5},
+  "energy": 3,
+  "ticks": 20
+}
