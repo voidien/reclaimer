@@ -488,4 +488,83 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().topOf(rcs));
         scene.idle(80);
     }
+
+    /** Structure {@code ponder/bio_engine.nbt}: the Chemical Thruster's layout with a Bio Engine. */
+    static void bioEngine(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("bio_engine", "Flying on Earth with a Bio Engine");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos engine = util.grid().at(3, 1, 2);
+        BlockPos lever = util.grid().at(3, 2, 2);
+        scene.world().showSection(util.select().position(engine), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("The Bio Engine is the late engine for Earth's skies, with twice a Chemical Thruster's push").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(engine, Direction.EAST));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().fromTo(3, 1, 0, 3, 1, 1), Direction.SOUTH);
+        scene.idle(10);
+        scene.overlay().showText(80).text("It burns Purified Water or, better, Bio-Nutrient Slurry, piped in").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(engine, Direction.NORTH));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().position(2, 1, 2), Direction.EAST);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(2, 1, 2, 3, 1, 2), 64f);
+        scene.world().showSection(util.select().position(lever), Direction.DOWN);
+        scene.idle(10);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.overlay().showText(80).text("As a thruster does, it needs a turning shaft, and redstone or a Helm opens its throttle").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(90);
+
+        scene.overlay().showText(80).text("It only fires on ruined Earth, where there is air to burn its fuel with").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(engine));
+        scene.idle(90);
+    }
+
+    /** Structure {@code ponder/holo_projector.nbt}: a Holo Projector, and an Electrolyzer beside it. */
+    static void holoProjector(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("holo_projector", "Showing Words with a Holo Projector");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos projector = util.grid().at(2, 1, 2);
+        scene.world().showSection(util.select().position(projector), Direction.DOWN);
+        scene.idle(15);
+        scene.world().modifyBlockEntityNBT(util.select().position(projector), com.voidreclaimer.display.HoloProjectorBlockEntity.class,
+                tag -> display(tag, java.util.List.of("Hello from the void")));
+        scene.overlay().showText(80).text("A Holo Projector shows up to eight lines of text in the air above it").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(projector));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().position(3, 1, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showControls(util.vector().topOf(projector), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick().whileSneaking();
+        scene.world().modifyBlockEntityNBT(util.select().position(projector), com.voidreclaimer.display.HoloProjectorBlockEntity.class,
+                tag -> display(tag, java.util.List.of("Electrolyzer", "Progress: 40%")));
+        scene.overlay().showText(90).text("Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(projector, Direction.WEST));
+        scene.idle(100);
+
+        scene.overlay().showText(80).text("A computer or a Create Display Link can write its lines instead").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(projector));
+        scene.idle(90);
+    }
+
+    /**
+     * A projector's saved display, showing {@code lines}, facing the way the projector does: a display that turns to the camera turns to the
+     * player's, which in a scene is not the one looking.
+     */
+    private static void display(net.minecraft.nbt.CompoundTag tag, java.util.List<String> lines) {
+        var shown = com.voidreclaimer.display.HoloDisplay.EMPTY.withTexts(lines);
+        var fixed = new com.voidreclaimer.display.HoloDisplay(shown.lines(), shown.color(), shown.mode(), shown.source(), 2.5f, 1f, false,
+                shown.subject(), shown.progress());
+        com.voidreclaimer.display.HoloDisplay.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, fixed).result().ifPresent(saved -> tag.put("display", saved));
+    }
 }

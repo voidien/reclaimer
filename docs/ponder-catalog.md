@@ -20,6 +20,8 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Uplink Seat | `uplink_seat` | Running a Remote Shell from an Uplink Seat |
 | Cargo Railgun, and the Railgun Catcher (`railgun_catcher`) | `cargo_railgun` | Sending Cargo by Railgun |
 | Ion Thruster (`ion_thruster`), RCS Thruster (`rcs_thruster`) and Gyroscope (`gyroscope`) | `ship_parts` | Flying a Ship on Forge Energy |
+| Bio Engine | `bio_engine` | Flying on Earth with a Bio Engine |
+| Holo Projector | `holo_projector` | Showing Words with a Holo Projector |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -48,8 +50,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `station_core` | Assembling a station |
 | `docking_clamp` | Alignment between two ships |
 | `helm` | What it steers and how a ship is assembled |
-| `bio_engine` | Fuels, and that it only fires on Earth |
 | `airship_propeller` | Rotation and thin air |
-| `holo_projector` | Readouts, and sneak-use to pick one |
 
 Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built).
