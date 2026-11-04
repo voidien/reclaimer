@@ -19,8 +19,6 @@ import org.lwjgl.glfw.GLFW;
 public final class BackupCoreScreen extends Screen {
     private static final int WIDTH = 220;
     private static final int HEIGHT = 120;
-    private static final int PANEL = 0xE0101820;
-    private static final int BORDER = 0xFF3A6A80;
     private static final int TEXT = 0xCFE8FF;
     private static final int DIM = 0x8899AA;
     private static final int ACCENT = 0x7FD4FF;
@@ -50,13 +48,13 @@ public final class BackupCoreScreen extends Screen {
         nameBox.setMaxLength(BackupCoreBlockEntity.MAX_NAME_LENGTH);
         nameBox.setValue(core == null ? "" : core.name());
         addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.core.rename"), b -> rename())
-                .bounds(left + WIDTH - 66, top + 20, 56, 20).build());
+                .bounds(left + WIDTH - 66, top + 20, 56, 20).build(KitButton::new));
         chargeButton = addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.core.charge",
                         Math.round(CoreCharging.CHARGE_COST.get(DustKinds.METALLIC)), Math.round(CoreCharging.CHARGE_COST.get(DustKinds.SILICATE))),
                 b -> PacketDistributor.sendToServer(CoreActionPayload.charge(pos)))
-                .bounds(left + 10, top + HEIGHT - 28, 130, 20).build());
+                .bounds(left + 10, top + HEIGHT - 28, 130, 20).build(KitButton::new));
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(left + WIDTH - 70, top + HEIGHT - 28, 60, 20).build());
+                .bounds(left + WIDTH - 70, top + HEIGHT - 28, 60, 20).build(KitButton::new));
     }
 
     private void rename() {
@@ -100,12 +98,13 @@ public final class BackupCoreScreen extends Screen {
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.core.charges"), left + 10, y, TEXT, false);
         for (int i = 0; i < CoreCharging.MAX_CHARGES; i++) {
             int x = left + 70 + i * 14;
-            graphics.fill(x, y, x + 10, y + 8, i < core.charges() ? 0xFF7FD4FF : 0xFF2A3440);
+            graphics.fill(x, y, x + 10, y + 8, i < core.charges() ? Kit.CYAN : Kit.OUTLINE);
+            graphics.renderOutline(x, y, 10, 8, Kit.RIM);
         }
         y += 16;
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.core.sunlight"), left + 10, y, DIM, false);
         int barX = left + 70;
-        graphics.fill(barX, y + 2, barX + 100, y + 6, 0xFF2A3440);
+        graphics.fill(barX, y + 2, barX + 100, y + 6, Kit.OUTLINE);
         int filled = Mth.clamp(Math.round(core.sunFraction() * 100), 0, 100);
         if (filled > 0) {
             graphics.fill(barX, y + 2, barX + filled, y + 6, 0xFFFFE08A);
@@ -115,8 +114,7 @@ public final class BackupCoreScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + HEIGHT + 1, BORDER);
-        graphics.fill(left, top, left + WIDTH, top + HEIGHT, PANEL);
+        Kit.frame(graphics, left, top, WIDTH, HEIGHT, Kit.margin(WIDTH, HEIGHT, width, height));
     }
 
     @Override

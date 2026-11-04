@@ -22,8 +22,6 @@ public final class ShellPickerScreen extends Screen {
     private static final int ROWS_ON_A_PAGE = 8;
     private static final int TOP_MARGIN = 24;
     private static final int BOTTOM_MARGIN = 28;
-    private static final int PANEL = 0xE0101820;
-    private static final int BORDER = 0xFF3A6A80;
     private static final int TEXT = 0xCFE8FF;
     private static final double SEAT_DISTANCE_SQR = 64.0;
     /** One button of a row's orders. */
@@ -54,14 +52,14 @@ public final class ShellPickerScreen extends Screen {
         for (int i = 0; i < count; i++) {
             ShellRow row = rows.get(page * ROWS_ON_A_PAGE + i);
             int y = top + TOP_MARGIN + i * ROW_HEIGHT;
-            Button button = Button.builder(label(row), b -> pick(row)).bounds(left + 10, y, WIDTH - 20 - ShellOrder.values().length * ORDER_WIDTH, 20).build();
+            Button button = Button.builder(label(row), b -> pick(row)).bounds(left + 10, y, WIDTH - 20 - ShellOrder.values().length * ORDER_WIDTH, 20).build(KitButton::new);
             button.active = row.ready() || row.recoverable();
             addRenderableWidget(button);
             for (ShellOrder order : ShellOrder.values()) {
                 String name = "screen.void_reclaimer.uplink.order." + order.id();
                 Button give = Button.builder(Component.translatable(name + ".short"), b -> PacketDistributor.sendToServer(new OrderShellPayload(seat, row.shell(), order)))
                         .bounds(left + WIDTH - 10 - (ShellOrder.values().length - order.ordinal()) * ORDER_WIDTH, y, ORDER_WIDTH, 20)
-                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(name))).build();
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(name))).build(KitButton::new);
                 give.active = row.ready();
                 addRenderableWidget(give);
             }
@@ -69,9 +67,9 @@ public final class ShellPickerScreen extends Screen {
         int bottom = top + panelHeight - BOTTOM_MARGIN + 4;
         if (rows.size() > ROWS_ON_A_PAGE) {
             addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.uplink.next"), b -> nextPage())
-                    .bounds(left + 10, bottom, 60, 20).build());
+                    .bounds(left + 10, bottom, 60, 20).build(KitButton::new));
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(left + WIDTH - 70, bottom, 60, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(left + WIDTH - 70, bottom, 60, 20).build(KitButton::new));
     }
 
     private Component label(ShellRow row) {
@@ -112,14 +110,13 @@ public final class ShellPickerScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(left, top, left + WIDTH, top + panelHeight, PANEL);
-        graphics.renderOutline(left, top, WIDTH, panelHeight, BORDER);
+        Kit.frame(graphics, left, top, WIDTH, panelHeight, Kit.margin(WIDTH, panelHeight, width, height));
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawString(font, title, left + 10, top + 8, TEXT, false);
+        Kit.label(graphics, font, title, left + 10, top + 8, 0xFF000000 | TEXT);
     }
 
     @Override

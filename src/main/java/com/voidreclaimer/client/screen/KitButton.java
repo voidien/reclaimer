@@ -23,6 +23,12 @@ public class KitButton extends Button {
         this.chosen = chosen;
     }
 
+    /** From vanilla's builder, tooltip and all: {@code Button.builder(...).bounds(...).build(KitButton::new)}. */
+    public KitButton(Builder builder) {
+        super(builder);
+        this.chosen = () -> false;
+    }
+
     public static KitButton of(Component message, OnPress onPress, int x, int y, int width, int height) {
         return new KitButton(x, y, width, height, message, onPress, () -> false);
     }
