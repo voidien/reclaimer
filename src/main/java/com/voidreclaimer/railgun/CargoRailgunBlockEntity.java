@@ -87,6 +87,12 @@ public class CargoRailgunBlockEntity extends RailgunEnd {
         return level.getGameTime() < reloadUntil ? "reloading" : null;
     }
 
+    @Override
+    protected String goggleState() {
+        String blocked = blocked();
+        return "railgun." + (blocked == null ? "ready" : blocked);
+    }
+
     /** Fires all it holds at its Catcher, and returns why it didn't, or null when it went. */
     @Nullable
     public String fire() {

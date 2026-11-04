@@ -66,6 +66,14 @@ public class RailgunCatcherBlockEntity extends RailgunEnd {
     }
 
     @Override
+    protected String goggleState() {
+        if (storedEnergy() < com.voidreclaimer.Config.RAILGUN_CATCH_FE.get()) {
+            return "catcher.no_energy";
+        }
+        return load() >= SLOTS ? "catcher.full" : "catcher.ready";
+    }
+
+    @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ListTag ids = new ListTag();
