@@ -63,8 +63,8 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/art/'; then
     run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py'
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land)'; then
-    run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh'
+if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship)'; then
+    run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh'
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/relic_templates|/structure/relic/'; then
     run relics python3 tools/relic_templates.py --check

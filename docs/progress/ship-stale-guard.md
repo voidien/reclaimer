@@ -1,0 +1,2 @@
+## ship.sh can't run a stale copy of itself
+- The banner branch was cut before the forge landing tools, so it carried the old `ship.sh`. Merging main rewrote the script while bash was running it, and bash went on down the old path: it called GitHub (one refused call, nothing landed). `ship.sh` is now one function, so bash has read all of it before the merge, and when the merge brings a newer `ship.sh` it runs that one instead. `tools/test_ship.sh` checks both cases with stand-ins for Gradle, verify and land, and fails when the hand-over is taken out.
