@@ -1,0 +1,301 @@
+package com.voidreclaimer.fabricator;
+
+import com.mojang.serialization.Codec;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.voidreclaimer.Config;
+import com.voidreclaimer.machine.MachineGoggles;
+import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.registry.ModCodecs;
+import com.voidreclaimer.ship.Ships;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Clearable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+/**
+ * A Fabricator: a queue of crafting jobs, paid for when queued ({@link Fabricator#queue}), worked one at a time, and nine output slots
+ * that funnels and hoppers can empty. A job that is done waits until all it makes fits in the output, so nothing is ever thrown out.
+ * {@link Clearable}, so a Sable ship that lifts it (or sets it down) empties the old block before removing it, after copying it: the
+ * drops on a break would otherwise come twice.
+ */
+public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    public static final int OUTPUT_SLOTS = 9;
+    private static final String JOBS = "jobs";
+    private static final String OUTPUT = "output";
+    private static final Codec<List<FabricatorJob>> JOBS_CODEC = ModCodecs.eachOnItsOwn(FabricatorJob.CODEC, "a Fabricator job");
+    /** Ticks between checks of what the goggles show, which go to the client only when they change. */
+    private static final int SYNC_TICKS = 20;
+
+    private final List<FabricatorJob> jobs = new ArrayList<>();
+    private final ItemStackHandler output = new ItemStackHandler(OUTPUT_SLOTS) {
+        @Override
+        protected void onContentsChanged(int slot) {
+            roomChanged = true;
+            setChanged();
+        }
+    };
+    /** Whether the output has changed since a done job last found no room, so a waiting job looks again only then. */
+    private boolean roomChanged = true;
+    private final IItemHandler takeOnly = new TakeOnly();
+    /** What the client was last sent for the goggles, so an unchanged Fabricator sends nothing. */
+    private int sent = -1;
+
+    public FabricatorBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.FABRICATOR.get(), pos, state);
+    }
+
+    /** The queue, the job being worked first. */
+    public List<FabricatorJob> jobs() {
+        return List.copyOf(jobs);
+    }
+
+    /** The output slots, for the screen and the block's drops. */
+    public ItemStackHandler output() {
+        return output;
+    }
+
+    /** The output for pipes, funnels and hoppers: they take what's made, and nothing goes in. */
+    public IItemHandler takeOnly() {
+        return takeOnly;
+    }
+
+    void add(FabricatorJob job) {
+        jobs.add(job);
+        setChanged();
+        tellClients();
+    }
+
+    FabricatorJob remove(int index) {
+        FabricatorJob job = jobs.remove(index);
+        roomChanged = true;
+        setChanged();
+        tellClients();
+        return job;
+    }
+
+    /**
+     * Cancels job {@code index} and puts what it took into the output, for a computer, which has no body to give it back to. Refused, with
+     * nothing changed, when it would not all fit.
+     */
+    public boolean cancelIntoOutput(int index) {
+        if (index < 0 || index >= jobs.size() || !fits(jobs.get(index).paid())) {
+            return false;
+        }
+        FabricatorJob job = remove(index);
+        for (ItemStack paid : job.paid()) {
+            ItemHandlerHelper.insertItemStacked(output, paid.copy(), false);
+        }
+        return true;
+    }
+
+    /** Whether the job in front is done and waits for room in the output. */
+    public boolean waitingForRoom() {
+        return !jobs.isEmpty() && jobs.get(0).isDone() && !fits(jobs.get(0).delivers());
+    }
+
+    /** Empties it without dropping anything: Sable calls this on the old block once it has copied it into a ship, or out of one. */
+    @Override
+    public void clearContent() {
+        jobs.clear();
+        for (int slot = 0; slot < OUTPUT_SLOTS; slot++) {
+            output.setStackInSlot(slot, ItemStack.EMPTY);
+        }
+    }
+
+    /** How many items wait in the output to be taken. */
+    public int itemsToTake() {
+        int count = 0;
+        for (int slot = 0; slot < OUTPUT_SLOTS; slot++) {
+            count += output.getStackInSlot(slot).getCount();
+        }
+        return count;
+    }
+
+    /** Whether all of {@code stacks} would go into the output together. */
+    private boolean fits(List<ItemStack> stacks) {
+        ItemStackHandler trial = new ItemStackHandler(OUTPUT_SLOTS);
+        for (int slot = 0; slot < OUTPUT_SLOTS; slot++) {
+            trial.setStackInSlot(slot, output.getStackInSlot(slot).copy());
+        }
+        return fitsIn(trial, stacks);
+    }
+
+    /** Whether all of {@code stacks} would go into an empty output: a job that never could would hold the queue for ever. */
+    public static boolean fitsEmpty(List<ItemStack> stacks) {
+        return fitsIn(new ItemStackHandler(OUTPUT_SLOTS), stacks);
+    }
+
+    private static boolean fitsIn(ItemStackHandler trial, List<ItemStack> stacks) {
+        for (ItemStack stack : stacks) {
+            if (!ItemHandlerHelper.insertItemStacked(trial, stack.copy(), false).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, FabricatorBlockEntity fabricator) {
+        if (!fabricator.jobs.isEmpty()) {
+            FabricatorJob head = fabricator.jobs.get(0);
+            if (!head.isDone()) {
+                head = head.advanced();
+                fabricator.jobs.set(0, head);
+                fabricator.roomChanged |= head.isDone();
+                fabricator.setChanged();
+            }
+            if (head.isDone() && fabricator.roomChanged) {
+                fabricator.roomChanged = false;
+                if (fabricator.fits(head.delivers())) {
+                    List<ItemStack> delivered = head.delivers().stream().map(ItemStack::copy).toList();
+                    if (!head.results().isEmpty() && level instanceof ServerLevel server) {
+                        Fabricator.credit(server, head, delivered.get(0));
+                    }
+                    for (ItemStack stack : delivered) {
+                        ItemHandlerHelper.insertItemStacked(fabricator.output, stack, false);
+                    }
+                    fabricator.jobs.remove(0);
+                    fabricator.roomChanged = true;
+                    fabricator.setChanged();
+                }
+            }
+        }
+        if (level.getGameTime() % SYNC_TICKS == 0) {
+            int shown = MachineGoggles.shown(fabricator::addMachineLines);
+            if (shown != fabricator.sent) {
+                fabricator.sent = shown;
+                fabricator.tellClients();
+            }
+        }
+    }
+
+    /** Sends the client what the goggles show, unless this is a ship's old place that Sable has emptied. */
+    private void tellClients() {
+        if (level instanceof ServerLevel server && !Ships.lingering(server, worldPosition)) {
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** What a right-click says. */
+    public Component readout() {
+        return Component.translatable("message.void_reclaimer.fabricator.state", status(), jobs.size(), Config.FABRICATOR_QUEUE.get(), itemsToTake())
+                .withStyle(ChatFormatting.GRAY);
+    }
+
+    /** What it's doing now, in a few words. */
+    private Component status() {
+        if (jobs.isEmpty()) {
+            return Component.translatable("goggles.void_reclaimer.fabricator.idle");
+        }
+        FabricatorJob head = jobs.get(0);
+        if (waitingForRoom()) {
+            return Component.translatable("goggles.void_reclaimer.fabricator.waiting", head.result().getHoverName());
+        }
+        return Component.translatable("goggles.void_reclaimer.fabricator.making", head.result().getHoverName(), Math.round(head.share() * 100f));
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** What the goggles and Jade show: the job in front, the queue and what waits to be taken. */
+    @Override
+    public void addMachineLines(List<Component> lines) {
+        ChatFormatting style = jobs.isEmpty() ? ChatFormatting.GRAY : waitingForRoom() ? ChatFormatting.RED : ChatFormatting.GOLD;
+        lines.add(status().copy().withStyle(style));
+        MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.queue", jobs.size(), Config.FABRICATOR_QUEUE.get());
+        int waiting = itemsToTake();
+        if (waiting > 0) {
+            MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.output", waiting);
+        }
+    }
+
+    /** The client gets the queue and the output, which is what its goggles and screen show. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put(OUTPUT, output.serializeNBT(registries));
+        // Each job on its own: one that can't be written is lost alone, and said, not the whole queue in silence.
+        var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        ListTag saved = new ListTag();
+        for (FabricatorJob job : jobs) {
+            FabricatorJob.CODEC.encodeStart(ops, job)
+                    .resultOrPartial(error -> LOGGER.error("A Fabricator job at {} can't be saved and is lost: {}", worldPosition, error))
+                    .ifPresent(saved::add);
+        }
+        tag.put(JOBS, saved);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        output.deserializeNBT(registries, tag.getCompound(OUTPUT));
+        jobs.clear();
+        roomChanged = true;
+        if (tag.contains(JOBS)) {
+            JOBS_CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(JOBS)).ifSuccess(jobs::addAll);
+        }
+    }
+
+    /** The output as pipes see it: everything can be taken, nothing put in. */
+    private final class TakeOnly implements IItemHandler {
+        @Override
+        public int getSlots() {
+            return OUTPUT_SLOTS;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return output.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            return stack;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            return output.extractItem(slot, amount, simulate);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return output.getSlotLimit(slot);
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return false;
+        }
+    }
+}

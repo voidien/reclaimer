@@ -62,6 +62,95 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * A busy Fabricator lifted into a station and set down again keeps its queue and output, and drops nothing. Sable copies a block, then
+     * removes the old one: a block that drops its items when removed would make them twice ({@code FabricatorBlockEntity}, Clearable).
+     * What it holds is counted as two per plank its jobs took and one per stick in its output, which a stick job finishing leaves the same.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFabricatorAboardAStationKeepsItsItemsOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(272_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            BlockPos at = pos.south(4);
+            space.setBlock(at, com.voidreclaimer.registry.ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            var fabricator = (com.voidreclaimer.fabricator.FabricatorBlockEntity) space.getBlockEntity(at);
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 6, pos.getZ() + 0.5);
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 4));
+            var stick = net.minecraft.resources.ResourceLocation.withDefaultNamespace("stick");
+            for (int i = 0; i < 2; i++) {
+                var queued = com.voidreclaimer.fabricator.Fabricator.queue(player, fabricator, stick);
+                helper.assertTrue(queued == com.voidreclaimer.fabricator.FabricatorRules.Result.QUEUED, "stick job " + i + ": " + queued);
+            }
+            fabricator.output().setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 7));
+            int worth = worth(fabricator);
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("Workshop");
+            helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(drops(space, pos) == 0, "lifting it dropped " + drops(space, pos) + " items");
+                var aboard = fabricatorOf(space, "Workshop");
+                helper.assertTrue(aboard != null && worth(aboard) == worth, "aboard it holds " + (aboard == null ? "nothing" : worth(aboard)) + ", want " + worth);
+                BlockPos plot = aboard.getBlockPos();
+                helper.assertTrue(StationAssembly.disassemble(coreOf(space, "Workshop")) == StationAssembly.Result.DISASSEMBLED, "setting down failed");
+                helper.runAfterDelay(5, () -> {
+                    helper.assertTrue(drops(space, pos) == 0 && drops(space, plot) == 0,
+                            "setting it down dropped " + drops(space, pos) + " items here and " + drops(space, plot) + " in the plot");
+                    com.voidreclaimer.fabricator.FabricatorBlockEntity down = null;
+                    for (BlockPos p : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 6, 10))) {
+                        if (space.getBlockEntity(p) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity found) {
+                            down = found;
+                        }
+                    }
+                    helper.assertTrue(down != null && worth(down) == worth, "set down it holds " + (down == null ? "nothing" : worth(down)) + ", want " + worth);
+                    TestPlayers.remove(player);
+                    down.clearContent();
+                    clearArea(server, space, pos);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Planks its jobs took count two each (a stick job makes four sticks of two planks), sticks in its output one each. */
+    private static int worth(com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator) {
+        int worth = 0;
+        for (var job : fabricator.jobs()) {
+            worth += 2 * job.paid().stream().filter(s -> s.is(net.minecraft.world.item.Items.OAK_PLANKS)).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+        }
+        for (int slot = 0; slot < com.voidreclaimer.fabricator.FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+            var stack = fabricator.output().getStackInSlot(slot);
+            worth += stack.is(net.minecraft.world.item.Items.STICK) ? stack.getCount() : 0;
+        }
+        return worth;
+    }
+
+    /** Planks and sticks lying near {@code pos}. */
+    private static int drops(ServerLevel space, BlockPos pos) {
+        return space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(12),
+                        e -> e.getItem().is(net.minecraft.world.item.Items.OAK_PLANKS) || e.getItem().is(net.minecraft.world.item.Items.STICK))
+                .stream().mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    /** The Fabricator aboard the station named {@code name}. */
+    private static com.voidreclaimer.fabricator.FabricatorBlockEntity fabricatorOf(ServerLevel space, String name) {
+        for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+            if (ship.isRemoved() || !name.equals(ship.getName())) {
+                continue;
+            }
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockEntity(p) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity found) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     /** A level station set down returns its blocks to the world where it floats; a turned one comes down turned. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aStationSetsDownWhereItIsTurned(GameTestHelper helper) {

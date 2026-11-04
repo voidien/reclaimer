@@ -1,0 +1,76 @@
+package com.voidreclaimer.fabricator;
+
+import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.registry.ModBlockEntities;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+/**
+ * The Fabricator: crafting in space, where there is no crafting table (the owner's answers of 2026-11-04). It runs vanilla crafting
+ * recipes from what the body carries, on body energy, one timed job at a time. See {@link Fabricator} and {@link FabricatorBlockEntity}.
+ */
+public class FabricatorBlock extends BaseEntityBlock {
+    public static final MapCodec<FabricatorBlock> CODEC = simpleCodec(FabricatorBlock::new);
+
+    public FabricatorBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    protected MapCodec<FabricatorBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new FabricatorBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.FABRICATOR.get(), FabricatorBlockEntity::serverTick);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator) {
+            player.displayClientMessage(fabricator.readout(), true);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    /** Broken, it drops what it made and gives back what its jobs took: the work is lost, never the items. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
+        if (!state.is(replacement.getBlock()) && level.getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator) {
+            for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+                Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), fabricator.output().getStackInSlot(slot).copy());
+            }
+            for (FabricatorJob job : fabricator.jobs()) {
+                for (ItemStack paid : job.paid()) {
+                    Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), paid.copy());
+                }
+            }
+        }
+        super.onRemove(state, level, pos, replacement, moved);
+    }
+}

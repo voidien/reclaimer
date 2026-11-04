@@ -33,6 +33,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RELAY.get());
         dropSelf(ModBlocks.CHARGING_PAD.get());
         dropSelf(ModBlocks.HEATER.get());
+        dropSelf(ModBlocks.FABRICATOR.get());
         dropSelf(ModBlocks.CARGO_RAILGUN.get());
         dropSelf(ModBlocks.RAILGUN_CATCHER.get());
         dropSelf(ModBlocks.DATA_MONOLITH.get());

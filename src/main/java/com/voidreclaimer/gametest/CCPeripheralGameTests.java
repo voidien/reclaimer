@@ -480,6 +480,58 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** The Fabricator reads its queue and its output; a job queued by a player shows with its recipe and progress. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theFabricatorIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(270_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
+            var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Fabricator", "getJobs", "getQueueLimit", "getOutput", "cancel", "isWaitingForRoom");
+            helper.assertTrue(lua.getJobs(fabricator).isEmpty() && lua.getOutput(fabricator).isEmpty() && !lua.isWaitingForRoom(fabricator), "a fresh Fabricator reads as busy");
+            helper.assertTrue(lua.getQueueLimit(fabricator) == com.voidreclaimer.Config.FABRICATOR_QUEUE.get(), "the queue limit reads " + lua.getQueueLimit(fabricator));
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 2));
+            var result = com.voidreclaimer.fabricator.Fabricator.queue(player, fabricator, net.minecraft.resources.ResourceLocation.withDefaultNamespace("stick"));
+            helper.assertTrue(result == com.voidreclaimer.fabricator.FabricatorRules.Result.QUEUED, "the stick job was not queued: " + result);
+            var jobs = lua.getJobs(fabricator);
+            helper.assertTrue(jobs.size() == 1 && "minecraft:stick".equals(jobs.get(0).get("recipe")) && "minecraft:stick".equals(jobs.get(0).get("name"))
+                    && Integer.valueOf(4).equals(jobs.get(0).get("count")) && Double.valueOf(0.0).equals(jobs.get(0).get("progress")), "the jobs read " + jobs);
+            fabricator.output().setStackInSlot(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 5));
+            var output = lua.getOutput(fabricator);
+            helper.assertTrue(output.size() == 1 && output.containsKey(3) && Integer.valueOf(5).equals(output.get(3).get("count")), "the output reads " + output);
+            // A computer's cancel puts the job's items into the output, and refuses when they wouldn't fit.
+            try {
+                helper.assertTrue(lua.cancel(fabricator, 1) && lua.getJobs(fabricator).isEmpty(), "Lua could not cancel the job");
+                int planks = fabricator.output().getStackInSlot(0).is(net.minecraft.world.item.Items.OAK_PLANKS) ? fabricator.output().getStackInSlot(0).getCount() : 0;
+                helper.assertTrue(planks == 2, "the cancel put " + planks + " planks in the output, want 2: " + lua.getOutput(fabricator));
+                boolean threw = false;
+                try {
+                    lua.cancel(fabricator, 1);
+                } catch (LuaException e) {
+                    threw = true;
+                }
+                helper.assertTrue(threw, "cancelling a job that isn't there did not raise a Lua error");
+                player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 2));
+                com.voidreclaimer.fabricator.Fabricator.queue(player, fabricator, net.minecraft.resources.ResourceLocation.withDefaultNamespace("stick"));
+                for (int slot = 0; slot < com.voidreclaimer.fabricator.FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+                    fabricator.output().setStackInSlot(slot, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+                }
+                helper.assertTrue(!lua.cancel(fabricator, 1) && lua.getJobs(fabricator).size() == 1, "a cancel into a full output went through");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            for (int slot = 0; slot < com.voidreclaimer.fabricator.FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+                fabricator.output().setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+            }
+            TestPlayers.remove(player);
+            level.removeBlock(pos, false);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theChargingPadIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_904, 80, 0);

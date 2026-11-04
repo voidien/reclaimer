@@ -244,6 +244,17 @@ Read-only: fuel goes in through funnels and hoppers, power through Forge Energy 
 | `getFuel()`, `getBurnTicks()` | pieces of fuel waiting, and ticks left on the piece burning now |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
+## Fabricator (`FabricatorPeripheral`)
+A job is paid from a body, so only a player queues one. A computer reads the queue and the output, and can cancel a job; what it makes leaves through pipes and funnels. Queuing from Lua comes with storage links (planned: `docs/design/ships-and-stations.md`, "Planned peripherals").
+
+| Function | Returns |
+|---|---|
+| `getJobs()` | the queue, the job being worked first: one `{recipe, name, count, progress}` each, `progress` from 0 to 1 |
+| `getQueueLimit()` | how many jobs its queue holds at most |
+| `getOutput()` | its nine output slots: slot number to `{name, count}`, empty slots left out |
+| `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them) and puts what it took into the output, as a computer has no body to give it back to; `false`, with nothing changed, when that wouldn't fit. An index with no job raises an error |
+| `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
+
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.
 

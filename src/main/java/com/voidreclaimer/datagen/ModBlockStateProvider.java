@@ -103,6 +103,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     case NONE, SMOULDERING -> heaterCold;
                 }).build());
         simpleBlockItem(ModBlocks.HEATER.get(), heaterCold);
+        var fabricator = models().cubeBottomTop("fabricator", modLoc("block/fabricator_side"), modLoc("block/fabricator_top"), modLoc("block/fabricator_top"));
+        simpleBlock(ModBlocks.FABRICATOR.get(), fabricator);
+        simpleBlockItem(ModBlocks.FABRICATOR.get(), fabricator);
         var relay = models().cubeAll("relay", modLoc("block/relay"));
         var relayLit = models().cubeAll("relay_lit", modLoc("block/relay_lit"));
         getVariantBuilder(ModBlocks.RELAY.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()

@@ -55,5 +55,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `data_monolith` | The ghost, printing it, power and the slots |
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `airship_propeller` | Rotation and thin air |
+| `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
 
 Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built).

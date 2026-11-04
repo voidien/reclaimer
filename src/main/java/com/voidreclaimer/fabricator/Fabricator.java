@@ -1,0 +1,227 @@
+package com.voidreclaimer.fabricator;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.replicator.RecipeInputs;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.StackedContents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+
+/**
+ * Queues and cancels a Fabricator's jobs for a player. A job is paid in full when it's queued, from the body's inventory and its energy,
+ * so a job in the queue never waits on its owner: the owner can fly off, link to a shell or log out, and it still finishes.
+ */
+public final class Fabricator {
+    private Fabricator() {}
+
+    /** What a job would take and make: the slots to take one item each from, and the item made with what the recipe leaves. */
+    public record Payment(RecipeInputs.Plan plan, List<ItemStack> results) {}
+
+    /**
+     * The body has the items, but the grid laid out from them doesn't match the recipe: a mod's own shaped recipe that the Fabricator
+     * can't see the shape of, or an ingredient the recipe book can't index. The Fabricator can't make it, which is what the player hears.
+     */
+    public static final Payment CANT_LAY_OUT = new Payment(RecipeInputs.NOTHING, List.of());
+
+    /** The crafting recipe with this id, or null when there is none the Fabricator runs. */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    public static RecipeHolder<CraftingRecipe> recipe(Level level, ResourceLocation id) {
+        return level.getRecipeManager().byKey(id)
+                .filter(holder -> holder.value().getType() == RecipeType.CRAFTING && holder.value() instanceof CraftingRecipe crafting
+                        && runs(crafting, level.registryAccess()))
+                .map(holder -> (RecipeHolder<CraftingRecipe>) holder)
+                .orElse(null);
+    }
+
+    /**
+     * Whether the Fabricator runs a crafting recipe: one with fixed ingredients and a fixed result. Special recipes (dyeing, map copies,
+     * fireworks) have neither, and need the crafting grid itself.
+     */
+    public static boolean runs(CraftingRecipe recipe, HolderLookup.Provider registries) {
+        return !recipe.isSpecial() && recipe.getIngredients().stream().anyMatch(ingredient -> !ingredient.isEmpty())
+                && !recipe.getResultItem(registries).isEmpty();
+    }
+
+    /**
+     * Where a job looks for its items: the main inventory, then the offhand. Never the armour a body wears, as a crafting table never
+     * takes it either.
+     */
+    public static List<ItemStack> slots(Inventory inventory) {
+        List<ItemStack> slots = new ArrayList<>(inventory.items);
+        slots.addAll(inventory.offhand);
+        return slots;
+    }
+
+    /**
+     * Whether a stack can go into a recipe: as vanilla's recipe book counts them, so nothing worn, enchanted or named is spent, and never
+     * an artifact, which is one of a kind.
+     */
+    private static boolean usable(ItemStack stack) {
+        return !stack.isEmpty() && !stack.isDamaged() && !stack.isEnchanted() && !stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)
+                && com.voidreclaimer.relic.Artifact.of(stack) == null;
+    }
+
+    /**
+     * How to pay for {@code recipe} from {@code inventory}, null when something is missing, or {@link #CANT_LAY_OUT}. Vanilla's recipe
+     * book picks which items fill which ingredient, so a tag ingredient never takes the one item another ingredient needs; the grid it
+     * lays out must then really match the recipe, which also checks what the picker can't see, such as an item's data. Changes nothing.
+     */
+    @Nullable
+    public static Payment plan(List<ItemStack> inventory, CraftingRecipe recipe, Level level) {
+        StackedContents contents = new StackedContents();
+        for (ItemStack stack : inventory) {
+            if (usable(stack)) {
+                contents.accountStack(stack);
+            }
+        }
+        IntList picked = new IntArrayList();
+        if (!contents.canCraft(recipe, picked)) {
+            return null;
+        }
+        List<Ingredient> ingredients = recipe.getIngredients();
+        int filled = (int) ingredients.stream().filter(ingredient -> !ingredient.isEmpty()).count();
+        boolean shaped = recipe instanceof ShapedRecipe;
+        int width = shaped ? ((ShapedRecipe) recipe).getWidth() : filled;
+        int height = shaped ? ((ShapedRecipe) recipe).getHeight() : 1;
+        if (picked.size() != ingredients.size() || (shaped && width * height != ingredients.size())) {
+            return CANT_LAY_OUT;
+        }
+        List<ItemStack> grid = new ArrayList<>(Collections.nCopies(width * height, ItemStack.EMPTY));
+        int[] spare = inventory.stream().mapToInt(ItemStack::getCount).toArray();
+        Map<Integer, Integer> slots = new LinkedHashMap<>();
+        List<ItemStack> items = new ArrayList<>();
+        int cell = 0;
+        for (int i = 0; i < ingredients.size(); i++) {
+            Ingredient ingredient = ingredients.get(i);
+            if (ingredient.isEmpty()) {
+                continue;
+            }
+            int slot = find(inventory, spare, picked.getInt(i), ingredient);
+            if (slot < 0) {
+                return null;
+            }
+            spare[slot]--;
+            slots.merge(slot, 1, Integer::sum);
+            ItemStack one = inventory.get(slot).copyWithCount(1);
+            items.add(one);
+            grid.set(shaped ? i : cell, one);
+            cell++;
+        }
+        CraftingInput input = CraftingInput.of(width, height, grid);
+        if (!recipe.matches(input, level)) {
+            return CANT_LAY_OUT;
+        }
+        ItemStack made = recipe.assemble(input, level.registryAccess());
+        if (made.isEmpty()) {
+            return CANT_LAY_OUT;
+        }
+        List<ItemStack> results = new ArrayList<>();
+        results.add(made);
+        recipe.getRemainingItems(input).stream().filter(left -> !left.isEmpty()).forEach(results::add);
+        return new Payment(new RecipeInputs.Plan(slots, items), results);
+    }
+
+    /** A slot with an item the picker chose ({@code item}, its registry number) that the ingredient takes and that has one to spare. */
+    private static int find(List<ItemStack> inventory, int[] spare, int item, Ingredient ingredient) {
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = inventory.get(slot);
+            if (spare[slot] > 0 && usable(stack) && StackedContents.getStackingIndex(stack) == item && ingredient.test(stack)) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Queues recipe {@code id} at {@code fabricator} for {@code player}: takes its items from the body and its energy, and tells the
+     * player what came of it.
+     */
+    public static FabricatorRules.Result queue(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id) {
+        Level level = player.level();
+        RecipeHolder<CraftingRecipe> holder = recipe(level, id);
+        boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || player.getRecipeBook().contains(holder);
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        float cost = Config.FABRICATOR_ENERGY.get().floatValue();
+        FabricatorRules.Result result = FabricatorRules.check(holder != null, known, fabricator.jobs().size(), Config.FABRICATOR_QUEUE.get(),
+                Energy.isExempt(player), energy.lowPower(), energy.energy(), cost);
+        List<ItemStack> inventory = slots(player.getInventory());
+        Payment payment = result == FabricatorRules.Result.QUEUED ? plan(inventory, holder.value(), level) : null;
+        if (result == FabricatorRules.Result.QUEUED && payment == null) {
+            result = FabricatorRules.Result.MISSING_ITEMS;
+        } else if (result == FabricatorRules.Result.QUEUED && (payment == CANT_LAY_OUT || !FabricatorBlockEntity.fitsEmpty(payment.results()))) {
+            result = FabricatorRules.Result.NOT_A_RECIPE;
+        }
+        if (result != FabricatorRules.Result.QUEUED) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator." + result.name().toLowerCase(Locale.ROOT))
+                    .withStyle(ChatFormatting.GRAY), true);
+            return result;
+        }
+        payment.plan().take(inventory);
+        Energy.consume(player, cost);
+        ItemStack made = payment.results().get(0);
+        // The recipe is learned now; the crafting stat and triggers wait for the item itself (credit), so a cancel can't farm them.
+        player.awardRecipes(List.<RecipeHolder<?>>of(holder));
+        fabricator.add(new FabricatorJob(id, payment.results(), payment.plan().items(), java.util.Optional.of(player.getUUID()), 0,
+                Config.FABRICATOR_CRAFT_TICKS.get()));
+        player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.queued", made.getHoverName()).withStyle(ChatFormatting.GRAY), true);
+        return result;
+    }
+
+    /**
+     * What a crafting table does for an item when it's taken, done when a job puts {@code made} into the output, for its owner if they're
+     * online: the crafting stat, the item's own crafted hook, the recipe-crafted trigger and NeoForge's crafted event, for quest mods.
+     */
+    static void credit(ServerLevel level, FabricatorJob job, ItemStack made) {
+        ServerPlayer owner = job.owner().map(level.getServer().getPlayerList()::getPlayer).orElse(null);
+        if (owner == null) {
+            return;
+        }
+        made.onCraftedBy(owner.level(), owner, made.getCount());
+        RecipeHolder<CraftingRecipe> holder = recipe(level, job.recipe());
+        if (holder != null) {
+            owner.triggerRecipeCrafted(holder, job.paid());
+        }
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent(
+                owner, made, new net.minecraft.world.SimpleContainer(job.paid().stream().map(ItemStack::copy).toArray(ItemStack[]::new))));
+    }
+
+    /** Cancels job {@code index} and gives what it took back to {@code player}; what doesn't fit drops at their feet. */
+    public static boolean cancel(ServerPlayer player, FabricatorBlockEntity fabricator, int index) {
+        if (index < 0 || index >= fabricator.jobs().size()) {
+            return false;
+        }
+        FabricatorJob job = fabricator.remove(index);
+        for (ItemStack paid : job.paid()) {
+            player.getInventory().placeItemBackInInventory(paid.copy());
+        }
+        player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.cancelled", job.result().getHoverName())
+                .withStyle(ChatFormatting.GRAY), true);
+        return true;
+    }
+}
