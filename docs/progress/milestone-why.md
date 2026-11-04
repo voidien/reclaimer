@@ -1,3 +1,0 @@
-## `/void_reclaimer milestone why <player> <milestone>`
-- A debug command the reviewer agent suggested: it prints each part of a milestone and how far the player has come, as the next check would see it. For example "dust gathered, the most of one kind: 143/200", "items made: 3/4, missing [...]" or "milestone void_reclaimer:expansion not reached yet", with `all_of` parts indented. `replicator/MilestoneWhy` is pure and unit-tested. `Replicator.context(player, data)` is now the one place that builds what a check sees, and the command and the check share it.
-- Checked in the client: `milestone why @s void_reclaimer:starship` printed the all-of line, Expansion met and the four plates missing.

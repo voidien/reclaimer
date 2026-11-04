@@ -1,5 +1,0 @@
-## Goggles on the Launch Controller and the railgun
-- With goggles on, or in Jade, the Launch Controller says whether its complex is assembled, then what it is doing (waiting for a payload, a shaft too slow, winding up) and how many payloads wait and have launched. A Cargo Railgun says whether it is ready or why not (empty, not linked, out of range, power, reloading), a Catcher whether it can catch (power, room), and both how full their crate is and their power.
-- The railgun ends send a client only what the goggles show: a word, a count and their power. Never the crate, the link or the save, and a client loads nothing else from it (`handleUpdateTag`, `onDataPacket`). They had no tick; `RailgunBlock` now gives them one, which only does this once a second. Nothing in the crate's crash-safe rows changed.
-- `GogglesGameTests.theGogglesReadTheLaunchControllerAndRailgun`, fault-checked on both syncs.
-- Checked in the client: a railgun read "Empty" and its power, and a creative energy block beside it showed 50000 FE on the client within a second; a Launch Controller read "Not assembled".

@@ -1,2 +1,0 @@
-## Adding a design leaves wrecks where they are
-- From the T14: which design lay at a spot came from a roll down a list, so any new design changed what lay at most spots, and a wreck half generated when a pack was added would finish as something else. Each design now draws its own lot from the spot and its own name, and the best wins, tilted by weight (`relic/RelicPick`). A new design takes only its fair share.
