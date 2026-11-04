@@ -1,0 +1,8 @@
+{
+  "block": "void_reclaimer:asteroid_packed_ice",
+  "kinds": [
+    "void_reclaimer:ice"
+  ],
+  "share": 0.04,
+  "width": 6.0
+}

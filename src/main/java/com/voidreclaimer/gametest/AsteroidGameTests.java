@@ -192,6 +192,32 @@ public final class AsteroidGameTests {
         });
     }
 
+    /**
+     * Each asteroid stone, ice and snow: an asteroid block of its kind, so a drill grinds it to that dust, and what the Harvester takes out is the
+     * real block (Powder Snow a bucket of it). Each has a vein, so it is found in the rock.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void eachAsteroidStoneDropsTheRealBlock(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = ROCK_AREA.offset(4, 0, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 1, () -> {
+            var veins = space.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.ASTEROID_VEIN);
+            for (ModBlocks.AsteroidStone stone : ModBlocks.STONE_TYPES) {
+                var block = ModBlocks.ASTEROID_STONES.get(stone.name()).get();
+                helper.assertTrue(block.dustKind().equals(stone.kind()), stone.name() + " grinds to " + block.dustKind() + ", not " + stone.kind());
+                helper.assertTrue(block.defaultBlockState().is(ModBlocks.ASTEROID_BLOCKS), stone.name() + " is not under asteroid rules");
+                net.minecraft.world.item.Item real = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(stone.drop());
+                helper.assertTrue(real != net.minecraft.world.item.Items.AIR, stone.name() + "'s real block " + stone.drop() + " doesn't exist");
+                space.setBlock(pos, block.defaultBlockState(), 3);
+                var drops = net.minecraft.world.level.block.Block.getDrops(space.getBlockState(pos), space, pos, null);
+                helper.assertTrue(drops.size() == 1 && drops.get(0).is(real) && drops.get(0).getCount() == 1, stone.name() + " drops " + drops);
+                helper.assertTrue(veins.stream().anyMatch(vein -> vein.block().equals(VoidReclaimer.id(stone.id()))), stone.name() + " has no vein");
+            }
+            space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void harvesterLetsTheBlockDropWhole(GameTestHelper helper) {
         withRock(helper, new ItemStack(ModItems.MATTER_HARVESTER.get()), rock -> {

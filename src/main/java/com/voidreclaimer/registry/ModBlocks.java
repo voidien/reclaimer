@@ -228,6 +228,49 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> ASTEROID_REDSTONE_ORE = asteroid("asteroid_redstone_ore", DustKinds.METALLIC, MapColor.FIRE);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_QUARTZ_ORE = asteroid("asteroid_quartz_ore", DustKinds.SILICATE, MapColor.QUARTZ);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_PLATINUM_ORE = asteroid("asteroid_platinum_ore", DustKinds.METALLIC, MapColor.METAL);
+
+    /**
+     * An asteroid version of a block from the world or a required mod, drawn with that block's own texture. It follows asteroid rules: a drill
+     * grinds it to its kind's dust, and the Matter Harvester takes it out as {@code drop}, the real block (Powder Snow as a bucket of it).
+     */
+    public record AsteroidStone(String name, ResourceLocation kind, MapColor color, ResourceLocation drop, ResourceLocation texture) {
+        public String id() {
+            return "asteroid_" + name;
+        }
+    }
+
+    /** The stones, ice and snow of the owner's list of 2026-11-04. Their veins are in {@code BuiltinVeins}. */
+    public static final java.util.List<AsteroidStone> STONE_TYPES = java.util.List.of(
+            new AsteroidStone("granite", DustKinds.SILICATE, MapColor.DIRT, ResourceLocation.parse("minecraft:granite"), ResourceLocation.parse("minecraft:block/granite")),
+            new AsteroidStone("diorite", DustKinds.SILICATE, MapColor.QUARTZ, ResourceLocation.parse("minecraft:diorite"), ResourceLocation.parse("minecraft:block/diorite")),
+            new AsteroidStone("andesite", DustKinds.SILICATE, MapColor.STONE, ResourceLocation.parse("minecraft:andesite"), ResourceLocation.parse("minecraft:block/andesite")),
+            new AsteroidStone("tuff", DustKinds.SILICATE, MapColor.TERRACOTTA_GRAY, ResourceLocation.parse("minecraft:tuff"), ResourceLocation.parse("minecraft:block/tuff")),
+            new AsteroidStone("calcite", DustKinds.SILICATE, MapColor.TERRACOTTA_WHITE, ResourceLocation.parse("minecraft:calcite"), ResourceLocation.parse("minecraft:block/calcite")),
+            new AsteroidStone("deepslate", DustKinds.METALLIC, MapColor.DEEPSLATE, ResourceLocation.parse("minecraft:deepslate"), ResourceLocation.parse("minecraft:block/deepslate")),
+            new AsteroidStone("asurine", DustKinds.SILICATE, MapColor.COLOR_BLUE, ResourceLocation.parse("create:asurine"), ResourceLocation.parse("create:block/palettes/stone_types/natural/asurine_0")),
+            new AsteroidStone("veridium", DustKinds.SILICATE, MapColor.COLOR_GREEN, ResourceLocation.parse("create:veridium"), ResourceLocation.parse("create:block/palettes/stone_types/natural/veridium_0")),
+            new AsteroidStone("limestone", DustKinds.SILICATE, MapColor.SAND, ResourceLocation.parse("create:limestone"), ResourceLocation.parse("create:block/palettes/stone_types/limestone")),
+            new AsteroidStone("crimsite", DustKinds.METALLIC, MapColor.COLOR_RED, ResourceLocation.parse("create:crimsite"), ResourceLocation.parse("create:block/palettes/stone_types/natural/crimsite_0")),
+            new AsteroidStone("ochrum", DustKinds.METALLIC, MapColor.TERRACOTTA_YELLOW, ResourceLocation.parse("create:ochrum"), ResourceLocation.parse("create:block/palettes/stone_types/natural/ochrum_0")),
+            new AsteroidStone("scoria", DustKinds.CARBON, MapColor.COLOR_BROWN, ResourceLocation.parse("create:scoria"), ResourceLocation.parse("create:block/palettes/stone_types/scoria")),
+            new AsteroidStone("scorchia", DustKinds.CARBON, MapColor.COLOR_BLACK, ResourceLocation.parse("create:scorchia"), ResourceLocation.parse("create:block/palettes/stone_types/scorchia")),
+            new AsteroidStone("bauxite", DustKinds.METALLIC, MapColor.COLOR_ORANGE, ResourceLocation.parse("tfmg:bauxite"), ResourceLocation.parse("tfmg:block/palettes/stone_types/natural/bauxite_0")),
+            new AsteroidStone("galena", DustKinds.METALLIC, MapColor.COLOR_GRAY, ResourceLocation.parse("tfmg:galena"), ResourceLocation.parse("tfmg:block/palettes/stone_types/natural/galena_0")),
+            new AsteroidStone("lignite", DustKinds.CARBON, MapColor.COLOR_BLACK, ResourceLocation.parse("tfmg:lignite"), ResourceLocation.parse("tfmg:block/lignite")),
+            new AsteroidStone("sulfur", DustKinds.CARBON, MapColor.COLOR_YELLOW, ResourceLocation.parse("tfmg:sulfur"), ResourceLocation.parse("tfmg:block/sulfur")),
+            new AsteroidStone("clear_ice", DustKinds.ICE, MapColor.ICE, ResourceLocation.parse("minecraft:ice"), ResourceLocation.parse("minecraft:block/ice")),
+            new AsteroidStone("packed_ice", DustKinds.ICE, MapColor.ICE, ResourceLocation.parse("minecraft:packed_ice"), ResourceLocation.parse("minecraft:block/packed_ice")),
+            new AsteroidStone("snow", DustKinds.ICE, MapColor.SNOW, ResourceLocation.parse("minecraft:snow_block"), ResourceLocation.parse("minecraft:block/snow")),
+            new AsteroidStone("powder_snow", DustKinds.ICE, MapColor.SNOW, ResourceLocation.parse("minecraft:powder_snow_bucket"), ResourceLocation.parse("minecraft:block/powder_snow"))
+    );
+    /** Each of {@link #STONE_TYPES}' blocks, by name, in the same order. */
+    public static final java.util.Map<String, DeferredBlock<AsteroidBlock>> ASTEROID_STONES = stones();
+
+    private static java.util.Map<String, DeferredBlock<AsteroidBlock>> stones() {
+        java.util.Map<String, DeferredBlock<AsteroidBlock>> blocks = new java.util.LinkedHashMap<>();
+        STONE_TYPES.forEach(stone -> blocks.put(stone.name(), asteroid(stone.id(), stone.kind(), stone.color())));
+        return java.util.Collections.unmodifiableMap(blocks);
+    }
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_SILICATE = asteroid("rich_asteroid_silicate", DustKinds.SILICATE, MapColor.STONE);
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_ICE = asteroid("rich_asteroid_ice", DustKinds.ICE, MapColor.ICE);
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_CARBON = asteroid("rich_asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);

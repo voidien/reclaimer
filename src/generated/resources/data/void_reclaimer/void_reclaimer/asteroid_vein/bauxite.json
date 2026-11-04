@@ -1,0 +1,9 @@
+{
+  "block": "void_reclaimer:asteroid_bauxite",
+  "kinds": [
+    "void_reclaimer:metallic"
+  ],
+  "min_radius": 18.0,
+  "share": 0.02,
+  "width": 6.0
+}

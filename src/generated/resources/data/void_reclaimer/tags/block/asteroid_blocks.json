@@ -5,6 +5,27 @@
     "void_reclaimer:asteroid_carbon",
     "void_reclaimer:asteroid_metallic",
     "#void_reclaimer:asteroid_ores",
-    "#void_reclaimer:rich_rock"
+    "#void_reclaimer:rich_rock",
+    "void_reclaimer:asteroid_granite",
+    "void_reclaimer:asteroid_diorite",
+    "void_reclaimer:asteroid_andesite",
+    "void_reclaimer:asteroid_tuff",
+    "void_reclaimer:asteroid_calcite",
+    "void_reclaimer:asteroid_deepslate",
+    "void_reclaimer:asteroid_asurine",
+    "void_reclaimer:asteroid_veridium",
+    "void_reclaimer:asteroid_limestone",
+    "void_reclaimer:asteroid_crimsite",
+    "void_reclaimer:asteroid_ochrum",
+    "void_reclaimer:asteroid_scoria",
+    "void_reclaimer:asteroid_scorchia",
+    "void_reclaimer:asteroid_bauxite",
+    "void_reclaimer:asteroid_galena",
+    "void_reclaimer:asteroid_lignite",
+    "void_reclaimer:asteroid_sulfur",
+    "void_reclaimer:asteroid_clear_ice",
+    "void_reclaimer:asteroid_packed_ice",
+    "void_reclaimer:asteroid_snow",
+    "void_reclaimer:asteroid_powder_snow"
   ]
 }

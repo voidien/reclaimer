@@ -1,0 +1,8 @@
+{
+  "block": "void_reclaimer:asteroid_sulfur",
+  "kinds": [
+    "void_reclaimer:carbon"
+  ],
+  "min_radius": 18.0,
+  "share": 0.02
+}
