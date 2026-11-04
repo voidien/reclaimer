@@ -1,0 +1,2 @@
+## GUI kit on the Backup Core and the Shell Picker
+- Both screens draw the kit's frame and kit buttons. `KitButton` takes vanilla's builder (`.build(KitButton::new)`), tooltips and all, so a screen built with `Button.builder` changes one word per button. The Backup Core's charge pips and sunlight bar use the kit's colours. The Shell Picker's title sits on a plate, because a full page of eight shells is 228 tall and leaves the frame little room on a 720p screen.
