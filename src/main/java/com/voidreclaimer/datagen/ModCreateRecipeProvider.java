@@ -195,7 +195,7 @@ public final class ModCreateRecipeProvider implements DataProvider {
                 deploy(vanillaItem("create:precision_mechanism")), spout("void_reclaimer:coolant_fluid"));
     }
 
-    /** Iron Sheet + Andesite Alloy -> Basin, then Press (compacting) -> 4 Hull Plates, and a Saw cuts a plate into 2 Deck Gratings. Placeholder amounts. */
+    /** Iron Sheet + Andesite Alloy -> Basin, then Press (compacting) -> 4 Hull Plates, a Saw cuts a plate into 2 Deck Gratings and a Hull Frame into 2 Hull Trusses. Placeholder amounts. */
     private void hullPlating() {
         JsonObject plating = processing("create:compacting", 0, null,
                 List.of(vanillaItem("create:iron_sheet"), vanillaItem("create:andesite_alloy")), List.of(result("hull_plating")));
@@ -205,6 +205,10 @@ public final class ModCreateRecipeProvider implements DataProvider {
         JsonObject grating = processing("create:cutting", 50, null, List.of(item("hull_plating")), List.of(result("deck_grating")));
         grating.getAsJsonArray("results").get(0).getAsJsonObject().addProperty("count", 2);
         save("hull/deck_grating", "shipBlockRecipes", grating);
+        // And a frame into two trusses.
+        JsonObject truss = processing("create:cutting", 50, null, List.of(item("hull_frame")), List.of(result("hull_truss")));
+        truss.getAsJsonArray("results").get(0).getAsJsonObject().addProperty("count", 2);
+        save("hull/hull_truss", "shipBlockRecipes", truss);
     }
 
     /** Purified Water + Fine Carbon Powder + Ashen Slag (ruined Earth's own minerals) -> Basin -> Bio-Nutrient Slurry. */

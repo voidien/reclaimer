@@ -435,6 +435,15 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(ModItems.DECK_GRATING.get()),
                         net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.DECK_GRATING_SLAB.get(), 2)
                 .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/deck_grating_slab_cut"));
+        // Frames and trusses at First Structure: frames from plates, trusses from frames (or a Saw, below in the Create recipes).
+        replicator(output, "hull_frame", ModItems.HULL_FRAME.get(), 4, DustCost.of(4, 1, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_truss", ModItems.HULL_TRUSS.get(), 8, DustCost.of(3, 0, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_FRAME.get(), 6)
+                .define('#', standard.block().get()).pattern("#").pattern("#").pattern("#").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/hull_frame"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_TRUSS.get(), 8)
+                .define('#', ModItems.HULL_FRAME.get()).pattern("# #").pattern(" # ").pattern("# #").unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get()))
+                .save(output, VoidReclaimer.id("hull/hull_truss"));
         // Lights at Diversified, with the first machines on Forge Energy; crafting from a plate, a viewport and redstone.
         replicator(output, "hull_lamp", ModItems.HULL_LAMP.get(), 4, DustCost.of(2, 3, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_LAMP.get(), 2)

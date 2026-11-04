@@ -302,6 +302,14 @@ public final class ModBlocks {
             net.minecraft.world.level.block.SlabBlock::new,
             seeThrough(1.0f, SoundType.COPPER_GRATE));
 
+    /** A ship's skeleton: a steel beam along an axis, stronger than plate for its weight. */
+    public static final DeferredBlock<net.minecraft.world.level.block.RotatedPillarBlock> HULL_FRAME = BLOCKS.registerBlock("hull_frame",
+            net.minecraft.world.level.block.RotatedPillarBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 8.0f).sound(SoundType.NETHERITE_BLOCK));
+    /** An open lattice of struts, for long reaches that must weigh little; see-through. */
+    public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> HULL_TRUSS = BLOCKS.registerBlock("hull_truss",
+            net.minecraft.world.level.block.TransparentBlock::new, seeThrough(1.0f, SoundType.CHAIN));
+
     /** A ship light: shines only on Forge Energy, and passes it on to the lights it touches. */
     public static final DeferredBlock<com.voidreclaimer.hull.ShipLightBlock> HULL_LAMP = BLOCKS.registerBlock("hull_lamp",
             com.voidreclaimer.hull.ShipLightBlock::new, light());

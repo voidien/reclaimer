@@ -43,6 +43,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.VIEWPORT_PANE.get());
         dropSelf(ModBlocks.DECK_GRATING.get());
         add(ModBlocks.DECK_GRATING_SLAB.get(), createSlabItemTable(ModBlocks.DECK_GRATING_SLAB.get()));
+        dropSelf(ModBlocks.HULL_FRAME.get());
+        dropSelf(ModBlocks.HULL_TRUSS.get());
         dropSelf(ModBlocks.HULL_LAMP.get());
         dropSelf(ModBlocks.LIGHT_STRIP.get());
         dropSelf(ModBlocks.CARGO_RAILGUN.get());
