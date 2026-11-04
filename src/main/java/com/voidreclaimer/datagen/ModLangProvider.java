@@ -887,6 +887,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
         add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");
         add("void_reclaimer.ponder.holo_projector.text_3", "A computer or a Create Display Link can write its lines instead");
+        add("void_reclaimer.ponder.terraforming_spire.header", "Healing Earth with a Terraforming Spire");
+        add("void_reclaimer.ponder.terraforming_spire.text_1", "The Terraforming Spire heals ruined Earth, one sector at a time");
+        add("void_reclaimer.ponder.terraforming_spire.text_2", "Its tower: a 5 by 5 ring of frame blocks in front of it, with a pillar on each corner, nine high. Sneak-use it to assemble");
+        add("void_reclaimer.ponder.terraforming_spire.text_3", "A pulse costs an Atmospheric Catalyst Core, Purified Water and Bio-Nutrient Slurry, by hand, funnel or pipe");
+        add("void_reclaimer.ponder.terraforming_spire.text_4", "Right-click it or give it a redstone pulse: a turning shaft at its back charges it, and the cost is paid when it fires");
+        add("void_reclaimer.ponder.terraforming_spire.text_5", "A Genesis Pulse then sweeps out over its whole sector, rewriting the ground and the biome as it goes");
+        add("void_reclaimer.ponder.terraforming_spire.text_6", "Engineer's Goggles show what it holds, and what it is waiting for");
         add("void_reclaimer.ponder.launch_controller.header", "Launching to the Dyson Sphere");
         add("void_reclaimer.ponder.launch_controller.text_1", "The Launch Controller is the heart of the Launch Complex, which fires payloads to the Dyson Sphere");
         add("void_reclaimer.ponder.launch_controller.text_2", "Build a 15 by 15 ring of Scaffold or Portal Frame around an empty pad, the controller in the middle of one side, facing in");

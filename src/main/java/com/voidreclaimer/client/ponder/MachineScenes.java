@@ -557,6 +557,50 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /** Structure {@code ponder/terraforming_spire.nbt}: a Spire and its tower's frame, as {@code SpireTower} lays it out. */
+    static void terraformingSpire(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("terraforming_spire", "Healing Earth with a Terraforming Spire");
+        scene.configureBasePlate(0, 0, 5);
+        // Nine high on a 5-wide base: smaller, and a little lower, so the pillars' tops are in view.
+        scene.scaleSceneView(0.45f);
+        scene.setSceneOffsetY(-1f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos spire = util.grid().at(2, 1, 0);
+        scene.world().showSection(util.select().position(spire), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("The Terraforming Spire heals ruined Earth, one sector at a time").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(spire));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 4, 1, 4).substract(util.select().position(spire)), Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 2, 0, 4, 9, 4), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("Its tower: a 5 by 5 ring of frame blocks in front of it, with a pillar on each corner, nine high. Sneak-use it to assemble")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(4, 1, 2)));
+        scene.idle(100);
+
+        scene.overlay().showText(90).text("A pulse costs an Atmospheric Catalyst Core, Purified Water and Bio-Nutrient Slurry, by hand, funnel or pipe")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(spire, Direction.WEST));
+        scene.idle(100);
+
+        scene.overlay().showText(90).text("Right-click it or give it a redstone pulse: a turning shaft at its back charges it, and the cost is paid when it fires")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(spire));
+        scene.idle(100);
+
+        scene.overlay().showBigLine(net.createmod.ponder.api.PonderPalette.GREEN, util.vector().centerOf(2, 1, 2), util.vector().centerOf(2, 1, 2).add(0, 0, 3.5), 60);
+        scene.overlay().showText(90).text("A Genesis Pulse then sweeps out over its whole sector, rewriting the ground and the biome as it goes").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 1, 4)));
+        scene.idle(100);
+
+        scene.overlay().showText(70).text("Engineer's Goggles show what it holds, and what it is waiting for").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(spire));
+        scene.idle(80);
+    }
+
     /** Structure {@code ponder/launch_controller.nbt}: a 15 x 15 ring of Scaffold, its controller in the near side facing in, a motor behind it. */
     static void launchController(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);

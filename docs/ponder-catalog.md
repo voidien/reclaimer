@@ -22,6 +22,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Ion Thruster (`ion_thruster`), RCS Thruster (`rcs_thruster`) and Gyroscope (`gyroscope`) | `ship_parts` | Flying a Ship on Forge Energy |
 | Bio Engine | `bio_engine` | Flying on Earth with a Bio Engine |
 | Holo Projector | `holo_projector` | Showing Words with a Holo Projector |
+| Terraforming Spire | `terraforming_spire` | Healing Earth with a Terraforming Spire |
 | Launch Controller | `launch_controller` | Launching to the Dyson Sphere |
 | Data Monolith | `data_monolith` | Raising a Data Monolith |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
@@ -46,6 +47,8 @@ Blocks with a block entity. The first group would teach most, because how they w
 
 | Block | Why a scene would help |
 |---|---|
+| `launch_controller` | The 15 x 15 ring, sneak-use to assemble, the 64 RPM minimum |
+| `data_monolith` | The ghost, printing it, power and the slots |
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `shield_pylon` | The ghost, the tunnels, which way the shaft runs |
 | `helm` | What it steers and how a ship is assembled |
