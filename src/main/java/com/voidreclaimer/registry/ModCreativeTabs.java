@@ -150,6 +150,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.VIEWPORT_PANE.get());
                 output.accept(ModItems.DECK_GRATING.get());
                 output.accept(ModItems.DECK_GRATING_SLAB.get());
+                output.accept(ModItems.HULL_LAMP.get());
+                output.accept(ModItems.LIGHT_STRIP.get());
                 output.accept(ModItems.RICH_ASTEROID_SILICATE.get());
                 output.accept(ModItems.RICH_ASTEROID_ICE.get());
                 output.accept(ModItems.RICH_ASTEROID_CARBON.get());

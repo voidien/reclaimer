@@ -1,0 +1,15 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 1.0,
+    "void_reclaimer:metallic": 2.0,
+    "void_reclaimer:silicate": 3.0
+  },
+  "milestone": "void_reclaimer:diversified",
+  "result": {
+    "count": 4,
+    "id": "void_reclaimer:hull_lamp"
+  },
+  "ticks": 400
+}

@@ -188,6 +188,18 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 | `getRelayCount()` | how many relays this dimension knows |
 
+## Hull Lamp and Light Strip (`ShipLightPeripheral`)
+A ship light shines while it is switched on, has power and has no redstone signal. Touching lights share their power.
+
+| Function | Returns |
+|---|---|
+| `isLit()` | whether it shines now |
+| `isOn()` | whether it is switched on; it still needs power and no redstone signal to shine |
+| `setOn(on)` | switches it on or off: off goes dark at once, on shines within half a second if it has power |
+| `isHeldByRedstone()` | whether a redstone signal holds it off, which a script can't override |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getEnergyUse()` | Forge Energy it uses each tick while it shines |
+
 ## Cargo Railgun and Railgun Catcher (`RailgunPeripheral`)
 | Function | Returns |
 |---|---|

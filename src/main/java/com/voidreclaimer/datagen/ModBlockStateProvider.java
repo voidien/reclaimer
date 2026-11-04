@@ -184,9 +184,36 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 models().slabTop("deck_grating_slab_top", grating, grating, grating).renderType("cutout"),
                 models().getExistingFile(modLoc("block/deck_grating")));
         simpleBlockItem(ModBlocks.DECK_GRATING_SLAB.get(), models().getExistingFile(modLoc("block/deck_grating_slab")));
+        // Ship lights: dark and lit models; the strip is a 2 px panel, turned to face away from what holds it.
+        var lamp = models().cubeAll("hull_lamp", modLoc("block/hull_lamp"));
+        var lampOn = models().cubeAll("hull_lamp_on", modLoc("block/hull_lamp_on"));
+        getVariantBuilder(ModBlocks.HULL_LAMP.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? lampOn : lamp).build());
+        simpleBlockItem(ModBlocks.HULL_LAMP.get(), lamp);
+        var strip = lightStrip("light_strip", modLoc("block/light_strip"));
+        var stripOn = lightStrip("light_strip_on", modLoc("block/light_strip_on"));
+        directionalBlock(ModBlocks.LIGHT_STRIP.get(), state -> state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? stripOn : strip);
+        simpleBlockItem(ModBlocks.LIGHT_STRIP.get(), strip);
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));
+    }
+
+    /** A light strip's model: a panel 2 px thick on the floor, its face up, its edges in hull plate. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder lightStrip(String name, net.minecraft.resources.ResourceLocation face) {
+        var edge = modLoc("block/hull_plating");
+        return models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", face).texture("face", face).texture("edge", edge)
+                .element().from(0, 0, 0).to(16, 2, 16)
+                .allFaces((direction, builder) -> {
+                    builder.texture(direction == net.minecraft.core.Direction.UP ? "#face" : "#edge");
+                    if (direction == net.minecraft.core.Direction.DOWN) {
+                        builder.cullface(net.minecraft.core.Direction.DOWN);
+                    } else if (direction.getAxis().isHorizontal()) {
+                        builder.uvs(0, 14, 16, 16).cullface(direction);
+                    }
+                })
+                .end();
     }
 
     /** The portal pane: a thin translucent plate, one model per width axis. */

@@ -191,6 +191,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue FABRICATOR_QUEUE;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_PER_TICK;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_BUFFER;
+    public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_PER_TICK;
+    public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_BUFFER;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -638,6 +640,12 @@ public final class Config {
         FABRICATOR_FE_PER_TICK = BUILDER.comment("Forge Energy a Fabricator uses each tick it works on power (the owner's answer of 2026-11-04). 0: it never uses any.").defineInRange("fePerTick", 50, 0, 1_000_000);
         FABRICATOR_FE_BUFFER = BUILDER.comment("Forge Energy a Fabricator holds.").defineInRange("feBuffer", 8000, 1, 100_000_000);
         FABRICATOR_FE_SPEED = BUILDER.comment("How many times as fast a Fabricator works while it has power.").defineInRange("feSpeed", 4, 1, 64);
+        BUILDER.pop();
+
+        BUILDER.comment("Ship and station blocks. Placeholder numbers.").push("shipBlocks");
+        SHIP_LIGHT_FE_PER_TICK = BUILDER.comment("Forge Energy a Hull Lamp or Light Strip uses each tick it shines; without it the light is dark (the owner's answer of 2026-11-04: powered only). 0: lights shine for free once switched on.")
+                .defineInRange("lightFePerTick", 1, 0, 100_000);
+        SHIP_LIGHT_FE_BUFFER = BUILDER.comment("Forge Energy one light holds. Touching lights share it, so one cable lights a row: a light hands on half of what it has more than its neighbour each step, so a row fed at one end stays lit for about the square root of (buffer / (use x 10)) lights, 20 at 4,000 and 1 FE/t.").defineInRange("lightFeBuffer", 4000, 10, 100_000_000);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");

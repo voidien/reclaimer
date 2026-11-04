@@ -247,7 +247,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (57)
+### Blocks (61)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -281,6 +281,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | viewport | `block/viewport.png` | 16x16 | yes | placeholder | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; cutout, transparent centre |  |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | placeholder | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | placeholder | open steel deck grating, a grid of narrow bars in a dark frame, holes transparent; cutout |  |
+| hull_lamp | `block/hull_lamp.png` | 16x16 | yes | placeholder | a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel |  |
+| hull_lamp_on | `block/hull_lamp_on.png` | 16x16 | yes | placeholder | the same ship lamp lit: the panel glows pale cyan-white |  |
+| light_strip | `block/light_strip.png` | 16x16 | yes | placeholder | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
+| light_strip_on | `block/light_strip_on.png` | 16x16 | yes | placeholder | the same light panel lit: the band glows pale cyan-white |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | placeholder | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
 | shield_pylon | `block/shield_pylon.png` | 16x16 | no | placeholder | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |
 | paint_fugitive_rust | `block/paint_fugitive_rust.png` | 16x16 | yes | placeholder | pitted rust brown metal plates, a hull paint |  |

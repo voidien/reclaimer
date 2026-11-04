@@ -47,6 +47,8 @@
     "void_reclaimer:viewport_pane",
     "void_reclaimer:deck_grating",
     "void_reclaimer:deck_grating_slab",
+    "void_reclaimer:hull_lamp",
+    "void_reclaimer:light_strip",
     "void_reclaimer:data_monolith",
     "void_reclaimer:monolith_stone",
     "void_reclaimer:shield_pylon",

@@ -435,6 +435,14 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(ModItems.DECK_GRATING.get()),
                         net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.DECK_GRATING_SLAB.get(), 2)
                 .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/deck_grating_slab_cut"));
+        // Lights at Diversified, with the first machines on Forge Energy; crafting from a plate, a viewport and redstone.
+        replicator(output, "hull_lamp", ModItems.HULL_LAMP.get(), 4, DustCost.of(2, 3, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_LAMP.get(), 2)
+                .requires(standard.block().get()).requires(ModItems.VIEWPORT.get()).requires(net.neoforged.neoforge.common.Tags.Items.DUSTS_REDSTONE)
+                .unlockedBy("has_viewport", has(ModItems.VIEWPORT.get())).save(output, VoidReclaimer.id("hull/hull_lamp"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.LIGHT_STRIP.get(), 6)
+                .define('#', ModItems.HULL_LAMP.get()).pattern("###").unlockedBy("has_hull_lamp", has(ModItems.HULL_LAMP.get()))
+                .save(output, VoidReclaimer.id("hull/light_strip"));
     }
 
     /** One of the Fabricator's own recipes, {@code void_reclaimer:fabricator/<name>}, open from the start. */

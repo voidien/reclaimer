@@ -480,6 +480,34 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A ship light reads its power and state, and a script switches it off and on. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theShipLightIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_824, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.ShipLightPeripheral();
+            var light = place(level, pos, ModBlocks.HULL_LAMP.get(), com.voidreclaimer.hull.ShipLightBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Ship light", "isLit", "isOn", "setOn", "isHeldByRedstone", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+            helper.assertTrue(!lua.isLit(light) && lua.isOn(light) && !lua.isHeldByRedstone(light) && lua.getEnergy(light) == 0, "a new light reads dark, on and empty");
+            helper.assertTrue(lua.getEnergyCapacity(light) == com.voidreclaimer.Config.SHIP_LIGHT_FE_BUFFER.get()
+                    && lua.getEnergyUse(light) == com.voidreclaimer.Config.SHIP_LIGHT_FE_PER_TICK.get(), "buffer and use: " + lua.getEnergyCapacity(light) + ", " + lua.getEnergyUse(light));
+            light.energy().receiveEnergy(200, false);
+            helper.assertTrue(lua.getEnergy(light) == 200, "its energy reads " + lua.getEnergy(light));
+            helper.runAfterDelay(com.voidreclaimer.hull.LightPower.STEP + 1, () -> {
+                helper.assertTrue(lua.isLit(light), "with power it reads lit");
+                lua.setOn(light, false);
+                helper.assertTrue(!lua.isOn(light) && !lua.isLit(light), "setOn(false) switches it off");
+                lua.setOn(light, true);
+                helper.runAfterDelay(com.voidreclaimer.hull.LightPower.STEP + 1, () -> {
+                    helper.assertTrue(lua.isOn(light) && lua.isLit(light), "setOn(true) lights it again");
+                    level.removeBlock(pos, false);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** The Fabricator reads its queue and its output; a job queued by a player shows with its recipe and progress. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theFabricatorIsAPeripheral(GameTestHelper helper) {
