@@ -28,7 +28,8 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 | 4 | Diversified | Gather two kinds of dust | Backup Core, Solar Core, Electrolyzer, Spinner, Cloud Siphon |
 | 5 | Expansion | Gather 200 of one kind of dust | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
 | Any time | Schematics | Used from wrecks | Six old parts and four paints |
-| 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, portal parts, Spire |
+| 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, Launch Controller, Spire |
+| 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III |
 | 7a | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV |
 | 7b | Earthfall (locked) | Step onto ruined Earth | Aeronautics, airship kit, Monolith |
 | 8 | Restoration (locked) | 16 sectors healed | Shield Pylon, Pylon Stone, Shield Cell |
@@ -69,10 +70,10 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | First Structure | Build a first base: a Backup Core on a platform | Ready: the Backup Core has to open earlier |
 | A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Ready |
 | The Mech | Make Expansion a requirement of Starship | Done |
-| Launch Controller | Move it to Starship | Ready |
-| Monolith log gate | Remove it | Ready |
-| Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Ready |
-| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Ready. Open: tier 1 has no unlock yet |
+| Launch Controller | Move it to Starship | Done |
+| Monolith log gate | Remove it | Open (2026-11-04): which gate? Nothing in the code or the docs names one, so it waits for the owner |
+| Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Done |
+| Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Open: tier 1 has no unlock yet, and tier 4's part |
 | Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Ready, to prove in a test |
 | Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Ready |
 | Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Ready once the sunlight block exists |
