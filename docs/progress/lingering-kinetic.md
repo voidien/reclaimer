@@ -1,0 +1,2 @@
+## No goggle updates from a lingering plot, for kinetic machines on ships
+- The Chemical Thruster (and so the Bio Engine) and the Probe Launcher can ride a ship, and their goggle updates go through Create's `sendData`, a block update in the end: from a removed ship's lingering plot Sable refuses one. They now check `Ships.lingering` first, as the Relay, electric thrusters, Gyroscope and railgun ends do since the relay count.
