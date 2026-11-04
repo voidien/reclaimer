@@ -59,7 +59,7 @@ RD's blocky style "tilts where needed", so check tilted boxes in Blockbench; a b
 
 **By hand:** take the `prompt` column into RD's web app, in the mode the `method` column names, and save the result at exactly the `file` (or `model`) path and size.
 
-Rows marked "code change needed" (GUI skins, the sun, dust meter icons, toast icon, logo) have no slot in the game yet. They need a small change from me before they show up. The same goes for new models from future phases: their blocks and entities don't exist yet.
+Rows marked "code change needed" (GUI skins, the sun, dust meter icons, toast icon) have no slot in the game yet. They need a small change from me before they show up. The same goes for new models from future phases: their blocks and entities don't exist yet.
 
 ## Style guide
 The full guide is `docs/art/STYLE_GUIDE.md`: mood, rules, colour ramps, a locked palette and a prompt template per category, and custom RD styles. `rd_generate.py` applies it to every job. This section is the short version for prompting by hand.
