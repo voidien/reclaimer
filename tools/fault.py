@@ -17,6 +17,8 @@ can be empty. Files go back afterwards, whatever happens. It prints the failures
 import re
 import subprocess
 import sys
+import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,6 +63,20 @@ def apply(edits):
     return originals
 
 
+def unit_results(since, folder=ROOT / "build" / "test-results" / "test"):
+    """What a unit run wrote, from JUnit's XML: Gradle's -q prints no test names, so the output alone can't say. Tests run, and each failure."""
+    ran, failures = 0, []
+    for path in sorted(folder.glob("TEST-*.xml")) if folder.is_dir() else []:
+        if path.stat().st_mtime < since:
+            continue
+        for case in ET.parse(path).getroot().iter("testcase"):
+            ran += 1
+            for bad in [*case.iter("failure"), *case.iter("error")]:
+                message = (bad.get("message") or bad.get("type") or "").split("Error: ", 1)[-1]
+                failures.append(f"{case.get('classname', '').rsplit('.', 1)[-1]}.{case.get('name')}: {message}")
+    return ran, failures
+
+
 def read(output):
     failures = [line for line in output.splitlines() if re.search(r" failed at |AssertionFailedError|FAILED$", line)]
     passed = re.search(r"All \d+ required tests passed", output) is not None
@@ -73,6 +89,7 @@ def main():
     target, edits = parse(sys.argv)
     run = command(target)
     originals = apply(edits)
+    started = time.time()
     try:
         done = subprocess.run(run, cwd=ROOT, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
         output = done.stdout + done.stderr
@@ -83,9 +100,18 @@ def main():
         for path, text in originals.items():
             path.write_text(text)
     failures, passed, compiled, ran = read(output)
+    shown = []
     for line in failures:
         message = line.split("] ", 2)[-1] if "] " in line else line
-        print(message.split(": ", 1)[-1][:LINE])
+        shown.append(message.split(": ", 1)[-1][:LINE])
+    if target[0] == "unit" and compiled:
+        count, found = unit_results(started)
+        ran = ran or count > 0
+        passed = passed or (count > 0 and not found and done is not None and done.returncode == 0)
+        failures = failures or found
+        shown = shown if shown else [line[:LINE] for line in found]
+    for line in shown:
+        print(line)
     if not compiled:
         fail("Proved nothing: the code didn't compile with this fault.", 3)
     if failures:
