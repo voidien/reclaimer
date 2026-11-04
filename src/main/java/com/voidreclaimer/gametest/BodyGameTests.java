@@ -279,16 +279,17 @@ public final class BodyGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void fillingStorageReachesExpansion(GameTestHelper helper) {
+    public static void gatheringOneKindReachesExpansion(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 66_000.5, 80, 0.5);
         try {
-            float capacity = DustData.capacity(player);
-            player.setData(ModAttachments.DUST, DustData.of(capacity - 1f, 0, 0, 0));
+            // Gathered, not held: a full store of dust given back (a refund) does not count, and 200 spread over kinds does not either.
+            player.setData(ModAttachments.DUST, DustData.of(DustData.capacity(player), 0, 0, 0));
+            player.setData(ModAttachments.DUST_COLLECTED, DustData.of(Milestones.EXPANSION_DUST - 1f, Milestones.EXPANSION_DUST - 1f, 0, 0));
             Replicator.checkMilestones(player);
-            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "unlocked below capacity");
-            player.setData(ModAttachments.DUST, DustData.of(capacity, 0, 0, 0));
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "unlocked below 200 of one kind");
+            player.setData(ModAttachments.DUST_COLLECTED, DustData.of(Milestones.EXPANSION_DUST, 0, 0, 0));
             Replicator.checkMilestones(player);
-            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "not unlocked at capacity");
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.EXPANSION), "not unlocked at 200 of one kind");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

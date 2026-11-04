@@ -625,7 +625,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("recipe.void_reclaimer.shuttle_core_kit", "Shuttle Core Kit");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
         add("milestone.void_reclaimer.starship", "Starship");
-        add("milestone.void_reclaimer.starship.hint", "Make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
+        add("milestone.void_reclaimer.starship.hint", "Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
         add("log.void_reclaimer.starship.text", "[Placeholder, lore text pending.] Ice, carbon, silicon and metal: one finished part from each. "
                 + "The drafts for a ship-sized body are complete.");
@@ -757,7 +757,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.first_structure.text", "Ten blocks, bolted to nothing. It is the first thing out here that did not drift. "
                 + "I could tie myself to it. A tether would let me work without losing my way back.");
         add("milestone.void_reclaimer.diversified", "Diversified");
-        add("milestone.void_reclaimer.diversified.hint", "Hold three kinds of dust at once");
+        add("milestone.void_reclaimer.diversified.hint", "Gather two kinds of dust");
         add("log.void_reclaimer.diversified.title", "Log 0004: Redundancy");
         add("log.void_reclaimer.diversified.text", "Metal, glass, ice, carbon: enough variety to copy myself. "
                 + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
@@ -831,7 +831,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.dyson_tier_4.title", "Dyson Sphere: Complete Shell");
         add("log.void_reclaimer.dyson_tier_4.text", "[Placeholder, lore text pending.] Dyson Sphere sky tier 4 reached.");
         add("milestone.void_reclaimer.expansion", "Expansion");
-        add("milestone.void_reclaimer.expansion.hint", "Fill one kind of dust to capacity");
+        add("milestone.void_reclaimer.expansion.hint", "Gather 200 dust of one kind");
         add("log.void_reclaimer.expansion.title", "Log 0005: Outgrown");
         add("log.void_reclaimer.expansion.text", "My reserves are full and the cloud keeps giving. This chassis is too small for what I am becoming. "
                 + "A stronger core, heavier thrusters, a frame with room to spare: the next body is already drafted.");
