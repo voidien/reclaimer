@@ -80,7 +80,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Chain recipes in JEI | Hide them until they're open | Open: First Dust now opens the factory, so this hides them for only the first minutes |
 | Global packs | No dependency: a docs line and one test | Done: `ExtensionGameTests.aGlobalPackAddsAMilestoneAndARecipe` |
 | Quest book | An Objectives panel in the Logs tab, built on milestones | Ready |
-| Block info | Optional Jade plugin and Create goggle tooltips on our machines. Also look into Jade Sable Compat | Ready |
+| Block info | Optional Jade plugin and Create goggle tooltips on our machines. Also look into Jade Sable Compat | Done: goggles on ten machines, the Jade plugin (`compat/jade`), and Jade Sable Compat left to players (`ships-and-stations.md`) |
 
 **What the solver says about this plan:** with the Fabricator running crafting recipes and making a Dried Kelp substitute, everything opens: 4 of 4 Starship items and 245 Create items. See `docs/reachability.md`.
 

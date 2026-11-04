@@ -100,6 +100,13 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
+modId = "jade"
+type = "optional"
+versionRange = "${jade_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
 modId = "computercraft"
 type = "optional"
 versionRange = "${cctweaked_version_range}"

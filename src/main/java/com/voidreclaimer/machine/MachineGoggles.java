@@ -34,6 +34,17 @@ public final class MachineGoggles {
         return true;
     }
 
+    /** Lines Jade draws itself, from a block's energy, fluid and item capabilities, which every machine giving one of these has. */
+    private static final java.util.Set<String> JADE_DRAWS = java.util.Set.of("goggles.void_reclaimer.energy", "goggles.void_reclaimer.tank", "goggles.void_reclaimer.items");
+
+    /** A readout's lines for Jade: all but those Jade already draws (energy, tanks and items), so nothing shows twice. */
+    public static List<Component> forJade(Readout readout) {
+        List<Component> lines = new java.util.ArrayList<>();
+        readout.addMachineLines(lines);
+        lines.removeIf(line -> line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && JADE_DRAWS.contains(t.getKey()));
+        return lines;
+    }
+
     /** A line set in under Create's goggle icon. */
     public static Component indent(Component line) {
         return Component.literal(INDENT).append(line);

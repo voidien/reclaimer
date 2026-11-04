@@ -35,6 +35,18 @@ class MachineGogglesTest {
     }
 
     @Test
+    void jadeGetsOnlyWhatItDoesNotDrawItself() {
+        List<Component> lines = MachineGoggles.forJade(lines1 -> {
+            MachineGoggles.say(lines1, ChatFormatting.GRAY, "progress", 50);
+            MachineGoggles.energy(lines1, 10, 100);
+            MachineGoggles.say(lines1, ChatFormatting.GRAY, "tank", "Water", 1, 2);
+            MachineGoggles.say(lines1, ChatFormatting.GRAY, "items", "Thread", 3);
+        });
+        assertEquals(1, lines.size(), "Jade draws energy, tanks and items itself: " + lines);
+        assertTrue(lines.get(0).getContents() instanceof TranslatableContents t && t.getKey().equals("goggles.void_reclaimer.progress"));
+    }
+
+    @Test
     void theNameHeadsTheLinesWhenCreateSaidNothing() {
         List<Component> tooltip = new ArrayList<>();
         MachineGoggles.goggles(tooltip, false, Component.literal("Receiver"), TWO_LINES);

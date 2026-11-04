@@ -47,6 +47,7 @@ The player is a nameless AI consciousness. There are no enemies and no combat. T
 | Parchment | 1.21.1 / 2024.11.17 | maven.parchmentmc.org |
 | GeckoLib | 4.9.3 (`geckolib-neoforge-1.21.1`) | dl.cloudsmith.io/public/geckolib3 |
 | JEI | 19.70.0.464 (`jei-1.21.1-*`) | maven.blamejared.com |
+| Jade (optional) | 15.10.6+neoforge (`maven.modrinth:jade:15.10.6+neoforge`, range `[15.10,)`; compiled against and in dev runs, never bundled: CC BY-NC-SA) | api.modrinth.com/maven |
 | Create (required) | 6.0.10 (`maven.modrinth:create:6.0.10+mc1.21.1`, range `[6.0.10,6.1)`) | api.modrinth.com/maven; bundles Flywheel 1.0.x, Ponder, Registrate |
 | Create Aeronautics (required) | 1.3.2 (`maven.modrinth:create-aeronautics:1.3.2+mc1.21.1`, range `[1.3.2,1.4)`, mod id `aeronautics`) | api.modrinth.com/maven; jar-in-jar bundle of aeronautics, simulated, offroad; needs Create and Veil |
 | Sable (required) | 2.0.6 (`maven.modrinth:sable:2.0.6+mc1.21.1`, range `[2.0.6,2.1)`) | api.modrinth.com/maven |

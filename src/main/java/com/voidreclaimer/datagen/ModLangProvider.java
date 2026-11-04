@@ -657,6 +657,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.relay.shielded", "Ion-shielded");
         add("goggles.void_reclaimer.backup_core.charges", "Charges: %s of %s");
         add("goggles.void_reclaimer.backup_core.sun", "Sunlight towards the next: %s%%");
+        add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");
+        add("config.jade.plugin_void_reclaimer.hidden_finds", "Void Reclaimer: wreck lockers hide their finds");
         add("goggles.void_reclaimer.pylon.unraised", "%s of %s blocks left to fill with the Nanite Swarm");
         add("goggles.void_reclaimer.pylon.cells", "Shield Cells: %s of %s");
         add("goggles.void_reclaimer.pylon.slurry", "Bio-Nutrient Slurry: %s / %s mB");
