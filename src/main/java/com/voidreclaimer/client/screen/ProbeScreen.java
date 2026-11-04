@@ -20,12 +20,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /** A Probe Launcher: its payload, casings and coils, how far they take it, and where it is aimed. */
-public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
+public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements Kit.Framed {
     private static final int WIDTH = 176;
     private static final int HEIGHT = 194;
-    private static final int PANEL = 0xE0101820;
-    private static final int BORDER = 0xFF3A6A80;
-    private static final int SLOT = 0xFF1C2A36;
     private static final int TEXT = 0xCFE8FF;
     private static final int ACCENT = 0xB9A2FF;
     private static final int READY = 0x8FE3B0;
@@ -68,14 +65,10 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
             box.setValue(typed.size() == AXES ? typed.get(axis) : aimed == null ? "" : Integer.toString(aimed[axis]));
             boxes.add(addRenderableWidget(box));
         }
-        aimButton = addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.aim"), button -> aim())
-                .bounds(leftPos + BUTTON_X, topPos + ProbeMenu.AIM_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.map"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.MAP))
-                .bounds(leftPos + BUTTON_X, topPos + ProbeMenu.COILS_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.blind"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.TOGGLE_BLIND))
-                .bounds(leftPos + BUTTON_X, topPos + BLIND_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.probe.fire"), button -> fire())
-                .bounds(leftPos + BUTTON_X, topPos + ProbeMenu.STATUS_Y, BUTTON_WIDTH, ROW_HEIGHT).build());
+        aimButton = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.aim"), button -> aim(), leftPos + BUTTON_X, topPos + ProbeMenu.AIM_Y, BUTTON_WIDTH, ROW_HEIGHT));
+        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.map"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.MAP), leftPos + BUTTON_X, topPos + ProbeMenu.COILS_Y, BUTTON_WIDTH, ROW_HEIGHT));
+        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.blind"), button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ProbeMenu.TOGGLE_BLIND), leftPos + BUTTON_X, topPos + BLIND_Y, BUTTON_WIDTH, ROW_HEIGHT));
+        addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.probe.fire"), button -> fire(), leftPos + BUTTON_X, topPos + ProbeMenu.STATUS_Y, BUTTON_WIDTH, ROW_HEIGHT));
     }
 
     @Nullable
@@ -171,12 +164,20 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> {
         }
     }
 
+    private int margin() {
+        return Kit.margin(imageWidth, imageHeight, width, height);
+    }
+
+    @Override
+    public net.minecraft.client.renderer.Rect2i frameArea() {
+        return Kit.area(leftPos, topPos, imageWidth, imageHeight, margin());
+    }
+
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL);
-        graphics.renderOutline(leftPos, topPos, imageWidth, imageHeight, BORDER);
+        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
         for (Slot slot : menu.slots) {
-            graphics.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, SLOT);
+            Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
         }
     }
 
