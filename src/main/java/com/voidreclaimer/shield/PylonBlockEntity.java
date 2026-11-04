@@ -5,12 +5,14 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.PylonChargedEvent;
 import com.voidreclaimer.api.monolith.MonolithShape;
 import com.voidreclaimer.earth.Sectors;
+import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.machine.MachineMath;
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.monolith.Raised;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModTags;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,6 +39,9 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
     private static final String CELLS = "cells";
     private static final String CHARGE = "charge";
     private static final String SLURRY = "slurry";
+    private static final String LEFT = "left";
+    private static final String BLOCKS = "blocks";
+    private static final String DRIVEN = "driven";
     private static final int LOOK_TICKS = 20;
 
     private final IItemHandler input = new CellInput();
@@ -49,6 +54,13 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
     private boolean raised;
     private int cells;
     private float charge;
+    /** Blocks of its shape still to fill, and in all, as the last look found: until then the goggles say nothing of them. */
+    private int left = -1;
+    private int blocks;
+    /** On a client, whether a Receiver drives it, as the server said: a client knows no network's sources. */
+    private boolean drivenSeen;
+    /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
 
     public PylonBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SHIELD_PYLON.get(), pos, state);
@@ -178,13 +190,61 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
             chargeAt(server, drivenByReceiver() ? getSpeed() : 0f);
         }
         if (level instanceof ServerLevel server && server.getGameTime() % LOOK_TICKS == 0) {
-            if (!raised && Monoliths.left(server, worldPosition, Pylons.SHAPE).isEmpty()) {
+            if (!raised) {
+                left = Monoliths.left(server, worldPosition, Pylons.SHAPE).size();
+                blocks = Monoliths.shape(server, Pylons.SHAPE).cells().size();
+            }
+            if (!raised && left == 0) {
                 raised = true;
                 setChanged();
                 sendData();
                 server.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1f, 0.5f);
             }
             Pylons.note(server, new MonolithList.Entry(worldPosition, charged(), raised));
+        }
+    }
+
+    /** What a client knows of it is what the goggles show, so it hears when that changes, about twice a second at most. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level instanceof ServerLevel) {
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        if (!super.addToGoggleTooltip(tooltip, sneaking)) {
+            MachineGoggles.title(tooltip, getBlockState().getBlock().getName());
+        }
+        addMachineLines(tooltip);
+        return true;
+    }
+
+    /** What the goggles add under Create's speed and stress: the blocks left to fill, or its cells, slurry and charge, and what turns it. */
+    public void addMachineLines(List<Component> tooltip) {
+        if (!raised) {
+            if (blocks > 0) {
+                MachineGoggles.say(tooltip, ChatFormatting.GRAY, "pylon.unraised", left, blocks);
+            }
+            return;
+        }
+        MachineGoggles.say(tooltip, ChatFormatting.GRAY, "pylon.cells", cells, cellsNeeded());
+        MachineGoggles.say(tooltip, ChatFormatting.GRAY, "pylon.slurry", slurry().getFluidAmount(), slurry().getCapacity());
+        if (charged()) {
+            MachineGoggles.say(tooltip, ChatFormatting.AQUA, "pylon.charged");
+            return;
+        }
+        MachineGoggles.say(tooltip, ChatFormatting.GRAY, "pylon.charge", Math.round(charge() * 100f));
+        if (getSpeed() == 0f) {
+            MachineGoggles.say(tooltip, ChatFormatting.GRAY, "pylon.no_shaft", Component.translatable("message.void_reclaimer.pylon.axis." + shaftAxis().getName()));
+        } else if (!(level != null && level.isClientSide ? drivenSeen : drivenByReceiver())) {
+            MachineGoggles.say(tooltip, ChatFormatting.GOLD, "pylon.no_receiver");
         }
     }
 
@@ -195,6 +255,11 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
         tag.putInt(CELLS, cells);
         tag.putFloat(CHARGE, charge);
         tag.put(SLURRY, slurry.writeToNBT(registries, new CompoundTag()));
+        if (clientPacket) {
+            tag.putInt(LEFT, left);
+            tag.putInt(BLOCKS, blocks);
+            tag.putBoolean(DRIVEN, drivenByReceiver());
+        }
     }
 
     @Override
@@ -204,6 +269,11 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
         cells = tag.getInt(CELLS);
         charge = tag.getFloat(CHARGE);
         slurry.readFromNBT(registries, tag.getCompound(SLURRY));
+        if (clientPacket) {
+            left = tag.getInt(LEFT);
+            blocks = tag.getInt(BLOCKS);
+            drivenSeen = tag.getBoolean(DRIVEN);
+        }
     }
 
     /** A cell going in is spent at once: there is nothing to take back out. */

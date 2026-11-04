@@ -23,7 +23,22 @@ public final class MachineGoggles {
     }
 
     private static void line(List<Component> tooltip, String key, Object... args) {
-        tooltip.add(Component.literal(INDENT).append(Component.translatable("goggles.void_reclaimer." + key, args).withStyle(ChatFormatting.GRAY)));
+        say(tooltip, ChatFormatting.GRAY, key, args);
+    }
+
+    /** A line of a machine's own, {@code goggles.void_reclaimer.<key>}, set in under Create's. */
+    public static void say(List<Component> tooltip, ChatFormatting style, String key, Object... args) {
+        add(tooltip, Component.translatable("goggles.void_reclaimer." + key, args).withStyle(style));
+    }
+
+    /** The first line, beside the goggles' icon, for a machine Create has nothing to say of: a generator giving nothing, say. */
+    public static void title(List<Component> tooltip, Component name) {
+        tooltip.add(Component.literal(INDENT).append(name));
+    }
+
+    /** Any line, set in under Create's. */
+    public static void add(List<Component> tooltip, Component line) {
+        tooltip.add(Component.literal(INDENT).append(line));
     }
 
     /** How far through its work a machine is, {@code share} from 0 to 1. */
@@ -46,7 +61,7 @@ public final class MachineGoggles {
         line(tooltip, "density", Math.round(share * 100.0));
     }
 
-    static void energy(List<Component> tooltip, int stored, int capacity) {
+    public static void energy(List<Component> tooltip, int stored, int capacity) {
         line(tooltip, "energy", stored, capacity);
     }
 }
