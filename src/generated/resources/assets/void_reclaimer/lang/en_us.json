@@ -976,7 +976,7 @@
   "milestone.void_reclaimer.first_dust": "First Dust",
   "milestone.void_reclaimer.first_dust.hint": "Collect any cosmic dust",
   "milestone.void_reclaimer.first_structure": "First Structure",
-  "milestone.void_reclaimer.first_structure.hint": "Place 10 blocks",
+  "milestone.void_reclaimer.first_structure.hint": "Build a first base: make a Backup Core, and place 10 blocks for its platform",
   "milestone.void_reclaimer.relic_log_advisory": "Advisory",
   "milestone.void_reclaimer.relic_log_advisory.hint": "Decode it at a Data Monolith",
   "milestone.void_reclaimer.relic_log_handover": "Handover",

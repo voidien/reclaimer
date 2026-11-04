@@ -95,8 +95,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.TOOLS, Milestones.FIRST_DUST);
         replicator(output, "tether_anchor", ModItems.TETHER_ANCHOR.get(), 1, DustCost.of(15, 5, 0, 0), 20,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        // First Structure is a Backup Core on a platform, so the core opens before it.
         replicator(output, "backup_core", ModItems.BACKUP_CORE.get(), 1, DustCost.of(30, 20, 10, 10), 60,
-                ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+                ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
 
         // Raw nebula items from dust. Amounts and times are placeholders; the design doc doesn't price them.
         ResourceKey<ReplicatorCategory> materials = ReplicatorCategories.MATERIALS;

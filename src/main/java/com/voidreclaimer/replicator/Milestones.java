@@ -21,7 +21,10 @@ public final class Milestones {
     public static final ResourceKey<Milestone> AWAKENING = key("awakening");
     /** Any dust collected. */
     public static final ResourceKey<Milestone> FIRST_DUST = key("first_dust");
-    /** Placed {@link #STRUCTURE_BLOCKS} blocks. Unlocks the Tether Anchor. */
+    /**
+     * A first base (the owner's answer, 2026-11-02): a Backup Core made, and {@link #STRUCTURE_BLOCKS} blocks placed for its platform.
+     * Unlocks the Tether Anchor and Brass Trim. The core opens at First Dust, so this comes once its four dusts are gathered.
+     */
     public static final ResourceKey<Milestone> FIRST_STRUCTURE = key("first_structure");
     /** Dust of two different kinds gathered (the owner's answer of 2026-11-02: three took too long at the start). Unlocks the Backup Core. */
     public static final ResourceKey<Milestone> DIVERSIFIED = key("diversified");
@@ -165,7 +168,9 @@ public final class Milestones {
         Map<ResourceKey<Milestone>, Milestone> map = new LinkedHashMap<>();
         map.put(AWAKENING, new Milestone(MilestoneCriteria.Always.INSTANCE, 0));
         map.put(FIRST_DUST, new Milestone(new MilestoneCriteria.DustKindsHeld(1), 1));
-        map.put(FIRST_STRUCTURE, new Milestone(new MilestoneCriteria.BlocksPlaced(STRUCTURE_BLOCKS), 2));
+        map.put(FIRST_STRUCTURE, new Milestone(new MilestoneCriteria.AllOf(List.of(
+                new MilestoneCriteria.ItemsMade(List.of(VoidReclaimer.id("backup_core"))),
+                new MilestoneCriteria.BlocksPlaced(STRUCTURE_BLOCKS))), 2));
         map.put(DIVERSIFIED, new Milestone(new MilestoneCriteria.DustKindsHeld(2), 3));
         map.put(EXPANSION, new Milestone(new MilestoneCriteria.DustCollected(Optional.empty(), EXPANSION_DUST, true), 4));
         map.put(STARSHIP, new Milestone(new MilestoneCriteria.AllOf(List.of(

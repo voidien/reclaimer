@@ -23,9 +23,9 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 | Step | Milestone | How it's reached | Opens |
 |---|---|---|---|
 | 1 | Awakening | Coming online, with 25 Metallic, 30 Silicate and 5 Carbon | Dust Sensor, Thruster Mk I, Rotor Arm, Scaffold |
-| 2 | First Dust | Gather any dust | Drone Kit, Core Mk I, tools, raw items |
-| 3 | First Structure | Place 10 blocks | Tether Anchor, Brass Trim |
-| 4 | Diversified | Gather two kinds of dust | Backup Core, Solar Core, Electrolyzer, Spinner, Cloud Siphon |
+| 2 | First Dust | Gather any dust | Drone Kit, Core Mk I, tools, raw items, Backup Core |
+| 3 | First Structure | A first base: make a Backup Core and place 10 blocks for its platform. The core takes all four dusts, so this comes once they are gathered | Tether Anchor, Brass Trim |
+| 4 | Diversified | Gather two kinds of dust | Solar Core, Electrolyzer, Spinner, Cloud Siphon |
 | 5 | Expansion | Gather 200 of one kind of dust | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
 | Any time | Schematics | Used from wrecks | Six old parts and four paints |
 | 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, Launch Controller, Spire |
@@ -67,7 +67,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Electron Tubes | All three: the Fabricator makes Crushing Wheels and Tubes, and asteroids hold redstone and quartz. The Fabricator still needs items, dust and energy | Ready with the Fabricator |
 | Expansion | Gather 200 of one kind in total | Done |
 | Diversified | Two kinds of dust, not three | Done |
-| First Structure | Build a first base: a Backup Core on a platform | Ready: the Backup Core has to open earlier |
+| First Structure | Build a first base: a Backup Core on a platform | Done: a Backup Core made and 10 blocks placed (`all_of` of `items_made` and `blocks_placed`); the core opens at First Dust |
 | A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Done |
 | The Mech | Make Expansion a requirement of Starship | Done |
 | Launch Controller | Move it to Starship | Done |

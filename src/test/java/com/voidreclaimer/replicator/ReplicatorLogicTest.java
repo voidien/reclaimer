@@ -208,8 +208,11 @@ class ReplicatorLogicTest {
         assertFalse(reached(Milestones.FIRST_DUST, MilestoneContext.of(DustData.EMPTY)));
         assertTrue(reached(Milestones.FIRST_DUST, MilestoneContext.of(DustData.of(0, 0, 0.01f, 0))));
 
-        assertFalse(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS - 1)));
-        assertTrue(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS)));
+        // A first base: a Backup Core made, and ten blocks for its platform.
+        java.util.Set<net.minecraft.resources.ResourceLocation> core = java.util.Set.of(com.voidreclaimer.VoidReclaimer.id("backup_core"));
+        assertFalse(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS)), "ten blocks with no core");
+        assertFalse(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS - 1, 200f, 0, core)), "a core on nine blocks");
+        assertTrue(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS, 200f, 0, core)));
         assertFalse(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 0, 0, 0))));
         assertTrue(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 0, 0, 0.1f))));
 
