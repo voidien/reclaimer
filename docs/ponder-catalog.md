@@ -18,6 +18,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Charging Pad | `charging_pad` | Charging Helper Drones |
 | Backup Core | `backup_core` | Coming Back with a Backup Core |
 | Uplink Seat | `uplink_seat` | Running a Remote Shell from an Uplink Seat |
+| Cargo Railgun, and the Railgun Catcher (`railgun_catcher`) | `cargo_railgun` | Sending Cargo by Railgun |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -43,8 +44,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `data_monolith` | The ghost, printing it, power and the slots |
 | `shield_pylon` | The ghost, the tunnels, which way the shaft runs |
-| `cargo_railgun` | Linking the two ends with a Sensor Card |
-| `railgun_catcher` | Power to catch, slots for funnels and pipes |
 | `station_core` | Assembling a station |
 | `docking_clamp` | Alignment between two ships |
 | `helm` | What it steers and how a ship is assembled |

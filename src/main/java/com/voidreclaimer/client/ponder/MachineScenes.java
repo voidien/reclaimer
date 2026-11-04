@@ -398,4 +398,52 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().topOf(relay));
         scene.idle(90);
     }
+
+    /** Structure {@code ponder/cargo_railgun.nbt}: a Cargo Railgun with a lever beside it, and its Catcher across the plate. */
+    static void cargoRailgun(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("cargo_railgun", "Sending Cargo by Railgun");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos railgun = util.grid().at(0, 1, 2);
+        BlockPos lever = util.grid().at(0, 1, 1);
+        BlockPos catcher = util.grid().at(4, 1, 2);
+        scene.world().showSection(util.select().position(railgun), Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(util.select().position(catcher), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("A Cargo Railgun fires its whole crate to a Railgun Catcher, however far, within its range").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(railgun));
+        scene.idle(90);
+
+        net.minecraft.world.item.ItemStack card = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SENSOR_CARD.get());
+        scene.overlay().showControls(util.vector().topOf(catcher), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick().withItem(card);
+        scene.overlay().showText(60).text("Use a Sensor Card on the Catcher to read it").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(catcher));
+        scene.idle(70);
+        scene.overlay().showControls(util.vector().topOf(railgun), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick().withItem(card);
+        scene.overlay().showText(60).text("Then on the railgun, to link the two").placeNearTarget().pointAt(util.vector().topOf(railgun));
+        scene.idle(70);
+
+        scene.overlay().showText(80).text("Fill its crate by hand or with funnels. Each shot needs Forge Energy, and it reloads between shots").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(railgun, Direction.WEST));
+        scene.idle(90);
+
+        scene.world().showSection(util.select().position(lever), Direction.DOWN);
+        scene.idle(10);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        scene.overlay().showBigLine(net.createmod.ponder.api.PonderPalette.OUTPUT, util.vector().topOf(railgun), util.vector().topOf(catcher), 60);
+        scene.overlay().showText(70).text("A redstone signal fires it").attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(80);
+
+        scene.overlay().showText(90).text("The Catcher needs power to catch. Without it, or without room, the crate lands beside it to be fetched").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(catcher));
+        scene.idle(100);
+
+        scene.overlay().showText(70).text("Funnels and pipes take what it caught out of the Catcher").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(catcher, Direction.WEST));
+        scene.idle(80);
+    }
 }
