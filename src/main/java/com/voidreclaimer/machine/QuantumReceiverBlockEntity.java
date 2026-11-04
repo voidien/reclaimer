@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Modules launched, from nothing up to the configured maximum (262,144 SU at 128 RPM) once the shell is complete. It works in
  * any dimension on the server, so a Receiver on a ship or on Ruined Earth draws on the same sphere.
  */
-public class QuantumReceiverBlockEntity extends GeneratingKineticBlockEntity {
+public class QuantumReceiverBlockEntity extends GeneratingKineticBlockEntity implements MachineGoggles.Readout {
     /** Ticks between looks at the sphere's progress. */
     private static final int REFRESH_TICKS = 20;
 
@@ -93,14 +93,11 @@ public class QuantumReceiverBlockEntity extends GeneratingKineticBlockEntity {
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean sneaking) {
-        if (!super.addToGoggleTooltip(tooltip, sneaking)) {
-            MachineGoggles.title(tooltip, getBlockState().getBlock().getName());
-        }
-        addMachineLines(tooltip);
-        return true;
+        return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
     /** What the goggles add under Create's capacity: how much of the Dyson shell is up, which sets what it gives. */
+    @Override
     public void addMachineLines(java.util.List<Component> tooltip) {
         boolean client = level != null && level.isClientSide;
         long trusses = client ? shownTrusses : sphere().trusses();

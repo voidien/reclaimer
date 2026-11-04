@@ -22,7 +22,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * A Heater: one slot of fuel ({@code #void_reclaimer:heater_fuel}, Carbon Flakes) and a Forge Energy buffer, run by {@link HeaterRules}
  * each tick. The heat lives in the block state, where a Basin reads it, so it is right for every machine above it at once.
  */
-public class HeaterBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
+public class HeaterBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final String FUEL = "fuel";
     private static final String ENERGY = "energy";
     private static final String BURNING = "burning";
@@ -123,6 +123,13 @@ public class HeaterBlockEntity extends BlockEntity implements com.simibubi.creat
             tooltip.add(Component.literal("    ").append(line));
         }
         return true;
+    }
+
+    /** The goggle lines without their title, for Jade, which has the block's name already. */
+    @Override
+    public void addMachineLines(java.util.List<Component> lines) {
+        java.util.List<Component> all = goggleLines();
+        lines.addAll(all.subList(1, all.size()));
     }
 
     /** The goggle lines: a title, then heat, fuel and power. */

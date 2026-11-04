@@ -27,7 +27,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * as the block does, wherever a ship takes it, because a position on a ship means nothing. It writes its own row in the {@link RelayList}.
  * While it has power it holds its ship loaded, so the ship can go on drifting and the relay on spending energy with nobody near.
  */
-public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
+public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final String ID = "relay_id";
     private static final String ENERGY = "energy";
     private static final String ION_SHIELD = "ion_shield";
@@ -133,6 +133,13 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
             tooltip.add(Component.literal("    ").append(line));
         }
         return true;
+    }
+
+    /** The goggle lines without their title, for Jade, which has the block's name already. */
+    @Override
+    public void addMachineLines(java.util.List<Component> lines) {
+        java.util.List<Component> all = goggleLines();
+        lines.addAll(all.subList(1, all.size()));
     }
 
     /** The goggle lines: a title, on or dark, power and its use, and reach. Nothing the client can't know, so no count of relays. */

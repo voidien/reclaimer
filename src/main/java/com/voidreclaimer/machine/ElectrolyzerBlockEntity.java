@@ -18,7 +18,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
  * tanks. Pipes fill the water tank and drain the gases (see {@link #fluids()}). Does nothing below the minimum RPM, with no
  * water, with full output tanks, or when the {@code electrolyzer} toggle is off.
  */
-public class ElectrolyzerBlockEntity extends KineticBlockEntity {
+public class ElectrolyzerBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout {
     /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
     private final FluidTank water = new FluidTank(Config.ELECTROLYZER_TANK.getDefault(), stack -> stack.is(Fluids.WATER));
@@ -99,12 +99,11 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity {
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
-        super.addToGoggleTooltip(tooltip, sneaking);
-        addMachineLines(tooltip);
-        return true;
+        return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
     /** What this machine adds to the goggles. Create's own lines reach for client classes, so a test on a server reads only these. */
+    @Override
     public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
         MachineGoggles.progress(tooltip, progress());
         int capacity = Config.ELECTROLYZER_TANK.get();

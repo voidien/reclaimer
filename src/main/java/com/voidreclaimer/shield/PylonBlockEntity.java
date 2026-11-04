@@ -34,7 +34,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * A Quantum Receiver is the way to turn it, for what it asks in stress. The charge waits if the shaft stops. Once all four are full, a right-click
  * on a pylon or the button on a Monolith's screen raises the Shield.
  */
-public class PylonBlockEntity extends KineticBlockEntity implements Raised {
+public class PylonBlockEntity extends KineticBlockEntity implements Raised, MachineGoggles.Readout {
     private static final String RAISED = "raised";
     private static final String CELLS = "cells";
     private static final String CHARGE = "charge";
@@ -219,14 +219,11 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        if (!super.addToGoggleTooltip(tooltip, sneaking)) {
-            MachineGoggles.title(tooltip, getBlockState().getBlock().getName());
-        }
-        addMachineLines(tooltip);
-        return true;
+        return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
     /** What the goggles add under Create's speed and stress: the blocks left to fill, or its cells, slurry and charge, and what turns it. */
+    @Override
     public void addMachineLines(List<Component> tooltip) {
         if (!raised) {
             if (blocks > 0) {
