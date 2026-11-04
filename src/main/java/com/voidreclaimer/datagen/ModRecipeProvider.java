@@ -119,6 +119,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 4),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.ANDESITE, 4)),
                 DustCost.of(12, 8, 0, 0), 20f, 300);
+        // Space has no kelp (the owner's answers of 2026-11-02: the Fabricator); belts and the Spout need Dried Kelp, the last gap the
+        // reachability solver found. From Carbon and Ice dust alone. Placeholder price.
+        fabricating(output, "dried_kelp", new ItemStack(net.minecraft.world.item.Items.DRIED_KELP, 4), List.of(), DustCost.of(0, 0, 2, 4), 2f, 40);
         // No crafting table in space (the owner's answers of 2026-11-04): vanilla's recipe, written over here, loads only with the
         // craftingTableRecipe toggle, which is off. The Fabricator crafts; a table found in a wreck still works.
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.DECORATIONS, net.minecraft.world.item.Items.CRAFTING_TABLE)

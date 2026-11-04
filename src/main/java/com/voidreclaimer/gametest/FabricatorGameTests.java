@@ -743,17 +743,23 @@ public class FabricatorGameTests {
     public static void theFabricatorMakesTubesAndWheels(GameTestHelper helper) {
         BlockPos pos = new BlockPos(274_800, 80, 0);
         withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.REDSTONE, 2), new ItemStack(Items.QUARTZ)), (level, fabricator, player) -> {
-            for (String name : List.of("electron_tube", "crushing_wheel")) {
+            for (String name : List.of("electron_tube", "crushing_wheel", "dried_kelp")) {
                 var holder = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/" + name));
                 helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe for " + name);
             }
-            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10, 10, 0, 0));
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10, 10, 10, 10));
+            // Dried Kelp, for belts and the Spout, from dust alone: space has no kelp.
+            Result kelp = Fabricator.queue(player, fabricator, VoidReclaimer.id("fabricator/dried_kelp"));
+            helper.assertTrue(kelp == Result.QUEUED, "the dried kelp: " + kelp);
             Result result = Fabricator.queue(player, fabricator, VoidReclaimer.id("fabricator/electron_tube"));
             helper.assertTrue(result == Result.QUEUED && carried(player, Items.REDSTONE) == 0, "the tubes: " + result + ", redstone left " + carried(player, Items.REDSTONE));
             var tube = com.simibubi.create.AllItems.ELECTRON_TUBE.get();
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, tube) == 2, "tubes out: " + inOutput(fabricator, tube)))
-                    .thenExecute(() -> done(helper, level, pos, player));
+                    .thenExecute(() -> {
+                        helper.assertTrue(inOutput(fabricator, Items.DRIED_KELP) == 4, "dried kelp out: " + inOutput(fabricator, Items.DRIED_KELP));
+                        done(helper, level, pos, player);
+                    });
         });
     }
 
