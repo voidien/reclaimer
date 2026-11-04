@@ -39,7 +39,7 @@ ship() {
         fi
         if git diff --name-only --diff-filter=U | grep -qxF "$lang"; then
             git checkout --ours "$lang" 2>/dev/null
-            grep -l "lang/en_us.json" src/generated/resources/.cache/* | head -1 | xargs -r sed -i '/lang\/en_us.json/d'
+            python3 tools/datagen_cache.py >/dev/null
             timeout 240 ./gradlew runData -q >/dev/null 2>&1 || { echo "runData failed after the merge" >&2; exit 1; }
         fi
         if git diff --name-only --diff-filter=U | grep -qxF "$recipes"; then

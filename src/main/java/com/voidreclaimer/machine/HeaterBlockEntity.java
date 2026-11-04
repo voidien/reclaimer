@@ -22,7 +22,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * A Heater: one slot of fuel ({@code #void_reclaimer:heater_fuel}, Carbon Flakes) and a Forge Energy buffer, run by {@link HeaterRules}
  * each tick. The heat lives in the block state, where a Basin reads it, so it is right for every machine above it at once.
  */
-public class HeaterBlockEntity extends BlockEntity {
+public class HeaterBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
     private static final String FUEL = "fuel";
     private static final String ENERGY = "energy";
     private static final String BURNING = "burning";
@@ -41,6 +41,10 @@ public class HeaterBlockEntity extends BlockEntity {
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private int burning;
+    /** What the client was last sent for the goggles, so an unchanged Heater sends nothing. */
+    private int sent = -1;
+    /** Ticks between checks of what the goggles show, which go to the client only when they change. */
+    private static final int SYNC_TICKS = 20;
 
     public HeaterBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HEATER.get(), pos, state);
@@ -103,6 +107,48 @@ public class HeaterBlockEntity extends BlockEntity {
         if (state.getValue(BlazeBurnerBlock.HEAT_LEVEL) != tick.heat()) {
             level.setBlock(pos, state.setValue(BlazeBurnerBlock.HEAT_LEVEL, tick.heat()), Block.UPDATE_ALL);
         }
+        if (level.getGameTime() % SYNC_TICKS == 0) {
+            int shown = java.util.Objects.hash(heater.fuel.getStackInSlot(0).getCount(), heater.burning / 20, heater.stored / 100);
+            if (shown != heater.sent) {
+                heater.sent = shown;
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** Create's goggles: heat, fuel and power, in the lines {@link #goggleLines} gives. */
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        for (Component line : goggleLines()) {
+            tooltip.add(Component.literal("    ").append(line));
+        }
+        return true;
+    }
+
+    /** The goggle lines: a title, then heat, fuel and power. */
+    public java.util.List<Component> goggleLines() {
+        String heat = switch (heat()) {
+            case SEETHING -> "superheated";
+            case FADING, KINDLED -> "heated";
+            case NONE, SMOULDERING -> "cold";
+        };
+        return java.util.List.of(
+                Component.translatable("block.void_reclaimer.heater"),
+                Component.translatable("goggles.void_reclaimer.heater.heat", Component.translatable("message.void_reclaimer.heater." + heat))
+                        .withStyle(heat().isAtLeast(HeatLevel.KINDLED) ? ChatFormatting.GOLD : ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.heater.fuel", fuel.getStackInSlot(0).getCount(), burning / 20).withStyle(ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** The client gets what the goggles show: the fuel, the burn and the power. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override

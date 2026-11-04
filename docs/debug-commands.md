@@ -184,6 +184,8 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | `tools/verify.sh [all]` | The checks a branch needs before it merges |
 | `tools/fault.py "main FILTER" FILE OLD NEW [FILE OLD NEW ...]` | Breaks the code on purpose, runs the test, prints how it failed and puts the code back. Also `aero FILTER`, `restart main NAME` and `unit FILTER`. It tells a fault that was caught from one that wasn't, and from a run that proved nothing because it didn't compile |
 | `tools/ship.sh "commit subject" "merge title" body.md` | Commits, merges main, runs `fastTest` and `tools/verify.sh`, then lands the branch with `tools/land.sh`, stopping at the first failure. It regenerates a conflicted `en_us.json`; `$CLAUDE_SESSION_URL` goes on the commit and the merge |
+| `python3 tools/datagen_cache.py` | Drops datagen cache lines whose file on disk changed since (after a checkout, stash or merge), so the next `runData` really writes them; `tools/verify.sh` and `tools/ship.sh` run it first |
+| `python3 tools/test_datagen_cache.py` | Tests it on a throwaway folder |
 | `tools/test-slots.sh` | How many GameTest servers this machine runs at once (`VR_GAMETEST_SLOTS` overrides it) |
 | `tools/verified.sh` | Records and reads which commits passed |
 | `tools/test_verified.sh` | Tests that record |

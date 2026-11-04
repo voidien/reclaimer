@@ -648,6 +648,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");
         add("message.void_reclaimer.heater.state", "Heater: %s, %s fuel waiting, %s s left on this one, %s / %s FE");
+        add("goggles.void_reclaimer.heater.heat", "Heat: %s");
+        add("goggles.void_reclaimer.heater.fuel", "Fuel: %s waiting, %s s left on this one");
+        add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
+        add("goggles.void_reclaimer.relay.online", "Online");
+        add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
+        add("goggles.void_reclaimer.relay.reach", "Uses %s FE a tick, reaches %s blocks");
+        add("goggles.void_reclaimer.relay.shielded", "Ion-shielded");
+        add("goggles.void_reclaimer.backup_core.charges", "Charges: %s of %s");
+        add("goggles.void_reclaimer.backup_core.sun", "Sunlight towards the next: %s%%");
         add("message.void_reclaimer.heater.cold", "cold");
         add("message.void_reclaimer.heater.heated", "heated");
         add("message.void_reclaimer.heater.superheated", "superheated");
