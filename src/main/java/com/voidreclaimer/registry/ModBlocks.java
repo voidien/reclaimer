@@ -179,6 +179,10 @@ public final class ModBlocks {
             com.voidreclaimer.machine.HeaterBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER)
                     .lightLevel(com.voidreclaimer.machine.HeaterBlock::light));
+    /** Crafting in space, from what the body carries, on body energy. */
+    public static final DeferredBlock<com.voidreclaimer.fabricator.FabricatorBlock> FABRICATOR = BLOCKS.registerBlock("fabricator",
+            com.voidreclaimer.fabricator.FabricatorBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0f, 6.0f).sound(SoundType.NETHERITE_BLOCK));
     public static final DeferredBlock<com.voidreclaimer.helper.ChargingPadBlock> CHARGING_PAD = BLOCKS.registerBlock("charging_pad",
             com.voidreclaimer.helper.ChargingPadBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());

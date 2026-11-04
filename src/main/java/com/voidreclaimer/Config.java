@@ -182,6 +182,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue HEATER_FUEL_TICKS;
     public static final ModConfigSpec.IntValue HEATER_FE_PER_TICK;
     public static final ModConfigSpec.IntValue HEATER_FE_BUFFER;
+    public static final ModConfigSpec.IntValue FABRICATOR_CRAFT_TICKS;
+    public static final ModConfigSpec.DoubleValue FABRICATOR_ENERGY;
+    public static final ModConfigSpec.IntValue FABRICATOR_QUEUE;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
     public static final ModConfigSpec.IntValue ELECTROLYZER_WATER;
@@ -617,6 +620,12 @@ public final class Config {
         HEATER_FUEL_TICKS = BUILDER.comment("Ticks one piece of fuel keeps a Heater heated (800 = 40 s; a Blaze Burner gets 1,600 from coal).").defineInRange("fuelTicks", 800, 1, 1_000_000);
         HEATER_FE_PER_TICK = BUILDER.comment("Forge Energy a Heater uses per tick to stay superheated. Without that much it falls back to its fuel.").defineInRange("fePerTick", 40, 1, 1_000_000);
         HEATER_FE_BUFFER = BUILDER.comment("Forge Energy a Heater holds.").defineInRange("feBuffer", 8000, 1, 100_000_000);
+        BUILDER.pop();
+
+        BUILDER.comment("The Fabricator: crafting recipes from what the body carries, on body energy. Placeholder numbers.").push("fabricator");
+        FABRICATOR_CRAFT_TICKS = BUILDER.comment("Ticks one crafting job takes (40 = 2 s).").defineInRange("craftTicks", 40, 1, 24000);
+        FABRICATOR_ENERGY = BUILDER.comment("Body energy one crafting job costs, paid when it is queued.").defineInRange("energyPerCraft", 1.0, 0.0, 1000.0);
+        FABRICATOR_QUEUE = BUILDER.comment("Jobs one Fabricator can hold in its queue, the one it works on included.").defineInRange("queueSize", 8, 1, 64);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");

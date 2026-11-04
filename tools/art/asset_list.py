@@ -245,6 +245,8 @@ block('heater_side', 'block/heater_side.png', 'steel heater casing with a dark s
 block('heater_side_heated', 'block/heater_side_heated.png', 'the same steel heater casing, its grille glowing orange', tile='no')
 block('heater_side_superheated', 'block/heater_side_superheated.png', 'the same steel heater casing, its grille glowing bright cyan', tile='no')
 block('heater_top', 'block/heater_top.png', 'dark steel plate seen from above with a checkered vent grate in the middle', tile='no')
+block('fabricator_side', 'block/fabricator_side.png', 'steel machine casing with a plum panel and a thin glowing cyan output slot, corner rivets', tile='no')
+block('fabricator_top', 'block/fabricator_top.png', 'steel plate seen from above with a three by three grid of dark crafting cells, each lit cyan in the middle', tile='no')
 block('pylon_stone', 'block/pylon_stone.png', 'pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon')
 block('shield_pylon', 'block/shield_pylon.png', 'pale grey stone with a shaft socket at its middle and a ring of cold blue metal', tile='no')
 block('paint_fugitive_rust', 'block/paint_fugitive_rust.png', 'pitted rust brown metal plates, a hull paint')

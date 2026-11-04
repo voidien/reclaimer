@@ -1,0 +1,57 @@
+package com.voidreclaimer.fabricator;
+
+/**
+ * The Fabricator's rules without the game: whether a job can be queued, and how its work moves on. Config-free, so a unit test can hold
+ * them (see {@link Fabricator} for the part that touches players and recipes).
+ */
+public final class FabricatorRules {
+    private FabricatorRules() {}
+
+    /** What became of a request to make something, as a player hears it. */
+    public enum Result {
+        QUEUED,
+        /** No crafting recipe the Fabricator runs has that id: special recipes, such as dyeing armour, have no fixed ingredients. */
+        NOT_A_RECIPE,
+        /** The world limits crafting to known recipes ({@code doLimitedCrafting}) and the player hasn't learned this one. */
+        LOCKED,
+        QUEUE_FULL,
+        LOW_POWER,
+        MISSING_ITEMS
+    }
+
+    /**
+     * Whether a job can be queued, checked in the order a player wants to hear it: a recipe, known, room in the queue, then the energy.
+     * The items are checked after these, because finding them is the costly part.
+     *
+     * @param exempt creative and spectator players need no energy
+     */
+    public static Result check(boolean runs, boolean known, int queued, int maxQueue, boolean exempt, boolean lowPower, float energy, float cost) {
+        if (!runs) {
+            return Result.NOT_A_RECIPE;
+        }
+        if (!known) {
+            return Result.LOCKED;
+        }
+        if (queued >= maxQueue) {
+            return Result.QUEUE_FULL;
+        }
+        if (!exempt && (lowPower || energy < cost)) {
+            return Result.LOW_POWER;
+        }
+        return Result.QUEUED;
+    }
+
+    /** A job's work after one more tick, never past its total. */
+    public static int advance(int progress, int total) {
+        return Math.min(Math.max(1, total), Math.max(0, progress) + 1);
+    }
+
+    public static boolean done(int progress, int total) {
+        return progress >= total;
+    }
+
+    /** How far through a job is, from 0 to 1. */
+    public static float share(int progress, int total) {
+        return total <= 0 ? 1f : Math.min(1f, Math.max(0f, (float) progress / total));
+    }
+}

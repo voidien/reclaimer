@@ -33,6 +33,7 @@ src/main/java/com/voidreclaimer/
 ├── display/                      Holo Projector: HoloDisplay, block and block entity, Readouts, ReadoutKinds
 ├── asteroid/                     Phase 6: AsteroidField/AsteroidBody (pure), AsteroidChunkGenerator, AsteroidBlock, Drilling
 ├── machine/                      Phase 7: machine blocks, block entities, menus, transport
+├── fabricator/                   the Fabricator: crafting recipes from the body's items and energy, a timed queue, its output
 ├── station/                      Phase 8: multiblock validation & controllers
 ├── helper/                       Phase 8: helper drone entity, steering, task logic
 ├── earth/                        Phase 9: ruined_earth keys, Atmospheric Portal

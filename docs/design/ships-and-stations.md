@@ -49,6 +49,19 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Control follows player rules:** a computer can do what a player can by right-click or redstone, through the same code paths and checks, never more.
 - **Ship scripting (owner's route 3):** Create: Avionics with CC: Tweaked (both optional). CogScript has no extension API (hard-coded functions, a single device slot), so ship control stays out of it; the only patch is the small `holo` module for Holo Projectors (`docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md`).
 
+- **Planned peripherals (the owner asked 2026-11-04 for these to be built or planned):**
+  - **Fabricator, with storage links (step 3):** `craft(recipe, count)` paid from linked storage (chests, a ship's storage modules), `canCraft(recipe)` and `getMissing(recipe)`. They wait for storage links, which give a computer something to pay from; `cancel(index)` is built.
+  - **Doors and hatches (with the ship blocks below):** `isOpen()`; `open()`, `close()` and `toggle()`, as a hand or redstone would; `isPowered()`, so a script knows when redstone holds it and it can't override that. Plain redstone works too, so a lever or a computer's redstone output needs no Lua.
+  - **Airlocks (an idea, the owner to decide):** two doors linked so only one opens at a time, without a computer; the peripheral adds `getPartner()` and `isLocked()`. Worth more if air or ion storms ever make an airlock matter.
+  - **Door groups (an idea, the owner to decide):** one call opens every door of a group, such as a hangar door made of many blocks, so a script doesn't look for each block.
+
+**Ship and station blocks (planned; the owner's answers of 2026-11-04, after the Fabricator)**
+- All four families (hull plating, viewports, deck grating and lights; frames and trusses; doors and hatches; markings and decor), about thirty blocks at once, in every shape and working with Create's copycats. Basic ones from the Replicator, the rest from the Fabricator and Create machines; salvaged ones later.
+- Three grades (light alloy, standard, armored) and grades by era, ending in Void Alloy. Lighter than stone by Sable's `physics_block_properties`, lightest for light alloy. Armored plating breaks less in a crash and stands up to the debris belt; an ion-shielded plating keeps links aboard in an ion storm. Lights are powered only.
+- Style: the GUI kit's steel, plum and cyan mixed with Create's brass and andesite, in a few tones; placeholders now and the owner's art later. Worn versions of the same blocks in wrecks.
+- A small starter station core at First Structure (a Station Anchor that assembles a small station), with the right bonuses and maybe tiers; the full Station Core stays later.
+- Every block with state gets its peripheral in its own PR (the standing rule above); the doors' are planned above.
+
 **7b block ships (interview 2026-10-30, owner's answers; not built yet)**
 - **Thrusters, three blocks:** **Chemical Thruster** (Create rotation plus fuel: high thrust, burns fast), **Ion Thruster** (Forge Energy only: low thrust, efficient), and an **RCS block** for fine rotation (our existing `rcs_thruster` item becomes placeable, keeping its item id so saves and recipes stay valid).
 - **How they push (checked in Sable 2.0.6's jar):** the thruster block entity implements Sable's `BlockEntitySubLevelActor`; in `sable$physicsTick(ServerSubLevel, RigidBodyHandle, double dt)` it applies an impulse at its nozzle (`RigidBodyHandle.applyImpulseAtPoint`, also `applyLinearImpulse`, `applyTorqueImpulse`, `getLinearVelocity`). Placement therefore matters: an off-centre thruster turns the ship. Look at how `BlockEntitySubLevelPropellerActor.applyForces` converts local thrust to an impulse (javap -c) before writing ours; Sable must become a `compileOnly` dependency (it is already required at runtime).
