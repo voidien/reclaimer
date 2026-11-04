@@ -59,7 +59,7 @@ RD's blocky style "tilts where needed", so check tilted boxes in Blockbench; a b
 
 **By hand:** take the `prompt` column into RD's web app, in the mode the `method` column names, and save the result at exactly the `file` (or `model`) path and size.
 
-Rows marked "code change needed" (GUI skins, the sun, dust meter icons, toast icon, logo) have no slot in the game yet. They need a small change from me before they show up. The same goes for new models from future phases: their blocks and entities don't exist yet.
+Rows marked "code change needed" (GUI skins, the sun, dust meter icons, toast icon) have no slot in the game yet. They need a small change from me before they show up. The same goes for new models from future phases: their blocks and entities don't exist yet.
 
 ## Style guide
 The full guide is `docs/art/STYLE_GUIDE.md`: mood, rules, colour ramps, a locked palette and a prompt template per category, and custom RD styles. `rd_generate.py` applies it to every job. This section is the short version for prompting by hand.
@@ -313,7 +313,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | replicator_tabs | `gui/sprites/replicator/tab.png` | 48x20 | no | missing (future) | pixel art GUI tab button, andesite metal with brass edge, plus a highlighted variant | Same: code change needed. |
 | module_wheel | `gui/sprites/hud/module_wheel.png` | 128x128 | no | missing (future) | pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight | Same: code change needed. |
 | milestone_toast_icon | `gui/sprites/toast/milestone.png` | 16x16 | no | missing (future) | pixel art icon of a glowing AI core with a data spark | Toast shows no icon now; code change needed. |
-| mod_logo | `logo.png` | 256x256 | no | missing (future) | pixel art game logo: "Void Reclaimer", a small robot drone silhouetted against a dim distant sun in black space | For neoforge.mods.toml logoFile (not set yet). |
+| mod_logo | `src/main/resources/logo.png` | 256x256 | no | owner art | pixel art game logo: "Void Reclaimer" in rusted metal letters with cyan and magenta neon, over stars | neoforge.mods.toml logoFile, drawn unblurred (logoBlur false) in the mod list. |
 
 ### Sky (1)
 

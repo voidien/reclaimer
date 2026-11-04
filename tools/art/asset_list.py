@@ -15,8 +15,15 @@ drop = set(p.replace(T, '') for p in subprocess.run(
 PROMOTED = os.path.join('docs', 'art', 'promoted.txt')
 promoted = set(open(PROMOTED).read().split()) if os.path.exists(PROMOTED) else set()
 
+# Art the owner hands over directly, not through RD's promote (the art drop of 2026-11-03).
+OWNER_ART = {'src/main/resources/logo.png'}
+
+def full(rel):
+    """A row's file: under textures/, unless the row gives a path from the repo root (the mod logo)."""
+    return rel if rel.startswith('src/') else T + rel
+
 def size_of(rel):
-    p = T + rel
+    p = full(rel)
     if not os.path.exists(p):
         return None
     d = open(p, 'rb').read(24)
@@ -27,7 +34,9 @@ def status(rel):
         return 'RD art (promoted)'
     if rel in drop:
         return 'art drop 1 (redo optional)'
-    if os.path.exists(T + rel):
+    if rel in OWNER_ART:
+        return 'owner art'
+    if os.path.exists(full(rel)):
         return 'placeholder'
     return 'missing (future)'
 
@@ -39,7 +48,7 @@ BLOCK_FACE = ('16x16 Minecraft block face texture, pixel art, Create mod style, 
 rows = []
 
 def add(group, asset, rel, size, tile, method, prompt, notes='', phase='now', model=''):
-    rows.append(dict(group=group, asset=asset, file=(T + rel) if rel else '', size=size,
+    rows.append(dict(group=group, asset=asset, file=full(rel) if rel else '', size=size,
                      tileable=tile, method=method, status=status(rel) if rel else 'missing (future)',
                      phase=phase, model=model, prompt=prompt, notes=notes))
 
@@ -288,9 +297,9 @@ gui = [
      'pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight', 'Same: code change needed.'),
     ('milestone_toast_icon', 'gui/sprites/toast/milestone.png', '16x16',
      'pixel art icon of a glowing AI core with a data spark', 'Toast shows no icon now; code change needed.'),
-    ('mod_logo', 'logo.png', '256x256',
-     'pixel art game logo: "Void Reclaimer", a small robot drone silhouetted against a dim distant sun in black space',
-     'For neoforge.mods.toml logoFile (not set yet).'),
+    ('mod_logo', 'src/main/resources/logo.png', '256x256',
+     'pixel art game logo: "Void Reclaimer" in rusted metal letters with cyan and magenta neon, over stars',
+     'neoforge.mods.toml logoFile, drawn unblurred (logoBlur false) in the mod list.'),
 ]
 for asset, rel, size, prompt, notes in gui:
     add(G, asset, rel, size, 'no', 'RD image', prompt, notes, 'optional')

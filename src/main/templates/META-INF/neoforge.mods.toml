@@ -8,6 +8,9 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_authors}"
 description = '''${mod_description}'''
+# The pixel-art logo in the mod list; logoBlur off keeps its pixels sharp.
+logoFile = "logo.png"
+logoBlur = false
 
 [[mixins]]
 config = "${mod_id}.mixins.json"
