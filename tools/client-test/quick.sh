@@ -177,9 +177,15 @@ ponder)
     frames="$SHOTS/ponder"
     mkdir -p "$frames"
     rm -f "$frames"/*.png
+    mark=$(stat -c %s "$LOG")
     send "/ponder $scene" || exit 1
     start=$SECONDS
     sleep 1
+    # /ponder takes an item: one with no scene is only logged, and the sheet would come out empty.
+    if tail -c +"$((mark + 1))" "$LOG" | grep -a -q 'Could not find ponder scenes for item'; then
+        echo "$scene has no Ponder scene: /ponder takes an item, so name one the scene is for" >&2
+        exit 1
+    fi
     for _ in $(seq 1 "$count"); do
         import -window root "$frames/$(printf '%03d' $((SECONDS - start)))s.png"
         sleep "$every"
