@@ -297,7 +297,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | atmospheric_portal | `block/atmospheric_portal.png` | 16x16 | no | placeholder | swirling pale-blue atmosphere, translucent | The portal pane: drawn translucent on a thin plate. Still static; an animated strip (like the Nether portal) can come later. |
 | terraforming_spire | `block/terraforming_spire.png` | 16x16 | no | placeholder | terraforming machine face: green-lit brass column with a glowing emitter | The single-block Spire of the Act III slice; the multiblock with its 3D model is a future row. |
 
-### HUD & GUI (13)
+### HUD & GUI (15)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -309,8 +309,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | dust_icon_silicate | `gui/sprites/hud/dust_silicate.png` | 9x9 | no | placeholder | tiny pixel art icon, 9x9, a small pile of sandy tan rock grit (#D9B38C), dark 1px outline, transparent background | Beside the dust amounts in the HUD meter, the Replicator prices and the Dust Sensor panel. Must stay 9x9; it reads at a glance, so keep the shape simple and distinct from the other three kinds (placeholders: diamond, block, cross, disc). |
 | dust_icon_ice | `gui/sprites/hud/dust_ice.png` | 9x9 | no | placeholder | tiny pixel art icon, 9x9, a small pile of pale cyan ice shards (#9FE3FF), dark 1px outline, transparent background | Beside the dust amounts in the HUD meter, the Replicator prices and the Dust Sensor panel. Must stay 9x9; it reads at a glance, so keep the shape simple and distinct from the other three kinds (placeholders: diamond, block, cross, disc). |
 | dust_icon_carbon | `gui/sprites/hud/dust_carbon.png` | 9x9 | no | placeholder | tiny pixel art icon, 9x9, a small pile of dark grey-violet soot flakes (#6E6A80), dark 1px outline, transparent background | Beside the dust amounts in the HUD meter, the Replicator prices and the Dust Sensor panel. Must stay 9x9; it reads at a glance, so keep the shape simple and distinct from the other three kinds (placeholders: diamond, block, cross, disc). |
-| replicator_panel | `gui/replicator_panel.png` | 256x256 | no | missing (future) | pixel art sci-fi machine GUI panel background, dark blue-grey with andesite metal frame and brass corners, empty inner areas | Not wired up yet: the Replicator and Body tab are drawn with flat fills. Needs a small code change to use a sprite (9-slice). |
-| replicator_tabs | `gui/sprites/replicator/tab.png` | 48x20 | no | missing (future) | pixel art GUI tab button, andesite metal with brass edge, plus a highlighted variant | Same: code change needed. |
+| kit_panel | `gui/sprites/kit/panel.png` | 72x72 | no | owner art | pixel art sci-fi GUI frame, steel rim with corner badges, blue circuit band, plain dark plum middle, 9-slice friendly | The owner's GUI kit 2 (2026-11-03), nine-slice with a 24 px border. A brass version is coming from RD: same size and border. |
+| kit_button | `gui/sprites/kit/button.png` | 70x20 | no | owner art | pixel art GUI button bar, rounded steel ends, cyan studs top and bottom, dark circuit middle | Kit 2, nine-slice (6 px ends, 4 px top and bottom); hover and disabled are tints of it. |
+| kit_slot | `gui/sprites/kit/slot.png` | 18x18 | no | owner art | pixel art item slot, steel rim, plain dark plum inside | Kit 2. |
+| kit_slot_lit | `gui/sprites/kit/slot_lit.png` | 18x18 | no | owner art | pixel art item slot, steel rim, lit blue inside | Kit 2: a selected slot. |
 | module_wheel | `gui/sprites/hud/module_wheel.png` | 128x128 | no | missing (future) | pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight | Same: code change needed. |
 | milestone_toast_icon | `gui/sprites/toast/milestone.png` | 16x16 | no | missing (future) | pixel art icon of a glowing AI core with a data spark | Toast shows no icon now; code change needed. |
 | mod_logo | `src/main/resources/logo.png` | 500x100 | no | owner art | pixel art game logo banner: "VOID RECLAIMER" on one line in rusted metal letters with cyan and magenta neon, over stars | neoforge.mods.toml logoFile, drawn unblurred (logoBlur false) in the mod list. |

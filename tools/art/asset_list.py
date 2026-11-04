@@ -16,7 +16,8 @@ PROMOTED = os.path.join('docs', 'art', 'promoted.txt')
 promoted = set(open(PROMOTED).read().split()) if os.path.exists(PROMOTED) else set()
 
 # Art the owner hands over directly, not through RD's promote (the art drop of 2026-11-03).
-OWNER_ART = {'src/main/resources/logo.png'}
+OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sprites/kit/button.png',
+             'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png'}
 
 def full(rel):
     """A row's file: under textures/, unless the row gives a path from the repo root (the mod logo)."""
@@ -288,11 +289,14 @@ for k, (d, c) in {'metallic': ('silver-grey metal grains', '#B8C2CC'), 'silicate
         'tiny pixel art icon, 9x9, a small pile of ' + d + ' (' + c + '), dark 1px outline, transparent background',
         'Beside the dust amounts in the HUD meter, the Replicator prices and the Dust Sensor panel. Must stay 9x9; it reads at a glance, so keep the shape simple and distinct from the other three kinds (placeholders: diamond, block, cross, disc).')
 gui = [
-    ('replicator_panel', 'gui/replicator_panel.png', '256x256',
-     'pixel art sci-fi machine GUI panel background, dark blue-grey with andesite metal frame and brass corners, empty inner areas',
-     'Not wired up yet: the Replicator and Body tab are drawn with flat fills. Needs a small code change to use a sprite (9-slice).'),
-    ('replicator_tabs', 'gui/sprites/replicator/tab.png', '48x20',
-     'pixel art GUI tab button, andesite metal with brass edge, plus a highlighted variant', 'Same: code change needed.'),
+    ('kit_panel', 'gui/sprites/kit/panel.png', '72x72',
+     'pixel art sci-fi GUI frame, steel rim with corner badges, blue circuit band, plain dark plum middle, 9-slice friendly',
+     "The owner's GUI kit 2 (2026-11-03), nine-slice with a 24 px border. A brass version is coming from RD: same size and border."),
+    ('kit_button', 'gui/sprites/kit/button.png', '70x20',
+     'pixel art GUI button bar, rounded steel ends, cyan studs top and bottom, dark circuit middle',
+     'Kit 2, nine-slice (6 px ends, 4 px top and bottom); hover and disabled are tints of it.'),
+    ('kit_slot', 'gui/sprites/kit/slot.png', '18x18', 'pixel art item slot, steel rim, plain dark plum inside', 'Kit 2.'),
+    ('kit_slot_lit', 'gui/sprites/kit/slot_lit.png', '18x18', 'pixel art item slot, steel rim, lit blue inside', 'Kit 2: a selected slot.'),
     ('module_wheel', 'gui/sprites/hud/module_wheel.png', '128x128',
      'pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight', 'Same: code change needed.'),
     ('milestone_toast_icon', 'gui/sprites/toast/milestone.png', '16x16',
