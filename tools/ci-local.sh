@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # What CI ran on every code push to main, run here while the forge has no runner. It covers the build and unit tests, the tool
-# tests, both GameTest suites with real chunk saves, every restart test CI ran (the list is read from .github/workflows/build.yml,
-# so the two can't drift) and a check that datagen output is up to date. It runs in the reclaimer-ci worktree, on a fresh checkout
+# tests, both GameTest suites with real chunk saves, every restart test CI ran and a check that datagen output is up to date. The
+# tool tests and the restart tests are read from .github/workflows/build.yml, so the two can't drift. It runs in the reclaimer-ci worktree, on a fresh checkout
 # of the commit with no worlds and no run folders, so to the tests it looks like a clean machine.
 #
 #   tools/ci-local.sh [--no-restart] [COMMIT]     COMMIT is origin/main by default; --no-restart skips the restart tests (about an hour)
@@ -45,9 +45,12 @@ datagen() {
     git diff --exit-code --stat -- src/generated
 }
 
+# The tool tests are the lines of build.yml's "Tool tests" step, so a test added there runs here too.
+tools=$(awk '/name: Tool tests/{t=1; next} t&&/run: \|/{r=1; next} r&&/^ *- (name|uses):/{exit} r&&NF{sub(/^ +/, ""); print}' .github/workflows/build.yml)
+[ -n "$tools" ] || { echo "FAIL  tools: no \"Tool tests\" step found in .github/workflows/build.yml"; failed=1; }
+
 step build ./gradlew build --stacktrace
-step tools bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py \
-    && python3 tools/test_progress_fold.py && python3 tools/progression.py --check'
+[ -z "$tools" ] || step tools bash -euc "$tools"
 step gametests tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
 step datagen datagen
 step aeronautics tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestAeronautics -PgametestHeap=10G -PgametestChunkSaves --stacktrace
