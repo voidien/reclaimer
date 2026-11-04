@@ -78,7 +78,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Done: a sheet and 4 slag make 16 |
 | Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Ready once the sunlight block exists |
 | Chain recipes in JEI | Hide them until they're open | Open: First Dust now opens the factory, so this hides them for only the first minutes |
-| Global packs | No dependency: a docs line and one test | Ready |
+| Global packs | No dependency: a docs line and one test | Done: `ExtensionGameTests.aGlobalPackAddsAMilestoneAndARecipe` |
 | Quest book | An Objectives panel in the Logs tab, built on milestones | Ready |
 | Block info | Optional Jade plugin and Create goggle tooltips on our machines. Also look into Jade Sable Compat | Ready |
 

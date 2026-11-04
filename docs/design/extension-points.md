@@ -2,6 +2,8 @@
 
 Every new extension point is added here in the same change.
 
+**Global packs.** Open Loader and Paxi load a datapack from a folder into every world, and need nothing from us: every data entry below works from one, milestones and recipes included. The GameTest pack is loaded the same way, from outside the world (`GameTestPack`), and `ExtensionGameTests.aGlobalPackAddsAMilestoneAndARecipe` checks that it does. As with any pack, a datapack registry entry such as a milestone needs a world restart, not `/reload`.
+
 | Extension point | Kind | Notes |
 |---|---|---|
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
