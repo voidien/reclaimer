@@ -55,11 +55,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     private static final int RECOUNT_TICKS = 10;
 
     private EditBox search;
-    private List<RecipeHolder<CraftingRecipe>> all = List.of();
-    private List<RecipeHolder<CraftingRecipe>> shown = List.of();
-    private java.util.Set<RecipeHolder<CraftingRecipe>> affordable = java.util.Set.of();
+    private List<RecipeHolder<?>> all = List.of();
+    private List<RecipeHolder<?>> shown = List.of();
+    private java.util.Set<RecipeHolder<?>> affordable = java.util.Set.of();
     /** Each recipe's result name, lower-cased, worked out once: a sort over thousands of recipes would build them again on every comparison. */
-    private final java.util.Map<RecipeHolder<CraftingRecipe>, String> names = new java.util.HashMap<>();
+    private final java.util.Map<RecipeHolder<?>, String> names = new java.util.HashMap<>();
     private int scroll;
     private int carried = Integer.MIN_VALUE;
     /** The block's queue, read once a frame. */
@@ -81,9 +81,16 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         search.setValue(typed);
         search.setResponder(text -> sort());
         addRenderableWidget(search);
-        all = Fabricator.recipes(minecraft.level);
+        // Crafting recipes, then our own the player has opened (a locked one appears once its milestone is reached).
+        List<RecipeHolder<?>> list = new ArrayList<>(Fabricator.recipes(minecraft.level));
+        for (var own : Fabricator.ownRecipes(minecraft.level)) {
+            if (Fabricator.unlocked(minecraft.player, own.value())) {
+                list.add(own);
+            }
+        }
+        all = list;
         names.clear();
-        for (RecipeHolder<CraftingRecipe> holder : all) {
+        for (RecipeHolder<?> holder : all) {
             names.put(holder, holder.value().getResultItem(minecraft.level.registryAccess()).getHoverName().getString().toLowerCase(Locale.ROOT));
         }
         recount(true);
@@ -97,7 +104,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** Counts again what the body can afford, when what it carries has changed (or {@code force}), and sorts the list again. */
     private void recount(boolean force) {
         List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory());
-        int now = 1;
+        com.voidreclaimer.dust.DustData dust = minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
+        int now = dust.hashCode();
         for (ItemStack stack : inventory) {
             now = 31 * now + (stack.isEmpty() ? 0 : ItemStack.hashItemAndComponents(stack) * 131 + stack.getCount());
         }
@@ -106,9 +114,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         carried = now;
         StackedContents contents = Fabricator.contents(inventory);
-        java.util.Set<RecipeHolder<CraftingRecipe>> can = new java.util.HashSet<>();
-        for (RecipeHolder<CraftingRecipe> holder : all) {
-            if (Fabricator.affordable(contents, holder.value())) {
+        java.util.Set<RecipeHolder<?>> can = new java.util.HashSet<>();
+        for (RecipeHolder<?> holder : all) {
+            boolean ok = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe own ? Fabricator.ownAffordable(inventory, dust, own)
+                    : holder.value() instanceof CraftingRecipe crafting && Fabricator.affordable(contents, crafting);
+            if (ok) {
                 can.add(holder);
             }
         }
@@ -119,13 +129,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The list as the search box filters it: what the body can make first, then by name. */
     private void sort() {
         String typed = search == null ? "" : search.getValue().trim().toLowerCase(Locale.ROOT);
-        List<RecipeHolder<CraftingRecipe>> list = new ArrayList<>();
-        for (RecipeHolder<CraftingRecipe> holder : all) {
+        List<RecipeHolder<?>> list = new ArrayList<>();
+        for (RecipeHolder<?> holder : all) {
             if (typed.isEmpty() || names.get(holder).contains(typed)) {
                 list.add(holder);
             }
         }
-        list.sort(Comparator.<RecipeHolder<CraftingRecipe>, Boolean>comparing(holder -> !affordable.contains(holder))
+        list.sort(Comparator.<RecipeHolder<?>, Boolean>comparing(holder -> !affordable.contains(holder))
                 .thenComparing(names::get)
                 .thenComparing(holder -> holder.id().toString()));
         shown = list;
@@ -182,7 +192,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         List<Component> hover = null;
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
         for (int i = scroll; i < Math.min(shown.size(), scroll + ROWS); i++) {
-            RecipeHolder<CraftingRecipe> holder = shown.get(i);
+            RecipeHolder<?> holder = shown.get(i);
             int rowY = y + (i - scroll) * ROW;
             boolean can = affordable.contains(holder);
             boolean over = inside(mouseX, mouseY, x, rowY, rowWidth, ROW);
@@ -216,17 +226,34 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     }
 
     /** A row's tooltip: what it makes and takes, what's missing, and what a click does. */
-    private List<Component> tooltip(RecipeHolder<CraftingRecipe> holder, boolean can) {
+    private List<Component> tooltip(RecipeHolder<?> holder, boolean can) {
         List<Component> lines = new ArrayList<>();
         ItemStack result = holder.value().getResultItem(minecraft.level.registryAccess());
         lines.add(result.getCount() > 1 ? Component.translatable("screen.void_reclaimer.fabricator.makes", result.getHoverName(), result.getCount()) : result.getHoverName());
-        for (Fabricator.Need need : Fabricator.needs(Fabricator.slots(minecraft.player.getInventory()), holder.value())) {
+        List<ItemStack> inventory = Fabricator.slots(minecraft.player.getInventory());
+        com.voidreclaimer.fabricator.FabricatingRecipe own = holder.value() instanceof com.voidreclaimer.fabricator.FabricatingRecipe fabricating ? fabricating : null;
+        List<Fabricator.Need> needs = own != null ? Fabricator.ownNeeds(inventory, own)
+                : holder.value() instanceof CraftingRecipe crafting ? Fabricator.needs(inventory, crafting) : List.of();
+        for (Fabricator.Need need : needs) {
             ItemStack[] items = need.ingredient().getItems();
             Component what = items.length == 0 ? Component.literal("?") : items[0].getHoverName();
             lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, need.held()).withColor(need.missing() > 0 ? WARN : DIM));
         }
-        lines.add(Component.translatable("screen.void_reclaimer.fabricator.job", formatEnergy(Config.FABRICATOR_ENERGY.get()),
-                formatSeconds(Config.FABRICATOR_CRAFT_TICKS.get() / 20.0)).withColor(DIM));
+        if (own != null) {
+            var access = minecraft.level.registryAccess();
+            var dust = minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
+            for (var kind : com.voidreclaimer.dust.DustKinds.ordered(access, own.cost().amounts().keySet())) {
+                float amount = own.cost().get(kind);
+                if (amount > 0f) {
+                    float held = dust.amounts().getOrDefault(kind, 0f);
+                    lines.add(Component.translatable("screen.void_reclaimer.fabricator.dust", Mth.ceil(amount), com.voidreclaimer.dust.DustKinds.name(access, kind), Mth.floor(held))
+                            .withColor(held + 1e-4f < amount ? WARN : DIM));
+                }
+            }
+        }
+        lines.add(Component.translatable("screen.void_reclaimer.fabricator.job",
+                formatEnergy(own != null ? own.energy() : Config.FABRICATOR_ENERGY.get()),
+                formatSeconds((own != null ? own.ticks() : Config.FABRICATOR_CRAFT_TICKS.get()) / 20.0)).withColor(DIM));
         lines.add(Component.translatable(can ? "screen.void_reclaimer.fabricator.click" : "screen.void_reclaimer.fabricator.missing").withColor(can ? ACCENT : WARN));
         return lines;
     }
