@@ -1,0 +1,9 @@
+{
+  "block": "void_reclaimer:asteroid_powder_snow",
+  "kinds": [
+    "void_reclaimer:ice"
+  ],
+  "min_radius": 18.0,
+  "share": 0.02,
+  "width": 4.0
+}

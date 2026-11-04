@@ -39,6 +39,28 @@ public final class BuiltinVeins {
         ore(veins, "quartz", List.of(DustKinds.SILICATE), ANY, 0.05, 5.0);
         ore(veins, "redstone", List.of(DustKinds.METALLIC, DustKinds.CARBON), LARGE, 0.05, 5.0);
         ore(veins, "platinum", List.of(DustKinds.METALLIC), BIG, 0.03, 4.0);
+        // The stones, ice and snow, as blobs in the rock of their kind: building stone, andesite for Create, TFMG's ore stones, and ice for water.
+        stone(veins, "granite", List.of(DustKinds.SILICATE), ANY, 0.03, 7.0);
+        stone(veins, "diorite", List.of(DustKinds.SILICATE), ANY, 0.03, 7.0);
+        stone(veins, "andesite", List.of(DustKinds.SILICATE, DustKinds.METALLIC), ANY, 0.04, 7.0);
+        stone(veins, "tuff", List.of(DustKinds.SILICATE), LARGE, 0.02, 6.0);
+        stone(veins, "calcite", List.of(DustKinds.SILICATE), LARGE, 0.02, 6.0);
+        stone(veins, "deepslate", List.of(DustKinds.METALLIC), LARGE, 0.03, 7.0);
+        stone(veins, "asurine", List.of(DustKinds.SILICATE), LARGE, 0.02, 6.0);
+        stone(veins, "veridium", List.of(DustKinds.SILICATE), LARGE, 0.02, 6.0);
+        stone(veins, "limestone", List.of(DustKinds.SILICATE), ANY, 0.02, 6.0);
+        stone(veins, "crimsite", List.of(DustKinds.METALLIC), LARGE, 0.02, 6.0);
+        stone(veins, "ochrum", List.of(DustKinds.METALLIC), BIG, 0.02, 6.0);
+        stone(veins, "scoria", List.of(DustKinds.CARBON), ANY, 0.03, 6.0);
+        stone(veins, "scorchia", List.of(DustKinds.CARBON), LARGE, 0.02, 6.0);
+        stone(veins, "bauxite", List.of(DustKinds.METALLIC), LARGE, 0.02, 6.0);
+        stone(veins, "galena", List.of(DustKinds.METALLIC), LARGE, 0.02, 6.0);
+        stone(veins, "lignite", List.of(DustKinds.CARBON), ANY, 0.03, 6.0);
+        stone(veins, "sulfur", List.of(DustKinds.CARBON), LARGE, 0.02, 5.0);
+        stone(veins, "clear_ice", List.of(DustKinds.ICE), ANY, 0.05, 6.0);
+        stone(veins, "packed_ice", List.of(DustKinds.ICE), ANY, 0.04, 6.0);
+        stone(veins, "snow", List.of(DustKinds.ICE), ANY, 0.04, 6.0);
+        stone(veins, "powder_snow", List.of(DustKinds.ICE), LARGE, 0.02, 4.0);
         rich(veins, "silicate", DustKinds.SILICATE);
         rich(veins, "ice", DustKinds.ICE);
         rich(veins, "carbon", DustKinds.CARBON);
@@ -49,6 +71,10 @@ public final class BuiltinVeins {
 
     private static void ore(Map<ResourceKey<AsteroidVein>, AsteroidVein> veins, String name, List<ResourceLocation> kinds, double minRadius, double share, double width) {
         veins.put(key(name), new AsteroidVein(VoidReclaimer.id("asteroid_" + name + "_ore"), kinds, minRadius, share, width, 0.0));
+    }
+
+    private static void stone(Map<ResourceKey<AsteroidVein>, AsteroidVein> veins, String name, List<ResourceLocation> kinds, double minRadius, double share, double width) {
+        veins.put(key(name), new AsteroidVein(VoidReclaimer.id("asteroid_" + name), kinds, minRadius, share, width, 0.0));
     }
 
     private static void rich(Map<ResourceKey<AsteroidVein>, AsteroidVein> veins, String name, ResourceLocation kind) {

@@ -1,0 +1,9 @@
+{
+  "block": "void_reclaimer:asteroid_deepslate",
+  "kinds": [
+    "void_reclaimer:metallic"
+  ],
+  "min_radius": 18.0,
+  "share": 0.03,
+  "width": 7.0
+}

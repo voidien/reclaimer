@@ -1,0 +1,8 @@
+{
+  "block": "void_reclaimer:asteroid_granite",
+  "kinds": [
+    "void_reclaimer:silicate"
+  ],
+  "share": 0.03,
+  "width": 7.0
+}

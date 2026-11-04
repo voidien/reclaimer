@@ -80,6 +80,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
                                         net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(4f, 5f))))));
         dropOther(ModBlocks.ASTEROID_QUARTZ_ORE.get(), net.minecraft.world.item.Items.QUARTZ);
         dropOther(ModBlocks.ASTEROID_PLATINUM_ORE.get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("createpropulsion:raw_platinum")));
+        // What the Harvester takes out whole: the real block. A drill grinds them to dust and drops nothing.
+        ModBlocks.STONE_TYPES.forEach(stone -> dropOther(ModBlocks.ASTEROID_STONES.get(stone.name()).get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(stone.drop())));
         dropSelf(ModBlocks.RICH_ASTEROID_SILICATE.get());
         dropSelf(ModBlocks.RICH_ASTEROID_ICE.get());
         dropSelf(ModBlocks.RICH_ASTEROID_CARBON.get());

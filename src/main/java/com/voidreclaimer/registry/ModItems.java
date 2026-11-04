@@ -305,6 +305,14 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ASTEROID_REDSTONE_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_REDSTONE_ORE);
     public static final DeferredItem<BlockItem> ASTEROID_QUARTZ_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_QUARTZ_ORE);
     public static final DeferredItem<BlockItem> ASTEROID_PLATINUM_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_PLATINUM_ORE);
+    /** The asteroid stones' items, by name, in {@link ModBlocks#STONE_TYPES}' order. */
+    public static final Map<String, DeferredItem<BlockItem>> ASTEROID_STONES = asteroidStones();
+
+    private static Map<String, DeferredItem<BlockItem>> asteroidStones() {
+        Map<String, DeferredItem<BlockItem>> items = new java.util.LinkedHashMap<>();
+        ModBlocks.ASTEROID_STONES.forEach((name, block) -> items.put(name, ITEMS.registerSimpleBlockItem(block)));
+        return java.util.Collections.unmodifiableMap(items);
+    }
     public static final DeferredItem<BlockItem> RICH_ASTEROID_SILICATE = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_SILICATE);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_ICE = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_ICE);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_CARBON = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_CARBON);

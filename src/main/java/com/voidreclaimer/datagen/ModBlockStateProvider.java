@@ -150,6 +150,14 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.ASTEROID_REDSTONE_ORE.get(), cubeAll(ModBlocks.ASTEROID_REDSTONE_ORE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_QUARTZ_ORE.get(), cubeAll(ModBlocks.ASTEROID_QUARTZ_ORE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_PLATINUM_ORE.get(), cubeAll(ModBlocks.ASTEROID_PLATINUM_ORE.get()));
+        // Drawn with the real block's texture: no art of our own until the owner wants some.
+        // Create's and TFMG's textures ship in their jars, which datagen's file check doesn't read, so they are vouched for here.
+        ModBlocks.STONE_TYPES.forEach(stone -> {
+            if (!stone.texture().getNamespace().equals("minecraft")) {
+                models().existingFileHelper.trackGenerated(stone.texture(), net.neoforged.neoforge.client.model.generators.ModelProvider.TEXTURE);
+            }
+            simpleBlockWithItem(ModBlocks.ASTEROID_STONES.get(stone.name()).get(), models().cubeAll(stone.id(), stone.texture()));
+        });
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_SILICATE.get(), cubeAll(ModBlocks.RICH_ASTEROID_SILICATE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));

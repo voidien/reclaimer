@@ -481,6 +481,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ASTEROID_REDSTONE_ORE.get(), "Redstone Asteroid Ore");
         add(ModItems.ASTEROID_QUARTZ_ORE.get(), "Quartz Asteroid Ore");
         add(ModItems.ASTEROID_PLATINUM_ORE.get(), "Platinum Asteroid Ore");
+        ModItems.ASTEROID_STONES.forEach((name, item) -> add(item.get(), "Asteroid " + java.util.Arrays.stream(name.split("_"))
+                .map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1)).collect(java.util.stream.Collectors.joining(" "))));
         add(ModItems.RICH_ASTEROID_SILICATE.get(), "Rich Silicate Asteroid Rock");
         add(ModItems.RICH_ASTEROID_ICE.get(), "Rich Ice Asteroid Rock");
         add(ModItems.RICH_ASTEROID_CARBON.get(), "Rich Carbon Asteroid Rock");

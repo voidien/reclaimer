@@ -1,0 +1,9 @@
+{
+  "block": "void_reclaimer:asteroid_andesite",
+  "kinds": [
+    "void_reclaimer:silicate",
+    "void_reclaimer:metallic"
+  ],
+  "share": 0.04,
+  "width": 7.0
+}
