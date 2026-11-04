@@ -38,6 +38,18 @@ public class RailgunBlock extends BaseEntityBlock {
         return end.apply(pos, state);
     }
 
+    /** The server's only tick of either end: telling clients what the goggles show. */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                         net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide ? null : (tickLevel, pos, tickState, entity) -> {
+            if (entity instanceof RailgunEnd end) {
+                end.tellClients();
+            }
+        };
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof RailgunEnd rail) {

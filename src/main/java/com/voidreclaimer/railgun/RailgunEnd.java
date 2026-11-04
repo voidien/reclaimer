@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import com.voidreclaimer.Config;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
@@ -26,7 +27,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
 
 /** Either end of a railgun: a crate's worth of slots, for funnels and pipes, and a Forge Energy buffer. */
-public abstract class RailgunEnd extends BlockEntity implements MenuProvider {
+public abstract class RailgunEnd extends BlockEntity implements MenuProvider, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
+        com.voidreclaimer.machine.MachineGoggles.Readout {
     /** Slots in a crate: a chest's. */
     public static final int SLOTS = 27;
     private static final String ENERGY = "energy";
@@ -45,6 +47,12 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider {
     };
     private final IEnergyStorage energy = new Energy();
     private int stored;
+    /** On a client, what the goggles show as the server said: the client has neither the crate nor the link. */
+    private String stateSeen = "";
+    private int loadSeen;
+    private int energySeen;
+    /** What the goggles said when the client last heard, see {@link com.voidreclaimer.machine.MachineGoggles#shown}. */
+    private int shown;
 
     protected RailgunEnd(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -143,6 +151,69 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider {
         stored = Math.max(0, tag.getInt(ENERGY));
         crate.clearContent();
         ContainerHelper.loadAllItems(tag, crate.getItems(), registries);
+    }
+
+    /** The goggles' word for what it is doing, the end of a {@code goggles.void_reclaimer} key: ready, or why not. Server side. */
+    protected abstract String goggleState();
+
+    /** Once a second, the client hears what the goggles show if that has changed. */
+    void tellClients() {
+        if (level != null && !level.isClientSide && level.getGameTime() % 20 == 0) {
+            int now = com.voidreclaimer.machine.MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** Ready or why not, then how full its crate is and its power. */
+    @Override
+    public void addMachineLines(List<Component> lines) {
+        boolean client = level != null && level.isClientSide;
+        String state = client ? stateSeen : goggleState();
+        if (!state.isEmpty()) {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, state.endsWith(".ready") ? net.minecraft.ChatFormatting.AQUA : net.minecraft.ChatFormatting.GOLD, state);
+        }
+        com.voidreclaimer.machine.MachineGoggles.say(lines, net.minecraft.ChatFormatting.GRAY, "railgun.crate", client ? loadSeen : load(), SLOTS);
+        com.voidreclaimer.machine.MachineGoggles.energy(lines, client ? energySeen : stored, energyCapacity());
+    }
+
+    /** Only what the goggles show, never the crate or the save: a client loads nothing else from it. */
+    @Override
+    public net.minecraft.nbt.CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("state", goggleState());
+        tag.putInt("load", load());
+        tag.putInt("energy", stored);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void handleUpdateTag(net.minecraft.nbt.CompoundTag tag, HolderLookup.Provider registries) {
+        seen(tag);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection connection, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,
+                             HolderLookup.Provider registries) {
+        seen(packet.getTag());
+    }
+
+    private void seen(net.minecraft.nbt.CompoundTag tag) {
+        stateSeen = tag.getString("state");
+        loadSeen = tag.getInt("load");
+        energySeen = tag.getInt("energy");
     }
 
     /** Takes energy up to its buffer. A shot or a catch spends it; nothing else gets it back out. */

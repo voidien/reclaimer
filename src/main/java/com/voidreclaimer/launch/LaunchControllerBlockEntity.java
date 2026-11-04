@@ -41,7 +41,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * from this block entity (GeckoLib, {@code geo/entity/mass_driver.geo.json}); the wind-up and the last launch are synced
  * every {@value #SYNC_TICKS} ticks for its code animation.
  */
-public class LaunchControllerBlockEntity extends KineticBlockEntity implements GeoBlockEntity {
+public class LaunchControllerBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final int SLOTS = 2;
     public static final int SLOT_LIMIT = 16;
     /** How often an assembled complex checks its ring and pad. */
@@ -100,6 +100,11 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
     public float progress() {
         return progress;
     }
+
+    /** On a client, the payloads waiting as the server said: a client is never sent the inventory. */
+    private int waitingSeen;
+    /** What the goggles said when the client last heard, see {@link com.voidreclaimer.machine.MachineGoggles#shown}. */
+    private int shown;
 
     /** Payloads this complex has fired. */
     public int launches() {
@@ -211,9 +216,62 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         PacketDistributor.sendToAllPlayers(new LaunchStreakPayload(BlockPos.containing(muzzle), truss && !satellite));
     }
 
+    /** Payloads in its slots. */
+    private int waiting() {
+        if (level != null && level.isClientSide) {
+            return waitingSeen;
+        }
+        int count = 0;
+        for (int i = 0; i < SLOTS; i++) {
+            count += inventory.getStackInSlot(i).getCount();
+        }
+        return count;
+    }
+
+    /** What a client knows of it is what the goggles show, so it hears when that changes, about twice a second at most. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level != null && !level.isClientSide) {
+            int now = com.voidreclaimer.machine.MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
+    }
+
+    /** Assembled or not, then what it is doing and why, the payloads waiting and the launches so far. */
+    @Override
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
+        var say = (java.util.function.BiConsumer<net.minecraft.ChatFormatting, String>) (style, key) -> com.voidreclaimer.machine.MachineGoggles.say(lines, style, key);
+        int waiting = waiting();
+        if (!assembled) {
+            say.accept(net.minecraft.ChatFormatting.GOLD, "launch.not_assembled");
+        } else if (!Config.isEnabled("massDriver")) {
+            say.accept(net.minecraft.ChatFormatting.GRAY, "thruster.off");
+        } else if (waiting == 0) {
+            say.accept(net.minecraft.ChatFormatting.GRAY, "launch.waiting");
+        } else if (MassDriverMath.progressPerTick(getSpeed(), Config.MASS_DRIVER_MIN_RPM.get(), Config.MASS_DRIVER_FAST_RPM.get(),
+                Config.MASS_DRIVER_SLOW_TICKS.get(), Config.MASS_DRIVER_FAST_TICKS.get()) <= 0f) {
+            say.accept(net.minecraft.ChatFormatting.GOLD, "launch.slow");
+        } else {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, net.minecraft.ChatFormatting.AQUA, "launch.winding", Math.round(progress * 100f));
+        }
+        com.voidreclaimer.machine.MachineGoggles.say(lines, net.minecraft.ChatFormatting.GRAY, "launch.counts", waiting, launches);
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
+        if (clientPacket) {
+            tag.putInt("waiting", waiting());
+        }
         tag.putBoolean("assembled", assembled);
         tag.putFloat("progress", progress);
         tag.putInt("launches", launches);
@@ -232,6 +290,8 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         lastLaunch = tag.contains("lastLaunch") ? tag.getLong("lastLaunch") : -1L;
         if (!clientPacket) {
             inventory.deserializeNBT(registries, tag.getCompound("inventory"));
+        } else {
+            waitingSeen = tag.getInt("waiting");
         }
     }
 

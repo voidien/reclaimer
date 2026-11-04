@@ -136,4 +136,48 @@ public class GogglesGameTests {
                     .thenSucceed();
         });
     }
+
+    /** The Launch Controller and both railgun ends: what each lacks, and a client is sent what the goggles show and nothing of a crate. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesReadTheLaunchControllerAndRailgun(GameTestHelper helper) {
+        BlockPos controller = new BlockPos(219_120, 300, 8);
+        BlockPos railgun = controller.east(2);
+        BlockPos catcher = controller.east(4);
+        NaniteGameTests.inLoadedArea(helper, railgun, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(controller, ModBlocks.LAUNCH_CONTROLLER.get().defaultBlockState(), 3);
+            level.setBlock(railgun, ModBlocks.CARGO_RAILGUN.get().defaultBlockState(), 3);
+            level.setBlock(catcher, ModBlocks.RAILGUN_CATCHER.get().defaultBlockState(), 3);
+            var launch = (com.voidreclaimer.launch.LaunchControllerBlockEntity) level.getBlockEntity(controller);
+            var gun = (com.voidreclaimer.railgun.CargoRailgunBlockEntity) level.getBlockEntity(railgun);
+            var end = (com.voidreclaimer.railgun.RailgunCatcherBlockEntity) level.getBlockEntity(catcher);
+            helper.startSequence()
+                    .thenExecuteAfter(2, () -> {
+                        helper.assertTrue(ClimateShieldGameTests.goggles(launch::addMachineLines).contains("Not assembled"), "a bare controller: " + ClimateShieldGameTests.goggles(launch::addMachineLines));
+                        helper.assertTrue(ClimateShieldGameTests.goggles(gun::addMachineLines).contains("Empty"), "an empty railgun: " + ClimateShieldGameTests.goggles(gun::addMachineLines));
+                        helper.assertTrue(ClimateShieldGameTests.goggles(end::addMachineLines).contains("Not enough power to catch"), "an unpowered Catcher: " + ClimateShieldGameTests.goggles(end::addMachineLines));
+                        launch.inventory().setStackInSlot(0, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3));
+                        gun.crate().setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+                        level.getCapability(Capabilities.EnergyStorage.BLOCK, catcher, null).receiveEnergy(end.energyCapacity(), false);
+                    })
+                    .thenExecute(() -> {
+                        helper.assertTrue(ClimateShieldGameTests.goggles(launch::addMachineLines).contains("3 waiting, 0 launched"), "a loaded controller: " + ClimateShieldGameTests.goggles(launch::addMachineLines));
+                        helper.assertTrue(launch.getUpdateTag(level.registryAccess()).getInt("waiting") == 3, "the client is not told the payloads waiting: " + launch.getUpdateTag(level.registryAccess()));
+                        helper.assertTrue(ClimateShieldGameTests.goggles(gun::addMachineLines).contains("Not linked") && ClimateShieldGameTests.goggles(gun::addMachineLines).contains("Crate: 1 of 27"),
+                                "a loaded, unlinked railgun: " + ClimateShieldGameTests.goggles(gun::addMachineLines));
+                        var tag = gun.getUpdateTag(level.registryAccess());
+                        helper.assertTrue("railgun.no_target".equals(tag.getString("state")) && tag.getInt("load") == 1, "the client is not told the railgun's state: " + tag);
+                        helper.assertFalse(tag.contains("Items"), "a client is sent the crate: " + tag);
+                        helper.assertTrue(ClimateShieldGameTests.goggles(end::addMachineLines).contains("Ready to catch"), "a powered Catcher: " + ClimateShieldGameTests.goggles(end::addMachineLines));
+                    })
+                    .thenExecute(() -> {
+                        gun.crate().clearContent();
+                        launch.inventory().setStackInSlot(0, ItemStack.EMPTY);
+                        for (BlockPos pos : java.util.List.of(controller, railgun, catcher)) {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
 }
