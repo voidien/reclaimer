@@ -78,6 +78,12 @@ STRUCTURES = {
     # A Holo Projector, and an Electrolyzer beside it for the readout of the device beside it.
     'holo_projector': {(2, 1, 2): {'Name': 'void_reclaimer:holo_projector', 'Properties': {'facing': 'north'}},
                        (3, 1, 2): machine('electrolyzer')},
+    # A Spire tower as SpireTower lays it out: the Spire in the middle of the near edge facing in, the base's outer ring of Scaffold, and a
+    # pillar on each corner, nine high with the base.
+    'terraforming_spire': dict([((2, 1, 0), {'Name': 'void_reclaimer:terraforming_spire', 'Properties': {'facing': 'south'}})]
+                               + [((x, 1, z), {'Name': 'void_reclaimer:scaffold'}) for x in range(5) for z in range(5)
+                                  if (x in (0, 4) or z in (0, 4)) and (x, z) != (2, 0)]
+                               + [((x, y, z), {'Name': 'void_reclaimer:scaffold'}) for x in (0, 4) for z in (0, 4) for y in range(2, 10)]),
     # A small station: a Station Core in a ring of casing, a Docking Clamp facing out east with a lever on it, and a two-block ship off to the
     # east, which the scene slides in to touch the clamp's face.
     'station': {(0, 1, 1): {'Name': 'create:andesite_casing'}, (0, 1, 2): {'Name': 'create:andesite_casing'}, (0, 1, 3): {'Name': 'create:andesite_casing'},
