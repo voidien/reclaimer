@@ -21,9 +21,6 @@ import net.minecraft.world.inventory.Slot;
 public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMenu> {
     static final int WIDTH = 320;
     static final int HEIGHT = 236;
-    private static final int PANEL = 0xE0101418;
-    private static final int PANEL_LIGHT = 0xFF1E2630;
-    private static final int SLOT = 0xFF0C1014;
     private static final int LOCKED = 0xCC05070A;
     private static final int ACCENT = 0xFF7FD4FF;
     private static final int DIM = 0xFF7A8794;
@@ -31,6 +28,8 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
 
     private Button breakDown;
     private int armedFor;
+    /** How far the kit's frame reaches out round the panel on this screen ({@link Kit#margin}). */
+    private int margin;
 
     public BodyInventoryScreen(BodyInventoryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -41,17 +40,17 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     @Override
     protected void init() {
         super.init();
+        margin = Kit.margin(WIDTH, HEIGHT, width, height);
         int x = leftPos + 6;
-        Button inventory = addRenderableWidget(Button.builder(Component.translatable("menu.void_reclaimer.inventory"), b -> {})
-                .bounds(x, topPos + 18, 60, 16).build());
-        inventory.active = false;
+        // The open tab: lit, and pressing it does nothing.
+        addRenderableWidget(new KitButton(x, topPos + 18, 60, 16, Component.translatable("menu.void_reclaimer.inventory"), b -> {}, () -> true));
         x += 62;
         x = tab(x, 66, "replicator.void_reclaimer.tab.replicator", ReplicatorScreen.Start.RECIPES);
         x = tab(x, 44, "replicator.void_reclaimer.tab.body", ReplicatorScreen.Start.BODY);
         x = tab(x, 44, "replicator.void_reclaimer.tab.logs", ReplicatorScreen.Start.LOGS);
-        breakDown = addRenderableWidget(Button.builder(Component.translatable("menu.void_reclaimer.break_down"), b -> pressBreakDown())
-                .bounds(x, topPos + 18, leftPos + WIDTH - 6 - x, 16)
-                .tooltip(Tooltip.create(Component.translatable("menu.void_reclaimer.break_down.hint"))).build());
+        breakDown = addRenderableWidget(KitButton.of(Component.translatable("menu.void_reclaimer.break_down"), b -> pressBreakDown(),
+                x, topPos + 18, leftPos + WIDTH - 6 - x, 16));
+        breakDown.setTooltip(Tooltip.create(Component.translatable("menu.void_reclaimer.break_down.hint")));
         breakDown.active = false;
     }
 
@@ -75,18 +74,16 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     }
 
     private int tab(int x, int width, String key, ReplicatorScreen.Start start) {
-        addRenderableWidget(Button.builder(Component.translatable(key), b -> minecraft.setScreen(new ReplicatorScreen(start)))
-                .bounds(x, topPos + 18, width, 16).build());
+        addRenderableWidget(KitButton.of(Component.translatable(key), b -> minecraft.setScreen(new ReplicatorScreen(start)), x, topPos + 18, width, 16));
         return x + width + 2;
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.fill(leftPos, topPos, leftPos + WIDTH, topPos + HEIGHT, PANEL);
-        graphics.renderOutline(leftPos, topPos, WIDTH, HEIGHT, 0xFF3A4A5A);
-        graphics.fill(leftPos + 6, topPos + 38, leftPos + 6 + 9 * 18 + 4, topPos + HEIGHT - 6, PANEL_LIGHT);
+        Kit.frame(graphics, leftPos, topPos, WIDTH, HEIGHT, margin);
+        Kit.inset(graphics, leftPos + 6, topPos + 38, leftPos + 6 + 9 * 18 + 4, topPos + HEIGHT - 6);
         for (Slot slot : menu.slots) {
-            graphics.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, SLOT);
+            Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
         }
         renderSide(graphics, mouseX, mouseY);
     }
@@ -101,7 +98,9 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         int x2 = leftPos + WIDTH - 6;
         int y1 = topPos + PREVIEW_TOP;
         int y2 = y1 + PREVIEW_HEIGHT;
-        graphics.fill(x1, y1, x2, y2, PANEL_LIGHT);
+        Kit.inset(graphics, x1, y1, x2, y2);
+        // Under the dust rows too: where the screen is tight, the frame's circuit band reaches in this far.
+        Kit.inset(graphics, x1 - 3, y2 + 2, x2, topPos + HEIGHT - 6);
         LocalPlayer player = minecraft.player;
         if (player != null) {
             // Pixels per block of the model at scale 1: the preview divides by the body's scale, which the renderer multiplies back.
@@ -113,6 +112,11 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), x1, y2 + 6, ACCENT, false);
             DustMeterLayer.drawRows(graphics, minecraft, player, x1, y2 + 18, 1f, true);
         }
+    }
+
+    /** The panel and the frame round it, for a recipe viewer to keep clear of. */
+    public net.minecraft.client.renderer.Rect2i frameArea() {
+        return new net.minecraft.client.renderer.Rect2i(leftPos - margin, topPos - margin, WIDTH + 2 * margin, HEIGHT + 2 * margin);
     }
 
     /** No labels: the tab strip already says where you are. */
