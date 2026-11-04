@@ -797,6 +797,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.heater.text_2", "Carbon Flakes heat it, by hand, funnel or hopper, one piece at a time");
         add("void_reclaimer.ponder.heater.text_3", "Heated mixing runs above it, such as melting ice into water");
         add("void_reclaimer.ponder.heater.text_4", "Forge Energy superheats it, and its fuel waits until the power runs short");
+        add("void_reclaimer.ponder.probe_launcher.header", "Firing a Probe Launcher");
+        add("void_reclaimer.ponder.probe_launcher.text_1", "The Probe Launcher fires a Remote Shell or a Relay to a far place");
+        add("void_reclaimer.ponder.probe_launcher.text_2", "It fires only on a shaft turning fast enough, and each shot costs Forge Energy");
+        add("void_reclaimer.ponder.probe_launcher.text_3", "Right-click to load it: one payload, and a Probe Casing for each shot. Funnels can bring both");
+        add("void_reclaimer.ponder.probe_launcher.text_4", "Type where to aim on its screen, and it fires there if that is in range");
+        add("void_reclaimer.ponder.probe_launcher.text_5", "Or fire blind: it shoots as far as it can the way it faces");
+        add("void_reclaimer.ponder.probe_launcher.text_6", "As built it is short and slow: Launcher Coils in its screen add range and speed");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");
