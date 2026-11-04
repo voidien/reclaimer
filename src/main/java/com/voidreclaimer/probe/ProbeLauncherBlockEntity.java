@@ -323,7 +323,8 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (level instanceof ServerLevel) {
+        // Not from a removed ship's lingering plot, where Sable refuses a block update.
+        if (level instanceof ServerLevel server && !Ships.lingering(server, worldPosition)) {
             int now = MachineGoggles.shown(this::addMachineLines);
             if (now != shown) {
                 shown = now;

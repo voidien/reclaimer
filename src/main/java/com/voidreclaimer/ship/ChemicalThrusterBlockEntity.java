@@ -147,7 +147,8 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (level != null && !level.isClientSide) {
+        // Not from a removed ship's lingering plot, where Sable refuses a block update.
+        if (level instanceof net.minecraft.server.level.ServerLevel server && !Ships.lingering(server, worldPosition)) {
             int now = MachineGoggles.shown(this::addMachineLines);
             if (now != shown) {
                 shown = now;
