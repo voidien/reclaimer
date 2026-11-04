@@ -60,6 +60,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int COST_GAP = 5;
     private static final int TIGHT_COST_GAP = 2;
     private static final int VISIBLE_ROWS = 5;
+    /** The Logs tab: its log list in the lower box, under the Objectives, and the chosen log's text in the right column. */
+    private static final int LOG_TOP = DETAIL_TOP + 3;
+    private static final int LOG_ROWS = 4;
+    private static final int LOG_ROW = 12;
+    /** One objective: its title and how far, its numbers, its hint, then its bar. Three fit the Logs tab's upper box. */
+    private static final int OBJECTIVE_HEIGHT = 35;
     private static final int ACCENT = 0xFF7FD4FF;
     private static final int TEXT = 0xFFDDE6EE;
     private static final int DIM = 0xFF7A8794;
@@ -266,10 +272,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         if (tab < categoryTabs) {
             renderRecipes(graphics, player, data, mouseX, mouseY);
+            renderQueue(graphics, data, mouseX, mouseY);
         } else {
+            renderObjectives(graphics, mouseX, mouseY);
             renderLogs(graphics, data);
         }
-        renderQueue(graphics, data, mouseX, mouseY);
     }
 
     @Override
@@ -431,33 +438,83 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return (dot ? "· " : "") + Mth.ceil(recipe.ticks() / 20f) + "s";
     }
 
+    /**
+     * The Objectives, at the top of the Logs tab (the owner's answers of 2026-11-04): the next three milestones, each with its title and
+     * numbers, its hint (whole in a tooltip), and a bar. The server works them out and sends them ({@link ClientObjectives}).
+     */
+    private void renderObjectives(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = left + 10;
+        int y = top + 42;
+        int width = LIST_WIDTH - 8;
+        var objectives = ClientObjectives.current();
+        if (objectives.isEmpty()) {
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_objectives"), x + 2, y + 2, DIM, false);
+            return;
+        }
+        List<FormattedCharSequence> tooltip = null;
+        for (int i = 0; i < objectives.size(); i++) {
+            var objective = objectives.get(i);
+            int rowY = y + i * OBJECTIVE_HEIGHT;
+            String percent = Math.round(Mth.clamp(objective.share(), 0f, 1f) * 100f) + "%";
+            graphics.drawString(font, font.plainSubstrByWidth(objective.title().getString(), width - font.width(percent) - 6), x, rowY, ACCENT, false);
+            graphics.drawString(font, percent, x + width - font.width(percent), rowY, DIM, false);
+            graphics.drawString(font, cut(objective.line().getString(), width), x, rowY + 10, TEXT, false);
+            graphics.drawString(font, cut(objective.hint().getString(), width), x, rowY + 20, DIM, false);
+            int barY = rowY + 30;
+            graphics.fill(x, barY, x + width, barY + 3, Kit.OUTLINE);
+            graphics.fill(x, barY, x + Math.round(width * Mth.clamp(objective.share(), 0f, 1f)), barY + 3, Kit.CYAN);
+            if (inside(mouseX, mouseY, x, rowY, width, OBJECTIVE_HEIGHT - 4)) {
+                tooltip = new java.util.ArrayList<>();
+                tooltip.add(objective.title().getVisualOrderText());
+                tooltip.addAll(font.split(objective.hint(), 200));
+                tooltip.add(Component.literal(objective.line().getString() + "  (" + Math.round(objective.share() * 100f) + "%)").withColor(TEXT).getVisualOrderText());
+            }
+        }
+        if (tooltip != null) {
+            graphics.renderTooltip(font, tooltip, mouseX, mouseY);
+        }
+    }
+
+    /** {@code text} cut to {@code width}, with an ellipsis where it was cut. */
+    private String cut(String text, int width) {
+        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("...")) + "...";
+    }
+
+    /** The logs reached so far, in the lower box, and the chosen one's text in the right column. */
     private void renderLogs(GuiGraphics graphics, ReplicatorData data) {
         int x = left + 6;
-        int y = top + 38;
+        int y = top + LOG_TOP;
         List<ResourceKey<Milestone>> logs = data.unlocked();
         var access = minecraft.level.registryAccess();
         if (logs.isEmpty()) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_logs"), x + 6, y + 6, DIM, false);
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_logs"), x + 6, y + 3, DIM, false);
             return;
         }
-        int furthest = Math.max(0, logs.size() - VISIBLE_ROWS);
+        int furthest = Math.max(0, logs.size() - LOG_ROWS);
         if (selectedLog < 0) {
             selectedLog = logs.size() - 1;
             logScroll = furthest;
         }
         selectedLog = Mth.clamp(selectedLog, 0, logs.size() - 1);
         logScroll = Mth.clamp(logScroll, 0, furthest);
-        for (int i = logScroll; i < Math.min(logs.size(), logScroll + VISIBLE_ROWS); i++) {
-            int rowY = y + (i - logScroll) * 12;
-            graphics.drawString(font, Milestones.logTitle(access, logs.get(i)), x + 4, rowY + 3, i == selectedLog ? ACCENT : TEXT, false);
+        for (int i = logScroll; i < Math.min(logs.size(), logScroll + LOG_ROWS); i++) {
+            int rowY = y + (i - logScroll) * LOG_ROW;
+            graphics.drawString(font, Milestones.logTitle(access, logs.get(i)), x + 4, rowY + 2, i == selectedLog ? ACCENT : TEXT, false);
         }
-        if (logs.size() > VISIBLE_ROWS) {
-            Kit.label(graphics, font, Component.literal((logScroll + 1) + "-" + Math.min(logs.size(), logScroll + VISIBLE_ROWS) + "/" + logs.size()), left + 104, top + HEIGHT - 19, DIM);
+        if (logs.size() > LOG_ROWS) {
+            Kit.label(graphics, font, Component.literal((logScroll + 1) + "-" + Math.min(logs.size(), logScroll + LOG_ROWS) + "/" + logs.size()), left + 104, top + HEIGHT - 19, DIM);
         }
         ResourceKey<Milestone> log = logs.get(selectedLog);
-        int textY = y + Math.min(logs.size(), VISIBLE_ROWS) * 12 + 8;
-        for (FormattedCharSequence line : font.split(Milestones.logText(access, log), LIST_WIDTH - 8)) {
-            graphics.drawString(font, line, x + 4, textY, 0xFFB8C4CE, false);
+        int textX = left + LIST_WIDTH + 18;
+        int textY = top + 42;
+        int textWidth = WIDTH - LIST_WIDTH - 28;
+        graphics.drawString(font, Milestones.logTitle(access, log), textX, textY, ACCENT, false);
+        textY += 13;
+        for (FormattedCharSequence line : font.split(Milestones.logText(access, log), textWidth)) {
+            if (textY > top + HEIGHT - 38) {
+                break;
+            }
+            graphics.drawString(font, line, textX, textY, 0xFFB8C4CE, false);
             textY += 10;
         }
     }
@@ -543,12 +600,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 }
             }
         } else {
-            for (int i = logScroll; i < Math.min(data.unlocked().size(), logScroll + VISIBLE_ROWS); i++) {
-                if (inside(mouseX, mouseY, x, y + (i - logScroll) * 12, LIST_WIDTH, 12)) {
+            for (int i = logScroll; i < Math.min(data.unlocked().size(), logScroll + LOG_ROWS); i++) {
+                if (inside(mouseX, mouseY, x, top + LOG_TOP + (i - logScroll) * LOG_ROW, LIST_WIDTH, LOG_ROW)) {
                     selectedLog = i;
                     return true;
                 }
             }
+            // The Logs tab shows no queue, so nothing there cancels or moves a job.
+            return false;
         }
         int queueX = left + LIST_WIDTH + 18;
         int width = WIDTH - LIST_WIDTH - 28;
@@ -610,7 +669,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return true;
         }
         if (player != null && tab == logsTab) {
-            int max = Math.max(0, player.getData(ModAttachments.REPLICATOR).unlocked().size() - VISIBLE_ROWS);
+            int max = Math.max(0, player.getData(ModAttachments.REPLICATOR).unlocked().size() - LOG_ROWS);
             logScroll = Mth.clamp(logScroll - (int) Math.signum(scrollY), 0, max);
             return true;
         }

@@ -53,6 +53,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **Objectives (2026-11-04, the owner's answers)**
 - The next three milestones, at the top of the Logs tab: in milestone order, those not reached whose own prerequisites are, leaving out discoveries (what a wreck teaches, relic logs, the archive). Each with its title, its hint and a bar, and a line with the real numbers ("143 / 200 of one kind of dust", "1 of 2 items made; next: Backup Core").
+- **Logs tab layout:** the Objectives fill its upper box (each: title and percent, the numbers, the hint cut to a line and whole in a tooltip, a bar); the logs list sits in the lower box, and the chosen log's text in the right column, where the recipe tabs show the queue. Nothing on the Logs tab touches the queue.
 - `replicator/MilestoneProgress` (pure) turns a criterion into parts, each a share and a line; an "all of" averages its parts and shows the first not met. `replicator/Objectives` (pure) picks the next. The server works them out (it alone knows the Dyson Sphere, the sectors and the archive) after each milestone check and sends `ObjectivesPayload` only when they change; `ObjectivesSync` resends after a login.
 
 **Respawn screen (2026-10-30, owner's choices)**
