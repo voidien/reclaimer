@@ -40,6 +40,8 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
     private int sent = -1;
     /** The reach, as the server last sent it: a client has no server to work it out from. */
     private double sentRange;
+    /** On a client, the relays in this dimension as the server said: the list is the server's. */
+    private int sentRelays;
     private ItemStack ionShield = ItemStack.EMPTY;
 
     public RelayBlockEntity(BlockPos pos, BlockState state) {
@@ -84,6 +86,9 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
 
     /** How many relays this level knows, this one included once it has ticked. */
     public int relaysInLevel() {
+        if (level != null && level.isClientSide()) {
+            return sentRelays;
+        }
         return level instanceof ServerLevel server ? Relays.of(server).relays().size() : 0;
     }
 
@@ -117,8 +122,8 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         if (runs != lit || level.getGameTime() % NOTE_TICKS == 0) {
             relay.note((ServerLevel) level, runs);
         }
-        if (level.getGameTime() % 20 == 0) {
-            int shown = java.util.Objects.hash(relay.stored / 100, relay.shielded(), (long) relay.range());
+        if (level.getGameTime() % 20 == 0 && !Ships.lingering((ServerLevel) level, pos)) {
+            int shown = java.util.Objects.hash(relay.stored / 100, relay.shielded(), (long) relay.range(), relay.relaysInLevel());
             if (shown != relay.sent) {
                 relay.sent = shown;
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
@@ -142,24 +147,26 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         lines.addAll(all.subList(1, all.size()));
     }
 
-    /** The goggle lines: a title, on or dark, power and its use, and reach. Nothing the client can't know, so no count of relays. */
+    /** The goggle lines: a title, on or dark, power and its use, reach, and the relays in this dimension, which the server sends. */
     public java.util.List<Component> goggleLines() {
         java.util.List<Component> lines = new java.util.ArrayList<>(java.util.List.of(
                 Component.translatable("block.void_reclaimer.relay"),
                 Component.translatable(isLit() ? "goggles.void_reclaimer.relay.online" : "goggles.void_reclaimer.relay.dark").withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
                 Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
-                Component.translatable("goggles.void_reclaimer.relay.reach", energyPerTick(), (long) range()).withStyle(ChatFormatting.GRAY)));
+                Component.translatable("goggles.void_reclaimer.relay.reach", energyPerTick(), (long) range()).withStyle(ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.relay.count", relaysInLevel()).withStyle(ChatFormatting.GRAY)));
         if (shielded()) {
             lines.add(Component.translatable("goggles.void_reclaimer.relay.shielded").withStyle(ChatFormatting.GRAY));
         }
         return lines;
     }
 
-    /** The client gets what the goggles show: the power, the shield and the reach, which only the server can work out. */
+    /** The client gets what the goggles show: the power, the shield, and the reach and relays, which only the server can work out. */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         tag.putDouble("range", range());
+        tag.putInt("relays", relaysInLevel());
         return tag;
     }
 
@@ -205,6 +212,7 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.
         stored = Math.max(0, tag.getInt(ENERGY));
         // Only the client is sent this (getUpdateTag); a save has none.
         sentRange = tag.getDouble("range");
+        sentRelays = tag.getInt("relays");
         ionShield = ItemStack.parseOptional(registries, tag.getCompound(ION_SHIELD));
     }
 

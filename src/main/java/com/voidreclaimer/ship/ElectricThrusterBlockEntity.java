@@ -103,7 +103,7 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
 
     /** What a client knows of it is what the goggles show: it hears once a second, when that has changed. */
     private static void tellClients(Level level, BlockPos pos, BlockState state, ElectricThrusterBlockEntity thruster) {
-        if (level.getGameTime() % 20 == 0) {
+        if (level.getGameTime() % 20 == 0 && level instanceof net.minecraft.server.level.ServerLevel server && !Ships.lingering(server, pos)) {
             int now = MachineGoggles.shown(thruster::addMachineLines);
             if (now != thruster.shown) {
                 thruster.shown = now;
