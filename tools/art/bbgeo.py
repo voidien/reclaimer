@@ -584,5 +584,6 @@ def preview_png(geo, png, zoom=8):
                     yy, xx = py + 4, px + 4 + vi * cell
                     if col[3] > 0 and 0 <= yy < cell and 0 <= xx < cell * len(VIEWS):
                         out[yy][xx] = col
-    big = [[px for px in row for _ in range(zoom // 2)] for row in out for _ in range(zoom // 2)]
+    step = max(1, zoom // 2)  # zoom 1 draws the views at their own size, not at none
+    big = [[px for px in row for _ in range(step)] for row in out for _ in range(step)]
     return png_write(big)
