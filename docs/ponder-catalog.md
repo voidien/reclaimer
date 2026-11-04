@@ -27,6 +27,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Data Monolith | `data_monolith` | Raising a Data Monolith |
 | Helm | `helm` | Flying a Ship from the Helm |
 | Shield Pylon | `shield_pylon` | Charging a Shield Pylon |
+| Five Sequenced Assembly parts (see Rigs) | `assembly` | Making Parts by Sequenced Assembly |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
 
 ## Rigs
@@ -35,7 +36,7 @@ A rig is a structure a GameTest runs for real, in deep space with a real motor (
 | Rig | Runs | Test | Scene |
 |---|---|---|---|
 | `press` | Every pressing recipe, on a Mechanical Press over a Depot | `PressRigGameTests` | None yet |
-| `assembly` | Every Sequenced Assembly recipe, on a belt under a Deployer, a Press and a Spout | `AssemblyRigGameTests` | None yet |
+| `assembly` | Every Sequenced Assembly recipe, on a belt under a Deployer, a Press and a Spout | `AssemblyRigGameTests` | `assembly`, for the five parts it makes: Zero-G Precision Frame, Atmospheric Catalyst Core, Shell Truss Module, Swarm Satellite Payload, High-Output Solar Sail |
 | `deployer` | Every deploying recipe, on a Deployer over a Depot | `DeployerRigGameTests` | None yet |
 | `fan` | Every fan recipe, on an Encased Fan blowing through water, lava or powder snow onto a Depot | `FanRigGameTests` | None yet |
 | `mixer` | Every unheated mixing recipe | `BasinRigGameTests` | None yet |

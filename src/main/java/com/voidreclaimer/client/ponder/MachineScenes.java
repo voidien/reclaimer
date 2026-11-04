@@ -815,6 +815,35 @@ final class MachineScenes {
         scene.idle(100);
     }
 
+    /** Structure {@code ponder/assembly.nbt}, the assembly rig: a belt under a Deployer, a Press and a Spout. */
+    static void assembly(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("assembly", "Making Parts by Sequenced Assembly");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection belt = util.select().fromTo(0, 1, 1, 4, 1, 2);
+        Selection machines = util.select().fromTo(0, 3, 2, 3, 3, 2);
+        scene.world().showSection(belt, Direction.DOWN);
+        scene.idle(10);
+        scene.world().showSection(machines, Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(belt, 32f);
+        scene.world().setKineticSpeed(machines, 64f);
+        scene.overlay().showText(80).text("Some of our parts, such as the Zero-G Precision Frame, are made by Create's Sequenced Assembly").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(1, 1, 2)));
+        scene.idle(90);
+
+        scene.overlay().showText(90).text("The part rides the belt under a Deployer, a Mechanical Press and a Spout, which each do their step in the order its recipe says")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 3, 2), Direction.WEST));
+        scene.idle(100);
+
+        scene.overlay().showText(90).text("Send it round again as many times as the recipe asks. JEI shows each part's steps and loops").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(util.grid().at(3, 1, 2)));
+        scene.idle(100);
+    }
+
     /**
      * A projector's saved display, showing {@code lines}, facing the way the projector does: a display that turns to the camera turns to the
      * player's, which in a scene is not the one looking.
