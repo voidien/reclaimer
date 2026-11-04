@@ -29,5 +29,9 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         // One scene for both ends: each is half of how the other works.
         helper.addStoryBoard(ModBlocks.CARGO_RAILGUN.getId(), "cargo_railgun", MachineScenes::cargoRailgun);
         helper.addStoryBoard(ModBlocks.RAILGUN_CATCHER.getId(), "cargo_railgun", MachineScenes::cargoRailgun);
+        // One scene for the three ship parts on Forge Energy: what tells them apart is the point.
+        helper.addStoryBoard(ModBlocks.ION_THRUSTER.getId(), "ship_parts", MachineScenes::shipParts);
+        helper.addStoryBoard(ModBlocks.RCS_THRUSTER.getId(), "ship_parts", MachineScenes::shipParts);
+        helper.addStoryBoard(ModBlocks.GYROSCOPE.getId(), "ship_parts", MachineScenes::shipParts);
     }
 }
