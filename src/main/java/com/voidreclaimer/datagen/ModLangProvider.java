@@ -666,6 +666,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.pylon.charged", "Charged");
         add("goggles.void_reclaimer.pylon.no_shaft", "No shaft: it runs %s");
         add("goggles.void_reclaimer.pylon.no_receiver", "No Quantum Receiver drives it: only the Sphere's power charges it");
+        add("goggles.void_reclaimer.thruster.firing", "Firing at %s%% throttle");
+        add("goggles.void_reclaimer.thruster.idle", "Idle: a redstone signal or a Helm fires it");
+        add("goggles.void_reclaimer.thruster.no_power", "No power: it needs Forge Energy");
+        add("goggles.void_reclaimer.thruster.no_fuel", "No fuel: pipe one in");
+        add("goggles.void_reclaimer.thruster.slow", "Its shaft is too slow to feed it fuel");
+        add("goggles.void_reclaimer.thruster.not_here", "It only fires on Earth, where there is air to burn");
+        add("goggles.void_reclaimer.thruster.off", "Switched off in the settings");
+        add("goggles.void_reclaimer.gyroscope.turning", "Turning the ship, %s° a second faster each second");
+        add("goggles.void_reclaimer.gyroscope.idle", "Idle: a Helm turns it");
         add("goggles.void_reclaimer.receiver.shell", "Dyson shell: %s of %s Shell Truss Modules");
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
