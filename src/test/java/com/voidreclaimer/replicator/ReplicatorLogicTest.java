@@ -253,6 +253,19 @@ class ReplicatorLogicTest {
     }
 
     @Test
+    void whyExplainsEachPart() {
+        MilestoneContext some = MilestoneContext.of(DustData.of(143, 20, 0, 0));
+        List<String> expansion = MilestoneWhy.explain(Milestones.BUILTIN.get(Milestones.EXPANSION).criterion(), some);
+        assertEquals(List.of("[ ]   dust gathered, the most of one kind: 143/200"), expansion);
+        List<String> starship = MilestoneWhy.explain(Milestones.BUILTIN.get(Milestones.STARSHIP).criterion(),
+                some.withReached(java.util.Set.of(Milestones.EXPANSION.location())));
+        assertEquals(3, starship.size(), "all of, then its two parts: " + starship);
+        assertTrue(starship.get(0).startsWith("[ ]   all of"), starship.get(0));
+        assertTrue(starship.get(1).startsWith("  [met] milestone void_reclaimer:expansion reached"), starship.get(1));
+        assertTrue(starship.get(2).startsWith("  [ ]   items made: 0/4, missing"), starship.get(2));
+    }
+
+    @Test
     void partsLookInsideAllOf() {
         MilestoneCriteria.BlocksPlaced blocks = new MilestoneCriteria.BlocksPlaced(5);
         MilestoneCriteria.AllOf inner = new MilestoneCriteria.AllOf(List.of(blocks));

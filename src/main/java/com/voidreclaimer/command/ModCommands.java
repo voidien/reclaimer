@@ -519,7 +519,14 @@ public final class ModCommands {
                         .then(Commands.literal("spawn").executes(ctx -> spawnStarship(ctx.getSource()))))
                 .then(Commands.literal("milestone")
                         .then(milestoneAction("grant", true))
-                        .then(milestoneAction("revoke", false)))
+                        .then(milestoneAction("revoke", false))
+                        .then(Commands.literal("why")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("milestone", ResourceLocationArgument.id())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
+                                                        Milestones.all(ctx.getSource().registryAccess()).stream().map(e -> e.key().location()), builder))
+                                                .executes(ctx -> whyMilestone(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        ResourceLocationArgument.getId(ctx, "milestone")))))))
                 .then(Commands.literal("body")
                         .then(Commands.literal("reset")
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -686,6 +693,27 @@ public final class ModCommands {
         }
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.sky.era.set", era.getSerializedName()), true);
         return era.ordinal() + 1;
+    }
+
+    /** Each part of a milestone and how far {@code player} has come on it (MilestoneWhy), as the next check would see it. */
+    private static int whyMilestone(CommandSourceStack source, ServerPlayer player, ResourceLocation id) {
+        ResourceKey<Milestone> key = ResourceKey.create(VoidReclaimerRegistries.MILESTONE, id);
+        if (Milestones.get(source.registryAccess(), key) == null && id.getNamespace().equals("minecraft")) {
+            key = ResourceKey.create(VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id(id.getPath()));
+        }
+        Milestone milestone = Milestones.get(source.registryAccess(), key);
+        if (milestone == null) {
+            source.sendFailure(Component.literal("No milestone " + id));
+            return 0;
+        }
+        com.voidreclaimer.replicator.ReplicatorData data = com.voidreclaimer.replicator.Replicator.data(player);
+        String header = player.getScoreboardName() + ", " + Milestones.title(source.registryAccess(), key).getString()
+                + " (" + (data.isUnlocked(key) ? "reached" : "not reached") + "):";
+        source.sendSuccess(() -> Component.literal(header), false);
+        for (String line : com.voidreclaimer.replicator.MilestoneWhy.explain(milestone.criterion(), com.voidreclaimer.replicator.Replicator.context(player, data))) {
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        return 1;
     }
 
     private static int setMilestone(CommandSourceStack source, ServerPlayer player, ResourceLocation id, boolean grant) {

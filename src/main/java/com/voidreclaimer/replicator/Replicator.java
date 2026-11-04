@@ -211,20 +211,25 @@ public final class Replicator {
         }
     }
 
-    public static void checkMilestones(ServerPlayer player) {
-        ReplicatorData data = trackItems(player, data(player));
+    /** What a milestone check sees for {@code player} with {@code data}: their dust, blocks, items and places, and the world's state. */
+    public static MilestoneContext context(ServerPlayer player, ReplicatorData data) {
         com.voidreclaimer.relic.Archive archive = com.voidreclaimer.relic.Archives.of(player.server);
-        MilestoneContext context = new MilestoneContext(player.getData(ModAttachments.DUST), player.getData(ModAttachments.DUST_COLLECTED), data.blocksPlaced(), DustData.capacity(player),
-                DysonSphereData.of(player.serverLevel()).tier(), java.util.Set.copyOf(data.itemsMade()), java.util.Set.copyOf(data.dimensionsVisited()),
-                com.voidreclaimer.earth.EarthRestoration.map(player.server).count(),
-                com.voidreclaimer.earth.ClimateShield.isUp(player.server), archive.decoded(), com.voidreclaimer.relic.Archives.complete(player.registryAccess(), archive));
-        ReplicatorData updated = data;
-        List<ResourceKey<Milestone>> reached = new ArrayList<>();
         java.util.Set<net.minecraft.resources.ResourceLocation> had = new java.util.HashSet<>();
         for (ResourceKey<Milestone> key : data.unlocked()) {
             had.add(key.location());
         }
-        context = context.withReached(had);
+        return new MilestoneContext(player.getData(ModAttachments.DUST), player.getData(ModAttachments.DUST_COLLECTED), data.blocksPlaced(), DustData.capacity(player),
+                DysonSphereData.of(player.serverLevel()).tier(), java.util.Set.copyOf(data.itemsMade()), java.util.Set.copyOf(data.dimensionsVisited()),
+                com.voidreclaimer.earth.EarthRestoration.map(player.server).count(),
+                com.voidreclaimer.earth.ClimateShield.isUp(player.server), archive.decoded(), com.voidreclaimer.relic.Archives.complete(player.registryAccess(), archive), had);
+    }
+
+    public static void checkMilestones(ServerPlayer player) {
+        ReplicatorData data = trackItems(player, data(player));
+        MilestoneContext context = context(player, data);
+        ReplicatorData updated = data;
+        List<ResourceKey<Milestone>> reached = new ArrayList<>();
+        java.util.Set<net.minecraft.resources.ResourceLocation> had = new java.util.HashSet<>(context.reached());
         for (Milestones.Entry entry : Milestones.all(player.registryAccess())) {
             if (!updated.isUnlocked(entry.key()) && entry.milestone().isReached(context)) {
                 updated = updated.withUnlocked(entry.key());
