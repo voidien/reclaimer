@@ -118,6 +118,29 @@ public final class ExtensionGameTests {
         }
     }
 
+    /**
+     * A global pack (Open Loader, Paxi) is a datapack from a folder outside the world, loaded into every world. The GameTest pack is
+     * loaded the same way, by a pack finder, so its milestone and recipe stand for a global pack's: the test above shows them working.
+     */
+    @GameTest(template = "empty")
+    public static void aGlobalPackAddsAMilestoneAndARecipe(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        net.minecraft.server.packs.repository.Pack pack = null;
+        for (var selected : server.getPackRepository().getSelectedPacks()) {
+            try (var resources = selected.open()) {
+                if (resources.getNamespaces(net.minecraft.server.packs.PackType.SERVER_DATA).contains(GameTestPack.NAMESPACE)) {
+                    pack = selected;
+                }
+            }
+        }
+        helper.assertTrue(pack != null, "no loaded pack holds " + GameTestPack.NAMESPACE);
+        helper.assertTrue(pack.location().source() != net.minecraft.server.packs.repository.PackSource.WORLD,
+                "the test pack " + pack.getId() + " comes from the world's datapacks folder, so it proves nothing of a global pack");
+        helper.assertTrue(server.registryAccess().registryOrThrow(VoidReclaimerRegistries.MILESTONE).containsKey(PLASMA_HOARDER.location()), "the pack's milestone did not load");
+        helper.assertTrue(server.getRecipeManager().byKey(PLASMA_GLASS).isPresent(), "the pack's recipe did not load");
+        helper.succeed();
+    }
+
     /** DustGainEvent can replace the amount or cancel the gain. */
     @GameTest(template = "empty")
     public static void dustGainEventChangesOrCancelsGain(GameTestHelper helper) {
