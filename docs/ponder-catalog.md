@@ -14,6 +14,8 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Heater | `heater` | Heating a Basin with the Heater |
 | Quantum Receiver | `quantum_receiver` | Drawing Power from the Dyson Sphere |
 | Probe Launcher | `probe_launcher` | Firing a Probe Launcher |
+| Relay | `relay` | Carrying a Signal with Relays |
+| Charging Pad | `charging_pad` | Charging Helper Drones |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -50,8 +52,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `bio_engine` | Fuels, and that it only fires on Earth |
 | `airship_propeller` | Rotation and thin air |
 | `uplink_seat` | Linking to a shell |
-| `relay` | Forge Energy and signal range |
-| `charging_pad` | Forge Energy and drones in range |
 | `holo_projector` | Readouts, and sneak-use to pick one |
 | `backup_core` | Charges and waking |
 

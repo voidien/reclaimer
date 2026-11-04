@@ -277,4 +277,63 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().topOf(launcher));
         scene.idle(90);
     }
+
+    /** Structure {@code ponder/relay.nbt}: an Uplink Seat in one corner, a dark Relay in the other. */
+    static void relay(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("relay", "Carrying a Signal with Relays");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos seat = util.grid().at(0, 1, 4);
+        BlockPos relay = util.grid().at(3, 1, 1);
+        scene.world().showSection(util.select().position(seat), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(70).text("An Uplink Seat links you to a Remote Shell, as far as its signal reaches").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(seat));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().position(relay), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("A Relay carries the signal on, from relay to relay, but only while it runs on Forge Energy").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(relay));
+        scene.idle(90);
+
+        scene.world().modifyBlock(relay, state -> state.setValue(com.voidreclaimer.link.RelayBlock.LIT, true), false);
+        scene.overlay().showBigLine(net.createmod.ponder.api.PonderPalette.BLUE, util.vector().topOf(seat), util.vector().topOf(relay), 80);
+        scene.overlay().showText(80).text("Lit, it reaches further the more of the Dyson Sphere is built. Without power it goes dark and carries nothing").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(relay, Direction.WEST));
+        scene.idle(90);
+
+        scene.overlay().showControls(util.vector().topOf(relay), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(70).text("Right-click it, or wear Engineer's Goggles, to read its power and reach").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(relay, Direction.NORTH));
+        scene.idle(80);
+    }
+
+    /** Structure {@code ponder/charging_pad.nbt}: one Charging Pad. */
+    static void chargingPad(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("charging_pad", "Charging Helper Drones");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos pad = util.grid().at(2, 1, 2);
+        scene.world().showSection(util.select().position(pad), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(pad));
+        scene.idle(90);
+
+        scene.overlay().showText(80).text("It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(pad, Direction.WEST));
+        scene.idle(90);
+
+        scene.overlay().showControls(util.vector().topOf(pad), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(70).text("Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(pad, Direction.NORTH));
+        scene.idle(80);
+    }
 }
