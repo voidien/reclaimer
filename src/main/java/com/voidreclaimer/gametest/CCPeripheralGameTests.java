@@ -488,7 +488,10 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.FabricatorPeripheral();
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Fabricator", "getJobs", "getQueueLimit", "getOutput", "cancel", "isWaitingForRoom");
+            requireMethods(helper, Lookup.of(level, pos), "Fabricator", "getJobs", "getQueueLimit", "getOutput", "cancel", "isWaitingForRoom", "getEnergy", "getEnergyCapacity", "isPowered");
+            fabricator.energy().receiveEnergy(300, false);
+            helper.assertTrue(lua.getEnergy(fabricator) == 300 && lua.getEnergyCapacity(fabricator) == com.voidreclaimer.Config.FABRICATOR_FE_BUFFER.get() && !lua.isPowered(fabricator),
+                    "the Fabricator's energy reads " + lua.getEnergy(fabricator) + "/" + lua.getEnergyCapacity(fabricator) + ", powered " + lua.isPowered(fabricator));
             helper.assertTrue(lua.getJobs(fabricator).isEmpty() && lua.getOutput(fabricator).isEmpty() && !lua.isWaitingForRoom(fabricator), "a fresh Fabricator reads as busy");
             helper.assertTrue(lua.getQueueLimit(fabricator) == com.voidreclaimer.Config.FABRICATOR_QUEUE.get(), "the queue limit reads " + lua.getQueueLimit(fabricator));
             var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);

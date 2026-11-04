@@ -60,7 +60,7 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
         return FabricatorRules.share(progress, total);
     }
 
-    FabricatorJob advanced() {
-        return new FabricatorJob(recipe, results, paid, owner, FabricatorRules.advance(progress, total), total);
+    FabricatorJob advanced(int speed) {
+        return new FabricatorJob(recipe, results, paid, owner, FabricatorRules.advance(progress, total, speed), total);
     }
 }

@@ -43,7 +43,17 @@ public final class FabricatorRules {
 
     /** A job's work after one more tick, never past its total. */
     public static int advance(int progress, int total) {
-        return Math.min(Math.max(1, total), Math.max(0, progress) + 1);
+        return advance(progress, total, 1);
+    }
+
+    /** A job's work after one more tick at {@code speed} ticks of work a tick (more on Forge Energy), never past its total. */
+    public static int advance(int progress, int total, int speed) {
+        return Math.min(Math.max(1, total), Math.max(0, progress) + Math.max(1, speed));
+    }
+
+    /** Whether the Fabricator works on power this tick: it has a whole tick's worth stored, and is set to use any. */
+    public static boolean powered(int stored, int perTick) {
+        return perTick > 0 && stored >= perTick;
     }
 
     public static boolean done(int progress, int total) {

@@ -45,6 +45,16 @@ class FabricatorRulesTest {
     }
 
     @Test
+    void powerMakesWorkFasterAndNeedsATicksWorth() {
+        assertEquals(4, FabricatorRules.advance(0, 40, 4));
+        assertEquals(40, FabricatorRules.advance(38, 40, 4), "never past the total");
+        assertEquals(1, FabricatorRules.advance(0, 40, 0), "a speed of nothing still works a tick");
+        assertTrue(FabricatorRules.powered(50, 50));
+        assertFalse(FabricatorRules.powered(49, 50), "a part of a tick's worth is no power");
+        assertFalse(FabricatorRules.powered(1000, 0), "set to use none, it never runs on power");
+    }
+
+    @Test
     void theShareStaysBetweenNothingAndAll() {
         assertEquals(0f, FabricatorRules.share(0, 40));
         assertEquals(0.5f, FabricatorRules.share(20, 40));

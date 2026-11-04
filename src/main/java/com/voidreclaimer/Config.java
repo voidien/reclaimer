@@ -189,6 +189,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue FABRICATOR_CRAFT_TICKS;
     public static final ModConfigSpec.DoubleValue FABRICATOR_ENERGY;
     public static final ModConfigSpec.IntValue FABRICATOR_QUEUE;
+    public static final ModConfigSpec.IntValue FABRICATOR_FE_PER_TICK;
+    public static final ModConfigSpec.IntValue FABRICATOR_FE_BUFFER;
+    public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
     public static final ModConfigSpec.IntValue ELECTROLYZER_WATER;
@@ -631,6 +634,9 @@ public final class Config {
         FABRICATOR_CRAFT_TICKS = BUILDER.comment("Ticks one crafting job takes (40 = 2 s).").defineInRange("craftTicks", 40, 1, 24000);
         FABRICATOR_ENERGY = BUILDER.comment("Body energy one crafting job costs, paid when it is queued.").defineInRange("energyPerCraft", 1.0, 0.0, 1000.0);
         FABRICATOR_QUEUE = BUILDER.comment("Jobs one Fabricator can hold in its queue, the one it works on included. At most nine, the cells its screen shows.").defineInRange("queueSize", 8, 1, 9);
+        FABRICATOR_FE_PER_TICK = BUILDER.comment("Forge Energy a Fabricator uses each tick it works on power (the owner's answer of 2026-11-04). 0: it never uses any.").defineInRange("fePerTick", 50, 0, 1_000_000);
+        FABRICATOR_FE_BUFFER = BUILDER.comment("Forge Energy a Fabricator holds.").defineInRange("feBuffer", 8000, 1, 100_000_000);
+        FABRICATOR_FE_SPEED = BUILDER.comment("How many times as fast a Fabricator works while it has power.").defineInRange("feSpeed", 4, 1, 64);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");
