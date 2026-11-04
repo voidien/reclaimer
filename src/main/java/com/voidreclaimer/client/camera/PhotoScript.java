@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -131,6 +132,16 @@ public final class PhotoScript {
                         .executes(c -> sheet(c, 0.0))
                         .then(Commands.argument("distance", DoubleArgumentType.doubleArg(0.0, PhotoState.MAX_RANGE))
                                 .executes(c -> sheet(c, DoubleArgumentType.getDouble(c, "distance"))))))
+                // The GUI scale, 0 for auto, for this run only: options.txt keeps its own, so a restart goes back to it.
+                .then(Commands.literal("scale").then(Commands.argument("scale", IntegerArgumentType.integer(0, 6)).executes(c -> {
+                    int scale = IntegerArgumentType.getInteger(c, "scale");
+                    Minecraft mc = Minecraft.getInstance();
+                    mc.tell(() -> {
+                        mc.options.guiScale().set(scale);
+                        mc.resizeDisplay();
+                    });
+                    return 1;
+                })))
                 .then(Commands.literal("reload").executes(c -> {
                     Minecraft mc = Minecraft.getInstance();
                     mc.tell(mc::reloadResourcePacks);
