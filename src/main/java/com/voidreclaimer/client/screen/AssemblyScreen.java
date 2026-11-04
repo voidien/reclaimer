@@ -32,7 +32,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     private static final int DETAILS_WIDTH = 150;
     /** Room under the tree for its "n empty" line. */
     private static final int TREE_FOOTER = 56;
-    private static final int PANEL = 0xFF101418;
+    private static final int PANEL = Kit.INSET;
     private static final int VIEW = 0xFF0A1420;
     private static final int GRID = 0x224C7FA8;
     private static final int GRID_MAJOR = 0x554C7FA8;
@@ -89,9 +89,9 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         int rows = Math.max(BodyPanel.TREE_ROWS, (height - TOP - TREE_FOOTER) / BodyPanel.treeRowHeight());
         panel = new BodyPanel(font, GUTTER, TOP, new BodyPanel.Layout(TREE_WIDTH, rows, rightX, DETAILS_WIDTH, height - GUTTER));
         addRenderableWidget(Button.builder(Component.translatable("assembly.void_reclaimer.back"), b -> onClose())
-                .bounds(width - GUTTER - 50, 3, 50, 14).build());
+                .bounds(width - GUTTER - 50, 3, 50, 14).build(KitButton::new));
         explode = addRenderableWidget(Button.builder(Component.translatable("assembly.void_reclaimer.explode"), b -> camera.toggleExploded())
-                .bounds(viewLeft + 3, viewTop + 3, 52, 13).build());
+                .bounds(viewLeft + 3, viewTop + 3, 52, 13).build(KitButton::new));
         BoneProbe.capture(true);
     }
 
@@ -104,6 +104,8 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, PANEL);
         graphics.fill(viewLeft, viewTop, viewRight, viewBottom, VIEW);
+        // The view's edge in the kit's steel: the screen is all view and gutters, with no room for the frame's band.
+        graphics.renderOutline(viewLeft - 1, viewTop - 1, viewRight - viewLeft + 2, viewBottom - viewTop + 2, Kit.RIM);
         LocalPlayer player = minecraft.player;
         if (player != null) {
             renderGrid(graphics, pixelsPerBlock(player));
