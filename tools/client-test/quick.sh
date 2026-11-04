@@ -20,6 +20,7 @@
 #   tools/client-test/quick.sh use [SECONDS]   click the right mouse button, or hold it for SECONDS, to use a tool
 #   tools/client-test/quick.sh scroll N        scroll the wheel, up when positive
 #   tools/client-test/quick.sh look YAW PITCH  turn the view by real mouse motion, in degrees: the way to check Helm and body steering
+#   tools/client-test/quick.sh scale N         the GUI scale in the running game, 0 for auto, until it closes (gclick takes scale 3)
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
 #   tools/client-test/quick.sh stop            close the game
 #
@@ -235,13 +236,14 @@ ghover) $XT hover $(($2 * SCALE)) $(($3 * SCALE)) ;;
 gdrag) $XT drag $(($2 * SCALE)) $(($3 * SCALE)) $(($4 * SCALE)) $(($5 * SCALE)) ;;
 key) $XT key "$2" ${3:-} ;;
 scroll) $XT scroll "$2" ;;
+scale) send "/vrphoto scale $2" || exit 1 ;;
 look) $XT look "$2" "$3" "$(sed -n 's/^mouseSensitivity://p' "$ROOT/run/options.txt")" ;;
 stop)
     p=$(pid)
     [ -z "$p" ] || kill "$p"
     ;;
 *)
-    sed -n '2,24p' "$0" | sed 's/^# \?//'
+    sed -n '2,25p' "$0" | sed 's/^# \?//'
     exit 2
     ;;
 esac
