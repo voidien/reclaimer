@@ -887,6 +887,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
         add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");
         add("void_reclaimer.ponder.holo_projector.text_3", "A computer or a Create Display Link can write its lines instead");
+        add("void_reclaimer.ponder.launch_controller.header", "Launching to the Dyson Sphere");
+        add("void_reclaimer.ponder.launch_controller.text_1", "The Launch Controller is the heart of the Launch Complex, which fires payloads to the Dyson Sphere");
+        add("void_reclaimer.ponder.launch_controller.text_2", "Build a 15 by 15 ring of Scaffold or Portal Frame around an empty pad, the controller in the middle of one side, facing in");
+        add("void_reclaimer.ponder.launch_controller.text_3", "Sneak-use the controller to assemble the complex");
+        add("void_reclaimer.ponder.launch_controller.text_4", "Dyson payloads go in its slots, by hand or funnel, and a turning shaft on its back winds it up to fire them");
+        add("void_reclaimer.ponder.launch_controller.text_5", "Each payload it fires goes into the Dyson Sphere overhead");
         add("void_reclaimer.ponder.data_monolith.header", "Raising a Data Monolith");
         add("void_reclaimer.ponder.data_monolith.text_1", "A Data Monolith stands on healed ground, one to a sector, and calls the survivors back");
         add("void_reclaimer.ponder.data_monolith.text_2", "Set down, it shows a ghost of its tower. Fill the ghost with Monolith Stone: near one, the Nanite Swarm prints it by itself");

@@ -557,6 +557,52 @@ final class MachineScenes {
         scene.idle(90);
     }
 
+    /** Structure {@code ponder/launch_controller.nbt}: a 15 x 15 ring of Scaffold, its controller in the near side facing in, a motor behind it. */
+    static void launchController(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("launch_controller", "Launching to the Dyson Sphere");
+        // 15 across and 16 deep with the motor's row: the plate is square, so 16.
+        scene.configureBasePlate(0, 0, 16);
+        scene.scaleSceneView(0.45f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos controller = util.grid().at(7, 1, 1);
+        scene.world().showSection(util.select().position(controller), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(80).text("The Launch Controller is the heart of the Launch Complex, which fires payloads to the Dyson Sphere").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(controller));
+        scene.idle(90);
+
+        // The ring goes up a side at a time.
+        scene.world().showSection(util.select().fromTo(0, 1, 1, 14, 1, 1).substract(util.select().position(controller)), Direction.DOWN);
+        scene.idle(8);
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 0, 1, 15).add(util.select().fromTo(14, 1, 2, 14, 1, 15)), Direction.DOWN);
+        scene.idle(8);
+        scene.world().showSection(util.select().fromTo(1, 1, 15, 13, 1, 15), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(90).text("Build a 15 by 15 ring of Scaffold or Portal Frame around an empty pad, the controller in the middle of one side, facing in")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(7, 1, 15)));
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().topOf(controller), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick().whileSneaking();
+        scene.overlay().showText(70).text("Sneak-use the controller to assemble the complex").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(controller));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().position(7, 1, 0), Direction.SOUTH);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(7, 1, 0, 7, 1, 1), 64f);
+        scene.overlay().showText(90).text("Dyson payloads go in its slots, by hand or funnel, and a turning shaft on its back winds it up to fire them")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(controller, Direction.NORTH));
+        scene.idle(100);
+
+        scene.overlay().showBigLine(net.createmod.ponder.api.PonderPalette.OUTPUT, util.vector().centerOf(7, 1, 8), util.vector().centerOf(7, 12, 8), 50);
+        scene.overlay().showText(80).text("Each payload it fires goes into the Dyson Sphere overhead").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().centerOf(7, 6, 8));
+        scene.idle(90);
+    }
+
     /** Structure {@code ponder/data_monolith.nbt}: the Monolith's block and its tower of Monolith Stone, the built-in shape, as built. */
     static void dataMonolith(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
