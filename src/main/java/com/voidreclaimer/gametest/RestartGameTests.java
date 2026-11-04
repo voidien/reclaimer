@@ -887,4 +887,62 @@ public final class RestartGameTests {
             helper.succeed();
         }));
     }
+
+    private static final BlockPos FABRICATOR_SPOT = new BlockPos(214_200, 300, 8);
+    private static final UUID FABRICATOR_PLAYER = new UUID(0xFAB1L, 0xCA7EL);
+
+    /**
+     * A Fabricator job's payment, through a crash, beside a vanilla chest given its items the same way: the planks leave the body into
+     * the job and the chest; the chunk is saved (as when the player flies off and it unloads) but the player isn't, and the game
+     * crashes. Then both copies come back, for the chest as for the Fabricator: the game's own window, which the owner accepted as the
+     * Fabricator's (2026-11-04, "your best calls"). What this guards: a payment is never lost, and the Fabricator is never worse than a
+     * chest.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFabricatorJobSurvivesACrashLikeAChestBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, FABRICATOR_SPOT, 1, () -> {
+            space.setBlock(FABRICATOR_SPOT, com.voidreclaimer.registry.ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            var fabricator = (com.voidreclaimer.fabricator.FabricatorBlockEntity) space.getBlockEntity(FABRICATOR_SPOT);
+            ServerPlayer player = TestPlayers.joinAs(helper, FABRICATOR_PLAYER);
+            player.teleportTo(space, FABRICATOR_SPOT.getX() + 0.5, FABRICATOR_SPOT.getY() + 2, FABRICATOR_SPOT.getZ() + 0.5, 0f, 0f);
+            player.getInventory().clearContent();
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 2));
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_PLANKS, 2));
+            player.server.getPlayerList().saveAll();
+            var result = com.voidreclaimer.fabricator.Fabricator.queue(player, fabricator, net.minecraft.resources.ResourceLocation.withDefaultNamespace("stick"));
+            helper.assertTrue(result == com.voidreclaimer.fabricator.FabricatorRules.Result.QUEUED, "the job: " + result);
+            // Beside it, a vanilla chest the birch planks go into the same way, to compare: the game's own containers share the window.
+            space.setBlock(FABRICATOR_SPOT.east(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            var chest = (net.minecraft.world.Container) space.getBlockEntity(FABRICATOR_SPOT.east());
+            int birch = player.getInventory().findSlotMatchingItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_PLANKS));
+            chest.setItem(0, player.getInventory().removeItemNoUpdate(birch));
+            space.getChunkSource().save(true);
+            RestartTests.crash();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFabricatorJobSurvivesACrashLikeAChestAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new net.minecraft.world.level.ChunkPos(FABRICATOR_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.runAfterDelay(5, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, FABRICATOR_PLAYER);
+            int carried = player.getInventory().countItem(net.minecraft.world.item.Items.OAK_PLANKS);
+            int queued = space.getBlockEntity(FABRICATOR_SPOT) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator
+                    ? fabricator.jobs().stream().flatMap(job -> job.paid().stream()).filter(stack -> stack.is(net.minecraft.world.item.Items.OAK_PLANKS))
+                            .mapToInt(net.minecraft.world.item.ItemStack::getCount).sum() : -1;
+            int birchCarried = player.getInventory().countItem(net.minecraft.world.item.Items.BIRCH_PLANKS);
+            int birchChest = space.getBlockEntity(FABRICATOR_SPOT.east()) instanceof net.minecraft.world.Container chest ? chest.countItem(net.minecraft.world.item.Items.BIRCH_PLANKS) : -1;
+            TestPlayers.remove(player);
+            space.setChunkForced(chunk.x, chunk.z, false);
+            String seen = "after the crash: " + carried + " planks carried and " + queued + " in the job; a chest beside it: " + birchCarried
+                    + " carried and " + birchChest + " in the chest";
+            helper.assertTrue(carried + queued >= 2, "a crash lost a Fabricator payment, " + seen);
+            helper.assertTrue(carried + queued == birchCarried + birchChest, "the Fabricator came back unlike a chest, " + seen);
+            helper.succeed();
+        });
+    }
 }
