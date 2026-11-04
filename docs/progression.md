@@ -61,20 +61,20 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | When it opens | First Dust opens everything, with no new milestone | Ready with the Fabricator |
 | Rotation and FE | A new block that turns sunlight into rotation: 128 SU, tuneable in settings. Also steam. Mostly rely on a Create electric mod | Decided |
 | Heat | Our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy | Decided |
-| Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Ready |
+| Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Done: 4 shards to 1 |
 | New asteroid rock | Ice, Packed Ice, snow, Powder Snow, redstone and quartz ore, every type of stone, andesite veins, and other basic ores Create and its addons need | Ready, the list of ores to confirm from the addons |
 | Electron Tubes | All three: the Fabricator makes Crushing Wheels and Tubes, and asteroids hold redstone and quartz. The Fabricator still needs items, dust and energy | Ready with the Fabricator |
 | Expansion | Gather 200 of one kind in total | Ready |
 | Diversified | Two kinds of dust, not three | Ready |
 | First Structure | Build a first base: a Backup Core on a platform | Ready: the Backup Core has to open earlier |
-| A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Ready |
+| A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Done |
 | The Mech | Make Expansion a requirement of Starship | Ready |
 | Launch Controller | Move it to Starship | Ready |
 | Monolith log gate | Remove it | Ready |
 | Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Ready |
 | Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Ready. Open: tier 1 has no unlock yet |
 | Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Ready, to prove in a test |
-| Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Ready |
+| Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Done: a sheet and 4 slag make 16 |
 | Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Ready once the sunlight block exists |
 | Chain recipes in JEI | Hide them until they're open | Open: First Dust now opens the factory, so this hides them for only the first minutes |
 | Global packs | No dependency: a docs line and one test | Ready |
@@ -122,4 +122,4 @@ From Omen, 2026-11-02. None blocks anything on `main`.
 - The RCS Thruster now starts with the Precision Mechanism, and the Quantum Receiver with the Composite Plate.
 
 ## Found by running rigs
-- **A press eats two key materials.** On a Depot, Carbon Paste goes past Carbon Composite Plate to an Andesite Propeller, and a Refined Metal Nodule past Micro-Alloy Sheet to a Steam Vent, because a press runs again on whatever it just made. The fix is decided above.
+- **A press ate two key materials (fixed).** On a Depot, Carbon Paste went past Carbon Composite Plate to an Andesite Propeller, and a Refined Metal Nodule past Micro-Alloy Sheet to a Steam Vent, because a press runs again on whatever it just made. Both routes are compacting in a Basin now.
