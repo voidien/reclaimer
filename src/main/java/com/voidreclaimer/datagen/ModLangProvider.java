@@ -777,6 +777,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.diversified.text", "Two kinds of dust, and what they make together: enough variety to copy myself. "
                 + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
 
+        add("void_reclaimer.ponder.heater.header", "Heating a Basin with the Heater");
+        add("void_reclaimer.ponder.heater.text_1", "A Heater warms the Basin above it, as a Blaze Burner does, with no Blaze");
+        add("void_reclaimer.ponder.heater.text_2", "Carbon Flakes heat it, by hand, funnel or hopper, one piece at a time");
+        add("void_reclaimer.ponder.heater.text_3", "Heated mixing runs above it, such as melting ice into water");
+        add("void_reclaimer.ponder.heater.text_4", "Forge Energy superheats it, and its fuel waits until the power runs short");
         add("void_reclaimer.ponder.spinner.header", "Spinning Graphite into Carbon Thread");
         add("void_reclaimer.ponder.spinner.text_1", "The Spinner runs from a shaft through two opposite sides");
         add("void_reclaimer.ponder.spinner.text_2", "Hoppers, funnels and belts put High-Purity Graphite in");

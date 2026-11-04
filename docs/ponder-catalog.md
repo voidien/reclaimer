@@ -11,6 +11,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Spinner | `spinner` | Spinning Graphite into Carbon Thread |
 | Cloud Siphon | `cloud_siphon` | Condensing a Dust Cloud |
 | Chemical Thruster | `chemical_thruster` | Pushing a Ship with a Chemical Thruster |
+| Heater | `heater` | Heating a Basin with the Heater |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -51,7 +52,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `uplink_seat` | Linking to a shell |
 | `relay` | Forge Energy and signal range |
 | `charging_pad` | Forge Energy and drones in range |
-| `heater` | Heated on Carbon Flakes, superheated on Forge Energy, under a Basin |
 | `holo_projector` | Readouts, and sneak-use to pick one |
 | `backup_core` | Charges and waking |
 
