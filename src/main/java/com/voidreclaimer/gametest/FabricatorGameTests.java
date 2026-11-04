@@ -735,6 +735,28 @@ public class FabricatorGameTests {
         helper.succeed();
     }
 
+    /**
+     * The first of the Fabricator's own recipes break Create's loop (Electron Tubes need crushing; Crushing Wheels need Tubes): both are
+     * there, open from the start, and a pair of Tubes comes out of iron, redstone, quartz and dust.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theFabricatorMakesTubesAndWheels(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(274_800, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.REDSTONE, 2), new ItemStack(Items.QUARTZ)), (level, fabricator, player) -> {
+            for (String name : List.of("electron_tube", "crushing_wheel")) {
+                var holder = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/" + name));
+                helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe for " + name);
+            }
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10, 10, 0, 0));
+            Result result = Fabricator.queue(player, fabricator, VoidReclaimer.id("fabricator/electron_tube"));
+            helper.assertTrue(result == Result.QUEUED && carried(player, Items.REDSTONE) == 0, "the tubes: " + result + ", redstone left " + carried(player, Items.REDSTONE));
+            var tube = com.simibubi.create.AllItems.ELECTRON_TUBE.get();
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, tube) == 2, "tubes out: " + inOutput(fabricator, tube)))
+                    .thenExecute(() -> done(helper, level, pos, player));
+        });
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {

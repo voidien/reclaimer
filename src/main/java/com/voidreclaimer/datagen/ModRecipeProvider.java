@@ -108,6 +108,17 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Wood, which space has none of (the owner's answers of 2026-11-02): logs and planks from carbon dust. Placeholder prices.
         replicator(output, "oak_log", net.minecraft.world.item.Items.OAK_LOG, 1, DustCost.of(0, 0, 0, 8), 20, materials, Milestones.FIRST_DUST);
         replicator(output, "oak_planks", net.minecraft.world.item.Items.OAK_PLANKS, 4, DustCost.of(0, 0, 0, 8), 20, materials, Milestones.FIRST_DUST);
+        // The Fabricator's first recipes (the owner's answers of 2026-11-02): Electron Tubes need crushing and Crushing Wheels need
+        // Tubes, so the Fabricator makes both from items, dust and energy. Placeholder prices.
+        fabricating(output, "electron_tube", new ItemStack(com.simibubi.create.AllItems.ELECTRON_TUBE.get(), 2),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.IRON_INGOT, 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.QUARTZ, 1)),
+                DustCost.of(4, 4, 0, 0), 8f, 100);
+        fabricating(output, "crushing_wheel", new ItemStack(com.simibubi.create.AllBlocks.CRUSHING_WHEEL.get(), 2),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 4),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.ANDESITE, 4)),
+                DustCost.of(12, 8, 0, 0), 20f, 300);
         // No crafting table in space (the owner's answers of 2026-11-04): vanilla's recipe, written over here, loads only with the
         // craftingTableRecipe toggle, which is off. The Fabricator crafts; a table found in a wreck still works.
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.DECORATIONS, net.minecraft.world.item.Items.CRAFTING_TABLE)
@@ -371,6 +382,13 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(key)
                 .orElseThrow(() -> new IllegalStateException("Create Aeronautics item missing in datagen: " + key));
         replicator(output, "aeronautics_" + id, item, count, cost, seconds, ReplicatorCategories.BLOCKS, Milestones.EARTHFALL);
+    }
+
+    /** One of the Fabricator's own recipes, {@code void_reclaimer:fabricator/<name>}, open from the start. */
+    private static void fabricating(RecipeOutput output, String name, ItemStack result, List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs,
+                                    DustCost cost, float energy, int ticks) {
+        output.accept(VoidReclaimer.id("fabricator/" + name),
+                new com.voidreclaimer.fabricator.FabricatingRecipe(List.of(result), inputs, cost, energy, ticks, java.util.Optional.empty()), null);
     }
 
     private static void replicator(RecipeOutput output, String name, ItemLike result, int count, DustCost cost, int seconds,

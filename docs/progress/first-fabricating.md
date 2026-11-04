@@ -1,0 +1,8 @@
+## The Fabricator's first recipes: Electron Tubes and Crushing Wheels
+- `void_reclaimer:fabricator/electron_tube`: an iron ingot, 2 redstone and a quartz, 4 Metallic and 4 Silicate, 8 energy, 5 s, for 2 Electron Tubes. `fabricator/crushing_wheel`: 4 andesite alloy and 4 andesite, 12 Metallic and 8 Silicate, 20 energy, 15 s, for 2 Crushing Wheels. Open from the start; placeholder prices. They break Create's loop, where Tubes need crushing and Wheels need Tubes (`docs/progression.md`, "Electron Tubes").
+- `tools/reachability.py` knows the Fabricator: it runs crafting recipes and its own (`void_reclaimer:fabricating`), and it comes from the Replicator at First Dust. `docs/reachability.md` is written again.
+- Test: `FabricatorGameTests.theFabricatorMakesTubesAndWheels`. Checked in the client: searching "tube" lists ours first and Create's own greyed; the tooltip gives the iron, redstone and quartz against what's carried, the dust against the reserve, and 8 energy, 5 s; a job took the dust and delivered two Tubes; JEI's Fabricator category draws the dust, energy, time, inputs and results, and the Fabricator shows as a crafting catalyst.
+- The screen's search box lets go of the keyboard when the player clicks anywhere else, so JEI's keys and the inventory key work again after a search (found in the client check: a typed "e" closed the screen, an "r" went into the box).
+
+## Known issues
+- The solver's "today's game" (`SOURCES`) predates the asteroid stones and ores and the Heater, so its first row reads low; its scenarios add them. Bringing it up to date is a small change of its own.
