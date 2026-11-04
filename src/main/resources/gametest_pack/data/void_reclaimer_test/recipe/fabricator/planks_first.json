@@ -1,0 +1,9 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "result": {"id": "minecraft:barrel"},
+  "inputs": [
+    {"ingredient": {"tag": "minecraft:planks"}, "count": 4},
+    {"ingredient": {"item": "minecraft:oak_planks"}}
+  ],
+  "cost": {"void_reclaimer:metallic": 1}
+}

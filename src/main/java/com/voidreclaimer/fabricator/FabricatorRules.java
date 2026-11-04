@@ -16,6 +16,8 @@ public final class FabricatorRules {
         LOCKED,
         QUEUE_FULL,
         LOW_POWER,
+        /** One of the Fabricator's own recipes, and the body hasn't the dust it takes. */
+        MISSING_DUST,
         MISSING_ITEMS
     }
 

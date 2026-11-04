@@ -17,5 +17,8 @@ public final class ModRecipeSerializers {
     public static final Supplier<RecipeSerializer<com.voidreclaimer.machine.FreezingRecipe>> FREEZING = RECIPE_SERIALIZERS.register("freezing",
             com.voidreclaimer.machine.FreezingRecipe.Serializer::new);
 
+    public static final Supplier<RecipeSerializer<com.voidreclaimer.fabricator.FabricatingRecipe>> FABRICATING = RECIPE_SERIALIZERS.register("fabricating",
+            com.voidreclaimer.fabricator.FabricatingRecipe.Serializer::new);
+
     private ModRecipeSerializers() {}
 }

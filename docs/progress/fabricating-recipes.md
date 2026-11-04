@@ -1,0 +1,12 @@
+## The Fabricator's own recipes
+- A new recipe type, `void_reclaimer:fabricating` (`fabricator.FabricatingRecipe`, the owner's answer of 2026-11-04: items, dust and energy): `result` or `results`, `inputs` with counts, a dust `cost`, body `energy` (default 5, more than a crafting job's 1), `ticks` (default 100) and an optional `milestone`. It never matches a crafting grid and stays out of the recipe book; the Fabricator queues it by id. In `docs/design/extension-points.md`.
+- Paid in full when queued, checked in order: the milestone (the refusal names it), room in the queue, the energy, the dust, the items. As for crafting, nothing worn, enchanted, named or damaged is spent, and the narrowest inputs are matched first, so a tag never takes the one item another input needs. The job keeps the dust it took (saved; older jobs read as none), so a cancel gives back the items and the dust, in full even past a reserve that filled meanwhile, and only for who queued it. A computer's cancel refuses a job that took dust.
+- A recipe file with both `result` and `results`, with neither, with no inputs and no cost, or with results too big for the nine output slots, is refused at load. A job whose result can't be read back logs the dust it loses.
+- Tests: `FabricatorGameTests.ourOwnRecipeTakesItemsDustAndEnergy` and `ourOwnRecipesFollowTheFabricatorsRules`, with three test-pack recipes; each rule fault-checked.
+- Reviewed by the reviewer agent: nothing duplicated dust or items in play; old saves load; a bad datapack can't give dust away. Its findings on spent items, refunds, who cancels, greedy matching and bad files are fixed here.
+- **Not yet:** the screen's list and JEI don't show these recipes (the next PR), and none ship yet (Crushing Wheels and Electron Tubes come after).
+
+## Decisions pending (for the owner)
+- **A broken Fabricator** drops a job's items but not its dust, which only a body holds: that dust is lost. It could go back to the job's owner if they're online, or to a saved refund list paid at login.
+- **A crash right after queuing** can double a job's payment: the chunk may be saved with the job before the player is saved without what they paid. Vanilla chests share it; a restart test (`aFabricatorJobIsNotDoubledByACrash`) would pin it down before a fix.
+- **Events:** a cancellable "job queued" and a "job finished" event in `api.event` would let addons and KubeJS change a cost or block a job.

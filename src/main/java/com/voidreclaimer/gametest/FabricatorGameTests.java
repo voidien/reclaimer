@@ -609,6 +609,107 @@ public class FabricatorGameTests {
         });
     }
 
+    private static ResourceLocation testRecipe(String name) {
+        return ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/" + name);
+    }
+
+    private static float metallic(ServerPlayer player) {
+        var dust = player.getData(ModAttachments.DUST);
+        return dust.amounts().getOrDefault(com.voidreclaimer.dust.DustData.of(1, 0, 0, 0).amounts().keySet().iterator().next(), 0f);
+    }
+
+    /**
+     * One of the Fabricator's own recipes ({@code void_reclaimer:fabricating}, from the test pack: 2 iron and 5 Metallic for 2 chains, 3
+     * energy, 20 ticks) takes its items, dust and energy when queued, takes its own time, and a cancel gives the items and the dust back.
+     * Short of dust, or of its milestone, nothing is taken; a computer can't cancel a job that took dust, as only a body holds dust.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void ourOwnRecipeTakesItemsDustAndEnergy(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(274_400, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT, 5)), (level, fabricator, player) -> {
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(12, 0, 0, 0));
+            float before = player.getData(ModAttachments.ENERGY).energy();
+            Result result = Fabricator.queue(player, fabricator, testRecipe("dusty"));
+            helper.assertTrue(result == Result.QUEUED, "the dusty recipe: " + result);
+            helper.assertTrue(carried(player, Items.IRON_INGOT) == 3 && Math.abs(metallic(player) - 7f) < 1e-4f,
+                    "after queuing: iron " + carried(player, Items.IRON_INGOT) + " (want 3), Metallic " + metallic(player) + " (want 7)");
+            float spent = before - player.getData(ModAttachments.ENERGY).energy();
+            helper.assertTrue(Math.abs(spent - 3f) < 1e-4f, "energy spent: " + spent + ", want 3");
+            FabricatorJob job = fabricator.jobs().get(0);
+            helper.assertTrue(job.total() == 20 && !job.dust().isFree(), "the job: " + job.total() + " ticks, dust " + job.dust());
+            var saved = FabricatorJob.CODEC.encodeStart(level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), job).getOrThrow();
+            var loaded = FabricatorJob.CODEC.parse(level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), saved).getOrThrow();
+            helper.assertTrue(loaded.dust().equals(job.dust()), "the job's dust saved as " + loaded.dust());
+            helper.assertTrue(!fabricator.cancelIntoOutput(0), "a computer cancelled a job that took dust");
+            // A second job, cancelled: its iron and dust come back.
+            helper.assertTrue(Fabricator.queue(player, fabricator, testRecipe("dusty")) == Result.QUEUED, "the second job");
+            helper.assertTrue(Fabricator.cancel(player, fabricator, 1) && carried(player, Items.IRON_INGOT) == 3 && Math.abs(metallic(player) - 7f) < 1e-4f,
+                    "after a cancel: iron " + carried(player, Items.IRON_INGOT) + ", Metallic " + metallic(player));
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(4, 0, 0, 0));
+            Result poor = Fabricator.queue(player, fabricator, testRecipe("dusty"));
+            helper.assertTrue(poor == Result.MISSING_DUST && carried(player, Items.IRON_INGOT) == 3, "short of dust: " + poor + ", iron " + carried(player, Items.IRON_INGOT));
+            Result locked = Fabricator.queue(player, fabricator, testRecipe("locked"));
+            helper.assertTrue(locked == Result.LOCKED && carried(player, Items.IRON_INGOT) == 3, "before its milestone: " + locked);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, Items.CHAIN) == 2, "chains out: " + inOutput(fabricator, Items.CHAIN)))
+                    .thenExecute(() -> {
+                        helper.assertTrue(crafted(player, Items.CHAIN) == 2, "the crafting stat reads " + crafted(player, Items.CHAIN) + " chains, want 2");
+                        done(helper, level, pos, player);
+                    });
+        });
+    }
+
+    /**
+     * Our recipes keep the Fabricator's rules: a worn, named, enchanted or damaged item is never spent; the narrowest input goes first,
+     * so a tag of planks doesn't take the one oak plank another input needs; a cancel gives the dust back in full though the reserve
+     * filled meanwhile, and only to who queued the job; a job saved before jobs kept dust reads as having none; and a recipe file that
+     * gives both "result" and "results", or results too big for the output, is refused.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void ourOwnRecipesFollowTheFabricatorsRules(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(274_600, 80, 0);
+        ItemStack named = new ItemStack(Items.IRON_INGOT);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Keepsake"));
+        withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT), named), (level, fabricator, player) -> {
+            float capacity = com.voidreclaimer.dust.DustData.capacity(player);
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(capacity, 0, 0, 0));
+            Result kept = Fabricator.queue(player, fabricator, testRecipe("dusty"));
+            helper.assertTrue(kept == Result.MISSING_ITEMS && carried(player, Items.IRON_INGOT) == 2, "a plain ingot and a named one: " + kept);
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT));
+            helper.assertTrue(Fabricator.queue(player, fabricator, testRecipe("dusty")) == Result.QUEUED && carried(player, Items.IRON_INGOT) == 1,
+                    "two plain ingots: iron left " + carried(player, Items.IRON_INGOT) + ", want the named one");
+            // The reserve fills again while the job waits; the cancel still gives back all 5.
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(capacity, 0, 0, 0));
+            var other = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 1.5, pos.getY() + 2, pos.getZ() + 0.5);
+            helper.assertTrue(!Fabricator.cancel(other, fabricator, 0) && fabricator.jobs().size() == 1, "another player cancelled a dust job");
+            TestPlayers.remove(other);
+            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && Math.abs(metallic(player) - (capacity + 5f)) < 1e-3f,
+                    "a cancel at a full reserve left " + metallic(player) + " Metallic, want " + (capacity + 5f));
+            // Planks: four oak first, then four birch. The single oak plank goes first, so it isn't spent by the tag.
+            player.getInventory().clearContent();
+            player.getInventory().add(new ItemStack(Items.OAK_PLANKS, 4));
+            player.getInventory().add(new ItemStack(Items.BIRCH_PLANKS, 4));
+            Result barrel = Fabricator.queue(player, fabricator, testRecipe("planks_first"));
+            helper.assertTrue(barrel == Result.QUEUED && carried(player, Items.OAK_PLANKS) == 0 && carried(player, Items.BIRCH_PLANKS) == 3,
+                    "planks first: " + barrel + ", oak " + carried(player, Items.OAK_PLANKS) + ", birch " + carried(player, Items.BIRCH_PLANKS));
+            var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+            CompoundTag old = new CompoundTag();
+            old.putString("recipe", "minecraft:stick");
+            old.putInt("total", 40);
+            var oldJob = FabricatorJob.CODEC.parse(ops, old).result().orElse(null);
+            helper.assertTrue(oldJob != null && oldJob.dust().isFree(), "a job saved before jobs kept dust reads as " + oldJob);
+            var json = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+            for (String bad : List.of(
+                    "{\"result\":{\"id\":\"minecraft:chain\"},\"results\":[{\"id\":\"minecraft:chain\"}],\"cost\":{\"void_reclaimer:metallic\":1}}",
+                    "{\"results\":[" + String.join(",", java.util.Collections.nCopies(10, "{\"id\":\"minecraft:iron_sword\"}")) + "],\"cost\":{\"void_reclaimer:metallic\":1}}",
+                    "{\"cost\":{\"void_reclaimer:metallic\":1}}")) {
+                var parsed = com.voidreclaimer.fabricator.FabricatingRecipe.CODEC.codec().parse(json, com.google.gson.JsonParser.parseString(bad));
+                helper.assertTrue(parsed.error().isPresent(), "a bad recipe file loaded: " + bad);
+            }
+            done(helper, level, pos, player);
+        });
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {
