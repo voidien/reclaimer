@@ -321,7 +321,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 |---|---|---|---|---|---|---|
 | sun | `environment/sun.png` | 64x64 | no | missing (future) | pixel art distant pale star on transparent background, soft glow, small bright core | Deep space draws vanilla's sun texture now (DeepSpaceEffects). A custom one needs a one-line code change. |
 
-### Body models (GeckoLib) (50)
+### Body models (GeckoLib) (54)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -371,6 +371,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | nanite_swarm (module) | `geo/module/nanite_swarm.geo.json` | 64x64 tex | art drop 1 (redo optional) | swirling cloud of tiny silver-cyan nanite specks around a small emitter; single body part, boxy Minecraft-style model | nanite_swarm, nanite_swarm_mount |
 | running_lights (module) | `geo/module/running_lights.geo.json` | 16x16 tex | art drop 1 (redo optional) | short brass strip set with three small round lamps, the middle one lit; single body part, boxy Minecraft-style model | running_lights |
 | salvage_tool (module) | `geo/module/salvage_tool.geo.json` | 64x64 tex | art drop 1 (redo optional) | compact cutting tool with a copper handle and glowing orange cutting edge; single body part, boxy Minecraft-style model | salvage_tool, salvage_tool_mount, salvage_tool_arm |
+| solar_core_mk1 (module) | `geo/module/solar_core_mk1.geo.json` | 64x64 tex | RD art (promoted) | small round power core with a gold shell and a warm yellow center, thin solar vanes around the rim; single body part, boxy Minecraft-style model | solar_core_mk1, solar_core_mk1_mount, solar_core_mk1_array |
+| solar_core_mk2 (module) | `geo/module/solar_core_mk2.geo.json` | 64x64 tex | RD art (promoted) | larger gold power core with a bright yellow center and two rings of solar vanes; single body part, boxy Minecraft-style model | solar_core_mk2, solar_core_mk2_mount, solar_core_mk2_array |
+| solar_core_mk3 (module) | `geo/module/solar_core_mk3.geo.json` | 64x64 tex | RD art (promoted) | heavy gold and steel power core with a white-gold center and overlapping solar vanes; single body part, boxy Minecraft-style model | solar_core_mk3, solar_core_mk3_mount, solar_core_mk3_array |
+| solar_core_mk4 (module) | `geo/module/solar_core_mk4.geo.json` | 64x64 tex | RD art (promoted) | dark gold power core with a blazing white center, solar vanes spread like a corona; single body part, boxy Minecraft-style model | solar_core_mk4, solar_core_mk4_mount, solar_core_mk4_array |
 | storage_mk1 (module) | `geo/module/storage_mk1.geo.json` | 128x128 tex | art drop 1 (redo optional) | small andesite storage pod with a hatch and brass latches; single body part, boxy Minecraft-style model | storage_mk1, storage_mk1_mount |
 | storage_mk2 (module) | `geo/module/storage_mk2.geo.json` | 128x128 tex | art drop 1 (redo optional) | larger brass storage pod with two hatches and copper bands; single body part, boxy Minecraft-style model | storage_mk2, storage_mk2_mount, storage_mk2_pod |
 | thruster_mk1 (module) | `geo/module/thruster_mk1.geo.json` | 64x64 tex | art drop 1 (redo optional) | small copper rocket thruster nozzle with an andesite mount; single body part, boxy Minecraft-style model | thruster_mk1, thruster_mk1_mount, thruster_nozzle |
@@ -397,7 +401,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | `animation.void_reclaimer.ship.low_power` | `animations/body/ship.animation.json` | ship: drooping, cogs winding down |
 | `animation.void_reclaimer.ship.module_work` | `animations/body/ship.animation.json` | ship: tool arm working, cogs spinning |
 
-### Body skins (GeckoLib) (100)
+### Body skins (GeckoLib) (108)
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
