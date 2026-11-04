@@ -1,7 +1,0 @@
-## Progression step 2: the Heater
-- The owner's answer of 2026-11-02, "our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy". It carries Create's `BlazeBurnerBlock.HEAT_LEVEL`, which a Basin reads straight off the block below it (checked in Create 6.0.10's `BasinBlockEntity.getHeatLevelOf`), so no Create code is touched. `HeaterRules` is the pure tick (unit-tested). Fuel by hand, funnel or hopper (`#void_reclaimer:heater_fuel`); power through any FE cable; a right-click readout; CC `HeaterPeripheral`.
-- Tests: `HeaterGameTests.aBasinReadsTheHeaterAsABurner` (Create's own heat check sees it cold, heated and superheated; only fuel goes in, one piece burns at a time, and power superheats while the fuel waits). In `BasinRigGameTests`, `everyHeatedMixingRecipeRunsOnAHeater` and `everySuperheatedMixingRecipeRunsOnAHeater` run every heated and superheated mixing recipe we ship on a real Mixer and Basin, with the Heater where the Blaze Burner was.
-
-## Decisions pending (for the owner)
-- The Heater's open details took safe defaults: its name ("Heater"), a piece of Carbon Flakes burns 800 ticks (40 s; coal in a Blaze Burner is 1,600), superheat costs 40 FE a tick from an 8,000 FE buffer, Forge Energy comes before fuel when both are there, and it opens at First Dust for 20/15/5/20 dust and 45 s. Placeholder textures (four, in the asset list).
-- Checked in the client: a cold Heater and one fuelled by hand (the flakes leave the hand, the grille glows orange).

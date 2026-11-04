@@ -1,3 +1,0 @@
-## GUI kit 2 sprites
-- The owner's kit 2 (red and blue circuits, art drop of 2026-11-03) is cut into GUI sprites in `textures/gui/sprites/kit/`: the nine-slice `panel` (72x72, border 24), the `button` bar (its three pieces joined, 70x20, nine-slice), and the `slot` and lit `slot_lit` (18x18). They were cut at the kit's true size with `tools/art/inspect_drop.py`, so no pixel is redrawn. Two guide specks on the panel's edge took their neighbour's colour.
-- The asset list's two missing "Replicator panel" and "tab" rows are now these four, marked owner art. Nothing draws them yet: the Replicator and body screens use them next.

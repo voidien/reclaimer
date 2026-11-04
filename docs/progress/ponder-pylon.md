@@ -1,3 +1,0 @@
-## A Ponder scene for the Shield Pylon
-- `/ponder void_reclaimer:shield_pylon`: "Charging a Shield Pylon". The pylon, then the base of its shape (8 of its 60 layers, 9 wide, with the four tunnels of `MonolithShape.open`), a Quantum Receiver's shaft in the west tunnel and a slurry tank's pipe in the north one, the two sides the camera sees. Five lines: where and when it stands, the ghost and its height, the shaft and why only a Receiver's, slurry and Shield Cells, and raising the Shield. The pylon's own ghost renderer draws the rest of the shape, unfilled, over the scene.
-- Checked in the client with `quick.sh ponder`: the first layout put the shaft and pipe in the far tunnels, out of sight, and 16 layers ran off the screen.

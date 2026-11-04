@@ -63,6 +63,20 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Passengers at speed (from the T14):** anything else riding a fast ship stalls as the camera did, since a client won't tick an entity in a chunk it doesn't have yet. The camera fix covers only the pilot.
 - **Helper drones going home to charge, and a charging pad (from the T14).**
 - **A log when the first Monolith rises:** nothing marks the moment, though it is the first thing built on healed ground.
+- A Forgejo Actions runner (`forgejo-runner`, on the Omen or the T14) would run `.github/workflows/build.yml` almost as it is: Forgejo reads `.github/workflows`. Then `tools/ci-local.sh` goes back to being a by-hand tool and CI runs on its own again.
+- **A Forgejo Actions runner** (`forgejo-runner`, on the Omen or the T14) would run `.github/workflows/build.yml` nearly as it is: Forgejo reads `.github/workflows`. Then `tools/ci-local.sh` is only a by-hand tool again.
+- **`tools/ci-local.sh` could run the 22 restart tests two at a time** where `tools/test-slots.sh` says there is room. They take about 10 of its 14 minutes.
+- **A debug command that opens any of our screens** (`/void_reclaimer debug screen monolith|shell_picker|...`). The Monolith and Shell Picker screens need a raised Monolith or a seat with shells, so tonight they were checked in code only.
+- **The GUI kit has one button picture.** A hover or pressed version from RD would read better than shades. An empty version of its progress bar would let the Replicator's queue bars use it.
+- **The body tab's slots sit 17 px apart**, so the kit's 18 px slot doesn't fit. Laying them out 18 apart would let the tab use it, at the cost of a few pixels of room.
+- **From the reviewer agent:** `MilestoneCriterion` could have a default `children()`, so an addon's own `any_of` criterion is seen by item tracking. Milestones could also warn at load when `milestone_reached` names an unknown milestone, or one ordered after it.
+- **`quick.sh`'s `e` key closes Ponder and then opens the inventory** (Ponder's close key is E): a retry tonight. Escape closes it cleanly.
+- **A Helper Drone in Ponder.** The Charging Pad's scene has no drone, as a Ponder entity needs its own setup; one shared helper would let the pad, the Station Core and the drones' own scene show one.
+- **Jade sits top-centre by default, where our HUD markers can be** (a WRECK marker sat under it in tonight's checks). A player can move Jade; we could say so in a README line, or leave it.
+- **Jade Sable Compat (MIT, client only)** makes Jade see blocks on Sable ships. Not a dependency; worth a line in any modpack list we publish.
+- **Ponder scenes still missing:** of the machines, only the Airship Propeller, which works as Aeronautics' propellers do (not checked whether Aeronautics has a scene for those). Of the rigs, the assembly and heated mixer ones are scenes now; the press, fan, millstone, crusher and deployer rigs aren't, since Create's own scenes teach those machines and our recipes on them hold no surprise. Monolith Stone is dark on Ponder's dark background; art for it would read better.
+- **`aSignalMapperShowsTheSeatAndTheRelays` still depends on order:** run with `tools/gametest.sh main Relay` it fails on `main` ("the seat's reach is not on the map: radius 29261, seat range 1024"); alone and in the full suite it passes. It has its own batch since `signal-map-batch`, so a row another relay test leaves in the level's list reaches it in a filtered run; each relay test removing its rows would close it.
+- **A press eats two key materials:** on a Depot, Carbon Paste doesn't stop at Carbon Composite Plate, it goes on to an Andesite Propeller, and a Refined Metal Nodule goes past Micro-Alloy Sheet to a Steam Vent. The press runs again on whatever it just made, and those two routes were added for Earth flight. Moving the two routes to compacting in a Basin would stop it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -111,6 +125,11 @@ Choices taken alone during unattended stretches, each the safest reversible defa
 - **Where the mirror stands:** on top of the seat, whatever its size, so a big main body overhangs it. A proper seat model can set this later.
 - **Seat, before the picker:** right-click links to the newest idle shell on the list. The picker replaces this.
 - **A seat is a full block for now:** there is no model yet, so nothing sits in it; the mirror comes next.
+- **First Structure's platform:** read as "a Backup Core made, and 10 blocks placed", not a check that the core sits on the blocks. A real "core on a platform" check would need a new criterion and the core's position; say if it should.
+- The repository has three remotes: `origin` (the forge over SSH, set up outside the sessions), `forge` (the same repository over HTTPS, from the upload) and `github` (the old home). Remove `forge` and `github`, or keep them? Nothing fetches either.
+- The forge holds about 300 branches, old merged ones included, because every local branch was pushed. Prune the merged ones (as GitHub's were on 2026-10-31), or keep them as a record?
+- The Heater's open details took safe defaults: its name ("Heater"), a piece of Carbon Flakes burns 800 ticks (40 s; coal in a Blaze Burner is 1,600), superheat costs 40 FE a tick from an 8,000 FE buffer, Forge Energy comes before fuel when both are there, and it opens at First Dust for 20/15/5/20 dust and 45 s. Placeholder textures (four, in the asset list).
+- Checked in the client: a cold Heater and one fuelled by hand (the flakes leave the hand, the grille glows orange).
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -2345,6 +2364,437 @@ All faults caught: `holo.map`, `setMap`, re-sending an unchanged picture and the
 
 ## The search for a ship's block entities has no limit
 - `Ships.blocksOf` stopped 8 chunks from the plot's centre, so on a very long ship a Helm out there lost its seat at a portal and a thruster went dark. It now walks the ship's own loaded chunks, as `StationAssembly.blocksOf` does, as the owner chose. Thrusters, docking and Helm seats all go through it.
+
+## Aeronautics tests wait for a ship's blocks
+- **`AeronauticsGameTests.whenAboardTicks`:** runs what comes next a set number of ticks after every chunk of a ship with block entities in it is ticking. Sable makes those chunks itself and they can start late, so a test that measured from assembly read a late start as a ship that didn't move. It asks the same `LevelChunk.isTicking` a block entity's ticker does, through `mixin/LevelChunkInvoker`, so `tools/gametest.sh --chunk-delay` holds it back too.
+- **The 15 fixed-window tests and 2 more now use it:** the 15 listed under "harden-entity-tests", and `aSeatedPilotYawsWithTheArrowKeysAndNothingHappensWithoutKeys` and `theMouseStillTurnsAShipUnderFullThrust`, which only showed at a delay of 80. A pilot's keys and a shove now start once the ship runs (`holdShip`).
+- **A late ship over Earth starts from where it was built** (`RuinedEarthShipGameTests.whenAboardTicksAsBuilt`). Gravity doesn't wait for its blocks and the air thickens on the way down: at a delay of 40 `aPropellerPushesHarderInThickerAir` measured 27.6 blocks in thin air against 18.7 on time, and put back at its height 17.6.
+- **Checked:** `--chunk-delay 40` and `--chunk-delay 80` on the Aeronautics suite, and a plain run. The wait is real: `theRollKeyRollsTheShipThatWay` takes 176 ticks plain and 216 at a delay of 40. Each of the 15 failed at 40 before this change, which is the fault check.
+- **Known issue:** the "Run `--chunk-delay 40`" idea at the top of `PROGRESS.md` still says 15 Aeronautics tests fail it; that line is out of date from here on.
+
+## Art drop checker
+- `tools/art/inspect_drop.py FILE...` checks every file of an art drop. For a Blockbench model: its facts, whether it converts, whether the mod already has it (the same boxes at some scale, and which animations match), a rig check against the body rigs whose bones it mostly has, and a preview. For an image: its pixel grid and true size, any pink 9-slice guides, every sprite cut out at true size, and each guided panel written without its guides. The whole 2026-11-03 drop goes through in about 5 s and gives the same answers as the check by hand. Test: `tools/art/test_inspect_drop.py` (in CI), with each of its four checks broken once to see the test fail.
+- `bbgeo.preview_png` at zoom 1 drew nothing and failed (`zoom // 2` was 0); it now draws the views at their own size.
+- `docs/design/art.md` records the owner's picks for the 2026-11-03 drop.
+
+## The mod logo as a one-line banner
+- The owner asked for a bigger logo. NeoForge's mod list fits the logo into a box 50 GUI px tall and as wide as the info panel (`ModListScreen.InfoPanel`, `blitInscribed`), so a square logo can't be more than 50x50.
+- `logo.png` is now a 500x100 banner. "VOID" and "RECLAIMER" are lifted from the owner's square logo and set side by side on its own starfield. The letters' outline colours never appear in the sky, so the sky around each word is cleared by a fill from the word's edge. In the client at GUI scale 2 it shows at 250x50 GUI px, five times the old area, at one screen pixel per art pixel. It is pixel-exact again at GUI scale 4, the default on a 1080p screen, and slightly uneven at scale 3. The square original stays in the owner's art for a Modrinth icon.
+
+## Art drop of 2026-11-03: the mod logo
+- The owner's "VOID RECLAIMER" pixel logo is the mod list logo: `src/main/resources/logo.png`, cut from the 1024 px original at its 4x pixel grid to 256x256, with `logoFile` and `logoBlur = false` in `neoforge.mods.toml`, so the mod list draws it sharp (checked in the client, NeoForge 21.1.265).
+- `tools/art/asset_list.py` takes a row path from the repo root (`src/...`) and has an "owner art" status for art the owner hands over directly; the `mod_logo` row now reads it.
+- The rest of the drop (three GUI kits and fifteen Blockbench models) waits on the owner's picks. The Mech model in the drop is the one already in the mod: the same 64 boxes, bones and 9 animations at the mod's scale of 0.39.
+
+## Art: the Solar Core's model on the body
+- The owner's "solar cell module" (art drop of 2026-11-03) is the model of every Solar Core, Mk I to IV, which drew nothing on the body before: `geo/module/solar_core_mk1..4.geo.json`, converted by `bbgeo` into the module skeleton and fitted to 4 px like the other cores, with RD's texture and an empty accent mask to paint. The panel's bone is turned a quarter turn so its cells face out from the mount; RD built the panel tilted on two struts, so it stands off the chest at an angle. Checked in the client on a Mech with a Mk II (the Mech takes no Mk I): `body preset Dev mech`, `body fit Dev void_reclaimer:solar_core_mk2`, `/vrphoto sheet`.
+- The four tiers share one model for now; a tier can get its own look later without code.
+
+## Breaking an artifact down: three faults from the T14's review
+- The Void Alloy could vanish. Breaking a part down freed its hand slot, the alloy landed there, and vanilla then cleared the hand because the part's stack was empty. It lost every alloy with slot 1 in hand and nothing else carried, and with a full pack.
+- One long press could break a part: a held button repeats every 4 ticks and each repeat counted as the second use. Uses within 8 ticks are now one press, so a hold never confirms.
+- The ask carried to the next part in the hand. It's now about that part alone, and it is no longer saved.
+- `TestPlayers.use` runs vanilla's whole `useItem`: the old test called `Item.use` and couldn't see the first fault.
+
+## Debug tools for artifacts
+- **`debug artifact <item> <tier> [traits]`:** gives you an artifact, with the traits you name or rolled ones, and says what it made. `Artifacts.make` is the part of `roll` that builds the stack from chosen traits.
+- **`ItemCensus` keys on components:** a kind is the item with its components, so `link census` shows an artifact swapped for a plain part. A stack that isn't plain shows with a mark after its id. A section that wears between two counts now shows as a change too.
+
+## Artifacts in recipes and Blueprints: two faults from the T14's review
+- The Replicator took an artifact as an ingredient, even with a plain part further along the pack. It now never spends one, and only `titan_neck` and `titan_bridge` were exposed so far.
+- A Blueprint said it had an artifact in the pack and then reported it missing, because it counted by item and looked by exact match. Used sections had the same split. It now looks by item: a plain part first, then a used one, then an artifact.
+
+## A found part follows its item
+- The T14's idea. An artifact copied its full stats onto the stack, mounts and rows included, so a balance change missed every part already found. It now keeps only its multipliers, and they go on the item's own stats as they are read, in `Parts`.
+- A part rolled before this keeps the finished stats it carries, and its multipliers aren't counted again.
+
+## Artifact traits do what they say: faults from the T14's review
+- Traits landed where they did nothing, so `Artifacts.applies` now checks the part: `reaching` and `sturdy` or `frail` need a section with some reach or health, and `ToolModuleType.takes` says which stats a tool can use (a Repair Arm, Tractor Beam and Nanite Swarm break no blocks, and a Salvage Tool spends no energy).
+- `brittle` did nothing on the 36 of 41 sections with no wear resistance, because it scaled a share of nothing. `Wear.add` now reads the multiplier as it runs. A section rolled before this keeps its baked resistance as well as the multiplier, so `enduring` counts twice on the few found since #458.
+- `unstable` never fired on the five tools that only mine. A mining tool now fails a break now and then, at no cost, which is what the owner's pick says.
+- A leak now stops at the reserve like the idle drain. It used to beat the emergency trickle, so a body in full dark never left Low Power.
+- A pack's trait can't take a stat below 0.05, and a tier out of range reads as the nearest one, which also stops the crash in the item's name.
+
+## Progression step 1c: Basin routes
+- The Andesite Propeller and Steam Vent routes are compacting in a Basin, not pressing: a press on a Depot ran again on what it had just made, so Carbon Paste went on past Carbon Composite Plate, and a Refined Metal Nodule past Micro-Alloy Sheet.
+- New Basin compacting recipes, the owner's answers of 2026-11-02: 4 Raw Ice Shards make Packed Ice, and a Micro-Alloy Sheet with 4 Ashen Slag makes 16 Pylon Stone. The amounts are placeholders.
+- `BasinRigGameTests.everyCompactingRecipeRuns` runs every compacting recipe on a real Basin, so it covers all four with no new test.
+
+## A Break Down button
+- The T14's idea. Breaking an artifact down was two uses in the hand, which caused all three faults its review found, and a body in flight couldn't always reach it. Now you pick it up on the cursor in the Inventory tab and press Break Down, then again to confirm within three seconds.
+- **Decided alone:** a click in the hand no longer does anything to an artifact, and the button's second press is the confirm.
+
+## The Cargo Crate
+- A crate out in the world, ready for the railgun's shot and hazard, which are what will make one. It holds up to 27 stacks, never despawns and can't be destroyed, drifts in space and falls on Earth, and a right-click gives what fits.
+- **Placeholder:** it is drawn as a small Railgun Catcher.
+- **Not used yet:** breaking a railgun's end still drops what it held on the floor. The next PR can put that in a crate.
+
+## Slow chunks on CI
+- The T14's idea. Both suites are clean at `--chunk-delay 40`: the Aero suite since #468, and the main suite now that `villagersGatherWhenItGoesUp` waits for its chunk and the chunk-speed test stands aside. The workflow `Slow chunks` runs them.
+- **Decided alone:** weekly and by hand, not on every push. It takes longer than the build, a red `main` stops everything, and it finds a kind of fault that doesn't arrive with each merge.
+
+## Local CI reads its tool tests from the workflow
+- `tools/ci-local.sh` runs the commands of `build.yml`'s "Tool tests" step, read from the file, the way it already read the restart tests. So a tool test added to the workflow runs locally too (the art drop checker adds one).
+
+## Client commands without typing
+- The T14's first tip. `quick.sh cmd` now leaves a command in `debug/commands.txt` and the dev client runs it, with no typing, so no letter is dropped and any screen can be open. Typing lost a `;` from a command here today, and the T14 lost letters often.
+- It also prints what came back in chat, so `data get` or a debug readout is an answer a script can read.
+- Dev runs only: `client/debug/CommandFile` does nothing in a shipped game.
+
+## runData can't skip a file a checkout changed
+- Datagen skips a file when what it would write has the hash its cache remembers. After a checkout, stash or merge put an older `en_us.json` on disk, the cache still held the newer hash, so `runData` wrote nothing ("written: 0"). The old file stayed, and `tools/verify.sh`'s data check passed with it (2026-11-04: new goggle and Ponder lines missing in the game). `tools/datagen_cache.py` drops each cache line whose file on disk no longer matches. Lines that match stay, so datagen still removes files no provider writes. `tools/verify.sh` runs it before `runData`, and `tools/ship.sh` before a merge's `runData` (where it removed the one `en_us.json` line by hand before). `tools/test_datagen_cache.py` tests it and was mutation-checked.
+
+## Finding crates
+- Once a crate lands nothing listed it, and one in an unloaded chunk couldn't be found. `debug crates` lists every crate in a level from `railgun/CrateList`, a saved row each with where it was last seen. Asked for by the review of the railgun's shot.
+- `debug railguns` now shows each flight's stage, down to how long until its row is safe to drop.
+
+## `tools/fault.py` reads unit runs right
+- A `unit` run said "proved nothing: no test ran" for a fault its test caught, and would have said the same for one it missed: Gradle's `-q` prints no test names, and fault.py read only the output. It now reads the run's JUnit XML (`unit_results`), so a caught fault exits 0 with its message and a missed one exits 1. Found checking `MachineGogglesTest`. `tools/test_fault.py`, run by `tools/verify.sh` when fault.py changes.
+
+## First Structure: a first base
+- The owner's answer: "Build a first base: a Backup Core on a platform", and the Backup Core opens earlier. First Structure is now an `all_of`: a Backup Core made (`items_made`) and 10 blocks placed for its platform (`blocks_placed`), both criteria that already existed, so it is data only. The Backup Core's recipe moves from Diversified to First Dust. The core costs all four dusts, so First Structure comes once they are gathered, later than before, as the answer said. Tether Anchor and Brass Trim still open with it.
+- Tests: `NaniteGameTests.aBackupCoreOnTenBlocksReachesFirstStructure` (ten blocks alone are not a base) and `ReplicatorLogicTest.milestonesAndUnlockDiff`.
+
+## Landing and CI without GitHub
+- GitHub suspended the owner's account on 2026-11-03, so the code moved to the owner's Forgejo (`origin`, https://forge.van-buri.ts.net/voidien/reclaimer). All 1,420 commits and 303 branches were pushed and compared one by one; `main` was #500.
+- `tools/land.sh BRANCH ["title" [body.md]]` replaces the GitHub PR merge. It makes the merge commit without a checkout (`git merge-tree`), pushes it to `main` with no force, deletes the pushed branch and moves the primary checkout. It still refuses a branch that hasn't passed `tools/verify.sh`. Every fetch and push is checked: the old one printed success when its last fetch failed. The title and body go in the merge commit, the record a PR used to keep. `tools/test_land.sh` tests it against a local bare repository (code not checked, docs only, a checked branch, a conflict, a refused push, no origin) and was mutation-checked; `tools/verify.sh` runs it when the landing tools change.
+- `tools/ship.sh` lands through it and opens no PR. `tools/pr.sh`, which only wrapped `gh pr create`, is gone.
+- `tools/ci-local.sh [--no-restart] [COMMIT]` runs what CI ran on `main`, in the `reclaimer-ci` worktree with no run folders: build, tool tests, both suites with real chunk saves, datagen up to date, the Aeronautics restart test and every restart test listed in `.github/workflows/build.yml`.
+- `CLAUDE.md` rule 8 and the CI note, `HANDOFF.md` and `docs/debug-commands.md` say so. `HANDOFF.md` also no longer says Xvfb is missing.
+
+## Global packs: a docs line and one test
+- The owner's answer for Open Loader and Paxi was no dependency, a docs line and one test. `docs/design/extension-points.md` now says a global pack needs nothing from us, and `ExtensionGameTests.aGlobalPackAddsAMilestoneAndARecipe` checks that the GameTest pack, which stands for one, comes from outside the world and that its milestone and recipe load. `datapackMilestoneUnlocksDatapackRecipe` already shows them working.
+
+## Create's goggles on the Relay and the Backup Core
+- With goggles on, a Relay shows whether it is online, its power and use, its reach and its ion shield. A Backup Core shows its name, charges and the sunlight gathered towards the next. The Relay sends the client its power once a second when it changed; the Backup Core already sent what its screen needs. The count of relays in the level is left out: the client can't know it. `GogglesGameTests.theGogglesReadTheRelayAndTheBackupCore`.
+- Checked in the client with goggles on: the Relay showed dark, power and its reach (sent by the server: the first try read 0 blocks, as a client has no server to ask).
+
+## Create's goggles on the Shield Pylon, Quantum Receiver and Probe Launcher
+- With goggles on, a Shield Pylon shows the blocks left to fill, then its Shield Cells, slurry and charge, and says when nothing turns it or when what turns it is not a Quantum Receiver. A Quantum Receiver shows how many Shell Truss Modules of the Dyson shell are up, or that none is and it makes nothing. A Probe Launcher shows whether it is ready or what it lacks, in its screen's words, then its power, range and coils, and where it aims or that it fires blind.
+- What only the server knows goes to the client with the block: the pylon's blocks left and whether a Receiver drives it (a client knows no network's sources), the shell's trusses (a client has no sphere), and why a launcher can't fire (only the server knows where a ship took it). Each sends when its lines change, twice a second at most, as the Spinner does. `MachineGoggles.say` and `add` are public for machines outside `machine/`.
+- The Receiver's own speed and capacity now come from the trusses the server sent when asked on a client, where there is no sphere: before, Create's goggles said nothing of its capacity on a client, and the first try here read 0 su. With 40 of 2,000 trusses it reads 5,242.88 su, 40/2,000 of 262,144. When Create has nothing to say of a machine, its name heads our lines (`MachineGoggles.title`).
+- Checked in the client with goggles on: the launcher read "Needs a payload", power and range; the Receiver its name and "No Shell Truss Module", then the shell and its capacity once trusses were set.
+- Tests: `ClimateShieldGameTests.onlyAReceiverChargesAPylon` reads the pylon's and the Receiver's lines and update tags; `GogglesGameTests.theGogglesReadTheProbeLauncher`.
+
+## Goggles on the Launch Controller and the railgun
+- With goggles on, or in Jade, the Launch Controller says whether its complex is assembled, then what it is doing (waiting for a payload, a shaft too slow, winding up) and how many payloads wait and have launched. A Cargo Railgun says whether it is ready or why not (empty, not linked, out of range, power, reloading), a Catcher whether it can catch (power, room), and both how full their crate is and their power.
+- The railgun ends send a client only what the goggles show: a word, a count and their power. Never the crate, the link or the save, and a client loads nothing else from it (`handleUpdateTag`, `onDataPacket`). They had no tick; `RailgunBlock` now gives them one, which only does this once a second. Nothing in the crate's crash-safe rows changed.
+- `GogglesGameTests.theGogglesReadTheLaunchControllerAndRailgun`, fault-checked on both syncs.
+- Checked in the client: a railgun read "Empty" and its power, and a creative energy block beside it showed 50000 FE on the client within a second; a Launch Controller read "Not assembled".
+
+## Goggles on the ship machines
+- With goggles on, or in Jade, the Ion and RCS Thrusters, the Gyroscope, the Chemical Thruster and the Bio Engine say whether they are firing (and at what throttle) or turning the ship, or why not: no power, no fuel, a shaft too slow, switched off in the settings, or, for a Bio Engine, not on Earth. Then their power or fuel.
+- A Helm's throttle and a Gyroscope's turn are the server's alone, so each sends its lines' state when they change: once a second for the block entities that aren't kinetic, twice a second at most for the Chemical Thruster.
+- `GogglesGameTests.theGogglesReadTheShipMachines`, off a ship. The Gyroscope's turn is only sent on a ship, which this test doesn't build.
+- Checked in the client: an RCS Thruster read "No power", then "Firing at 100% throttle" on a redstone block and a creative energy block; a Bio Engine in deep space read "It only fires on Earth".
+
+## Goggles on the Terraforming Spire
+- With goggles on, or in Jade, a Spire says what it is doing (a Genesis Pulse sweeping out, or charging, with how far along), that it is ready, or why it can't start, in a short line of its own for each reason; then its catalysts, Purified Water and Bio-Nutrient Slurry against what a pulse costs. A client is told those amounts, never the slot or tanks themselves.
+- `tryStart`'s checks moved into `blocked()`, which starts nothing, so the goggles and a start share one set of rules. The 24 Spire tests pass unchanged.
+- Four goggle lines from earlier PRs are shorter: a line over about 52 characters runs off a 720p window at GUI scale 3, as the Spire's first try did with its chat messages.
+- `GogglesGameTests.theGogglesReadTheSpire`, fault-checked on the sync. Checked in the client.
+
+## Create's goggles on the Heater and the Charging Pad
+- Step 4 of the build order ("Block info", the owner's answer of 2026-11-02): wearing Create's goggles, looking at a Heater shows its heat, its fuel and its power, and at a Charging Pad its power and the drones it is charging within its reach. Both send the client what the goggles show, checked once a second and only when it changed (the update tag, Create's own pattern for its machines). `HeaterGameTests.theGogglesReadTheHeaterAndThePad` checks the lines and the update tags. The Jade plugin is still to come: it needs Jade as a dependency.
+- Checked in the client with goggles on: the Heater showed its heat, fuel waiting and seconds left, and power.
+
+## GUI kit 2 sprites
+- The owner's kit 2 (red and blue circuits, art drop of 2026-11-03) is cut into GUI sprites in `textures/gui/sprites/kit/`: the nine-slice `panel` (72x72, border 24), the `button` bar (its three pieces joined, 70x20, nine-slice), and the `slot` and lit `slot_lit` (18x18). They were cut at the kit's true size with `tools/art/inspect_drop.py`, so no pixel is redrawn. Two guide specks on the panel's edge took their neighbour's colour.
+- The asset list's two missing "Replicator panel" and "tab" rows are now these four, marked owner art. Nothing draws them yet: the Replicator and body screens use them next.
+
+## GUI kit on the assembly view
+- The assembly view fills the screen with a 6 px gutter, so the kit's frame and its 24 px border have no room. It takes kit buttons (`.build(KitButton::new)`), the kit's plum behind everything and a steel edge round the blueprint view. The view and its grid are unchanged.
+- Checked in the client: the view, its kit buttons and the steel edge.
+
+## The body tab in the kit's colours
+- The Replicator's Body tab (`BodyPanel`) packs its 16 px slots 17 px apart, so the kit's 18 px slot picture doesn't fit without moving everything. It takes the kit's colours instead: plum insides, steel edges and the kit's row colours, with cyan where something is active. Positions, sizes and click regions are unchanged.
+
+## GUI kit frame round the Probe chart
+- The Probe Launcher's chart sits in the kit's frame. The frame is drawn first and the chart over it, so its rim and circuit band show round the square and nothing is drawn on the map.
+- Checked in the client: the chart, its ring, grid and labels inside the frame.
+
+## GUI kit on the Backup Core and the Shell Picker
+- Both screens draw the kit's frame and kit buttons. `KitButton` takes vanilla's builder (`.build(KitButton::new)`), tooltips and all, so a screen built with `Button.builder` changes one word per button. The Backup Core's charge pips and sunlight bar use the kit's colours. The Shell Picker's title sits on a plate, because a full page of eight shells is 228 tall and leaves the frame little room on a 720p screen.
+- Checked in the client: the Backup Core screen. The Shell Picker was not opened in the client: it needs an Uplink Seat with shells. It uses the same frame and buttons.
+
+## GUI kit colours on the death screen's cards
+- The "Restore at" cards on the death screen (`DeathScreenCores`) take the kit's colours: plum at rest, the kit's row colours when hovered or chosen, steel edges and cyan for the chosen one. They sit on vanilla's death screen, so they get no frame.
+- Checked in the client: the chosen card lit with a cyan edge, the others plum with steel edges.
+
+## GUI kit on the Probe Launcher and the Monolith
+- Both screens draw the kit's frame, kit buttons and kit slots. A locked slot on the Monolith is a kit slot under a dark veil. The Monolith's "Raise the Shield" button sits beside the panel, now past the frame.
+- `Kit.Framed` is how a container screen in the kit says where its frame ends: one generic JEI handler (`VoidReclaimerJeiPlugin`) reads it for every container screen, the inventory included, so JEI keeps clear of the whole frame.
+- Checked in the client: the Probe Launcher screen (frame, kit slots, kit buttons, JEI clear of the frame). The Monolith screen was not opened in the client: it needs a raised Monolith on Earth. It is the same pattern as the Probe screen.
+
+## GUI kit 2 on the Replicator and the inventory
+- `client/screen/Kit` holds the kit's sprites, colours and helpers: the frame, steel-edged insets, the 18 px slots and text on a dark plate. `KitButton` draws the kit's button bar. The kit has one button picture, so the open tab and a hovered button are the full bar with white text, a button at rest is darker with grey text, and a disabled one darker still. Cyan text was tried for the open tab first and was lost on the bar's cyan studs.
+- The frame reaches out round the panel as far as the screen has room, up to 18 px (`Kit.margin`, unit-tested), so with room the content starts on the frame's plain middle. A 720p window at GUI scale 3 is 240 tall and the panel 236, so there the frame overlaps the content's edges. The title and page counters sit on plates, and every text area sits in an inset, so nothing is drawn straight onto the circuit band. Checked in the client at both scales.
+- The Replicator and the inventory (E) draw the frame, kit buttons for every tab and button, insets for their boxes and kit slots under every item. The queue bars use the kit's cyan. JEI keeps clear of the frame: the Replicator's bounds include it, and the inventory reports it through a JEI container handler.
+
+## The Gyroscope's turn is tested on its way to the client
+- `ThrusterGameTests.aGyroscopeTurnsOnlyWhenAskedAndForEnergy` now checks a turning Gyroscope's goggles and that its update tag carries the turn, which only the server knows. The goggles PR tested it only off a ship, where it never turns. Fault-checked.
+
+## A tool no longer gets in the way of a wreck or a crate
+- With a tool module active, an empty-hand right-click always fired the tool, and only blocks were spared. So a Cargo Crate could never be opened, and a wreck couldn't be salvaged, or a shell scrapped, without something in the hand. Seen in a real client: the Nanite Swarm said "No material" with the crosshair on a crate.
+- An entity now says it wants a hand with `api.body.HandUsable`. A crate always does, a wreck too, and a shell only with sneak held. Tools still fire at everything else.
+
+## Progression step 2: the Heater
+- The owner's answer of 2026-11-02, "our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy". It carries Create's `BlazeBurnerBlock.HEAT_LEVEL`, which a Basin reads straight off the block below it (checked in Create 6.0.10's `BasinBlockEntity.getHeatLevelOf`), so no Create code is touched. `HeaterRules` is the pure tick (unit-tested). Fuel by hand, funnel or hopper (`#void_reclaimer:heater_fuel`); power through any FE cable; a right-click readout; CC `HeaterPeripheral`.
+- Tests: `HeaterGameTests.aBasinReadsTheHeaterAsABurner` (Create's own heat check sees it cold, heated and superheated; only fuel goes in, one piece burns at a time, and power superheats while the fuel waits). In `BasinRigGameTests`, `everyHeatedMixingRecipeRunsOnAHeater` and `everySuperheatedMixingRecipeRunsOnAHeater` run every heated and superheated mixing recipe we ship on a real Mixer and Basin, with the Heater where the Blaze Burner was.
+
+## The Helm's words
+- The Helm's Replicator description now says the mouse turns the ship, and that Left Alt looks around; it only named the keys. `docs/design/ships-and-stations.md` said the Helm doesn't use `AimController` yet, but it has since "Helm steering: the mouse turns the ship". Found writing the Ponder scenes.
+
+## An optional Jade plugin
+- Jade 15.10.6+neoforge is an optional dependency: compiled against and in every dev run and GameTest, never bundled (its licence is CC BY-NC-SA), `optional` in `neoforge.mods.toml`. `compat/jade/VoidReclaimerJadePlugin`, found by Jade through `@WailaPlugin`.
+- Our ten machines show their goggle lines in Jade under the block's name, less energy, tanks and items, which Jade draws from the block's capabilities (`MachineGoggles.forJade`, `MachineGogglesTest`). A wreck's Old Locker shows nothing of what it holds.
+- Jade Sable Compat is left to players: Jade doesn't see blocks on a Sable ship by itself (`docs/design/ships-and-stations.md`).
+- Checked in the client: the Probe Launcher read "Needs a payload" and its range over Jade's own FE bar; an Old Locker with three diamonds showed only its name, and a chest beside it showed "3x Diamond". No GameTest: Jade's client side doesn't run on a GameTest server.
+- Fixes a missing full stop in `docs/debug-commands.md`'s `tools/fault.py` row.
+
+## No goggle updates from a lingering plot, for kinetic machines on ships
+- The Chemical Thruster (and so the Bio Engine) and the Probe Launcher can ride a ship, and their goggle updates go through Create's `sendData`, a block update in the end: from a removed ship's lingering plot Sable refuses one. They now check `Ships.lingering` first, as the Relay, electric thrusters, Gyroscope and railgun ends do since the relay count.
+
+## One readout for goggles and Jade
+- `MachineGoggles.Readout`: the ten machines with goggle lines (Electrolyzer, Spinner, Cloud Siphon, Shield Pylon, Quantum Receiver, Probe Launcher, Heater, Charging Pad, Relay, Backup Core) give their lines plain, with no title and no indent, so an optional Jade plugin can show the same lines. `MachineGoggles.goggles` sets them in under Create's, with the block's name on top when Create said nothing. Nothing on screen changes. `MachineGogglesTest` (unit).
+- A Backup Core's readout keeps a name its owner gave it, and leaves out the block's name, which Jade already shows.
+
+## Progression step 1b: recipes that move milestone
+- The owner's answers of 2026-11-02: the Launch Controller opens at Starship (was Diversified); the portal frame and igniter at Dyson tier 2, 51 satellites (were Starship); the Cargo Railgun, its catcher and Solar Core Mk III at Dyson tier 2 (were Starship). `docs/progression.md` gains a Dyson tier 2 row in the order of play.
+- Not done: the "Monolith log gate", which the owner said to remove. Nothing in the code or the docs says what it is (the only mentions are the table row itself), so it waits for the owner to say which gate.
+
+## Progression step 1a: the milestone rules
+- The owner's answers of 2026-11-02, now in the game: **Diversified** at two kinds of dust (was three), **Expansion** at 200 gathered of one kind (was one kind full to capacity), and **Starship** needs Expansion first (so the Mech comes before the Ship).
+- Two new criterion types, so a datapack can do the same: `milestone_reached` (another milestone first) and `all_of` (several criteria at once). `dust_collected` takes `of_one_kind`. `MilestoneContext` carries the milestones already reached, and the check rebuilds it after each one, so a milestone that follows another comes in the same check. `MilestoneCriteria.parts` looks inside `all_of`, so Starship's items are still tracked and blocks still counted.
+- Tests: unit tests for the three rules and for `parts`; `gatheringOneKindReachesExpansion` (it was `fillingStorageReachesExpansion`), `starshipWaitsForExpansion` (both in one check) and `datapackMilestonesCanFollowOthers` (the GameTest pack's `follower` milestone uses all three new pieces). The two older Starship tests grant Expansion first, as their subject is the four chains.
+- The reviewer agent read the diff before it landed and found the generated milestone files not yet regenerated, the obtainability test unable to see a milestone that follows another (it now reaches milestones one after another, as a check does), two unit tests on the old rules, two design docs and the Expansion and Diversified logs still telling the old rules. All fixed. Its warning, that `log_decoded` and `taught` must stay at the top of a milestone, is in `docs/design/extension-points.md`.
+- Mutation-checked with `tools/fault.py`: `milestone_reached` always true, `of_one_kind` ignored, and no same-check follow-on. Each was caught.
+
+## `/void_reclaimer milestone why <player> <milestone>`
+- A debug command the reviewer agent suggested: it prints each part of a milestone and how far the player has come, as the next check would see it. For example "dust gathered, the most of one kind: 143/200", "items made: 3/4, missing [...]" or "milestone void_reclaimer:expansion not reached yet", with `all_of` parts indented. `replicator/MilestoneWhy` is pure and unit-tested. `Replicator.context(player, data)` is now the one place that builds what a check sees, and the command and the check share it.
+- Checked in the client: `milestone why @s void_reclaimer:starship` printed the all-of line, Expansion met and the four plates missing.
+
+## Playtest checklist, round 3
+- `docs/PLAYTEST.md` gains "9c. Round 3": goggles on the machines, Jade, the new Ponder scenes, the first base and the Heater, with skips. Stage 4 now has First Structure as a Backup Core and ten blocks, and the known gaps no longer list the Quantum Receiver's tooltip.
+
+## The assembly rig as a Ponder scene
+- The first rig turned into a scene, as step 5 of the build order asks: "Making Parts by Sequenced Assembly", on the `assembly` rig that `AssemblyRigGameTests` runs every Sequenced Assembly recipe of ours on, for the five parts it makes (Zero-G Precision Frame, Atmospheric Catalyst Core, Shell Truss Module, Swarm Satellite Payload, High-Output Solar Sail). Three lines: what is made this way, the three machines and their order, and the loops, with JEI for each part's steps. No item rides the belt: Create's own scenes teach the machines.
+- Checked in the client with `quick.sh ponder zero_g_precision_frame`.
+
+## Ponder catalog
+- `docs/ponder-catalog.md` lists every scene, every rig a GameTest runs, and every machine with neither, with why a scene would help. `PonderCatalogTest` fails when one is missing.
+
+## Ponder scenes for the Backup Core and the Uplink Seat
+- `/ponder void_reclaimer:backup_core`: "Coming Back with a Backup Core". Four lines: a respawn point, up to three; the death screen and a charge spent; right-click to name and charge it with dust, and sunlight; goggles.
+- `/ponder void_reclaimer:uplink_seat`: "Running a Remote Shell from an Uplink Seat". Four lines: leaving the body and running a shell; right-click to pick one by distance and signal; the body staying and charging; range, with a lit Relay and a line to it.
+- Checked in the client with `quick.sh ponder`: every line shows, in order.
+
+## A Ponder scene for the Heater
+- Step 5 of the build order (Ponders): hold W over a Heater. The scene stands on the `mixer_heated` rig with the Heater where the Blaze Burner was. The Heater warms the Basin, Carbon Flakes heat it, heated mixing runs above it, and Forge Energy superheats it while the fuel waits. The structure is `heater` in `tools/ponder_structures.py`, the words are in the lang provider, and the scene is in the catalog.
+- Checked in the client with `/ponder void_reclaimer:heater`: the Heater lit, heated, then superheated with the Mixer turning above it, and every line of text in English.
+
+## A Ponder scene for the Helm
+- `/ponder void_reclaimer:helm`: "Flying a Ship from the Helm". A small ship: a deck, the Helm facing its nose, two Ion Thrusters at the stern and a Gyroscope in the deck. Four lines: facing the nose, sitting and the mouse and keys, flying through thrusters, Gyroscopes and off-centre jets, and Left Alt to look around. Written after the Helm's words were fixed to match its code.
+- Checked in the client with `quick.sh ponder`: every line in order.
+
+## Ponder scenes for the Holo Projector and the Bio Engine
+- `/ponder void_reclaimer:holo_projector`: "Showing Words with a Holo Projector". The projector shows real words in the scene: a line, then the readout of an Electrolyzer beside it after a sneak-use. Three lines: eight lines of text, the built-in readouts, and computers and Display Links. A display that turns to the camera turns to the player's, which in a scene is not the one looking, so the scene's display faces the way the projector does.
+- `/ponder void_reclaimer:bio_engine`: "Flying on Earth with a Bio Engine", on the Chemical Thruster scene's layout. Four lines: twice the push, its two fuels, the shaft and throttle, and ruined Earth only.
+- Checked in the client with `quick.sh ponder`: every line in order, and the projected words readable.
+
+## A Ponder scene for the Launch Controller
+- `/ponder void_reclaimer:launch_controller`: "Launching to the Dyson Sphere". The full 15 x 15 ring of Scaffold goes up a side at a time round the controller, which is sneak-used to assemble; a motor at its back winds it up, and a line shows a payload leaving for the sphere. Five lines.
+- `tools/ponder_structures.py` makes a base plate as big as a structure needs (5 x 5 still for the rest, which come out byte for byte the same).
+- Checked in the client with `quick.sh ponder`: the plate is 16 square for the motor's row, and line 2 points at the far side, clear of Ponder's buttons.
+
+## A Ponder scene for the Probe Launcher
+- `/ponder void_reclaimer:probe_launcher`, or W over the item: "Firing a Probe Launcher". A launcher facing east, turned by a motor down a shaft from the west. Six lines: what it fires, the shaft and Forge Energy, loading a payload and casings (by hand or funnel), aiming from its screen, blind fire the way it faces (with a green line showing it), and Launcher Coils. No numbers, as they are config values.
+- It doesn't say a bearing can turn a blind launcher: that reading is still an open question for the owner in `docs/progression.md` and has not been seen in a client.
+- Checked in the client: the words read in order and the line points east, out of the launcher's front.
+
+## The heated mixer rig as a Ponder scene
+- "Mixing Parts in a Basin", on the Heater's structure (the `mixer_heated` rig with our Heater for the Blaze Burner), for Carbon Paste, Silicon-Carbide Slurry and Doped Silicon Ingot. Three lines: what is mixed, heat and superheat from a Heater, and our fluids mixed the same way, with JEI for each recipe's heat.
+- The press rig is left without a scene: since the press routes that ate their own output moved to compacting, pressing our plates is just Create's press, which Create's own scene teaches.
+- Checked in the client with `quick.sh ponder carbon_paste`.
+
+## A Ponder scene for the Data Monolith
+- `/ponder void_reclaimer:data_monolith`: "Raising a Data Monolith". The block alone, then its tower going up from the bottom as print mode builds it: the real built-in shape, 455 stones and 24 high (`ponder_structures.raised`, laid out as `MonolithShape.cells()` does). Five lines: healed ground and one to a sector, the ghost and printing it, rising and Forge Energy through any stone, the village and villagers, and its screen and tributes.
+- Shown small and lowered so the whole tower fits. Monolith Stone is dark on Ponder's dark background; the owner's art for it would read better.
+- Checked in the client with `quick.sh ponder`: three tries to fit the tower in view.
+
+## A Ponder scene for the Shield Pylon
+- `/ponder void_reclaimer:shield_pylon`: "Charging a Shield Pylon". The pylon, then the base of its shape (8 of its 60 layers, 9 wide, with the four tunnels of `MonolithShape.open`), a Quantum Receiver's shaft in the west tunnel and a slurry tank's pipe in the north one, the two sides the camera sees. Five lines: where and when it stands, the ghost and its height, the shaft and why only a Receiver's, slurry and Shield Cells, and raising the Shield. The pylon's own ghost renderer draws the rest of the shape, unfilled, over the scene.
+- Checked in the client with `quick.sh ponder`: the first layout put the shaft and pipe in the far tunnels, out of sight, and 16 layers ran off the screen.
+
+## A Ponder scene for the railgun
+- `/ponder void_reclaimer:cargo_railgun`, or W over either end: "Sending Cargo by Railgun". A railgun with a lever, and its Catcher across the plate. Seven lines: what it fires and where, the Sensor Card on the Catcher and then the railgun, filling the crate and its power and reload, a redstone signal firing it (with a line to the Catcher), the Catcher's power and room and a crate landing beside it, and emptying the Catcher. One scene for both items.
+- Checked in the client with `quick.sh ponder`: every line in order, the card shown in each hand.
+
+## A Ponder scene for the Quantum Receiver
+- `/ponder void_reclaimer:quantum_receiver`, or W over the item: "Drawing Power from the Dyson Sphere". A Receiver turns an Encased Fan down a shaft, the fan facing the camera so its blades show the turning. Five lines: what it is, nothing without a truss in orbit, capacity growing with each truss a Mass Driver launches, goggles showing the shell, and that it alone charges a Shield Pylon. No numbers, as they are config values.
+- Checked in the client: the words read in order, and the fan turns once the Receiver does. The first layout had the fan facing away, so its blades never showed.
+
+## Ponder scenes for the Relay and the Charging Pad
+- `/ponder void_reclaimer:relay`: "Carrying a Signal with Relays". An Uplink Seat and a dark Relay; the Relay lights and a line joins them. Four lines: the seat's link, relay to relay on Forge Energy, reach growing with the Dyson Sphere and going dark without power, and reading it by right-click or goggles.
+- `/ponder void_reclaimer:charging_pad`: "Charging Helper Drones". One pad, three lines: drones in reach for a base the sun can't reach, Forge Energy and the Station Core comparison, and reading it. No drone is shown: a Ponder entity would need its own setup.
+- Checked in the client: both read in order; the Relay lights and the line shows.
+
+## A Ponder scene for the ship parts on Forge Energy
+- One scene for the Ion Thruster, the RCS Thruster and the Reaction Wheel Gyroscope, "Flying a Ship on Forge Energy", as what tells them apart is the point: only on a ship; the Ion Thruster's push, weaker than a Chemical Thruster's with no fuel or shaft; the RCS Thruster turning the ship off its centre of mass; the Gyroscope turning it with no thrust; redstone and the Helm; goggles.
+- `quick.sh ponder` takes an item, as `/ponder` does, and its docs now say so: a scene's name only works where it is also the item's.
+- Checked in the client with `quick.sh ponder ion_thruster`: every line in order.
+
+## A Ponder scene for the Terraforming Spire
+- `/ponder void_reclaimer:terraforming_spire`: "Healing Earth with a Terraforming Spire". The Spire, then its tower's frame as `SpireTower` lays it out (the ring in front of it and four corner pillars, nine high). Six lines: what it heals, the tower and assembling it, a pulse's cost, starting it and the charge, the Genesis Pulse over the sector, and goggles.
+- Checked in the client with `quick.sh ponder`: shown smaller and lowered so the pillars' tops are in view, and line 2 points at the base, as it was off screen at the top of a pillar.
+
+## A Ponder scene for the Station Core and Docking Clamp
+- One scene for both, "Building a Station and Docking at It": a Station Core in a ring of casing, sneak-used into a station; its chest, the faster Replicator near it and a Backup Core aboard; then a Docking Clamp facing out, a small ship sliding in to touch its face, docking on a lever and leaving when it goes off.
+- Checked in the client with `quick.sh ponder station_core`: every line in order, and the ship moves in and out.
+
+## Aiming a Probe Launcher by hand
+- Its screen takes typed coordinates and has Aim and Fire buttons, with a line saying what's short or how long the shot will take. Fire aims at what the boxes say first.
+- A shot from the screen gets its shell for whoever pressed Fire.
+
+## Firing a Probe Launcher blind
+- A launcher set to Blind ignores its target and fires as far as it can the way it faces, turned with whatever carries it. The screen shows its heading and never where the shot lands.
+- **Decided alone:** "turning the block with Create rotation" means a launcher on a Swivel Bearing, which is a real turn in the world and takes no barrel logic of its own. A launcher on the ground has its four placed directions.
+- **Not seen:** a launcher on a real Swivel Bearing in a client. The ship test turns the ship with a teleport.
+
+## The launcher's crash claim made true
+- The review of the railgun found `getDataStorage().save()` only queues a write, so "on the disk as it fires" wasn't quite so. `Links.saveLevelDataNow` waits for it, at a shot and when a shell comes out.
+- A landing waits for its chunk's entities, so it can see a shell of its id that is already on the disk.
+- A shell or item a listener refuses waits in its flight and is no longer lost.
+- `place()` now uses `Ships.worldCentre`, as the railgun does.
+- **Checked, no change:** a shell's outbox goes to the player file, which is written at once, so it doesn't share the queued write. It goes after two saves of its level.
+- **Known gap:** a landed Relay is in its chunk while its flight's end is in level data. A crash can double one, and in a window of seconds around a save could lose one.
+
+## The Probe Launcher: the block
+- The block, its slots and its numbers, with the owner's answers recorded in `docs/design/plans.md`. It takes a shaft, Forge Energy, a payload, casings and up to 12 Launcher Coils, and it can be aimed by a computer. It doesn't fire yet.
+- The owner wants travel to stay the main way around, so as built it reaches 250 blocks, at 30 seconds a thousand, and each coil adds 500 and a little speed, to 6,250 at 10 seconds a thousand. A wreck lies every 2,000 blocks or so, so it takes four or more coils to reach one, and a coil takes a Void Alloy.
+- **Placeholders:** the block's and both items' textures, and every price.
+- **Decided alone:** all the numbers, that it needs at least 64 RPM, and that it unlocks at Starship.
+
+## A Probe Launcher's map
+- The Map button opens a top-down map over the screen: its reach as a ring, with lit and dark Relays, your shells and any beacon you could see from the launcher. A click inside the ring aims there and closes the map.
+- **Decided alone:** the map only shows what you already know of, so it doesn't replace a scan or a trip, and the height stays what's in the box, or the launcher's own.
+
+## The Probe Launcher fires
+- A launcher now fires, for now from a computer (`canFire`, `fire`): the screen's aim and fire come in the next PR. A shot takes one casing, Forge Energy and at least 64 RPM, and its flight is saved on the level, so it needs nothing loaded and survives a restart.
+- At its target a probe loads its own chunk and comes down on the first free place, a capsule opens over 3 seconds, and the chunk stays for a minute. A shell comes out for whoever fired it, and a Relay as a block.
+- `debug probes` and `debug probes hurry` are new, and so are `ProbeFiredEvent` and `ProbeLandedEvent`.
+- **Placeholders:** the capsule's texture and its four stage models.
+- **Decided alone:** a landed block gets its Forge Energy full from the capsule's battery, because a Relay out there has no power, and that buys it 100 seconds; a shot from a computer gets its shell for whoever placed the launcher; 3 seconds to open; aimed into rock it climbs to the first free place.
+- **Crashes (the T14's review):** a shot reaches the disk as soon as it is fired, so a crash can't lose it, though it can leave the payload in the launcher as well. A landed shell has a fixed id and a copy in its owner's outbox, so a crash neither doubles nor loses it.
+- **Known gaps:** a landed Relay can be doubled by a crash, which is cheap. A capsule can come down inside a ship's hull, because landing doesn't look at ships. A shell needs its owner online as it lands to get its outbox copy.
+- **Not tested:** the capsule's last resort of breaking a block, which takes a column solid to the build limit.
+
+## The owner's second round on progression
+- `docs/progression.md` holds the answers: the Fabricator, its first power, the heater's fuel, the sunlight block and the rest. The solver gains scenarios for the plan: running crafting recipes opens 245 Create items, and a list of 19 machines only 121.
+
+## Open questions in the progression record
+- `docs/progression.md` now holds the proposed build order and Omen's open questions on the launcher, railgun and tug.
+
+## Progression tracker
+- `docs/progression.md` is the record of what unlocks what, the gates that aren't recipes and every owner decision with its status. `tools/progression.py` writes `docs/recipes.md`, which `tools/verify.sh` and CI check, and `tools/reachability.py` writes `docs/reachability.md`.
+- The Progression Map page is built from the same tool, from `tools/progression_page.html`.
+
+## Progression step 1d: a pylon charges only from a Quantum Receiver
+- A Shield Pylon charges only when a source in `#void_reclaimer:pylon_drivers` drives its Create network. That's the Quantum Receiver, the owner's answer of 2026-11-02, so the Shield runs on the Dyson Sphere's power. Another generator still turns it, but it charges nothing, and the readout says no Quantum Receiver drives it. A pack can add other sources to the tag. CC: `isReceiverDriven()`.
+- `ClimateShieldGameTests.onlyAReceiverChargesAPylon` is a real network in the test world. A Creative Motor turns a supplied pylon for a second and charges nothing. Then a Quantum Receiver in the same tunnel charges it, with the Sphere's trusses set for the test and put back after.
+- The test runs the Creative Motor at 128 RPM. At its own 16 RPM it is below `earth.pylonMinRpm` (64), so it would charge nothing either way and the test would prove nothing: the first fault check caught exactly that. It gives the Receiver a whole shell, because with one truss a pylon overstresses it to 0 RPM. Mutation-checked: a pylon charging from any shaft, and the tag check always passing, were both caught.
+
+## `quick.sh look`
+- Turns the view by real mouse motion, in degrees, because Helm and body steering can only be checked with a real mouse. It works out degrees a pixel from the game's sensitivity, 0.15 at the default, and in a client turns land within about 3%.
+
+## `quick.sh ponder` stops on an item with no scene
+- `/ponder` with an item that has no scene only logs "Could not find ponder scenes for item", so the tool shot an empty sheet for 45 s. It now reads the log after sending and stops at once with a message. Tried both ways.
+
+## `quick.sh ponder NAME`: a Ponder scene on one sheet
+- Opens a scene, takes a shot every few seconds, closes it and joins the shots on one sheet, each labelled with its second. Checking tonight's scenes, two lines fell between single shots and needed a replay each.
+
+## `quick.sh scale N`: the GUI scale in the running game
+- `/vrphoto scale <0-6>` sets the GUI scale until the game closes, without writing `options.txt`, and `quick.sh scale N` sends it. Checking a screen at two scales took a restart and an edit to `options.txt` before. Tried at 2 and back to 3; `options.txt` kept its `guiScale`.
+
+## Cargo Railgun: the two ends and the card
+- **Cargo Railgun, Railgun Catcher, Sensor Card** (`railgun/`): both ends have 27 slots and a Forge Energy buffer, with a screen on a right-click. Funnels and pipes load a railgun and empty a Catcher, and can't put anything into a Catcher. The card reads a Catcher and gives it to a railgun, in that order, and keeps it for the next railgun. No firing yet.
+- **Range, decided alone:** `railgun.rangeShare` (0.9) of what a relay reaches at the same Dyson tier. A Helper Drone has no range rule, so this comes from what does reach a drone. It is a proposal the owner hasn't answered, and no real drone range is in this PR.
+- **The shot and the hazard:** not built; the plan for them is in `docs/design/ships-and-stations.md`.
+- **`Ships.worldCentre`:** where a block is in the world, on a ship or not. The Charging Pad now uses it too.
+- **CC:** `RailgunPeripheral`, with `getLoad`, `getEnergy`, `getEnergyCapacity`, and `getRange` and `getTarget` on a railgun.
+- **Placeholders:** textures `block/cargo_railgun`, `block/railgun_catcher`, `item/sensor_card`; prices and the Starship milestone.
+- **Known issue:** breaking an end drops what it held on the floor, like the Probe Launcher, where it can despawn. The crate that drifts, in a later PR, is the place to fix that.
+
+## A storm can knock a crate off course
+- Once a second in the air, a storm has a chance of knocking a crate: 1% a second at full strength, so about one in six on an 18-second shot through a full storm. It becomes a Cargo Crate where it was hit, drifting on along its way, and whoever linked the railgun is told where.
+- **Decided alone:** the chance, and how fast it drifts: 1 block a second onward and a little aside, slow enough to catch up with.
+
+## The Cargo Railgun fires
+- A redstone signal or a computer fires all a railgun holds, for 20,000 FE with a minute's wait, at 100 blocks a second. A Catcher with 10,000 FE and room takes the lot.
+- With no Catcher, no power or too little room, the crate comes down whole over the Catcher as a Cargo Crate, and whoever linked the railgun is told where.
+- Taking an end away now leaves what it held in a crate, not on the floor.
+- `debug railguns` and `debug railguns hurry` are new, and so are `RailgunFiredEvent` and `RailgunArrivedEvent`.
+- **Decided alone:** all the numbers; a crash loses nothing, which T14 flagged for the owner.
+- **The review's findings, fixed here:** breaking an end now goes through a flight, a flight stays until it is safe, a Catcher remembers what it caught, a refused crate waits in its flight, an arrival waits for its chunk's entities, a creative body with a full pack no longer eats a crate, and a gun placed on a signal waits for the next one.
+- **Known gaps:** a crash before a fired gun's chunk saves gives the gun back full with its flight still going, which doubles the crate. A crate that came down and was emptied by hand can come again if a crash follows inside about five minutes. A Catcher on a ship is found where the card read it, so a ship that has moved far is not found. `/kill` removes a crate.
+
+## Every Replicator recipe is made in a test
+- `RecipeSweepGameTests.everyReplicatorRecipeDelivers` makes every loaded recipe the way a survival player does, and checks it took the dust and items and delivered what it says. Before this only sections and modules were made, by `ObtainabilityGameTests`.
+- `everyReplicatorRecipeFileIsValid` reads every file, including the shell prices a config setting keeps unloaded, for a milestone, a tab and a price a body can hold.
+- It hands over what a recipe costs, so it says nothing about whether a player can reach one.
+
+## Tracker: vanilla recipe types count as rig tests
+- `tools/progression.py` read only Create recipe types, so the nodule recipe the fan rig runs showed as having no rig.
+
+## The Relay's goggles count the relays
+- With goggles on, or in Jade, a Relay now says how many relays are in its dimension, as its right-click does. The server sends the count with the rest when it changes; before, the goggles left it out because a client can't know it. Fault-checked in `GogglesGameTests.theGogglesReadTheRelayAndTheBackupCore`, and checked in the client: "Relays in this dimension: 3".
+- The new count exposed a crash: `RelayGameTests.aRelayGoesWithItsShip` ticks a Relay left in a removed ship's plot, the count changed as the ship's row left, and the update it sent made Sable throw "Cannot change blocks in nonexistent plot holder". `Ships.lingering` now says when a block is in such a plot, and the Relay, the electric thrusters, the Gyroscope and the railgun ends send no update from one. The Relay already skipped writing its row there.
+
+## Adding a design leaves wrecks where they are
+- From the T14: which design lay at a spot came from a roll down a list, so any new design changed what lay at most spots, and a wreck half generated when a pack was added would finish as something else. Each design now draws its own lot from the spot and its own name, and the best wins, tilted by weight (`relic/RelicPick`). A new design takes only its fair share.
+
+## Wrecks from structure templates: done
+- A design's shape can now be a structure template, an ordinary `.nbt` from a Structure Block, as well as a shape built from parts. Designs from before read as they did: `src/generated` didn't change but for the three new ones.
+- It doesn't use `placeInWorld`. A template turns into the same list of blocks a built shape does, so damage, clipping to a chunk and the prize work the same way, from one list worked out from the wreck's seed, and no two chunks can disagree.
+- Three drawn by hand: the escape pod, the comms buoy and the cargo section. They are text in `tools/relic_templates/`, and `python3 tools/relic_templates.py` writes the files. `tools/verify.sh` checks they are up to date.
+- **Tests:** `aFreshChunkHoldsItsTemplateWreck`, `aTemplateIsTurnedAndWritten`, `damageGoesOverATemplate`, `RelicShapeCodecTest`, six faults caught.
+- **Seen in a client:** all three from `relic build`, damaged, and they read as what they are. The fresh chunk case is the GameTest's; `relic build` only ever makes them unturned.
+- **Left out:** a template's entities.
+
+## Two relic tests shared a wreck
+- CI went red at #462: `breakingACorePutsItsWreckOut` wrote and cleared a block near the wreck that `aFreshChunkHoldsItsWreck` reads block for block. The new design pick put an ark there, with a block in that cell, and on CI's timing the two met. A test that writes near its wreck now has a row of regions of its own. No game code changed.
+
+## Sequenced Assembly on a real line
+- Rig `assembly`, a belt under a Deployer, a Press and a Spout, runs every Sequenced Assembly recipe in deep space with real machines. All 8 work.
+- **Found by it: the RCS Thruster and the Sub-Light Quantum Receiver could never be made.** Each shared its input and first step with another recipe (the Dyson Swarm Satellite Payload and the High Output Solar Sail), and Create takes the first it finds, so the line turned into the other recipe's incomplete item. Both now start differently, with the same parts in a different order. `noTwoAssembliesStartTheSame` keeps it that way.
+- **Decided alone:** which steps to swap. The RCS Thruster now starts with the Precision Mechanism, and the Quantum Receiver with the Composite Plate.
+- A belt sets itself up when it is placed, so a rig needs no block entity data for one.
+
+## Basin rigs
+- `BasinRigGameTests` runs every mixing and compacting recipe on a real Basin in deep space, at the heat it asks for: `mixer`, `mixer_heated` on a Blaze Burner, and `compactor`. Coal doesn't pass for superheat, and a stopped motor or an empty burner fails every recipe on that rig.
+- Two things a Ponder scene or a layout has to get right: a Mixer has no shaft and meshes like a cogwheel, so one stands beside it, and a burner's default state is the empty one, with no block entity.
+
+## Grind rigs
+- `GrindRigGameTests` runs the milling and crushing recipes on a real Millstone and real Crushing Wheels in deep space, with the wheels fed from above and handing on to a Depot, so crushing works in zero-G. Stopping the Millstone, or turning both wheels the same way, fails them.
+
+## Rigs, and the press rig
+- `gametest/Rigs` places a Ponder structure in deep space and drives it with a real creative motor, so one file serves a test and a scene. `Rigs.runAll` runs every recipe of a kind on it and reports every failure at once.
+- `PressRigGameTests`: all 7 pressing recipes run on a real Mechanical Press over a Depot. Stopping the motor fails all 7.
+
+## ship.sh can't run a stale copy of itself
+- The banner branch was cut before the forge landing tools, so it carried the old `ship.sh`. Merging main rewrote the script while bash was running it, and bash went on down the old path: it called GitHub (one refused call, nothing landed). `ship.sh` is now one function, so bash has read all of it before the merge, and when the merge brings a newer `ship.sh` it runs that one instead. `tools/test_ship.sh` checks both cases with stand-ins for Gradle, verify and land, and fails when the hand-over is taken out.
+
+## Fault checks and landing as tools
+- `tools/fault.py` and `tools/ship.sh` are the scripts used by hand for the last forty PRs, moved out of a session's scratch folder so every session has them. `tools/fault.py` also says when a run proved nothing because the fault didn't compile, which a bare "BUILD FAILED" hid twice.
+- `tools/ship.sh` runs `fastTest` first, the T14's second tip, because a filtered GameTest run doesn't compile the unit tests.
+
+## A race between two relay tests and the rest
+- `aSignalMapperShowsTheSeatAndTheRelays` reads every relay in deep space, because a map zooms out to fit them, so a row from a relay test running beside it failed it with `radius 29591`. It failed twice in a row here and had passed on CI, because it depends on timing.
+- It now has its own batch, as the Holo network test that reads the same list already did.
+- `theMapShowsWhatIsInReach` now removes the two rows it writes, which name no real block, so nothing would ever have cleared them.
+
+## verify.sh checks datagen output on any server change
+- `tools/verify.sh` ran `runData` only when `datagen/`, `registry/` or `src/generated` changed. Datagen also reads built-in maps elsewhere (`Milestones.BUILTIN`, `DustKinds.BUILTIN`, `Pylons.BUILT_IN` and more), so a change to one of those alone left the data files stale and would get through. The reviewer agent found this on the milestone rules. Now any change that reaches the server runs the data check, about ten seconds.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

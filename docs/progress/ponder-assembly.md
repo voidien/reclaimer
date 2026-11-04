@@ -1,3 +1,0 @@
-## The assembly rig as a Ponder scene
-- The first rig turned into a scene, as step 5 of the build order asks: "Making Parts by Sequenced Assembly", on the `assembly` rig that `AssemblyRigGameTests` runs every Sequenced Assembly recipe of ours on, for the five parts it makes (Zero-G Precision Frame, Atmospheric Catalyst Core, Shell Truss Module, Swarm Satellite Payload, High-Output Solar Sail). Three lines: what is made this way, the three machines and their order, and the loops, with JEI for each part's steps. No item rides the belt: Create's own scenes teach the machines.
-- Checked in the client with `quick.sh ponder zero_g_precision_frame`.

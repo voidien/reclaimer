@@ -1,2 +1,0 @@
-## Global packs: a docs line and one test
-- The owner's answer for Open Loader and Paxi was no dependency, a docs line and one test. `docs/design/extension-points.md` now says a global pack needs nothing from us, and `ExtensionGameTests.aGlobalPackAddsAMilestoneAndARecipe` checks that the GameTest pack, which stands for one, comes from outside the world and that its milestone and recipe load. `datapackMilestoneUnlocksDatapackRecipe` already shows them working.
