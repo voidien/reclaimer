@@ -210,8 +210,8 @@ class ReplicatorLogicTest {
 
         assertFalse(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS - 1)));
         assertTrue(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS)));
-        assertFalse(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 5, 0, 0))));
-        assertTrue(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 5, 0, 0.1f))));
+        assertFalse(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 0, 0, 0))));
+        assertTrue(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 0, 0, 0.1f))));
 
         ReplicatorData before = UNLOCKED;
         ReplicatorData after = before.withUnlocked(Milestones.FIRST_DUST);

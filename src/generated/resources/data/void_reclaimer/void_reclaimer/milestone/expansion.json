@@ -1,6 +1,8 @@
 {
   "criterion": {
-    "type": "void_reclaimer:dust_full"
+    "type": "void_reclaimer:dust_collected",
+    "amount": 200.0,
+    "of_one_kind": true
   },
   "order": 4
 }

@@ -759,7 +759,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.diversified", "Diversified");
         add("milestone.void_reclaimer.diversified.hint", "Gather two kinds of dust");
         add("log.void_reclaimer.diversified.title", "Log 0004: Redundancy");
-        add("log.void_reclaimer.diversified.text", "Metal, glass, ice, carbon: enough variety to copy myself. "
+        add("log.void_reclaimer.diversified.text", "Two kinds of dust, and what they make together: enough variety to copy myself. "
                 + "If this chassis fails, a backup core can hold my pattern and rebuild me where I left it.");
 
         add("void_reclaimer.ponder.spinner.header", "Spinning Graphite into Carbon Thread");
@@ -833,7 +833,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.expansion", "Expansion");
         add("milestone.void_reclaimer.expansion.hint", "Gather 200 dust of one kind");
         add("log.void_reclaimer.expansion.title", "Log 0005: Outgrown");
-        add("log.void_reclaimer.expansion.text", "My reserves are full and the cloud keeps giving. This chassis is too small for what I am becoming. "
+        add("log.void_reclaimer.expansion.text", "Two hundred measures of one dust, and the cloud keeps giving. This chassis is too small for what I am becoming. "
                 + "A stronger core, heavier thrusters, a frame with room to spare: the next body is already drafted.");
 
         add("replicator.void_reclaimer.tab.parts", "Parts");
