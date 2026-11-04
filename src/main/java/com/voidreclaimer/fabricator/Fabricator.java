@@ -68,6 +68,80 @@ public final class Fabricator {
                 && !recipe.getResultItem(registries).isEmpty();
     }
 
+    /** Every crafting recipe the Fabricator runs, for its screen's list. */
+    @SuppressWarnings("unchecked")
+    public static List<RecipeHolder<CraftingRecipe>> recipes(Level level) {
+        List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>();
+        for (RecipeHolder<CraftingRecipe> holder : level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (runs(holder.value(), level.registryAccess())) {
+                recipes.add(holder);
+            }
+        }
+        return recipes;
+    }
+
+    /** What the body holds, counted as the recipe book counts it, for {@link #affordable}: one count for a whole list of recipes. */
+    public static StackedContents contents(List<ItemStack> inventory) {
+        StackedContents contents = new StackedContents();
+        for (ItemStack stack : inventory) {
+            if (usable(stack)) {
+                contents.accountStack(stack);
+            }
+        }
+        return contents;
+    }
+
+    /** Whether the body holds what {@code recipe} takes, by the recipe book's count: what the screen lists first. */
+    public static boolean affordable(StackedContents contents, CraftingRecipe recipe) {
+        return contents.canCraft(recipe, null);
+    }
+
+    /** One kind of ingredient a recipe takes: how many it needs and how many usable items the body holds that it would take. */
+    public record Need(Ingredient ingredient, int needed, int held) {
+        /** How many more it needs than the body holds. */
+        public int missing() {
+            return Math.max(0, needed - held);
+        }
+    }
+
+    /**
+     * What {@code recipe} takes, ingredient by ingredient (the same ingredient twice counts as one kind, needed twice), and what the body
+     * holds of each, for the screen to say what's missing. Each kind is counted alone, so where two kinds share items it can look met when
+     * the recipe isn't; {@link #plan} decides.
+     */
+    public static List<Need> needs(List<ItemStack> inventory, CraftingRecipe recipe) {
+        List<Ingredient> kinds = new ArrayList<>();
+        List<Integer> counts = new ArrayList<>();
+        for (Ingredient ingredient : recipe.getIngredients()) {
+            if (ingredient.isEmpty()) {
+                continue;
+            }
+            int known = -1;
+            for (int i = 0; i < kinds.size(); i++) {
+                if (kinds.get(i).equals(ingredient)) {
+                    known = i;
+                }
+            }
+            if (known < 0) {
+                kinds.add(ingredient);
+                counts.add(1);
+            } else {
+                counts.set(known, counts.get(known) + 1);
+            }
+        }
+        List<Need> needs = new ArrayList<>();
+        for (int i = 0; i < kinds.size(); i++) {
+            int held = 0;
+            for (ItemStack stack : inventory) {
+                if (usable(stack) && kinds.get(i).test(stack)) {
+                    held += stack.getCount();
+                }
+            }
+            needs.add(new Need(kinds.get(i), counts.get(i), held));
+        }
+        return needs;
+    }
+
     /**
      * Where a job looks for its items: the main inventory, then the offhand. Never the armour a body wears, as a crafting table never
      * takes it either.
@@ -163,6 +237,11 @@ public final class Fabricator {
      * player what came of it.
      */
     public static FabricatorRules.Result queue(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id) {
+        return queue(player, fabricator, id, true);
+    }
+
+    /** {@link #queue}, saying what came of it only when {@code tell}: a batch says it once, at the end ({@link #tell}). */
+    public static FabricatorRules.Result queue(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id, boolean tell) {
         Level level = player.level();
         RecipeHolder<CraftingRecipe> holder = recipe(level, id);
         boolean known = holder == null || !level.getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) || player.getRecipeBook().contains(holder);
@@ -178,8 +257,9 @@ public final class Fabricator {
             result = FabricatorRules.Result.NOT_A_RECIPE;
         }
         if (result != FabricatorRules.Result.QUEUED) {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator." + result.name().toLowerCase(Locale.ROOT))
-                    .withStyle(ChatFormatting.GRAY), true);
+            if (tell) {
+                tell(player, result, ItemStack.EMPTY, 0);
+            }
             return result;
         }
         payment.plan().take(inventory);
@@ -189,8 +269,18 @@ public final class Fabricator {
         player.awardRecipes(List.<RecipeHolder<?>>of(holder));
         fabricator.add(new FabricatorJob(id, payment.results(), payment.plan().items(), java.util.Optional.of(player.getUUID()), 0,
                 Config.FABRICATOR_CRAFT_TICKS.get()));
-        player.displayClientMessage(Component.translatable("message.void_reclaimer.fabricator.queued", made.getHoverName()).withStyle(ChatFormatting.GRAY), true);
+        if (tell) {
+            tell(player, result, made, 1);
+        }
         return result;
+    }
+
+    /** What a queue (or a batch of {@code queued} jobs making {@code made}) came to, on the action bar: what was queued, or why nothing was. */
+    public static void tell(ServerPlayer player, FabricatorRules.Result last, ItemStack made, int queued) {
+        Component line = queued > 1 ? Component.translatable("message.void_reclaimer.fabricator.queued_many", made.getHoverName(), queued)
+                : queued == 1 ? Component.translatable("message.void_reclaimer.fabricator.queued", made.getHoverName())
+                : Component.translatable("message.void_reclaimer.fabricator." + last.name().toLowerCase(Locale.ROOT));
+        player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
     }
 
     /**

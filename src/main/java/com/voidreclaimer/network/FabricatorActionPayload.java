@@ -1,0 +1,91 @@
+package com.voidreclaimer.network;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.fabricator.Fabricator;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorMenu;
+import com.voidreclaimer.fabricator.FabricatorRules;
+import io.netty.buffer.ByteBuf;
+import java.util.Optional;
+import java.util.function.IntFunction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ByIdMap;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+/**
+ * Client to server: a Fabricator screen action. It acts only for a player whose open menu is that Fabricator's and still in reach; the
+ * queue itself checks the recipe, the room, the energy and the items ({@link Fabricator#queue}).
+ *
+ * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL}, what the job to cancel makes, so a click on a queue
+ *               that has moved on since (a double-click, a job that just finished) cancels nothing rather than the job behind it
+ * @param number for {@link Action#QUEUE}, how many jobs to queue (a shift-click asks for as many as the queue holds); for
+ *               {@link Action#CANCEL}, which job, from 0
+ */
+public record FabricatorActionPayload(BlockPos pos, Action action, Optional<ResourceLocation> recipe, int number) implements CustomPacketPayload {
+    public static final Type<FabricatorActionPayload> TYPE = new Type<>(VoidReclaimer.id("fabricator_action"));
+
+    public enum Action {
+        QUEUE, CANCEL;
+
+        private static final IntFunction<Action> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+        static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
+    }
+
+    public static final StreamCodec<ByteBuf, FabricatorActionPayload> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, FabricatorActionPayload::pos,
+            Action.STREAM_CODEC, FabricatorActionPayload::action,
+            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs::optional), FabricatorActionPayload::recipe,
+            ByteBufCodecs.VAR_INT, FabricatorActionPayload::number,
+            FabricatorActionPayload::new);
+
+    public static FabricatorActionPayload queue(BlockPos pos, ResourceLocation recipe, int count) {
+        return new FabricatorActionPayload(pos, Action.QUEUE, Optional.of(recipe), count);
+    }
+
+    public static FabricatorActionPayload cancel(BlockPos pos, int index, ResourceLocation recipe) {
+        return new FabricatorActionPayload(pos, Action.CANCEL, Optional.of(recipe), index);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    static void handle(FabricatorActionPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            payload.apply(player);
+        }
+    }
+
+    /** Does it, for a player who really has that Fabricator's screen open. Returns whether anything changed. */
+    public boolean apply(ServerPlayer player) {
+        if (player.isSpectator() || !(player.containerMenu instanceof FabricatorMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)
+                || !(player.level().getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator)) {
+            return false;
+        }
+        return switch (action) {
+            case QUEUE -> recipe.map(id -> {
+                int asked = Math.max(1, Math.min(number, Config.FABRICATOR_QUEUE.get()));
+                int queued = 0;
+                FabricatorRules.Result last = FabricatorRules.Result.QUEUED;
+                while (queued < asked && (last = Fabricator.queue(player, fabricator, id, false)) == FabricatorRules.Result.QUEUED) {
+                    queued++;
+                }
+                var jobs = fabricator.jobs();
+                Fabricator.tell(player, last, queued > 0 ? jobs.get(jobs.size() - 1).result() : net.minecraft.world.item.ItemStack.EMPTY, queued);
+                return queued > 0;
+            }).orElse(false);
+            case CANCEL -> {
+                var jobs = fabricator.jobs();
+                boolean same = number >= 0 && number < jobs.size() && recipe.map(id -> id.equals(jobs.get(number).recipe())).orElse(false);
+                yield same && Fabricator.cancel(player, fabricator, number);
+            }
+        };
+    }
+}

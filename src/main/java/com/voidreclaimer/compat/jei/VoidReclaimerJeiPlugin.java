@@ -50,6 +50,8 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalyst(new ItemStack(AllBlocks.ENCASED_FAN.get()), FreezingJeiCategory.TYPE);
         registration.addRecipeCatalyst(new ItemStack(Items.POWDER_SNOW_BUCKET), FreezingJeiCategory.TYPE);
+        // There's no crafting table in space: the Fabricator runs crafting recipes.
+        registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.FABRICATOR.get()), mezz.jei.api.constants.RecipeTypes.CRAFTING);
     }
 
     /**

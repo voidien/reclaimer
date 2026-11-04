@@ -36,7 +36,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * {@link Clearable}, so a Sable ship that lifts it (or sets it down) empties the old block before removing it, after copying it: the
  * drops on a break would otherwise come twice.
  */
-public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable {
+public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable, net.minecraft.world.MenuProvider {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     public static final int OUTPUT_SLOTS = 9;
     private static final String JOBS = "jobs";
@@ -175,6 +175,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                     fabricator.jobs.remove(0);
                     fabricator.roomChanged = true;
                     fabricator.setChanged();
+                    fabricator.tellClients();
                 }
             }
         }
@@ -194,11 +195,49 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
     }
 
-    /** What a right-click says. */
-    public Component readout() {
-        return Component.translatable("message.void_reclaimer.fabricator.state", status(), jobs.size(), Config.FABRICATOR_QUEUE.get(), itemsToTake())
-                .withStyle(ChatFormatting.GRAY);
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
     }
+
+    /** None for a spectator, who hears vanilla's "can't open": a spectator neither crafts nor takes. */
+    @javax.annotation.Nullable
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
+        return player.isSpectator() ? null : new FabricatorMenu(id, inventory, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    @Override
+    public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+
+    net.minecraft.world.inventory.ContainerData menuData() {
+        return menuData;
+    }
+
+    /** What the screen shows of the job in front, sent every tick while it's open. A done job still here waits for room. */
+    private final net.minecraft.world.inventory.ContainerData menuData = new net.minecraft.world.inventory.ContainerData() {
+        @Override
+        public int get(int index) {
+            FabricatorJob head = jobs.isEmpty() ? null : jobs.get(0);
+            return switch (index) {
+                case FabricatorMenu.PROGRESS -> head == null ? 0 : head.progress();
+                case FabricatorMenu.TOTAL -> head == null ? 0 : head.total();
+                case FabricatorMenu.WAITING -> head != null && head.isDone() ? 1 : 0;
+                default -> 0;
+            };
+        }
+
+        @Override
+        public void set(int index, int value) {}
+
+        @Override
+        public int getCount() {
+            return FabricatorMenu.DATA;
+        }
+    };
 
     /** What it's doing now, in a few words. */
     private Component status() {
