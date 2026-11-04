@@ -5,7 +5,7 @@
       "key": "carbonChain"
     }
   ],
-  "type": "create:pressing",
+  "type": "create:compacting",
   "ingredients": [
     {
       "item": "void_reclaimer:carbon_composite_plate"

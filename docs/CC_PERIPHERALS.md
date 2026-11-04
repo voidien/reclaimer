@@ -245,6 +245,7 @@ Read-only.
 | `getSlurry()` | millibuckets of Bio-Nutrient Slurry it holds |
 | `getCharge()` | how far its charge has come, from 0 to 1 |
 | `getSector()` | the corner sector it stands in, numbered from 0 |
+| `isReceiverDriven()` | whether a Quantum Receiver turns it; another generator turns it but charges nothing |
 
 ## Holo Projector (`HoloPeripheral`)
 Lines count from 1. Writing text switches the projector to text and `setSource` to a readout: the last writer wins.

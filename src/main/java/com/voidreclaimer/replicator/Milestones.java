@@ -3,6 +3,7 @@ package com.voidreclaimer.replicator;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.milestone.Milestone;
+import com.voidreclaimer.api.milestone.MilestoneCriterion;
 import com.voidreclaimer.relic.Relics;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -22,16 +23,18 @@ public final class Milestones {
     public static final ResourceKey<Milestone> FIRST_DUST = key("first_dust");
     /** Placed {@link #STRUCTURE_BLOCKS} blocks. Unlocks the Tether Anchor. */
     public static final ResourceKey<Milestone> FIRST_STRUCTURE = key("first_structure");
-    /** Holding three different kinds of dust at once. Unlocks the Backup Core. */
+    /** Dust of two different kinds gathered (the owner's answer of 2026-11-02: three took too long at the start). Unlocks the Backup Core. */
     public static final ResourceKey<Milestone> DIVERSIFIED = key("diversified");
-    /** Any one dust kind filled to capacity. Unlocks Mk II parts and the Mech frame. */
+    /** {@link #EXPANSION_DUST} of any one kind gathered over the game. Unlocks Mk II parts and the Mech frame. */
     public static final ResourceKey<Milestone> EXPANSION = key("expansion");
 
     /**
-     * The AI has made one item from each nebula chain (Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell,
-     * Micro-Alloy Sheet). Unlocks the Ship sections.
+     * Expansion reached, and one item made from each nebula chain (Coolant Frame Plate, Carbon Composite Plate, High-Efficiency
+     * Solar Cell, Micro-Alloy Sheet). Unlocks the Ship sections.
      */
     public static final ResourceKey<Milestone> STARSHIP = key("starship");
+    /** How much of one kind Expansion asks for: the owner's answer of 2026-11-02, "gather 200 of one kind in total". */
+    public static final float EXPANSION_DUST = 200f;
 
     /** First set foot on ruined Earth. Unlocks the Aeronautics parts (propellers, envelopes, burners, levitite). */
     public static final ResourceKey<Milestone> EARTHFALL = key("earthfall");
@@ -120,8 +123,12 @@ public final class Milestones {
                                                                                     java.util.function.Predicate<ResourceKey<Milestone>> reached) {
         java.util.Set<net.minecraft.resources.ResourceLocation> wanted = new java.util.HashSet<>();
         for (Entry entry : all(access)) {
-            if (!reached.test(entry.key()) && entry.milestone().criterion() instanceof MilestoneCriteria.ItemsMade made) {
-                wanted.addAll(made.items());
+            if (!reached.test(entry.key())) {
+                for (MilestoneCriterion part : MilestoneCriteria.parts(entry.milestone().criterion())) {
+                    if (part instanceof MilestoneCriteria.ItemsMade made) {
+                        wanted.addAll(made.items());
+                    }
+                }
             }
         }
         return wanted;
@@ -131,8 +138,10 @@ public final class Milestones {
     public static int blocksNeeded(RegistryAccess access) {
         int needed = 0;
         for (Entry entry : all(access)) {
-            if (entry.milestone().criterion() instanceof MilestoneCriteria.BlocksPlaced placed) {
-                needed = Math.max(needed, placed.count());
+            for (MilestoneCriterion part : MilestoneCriteria.parts(entry.milestone().criterion())) {
+                if (part instanceof MilestoneCriteria.BlocksPlaced placed) {
+                    needed = Math.max(needed, placed.count());
+                }
             }
         }
         return needed;
@@ -157,11 +166,12 @@ public final class Milestones {
         map.put(AWAKENING, new Milestone(MilestoneCriteria.Always.INSTANCE, 0));
         map.put(FIRST_DUST, new Milestone(new MilestoneCriteria.DustKindsHeld(1), 1));
         map.put(FIRST_STRUCTURE, new Milestone(new MilestoneCriteria.BlocksPlaced(STRUCTURE_BLOCKS), 2));
-        map.put(DIVERSIFIED, new Milestone(new MilestoneCriteria.DustKindsHeld(3), 3));
-        map.put(EXPANSION, new Milestone(new MilestoneCriteria.DustFull(Optional.empty()), 4));
-        map.put(STARSHIP, new Milestone(new MilestoneCriteria.ItemsMade(List.of(VoidReclaimer.id("coolant_frame_plate"),
-                VoidReclaimer.id("carbon_composite_plate"), VoidReclaimer.id("high_efficiency_solar_cell"),
-                VoidReclaimer.id("micro_alloy_sheet"))), 50));
+        map.put(DIVERSIFIED, new Milestone(new MilestoneCriteria.DustKindsHeld(2), 3));
+        map.put(EXPANSION, new Milestone(new MilestoneCriteria.DustCollected(Optional.empty(), EXPANSION_DUST, true), 4));
+        map.put(STARSHIP, new Milestone(new MilestoneCriteria.AllOf(List.of(
+                new MilestoneCriteria.MilestoneReached(EXPANSION.location()),
+                new MilestoneCriteria.ItemsMade(List.of(VoidReclaimer.id("coolant_frame_plate"), VoidReclaimer.id("carbon_composite_plate"),
+                        VoidReclaimer.id("high_efficiency_solar_cell"), VoidReclaimer.id("micro_alloy_sheet"))))), 50));
         map.put(EARTHFALL, new Milestone(new MilestoneCriteria.DimensionVisited(com.voidreclaimer.earth.RuinedEarth.DIMENSION.location()), 60));
         map.put(RESTORATION, new Milestone(new MilestoneCriteria.SectorsRestored(com.voidreclaimer.earth.Sectors.COUNT), 70));
         map.put(CLIMATE_SHIELD, new Milestone(new MilestoneCriteria.ShieldRaised(), 71));

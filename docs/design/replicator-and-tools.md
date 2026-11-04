@@ -19,7 +19,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - The core UI renames it. On death the death screen lists charged cores; picking one spends a charge on respawn, with the deep space spawn as the free default.
   - Items drop and float at the death spot; the HUD death marker points there.
 - Logic for nanites and the tether lives in plain classes (`Nanites`, `Tether`) so Phase 5a can run them from body modules.
-- **Milestones:** First Structure (10 blocks placed) unlocks the Tether Anchor; Diversified (3 dust kinds) unlocks the Backup Core.
+- **Milestones:** First Structure (10 blocks placed) unlocks the Tether Anchor; Diversified (2 dust kinds gathered) unlocks the Backup Core; Expansion is 200 gathered of one kind; Starship needs Expansion first.
 - **Starter nebula:** an opt-in `voidReclaimerStarterNebula` game rule (off by default), locked when the world is created; its center reaches the client through `DustFieldSeed`.
 - **Saved data:** attachment codecs always give defaults (`optionalFieldOf`), and use `lenientOptionalFieldOf` for lists and complex values, so old or partly broken saves load.
 

@@ -210,8 +210,8 @@ class ReplicatorLogicTest {
 
         assertFalse(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS - 1)));
         assertTrue(reached(Milestones.FIRST_STRUCTURE, new MilestoneContext(DustData.EMPTY, Milestones.STRUCTURE_BLOCKS)));
-        assertFalse(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 5, 0, 0))));
-        assertTrue(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 5, 0, 0.1f))));
+        assertFalse(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 0, 0, 0))));
+        assertTrue(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 0, 0, 0.1f))));
 
         ReplicatorData before = UNLOCKED;
         ReplicatorData after = before.withUnlocked(Milestones.FIRST_DUST);
@@ -231,6 +231,35 @@ class ReplicatorLogicTest {
         assertTrue(new MilestoneCriteria.DustCollected(Optional.of(DustKinds.METALLIC), 5).isReached(some));
         assertFalse(new MilestoneCriteria.DustFull(Optional.of(DustKinds.ICE)).isReached(
                 new MilestoneContext(DustData.of(200, 0, 0, 0), 0, 200)), "full of the wrong kind");
+
+        // The owner's answers of 2026-11-02: Expansion is 200 gathered of one kind, not of all together, and Diversified is two kinds.
+        assertFalse(reached(Milestones.EXPANSION, MilestoneContext.of(DustData.of(150, 100, 0, 0))), "200 spread over two kinds");
+        assertTrue(new MilestoneCriteria.DustCollected(Optional.empty(), 200).isReached(MilestoneContext.of(DustData.of(150, 100, 0, 0))),
+                "without of_one_kind it is still the total");
+        assertTrue(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(1, 1, 0, 0))), "two kinds");
+        assertFalse(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(5, 0, 0, 0))), "one kind");
+    }
+
+    @Test
+    void starshipFollowsExpansion() {
+        java.util.Set<ResourceLocation> plates = java.util.Set.of(com.voidreclaimer.VoidReclaimer.id("coolant_frame_plate"),
+                com.voidreclaimer.VoidReclaimer.id("carbon_composite_plate"), com.voidreclaimer.VoidReclaimer.id("high_efficiency_solar_cell"),
+                com.voidreclaimer.VoidReclaimer.id("micro_alloy_sheet"));
+        MilestoneContext made = new MilestoneContext(DustData.of(0, 0, 0, 0), 0, 200, 0, plates);
+        assertFalse(reached(Milestones.STARSHIP, made), "all four plates, no Expansion");
+        assertTrue(reached(Milestones.STARSHIP, made.withReached(java.util.Set.of(Milestones.EXPANSION.location()))));
+        assertFalse(reached(Milestones.STARSHIP, new MilestoneContext(DustData.of(0, 0, 0, 0), 0, 200, 0, java.util.Set.of())
+                .withReached(java.util.Set.of(Milestones.EXPANSION.location()))), "Expansion, no plates");
+    }
+
+    @Test
+    void partsLookInsideAllOf() {
+        MilestoneCriteria.BlocksPlaced blocks = new MilestoneCriteria.BlocksPlaced(5);
+        MilestoneCriteria.AllOf inner = new MilestoneCriteria.AllOf(List.of(blocks));
+        MilestoneCriteria.AllOf outer = new MilestoneCriteria.AllOf(List.of(new MilestoneCriteria.MilestoneReached(Milestones.EXPANSION.location()), inner));
+        assertTrue(MilestoneCriteria.parts(outer).contains(blocks), "a part two deep");
+        assertEquals(4, MilestoneCriteria.parts(outer).size());
+        assertEquals(List.of(blocks), MilestoneCriteria.parts(blocks));
     }
 
     private static boolean reached(ResourceKey<Milestone> key, MilestoneContext context) {

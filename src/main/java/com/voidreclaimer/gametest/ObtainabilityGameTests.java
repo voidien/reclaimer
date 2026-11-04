@@ -69,6 +69,31 @@ public final class ObtainabilityGameTests {
         return new MilestoneContext(dust, dust, 1000, 100f, 4, items, Set.of(), com.voidreclaimer.earth.Sectors.COUNT);
     }
 
+    /**
+     * The milestones a player in {@code done} reaches, one after another as a check does, so a milestone that follows another
+     * (milestone_reached) sees it. Schematic milestones count as found. Not every id at once: that would hide a loop or a misspelt id.
+     */
+    private static Set<ResourceLocation> reachable(net.minecraft.core.RegistryAccess access, MilestoneContext done) {
+        Set<ResourceLocation> reached = new java.util.HashSet<>();
+        for (Milestones.Entry entry : Milestones.all(access)) {
+            if (entry.milestone().criterion() instanceof com.voidreclaimer.replicator.MilestoneCriteria.Taught) {
+                reached.add(entry.key().location());
+            }
+        }
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            MilestoneContext context = done.withReached(reached);
+            for (Milestones.Entry entry : Milestones.all(access)) {
+                if (!reached.contains(entry.key().location()) && entry.milestone().isReached(context)) {
+                    reached.add(entry.key().location());
+                    grew = true;
+                }
+            }
+        }
+        return reached;
+    }
+
     /** The most dust of any kind the biggest body can store: every chassis with Mk II storage pods on all storage mounts. */
     static float biggestCapacity(ServerPlayer player) {
         return biggestCapacity(player, Integer.MAX_VALUE);
@@ -283,7 +308,7 @@ public final class ObtainabilityGameTests {
             List<Item> parts = parts();
             helper.assertTrue(parts.size() > 60, "found only " + parts.size() + " parts; the component scan is broken");
             float capacity = biggestCapacity(player);
-            MilestoneContext done = everythingDone();
+            Set<ResourceLocation> reachable = reachable(player.registryAccess(), everythingDone());
             List<String> problems = new ArrayList<>();
             for (Item item : parts) {
                 String name = BuiltInRegistries.ITEM.getKey(item).getPath();
@@ -301,7 +326,7 @@ public final class ObtainabilityGameTests {
                 // An old part's milestone is reached by nothing but a schematic from a wreck, so finding one is its way in.
                 if (milestone.criterion() instanceof com.voidreclaimer.replicator.MilestoneCriteria.Taught) {
                     Replicator.grant(player, replicator.milestone());
-                } else if (!milestone.isReached(done)) {
+                } else if (!reachable.contains(replicator.milestone().location())) {
                     problems.add(name + ": milestone " + replicator.milestone().location() + " can never be reached");
                     continue;
                 }
