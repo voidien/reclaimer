@@ -57,7 +57,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * the wave leaves, so nothing is spent on a charge that does not finish. Automation only puts things in ({@link #items()},
  * {@link #fluids()}).
  */
-public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout {
+public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable {
     public enum Start {
         STARTED, BUSY, WRONG_WORLD, NOT_ASSEMBLED, OFF_PLANET, SECTOR_RESTORED, NO_PROFILE, NO_CATALYST, NO_WATER, NO_SLURRY, NO_ROTATION;
 
@@ -164,6 +164,17 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     /** The raw catalyst slot, for the block itself, scripts and tests. */
     public ItemStackHandler catalyst() {
         return catalyst;
+    }
+
+    /**
+     * Empties it without dropping anything. Sable calls this on the old block once it has copied it into a ship, or out of one, and then
+     * removes the block: without it, the drops of a break would come as well as the copy (the Fabricator's review, 2026-11-04).
+     */
+    @Override
+    public void clearContent() {
+        for (int slot = 0; slot < catalyst.getSlots(); slot++) {
+            catalyst.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
     }
 
     public FluidTank waterTank() {

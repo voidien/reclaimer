@@ -37,7 +37,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** What a Probe Launcher holds and knows: one payload, a stack of casings, its coils, its Forge Energy, and where it is aimed. */
-public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, MachineGoggles.Readout {
+public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, MachineGoggles.Readout, net.minecraft.world.Clearable {
     public static final int COIL_SLOTS = 12;
     private static final String PAYLOAD = "payload";
     private static final String CASINGS = "casings";
@@ -150,6 +150,23 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
 
     public ItemStackHandler coils() {
         return coils;
+    }
+
+    /**
+     * Empties it without dropping anything. Sable calls this on the old block once it has copied it into a ship, or out of one, and then
+     * removes the block: without it, the drops of a break would come as well as the copy (the Fabricator's review, 2026-11-04).
+     */
+    @Override
+    public void clearContent() {
+        for (int slot = 0; slot < payload.getSlots(); slot++) {
+            payload.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
+        for (int slot = 0; slot < casings.getSlots(); slot++) {
+            casings.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
+        for (int slot = 0; slot < coils.getSlots(); slot++) {
+            coils.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
     }
 
     public IEnergyStorage energy() {

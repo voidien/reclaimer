@@ -36,7 +36,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** A Data Monolith. It runs on Forge Energy from any energy mod and goes dark without it, and its slots hold tributes for a funnel to empty. */
-public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised {
+public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Raised, net.minecraft.world.Clearable {
     public static final int SLOTS = 9;
     private static final String ENERGY = "energy";
     private static final String TRIBUTES = "tributes";
@@ -303,6 +303,20 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
     /** What is waiting to be decoded. */
     public ItemStackHandler archive() {
         return archive;
+    }
+
+    /**
+     * Empties it without dropping anything. Sable calls this on the old block once it has copied it into a ship, or out of one, and then
+     * removes the block: without it, the drops of a break would come as well as the copy (the Fabricator's review, 2026-11-04).
+     */
+    @Override
+    public void clearContent() {
+        for (int slot = 0; slot < tributes.getSlots(); slot++) {
+            tributes.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
+        for (int slot = 0; slot < archive.getSlots(); slot++) {
+            archive.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
     }
 
     /** The game time the decode under way finishes, or 0 with none. */

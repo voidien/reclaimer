@@ -116,6 +116,139 @@ public final class StationGameTests {
         });
     }
 
+    /** A block that holds items, where it sits on the test station (from the core), and its item slots. */
+    private record Holder(String name, java.util.function.Supplier<net.minecraft.world.level.block.Block> block, BlockPos offset,
+                          java.util.function.Function<net.minecraft.world.level.block.entity.BlockEntity, net.neoforged.neoforge.items.IItemHandlerModifiable> slots) {}
+
+    private static final List<Holder> HOLDERS = List.of(
+            new Holder("station core", com.voidreclaimer.registry.ModBlocks.STATION_CORE::get, BlockPos.ZERO,
+                    be -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) be)),
+            new Holder("fabricator", com.voidreclaimer.registry.ModBlocks.FABRICATOR::get, new BlockPos(0, 0, 4),
+                    be -> ((com.voidreclaimer.fabricator.FabricatorBlockEntity) be).output()),
+            new Holder("payload chamber", com.voidreclaimer.registry.ModBlocks.PAYLOAD_CHAMBER::get, new BlockPos(1, 0, 1),
+                    be -> ((com.voidreclaimer.machine.PayloadChamberBlockEntity) be).inventory()),
+            new Holder("probe launcher", com.voidreclaimer.registry.ModBlocks.PROBE_LAUNCHER::get, new BlockPos(-1, 0, 1),
+                    be -> ((com.voidreclaimer.probe.ProbeLauncherBlockEntity) be).coils()),
+            new Holder("data monolith", com.voidreclaimer.registry.ModBlocks.DATA_MONOLITH::get, new BlockPos(1, 0, 2),
+                    be -> ((com.voidreclaimer.monolith.MonolithBlockEntity) be).tributes()),
+            new Holder("launch controller", com.voidreclaimer.registry.ModBlocks.LAUNCH_CONTROLLER::get, new BlockPos(-1, 0, 2),
+                    be -> ((com.voidreclaimer.launch.LaunchControllerBlockEntity) be).inventory()),
+            new Holder("terraforming spire", com.voidreclaimer.registry.ModBlocks.TERRAFORMING_SPIRE::get, new BlockPos(1, 0, 3),
+                    be -> ((com.voidreclaimer.terraform.SpireBlockEntity) be).catalyst()),
+            new Holder("relic locker", com.voidreclaimer.registry.ModBlocks.RELIC_LOCKER::get, new BlockPos(-1, 0, 3),
+                    be -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) be)),
+            new Holder("cargo railgun", com.voidreclaimer.registry.ModBlocks.CARGO_RAILGUN::get, new BlockPos(0, 1, 1),
+                    be -> new net.neoforged.neoforge.items.wrapper.InvWrapper(((com.voidreclaimer.railgun.RailgunEnd) be).crate())),
+            new Holder("railgun catcher", com.voidreclaimer.registry.ModBlocks.RAILGUN_CATCHER::get, new BlockPos(0, 1, 2),
+                    be -> new net.neoforged.neoforge.items.wrapper.InvWrapper(((com.voidreclaimer.railgun.RailgunEnd) be).crate())));
+
+    /**
+     * Every block of ours that drops its items when broken keeps them once, aboard a station and set down again: Sable copies a block and
+     * then removes the old one, so each must be Clearable, or its items come twice. A new block that holds items belongs in HOLDERS.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void everyBlockThatHoldsItemsKeepsThemOnceAboardAStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(272_400, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            // The world's railgun flights outlive a run: a spill an earlier, failed run sent off would count here. Only this test sends nuggets.
+            for (var flight : com.voidreclaimer.railgun.RailgunFlights.of(space)) {
+                if (nuggetsIn(space, flight) > 0) {
+                    com.voidreclaimer.railgun.RailgunFlights.forget(space, flight.id());
+                }
+            }
+            hull(server, space, pos);
+            for (Holder holder : HOLDERS) {
+                if (!holder.offset().equals(BlockPos.ZERO)) {
+                    space.setBlock(pos.offset(holder.offset()), holder.block().get().defaultBlockState(), 3);
+                }
+                holder.slots().apply(space.getBlockEntity(pos.offset(holder.offset())))
+                        .setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 5));
+            }
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("Holders");
+            helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
+            helper.runAfterDelay(5, () -> {
+                List<BlockPos> aboard = new java.util.ArrayList<>();
+                for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (!ship.isRemoved() && "Holders".equals(ship.getName())) {
+                        com.voidreclaimer.ship.Ships.blocksOf(space, ship).forEach(p -> aboard.add(p.immutable()));
+                    }
+                }
+                helper.assertTrue(!aboard.isEmpty(), "no station named Holders");
+                String lifted = held(space, aboard);
+                BlockPos plot = aboard.get(0);
+                helper.assertTrue(nuggetsAround(space, pos) == 0, "lifting it dropped " + nuggetsAround(space, pos) + " nuggets; aboard: " + lifted);
+                helper.assertTrue(lifted.equals(allFive()), "aboard, the blocks hold " + lifted);
+                helper.assertTrue(StationAssembly.disassemble(coreOf(space, "Holders")) == StationAssembly.Result.DISASSEMBLED, "setting down failed");
+                helper.runAfterDelay(5, () -> {
+                    List<BlockPos> around = new java.util.ArrayList<>();
+                    BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 12)).forEach(p -> around.add(p.immutable()));
+                    String down = held(space, around);
+                    helper.assertTrue(nuggetsAround(space, pos) == 0 && nuggetsAround(space, plot) == 0,
+                            "setting it down dropped " + nuggetsAround(space, pos) + " nuggets here and " + nuggetsAround(space, plot) + " in the plot");
+                    helper.assertTrue(down.equals(allFive()), "set down, the blocks hold " + down);
+                    for (BlockPos p : around) {
+                        if (space.getBlockEntity(p) instanceof net.minecraft.world.Clearable clearable) {
+                            clearable.clearContent();
+                        }
+                    }
+                    clearArea(server, space, pos);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** What each holder among {@code places} holds, as "name=nuggets" in HOLDERS' order. */
+    private static String held(ServerLevel space, List<BlockPos> places) {
+        List<String> out = new java.util.ArrayList<>();
+        for (Holder holder : HOLDERS) {
+            int count = -1;
+            for (BlockPos p : places) {
+                if (space.getBlockState(p).is(holder.block().get()) && space.getBlockEntity(p) != null) {
+                    var slots = holder.slots().apply(space.getBlockEntity(p));
+                    count = 0;
+                    for (int slot = 0; slot < slots.getSlots(); slot++) {
+                        count += slots.getStackInSlot(slot).is(net.minecraft.world.item.Items.IRON_NUGGET) ? slots.getStackInSlot(slot).getCount() : 0;
+                    }
+                }
+            }
+            out.add(holder.name() + "=" + count);
+        }
+        return String.join(", ", out);
+    }
+
+    private static String allFive() {
+        return String.join(", ", HOLDERS.stream().map(holder -> holder.name() + "=5").toList());
+    }
+
+    /** Nuggets lying near {@code pos}, and in railgun flights: a railgun's spill sends its crate off as a flight that lands later. */
+    private static int nuggetsAround(ServerLevel space, BlockPos pos) {
+        int lying = space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(12),
+                        e -> e.getItem().is(net.minecraft.world.item.Items.IRON_NUGGET))
+                .stream().mapToInt(e -> e.getItem().getCount()).sum();
+        int flying = 0;
+        for (var flight : com.voidreclaimer.railgun.RailgunFlights.of(space)) {
+            if (flight.link().catcher().pos().distManhattan(pos) <= 64) {
+                flying += nuggetsIn(space, flight);
+            }
+        }
+        return lying + flying;
+    }
+
+    private static int nuggetsIn(ServerLevel space, com.voidreclaimer.railgun.RailgunFlight flight) {
+        int count = 0;
+        for (var tag : flight.stacks()) {
+            var stack = net.minecraft.world.item.ItemStack.parseOptional(space.registryAccess(), tag);
+            count += stack.is(net.minecraft.world.item.Items.IRON_NUGGET) ? stack.getCount() : 0;
+        }
+        return count;
+    }
+
     /** Planks its jobs took count two each (a stick job makes four sticks of two planks), sticks in its output one each. */
     private static int worth(com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator) {
         int worth = 0;

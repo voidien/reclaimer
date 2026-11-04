@@ -28,7 +28,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 /** Either end of a railgun: a crate's worth of slots, for funnels and pipes, and a Forge Energy buffer. */
 public abstract class RailgunEnd extends BlockEntity implements MenuProvider, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable {
     /** Slots in a crate: a chest's. */
     public static final int SLOTS = 27;
     private static final String ENERGY = "energy";
@@ -122,6 +122,15 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
         }
         crate.setChanged();
         return stacks;
+    }
+
+    /**
+     * Empties its crate without spilling it. Sable calls this on the old block once it has copied it into a ship, or out of one, and then
+     * removes the block: without it, the spill of a break would send a second copy of the crate (the Fabricator's review, 2026-11-04).
+     */
+    @Override
+    public void clearContent() {
+        crate.clearContent();
     }
 
     /** How many of its slots hold something. */
