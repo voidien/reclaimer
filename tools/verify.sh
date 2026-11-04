@@ -59,6 +59,8 @@ fi
 # Datagen reads built-in maps all over the code (Milestones.BUILTIN, DustKinds.BUILTIN, Pylons.BUILT_IN, ...), so any server-side change
 # can change its output: the check is about ten seconds, cheaper than a stale data file found on main.
 if [ "${1:-}" = "all" ] || [ -n "$server" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; then
+    # A cache line for a file a checkout or merge has since changed would make runData skip that file, and a stale file pass.
+    python3 tools/datagen_cache.py >/dev/null
     run data timeout 300 ./gradlew runData
     if ! git diff --quiet -- src/generated; then echo "FAIL  runData changed src/generated: commit it"; failed=1; fi
 fi
@@ -70,6 +72,9 @@ if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_lan
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/relic_templates|/structure/relic/'; then
     run relics python3 tools/relic_templates.py --check
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(datagen_cache|test_datagen_cache)'; then
+    run datagen-cache python3 tools/test_datagen_cache.py
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/progress_fold|^docs/progress/'; then
     run progress python3 tools/test_progress_fold.py
