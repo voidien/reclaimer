@@ -54,7 +54,7 @@ if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
         run aero tools/gametest.sh aero
     fi
 else
-    echo "skip  GameTests: nothing here reaches the server (CI runs them on main after the merge)"
+    echo "skip  GameTests: nothing here reaches the server (tools/ci-local.sh runs them on main after the merge)"
 fi
 if [ "${1:-}" = "all" ] || touches '^src/main/java/com/voidreclaimer/(datagen|registry)/|^src/generated/'; then
     run data timeout 300 ./gradlew runData
@@ -63,8 +63,8 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/art/'; then
     run art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py'
 fi
-if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land)'; then
-    run verified bash tools/test_verified.sh
+if [ "${1:-}" = "all" ] || touches '^tools/(verified|test_verified|land|test_land)'; then
+    run verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh'
 fi
 if [ "${1:-}" = "all" ] || touches '^tools/relic_templates|/structure/relic/'; then
     run relics python3 tools/relic_templates.py --check
