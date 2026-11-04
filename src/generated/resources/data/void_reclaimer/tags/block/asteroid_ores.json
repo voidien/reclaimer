@@ -8,6 +8,9 @@
     "void_reclaimer:asteroid_lead_ore",
     "void_reclaimer:asteroid_nickel_ore",
     "void_reclaimer:asteroid_lithium_ore",
-    "void_reclaimer:asteroid_void_alloy_ore"
+    "void_reclaimer:asteroid_void_alloy_ore",
+    "void_reclaimer:asteroid_redstone_ore",
+    "void_reclaimer:asteroid_quartz_ore",
+    "void_reclaimer:asteroid_platinum_ore"
   ]
 }

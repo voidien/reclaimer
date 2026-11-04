@@ -1,0 +1,9 @@
+{
+  "block": "void_reclaimer:asteroid_redstone_ore",
+  "kinds": [
+    "void_reclaimer:metallic",
+    "void_reclaimer:carbon"
+  ],
+  "min_radius": 18.0,
+  "share": 0.05
+}

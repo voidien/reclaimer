@@ -121,6 +121,31 @@ public final class MiningLaserGameTests {
         });
     }
 
+    /** Redstone, Nether Quartz and platinum ore come out whole too: four or five redstone, one quartz, one raw platinum. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLaserTakesRedstoneQuartzAndPlatinumWhole(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(189_200, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = withLaser(helper, origin);
+            BlockPos rock = origin.offset(0, 0, 8);
+            net.minecraft.world.item.Item platinum = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("createpropulsion:raw_platinum"));
+            helper.assertTrue(platinum != Items.AIR, "Create Propulsion has no raw platinum");
+            record Ore(net.minecraft.world.level.block.Block block, net.minecraft.world.item.Item drop, int least, int most) {}
+            for (Ore ore : java.util.List.of(new Ore(ModBlocks.ASTEROID_REDSTONE_ORE.get(), Items.REDSTONE, 4, 5),
+                    new Ore(ModBlocks.ASTEROID_QUARTZ_ORE.get(), Items.QUARTZ, 1, 1), new Ore(ModBlocks.ASTEROID_PLATINUM_ORE.get(), platinum, 1, 1))) {
+                space.setBlock(rock, ore.block().defaultBlockState(), 3);
+                helper.assertTrue(player.gameMode.destroyBlock(rock), "the laser couldn't break " + ore.block());
+                var dropped = space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(rock).inflate(2.0));
+                int count = dropped.stream().filter(item -> item.getItem().is(ore.drop())).mapToInt(item -> item.getItem().getCount()).sum();
+                helper.assertTrue(count >= ore.least() && count <= ore.most(), ore.block() + " dropped " + count + " " + ore.drop() + ", all: " + dropped);
+                dropped.forEach(net.minecraft.world.entity.Entity::discard);
+            }
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** A Mech and up: a Drone can't carry one. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDroneCantCarryALaser(GameTestHelper helper) {

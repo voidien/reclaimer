@@ -140,6 +140,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ASTEROID_NICKEL_ORE.get());
                 output.accept(ModItems.ASTEROID_LITHIUM_ORE.get());
                 output.accept(ModItems.ASTEROID_VOID_ALLOY_ORE.get());
+                output.accept(ModItems.ASTEROID_REDSTONE_ORE.get());
+                output.accept(ModItems.ASTEROID_QUARTZ_ORE.get());
+                output.accept(ModItems.ASTEROID_PLATINUM_ORE.get());
                 output.accept(ModItems.RICH_ASTEROID_SILICATE.get());
                 output.accept(ModItems.RICH_ASTEROID_ICE.get());
                 output.accept(ModItems.RICH_ASTEROID_CARBON.get());
