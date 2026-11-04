@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.voidreclaimer.machine.MachineGoggles;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -19,13 +20,18 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * capability. A short supply gives a proportional push. The server tick decides the force; the physics tick only reads
  * it. The subclasses set the numbers.
  */
-public abstract class ElectricThrusterBlockEntity extends BlockEntity implements BlockEntitySubLevelActor, ThrusterLike {
+public abstract class ElectricThrusterBlockEntity extends BlockEntity implements BlockEntitySubLevelActor, ThrusterLike,
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private volatile double force;
     /** A Helm's throttle, or -1 when redstone decides; it holds for the game tick it was set in and the next, whatever the tick order. */
     private double commanded = -1;
     private long commandedAt = Long.MIN_VALUE;
+    /** On a client, the throttle it fires at as the server said, in percent, or -1 when it isn't firing: a Helm's command is the server's alone. */
+    private int firingSeen = -1;
+    /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
 
     protected ElectricThrusterBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -81,6 +87,7 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ElectricThrusterBlockEntity thruster) {
+        tellClients(level, pos, state, thruster);
         double throttle = thruster.throttle();
         if (!thruster.enabled() || throttle <= 0.0) {
             thruster.force = 0.0;
@@ -92,6 +99,59 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
             thruster.stored -= draw.energy();
             thruster.setChanged();
         }
+    }
+
+    /** What a client knows of it is what the goggles show: it hears once a second, when that has changed. */
+    private static void tellClients(Level level, BlockPos pos, BlockState state, ElectricThrusterBlockEntity thruster) {
+        if (level.getGameTime() % 20 == 0) {
+            int now = MachineGoggles.shown(thruster::addMachineLines);
+            if (now != thruster.shown) {
+                thruster.shown = now;
+                level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** The throttle it fires at now, in percent, or -1 when it isn't firing. */
+    private int firing() {
+        if (level != null && level.isClientSide) {
+            return firingSeen;
+        }
+        return force > 0.0 ? (int) Math.round(throttle() * 100.0) : -1;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** Firing and at what throttle, or why not, then its power. */
+    @Override
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
+        int firing = firing();
+        if (!enabled()) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GRAY, "thruster.off");
+        } else if (firing >= 0) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.AQUA, "thruster.firing", firing);
+        } else if (stored <= 0) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GOLD, "thruster.no_power");
+        } else {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GRAY, "thruster.idle");
+        }
+        MachineGoggles.energy(lines, stored, feBuffer());
+    }
+
+    /** The client gets what the goggles show: its power, and the throttle only the server knows. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putInt("firing", firing());
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -112,6 +172,9 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt("energy"));
+        if (tag.contains("firing")) {
+            firingSeen = tag.getInt("firing");
+        }
     }
 
     /** Takes energy up to the configured buffer; gives none back. */

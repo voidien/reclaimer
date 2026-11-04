@@ -3,6 +3,7 @@ package com.voidreclaimer.ship;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.ship.ThrusterFuel;
+import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.machine.MachineMath;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataMaps;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
  * force acts at the block, so one placed off-centre also turns the ship. The server tick decides the force; the physics
  * tick only reads it.
  */
-public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, ThrusterLike {
+public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, ThrusterLike, MachineGoggles.Readout {
     private final FluidTank tank = new FluidTank(Config.THRUSTER_TANK.getDefault(), stack -> fuelOf(stack) != null);
     /** Fractions of a mB already burned but not yet taken from the tank. */
     private double burnDebt;
@@ -34,6 +35,10 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
     private double commanded = -1;
     private long commandedAt = Long.MIN_VALUE;
     private volatile double force;
+    /** On a client, the throttle it fires at as the server said, in percent, or -1 when it isn't firing: a Helm's command is the server's alone. */
+    private int firingSeen = -1;
+    /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
 
     public ChemicalThrusterBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -138,11 +143,65 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         ThrusterPush.apply(subLevel, worldPosition, pushDirection(), current, dt);
     }
 
+    /** What a client knows of it is what the goggles show, so it hears when that changes, about twice a second at most. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level != null && !level.isClientSide) {
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
+        }
+    }
+
+    /** The throttle it fires at now, in percent, or -1 when it isn't firing. */
+    private int firing() {
+        if (level != null && level.isClientSide) {
+            return firingSeen;
+        }
+        return force > 0.0 ? (int) Math.round(throttle() * 100.0) : -1;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
+        return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
+    }
+
+    /** Firing and at what throttle, or why not, then its fuel. */
+    @Override
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
+        int firing = firing();
+        if (!works()) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GOLD, notHere());
+        } else if (firing >= 0) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.AQUA, "thruster.firing", firing);
+        } else if (tank.isEmpty()) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GOLD, "thruster.no_fuel");
+        } else if (MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get()) <= 0.0) {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GOLD, "thruster.slow");
+        } else {
+            MachineGoggles.say(lines, net.minecraft.ChatFormatting.GRAY, "thruster.idle");
+        }
+        if (!tank.isEmpty()) {
+            MachineGoggles.tank(lines, tank.getFluid().getHoverName(), tank.getFluid(), tank.getCapacity());
+        }
+    }
+
+    /** The goggles' word for why it won't fire where it is. */
+    protected String notHere() {
+        return "thruster.off";
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.put("tank", tank.writeToNBT(registries, new CompoundTag()));
         tag.putDouble("burn_debt", burnDebt);
+        if (clientPacket) {
+            tag.putInt("firing", firing());
+        }
     }
 
     @Override
@@ -150,5 +209,8 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         super.read(tag, registries, clientPacket);
         tank.readFromNBT(registries, tag.getCompound("tank"));
         burnDebt = tag.getDouble("burn_debt");
+        if (clientPacket) {
+            firingSeen = tag.getInt("firing");
+        }
     }
 }
