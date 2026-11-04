@@ -804,6 +804,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.probe_launcher.text_4", "Type where to aim on its screen, and it fires there if that is in range");
         add("void_reclaimer.ponder.probe_launcher.text_5", "Or fire blind: it shoots as far as it can the way it faces");
         add("void_reclaimer.ponder.probe_launcher.text_6", "As built it is short and slow: Launcher Coils in its screen add range and speed");
+        add("void_reclaimer.ponder.relay.header", "Carrying a Signal with Relays");
+        add("void_reclaimer.ponder.relay.text_1", "An Uplink Seat links you to a Remote Shell, as far as its signal reaches");
+        add("void_reclaimer.ponder.relay.text_2", "A Relay carries the signal on, from relay to relay, but only while it runs on Forge Energy");
+        add("void_reclaimer.ponder.relay.text_3", "Lit, it reaches further the more of the Dyson Sphere is built. Without power it goes dark and carries nothing");
+        add("void_reclaimer.ponder.relay.text_4", "Right-click it, or wear Engineer's Goggles, to read its power and reach");
+        add("void_reclaimer.ponder.charging_pad.header", "Charging Helper Drones");
+        add("void_reclaimer.ponder.charging_pad.text_1", "A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach");
+        add("void_reclaimer.ponder.charging_pad.text_2", "It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach");
+        add("void_reclaimer.ponder.charging_pad.text_3", "Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");

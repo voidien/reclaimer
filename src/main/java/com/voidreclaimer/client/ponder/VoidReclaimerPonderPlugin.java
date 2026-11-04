@@ -22,5 +22,7 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.HEATER.getId(), "heater", MachineScenes::heater);
         helper.addStoryBoard(ModBlocks.QUANTUM_RECEIVER.getId(), "quantum_receiver", MachineScenes::quantumReceiver);
         helper.addStoryBoard(ModBlocks.PROBE_LAUNCHER.getId(), "probe_launcher", MachineScenes::probeLauncher);
+        helper.addStoryBoard(ModBlocks.RELAY.getId(), "relay", MachineScenes::relay);
+        helper.addStoryBoard(ModBlocks.CHARGING_PAD.getId(), "charging_pad", MachineScenes::chargingPad);
     }
 }
