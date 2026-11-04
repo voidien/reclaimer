@@ -277,6 +277,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         Kit.frame(graphics, left, top, WIDTH, HEIGHT, margin);
         if (tab == bodyTab) {
+            // The tree column gets a box too: where the screen is tight, the frame's circuit band reaches in under it.
+            Kit.inset(graphics, left + 4, top + 36, left + 6 + BodyPanel.TREE_WIDTH + 2, top + HEIGHT - 6);
             Kit.inset(graphics, left + 6 + BodyPanel.TREE_WIDTH + 4, top + 38, left + WIDTH - 6, top + HEIGHT - 6);
             return;
         }
