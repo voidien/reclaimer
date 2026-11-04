@@ -288,6 +288,27 @@ public final class ModBlocks {
         return java.util.Collections.unmodifiableMap(sets);
     }
 
+    /** A window in a hull: steel-framed glass, sturdier than glass and still see-through. */
+    public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> VIEWPORT = BLOCKS.registerBlock("viewport",
+            net.minecraft.world.level.block.TransparentBlock::new, seeThrough(1.0f, SoundType.GLASS));
+    /** A thin viewport, joining its neighbours as a glass pane does. */
+    public static final DeferredBlock<net.minecraft.world.level.block.IronBarsBlock> VIEWPORT_PANE = BLOCKS.registerBlock("viewport_pane",
+            net.minecraft.world.level.block.IronBarsBlock::new, seeThrough(0.6f, SoundType.GLASS));
+    /** An open steel floor: you see through it, and it weighs little. */
+    public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> DECK_GRATING = BLOCKS.registerBlock("deck_grating",
+            net.minecraft.world.level.block.TransparentBlock::new, seeThrough(1.0f, SoundType.COPPER_GRATE));
+    /** Half a grating: a catwalk. */
+    public static final DeferredBlock<net.minecraft.world.level.block.SlabBlock> DECK_GRATING_SLAB = BLOCKS.registerBlock("deck_grating_slab",
+            net.minecraft.world.level.block.SlabBlock::new,
+            seeThrough(1.0f, SoundType.COPPER_GRATE));
+
+    /** A see-through ship block: no occlusion, no mob spawns, no suffocation, as glass. */
+    private static BlockBehaviour.Properties seeThrough(float hardness, SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(hardness, 6.0f).sound(sound).noOcclusion()
+                .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
+                .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false);
+    }
+
     /** Each of {@link #STONE_TYPES}' blocks, by name, in the same order. */
     public static final java.util.Map<String, DeferredBlock<AsteroidBlock>> ASTEROID_STONES = stones();
 

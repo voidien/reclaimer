@@ -70,7 +70,39 @@ public class HullGameTests {
         });
     }
 
-    /** Where the grades come from: basic plating from the Replicator at First Structure, the better ones from the Fabricator at Expansion. */
+    /**
+     * Viewports and grating weigh little and let light and sight through: each lighter than a Hull Plate, a pane lighter than its viewport,
+     * a grating slab half its block; none blocks light or view, and nothing spawns on them. A viewport is sturdier than glass.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void viewportsAndGratingAreLightAndSeeThrough(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_804, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double plate = mass(level, pos, ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState());
+            double viewport = mass(level, pos, ModBlocks.VIEWPORT.get().defaultBlockState());
+            double pane = mass(level, pos, ModBlocks.VIEWPORT_PANE.get().defaultBlockState());
+            double grating = mass(level, pos, ModBlocks.DECK_GRATING.get().defaultBlockState());
+            double slab = mass(level, pos, ModBlocks.DECK_GRATING_SLAB.get().defaultBlockState());
+            double doubled = mass(level, pos, ModBlocks.DECK_GRATING_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE));
+            String masses = "plate " + plate + ", viewport " + viewport + ", pane " + pane + ", grating " + grating + " (slab " + slab + ", double " + doubled + ")";
+            helper.assertTrue(viewport < plate && pane > 0 && pane < viewport && grating > 0 && grating < plate, "masses: " + masses);
+            helper.assertTrue(Math.abs(slab - grating / 2) < 1e-6 && Math.abs(doubled - grating) < 1e-6, "grating slab: " + masses);
+            for (BlockState state : List.of(ModBlocks.VIEWPORT.get().defaultBlockState(), ModBlocks.VIEWPORT_PANE.get().defaultBlockState(),
+                    ModBlocks.DECK_GRATING.get().defaultBlockState(), ModBlocks.DECK_GRATING_SLAB.get().defaultBlockState())) {
+                level.setBlock(pos, state, 3);
+                BlockState placed = level.getBlockState(pos);
+                helper.assertTrue(!placed.canOcclude() && placed.getLightBlock(level, pos) == 0 && !placed.isViewBlocking(level, pos)
+                        && !placed.isValidSpawn(level, pos, net.minecraft.world.entity.EntityType.ZOMBIE), placed + " should let light and sight through and spawn nothing");
+            }
+            float viewportHardness = ModBlocks.VIEWPORT.get().defaultBlockState().getDestroySpeed(level, pos);
+            helper.assertTrue(viewportHardness > Blocks.GLASS.defaultBlockState().getDestroySpeed(level, pos), "a viewport (" + viewportHardness + ") should outlast glass");
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** Where they come from: basic plates, viewports and grating from the Replicator at First Structure, the better plates from the Fabricator at Expansion. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void hullPlatingRecipesOpenAsPlanned(GameTestHelper helper) {
         ServerLevel level = TestPlayers.deepSpace(helper);
@@ -82,6 +114,13 @@ public class HullGameTests {
             helper.assertTrue(holder != null && holder.value().milestone().equals(java.util.Optional.of(com.voidreclaimer.replicator.Milestones.EXPANSION)),
                     "no Fabricator " + name + " at Expansion");
         }
+        for (String name : List.of("viewport", "deck_grating")) {
+            var holder = level.getRecipeManager().byKey(VoidReclaimer.id("replicator/" + name)).orElse(null);
+            helper.assertTrue(holder != null && holder.value() instanceof com.voidreclaimer.replicator.ReplicatorRecipe recipe
+                    && recipe.milestone().equals(com.voidreclaimer.replicator.Milestones.FIRST_STRUCTURE), "no Replicator " + name + " at First Structure: " + holder);
+        }
+        helper.assertTrue(level.getRecipeManager().byKey(VoidReclaimer.id("create/hull/deck_grating")).isPresent()
+                && level.getRecipeManager().byKey(VoidReclaimer.id("hull/viewport_pane")).isPresent(), "no saw grating or viewport panes");
         helper.assertTrue(level.getRecipeManager().byKey(VoidReclaimer.id("hull/hull_plating_slab")).isPresent()
                 && level.getRecipeManager().byKey(VoidReclaimer.id("hull/armored_plating_stairs_cut")).isPresent(), "no slab or stairs recipes");
         helper.succeed();
