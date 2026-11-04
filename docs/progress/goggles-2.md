@@ -1,0 +1,2 @@
+## Create's goggles on the Relay and the Backup Core
+- With goggles on, a Relay shows whether it is online, its power and use, its reach and its ion shield. A Backup Core shows its name, charges and the sunlight gathered towards the next. The Relay sends the client its power once a second when it changed; the Backup Core already sent what its screen needs. The count of relays in the level is left out: the client can't know it. `GogglesGameTests.theGogglesReadTheRelayAndTheBackupCore`.

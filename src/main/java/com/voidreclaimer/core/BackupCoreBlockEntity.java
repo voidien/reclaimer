@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A placed Backup Core: its owner, name and stored respawn charges. Sunlight slowly adds charges. */
-public final class BackupCoreBlockEntity extends BlockEntity {
+public final class BackupCoreBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
     public static final int MAX_NAME_LENGTH = 24;
     private static final int SUN_UPDATE_TICKS = 20;
 
@@ -51,6 +51,25 @@ public final class BackupCoreBlockEntity extends BlockEntity {
     }
 
     /** Fraction 0..1 toward the next sunlight charge. */
+    /** Create's goggles: its name, charges and sunlight, which the client already has for its screen. */
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        for (net.minecraft.network.chat.Component line : goggleLines()) {
+            tooltip.add(net.minecraft.network.chat.Component.literal("    ").append(line));
+        }
+        return true;
+    }
+
+    /** The goggle lines: its name (or the block's), charges and the sunlight gathered towards the next one. */
+    public java.util.List<net.minecraft.network.chat.Component> goggleLines() {
+        return java.util.List.of(
+                name().isEmpty() ? net.minecraft.network.chat.Component.translatable("block.void_reclaimer.backup_core") : net.minecraft.network.chat.Component.literal(name()),
+                net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.charges", charges(), com.voidreclaimer.core.CoreCharging.MAX_CHARGES)
+                        .withStyle(net.minecraft.ChatFormatting.AQUA),
+                net.minecraft.network.chat.Component.translatable("goggles.void_reclaimer.backup_core.sun", Math.round(sunFraction() * 100))
+                        .withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
     public float sunFraction() {
         return charges >= CoreCharging.MAX_CHARGES ? 0f : CoreCharging.fraction(sunProgress, Config.CORE_SUN_TICKS.get());
     }
