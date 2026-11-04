@@ -297,8 +297,8 @@ gui = [
      'pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight', 'Same: code change needed.'),
     ('milestone_toast_icon', 'gui/sprites/toast/milestone.png', '16x16',
      'pixel art icon of a glowing AI core with a data spark', 'Toast shows no icon now; code change needed.'),
-    ('mod_logo', 'src/main/resources/logo.png', '256x256',
-     'pixel art game logo: "Void Reclaimer" in rusted metal letters with cyan and magenta neon, over stars',
+    ('mod_logo', 'src/main/resources/logo.png', '500x100',
+     'pixel art game logo banner: "VOID RECLAIMER" on one line in rusted metal letters with cyan and magenta neon, over stars',
      'neoforge.mods.toml logoFile, drawn unblurred (logoBlur false) in the mod list.'),
 ]
 for asset, rel, size, prompt, notes in gui:
