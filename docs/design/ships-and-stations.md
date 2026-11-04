@@ -97,6 +97,10 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 - **Done, the Helm speed cap:** 100 blocks a second in config (`ship.helmSpeedCap`, the owner's number). At the cap the keys steer but add no speed, and thrusters hold a ship down to it with the dampener on or off. It belongs to the Helm: redstone ships have none.
 
+**Our blocks on a Sable ship (2026-11-04)**
+- **Items:** Sable lifts a block (or sets it down) by copying its block entity, emptying the old one through `Clearable` if it is one, and then setting the old place to air, which runs `onRemove`. A block that drops its items there is `Clearable`, or its items come twice (`StationGameTests.everyBlockThatHoldsItemsKeepsThemOnceAboardAStation`). A ship through the portal is removed by unloading its plot's chunks, so no `onRemove` runs.
+- **Screens:** a block aboard sits in its plot, millions of blocks from where the ship shows it, so a screen checks reach with `player.canInteractWithBlock`, which Sable patches, never with the block's own coordinates (`ourScreensStayOpenAboardAStation`). The block entity writes its own place for the client (`writeClientSideData`) and gives a spectator no menu.
+
 **Collision damage on Sable: research only, nothing built (2026-11-01; the owner decides)**
 - **Decided (owner, 2026-11-01):** collision damage stays and grows: a hard crash breaks ship blocks near the impact, more at higher speed, and hurts bodies too (see "Danger" in `docs/design/plans.md`).
 - **Already true today, checked in our Sable 2.0.6 jar:** `sable$computeCollisionEffects` in `mixin/entity/entity_sublevel_collision/LivingEntityMixin` calls `hurt` with `flyIntoWall`, with the constants 12 and 8 of the research's `12v - 8` (v in blocks a tick along the contact normal, relative to the ship, above about 0.667, about 13 blocks a second). So a player's body, a mob or a shell (`BodyHost` is a `LivingEntity`) struck hard enough by a ship is hurt now, and a shell that dies becomes a wreck. Not tried in play; the rest of this block is the research's, read from Sable's source and not checked here.

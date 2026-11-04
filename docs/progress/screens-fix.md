@@ -1,0 +1,6 @@
+## The Probe Launcher's and Data Monolith's screens: spectators and ships
+- A spectator right-clicking either crashed the client: vanilla opens a spectator's menu without the block's own code, so the client's menu had no place to read. Each block entity now writes its own place for every way of opening it, and gives a spectator no menu (vanilla's "can't open"); the launcher's aim payload refuses a spectator too.
+- On a ship, both screens measured reach from the block's plot coordinates, about 20 million blocks from where the ship shows it, so they closed at once. They now use `Player.canInteractWithBlock`, which Sable patches, as the Fabricator does; the Monolith keeps its 40 blocks past arm's reach, as it opens from any stone of its shape.
+- A menu keeps the block entity it was opened on, and closes if a new one takes its place.
+- Tests: `ProbeLauncherGameTests.aSpectatorOpensNoLauncherOrMonolith` (spectators, the place written for the client, a new launcher in the same place) and, in the Aeronautics suite, `StationGameTests.ourScreensStayOpenAboardAStation`, which opens every screen of ours it finds aboard a station. Fault-checked: with the old reach, the launcher's and Monolith's screens would close aboard.
+- The rule for a new block's screen, and for items aboard a ship, is in the `new-block` skill and `docs/design/ships-and-stations.md`.

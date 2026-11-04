@@ -63,7 +63,7 @@ public class ProbeLauncherBlock extends HorizontalKineticBlock implements IBE<Pr
             if (!launcher.hasOwner()) {
                 launcher.setOwner(player.getUUID());
             }
-            player.openMenu(launcher, buffer -> buffer.writeBlockPos(pos));
+            player.openMenu(launcher);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

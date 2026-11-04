@@ -331,9 +331,21 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return getBlockState().getBlock().getName();
     }
 
+    /** None for a spectator, who hears vanilla's "can't open": a spectator neither aims nor fires. */
+    @javax.annotation.Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new ProbeMenu(id, inventory, payload, casings, coils, menuData, worldPosition);
+        return player.isSpectator() ? null : new ProbeMenu(id, inventory, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it (a spectator's right-click skips the block's own). */
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+
+    ContainerData menuData() {
+        return menuData;
     }
 
     /** What a client knows of it is what the goggles show, so it hears when that changes, about twice a second at most. */

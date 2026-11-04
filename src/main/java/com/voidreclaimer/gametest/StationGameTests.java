@@ -203,6 +203,53 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * Our screens stay open aboard a station: a block on a ship sits far off in its plot, so a screen that measured reach from there would
+     * close at once. Each uses Sable's {@code canInteractWithBlock}, which knows where the ship shows the block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void ourScreensStayOpenAboardAStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(272_800, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            space.setBlock(pos.south(4), com.voidreclaimer.registry.ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(1, 0, 1), com.voidreclaimer.registry.ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(-1, 0, 1), com.voidreclaimer.registry.ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("Screens");
+            helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
+            helper.runAfterDelay(5, () -> {
+                var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 2.5);
+                List<String> closed = new java.util.ArrayList<>();
+                int found = 0;
+                for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (ship.isRemoved() || !"Screens".equals(ship.getName())) {
+                        continue;
+                    }
+                    for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                        if (space.getBlockEntity(p) instanceof net.minecraft.world.MenuProvider provider && !(provider instanceof StationCoreBlockEntity)) {
+                            found++;
+                            player.openMenu(provider);
+                            if (player.containerMenu == player.inventoryMenu || !player.containerMenu.stillValid(player)) {
+                                closed.add(provider.getDisplayName().getString() + " at plot " + p.toShortString());
+                            }
+                            player.closeContainer();
+                        }
+                    }
+                }
+                TestPlayers.remove(player);
+                helper.assertTrue(found == 3, "found " + found + " of our screens aboard, want 3");
+                helper.assertTrue(closed.isEmpty(), "these screens would close aboard: " + closed);
+                command(server, space, pos, "sable remove @e[name=Screens,limit=1]");
+                helper.succeed();
+            });
+        });
+    }
+
     /** What each holder among {@code places} holds, as "name=nuggets" in HOLDERS' order. */
     private static String held(ServerLevel space, List<BlockPos> places) {
         List<String> out = new java.util.ArrayList<>();

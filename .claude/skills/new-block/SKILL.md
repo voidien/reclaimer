@@ -19,6 +19,10 @@ Every step below is a file a real block needed (see the Docking Clamp, commit 46
 
 **Art:** placeholder textures are allowed: add them to `docs/art/ASSETS.md` with `python3 tools/art/asset_list.py`.
 
+**A screen** (follow `FabricatorMenu`): the block entity writes its own position in `writeClientSideData` and returns no menu for a spectator (a spectator's right-click skips the block's own code and sends no extra data, which crashes the client); the server menu keeps the block entity and `stillValid` checks it is that very one, in reach by `player.canInteractWithBlock`, which Sable patches for blocks on a ship (a plot's coordinates are millions of blocks off). `StationGameTests.ourScreensStayOpenAboardAStation` finds every screen aboard by itself.
+
+**Items:** a block that drops its items when broken is `Clearable`, or a Sable ship lifting it doubles them; add it to `StationGameTests.HOLDERS`.
+
 **CC: Tweaked** (standing rule): a block with state or actions gets a peripheral in the same PR: `compat/cc/<Name>Peripheral.java`, registered in `CCCompat.Sources.all()`, rows in `docs/CC_PERIPHERALS.md`, a test in `CCPeripheralGameTests`.
 
 **Tests:** a GameTest for the behaviour, on a chunk the test holds a ticket on, mutation-checked: break the feature, see the test fail, restore.
