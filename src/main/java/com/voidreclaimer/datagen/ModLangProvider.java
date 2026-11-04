@@ -929,6 +929,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.assembly.text_1", "Some of our parts, such as the Zero-G Precision Frame, are made by Create's Sequenced Assembly");
         add("void_reclaimer.ponder.assembly.text_2", "The part rides the belt under a Deployer, a Mechanical Press and a Spout, which each do their step in the order its recipe says");
         add("void_reclaimer.ponder.assembly.text_3", "Send it round again as many times as the recipe asks. JEI shows each part's steps and loops");
+        add("void_reclaimer.ponder.mixing.header", "Mixing Parts in a Basin");
+        add("void_reclaimer.ponder.mixing.text_1", "Carbon Paste, Silicon-Carbide Slurry and Doped Silicon Ingots are mixed in a Basin under a Mechanical Mixer");
+        add("void_reclaimer.ponder.mixing.text_2", "Some need heat, and a few need it superheated: a Heater under the Basin gives both, with no Blaze");
+        add("void_reclaimer.ponder.mixing.text_3", "Our fluids, such as Purified Water and Nebulite Propellant, are mixed the same way. JEI shows each recipe and its heat");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");

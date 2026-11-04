@@ -28,6 +28,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Helm | `helm` | Flying a Ship from the Helm |
 | Shield Pylon | `shield_pylon` | Charging a Shield Pylon |
 | Five Sequenced Assembly parts (see Rigs) | `assembly` | Making Parts by Sequenced Assembly |
+| Carbon Paste, Silicon-Carbide Slurry, Doped Silicon Ingot | `heater` | Mixing Parts in a Basin |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
 
 ## Rigs
