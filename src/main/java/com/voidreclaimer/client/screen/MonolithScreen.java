@@ -12,13 +12,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /** What a Data Monolith shows: its power, how far the villagers trust you, how the village stands, and what they have left for you. */
-public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
+public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implements Kit.Framed {
     private static final int WIDTH = 176;
     private static final int HEIGHT = 190;
-    private static final int PANEL = 0xE0101820;
-    private static final int BORDER = 0xFF3A6A80;
-    private static final int SLOT = 0xFF1C2A36;
-    private static final int LOCKED = 0xFF0C1218;
+    private static final int LOCKED = 0xB00C1218;
     private static final int TEXT = 0xCFE8FF;
     private static final int DIM = 0x8899AA;
     private static final int ACCENT = 0xB9A2FF;
@@ -35,8 +32,9 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
     @Override
     protected void init() {
         super.init();
-        raise = addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.monolith.raise_shield"),
-                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MonolithMenu.RAISE_SHIELD)).bounds(leftPos + WIDTH + 4, topPos, 96, 20).build());
+        // Beside the panel, past the kit's frame.
+        raise = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.monolith.raise_shield"),
+                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MonolithMenu.RAISE_SHIELD), leftPos + WIDTH + margin() + 4, topPos, 96, 20));
         raise.visible = false;
     }
 
@@ -47,13 +45,24 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
         renderTooltip(graphics, mouseX, mouseY);
     }
 
+    private int margin() {
+        return Kit.margin(imageWidth, imageHeight, width, height);
+    }
+
+    @Override
+    public net.minecraft.client.renderer.Rect2i frameArea() {
+        return Kit.area(leftPos, topPos, imageWidth, imageHeight, margin());
+    }
+
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL);
-        graphics.renderOutline(leftPos, topPos, imageWidth, imageHeight, BORDER);
+        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
         for (Slot slot : menu.slots) {
             boolean open = slot.index < MonolithBlockEntity.SLOTS || !minecraft.player.getInventory().equals(slot.container) || !com.voidreclaimer.body.InventoryLock.isLocked(minecraft.player, slot.getContainerSlot());
-            graphics.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, open ? SLOT : LOCKED);
+            Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
+            if (!open) {
+                graphics.fill(leftPos + slot.x, topPos + slot.y, leftPos + slot.x + 16, topPos + slot.y + 16, LOCKED);
+            }
         }
     }
 

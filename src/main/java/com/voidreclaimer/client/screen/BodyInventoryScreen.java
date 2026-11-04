@@ -18,7 +18,7 @@ import net.minecraft.world.inventory.Slot;
  * The body's inventory (E): the slots the body has, in a panel like the Replicator's with a tab strip that leads to the
  * Replicator, Body and Logs tabs. Rows the body has not unlocked are darkened. R opens the Replicator, or over an item shows its JEI recipes.
  */
-public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMenu> {
+public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMenu> implements Kit.Framed {
     static final int WIDTH = 320;
     static final int HEIGHT = 236;
     private static final int LOCKED = 0xCC05070A;
@@ -114,9 +114,9 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         }
     }
 
-    /** The panel and the frame round it, for a recipe viewer to keep clear of. */
+    @Override
     public net.minecraft.client.renderer.Rect2i frameArea() {
-        return new net.minecraft.client.renderer.Rect2i(leftPos - margin, topPos - margin, WIDTH + 2 * margin, HEIGHT + 2 * margin);
+        return Kit.area(leftPos, topPos, WIDTH, HEIGHT, margin);
     }
 
     /** No labels: the tab strip already says where you are. */
