@@ -239,8 +239,11 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 fabricator.roomChanged = false;
                 if (fabricator.fits(head.delivers())) {
                     if (head.results().isEmpty() && !head.dust().isFree()) {
-                        LOGGER.warn("A Fabricator job at {} makes what can't be read back ({}): it gives back its items, but its dust {} is lost",
+                        LOGGER.warn("A Fabricator job at {} makes what can't be read back ({}): it gives back its items, and its dust {} to its owner",
                                 pos, head.recipe(), head.dust().amounts());
+                        if (level.getServer() != null && head.owner().isPresent()) {
+                            DustOwed.owe(level.getServer(), head.owner().get(), head.dust());
+                        }
                     }
                     List<ItemStack> delivered = head.delivers().stream().map(ItemStack::copy).toList();
                     if (!head.results().isEmpty() && level instanceof ServerLevel server) {

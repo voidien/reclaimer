@@ -70,6 +70,10 @@ public class FabricatorBlock extends BaseEntityBlock {
                 for (ItemStack paid : job.paid()) {
                     Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), paid.copy());
                 }
+                // Dust is a mind's own and never drops: it goes back to whoever paid it, now or at their next login.
+                if (level.getServer() != null && job.owner().isPresent()) {
+                    DustOwed.owe(level.getServer(), job.owner().get(), job.dust());
+                }
             }
         }
         super.onRemove(state, level, pos, replacement, moved);
