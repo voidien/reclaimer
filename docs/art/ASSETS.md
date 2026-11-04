@@ -313,7 +313,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | replicator_tabs | `gui/sprites/replicator/tab.png` | 48x20 | no | missing (future) | pixel art GUI tab button, andesite metal with brass edge, plus a highlighted variant | Same: code change needed. |
 | module_wheel | `gui/sprites/hud/module_wheel.png` | 128x128 | no | missing (future) | pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight | Same: code change needed. |
 | milestone_toast_icon | `gui/sprites/toast/milestone.png` | 16x16 | no | missing (future) | pixel art icon of a glowing AI core with a data spark | Toast shows no icon now; code change needed. |
-| mod_logo | `src/main/resources/logo.png` | 256x256 | no | owner art | pixel art game logo: "Void Reclaimer" in rusted metal letters with cyan and magenta neon, over stars | neoforge.mods.toml logoFile, drawn unblurred (logoBlur false) in the mod list. |
+| mod_logo | `src/main/resources/logo.png` | 500x100 | no | owner art | pixel art game logo banner: "VOID RECLAIMER" on one line in rusted metal letters with cyan and magenta neon, over stars | neoforge.mods.toml logoFile, drawn unblurred (logoBlur false) in the mod list. |
 
 ### Sky (1)
 
