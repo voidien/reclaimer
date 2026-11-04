@@ -51,6 +51,7 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `uplink_seat` | Linking to a shell |
 | `relay` | Forge Energy and signal range |
 | `charging_pad` | Forge Energy and drones in range |
+| `heater` | Heated on Carbon Flakes, superheated on Forge Energy, under a Basin |
 | `holo_projector` | Readouts, and sneak-use to pick one |
 | `backup_core` | Charges and waking |
 

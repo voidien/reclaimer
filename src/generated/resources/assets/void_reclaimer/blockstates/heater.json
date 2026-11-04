@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "blaze=fading": {
+      "model": "void_reclaimer:block/heater_heated"
+    },
+    "blaze=kindled": {
+      "model": "void_reclaimer:block/heater_heated"
+    },
+    "blaze=none": {
+      "model": "void_reclaimer:block/heater"
+    },
+    "blaze=seething": {
+      "model": "void_reclaimer:block/heater_superheated"
+    },
+    "blaze=smouldering": {
+      "model": "void_reclaimer:block/heater"
+    }
+  }
+}

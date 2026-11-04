@@ -179,6 +179,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue MASS_DRIVER_FAST_TICKS;
     public static final ModConfigSpec.IntValue RECEIVER_RPM;
     public static final ModConfigSpec.DoubleValue RECEIVER_MAX_STRESS;
+    public static final ModConfigSpec.IntValue HEATER_FUEL_TICKS;
+    public static final ModConfigSpec.IntValue HEATER_FE_PER_TICK;
+    public static final ModConfigSpec.IntValue HEATER_FE_BUFFER;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
     public static final ModConfigSpec.IntValue ELECTROLYZER_WATER;
@@ -608,6 +611,12 @@ public final class Config {
         RECEIVER_RPM = BUILDER.comment("Rotation speed the Quantum Receiver outputs.").defineInRange("receiverRpm", 128, 1, 256);
         RECEIVER_MAX_STRESS = BUILDER.comment("Stress in SU the Receiver gives once the shell is complete; before that it is proportional to the trusses launched.")
                 .defineInRange("receiverMaxStress", 262_144.0, 0.0, 100_000_000.0);
+        BUILDER.pop();
+
+        BUILDER.comment("The Heater: Create's Basin heat without a Blaze. Heated on fuel (#void_reclaimer:heater_fuel, Carbon Flakes), superheated on Forge Energy. Placeholder numbers.").push("heater");
+        HEATER_FUEL_TICKS = BUILDER.comment("Ticks one piece of fuel keeps a Heater heated (800 = 40 s; a Blaze Burner gets 1,600 from coal).").defineInRange("fuelTicks", 800, 1, 1_000_000);
+        HEATER_FE_PER_TICK = BUILDER.comment("Forge Energy a Heater uses per tick to stay superheated. Without that much it falls back to its fuel.").defineInRange("fePerTick", 40, 1, 1_000_000);
+        HEATER_FE_BUFFER = BUILDER.comment("Forge Energy a Heater holds.").defineInRange("feBuffer", 8000, 1, 100_000_000);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");
