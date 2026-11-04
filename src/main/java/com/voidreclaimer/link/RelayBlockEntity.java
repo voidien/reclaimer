@@ -27,7 +27,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * as the block does, wherever a ship takes it, because a position on a ship means nothing. It writes its own row in the {@link RelayList}.
  * While it has power it holds its ship loaded, so the ship can go on drifting and the relay on spending energy with nobody near.
  */
-public class RelayBlockEntity extends BlockEntity implements IonShieldable {
+public class RelayBlockEntity extends BlockEntity implements IonShieldable, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
     private static final String ID = "relay_id";
     private static final String ENERGY = "energy";
     private static final String ION_SHIELD = "ion_shield";
@@ -36,6 +36,10 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable {
     private final IEnergyStorage energy = new Energy();
     private UUID id = UUID.randomUUID();
     private int stored;
+    /** What the client was last sent for the goggles, so an unchanged relay sends nothing. */
+    private int sent = -1;
+    /** The reach, as the server last sent it: a client has no server to work it out from. */
+    private double sentRange;
     private ItemStack ionShield = ItemStack.EMPTY;
 
     public RelayBlockEntity(BlockPos pos, BlockState state) {
@@ -85,6 +89,9 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable {
 
     /** How far it reaches now, in blocks, while it has power. */
     public double range() {
+        if (level != null && level.isClientSide()) {
+            return sentRange;
+        }
         return level == null || level.getServer() == null ? 0.0 : Signal.relayRange(level.getServer());
     }
 
@@ -110,6 +117,48 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable {
         if (runs != lit || level.getGameTime() % NOTE_TICKS == 0) {
             relay.note((ServerLevel) level, runs);
         }
+        if (level.getGameTime() % 20 == 0) {
+            int shown = java.util.Objects.hash(relay.stored / 100, relay.shielded(), (long) relay.range());
+            if (shown != relay.sent) {
+                relay.sent = shown;
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** Create's goggles: on or dark, power and reach, in the lines {@link #goggleLines} gives. */
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        for (Component line : goggleLines()) {
+            tooltip.add(Component.literal("    ").append(line));
+        }
+        return true;
+    }
+
+    /** The goggle lines: a title, on or dark, power and its use, and reach. Nothing the client can't know, so no count of relays. */
+    public java.util.List<Component> goggleLines() {
+        java.util.List<Component> lines = new java.util.ArrayList<>(java.util.List.of(
+                Component.translatable("block.void_reclaimer.relay"),
+                Component.translatable(isLit() ? "goggles.void_reclaimer.relay.online" : "goggles.void_reclaimer.relay.dark").withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
+                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.relay.reach", energyPerTick(), (long) range()).withStyle(ChatFormatting.GRAY)));
+        if (shielded()) {
+            lines.add(Component.translatable("goggles.void_reclaimer.relay.shielded").withStyle(ChatFormatting.GRAY));
+        }
+        return lines;
+    }
+
+    /** The client gets what the goggles show: the power, the shield and the reach, which only the server can work out. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putDouble("range", range());
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     /** Writes this relay's row. A removed ship's plot lingers for a while, and a block in it must not put back the row that left with the ship. */
@@ -147,6 +196,8 @@ public class RelayBlockEntity extends BlockEntity implements IonShieldable {
             id = tag.getUUID(ID);
         }
         stored = Math.max(0, tag.getInt(ENERGY));
+        // Only the client is sent this (getUpdateTag); a save has none.
+        sentRange = tag.getDouble("range");
         ionShield = ItemStack.parseOptional(registries, tag.getCompound(ION_SHIELD));
     }
 

@@ -29,6 +29,42 @@ public class HeaterGameTests {
         return BasinBlockEntity.getHeatLevelOf(level.getBlockState(heater));
     }
 
+    /**
+     * Create's goggles read the Heater and the Charging Pad. The lines carry the values, and the update tag the client is sent holds
+     * what the Heater's lines need, so the client copy can show them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesReadTheHeaterAndThePad(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(218_000, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.HEATER.get().defaultBlockState(), 3);
+            level.setBlock(pos.east(), ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            HeaterBlockEntity heater = (HeaterBlockEntity) level.getBlockEntity(pos);
+            var pad = (com.voidreclaimer.helper.ChargingPadBlockEntity) level.getBlockEntity(pos.east());
+            level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null).insertItem(0, new ItemStack(ModMaterials.CARBON_FLAKES.get(), 3), false);
+            level.getCapability(Capabilities.EnergyStorage.BLOCK, pos.east(), null).receiveEnergy(1234, false);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(heater.heat() == HeatLevel.KINDLED, "never heated"))
+                    .thenExecute(() -> {
+                        String lines = heater.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+                        helper.assertTrue(lines.contains("heated") && lines.contains("Fuel: 2 waiting"), "the Heater's goggle lines: " + lines);
+                        java.util.List<net.minecraft.network.chat.Component> tooltip = new java.util.ArrayList<>();
+                        helper.assertTrue(heater.addToGoggleTooltip(tooltip, false) && tooltip.size() == heater.goggleLines().size(), "the goggle tooltip is empty");
+                        var tag = heater.getUpdateTag(level.registryAccess());
+                        helper.assertTrue(tag.contains("fuel") && tag.contains("burning") && tag.contains("energy"), "the client is not sent the fuel and power: " + tag);
+                        String padLines = pad.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+                        helper.assertTrue(padLines.contains("1234"), "the pad's goggle lines: " + padLines);
+                        helper.assertTrue(pad.getUpdateTag(level.registryAccess()).contains("charging"), "the client is not sent the drones charging");
+                    })
+                    .thenExecute(() -> {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenSucceed();
+        });
+    }
+
     /** Cold, heated on Carbon Flakes taken one at a time, superheated on Forge Energy while the fuel waits; only fuel goes in. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBasinReadsTheHeaterAsABurner(GameTestHelper helper) {
