@@ -220,10 +220,18 @@ public final class Replicator {
                 com.voidreclaimer.earth.ClimateShield.isUp(player.server), archive.decoded(), com.voidreclaimer.relic.Archives.complete(player.registryAccess(), archive));
         ReplicatorData updated = data;
         List<ResourceKey<Milestone>> reached = new ArrayList<>();
+        java.util.Set<net.minecraft.resources.ResourceLocation> had = new java.util.HashSet<>();
+        for (ResourceKey<Milestone> key : data.unlocked()) {
+            had.add(key.location());
+        }
+        context = context.withReached(had);
         for (Milestones.Entry entry : Milestones.all(player.registryAccess())) {
             if (!updated.isUnlocked(entry.key()) && entry.milestone().isReached(context)) {
                 updated = updated.withUnlocked(entry.key());
                 reached.add(entry.key());
+                // A milestone that follows this one can come in the same check: they are checked in order.
+                had.add(entry.key().location());
+                context = context.withReached(had);
             }
         }
         if (updated != data) {

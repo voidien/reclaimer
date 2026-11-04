@@ -5,7 +5,7 @@
       "key": "metallicChain"
     }
   ],
-  "type": "create:pressing",
+  "type": "create:compacting",
   "ingredients": [
     {
       "item": "void_reclaimer:micro_alloy_sheet"

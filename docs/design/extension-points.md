@@ -36,7 +36,7 @@ Every new extension point is added here in the same change.
 | `#void_reclaimer:prospected` | Block tag | What an Ore Prospector marks: `asteroid_ores` and `rich_rock`, and any block a pack adds |
 | `#void_reclaimer:asteroid_ores`, `#void_reclaimer:rich_rock` | Block tags | Rock only a tool with `ToolModuleType.takesOreWhole` drops, and rock that gives `asteroids.richRockDust` times the dust |
 | `void_reclaimer:asteroid_vein` | Datapack registry, server only (`api.asteroid.AsteroidVein`) | `block`, `kinds` (dust kinds, none means all), `min_radius`, `share`, `width`, `depth` (0 shows on the surface). New chunks only |
-| `void_reclaimer:milestone_criterion_type` | Code registry of `MapCodec<? extends MilestoneCriterion>` | Built-in: `always`, `dust_collected`, `dust_kinds_held` (both count dust *gathered* from clouds and drilling, `MilestoneContext.collected`, not the reserve), `blocks_placed`, `dust_full`, `dyson_tier`, `items_made` (a list of item ids the player must have held) |
+| `void_reclaimer:milestone_criterion_type` | Code registry of `MapCodec<? extends MilestoneCriterion>` | Built-in: `always`, `dust_collected` (with no `kind`, all kinds together, or any one kind with `of_one_kind: true`), `dust_kinds_held` (both count dust *gathered* from clouds and drilling, `MilestoneContext.collected`, not the reserve), `blocks_placed`, `dust_full`, `dyson_tier`, `items_made` (a list of item ids the player must have held), `milestone_reached` (another milestone first, from `MilestoneContext.reached`, which counts one reached earlier in the same check, as milestones are checked in order) and `all_of` (a list of criteria, all at once). Code that reads what a milestone asks for (items to track, blocks to count) looks inside `all_of` with `MilestoneCriteria.parts`. Keep `log_decoded` and `taught` at the top of a milestone, not inside `all_of`: the Monolith and the wreck loot look for them there, so a nested one is never decoded or found. `of_one_kind` counts only when no `kind` is given |
 | `void_reclaimer:replicator_category` | Synced datapack registry (`api.replicator.ReplicatorCategory`) | Replicator tabs; `order`, `title` |
 | `void_reclaimer:casing` | Synced datapack registry (`api.body.Casing`) | `order`, `name`, `texture`, `requires` (milestone) |
 | `void_reclaimer:trail` | Synced datapack registry (`api.body.Trail`) | `color` (none = accent), `particles`, `order`, `name`, `requires` |
@@ -120,6 +120,7 @@ Every new extension point is added here in the same change.
 | `#void_reclaimer:dyson/truss_payloads` | Item tag | Items the Mass Driver launches as one Dyson Shell Truss Module each |
 | `#void_reclaimer:launch_frame` | Block tag | Blocks that may form the Launch Complex's ring (Scaffold, Portal Frame, Create's industrial iron block and andesite casing) |
 | `#void_reclaimer:spire_frame` | Block tag | Blocks that may form a Spire tower's frame; by default it includes `#void_reclaimer:launch_frame` |
+| `#void_reclaimer:pylon_drivers` | Block tag | Rotation sources that charge a Shield Pylon when they drive its network: the Quantum Receiver. Another source turns a pylon and charges nothing |
 | `#void_reclaimer:spire/catalysts` | Item tag | What a Spire tower burns per pulse |
 | `#void_reclaimer:spire/water`, `#void_reclaimer:spire/slurry` | Fluid tags | What fills a Spire tower's two tanks |
 

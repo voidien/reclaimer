@@ -79,6 +79,11 @@ public final class ModCreateRecipeProvider implements DataProvider {
         save("ice/nebulite_propellant", ICE, processing("create:mixing", 0, "superheated",
                 List.of(fluid("void_reclaimer:oxygen_gas", BUCKET_QUARTER), fluid("void_reclaimer:hydrogen_gas", 2 * BUCKET_QUARTER)),
                 List.of(fluidResult("void_reclaimer:nebulite_propellant", BUCKET_QUARTER))));
+        // 4 Raw Ice Shards -> Basin, then Press (compacting) -> Packed Ice: the Coolant Frame Plate's ice without finding a block of it.
+        // The owner's answer of 2026-11-02; 4 to 1 is a placeholder.
+        save("ice/packed_ice", ICE, processing("create:compacting", 0, null,
+                List.of(item("raw_ice_shards"), item("raw_ice_shards"), item("raw_ice_shards"), item("raw_ice_shards")),
+                List.of(resultOf("minecraft:packed_ice"))));
         // Packed Ice Block -> Mechanical Press -> Coolant Frame Plate (the vanilla Packed Ice block)
         save("ice/coolant_frame_plate", ICE, processing("create:pressing", 0, null,
                 List.of(vanillaItem("minecraft:packed_ice")), List.of(result("coolant_frame_plate"))));
@@ -194,6 +199,13 @@ public final class ModCreateRecipeProvider implements DataProvider {
         save("terraform/bio_nutrient_slurry", SLURRY, processing("create:mixing", 0, null,
                 List.of(fluid("void_reclaimer:purified_water", BUCKET_QUARTER), item("fine_carbon_powder"), item("ashen_slag")),
                 List.of(fluidResult("void_reclaimer:bio_nutrient_slurry", BUCKET_QUARTER))));
+        // Micro-Alloy Sheet + 4 Ashen Slag -> Basin, then Press (compacting) -> 16 Pylon Stone: the Climate Shield's stone by a Create
+        // route as well as the Replicator (the owner's answer of 2026-11-02). The amounts are placeholders.
+        JsonObject pylonStone = processing("create:compacting", 0, null,
+                List.of(item("micro_alloy_sheet"), item("ashen_slag"), item("ashen_slag"), item("ashen_slag"), item("ashen_slag")),
+                List.of(result("pylon_stone")));
+        pylonStone.getAsJsonArray("results").get(0).getAsJsonObject().addProperty("count", 16);
+        save("terraform/pylon_stone", SLURRY, pylonStone);
         // What a village gives: no carbon or slag needed, and a reason to pipe tributes in.
         save("terraform/bio_nutrient_slurry_from_tributes", SLURRY, processing("create:mixing", 0, null,
                 List.of(fluid("void_reclaimer:purified_water", BUCKET_QUARTER), tag("void_reclaimer:spire/slurry_feed"), tag("void_reclaimer:spire/slurry_feed")),
@@ -277,11 +289,12 @@ public final class ModCreateRecipeProvider implements DataProvider {
      * makes everything, these are the cheaper machine routes. Each sits under the toggle of the chain it uses.
      */
     private void air() {
-        // Carbon Composite Plate -> Mechanical Press -> Andesite Propeller
-        save("air/andesite_propeller", CARBON, processing("create:pressing", 0, null,
+        // Carbon Composite Plate -> Basin, then Press (compacting) -> Andesite Propeller. Not plain pressing: a press on a Depot runs
+        // again on what it just made, so Carbon Paste went on past the plate to a propeller (docs/progression.md, "Found by running rigs").
+        save("air/andesite_propeller", CARBON, processing("create:compacting", 0, null,
                 List.of(item("carbon_composite_plate")), List.of(resultOf("aeronautics:andesite_propeller"))));
-        // Micro-Alloy Sheet -> Mechanical Press -> Steam Vent
-        save("air/steam_vent", METALLIC, processing("create:pressing", 0, null,
+        // Micro-Alloy Sheet -> Basin, then Press (compacting) -> Steam Vent, for the same reason: a Refined Metal Nodule went past the sheet.
+        save("air/steam_vent", METALLIC, processing("create:compacting", 0, null,
                 List.of(item("micro_alloy_sheet")), List.of(resultOf("aeronautics:steam_vent"))));
         // Pure Silicon Dust + Fine Carbon Powder -> Heated Basin -> Levitite Blend (a fluid; Aeronautics crystallises it)
         save("air/levitite_blend", SILICON, processing("create:mixing", 0, "heated",
