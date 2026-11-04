@@ -687,6 +687,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("objective.void_reclaimer.sectors", "%s / %s sectors restored");
         add("objective.void_reclaimer.shield", "Raise the Climate Shield");
         add("objective.void_reclaimer.other", "Keep going");
+        add("replicator.void_reclaimer.no_objectives", "No objective now: you have reached every milestone in reach.");
         add("goggles.void_reclaimer.fabricator.idle", "Idle");
         add("screen.void_reclaimer.fabricator.search", "Search");
         add("screen.void_reclaimer.fabricator.grid", "Grid");
