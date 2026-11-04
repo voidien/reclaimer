@@ -23,7 +23,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * output slots. Output scales with the local density (nothing below the configured minimum) and with {@link #power()}, which
  * the shaft sets and addons can change through {@link CollectorPowerEvent}. Hoppers, funnels and belts take items out.
  */
-public class CloudSiphonBlockEntity extends KineticBlockEntity {
+public class CloudSiphonBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout {
     /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
     public static final int SLOTS = 9;
@@ -144,12 +144,11 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity {
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
-        super.addToGoggleTooltip(tooltip, sneaking);
-        addMachineLines(tooltip);
-        return true;
+        return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
     /** What this machine adds to the goggles, see {@link ElectrolyzerBlockEntity#addMachineLines}. */
+    @Override
     public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
         MachineGoggles.density(tooltip, density);
         MachineGoggles.energy(tooltip, stored, energy.getMaxEnergyStored());

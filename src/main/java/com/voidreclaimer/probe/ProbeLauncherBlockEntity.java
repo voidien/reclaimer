@@ -37,7 +37,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** What a Probe Launcher holds and knows: one payload, a stack of casings, its coils, its Forge Energy, and where it is aimed. */
-public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider {
+public class ProbeLauncherBlockEntity extends KineticBlockEntity implements MenuProvider, MachineGoggles.Readout {
     public static final int COIL_SLOTS = 12;
     private static final String PAYLOAD = "payload";
     private static final String CASINGS = "casings";
@@ -334,20 +334,17 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        if (!super.addToGoggleTooltip(tooltip, sneaking)) {
-            MachineGoggles.title(tooltip, getBlockState().getBlock().getName());
-        }
-        addMachineLines(tooltip);
-        return true;
+        return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
     /** What the goggles add under Create's speed and stress: ready or what it lacks, as its screen says, then power, reach and aim. */
+    @Override
     public void addMachineLines(List<Component> tooltip) {
         int status = level != null && level.isClientSide ? statusSeen : status();
         if (status == 0) {
             MachineGoggles.say(tooltip, ChatFormatting.AQUA, "probe.ready");
         } else if (status > 0 && status <= WHY_NOT.size()) {
-            MachineGoggles.add(tooltip, Component.translatable("screen.void_reclaimer.probe." + WHY_NOT.get(status - 1)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("screen.void_reclaimer.probe." + WHY_NOT.get(status - 1)).withStyle(ChatFormatting.GOLD));
         }
         MachineGoggles.energy(tooltip, stored, energyCapacity());
         MachineGoggles.say(tooltip, ChatFormatting.GRAY, "probe.range", (long) range(), coilCount());

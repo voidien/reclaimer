@@ -1,0 +1,3 @@
+## One readout for goggles and Jade
+- `MachineGoggles.Readout`: the ten machines with goggle lines (Electrolyzer, Spinner, Cloud Siphon, Shield Pylon, Quantum Receiver, Probe Launcher, Heater, Charging Pad, Relay, Backup Core) give their lines plain, with no title and no indent, so an optional Jade plugin can show the same lines. `MachineGoggles.goggles` sets them in under Create's, with the block's name on top when Create said nothing. Nothing on screen changes. `MachineGogglesTest` (unit).
+- A Backup Core's readout keeps a name its owner gave it, and leaves out the block's name, which Jade already shows.

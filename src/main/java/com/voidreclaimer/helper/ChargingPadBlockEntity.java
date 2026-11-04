@@ -20,7 +20,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * A Charging Pad. It runs on Forge Energy from any energy mod, through the standard capability, and pays per drone it charges, so an idle pad costs
  * nothing. It looks for the drones itself, which lets a pad on a moving station work where a drone looking for pads in its own chunks would miss it.
  */
-public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
+public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final String ENERGY = "energy";
     /** Ticks between looks for drones. */
     private static final int LOOK_TICKS = 20;
@@ -85,6 +85,13 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
             tooltip.add(Component.literal("    ").append(line));
         }
         return true;
+    }
+
+    /** The goggle lines without their title, for Jade, which has the block's name already. */
+    @Override
+    public void addMachineLines(java.util.List<Component> lines) {
+        java.util.List<Component> all = goggleLines();
+        lines.addAll(all.subList(1, all.size()));
     }
 
     /** The goggle lines: a title, then power, drones charging and reach. */

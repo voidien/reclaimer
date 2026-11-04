@@ -6,11 +6,38 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-/** The lines a machine adds to Create's goggle tooltip, under what the goggles already say of its speed and stress. */
+/**
+ * The lines a machine adds to Create's goggle tooltip, under what the goggles already say of its speed and stress, and to Jade's
+ * ({@code compat/jade}). A machine gives plain lines through {@link Readout}; whoever shows them sets them in.
+ */
 public final class MachineGoggles {
     private static final String INDENT = "    ";
 
     private MachineGoggles() {}
+
+    /** A block of ours that tells its state in lines: what only it can say of itself, with no title. */
+    public interface Readout {
+        void addMachineLines(List<Component> lines);
+    }
+
+    /**
+     * Create's goggles for a readout: its lines set in under what Create said ({@code createSaid}), or under the block's name when
+     * Create said nothing, as of a generator giving nothing. Returns true, as Create's tooltip wants when lines were added.
+     */
+    public static boolean goggles(List<Component> tooltip, boolean createSaid, Component name, Readout readout) {
+        if (!createSaid) {
+            tooltip.add(indent(name));
+        }
+        List<Component> lines = new java.util.ArrayList<>();
+        readout.addMachineLines(lines);
+        lines.forEach(line -> tooltip.add(indent(line)));
+        return true;
+    }
+
+    /** A line set in under Create's goggle icon. */
+    public static Component indent(Component line) {
+        return Component.literal(INDENT).append(line);
+    }
 
     /**
      * What a machine's goggles would say now, as a number to tell it from what they said before. A client only hears a machine's state for
@@ -26,19 +53,9 @@ public final class MachineGoggles {
         say(tooltip, ChatFormatting.GRAY, key, args);
     }
 
-    /** A line of a machine's own, {@code goggles.void_reclaimer.<key>}, set in under Create's. */
+    /** A line of a machine's own, {@code goggles.void_reclaimer.<key>}. */
     public static void say(List<Component> tooltip, ChatFormatting style, String key, Object... args) {
-        add(tooltip, Component.translatable("goggles.void_reclaimer." + key, args).withStyle(style));
-    }
-
-    /** The first line, beside the goggles' icon, for a machine Create has nothing to say of: a generator giving nothing, say. */
-    public static void title(List<Component> tooltip, Component name) {
-        tooltip.add(Component.literal(INDENT).append(name));
-    }
-
-    /** Any line, set in under Create's. */
-    public static void add(List<Component> tooltip, Component line) {
-        tooltip.add(Component.literal(INDENT).append(line));
+        tooltip.add(Component.translatable("goggles.void_reclaimer." + key, args).withStyle(style));
     }
 
     /** How far through its work a machine is, {@code share} from 0 to 1. */

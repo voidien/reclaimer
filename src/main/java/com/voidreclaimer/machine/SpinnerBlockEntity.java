@@ -16,7 +16,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * The Spinner: spun by a shaft, it draws High-Purity Graphite from its input slot and spins it into Carbon Thread in its
  * output slot. Hoppers, funnels and belts see {@link #items()}: graphite goes in, thread comes out.
  */
-public class SpinnerBlockEntity extends KineticBlockEntity {
+public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout {
     /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
     private static final int INPUT = 0;
@@ -93,12 +93,11 @@ public class SpinnerBlockEntity extends KineticBlockEntity {
 
     @Override
     public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean sneaking) {
-        super.addToGoggleTooltip(tooltip, sneaking);
-        addMachineLines(tooltip);
-        return true;
+        return MachineGoggles.goggles(tooltip, super.addToGoggleTooltip(tooltip, sneaking), getBlockState().getBlock().getName(), this);
     }
 
     /** What this machine adds to the goggles, see {@link ElectrolyzerBlockEntity#addMachineLines}. */
+    @Override
     public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> tooltip) {
         MachineGoggles.progress(tooltip, progress());
         MachineGoggles.items(tooltip, inventory.getStackInSlot(INPUT));

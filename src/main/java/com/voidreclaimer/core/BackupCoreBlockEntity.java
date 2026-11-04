@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A placed Backup Core: its owner, name and stored respawn charges. Sunlight slowly adds charges. */
-public final class BackupCoreBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
+public final class BackupCoreBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final int MAX_NAME_LENGTH = 24;
     private static final int SUN_UPDATE_TICKS = 20;
 
@@ -58,6 +58,13 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
             tooltip.add(net.minecraft.network.chat.Component.literal("    ").append(line));
         }
         return true;
+    }
+
+    /** The goggle lines without the block's name, for Jade, which has it already: a name its owner gave it stays. */
+    @Override
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
+        java.util.List<net.minecraft.network.chat.Component> all = goggleLines();
+        lines.addAll(name().isEmpty() ? all.subList(1, all.size()) : all);
     }
 
     /** The goggle lines: its name (or the block's), charges and the sunlight gathered towards the next one. */
