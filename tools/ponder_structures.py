@@ -128,6 +128,25 @@ def compound(items):
     return b''.join(tagged(key, value) for key, value in items.items()) + b'\x00'
 
 
+def raised(block, stone, layers):
+    """A Monolith-style shape round its block at (2, 1, 2): square layers of stone, each (half width, height), from the block's level up,
+    as MonolithShape.cells() lays them out. The shape's file is void_reclaimer:monolith_shape; a scene shows it as built."""
+    parts = {(2, 1, 2): block}
+    y = 1
+    for half, height in layers:
+        for _ in range(height):
+            for x in range(2 - half, 3 + half):
+                for z in range(2 - half, 3 + half):
+                    if (x, y, z) != (2, 1, 2):
+                        parts[(x, y, z)] = stone
+            y += 1
+    return parts
+
+
+STRUCTURES['data_monolith'] = raised({'Name': 'void_reclaimer:data_monolith', 'Properties': {'lit': 'false'}},
+                                     {'Name': 'void_reclaimer:monolith_stone'}, [(2, 16), (1, 6), (0, 2)])
+
+
 def write(name, parts):
     palette = [BASE]
     blocks = [{'state': 0, 'pos': [x, 0, z]} for x in range(5) for z in range(5)]
