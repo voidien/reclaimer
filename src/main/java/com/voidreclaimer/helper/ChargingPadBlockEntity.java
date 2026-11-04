@@ -20,7 +20,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * A Charging Pad. It runs on Forge Energy from any energy mod, through the standard capability, and pays per drone it charges, so an idle pad costs
  * nothing. It looks for the drones itself, which lets a pad on a moving station work where a drone looking for pads in its own chunks would miss it.
  */
-public class ChargingPadBlockEntity extends BlockEntity {
+public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
     private static final String ENERGY = "energy";
     /** Ticks between looks for drones. */
     private static final int LOOK_TICKS = 20;
@@ -28,6 +28,8 @@ public class ChargingPadBlockEntity extends BlockEntity {
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private int charging;
+    /** What the client was last sent for the goggles, so an unchanged pad sends nothing. */
+    private int sent = -1;
 
     public ChargingPadBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CHARGING_PAD.get(), pos, state);
@@ -68,7 +70,42 @@ public class ChargingPadBlockEntity extends BlockEntity {
     static void serverTick(Level level, BlockPos pos, BlockState state, ChargingPadBlockEntity pad) {
         if (level.getGameTime() % LOOK_TICKS == 0) {
             pad.look((ServerLevel) level);
+            int shown = java.util.Objects.hash(pad.stored / 100, pad.charging);
+            if (shown != pad.sent) {
+                pad.sent = shown;
+                level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
         }
+    }
+
+    /** Create's goggles: power, drones and reach, in the lines {@link #goggleLines} gives. */
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        for (Component line : goggleLines()) {
+            tooltip.add(Component.literal("    ").append(line));
+        }
+        return true;
+    }
+
+    /** The goggle lines: a title, then power, drones charging and reach. */
+    public java.util.List<Component> goggleLines() {
+        return java.util.List.of(
+                Component.translatable("block.void_reclaimer.charging_pad"),
+                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.charging_pad.drones", charging, (long) range()).withStyle(charging > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY));
+    }
+
+    /** The client gets what the goggles show: the power and the drones. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putInt("charging", charging);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     private void look(ServerLevel level) {
@@ -109,6 +146,8 @@ public class ChargingPadBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt(ENERGY));
+        // Only the client is sent this (getUpdateTag); a save has none, and the pad counts again at its next look.
+        charging = Math.max(0, tag.getInt("charging"));
     }
 
     private final class Energy implements IEnergyStorage {
