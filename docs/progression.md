@@ -16,7 +16,7 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 | Create machines | The Replicator makes no Create item, there's no crafting surface, and space has no wood, stone, andesite or kelp | Decided: the Fabricator |
 | Rotation and Forge Energy | Nothing makes either, so the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can't run | Decided: a sunlight block |
 | Heat | A Blaze Burner needs a Blaze, and the Nether is locked. This also stops water, which comes from melting ice in a heated Basin | Decided: our own heater |
-| Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | Decided: a Basin recipe, and rock that holds it |
+| Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | The Basin recipe is done (4 Raw Ice Shards); rock that holds it comes with step 2 |
 | Electron Tubes | Tubes need crushing, and Crushing Wheels need Tubes | Decided: Fabricator and rock |
 
 ## The order of play

@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "void_reclaimer:config",
+      "key": "bioSlurry"
+    }
+  ],
+  "type": "create:compacting",
+  "ingredients": [
+    {
+      "item": "void_reclaimer:micro_alloy_sheet"
+    },
+    {
+      "item": "void_reclaimer:ashen_slag"
+    },
+    {
+      "item": "void_reclaimer:ashen_slag"
+    },
+    {
+      "item": "void_reclaimer:ashen_slag"
+    },
+    {
+      "item": "void_reclaimer:ashen_slag"
+    }
+  ],
+  "results": [
+    {
+      "count": 16,
+      "id": "void_reclaimer:pylon_stone"
+    }
+  ]
+}
