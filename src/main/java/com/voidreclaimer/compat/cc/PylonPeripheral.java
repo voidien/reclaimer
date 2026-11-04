@@ -13,6 +13,12 @@ public final class PylonPeripheral implements GenericPeripheral {
     }
 
     /** Whether its whole shape has been filled. */
+    /** Whether a Quantum Receiver (or another of {@code #void_reclaimer:pylon_drivers}) turns it: nothing else charges it. */
+    @LuaFunction(mainThread = true)
+    public final boolean isReceiverDriven(PylonBlockEntity pylon) {
+        return pylon.drivenByReceiver();
+    }
+
     @LuaFunction(mainThread = true)
     public final boolean isRaised(PylonBlockEntity pylon) {
         return pylon.raised();

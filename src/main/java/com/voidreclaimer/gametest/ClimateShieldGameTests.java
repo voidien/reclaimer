@@ -154,6 +154,61 @@ public final class ClimateShieldGameTests {
         });
     }
 
+    /**
+     * Only a Quantum Receiver's rotation charges a pylon (the owner's answer of 2026-11-02): a Creative Motor turns it at full speed and
+     * charges nothing, and says so. Its own batch: it sets the Dyson Sphere, which every Receiver reads.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "pylon_receiver")
+    public static void onlyAReceiverChargesAPylon(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos pos = spot(6);
+        BlockPos driver = pos.north();
+        com.voidreclaimer.dyson.DysonSphereData saved = com.voidreclaimer.dyson.DysonSphereData.of(earth.getServer());
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pos, ModBlocks.SHIELD_PYLON.get().defaultBlockState(), 3);
+            PylonBlockEntity pylon = (PylonBlockEntity) earth.getBlockEntity(pos);
+            var cells = Monoliths.shape(earth, Pylons.SHAPE).cells();
+            helper.assertTrue(!cells.contains(BlockPos.ZERO.north()), "the shape fills the north tunnel the test drives through");
+            cells.forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.PYLON_STONE.get().defaultBlockState(), 3));
+            Runnable cleanUp = () -> {
+                earth.setBlock(driver, Blocks.AIR.defaultBlockState(), 3);
+                earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                cells.forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                SpireGameTests.forceChunks(earth, pos, 3, false);
+                com.voidreclaimer.dyson.Dyson.set(earth.getServer(), saved);
+            };
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.raised(), "it did not rise"))
+                    .thenExecute(() -> {
+                        ItemStack cell = new ItemStack(ModItems.SHIELD_CELL.get());
+                        for (int i = 0; i < pylon.cellsNeeded(); i++) {
+                            pylon.takeCell(cell);
+                        }
+                        pylon.slurry().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(),
+                                com.voidreclaimer.Config.PYLON_SLURRY.get()), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                        earth.setBlock(driver, com.simibubi.create.AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                                .setValue(com.simibubi.create.content.kinetics.motor.CreativeMotorBlock.FACING, Direction.SOUTH), 3);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.getSpeed() != 0f, "the motor does not turn it"))
+                    .thenExecuteAfter(20, () -> {
+                        helper.assertFalse(pylon.drivenByReceiver(), "a Creative Motor counted as a Receiver");
+                        helper.assertTrue(pylon.charge() == 0f, "a Creative Motor charged it to " + pylon.charge());
+                        helper.assertTrue(pylon.readout().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                                && t.getKey().equals("message.void_reclaimer.pylon.no_receiver"), "the readout did not say why: " + pylon.readout().getString());
+                        com.voidreclaimer.dyson.Dyson.set(earth.getServer(), new com.voidreclaimer.dyson.DysonSphereData(saved.satellites(), Math.max(1, saved.trusses()),
+                                saved.latticeStart(), saved.shellTotal()));
+                        earth.setBlock(driver, ModBlocks.QUANTUM_RECEIVER.get().defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, Direction.Axis.Z), 3);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.drivenByReceiver(), "the Receiver does not drive it, at " + pylon.getSpeed() + " RPM"))
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.charge() > 0f, "a Receiver did not charge it"))
+                    .thenExecute(() -> helper.assertTrue(new com.voidreclaimer.compat.cc.PylonPeripheral().isReceiverDriven(pylon), "the peripheral disagrees"))
+                    .thenExecute(cleanUp)
+                    .thenSucceed();
+        });
+    }
+
     /** Cells go in through any stone, only cells, and no more than it needs. A ghost takes none. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void aPylonTakesItsCellsThroughAnyStone(GameTestHelper helper) {

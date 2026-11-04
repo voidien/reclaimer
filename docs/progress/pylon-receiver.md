@@ -1,0 +1,3 @@
+## Progression step 1d: a pylon charges only from a Quantum Receiver
+- A Shield Pylon charges only when a source in `#void_reclaimer:pylon_drivers` drives its Create network. That's the Quantum Receiver, the owner's answer of 2026-11-02, so the Shield runs on the Dyson Sphere's power. Another generator still turns it, but it charges nothing, and the readout says no Quantum Receiver drives it. A pack can add other sources to the tag. CC: `isReceiverDriven()`.
+- `ClimateShieldGameTests.onlyAReceiverChargesAPylon` is a real network in the test world. A Creative Motor turns a supplied pylon for a second and charges nothing. Then a Quantum Receiver in the same tunnel charges it, with the Sphere's trusses set for the test and put back after.
