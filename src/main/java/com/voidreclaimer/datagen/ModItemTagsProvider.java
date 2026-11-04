@@ -35,6 +35,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.LAUNCHER_COILS).add(ModItems.LAUNCHER_COIL.get());
         tag(ModTags.DATA_SHARDS).add(ModItems.DATA_SHARD.get());
         tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());
+        tag(ModTags.HEATER_FUEL).add(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get());
         tag(ModTags.SLURRY_FEED).add(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO,
                 net.minecraft.world.item.Items.BEETROOT, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.APPLE);
         tag(ModTags.SIGNAL_MAPPER_MODULES).add(ModItems.SIGNAL_MAPPER.get());

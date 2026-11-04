@@ -175,6 +175,10 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(5.0f, 12.0f).sound(SoundType.DEEPSLATE_TILES));
 
     /** Charges Helper Drones nearby, on Forge Energy. */
+    public static final DeferredBlock<com.voidreclaimer.machine.HeaterBlock> HEATER = BLOCKS.registerBlock("heater",
+            com.voidreclaimer.machine.HeaterBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2.0f, 6.0f).sound(SoundType.COPPER)
+                    .lightLevel(com.voidreclaimer.machine.HeaterBlock::light));
     public static final DeferredBlock<com.voidreclaimer.helper.ChargingPadBlock> CHARGING_PAD = BLOCKS.registerBlock("charging_pad",
             com.voidreclaimer.helper.ChargingPadBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
