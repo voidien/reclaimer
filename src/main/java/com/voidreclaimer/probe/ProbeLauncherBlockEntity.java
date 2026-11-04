@@ -1,12 +1,14 @@
 package com.voidreclaimer.probe;
 
 import com.voidreclaimer.api.event.ProbeFiredEvent;
+import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.List;
 import org.joml.Vector3d;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -101,6 +103,10 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
     @Nullable
     private UUID owner;
     private boolean blind;
+    /** On a client, why it can't fire as the server said ({@link #status}): only the server knows where a ship has taken it. */
+    private int statusSeen = -1;
+    /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
+    private int shown;
     private final ContainerData menuData = new ContainerData() {
         @Override
         public int get(int index) {
@@ -313,9 +319,51 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         return new ProbeMenu(id, inventory, payload, casings, coils, menuData, worldPosition);
     }
 
+    /** What a client knows of it is what the goggles show, so it hears when that changes, about twice a second at most. */
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (level instanceof ServerLevel) {
+            int now = MachineGoggles.shown(this::addMachineLines);
+            if (now != shown) {
+                shown = now;
+                sendData();
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        if (!super.addToGoggleTooltip(tooltip, sneaking)) {
+            MachineGoggles.title(tooltip, getBlockState().getBlock().getName());
+        }
+        addMachineLines(tooltip);
+        return true;
+    }
+
+    /** What the goggles add under Create's speed and stress: ready or what it lacks, as its screen says, then power, reach and aim. */
+    public void addMachineLines(List<Component> tooltip) {
+        int status = level != null && level.isClientSide ? statusSeen : status();
+        if (status == 0) {
+            MachineGoggles.say(tooltip, ChatFormatting.AQUA, "probe.ready");
+        } else if (status > 0 && status <= WHY_NOT.size()) {
+            MachineGoggles.add(tooltip, Component.translatable("screen.void_reclaimer.probe." + WHY_NOT.get(status - 1)).withStyle(ChatFormatting.GOLD));
+        }
+        MachineGoggles.energy(tooltip, stored, energyCapacity());
+        MachineGoggles.say(tooltip, ChatFormatting.GRAY, "probe.range", (long) range(), coilCount());
+        if (blind) {
+            MachineGoggles.say(tooltip, ChatFormatting.GRAY, "probe.blind");
+        } else if (target != null) {
+            MachineGoggles.say(tooltip, ChatFormatting.GRAY, "probe.target", target.getX(), target.getY(), target.getZ());
+        }
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
+        if (clientPacket) {
+            tag.putInt("status", status());
+        }
         tag.putInt(ENERGY, stored);
         tag.put(PAYLOAD, payload.serializeNBT(registries));
         tag.put(CASINGS, casings.serializeNBT(registries));
@@ -345,6 +393,9 @@ public class ProbeLauncherBlockEntity extends KineticBlockEntity implements Menu
         target = NbtUtils.readBlockPos(tag, TARGET).orElse(null);
         owner = tag.hasUUID(OWNER) ? tag.getUUID(OWNER) : null;
         blind = tag.getBoolean(BLIND);
+        if (clientPacket) {
+            statusSeen = tag.getInt("status");
+        }
     }
 
     /** Takes energy up to its buffer. A shot spends it; nothing else gets it back out. */

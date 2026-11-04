@@ -158,6 +158,13 @@ public final class ClimateShieldGameTests {
      * Only a Quantum Receiver's rotation charges a pylon (the owner's answer of 2026-11-02): a Creative Motor turns it at full speed and
      * charges nothing, and says so. Its own batch: it sets the Dyson Sphere, which every Receiver reads.
      */
+    /** What a machine's goggles add, as plain text. */
+    static String goggles(java.util.function.Consumer<java.util.List<net.minecraft.network.chat.Component>> lines) {
+        java.util.List<net.minecraft.network.chat.Component> tooltip = new java.util.ArrayList<>();
+        lines.accept(tooltip);
+        return tooltip.stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300, batch = "pylon_receiver")
     public static void onlyAReceiverChargesAPylon(GameTestHelper helper) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
@@ -183,6 +190,9 @@ public final class ClimateShieldGameTests {
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(pylon.raised(), "it did not rise"))
                     .thenExecute(() -> {
+                        // The goggles: what it lacks, and the client is told what only the server knows.
+                        helper.assertTrue(goggles(pylon::addMachineLines).contains("Shield Cells: 0 of " + pylon.cellsNeeded()), "a bare pylon's goggles: " + goggles(pylon::addMachineLines));
+                        helper.assertTrue(pylon.getUpdateTag(earth.registryAccess()).getInt("blocks") == cells.size(), "the client is not told the pylon's shape: " + pylon.getUpdateTag(earth.registryAccess()));
                         ItemStack cell = new ItemStack(ModItems.SHIELD_CELL.get());
                         for (int i = 0; i < pylon.cellsNeeded(); i++) {
                             pylon.takeCell(cell);
@@ -203,6 +213,8 @@ public final class ClimateShieldGameTests {
                         helper.assertTrue(pylon.charge() == 0f, "a Creative Motor charged it to " + pylon.charge());
                         helper.assertTrue(pylon.readout().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
                                 && t.getKey().equals("message.void_reclaimer.pylon.no_receiver"), "the readout did not say why: " + pylon.readout().getString());
+                        helper.assertTrue(goggles(pylon::addMachineLines).contains("No Quantum Receiver"), "the goggles did not say why: " + goggles(pylon::addMachineLines));
+                        helper.assertFalse(pylon.getUpdateTag(earth.registryAccess()).getBoolean("driven"), "the client is told a Creative Motor drives it");
                         // A whole shell, so the Receiver gives its full stress capacity: with one truss a pylon overstresses it to 0 RPM.
                         long shell = Math.max(1, saved.shellTotal());
                         com.voidreclaimer.dyson.Dyson.set(earth.getServer(), new com.voidreclaimer.dyson.DysonSphereData(saved.satellites(), shell, saved.latticeStart(), shell));
@@ -215,6 +227,14 @@ public final class ClimateShieldGameTests {
                                     + ", enabled " + com.voidreclaimer.Config.isEnabled("quantumReceiver") : "is " + earth.getBlockState(driver))))
                     .thenWaitUntil(() -> helper.assertTrue(pylon.charge() > 0f, "a Receiver did not charge it"))
                     .thenExecute(() -> helper.assertTrue(new com.voidreclaimer.compat.cc.PylonPeripheral().isReceiverDriven(pylon), "the peripheral disagrees"))
+                    .thenExecute(() -> {
+                        helper.assertFalse(goggles(pylon::addMachineLines).contains("No Quantum Receiver"), "the goggles say no Receiver drives it: " + goggles(pylon::addMachineLines));
+                        helper.assertTrue(pylon.getUpdateTag(earth.registryAccess()).getBoolean("driven"), "the client is not told the Receiver drives it");
+                        var receiver = (com.voidreclaimer.machine.QuantumReceiverBlockEntity) earth.getBlockEntity(driver);
+                        long shell = com.voidreclaimer.dyson.DysonSphereData.of(earth.getServer()).shellTotal();
+                        helper.assertTrue(goggles(receiver::addMachineLines).contains("Dyson shell: " + shell + " of " + shell), "the Receiver's goggles: " + goggles(receiver::addMachineLines));
+                        helper.assertTrue(receiver.getUpdateTag(earth.registryAccess()).getLong("trusses") == shell, "the client is not told the sphere's trusses: " + receiver.getUpdateTag(earth.registryAccess()));
+                    })
                     .thenExecute(cleanUp)
                     .thenSucceed();
         });
