@@ -47,7 +47,9 @@ class ItemsMadeCriterionTest {
 
     @Test
     void starshipNeedsOneItemFromEachNebulaChain() {
-        var criterion = (MilestoneCriteria.ItemsMade) Milestones.BUILTIN.get(Milestones.STARSHIP).criterion();
+        // Starship is all_of: Expansion first, then these items.
+        var criterion = MilestoneCriteria.parts(Milestones.BUILTIN.get(Milestones.STARSHIP).criterion()).stream()
+                .filter(MilestoneCriteria.ItemsMade.class::isInstance).map(MilestoneCriteria.ItemsMade.class::cast).findFirst().orElseThrow();
         assertEquals(Set.of(VoidReclaimer.id("coolant_frame_plate"), VoidReclaimer.id("carbon_composite_plate"),
                 VoidReclaimer.id("high_efficiency_solar_cell"), VoidReclaimer.id("micro_alloy_sheet")), Set.copyOf(criterion.items()));
     }

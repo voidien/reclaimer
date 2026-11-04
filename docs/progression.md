@@ -25,10 +25,10 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 | 1 | Awakening | Coming online, with 25 Metallic, 30 Silicate and 5 Carbon | Dust Sensor, Thruster Mk I, Rotor Arm, Scaffold |
 | 2 | First Dust | Gather any dust | Drone Kit, Core Mk I, tools, raw items |
 | 3 | First Structure | Place 10 blocks | Tether Anchor, Brass Trim |
-| 4 | Diversified | Gather three kinds of dust | Backup Core, Solar Core, Electrolyzer, Spinner, Cloud Siphon |
-| 5 | Expansion | One kind of dust full to capacity | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
+| 4 | Diversified | Gather two kinds of dust | Backup Core, Solar Core, Electrolyzer, Spinner, Cloud Siphon |
+| 5 | Expansion | Gather 200 of one kind of dust | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
 | Any time | Schematics | Used from wrecks | Six old parts and four paints |
-| 6 | Starship (locked) | Hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, portal parts, Spire |
+| 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, portal parts, Spire |
 | 7a | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV |
 | 7b | Earthfall (locked) | Step onto ruined Earth | Aeronautics, airship kit, Monolith |
 | 8 | Restoration (locked) | 16 sectors healed | Shield Pylon, Pylon Stone, Shield Cell |
@@ -64,11 +64,11 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Ready |
 | New asteroid rock | Ice, Packed Ice, snow, Powder Snow, redstone and quartz ore, every type of stone, andesite veins, and other basic ores Create and its addons need | Ready, the list of ores to confirm from the addons |
 | Electron Tubes | All three: the Fabricator makes Crushing Wheels and Tubes, and asteroids hold redstone and quartz. The Fabricator still needs items, dust and energy | Ready with the Fabricator |
-| Expansion | Gather 200 of one kind in total | Ready |
-| Diversified | Two kinds of dust, not three | Ready |
+| Expansion | Gather 200 of one kind in total | Done |
+| Diversified | Two kinds of dust, not three | Done |
 | First Structure | Build a first base: a Backup Core on a platform | Ready: the Backup Core has to open earlier |
 | A press eats key materials | Move the Andesite Propeller and Steam Vent routes to compacting in a Basin | Ready |
-| The Mech | Make Expansion a requirement of Starship | Ready |
+| The Mech | Make Expansion a requirement of Starship | Done |
 | Launch Controller | Move it to Starship | Ready |
 | Monolith log gate | Remove it | Ready |
 | Earth and the Sphere | The portal needs Dyson tier 2, 51 satellites | Ready |
