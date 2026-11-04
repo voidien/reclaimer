@@ -224,6 +224,10 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> ASTEROID_NICKEL_ORE = asteroid("asteroid_nickel_ore", DustKinds.METALLIC, MapColor.METAL);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_LITHIUM_ORE = asteroid("asteroid_lithium_ore", DustKinds.ICE, MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<AsteroidBlock> ASTEROID_VOID_ALLOY_ORE = asteroid("asteroid_void_alloy_ore", DustKinds.METALLIC, MapColor.COLOR_PURPLE);
+    // Redstone and Nether Quartz break the Electron Tube circle; platinum is Create Propulsion's, and space had none.
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_REDSTONE_ORE = asteroid("asteroid_redstone_ore", DustKinds.METALLIC, MapColor.FIRE);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_QUARTZ_ORE = asteroid("asteroid_quartz_ore", DustKinds.SILICATE, MapColor.QUARTZ);
+    public static final DeferredBlock<AsteroidBlock> ASTEROID_PLATINUM_ORE = asteroid("asteroid_platinum_ore", DustKinds.METALLIC, MapColor.METAL);
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_SILICATE = asteroid("rich_asteroid_silicate", DustKinds.SILICATE, MapColor.STONE);
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_ICE = asteroid("rich_asteroid_ice", DustKinds.ICE, MapColor.ICE);
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_CARBON = asteroid("rich_asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);

@@ -478,6 +478,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ASTEROID_NICKEL_ORE.get(), "Nickel Asteroid Ore");
         add(ModItems.ASTEROID_LITHIUM_ORE.get(), "Lithium Asteroid Ore");
         add(ModItems.ASTEROID_VOID_ALLOY_ORE.get(), "Void Alloy Asteroid Ore");
+        add(ModItems.ASTEROID_REDSTONE_ORE.get(), "Redstone Asteroid Ore");
+        add(ModItems.ASTEROID_QUARTZ_ORE.get(), "Quartz Asteroid Ore");
+        add(ModItems.ASTEROID_PLATINUM_ORE.get(), "Platinum Asteroid Ore");
         add(ModItems.RICH_ASTEROID_SILICATE.get(), "Rich Silicate Asteroid Rock");
         add(ModItems.RICH_ASTEROID_ICE.get(), "Rich Ice Asteroid Rock");
         add(ModItems.RICH_ASTEROID_CARBON.get(), "Rich Carbon Asteroid Rock");

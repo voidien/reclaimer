@@ -147,6 +147,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.ASTEROID_NICKEL_ORE.get(), cubeAll(ModBlocks.ASTEROID_NICKEL_ORE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_LITHIUM_ORE.get(), cubeAll(ModBlocks.ASTEROID_LITHIUM_ORE.get()));
         simpleBlockWithItem(ModBlocks.ASTEROID_VOID_ALLOY_ORE.get(), cubeAll(ModBlocks.ASTEROID_VOID_ALLOY_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_REDSTONE_ORE.get(), cubeAll(ModBlocks.ASTEROID_REDSTONE_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_QUARTZ_ORE.get(), cubeAll(ModBlocks.ASTEROID_QUARTZ_ORE.get()));
+        simpleBlockWithItem(ModBlocks.ASTEROID_PLATINUM_ORE.get(), cubeAll(ModBlocks.ASTEROID_PLATINUM_ORE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_SILICATE.get(), cubeAll(ModBlocks.RICH_ASTEROID_SILICATE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));

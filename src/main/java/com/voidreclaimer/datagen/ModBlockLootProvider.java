@@ -72,6 +72,14 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropOther(ModBlocks.ASTEROID_NICKEL_ORE.get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("tfmg:raw_nickel")));
         dropOther(ModBlocks.ASTEROID_LITHIUM_ORE.get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("tfmg:raw_lithium")));
         dropOther(ModBlocks.ASTEROID_VOID_ALLOY_ORE.get(), com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get());
+        // Four or five, as vanilla's redstone ore gives.
+        add(ModBlocks.ASTEROID_REDSTONE_ORE.get(), net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(
+                net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
+                        .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(net.minecraft.world.item.Items.REDSTONE)
+                                .apply(net.minecraft.world.level.storage.loot.functions.SetItemCountFunction.setCount(
+                                        net.minecraft.world.level.storage.loot.providers.number.UniformGenerator.between(4f, 5f))))));
+        dropOther(ModBlocks.ASTEROID_QUARTZ_ORE.get(), net.minecraft.world.item.Items.QUARTZ);
+        dropOther(ModBlocks.ASTEROID_PLATINUM_ORE.get(), net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("createpropulsion:raw_platinum")));
         dropSelf(ModBlocks.RICH_ASTEROID_SILICATE.get());
         dropSelf(ModBlocks.RICH_ASTEROID_ICE.get());
         dropSelf(ModBlocks.RICH_ASTEROID_CARBON.get());

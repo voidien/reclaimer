@@ -302,6 +302,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ASTEROID_NICKEL_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_NICKEL_ORE);
     public static final DeferredItem<BlockItem> ASTEROID_LITHIUM_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_LITHIUM_ORE);
     public static final DeferredItem<BlockItem> ASTEROID_VOID_ALLOY_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_VOID_ALLOY_ORE);
+    public static final DeferredItem<BlockItem> ASTEROID_REDSTONE_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_REDSTONE_ORE);
+    public static final DeferredItem<BlockItem> ASTEROID_QUARTZ_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_QUARTZ_ORE);
+    public static final DeferredItem<BlockItem> ASTEROID_PLATINUM_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_PLATINUM_ORE);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_SILICATE = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_SILICATE);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_ICE = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_ICE);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_CARBON = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_CARBON);

@@ -35,6 +35,10 @@ public final class BuiltinVeins {
         ore(veins, "lithium", List.of(DustKinds.ICE), LARGE, 0.05, 5.0);
         ore(veins, "nickel", List.of(DustKinds.METALLIC), BIG, 0.04, 5.0);
         ore(veins, "gold", List.of(DustKinds.METALLIC, DustKinds.SILICATE), HUGE, 0.02, 4.0);
+        // Quartz on any silicate rock and redstone in large metallic and carbon ones: both go into Electron Tubes, so neither is rare.
+        ore(veins, "quartz", List.of(DustKinds.SILICATE), ANY, 0.05, 5.0);
+        ore(veins, "redstone", List.of(DustKinds.METALLIC, DustKinds.CARBON), LARGE, 0.05, 5.0);
+        ore(veins, "platinum", List.of(DustKinds.METALLIC), BIG, 0.03, 4.0);
         rich(veins, "silicate", DustKinds.SILICATE);
         rich(veins, "ice", DustKinds.ICE);
         rich(veins, "carbon", DustKinds.CARBON);

@@ -80,7 +80,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **Owner's answers on the next phases (2026-11-02; https://claude.ai/artifact/XEnhjGF173t3opsa5u3SBL):**
 - **Order:** ore veins and the Ore Prospector, then the Data Monolith and villagers.
-- **Ore veins:** common veins show on the surface and the rare one stays hidden. Iron, copper, zinc, gold, coal, lead, nickel and lithium, in different asteroid kinds and sizes. Only the Mining Laser takes ore whole, and rich rock gives 5 times the dust (`docs/design/machines-and-materials.md`).
+- **Ore veins:** common veins show on the surface and the rare one stays hidden. Iron, copper, zinc, gold, coal, lead, nickel, lithium, Nether Quartz, redstone and platinum (Create Propulsion's), in different asteroid kinds and sizes. Only the Mining Laser takes ore whole, and rich rock gives 5 times the dust (`docs/design/machines-and-materials.md`).
 - **Void Alloy:** the rare material, deep inside giant asteroids only, for top-tier cores, Titan parts and the Climate Shield. Relics hold some too.
 - **Ore Prospector:** a HUD marker to the nearest vein with its kind and distance, and a ping that quickens as you close in.
 - **Data Monolith:** both beacon and archive. Villagers appear in restored sectors near one and build small houses. They are grateful and wary at first, and trust grows as you heal more. Tributes: food and farm goods, Void Alloy slowly, and logs.

@@ -1,0 +1,7 @@
+{
+  "block": "void_reclaimer:asteroid_quartz_ore",
+  "kinds": [
+    "void_reclaimer:silicate"
+  ],
+  "share": 0.05
+}
