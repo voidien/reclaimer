@@ -41,7 +41,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * from this block entity (GeckoLib, {@code geo/entity/mass_driver.geo.json}); the wind-up and the last launch are synced
  * every {@value #SYNC_TICKS} ticks for its code animation.
  */
-public class LaunchControllerBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout {
+public class LaunchControllerBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable {
     public static final int SLOTS = 2;
     public static final int SLOT_LIMIT = 16;
     /** How often an assembled complex checks its ring and pad. */
@@ -133,6 +133,17 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
     /** The raw inventory, for the controller itself, tests and drops. */
     public ItemStackHandler inventory() {
         return inventory;
+    }
+
+    /**
+     * Empties it without dropping anything. Sable calls this on the old block once it has copied it into a ship, or out of one, and then
+     * removes the block: without it, the drops of a break would come as well as the copy (the Fabricator's review, 2026-11-04).
+     */
+    @Override
+    public void clearContent() {
+        for (int slot = 0; slot < inventory.getSlots(); slot++) {
+            inventory.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
     }
 
     /** The first slot that holds a payload, or -1. */

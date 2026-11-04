@@ -14,7 +14,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * The Payload Chamber holds the payloads waiting for the Mass Driver below it. Belts, funnels, arms and hoppers insert
  * (payload items only); only the driver takes them out.
  */
-public class PayloadChamberBlockEntity extends BlockEntity {
+public class PayloadChamberBlockEntity extends BlockEntity implements net.minecraft.world.Clearable {
     public static final int SLOTS = 2;
     public static final int SLOT_LIMIT = 16;
 
@@ -48,6 +48,17 @@ public class PayloadChamberBlockEntity extends BlockEntity {
     /** The raw inventory, for the driver, tests and drops. */
     public ItemStackHandler inventory() {
         return inventory;
+    }
+
+    /**
+     * Empties it without dropping anything. Sable calls this on the old block once it has copied it into a ship, or out of one, and then
+     * removes the block: without it, the drops of a break would come as well as the copy (the Fabricator's review, 2026-11-04).
+     */
+    @Override
+    public void clearContent() {
+        for (int slot = 0; slot < inventory.getSlots(); slot++) {
+            inventory.setStackInSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        }
     }
 
     /** The first slot that holds a payload, or -1. */
