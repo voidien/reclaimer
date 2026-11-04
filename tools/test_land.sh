@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Tests tools/land.sh on a throwaway repository whose origin is a local bare repository: what lands, what is refused, and that a
+# refusal leaves main alone.
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+g() { git -c user.name=t -c user.email=t@t "$@"; }
+git init -q --bare -b main "$dir/forge.git"
+git clone -q "$dir/forge.git" "$dir/work" 2>/dev/null
+cd "$dir/work"
+mkdir tools
+cp "$here/land.sh" "$here/verified.sh" tools/
+echo one > code.txt
+g add -A && g commit -q -m root && git push -q origin HEAD:main
+list=.git/void-reclaimer-verified
+main() { git --git-dir="$dir/forge.git" rev-parse main; }
+fail() { echo "FAIL $1"; exit 1; }
+expect() { # name status command...
+    local name=$1 want=$2 got=0
+    shift 2
+    "$@" >/dev/null 2>&1 || got=$?
+    [ "$got" = "$want" ] || fail "$name: wanted exit $want, got $got"
+}
+
+git checkout -q -b unchecked main; echo two > code.txt; g commit -qam unchecked
+before=$(main)
+expect "code that has not passed" 3 tools/land.sh unchecked
+[ "$(main)" = "$before" ] || fail "a refused branch changed main"
+
+git checkout -q -b notes origin/main; mkdir -p docs; echo hi > docs/notes.md; g add -A; g commit -qm notes
+expect "docs need no check" 0 tools/land.sh notes "Some notes"
+[ "$(git --git-dir="$dir/forge.git" log -1 --format=%s main)" = "Merge notes: Some notes" ] || fail "the merge title"
+[ "$(git --git-dir="$dir/forge.git" rev-list --parents -1 main | wc -w)" = 3 ] || fail "the merge has two parents"
+
+git checkout -q -b checked origin/main; echo three > more.txt; g add -A; g commit -qm checked; git push -q origin checked
+git rev-parse HEAD >> "$list"
+printf 'Why it changed.\n' > ../body.md
+expect "a checked branch" 0 tools/land.sh checked "Checked work" ../body.md
+git --git-dir="$dir/forge.git" log -1 --format=%B main | grep -qx "Why it changed." || fail "the body is in the merge"
+git --git-dir="$dir/forge.git" rev-parse -q --verify refs/heads/checked >/dev/null && fail "the landed branch is still on origin"
+[ "$(git rev-parse HEAD)" = "$(main)" ] || fail "the primary checkout moved to the new main"
+
+git checkout -q -b clash "$(git rev-list --max-parents=0 HEAD)"; echo four > code.txt; g commit -qam clash
+git checkout -q -b clash-main origin/main; echo five > code.txt; g commit -qam clash-main; git rev-parse HEAD >> "$list"
+expect "the main side" 0 tools/land.sh clash-main
+git checkout -q clash; git rev-parse HEAD >> "$list"
+before=$(main)
+expect "a conflict" 1 tools/land.sh clash
+[ "$(main)" = "$before" ] || fail "a conflict changed main"
+
+git checkout -q -b refused origin/main; echo six > other.txt; g add -A; g commit -qm refused; git rev-parse HEAD >> "$list"
+printf '#!/bin/sh\nexit 1\n' > "$dir/forge.git/hooks/pre-receive"; chmod +x "$dir/forge.git/hooks/pre-receive"
+before=$(main)
+expect "a refused push" 1 tools/land.sh refused
+[ "$(main)" = "$before" ] || fail "a refused push changed main"
+rm "$dir/forge.git/hooks/pre-receive"
+
+git remote set-url origin "$dir/missing.git"
+expect "no origin" 4 tools/land.sh refused
+echo "ok land.sh"

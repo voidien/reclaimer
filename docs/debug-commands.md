@@ -177,17 +177,18 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 |---|---|
 | `tools/gametest.sh main\|aero [filter]` | Runs GameTests, prints failures and kills the server |
 | `tools/gametest.sh --tick-rate N main\|aero [filter]` | The same, held at N ticks a second and not flat out, 20 for a normal server's pace (`-PgametestTickRate=N`); the main suite takes about 4 minutes at 20. `VR_TICK_RATE=N` does it too, and reaches `tools/restart-test.sh`. A failure here needs the server to be fast. It can't show a test racing background work: a slower tick gives that work more time, not less. `--chunk-delay` does that |
-| GitHub workflow `Slow chunks` | Both suites at a chunk delay of 40, weekly and by hand (`gh workflow run chunk-delay.yml`), so a test that waits a fixed time for a chunk shows up there and not as a flake |
+| Workflow `Slow chunks` (`.github/workflows/chunk-delay.yml`) | Both suites at a chunk delay of 40, weekly, so a test that waits a fixed time for a chunk shows up there and not as a flake. It ran on GitHub; the forge has no runner yet, so run `tools/gametest.sh --chunk-delay 40` by hand |
 | `tools/gametest.sh --chunk-delay N main\|aero [filter]` | The same, with a chunk's main-thread tasks waiting for every Nth tick and a ship's plot chunks not ticking for their first N ticks (`-PgametestChunkDelay=N`), so a test that needs a chunk within so many ticks fails every time, and not one run in fifty. `VR_CHUNK_DELAY=N` does it too, and reaches `tools/restart-test.sh`. A failure here is a test relying on chunks being quick, or a real wait to look at |
 | `tools/restart-test.sh main\|aero <name>` | Runs a test that spans a restart, on a fresh world |
 | `tools/verify.sh [all]` | The checks a branch needs before it merges |
 | `tools/fault.py "main FILTER" FILE OLD NEW [FILE OLD NEW ...]` | Breaks the code on purpose, runs the test, prints how it failed and puts the code back. Also `aero FILTER`, `restart main NAME` and `unit FILTER`. It tells a fault that was caught from one that wasn't, and from a run that proved nothing because it didn't compile |
-| `tools/ship.sh "commit subject" "PR title" body.md` | Commits, merges main, runs `fastTest` and `tools/verify.sh`, opens the PR and lands it, stopping at the first failure. It regenerates a conflicted `en_us.json`; `$CLAUDE_SESSION_URL` goes on the commit and the PR |
+| `tools/ship.sh "commit subject" "merge title" body.md` | Commits, merges main, runs `fastTest` and `tools/verify.sh`, then lands the branch with `tools/land.sh`, stopping at the first failure. It regenerates a conflicted `en_us.json`; `$CLAUDE_SESSION_URL` goes on the commit and the merge |
 | `tools/test-slots.sh` | How many GameTest servers this machine runs at once (`VR_GAMETEST_SLOTS` overrides it) |
 | `tools/verified.sh` | Records and reads which commits passed |
 | `tools/test_verified.sh` | Tests that record |
-| `tools/pr.sh "title" "body"` | Opens a PR against `main` |
-| `tools/land.sh N` | Merges a verified PR |
+| `tools/land.sh BRANCH ["title" [body.md]]` | Merges a verified branch into `main` on the forge, with no checkout and no force, and moves the primary checkout to it. The title and body go in the merge commit |
+| `tools/test_land.sh` | Tests `land.sh` against a local bare repository |
+| `tools/ci-local.sh [--no-restart] [COMMIT]` | What CI ran on `main`, here, in the `reclaimer-ci` worktree with no run folders: build, tool tests, both suites with real saves, datagen up to date, and every restart test from `build.yml` (about an hour; `--no-restart` skips them) |
 | `tools/timed.sh SECONDS PATTERN command...` | Runs a command with a time limit and a thread dump on a hang |
 
 ### Looking things up
