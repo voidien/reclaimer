@@ -4,3 +4,4 @@
 
 ## Decisions pending (for the owner)
 - The Heater's open details took safe defaults: its name ("Heater"), a piece of Carbon Flakes burns 800 ticks (40 s; coal in a Blaze Burner is 1,600), superheat costs 40 FE a tick from an 8,000 FE buffer, Forge Energy comes before fuel when both are there, and it opens at First Dust for 20/15/5/20 dust and 45 s. Placeholder textures (four, in the asset list).
+- Checked in the client: a cold Heater and one fuelled by hand (the flakes leave the hand, the grille glows orange).
