@@ -302,6 +302,18 @@ public final class ModBlocks {
             net.minecraft.world.level.block.SlabBlock::new,
             seeThrough(1.0f, SoundType.COPPER_GRATE));
 
+    /** A ship light: shines only on Forge Energy, and passes it on to the lights it touches. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ShipLightBlock> HULL_LAMP = BLOCKS.registerBlock("hull_lamp",
+            com.voidreclaimer.hull.ShipLightBlock::new, light());
+    /** A ship light as a thin panel on any face. */
+    public static final DeferredBlock<com.voidreclaimer.hull.LightStripBlock> LIGHT_STRIP = BLOCKS.registerBlock("light_strip",
+            com.voidreclaimer.hull.LightStripBlock::new, light().noOcclusion());
+
+    private static BlockBehaviour.Properties light() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f).sound(SoundType.GLASS)
+                .lightLevel(state -> state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? 15 : 0);
+    }
+
     /** A see-through ship block: no occlusion, no mob spawns, no suffocation, as glass. */
     private static BlockBehaviour.Properties seeThrough(float hardness, SoundType sound) {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(hardness, 6.0f).sound(sound).noOcclusion()

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "lit=false,powered=false": {
+      "model": "void_reclaimer:block/hull_lamp"
+    },
+    "lit=false,powered=true": {
+      "model": "void_reclaimer:block/hull_lamp"
+    },
+    "lit=true,powered=false": {
+      "model": "void_reclaimer:block/hull_lamp_on"
+    },
+    "lit=true,powered=true": {
+      "model": "void_reclaimer:block/hull_lamp_on"
+    }
+  }
+}

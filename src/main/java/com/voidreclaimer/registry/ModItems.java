@@ -313,6 +313,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> VIEWPORT_PANE = ITEMS.registerSimpleBlockItem(ModBlocks.VIEWPORT_PANE);
     public static final DeferredItem<BlockItem> DECK_GRATING = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_GRATING);
     public static final DeferredItem<BlockItem> DECK_GRATING_SLAB = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_GRATING_SLAB);
+    public static final DeferredItem<BlockItem> HULL_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_LAMP);
+    public static final DeferredItem<BlockItem> LIGHT_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.LIGHT_STRIP);
 
     /** Every hull plating block's item, by block id: each grade's block, slab and stairs. */
     public static final Map<String, DeferredItem<BlockItem>> HULL = hull();

@@ -2,6 +2,9 @@
 
 ## Ideas for the owner
 Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` rule 10), raised when the stretch ends. Remove an entry once the owner has answered it.
+- **Ship blocks, three calls made unattended (2026-11-04):** (1) touching lights share Forge Energy, so one cable lights a row of about twenty; (2) a redstone signal switches a light off, so a lever is a light switch; (3) the plating blocks are named Plate (Hull Plate, Light Alloy Plate, Armored Plate) so they don't read like the body's Hull Plating Mk I to III. Each is a line to change if you'd rather not.
+- **A power line in the hull (idea):** lights far from a battery each need a cable today. A "wired" plate or a thin conduit block that carries Forge Energy through a ship's hull would make lighting a big ship one connection. It would also feed thrusters and Relays.
+- **Coloured lights (idea, with markings and decor):** dye a Hull Lamp for a red, amber or green light, for running lights and airlock signals.
 - **A Receiver's 16,384 SU is cheap (T14's measure):** a Quantum Receiver reaches it at 125 trusses, 6.25% of the shell, so four pylons on one Receiver need 25%. By then all 16 sectors are healed. Raising `earth.pylonStress` would make the Dyson Sphere matter more at the end.
 - **Printing on a preset Mech runs out of energy (T14's measure):** 3.3 cells a second lasts under a minute, then about 2. A pylon is about 28 minutes on a preset Mech, near two hours for four. A cheaper print, or printing as the Replicator charges, would close the gap with the 13 minutes the docs quote at full power.
 - **Climbing a pylon's shaft while looking up doesn't work (T14):** thrust follows the body's own up, so looking up and pressing Space pushes into the wall. It reads as a bug to anyone in a shaft.

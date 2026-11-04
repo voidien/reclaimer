@@ -57,4 +57,4 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `airship_propeller` | Rotation and thin air |
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
 
-Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built).
+Not worth a scene: `ship_light` (the Hull Lamp and Light Strip; the goggles say why one is dark). Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built).

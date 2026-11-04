@@ -102,6 +102,95 @@ public class HullGameTests {
         });
     }
 
+    /**
+     * A ship light shines only on Forge Energy (the owner's answer of 2026-11-04): dark when new, lit on a little power and dark again
+     * when it runs out; a redstone signal holds it off and costs nothing; switched off it goes dark at once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aShipLightShinesOnlyOnPower(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_808, 80, 0);
+        int step = com.voidreclaimer.hull.LightPower.STEP;
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+            var light = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(pos);
+            int perStep = com.voidreclaimer.hull.LightPower.stepCost(light.energyPerTick());
+            helper.runAfterDelay(2 * step, () -> {
+                helper.assertTrue(!light.isLit() && level.getBlockState(pos).getLightEmission(level, pos) == 0, "a new light should be dark");
+                light.energy().receiveEnergy(perStep * 2 + perStep / 2, false);
+                helper.runAfterDelay(step + 1, () -> {
+                    helper.assertTrue(light.isLit() && level.getBlockState(pos).getLightEmission(level, pos) == 15, "two steps' power should light it: " + light.storedEnergy());
+                    helper.runAfterDelay(3 * step, () -> {
+                        helper.assertTrue(!light.isLit() && light.storedEnergy() < perStep, "it should go dark when the power runs out: " + light.storedEnergy());
+                        light.energy().receiveEnergy(light.energyCapacity(), false);
+                        helper.runAfterDelay(step + 1, () -> {
+                            helper.assertTrue(light.isLit(), "full, it should shine");
+                            level.setBlock(pos.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                            int held = light.storedEnergy();
+                            helper.assertTrue(!light.isLit() && light.heldByRedstone(), "a redstone signal should switch it off at once");
+                            helper.runAfterDelay(2 * step + 1, () -> {
+                                helper.assertTrue(!light.isLit() && light.storedEnergy() == held, "held off, it stays dark and spends nothing: " + held + " -> " + light.storedEnergy());
+                                level.removeBlock(pos.above(), false);
+                                helper.runAfterDelay(step + 1, () -> {
+                                    helper.assertTrue(light.isLit() && !light.heldByRedstone(), "without the signal it shines again");
+                                    light.setOn(false);
+                                    helper.assertTrue(!light.isLit(), "switched off, it goes dark at once");
+                                    helper.runAfterDelay(step + 1, () -> {
+                                        helper.assertTrue(!light.isLit(), "switched off, it stays dark");
+                                        level.removeBlock(pos, false);
+                                        helper.succeed();
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** Touching lights share their power, so one cable at the end lights a row; a light past a gap gets none. Strips are thin and light. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void lightsShareTheirPowerAlongARow(GameTestHelper helper) {
+        BlockPos start = new BlockPos(275_812, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, start.offset(4, 0, 0), 5, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            double plate = mass(level, start, ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState());
+            double lamp = mass(level, start, ModBlocks.HULL_LAMP.get().defaultBlockState());
+            double strip = mass(level, start, ModBlocks.LIGHT_STRIP.get().defaultBlockState());
+            helper.assertTrue(lamp < plate && strip < lamp && strip > 0, "masses: plate " + plate + ", lamp " + lamp + ", strip " + strip);
+            BlockState flat = ModBlocks.LIGHT_STRIP.get().defaultBlockState();
+            level.setBlock(start, flat, 3);
+            helper.assertTrue(level.getBlockState(start).getShape(level, start).max(net.minecraft.core.Direction.Axis.Y) <= 2.0 / 16.0 + 1e-6, "a strip should be thin");
+            List<com.voidreclaimer.hull.ShipLightBlockEntity> row = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                level.setBlock(start.offset(i, 0, 0), flat, 3);
+                row.add((com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(start.offset(i, 0, 0)));
+            }
+            BlockPos past = start.offset(7, 0, 0);
+            level.setBlock(past, flat, 3);
+            var alone = (com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(past);
+            // A cable feeds the first light, as much as it takes, every tick. (Not helper.onEachTick: called from a scheduled task, its
+            // 400 new entries rehash the map GameTestInfo is walking, and the running task runs again.)
+            feed(helper, row.get(0), 15 * com.voidreclaimer.hull.LightPower.STEP);
+            helper.runAfterDelay(15 * com.voidreclaimer.hull.LightPower.STEP, () -> {
+                List<Integer> stored = row.stream().map(com.voidreclaimer.hull.ShipLightBlockEntity::storedEnergy).toList();
+                helper.assertTrue(row.stream().allMatch(com.voidreclaimer.hull.ShipLightBlockEntity::isLit), "the whole row should shine: " + stored);
+                helper.assertTrue(!alone.isLit() && alone.storedEnergy() == 0, "a light past a gap gets nothing: " + alone.storedEnergy());
+                BlockPos.betweenClosed(start, past).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Fills {@code light} every tick for {@code ticks} ticks, as a cable would. */
+    private static void feed(GameTestHelper helper, com.voidreclaimer.hull.ShipLightBlockEntity light, int ticks) {
+        light.energy().receiveEnergy(Integer.MAX_VALUE, false);
+        if (ticks > 0) {
+            helper.runAfterDelay(1, () -> feed(helper, light, ticks - 1));
+        }
+    }
+
     /** Where they come from: basic plates, viewports and grating from the Replicator at First Structure, the better plates from the Fabricator at Expansion. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void hullPlatingRecipesOpenAsPlanned(GameTestHelper helper) {
@@ -114,6 +203,9 @@ public class HullGameTests {
             helper.assertTrue(holder != null && holder.value().milestone().equals(java.util.Optional.of(com.voidreclaimer.replicator.Milestones.EXPANSION)),
                     "no Fabricator " + name + " at Expansion");
         }
+        var lamp = level.getRecipeManager().byKey(VoidReclaimer.id("replicator/hull_lamp")).orElse(null);
+        helper.assertTrue(lamp != null && lamp.value() instanceof com.voidreclaimer.replicator.ReplicatorRecipe recipe
+                && recipe.milestone().equals(com.voidreclaimer.replicator.Milestones.DIVERSIFIED), "no Replicator lamp at Diversified: " + lamp);
         for (String name : List.of("viewport", "deck_grating")) {
             var holder = level.getRecipeManager().byKey(VoidReclaimer.id("replicator/" + name)).orElse(null);
             helper.assertTrue(holder != null && holder.value() instanceof com.voidreclaimer.replicator.ReplicatorRecipe recipe

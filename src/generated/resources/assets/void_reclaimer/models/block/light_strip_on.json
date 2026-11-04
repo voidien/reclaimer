@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#edge"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#edge"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#edge"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#edge"
+        },
+        "up": {
+          "texture": "#face"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#edge"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "edge": "void_reclaimer:block/hull_plating",
+    "face": "void_reclaimer:block/light_strip_on",
+    "particle": "void_reclaimer:block/light_strip_on"
+  }
+}

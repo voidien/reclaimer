@@ -40,7 +40,7 @@ public final class CCCompat {
 
         /** Every generic source we register; tests check against it. */
         public static List<dan200.computercraft.api.lua.GenericSource> all() {
-            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new DockingClampPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral());
+            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new DockingClampPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new ShipLightPeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral());
         }
 
         static void registerCapabilities(RegisterCapabilitiesEvent event) {
