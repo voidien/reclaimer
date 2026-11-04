@@ -17,7 +17,6 @@ final class ProbeChartView {
     private static final int ABOVE_SLOTS = 400;
     private static final int DIM = 0xC0000000;
     private static final int BACK = 0xFF101820;
-    private static final int BORDER = 0xFF3A6A80;
     private static final int GRID = 0x30FFFFFF;
     private static final int RING = 0xFFB9A2FF;
     private static final int HERE = 0xFFFFFFFF;
@@ -71,8 +70,9 @@ final class ProbeChartView {
         graphics.pose().pushPose();
         graphics.pose().translate(0.0f, 0.0f, ABOVE_SLOTS);
         graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), DIM);
+        // The kit's frame round the chart: drawn first, so the chart covers the frame's inner band and only its rim and circuits show.
+        Kit.frame(graphics, left, top, size, size, Math.min(Kit.MARGIN, MARGIN - 2));
         graphics.fill(left, top, left + size, top + size, BACK);
-        graphics.renderOutline(left, top, size, size, BORDER);
         drawGrid(graphics);
         for (int step = 0; step < RING_STEPS; step++) {
             double angle = 2.0 * Math.PI * step / RING_STEPS;
