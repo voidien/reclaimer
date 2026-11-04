@@ -180,4 +180,27 @@ public class GogglesGameTests {
                     .thenSucceed();
         });
     }
+
+    /** A Spire off ruined Earth says why it won't start, and a client is told what it holds of a pulse's cost, which it is never sent otherwise. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesReadTheSpire(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(219_160, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.TERRAFORMING_SPIRE.get().defaultBlockState(), 3);
+            var spire = (com.voidreclaimer.terraform.SpireBlockEntity) level.getBlockEntity(pos);
+            helper.startSequence()
+                    .thenExecuteAfter(2, () -> {
+                        String lines = ClimateShieldGameTests.goggles(spire::addMachineLines);
+                        helper.assertTrue(lines.contains("only works on ruined Earth") && lines.contains("Catalysts: 0 of"), "a Spire in deep space: " + lines);
+                        spire.catalyst().setStackInSlot(0, new ItemStack(com.voidreclaimer.registry.ModMaterials.ATMOSPHERIC_CATALYST_CORE.get()));
+                        helper.assertTrue(spire.tryStart() == com.voidreclaimer.terraform.SpireBlockEntity.Start.WRONG_WORLD && !spire.charging(), "a Spire started in deep space");
+                        var tag = spire.getUpdateTag(level.registryAccess());
+                        helper.assertTrue(tag.getInt("catalysts") == 1 && tag.getString("goggles").endsWith("wrong_world"), "the client is not told the Spire's state: " + tag);
+                        helper.assertFalse(tag.contains("catalyst"), "a client is sent the catalyst slot itself: " + tag);
+                    })
+                    .thenExecute(() -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3))
+                    .thenSucceed();
+        });
+    }
 }
