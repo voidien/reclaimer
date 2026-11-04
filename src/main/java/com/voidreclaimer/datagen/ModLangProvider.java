@@ -863,6 +863,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.uplink_seat.text_2", "Right-click it to pick a shell: each shows how far off it is and its signal");
         add("void_reclaimer.ponder.uplink_seat.text_3", "Your body stays on the seat while you are away, and slowly charges");
         add("void_reclaimer.ponder.uplink_seat.text_4", "A shell out of range can't be linked. Relays carry the signal further");
+        add("void_reclaimer.ponder.cargo_railgun.header", "Sending Cargo by Railgun");
+        add("void_reclaimer.ponder.cargo_railgun.text_1", "A Cargo Railgun fires its whole crate to a Railgun Catcher, however far, within its range");
+        add("void_reclaimer.ponder.cargo_railgun.text_2", "Use a Sensor Card on the Catcher to read it");
+        add("void_reclaimer.ponder.cargo_railgun.text_3", "Then on the railgun, to link the two");
+        add("void_reclaimer.ponder.cargo_railgun.text_4", "Fill its crate by hand or with funnels. Each shot needs Forge Energy, and it reloads between shots");
+        add("void_reclaimer.ponder.cargo_railgun.text_5", "A redstone signal fires it");
+        add("void_reclaimer.ponder.cargo_railgun.text_6", "The Catcher needs power to catch. Without it, or without room, the crate lands beside it to be fetched");
+        add("void_reclaimer.ponder.cargo_railgun.text_7", "Funnels and pipes take what it caught out of the Catcher");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");
