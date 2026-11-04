@@ -913,6 +913,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.station.text_4", "Build a Docking Clamp into it, its face outward");
         add("void_reclaimer.ponder.station.text_5", "A ship touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it");
         add("void_reclaimer.ponder.station.text_6", "Power off, or sneak-use again, and it goes free as its own ship");
+        add("void_reclaimer.ponder.helm.header", "Flying a Ship from the Helm");
+        add("void_reclaimer.ponder.helm.text_1", "The Helm is a block ship's pilot's chair. Build it in facing the way the ship's nose should point");
+        add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the ship, WASD and Space/Shift move it, and Q/E roll");
+        add("void_reclaimer.ponder.helm.text_3", "It flies through the ship's thrusters, and turns with its Gyroscopes and its jets off the centre of mass");
+        add("void_reclaimer.ponder.helm.text_4", "Hold Left Alt to look around without turning the ship");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");

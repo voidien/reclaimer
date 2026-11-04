@@ -740,6 +740,37 @@ final class MachineScenes {
         scene.idle(80);
     }
 
+    /** Structure {@code ponder/helm.nbt}: a small ship, a Helm facing north on its deck, Ion Thrusters at the stern and a Gyroscope under it. */
+    static void helm(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("helm", "Flying a Ship from the Helm");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos helm = util.grid().at(2, 2, 2);
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 3, 1, 4), Direction.DOWN);
+        scene.idle(15);
+        scene.world().showSection(util.select().position(helm), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("The Helm is a block ship's pilot's chair. Build it in facing the way the ship's nose should point").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(helm));
+        scene.idle(90);
+
+        scene.overlay().showControls(util.vector().topOf(helm), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(90).text("Right-click to sit. The mouse turns the ship, WASD and Space/Shift move it, and Q/E roll").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(helm, Direction.WEST));
+        scene.idle(100);
+
+        scene.overlay().showText(90).text("It flies through the ship's thrusters, and turns with its Gyroscopes and its jets off the centre of mass").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 1, 4), Direction.SOUTH));
+        scene.idle(100);
+
+        scene.overlay().showText(70).text("Hold Left Alt to look around without turning the ship").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(helm));
+        scene.idle(80);
+    }
+
     /**
      * A projector's saved display, showing {@code lines}, facing the way the projector does: a display that turns to the camera turns to the
      * player's, which in a scene is not the one looking.

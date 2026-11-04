@@ -25,6 +25,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Terraforming Spire | `terraforming_spire` | Healing Earth with a Terraforming Spire |
 | Launch Controller | `launch_controller` | Launching to the Dyson Sphere |
 | Data Monolith | `data_monolith` | Raising a Data Monolith |
+| Helm | `helm` | Flying a Ship from the Helm |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
 
 ## Rigs
@@ -51,7 +52,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `data_monolith` | The ghost, printing it, power and the slots |
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `shield_pylon` | The ghost, the tunnels, which way the shaft runs |
-| `helm` | What it steers and how a ship is assembled |
 | `airship_propeller` | Rotation and thin air |
 
 Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built).
