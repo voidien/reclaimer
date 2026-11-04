@@ -31,9 +31,68 @@ public final class MilestoneCriteria {
         TYPES.register("log_decoded", () -> LogDecoded.CODEC);
         TYPES.register("taught", () -> Taught.CODEC);
         TYPES.register("archive_complete", () -> ArchiveComplete.CODEC);
+        TYPES.register("milestone_reached", () -> MilestoneReached.CODEC);
+        TYPES.register("all_of", () -> AllOf.CODEC);
     }
 
     private MilestoneCriteria() {}
+
+    /** A criterion and, for {@link AllOf}, every part of it in turn: what a milestone asks for, however it is put together. */
+    public static java.util.List<MilestoneCriterion> parts(MilestoneCriterion criterion) {
+        java.util.List<MilestoneCriterion> parts = new java.util.ArrayList<>();
+        java.util.ArrayDeque<MilestoneCriterion> open = new java.util.ArrayDeque<>(java.util.List.of(criterion));
+        while (!open.isEmpty()) {
+            MilestoneCriterion next = open.poll();
+            parts.add(next);
+            if (next instanceof AllOf all) {
+                open.addAll(all.criteria());
+            }
+        }
+        return parts;
+    }
+
+    /** Another milestone reached first, so one milestone can follow another. */
+    public record MilestoneReached(ResourceLocation milestone) implements MilestoneCriterion {
+        public static final MapCodec<MilestoneReached> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                ModCodecs.ID.fieldOf("milestone").forGetter(MilestoneReached::milestone)
+        ).apply(instance, MilestoneReached::new));
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            return context.reached().contains(milestone);
+        }
+
+        @Override
+        public MapCodec<MilestoneReached> codec() {
+            return CODEC;
+        }
+    }
+
+    /** Every one of {@code criteria} at once. */
+    public record AllOf(java.util.List<MilestoneCriterion> criteria) implements MilestoneCriterion {
+        public static final MapCodec<AllOf> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                MilestoneCriterion.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("criteria").forGetter(AllOf::criteria)
+        ).apply(instance, AllOf::new));
+
+        public AllOf {
+            criteria = java.util.List.copyOf(criteria);
+        }
+
+        @Override
+        public boolean isReached(MilestoneContext context) {
+            for (MilestoneCriterion criterion : criteria) {
+                if (!criterion.isReached(context)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public MapCodec<AllOf> codec() {
+            return CODEC;
+        }
+    }
 
     /** A log: reached once {@code order} logs of {@code kind} have been decoded, so the log's own place in its kind is its order, from 1. */
     public record LogDecoded(ResourceLocation kind, int order) implements MilestoneCriterion {
@@ -144,16 +203,25 @@ public final class MilestoneCriteria {
         }
     }
 
-    /** Having gathered at least {@code amount} dust of {@code kind} (from clouds or drilling), or of all kinds together when no kind is given. */
-    public record DustCollected(Optional<ResourceLocation> kind, float amount) implements MilestoneCriterion {
+    /**
+     * Having gathered at least {@code amount} dust of {@code kind} (from clouds or drilling). With no kind: of all kinds together,
+     * or, with {@code ofOneKind}, of any one kind.
+     */
+    public record DustCollected(Optional<ResourceLocation> kind, float amount, boolean ofOneKind) implements MilestoneCriterion {
         public static final MapCodec<DustCollected> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ModCodecs.ID.optionalFieldOf("kind").forGetter(DustCollected::kind),
-                ExtraCodecs.POSITIVE_FLOAT.fieldOf("amount").forGetter(DustCollected::amount)
+                ExtraCodecs.POSITIVE_FLOAT.fieldOf("amount").forGetter(DustCollected::amount),
+                com.mojang.serialization.Codec.BOOL.optionalFieldOf("of_one_kind", false).forGetter(DustCollected::ofOneKind)
         ).apply(instance, DustCollected::new));
+
+        public DustCollected(Optional<ResourceLocation> kind, float amount) {
+            this(kind, amount, false);
+        }
 
         @Override
         public boolean isReached(MilestoneContext context) {
-            float gathered = kind.map(k -> context.collected().get(k)).orElseGet(() -> context.collected().total());
+            float gathered = kind.map(k -> context.collected().get(k))
+                    .orElseGet(() -> ofOneKind ? context.collected().most() : context.collected().total());
             return gathered + 1.0E-4f >= amount;
         }
 

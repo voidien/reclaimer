@@ -80,6 +80,15 @@ public record DustData(Map<ResourceLocation, Float> amounts) {
         return false;
     }
 
+    /** The largest amount of any one kind, 0 when empty. */
+    public float most() {
+        float most = 0f;
+        for (float amount : amounts.values()) {
+            most = Math.max(most, amount);
+        }
+        return most;
+    }
+
     public float total() {
         float total = 0f;
         for (float amount : amounts.values()) {

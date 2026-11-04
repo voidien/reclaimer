@@ -55,6 +55,8 @@ public final class ModBlocks {
 
     /** Blocks that may form a Spire tower's frame. */
     public static final TagKey<Block> SPIRE_FRAME = BlockTags.create(VoidReclaimer.id("spire_frame"));
+    /** Rotation sources that can charge a Shield Pylon: the Quantum Receiver (the owner's answer of 2026-11-02). A pack can add others. */
+    public static final TagKey<Block> PYLON_DRIVERS = BlockTags.create(VoidReclaimer.id("pylon_drivers"));
     /** The controller of a Spire tower: fires the Genesis Pulse that rewrites ruined ground around it. */
     public static final DeferredBlock<com.voidreclaimer.terraform.SpireBlock> TERRAFORMING_SPIRE = BLOCKS.registerBlock("terraforming_spire",
             com.voidreclaimer.terraform.SpireBlock::new,

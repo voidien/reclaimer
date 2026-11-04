@@ -128,6 +128,22 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
         }
     }
 
+    /**
+     * Whether a source in {@code #void_reclaimer:pylon_drivers} (a Quantum Receiver) turns this pylon's rotation network. Another
+     * generator on the same shaft turns it but charges nothing: the Shield runs on the Dyson Sphere's power.
+     */
+    public boolean drivenByReceiver() {
+        if (!hasNetwork() || getSpeed() == 0f) {
+            return false;
+        }
+        for (KineticBlockEntity source : getOrCreateNetwork().sources.keySet()) {
+            if (source.getBlockState().is(com.voidreclaimer.registry.ModBlocks.PYLON_DRIVERS)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The sector it stands in. */
     public int sector() {
         return Sectors.at(worldPosition.getX(), worldPosition.getZ());
@@ -148,6 +164,10 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
             return Component.translatable("message.void_reclaimer.pylon.no_shaft", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f),
                     Component.translatable("message.void_reclaimer.pylon.axis." + shaftAxis().getName())).withStyle(ChatFormatting.GRAY);
         }
+        if (!drivenByReceiver()) {
+            return Component.translatable("message.void_reclaimer.pylon.no_receiver", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f),
+                    Math.round(Math.abs(getSpeed()))).withStyle(ChatFormatting.GOLD);
+        }
         return Component.translatable("message.void_reclaimer.pylon.state", cells, cellsNeeded(), slurry().getFluidAmount(), slurry().getCapacity(), Math.round(charge() * 100f), Math.round(Math.abs(getSpeed()))).withStyle(ChatFormatting.AQUA);
     }
 
@@ -155,7 +175,7 @@ public class PylonBlockEntity extends KineticBlockEntity implements Raised {
     public void tick() {
         super.tick();
         if (level instanceof ServerLevel server) {
-            chargeAt(server, getSpeed());
+            chargeAt(server, drivenByReceiver() ? getSpeed() : 0f);
         }
         if (level instanceof ServerLevel server && server.getGameTime() % LOOK_TICKS == 0) {
             if (!raised && Monoliths.left(server, worldPosition, Pylons.SHAPE).isEmpty()) {

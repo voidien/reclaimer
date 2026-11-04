@@ -154,6 +154,72 @@ public final class ClimateShieldGameTests {
         });
     }
 
+    /**
+     * Only a Quantum Receiver's rotation charges a pylon (the owner's answer of 2026-11-02): a Creative Motor turns it at full speed and
+     * charges nothing, and says so. Its own batch: it sets the Dyson Sphere, which every Receiver reads.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "pylon_receiver")
+    public static void onlyAReceiverChargesAPylon(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        BlockPos pos = spot(6);
+        // The GameTest pack's pylon shape has its tunnels east and west only, so the pylon faces east and the driver sits in the east one.
+        BlockPos driver = pos.east();
+        com.voidreclaimer.dyson.DysonSphereData saved = com.voidreclaimer.dyson.DysonSphereData.of(earth.getServer());
+        SpireGameTests.forceChunks(earth, pos, 3, true);
+        helper.runAfterDelay(5, () -> {
+            earth.setBlock(pos, ModBlocks.SHIELD_PYLON.get().defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.EAST), 3);
+            PylonBlockEntity pylon = (PylonBlockEntity) earth.getBlockEntity(pos);
+            var cells = Monoliths.shape(earth, Pylons.SHAPE).cells();
+            helper.assertTrue(!cells.contains(BlockPos.ZERO.east()), "the shape fills the east tunnel the test drives through");
+            cells.forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.PYLON_STONE.get().defaultBlockState(), 3));
+            Runnable cleanUp = () -> {
+                earth.setBlock(driver, Blocks.AIR.defaultBlockState(), 3);
+                earth.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                cells.forEach(cell -> earth.setBlock(pos.offset(cell), Blocks.AIR.defaultBlockState(), 3));
+                SpireGameTests.forceChunks(earth, pos, 3, false);
+                com.voidreclaimer.dyson.Dyson.set(earth.getServer(), saved);
+            };
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.raised(), "it did not rise"))
+                    .thenExecute(() -> {
+                        ItemStack cell = new ItemStack(ModItems.SHIELD_CELL.get());
+                        for (int i = 0; i < pylon.cellsNeeded(); i++) {
+                            pylon.takeCell(cell);
+                        }
+                        pylon.slurry().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.BIO_NUTRIENT_SLURRY.source().get(),
+                                com.voidreclaimer.Config.PYLON_SLURRY.get()), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                        earth.setBlock(driver, com.simibubi.create.AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                                .setValue(com.simibubi.create.content.kinetics.motor.CreativeMotorBlock.FACING, Direction.WEST), 3);
+                        // As fast as a Receiver: at the motor's own 16 RPM nothing would charge anyway, and the test would prove nothing.
+                        if (earth.getBlockEntity(driver) instanceof com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity motor) {
+                            motor.generatedSpeed.setValue(128);
+                        }
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(Math.abs(pylon.getSpeed()) >= com.voidreclaimer.Config.PYLON_MIN_RPM.get(),
+                            "the motor turns it at only " + pylon.getSpeed() + " RPM"))
+                    .thenExecuteAfter(20, () -> {
+                        helper.assertFalse(pylon.drivenByReceiver(), "a Creative Motor counted as a Receiver");
+                        helper.assertTrue(pylon.charge() == 0f, "a Creative Motor charged it to " + pylon.charge());
+                        helper.assertTrue(pylon.readout().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                                && t.getKey().equals("message.void_reclaimer.pylon.no_receiver"), "the readout did not say why: " + pylon.readout().getString());
+                        // A whole shell, so the Receiver gives its full stress capacity: with one truss a pylon overstresses it to 0 RPM.
+                        long shell = Math.max(1, saved.shellTotal());
+                        com.voidreclaimer.dyson.Dyson.set(earth.getServer(), new com.voidreclaimer.dyson.DysonSphereData(saved.satellites(), shell, saved.latticeStart(), shell));
+                        earth.setBlock(driver, ModBlocks.QUANTUM_RECEIVER.get().defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, Direction.Axis.X), 3);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.drivenByReceiver(), "the Receiver does not drive it, at " + pylon.getSpeed() + " RPM; the Receiver "
+                            + (earth.getBlockEntity(driver) instanceof com.voidreclaimer.machine.QuantumReceiverBlockEntity r
+                                    ? "makes " + r.getGeneratedSpeed() + " and turns at " + r.getSpeed() + ", trusses " + com.voidreclaimer.dyson.DysonSphereData.of(earth.getServer()).trusses()
+                                    + ", enabled " + com.voidreclaimer.Config.isEnabled("quantumReceiver") : "is " + earth.getBlockState(driver))))
+                    .thenWaitUntil(() -> helper.assertTrue(pylon.charge() > 0f, "a Receiver did not charge it"))
+                    .thenExecute(() -> helper.assertTrue(new com.voidreclaimer.compat.cc.PylonPeripheral().isReceiverDriven(pylon), "the peripheral disagrees"))
+                    .thenExecute(cleanUp)
+                    .thenSucceed();
+        });
+    }
+
     /** Cells go in through any stone, only cells, and no more than it needs. A ghost takes none. */
     @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
     public static void aPylonTakesItsCellsThroughAnyStone(GameTestHelper helper) {

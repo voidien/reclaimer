@@ -1,0 +1,11 @@
+{
+  "criterion": {
+    "type": "void_reclaimer:all_of",
+    "criteria": [
+      {"type": "void_reclaimer:milestone_reached", "milestone": "void_reclaimer_test:toolmaker"},
+      {"type": "void_reclaimer:dust_collected", "amount": 30, "of_one_kind": true}
+    ]
+  },
+  "order": 61,
+  "title": {"text": "Follower"}
+}
