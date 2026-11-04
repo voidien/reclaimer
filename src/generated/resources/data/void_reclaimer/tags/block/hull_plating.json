@@ -8,6 +8,21 @@
     "void_reclaimer:hull_plating_stairs",
     "void_reclaimer:armored_plating",
     "void_reclaimer:armored_plating_slab",
-    "void_reclaimer:armored_plating_stairs"
+    "void_reclaimer:armored_plating_stairs",
+    "void_reclaimer:plum_hull_plating",
+    "void_reclaimer:plum_hull_plating_slab",
+    "void_reclaimer:plum_hull_plating_stairs",
+    "void_reclaimer:cyan_hull_plating",
+    "void_reclaimer:cyan_hull_plating_slab",
+    "void_reclaimer:cyan_hull_plating_stairs",
+    "void_reclaimer:pale_hull_plating",
+    "void_reclaimer:pale_hull_plating_slab",
+    "void_reclaimer:pale_hull_plating_stairs",
+    "void_reclaimer:dark_hull_plating",
+    "void_reclaimer:dark_hull_plating_slab",
+    "void_reclaimer:dark_hull_plating_stairs",
+    "void_reclaimer:hazard_plating",
+    "void_reclaimer:hazard_plating_slab",
+    "void_reclaimer:hazard_plating_stairs"
   ]
 }

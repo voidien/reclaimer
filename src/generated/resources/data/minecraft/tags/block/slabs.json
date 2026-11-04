@@ -3,6 +3,11 @@
     "void_reclaimer:light_alloy_plating_slab",
     "void_reclaimer:hull_plating_slab",
     "void_reclaimer:armored_plating_slab",
+    "void_reclaimer:plum_hull_plating_slab",
+    "void_reclaimer:cyan_hull_plating_slab",
+    "void_reclaimer:pale_hull_plating_slab",
+    "void_reclaimer:dark_hull_plating_slab",
+    "void_reclaimer:hazard_plating_slab",
     "void_reclaimer:deck_grating_slab"
   ]
 }

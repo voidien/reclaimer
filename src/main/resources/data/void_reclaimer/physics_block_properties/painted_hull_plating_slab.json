@@ -1,0 +1,12 @@
+{
+  "selector": "#void_reclaimer:hull/painted_slab",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.3
+  },
+  "overrides": {
+    "type=double": {
+      "sable:mass": 0.6
+    }
+  }
+}

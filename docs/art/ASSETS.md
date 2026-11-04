@@ -247,7 +247,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (64)
+### Blocks (69)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -278,6 +278,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | light_alloy_plating | `block/light_alloy_plating.png` | 16x16 | yes | placeholder | pale silver-blue hull plate, two panels with a thin seam across the middle, small cyan corner rivets |  |
 | hull_plating | `block/hull_plating.png` | 16x16 | yes | placeholder | steel grey hull plate, two panels with a dark seam across the middle, brass rivets down both edges |  |
 | armored_plating | `block/armored_plating.png` | 16x16 | yes | placeholder | heavy dark plum-grey armor plate with a cross brace and big brass bolts at the corners and edges |  |
+| plum_hull_plating | `block/plum_hull_plating.png` | 16x16 | yes | placeholder | the Hull Plate recoloured plum: two panels with a dark seam, rivets down both edges |  |
+| cyan_hull_plating | `block/cyan_hull_plating.png` | 16x16 | yes | placeholder | the Hull Plate recoloured teal cyan |  |
+| pale_hull_plating | `block/pale_hull_plating.png` | 16x16 | yes | placeholder | the Hull Plate recoloured pale grey-white, like an ark panel |  |
+| dark_hull_plating | `block/dark_hull_plating.png` | 16x16 | yes | placeholder | the Hull Plate recoloured near-black |  |
+| hazard_plating | `block/hazard_plating.png` | 16x16 | yes | placeholder | a hull plate painted in diagonal yellow and black hazard stripes, dark steel rim |  |
 | viewport | `block/viewport.png` | 16x16 | yes | placeholder | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; cutout, transparent centre |  |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | placeholder | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | placeholder | open steel deck grating, a grid of narrow bars in a dark frame, holes transparent; cutout |  |

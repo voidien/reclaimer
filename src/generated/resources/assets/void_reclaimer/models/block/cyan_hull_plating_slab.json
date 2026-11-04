@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "void_reclaimer:block/cyan_hull_plating",
+    "side": "void_reclaimer:block/cyan_hull_plating",
+    "top": "void_reclaimer:block/cyan_hull_plating"
+  }
+}

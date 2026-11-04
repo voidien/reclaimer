@@ -37,6 +37,10 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
             tag(com.voidreclaimer.registry.ModTags.HULL_PLATING).add(set.block().get(), set.slab().get(), set.stairs().get());
             tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().name()))).add(set.block().get(), set.stairs().get());
             tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().slab()))).add(set.slab().get());
+            if (set.grade().paintDye().isPresent()) {
+                tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted"))).add(set.block().get(), set.stairs().get());
+                tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted_slab"))).add(set.slab().get());
+            }
         });
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get());
         tag(net.minecraft.tags.BlockTags.SLABS).add(ModBlocks.DECK_GRATING_SLAB.get());

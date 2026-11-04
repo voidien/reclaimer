@@ -102,6 +102,37 @@ public class HullGameTests {
         });
     }
 
+    /** The paints are paint only: each weighs and breaks as a Hull Plate does, in every shape, and eight plates and a dye make eight. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void paintedPlatesAreHullPlatesInColour(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_832, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var standard = ModBlocks.HULL.get(HullGrade.STANDARD.name());
+            double plate = mass(level, pos, standard.block().get().defaultBlockState());
+            float hardness = standard.block().get().defaultBlockState().getDestroySpeed(level, pos);
+            List<String> seen = new ArrayList<>();
+            for (HullGrade paint : HullGrade.PAINTS) {
+                var set = ModBlocks.HULL.get(paint.name());
+                double block = mass(level, pos, set.block().get().defaultBlockState());
+                double slab = mass(level, pos, set.slab().get().defaultBlockState());
+                double doubled = mass(level, pos, set.slab().get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE));
+                double stairs = mass(level, pos, set.stairs().get().defaultBlockState());
+                seen.add(paint.name() + ": " + block + " (slab " + slab + ", double " + doubled + ", stairs " + stairs + ")");
+                helper.assertTrue(Math.abs(block - plate) < 1e-6 && Math.abs(slab - plate / 2) < 1e-6 && Math.abs(doubled - plate) < 1e-6
+                        && Math.abs(stairs - plate) < 1e-6, "paint should weigh as a plate's " + plate + ": " + seen);
+                helper.assertTrue(set.block().get().defaultBlockState().getDestroySpeed(level, pos) == hardness, paint.name() + " should break as a plate does");
+                var recipe = level.getRecipeManager().byKey(VoidReclaimer.id("hull/" + paint.name())).orElse(null);
+                helper.assertTrue(recipe != null && recipe.value().getResultItem(level.registryAccess()).getCount() == 8, "no dye recipe for " + paint.name());
+            }
+            var hazard = level.getRecipeManager().byKey(VoidReclaimer.id("replicator/hazard_plating")).orElse(null);
+            helper.assertTrue(hazard != null && hazard.value() instanceof com.voidreclaimer.replicator.ReplicatorRecipe recipe
+                    && recipe.milestone().equals(com.voidreclaimer.replicator.Milestones.FIRST_STRUCTURE), "no Replicator hazard plate at First Structure");
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /**
      * Frames and trusses, a ship's skeleton: a frame is lighter than a Hull Plate and harder, and lies along the axis it was placed on;
      * a truss is lighter still and see-through. Neither is crash-proof.
