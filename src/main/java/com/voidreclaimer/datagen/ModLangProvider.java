@@ -138,6 +138,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.VIEWPORT_PANE.get(), "Viewport Pane");
         add(ModItems.DECK_GRATING.get(), "Deck Grating");
         add(ModItems.DECK_GRATING_SLAB.get(), "Deck Grating Slab");
+        add(ModItems.HULL_FRAME.get(), "Hull Frame");
+        add(ModItems.HULL_TRUSS.get(), "Hull Truss");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
@@ -1412,6 +1414,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
         add("replicator.void_reclaimer.description.hull_plating", "Eight plates to build a ship or station from, lighter than stone. The Fabricator turns them into light alloy or armored plates.");
         add("replicator.void_reclaimer.description.viewport", "Four windows for a hull: steel-framed glass, sturdier than glass. Six make sixteen thin panes.");
+        add("replicator.void_reclaimer.description.hull_frame", "Four steel beams, the skeleton of a ship: stronger than a plate and lighter. Place them along any axis. Three plates in a column make six.");
+        add("replicator.void_reclaimer.description.hull_truss", "Eight open lattices of struts, for long reaches that must weigh little; you can see through them. Five frames make eight, or a Mechanical Saw cuts a frame into two.");
         add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a ship, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");

@@ -103,6 +103,35 @@ public class HullGameTests {
     }
 
     /**
+     * Frames and trusses, a ship's skeleton: a frame is lighter than a Hull Plate and harder, and lies along the axis it was placed on;
+     * a truss is lighter still and see-through. Neither is crash-proof.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void framesAreStrongAndTrussesLight(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_828, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockState plateState = ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState();
+            double plate = mass(level, pos, plateState);
+            float plateHardness = plateState.getDestroySpeed(level, pos);
+            BlockState sideways = ModBlocks.HULL_FRAME.get().defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X);
+            double frame = mass(level, pos, sideways);
+            helper.assertTrue(level.getBlockState(pos).getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS) == net.minecraft.core.Direction.Axis.X, "a frame keeps its axis");
+            float frameHardness = level.getBlockState(pos).getDestroySpeed(level, pos);
+            double truss = mass(level, pos, ModBlocks.HULL_TRUSS.get().defaultBlockState());
+            BlockState placed = level.getBlockState(pos);
+            String seen = "plate " + plate + " (" + plateHardness + "), frame " + frame + " (" + frameHardness + "), truss " + truss;
+            helper.assertTrue(frame < plate && frameHardness > plateHardness, "a frame should be lighter and harder than a plate: " + seen);
+            helper.assertTrue(truss > 0 && truss < frame, "a truss should be lighter than a frame: " + seen);
+            helper.assertTrue(!placed.canOcclude() && placed.getLightBlock(level, pos) == 0, "a truss should be see-through");
+            double heavyCrash = CrashRules.hardness(30.0, 1000.0, Config.CRASH_SAFE_SPEED.get());
+            helper.assertTrue(frameHardness < heavyCrash && !sideways.is(ModBlocks.CRASH_PROOF), "a frame is not crash-proof: " + seen);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /**
      * A ship light shines only on Forge Energy (the owner's answer of 2026-11-04): dark when new, lit on a little power and dark again
      * when it runs out; a redstone signal holds it off and costs nothing; switched off it goes dark at once.
      */
@@ -206,13 +235,14 @@ public class HullGameTests {
         var lamp = level.getRecipeManager().byKey(VoidReclaimer.id("replicator/hull_lamp")).orElse(null);
         helper.assertTrue(lamp != null && lamp.value() instanceof com.voidreclaimer.replicator.ReplicatorRecipe recipe
                 && recipe.milestone().equals(com.voidreclaimer.replicator.Milestones.DIVERSIFIED), "no Replicator lamp at Diversified: " + lamp);
-        for (String name : List.of("viewport", "deck_grating")) {
+        for (String name : List.of("viewport", "deck_grating", "hull_frame", "hull_truss")) {
             var holder = level.getRecipeManager().byKey(VoidReclaimer.id("replicator/" + name)).orElse(null);
             helper.assertTrue(holder != null && holder.value() instanceof com.voidreclaimer.replicator.ReplicatorRecipe recipe
                     && recipe.milestone().equals(com.voidreclaimer.replicator.Milestones.FIRST_STRUCTURE), "no Replicator " + name + " at First Structure: " + holder);
         }
         helper.assertTrue(level.getRecipeManager().byKey(VoidReclaimer.id("create/hull/deck_grating")).isPresent()
-                && level.getRecipeManager().byKey(VoidReclaimer.id("hull/viewport_pane")).isPresent(), "no saw grating or viewport panes");
+                && level.getRecipeManager().byKey(VoidReclaimer.id("create/hull/hull_truss")).isPresent()
+                && level.getRecipeManager().byKey(VoidReclaimer.id("hull/viewport_pane")).isPresent(), "no saw grating or truss, or viewport panes");
         helper.assertTrue(level.getRecipeManager().byKey(VoidReclaimer.id("hull/hull_plating_slab")).isPresent()
                 && level.getRecipeManager().byKey(VoidReclaimer.id("hull/armored_plating_stairs_cut")).isPresent(), "no slab or stairs recipes");
         helper.succeed();

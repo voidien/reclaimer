@@ -184,6 +184,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 models().slabTop("deck_grating_slab_top", grating, grating, grating).renderType("cutout"),
                 models().getExistingFile(modLoc("block/deck_grating")));
         simpleBlockItem(ModBlocks.DECK_GRATING_SLAB.get(), models().getExistingFile(modLoc("block/deck_grating_slab")));
+        // Frames along an axis, end grain on the ends; the truss is cut out.
+        axisBlock(ModBlocks.HULL_FRAME.get(), modLoc("block/hull_frame"), modLoc("block/hull_frame_end"));
+        simpleBlockItem(ModBlocks.HULL_FRAME.get(), models().getExistingFile(modLoc("block/hull_frame")));
+        simpleBlockWithItem(ModBlocks.HULL_TRUSS.get(), models().cubeAll("hull_truss", modLoc("block/hull_truss")).renderType("cutout"));
         // Ship lights: dark and lit models; the strip is a 2 px panel, turned to face away from what holds it.
         var lamp = models().cubeAll("hull_lamp", modLoc("block/hull_lamp"));
         var lampOn = models().cubeAll("hull_lamp_on", modLoc("block/hull_lamp_on"));

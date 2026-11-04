@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-171 rows, with the 16 envelope colours as one and shells at the default price. 80 open in survival today.
+173 rows, with the 16 envelope colours as one and shells at the default price. 82 open in survival today.
 
 ## Replicator
 
@@ -53,7 +53,9 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
 | `deck_grating` | Deck Grating x8 | blocks | 4 / 0 / 0 / 0 | 20 s |  |  |  |
+| `hull_frame` | Hull Frame x4 | blocks | 4 / 1 / 0 / 0 | 20 s |  |  |  |
 | `hull_plating` | Hull Plate x8 | blocks | 6 / 2 / 0 / 0 | 20 s |  |  |  |
+| `hull_truss` | Hull Truss x8 | blocks | 3 / 0 / 0 / 0 | 20 s |  |  |  |
 | `tether_anchor` | Tether Anchor | blocks | 15 / 5 / 0 / 0 | 20 s |  |  |  |
 | `viewport` | Viewport x4 | blocks | 2 / 4 / 0 / 0 | 20 s |  |  |  |
 | `brass_trim` | Brass Trim | parts | 5 / 0 / 0 / 0 | 10 s |  | 1 |  |
@@ -304,6 +306,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `zero_g_precision_frame` | Sequenced Assembly x2 | Micro-Alloy Sheet, High-Purity Graphite | Zero-G Precision Frame |  | AssemblyRigGameTests |
 | `deck_grating` | Cutting | Hull Plate | Deck Grating |  | not yet |
 | `hull_plating` | Basin and Press | Iron Sheet, Andesite Alloy | Hull Plate |  | BasinRigGameTests |
+| `hull_truss` | Cutting | Hull Frame | Hull Truss |  | not yet |
 | `coolant_fluid` | Basin and Mixer | Purified Water, Crushed Cryo-Ice | Coolant Fluid |  | BasinRigGameTests |
 | `coolant_frame_plate` | Mechanical Press | Packed Ice | Coolant Frame Plate |  | PressRigGameTests |
 | `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | GrindRigGameTests |
