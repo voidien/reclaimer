@@ -31,6 +31,11 @@ public class BioEngineBlockEntity extends ChemicalThrusterBlockEntity {
     }
 
     @Override
+    protected String notHere() {
+        return Config.isEnabled("bioEngine") ? "thruster.not_here" : "thruster.off";
+    }
+
+    @Override
     public boolean works() {
         return Config.isEnabled("bioEngine") && level != null && RuinedEarth.is(level);
     }

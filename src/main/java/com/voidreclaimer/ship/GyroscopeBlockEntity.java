@@ -22,7 +22,8 @@ import org.joml.Vector3dc;
  * in torque out of the ship's own inertia, and it keeps enough energy back to stop what it started. The server tick decides the turn; the
  * physics tick only reads it, as a thruster's does.
  */
-public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubLevelActor {
+public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubLevelActor,
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     private static final Vector3dc STILL = new Vector3d();
     /** Less than this of its power isn't worth a Forge Energy a tick, which is all a tiny throttle would round up to on a ship at rest. */
     private static final double DEAD_BAND = 0.01;
@@ -32,6 +33,10 @@ public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubL
     /** How fast it is changing the ship's spin now, radians per second squared, in the ship's frame. */
     private volatile Vector3dc turning = STILL;
     private long commandedAt = Long.MIN_VALUE;
+    /** On a client, how fast it turns the ship as the server said, degrees per second squared: a Helm's order is the server's alone. */
+    private double turnSeen;
+    /** What the goggles said when the client last heard, see {@link com.voidreclaimer.machine.MachineGoggles#shown}. */
+    private int shown;
 
     public GyroscopeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.GYROSCOPE.get(), pos, state);
@@ -99,6 +104,47 @@ public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubL
         if (level.getGameTime() - gyro.commandedAt > 1) {
             gyro.turning = STILL;
         }
+        if (level.getGameTime() % 20 == 0) {
+            int now = com.voidreclaimer.machine.MachineGoggles.shown(gyro::addMachineLines);
+            if (now != gyro.shown) {
+                gyro.shown = now;
+                level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** Turning the ship and how fast, or why not, then its power. */
+    @Override
+    public void addMachineLines(java.util.List<net.minecraft.network.chat.Component> lines) {
+        double turn = level != null && level.isClientSide ? turnSeen : turnNow();
+        if (!Config.isEnabled("gyroscopeTurn")) {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, net.minecraft.ChatFormatting.GRAY, "thruster.off");
+        } else if (turn > 0.0) {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, net.minecraft.ChatFormatting.AQUA, "gyroscope.turning", Math.round(turn));
+        } else if (stored <= 0) {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, net.minecraft.ChatFormatting.GOLD, "thruster.no_power");
+        } else {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, net.minecraft.ChatFormatting.GRAY, "gyroscope.idle");
+        }
+        com.voidreclaimer.machine.MachineGoggles.energy(lines, stored, Config.GYRO_FE_BUFFER.get());
+    }
+
+    /** The client gets what the goggles show: its power, and the turn only the server knows. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putDouble("turn", turnNow());
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -123,6 +169,9 @@ public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubL
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt("energy"));
+        if (tag.contains("turn")) {
+            turnSeen = tag.getDouble("turn");
+        }
     }
 
     /** Takes energy up to the configured buffer; gives none back. */

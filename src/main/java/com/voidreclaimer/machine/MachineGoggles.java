@@ -74,7 +74,7 @@ public final class MachineGoggles {
         line(tooltip, "progress", Math.round(share * 100f));
     }
 
-    static void tank(List<Component> tooltip, Component name, FluidStack fluid, int capacity) {
+    public static void tank(List<Component> tooltip, Component name, FluidStack fluid, int capacity) {
         line(tooltip, "tank", name, fluid.getAmount(), capacity);
     }
 

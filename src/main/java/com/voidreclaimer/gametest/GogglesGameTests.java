@@ -87,4 +87,53 @@ public class GogglesGameTests {
                     .thenSucceed();
         });
     }
+
+    /** The ship machines, off a ship: what each lacks, and what only the server knows is sent. A ship flies them in the aero suite. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesReadTheShipMachines(GameTestHelper helper) {
+        BlockPos rcs = new BlockPos(219_080, 300, 8);
+        BlockPos gyro = rcs.east(2);
+        BlockPos chemical = rcs.east(4);
+        BlockPos bio = rcs.east(6);
+        NaniteGameTests.inLoadedArea(helper, rcs.east(3), 5, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(rcs, ModBlocks.RCS_THRUSTER.get().defaultBlockState(), 3);
+            level.setBlock(gyro, ModBlocks.GYROSCOPE.get().defaultBlockState(), 3);
+            level.setBlock(chemical, ModBlocks.CHEMICAL_THRUSTER.get().defaultBlockState(), 3);
+            level.setBlock(bio, ModBlocks.BIO_ENGINE.get().defaultBlockState(), 3);
+            var thruster = (com.voidreclaimer.ship.RcsThrusterBlockEntity) level.getBlockEntity(rcs);
+            var wheel = (com.voidreclaimer.ship.GyroscopeBlockEntity) level.getBlockEntity(gyro);
+            var jet = (com.voidreclaimer.ship.ChemicalThrusterBlockEntity) level.getBlockEntity(chemical);
+            var engine = (com.voidreclaimer.ship.BioEngineBlockEntity) level.getBlockEntity(bio);
+            helper.startSequence()
+                    .thenExecuteAfter(2, () -> {
+                        helper.assertTrue(ClimateShieldGameTests.goggles(thruster::addMachineLines).contains("No power"), "an unpowered RCS Thruster: " + ClimateShieldGameTests.goggles(thruster::addMachineLines));
+                        helper.assertTrue(ClimateShieldGameTests.goggles(wheel::addMachineLines).contains("No power"), "an unpowered Gyroscope: " + ClimateShieldGameTests.goggles(wheel::addMachineLines));
+                        helper.assertTrue(ClimateShieldGameTests.goggles(jet::addMachineLines).contains("No fuel"), "an empty Chemical Thruster: " + ClimateShieldGameTests.goggles(jet::addMachineLines));
+                        helper.assertTrue(ClimateShieldGameTests.goggles(engine::addMachineLines).contains("only fires on Earth"), "a Bio Engine in deep space: " + ClimateShieldGameTests.goggles(engine::addMachineLines));
+                        level.getCapability(Capabilities.EnergyStorage.BLOCK, rcs, null).receiveEnergy(100_000, false);
+                        level.getCapability(Capabilities.EnergyStorage.BLOCK, gyro, null).receiveEnergy(100_000, false);
+                        jet.tank().fill(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.NEBULITE_PROPELLANT.source().get(), 500),
+                                net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                    })
+                    .thenExecuteAfter(1, () -> {
+                        helper.assertTrue(ClimateShieldGameTests.goggles(thruster::addMachineLines).contains("Idle"), "a powered RCS Thruster: " + ClimateShieldGameTests.goggles(thruster::addMachineLines));
+                        helper.assertTrue(ClimateShieldGameTests.goggles(wheel::addMachineLines).contains("Idle: a Helm turns it"), "a powered Gyroscope: " + ClimateShieldGameTests.goggles(wheel::addMachineLines));
+                        helper.assertTrue(ClimateShieldGameTests.goggles(jet::addMachineLines).contains("too slow"), "a fuelled Chemical Thruster with no shaft: " + ClimateShieldGameTests.goggles(jet::addMachineLines));
+                        level.setBlock(rcs.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(thruster.force() > 0.0, "the RCS Thruster never fired"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(ClimateShieldGameTests.goggles(thruster::addMachineLines).contains("Firing at 100% throttle"), "a firing RCS Thruster: " + ClimateShieldGameTests.goggles(thruster::addMachineLines));
+                        helper.assertTrue(thruster.getUpdateTag(level.registryAccess()).getInt("firing") == 100, "the client is not told it fires: " + thruster.getUpdateTag(level.registryAccess()));
+                        helper.assertTrue(jet.getUpdateTag(level.registryAccess()).getInt("firing") == -1, "the client is told an unturned Chemical Thruster fires");
+                    })
+                    .thenExecute(() -> {
+                        for (BlockPos pos : java.util.List.of(rcs, rcs.above(), gyro, chemical, bio)) {
+                            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    })
+                    .thenSucceed();
+        });
+    }
 }
