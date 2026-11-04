@@ -195,12 +195,16 @@ public final class ModCreateRecipeProvider implements DataProvider {
                 deploy(vanillaItem("create:precision_mechanism")), spout("void_reclaimer:coolant_fluid"));
     }
 
-    /** Iron Sheet + Andesite Alloy -> Basin, then Press (compacting) -> 4 Hull Plating: a Create route to the basic plating. Placeholder amounts. */
+    /** Iron Sheet + Andesite Alloy -> Basin, then Press (compacting) -> 4 Hull Plates, and a Saw cuts a plate into 2 Deck Gratings. Placeholder amounts. */
     private void hullPlating() {
         JsonObject plating = processing("create:compacting", 0, null,
                 List.of(vanillaItem("create:iron_sheet"), vanillaItem("create:andesite_alloy")), List.of(result("hull_plating")));
         plating.getAsJsonArray("results").get(0).getAsJsonObject().addProperty("count", 4);
         save("hull/hull_plating", "shipBlockRecipes", plating);
+        // A Mechanical Saw cuts a plate into two gratings.
+        JsonObject grating = processing("create:cutting", 50, null, List.of(item("hull_plating")), List.of(result("deck_grating")));
+        grating.getAsJsonArray("results").get(0).getAsJsonObject().addProperty("count", 2);
+        save("hull/deck_grating", "shipBlockRecipes", grating);
     }
 
     /** Purified Water + Fine Carbon Powder + Ashen Slag (ruined Earth's own minerals) -> Basin -> Bio-Nutrient Slurry. */

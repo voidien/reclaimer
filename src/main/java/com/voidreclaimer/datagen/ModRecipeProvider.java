@@ -419,6 +419,22 @@ public final class ModRecipeProvider extends RecipeProvider {
                             net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.stairs().get())
                     .unlockedBy("has_" + name, has(set.block().get())).save(output, VoidReclaimer.id("hull/" + set.grade().stairs() + "_cut"));
         }
+        // Viewports and grating: the Replicator's at First Structure, with crafting routes from plates and glass.
+        replicator(output, "viewport", ModItems.VIEWPORT.get(), 4, DustCost.of(2, 4, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "deck_grating", ModItems.DECK_GRATING.get(), 8, DustCost.of(4, 0, 0, 0), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.VIEWPORT.get(), 4)
+                .define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS).define('P', standard.block().get())
+                .pattern(" G ").pattern("GPG").pattern(" G ").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/viewport"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.VIEWPORT_PANE.get(), 16)
+                .define('#', ModItems.VIEWPORT.get()).pattern("###").pattern("###").unlockedBy("has_viewport", has(ModItems.VIEWPORT.get()))
+                .save(output, VoidReclaimer.id("hull/viewport_pane"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.DECK_GRATING_SLAB.get(), 6)
+                .define('#', ModItems.DECK_GRATING.get()).pattern("###").unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get()))
+                .save(output, VoidReclaimer.id("hull/deck_grating_slab"));
+        net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(ModItems.DECK_GRATING.get()),
+                        net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.DECK_GRATING_SLAB.get(), 2)
+                .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/deck_grating_slab_cut"));
     }
 
     /** One of the Fabricator's own recipes, {@code void_reclaimer:fabricator/<name>}, open from the start. */

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "bottom": "void_reclaimer:block/deck_grating",
+    "side": "void_reclaimer:block/deck_grating",
+    "top": "void_reclaimer:block/deck_grating"
+  }
+}

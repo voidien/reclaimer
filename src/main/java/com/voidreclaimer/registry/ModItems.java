@@ -309,6 +309,11 @@ public final class ModItems {
     /** The asteroid stones' items, by name, in {@link ModBlocks#STONE_TYPES}' order. */
     public static final Map<String, DeferredItem<BlockItem>> ASTEROID_STONES = asteroidStones();
 
+    public static final DeferredItem<BlockItem> VIEWPORT = ITEMS.registerSimpleBlockItem(ModBlocks.VIEWPORT);
+    public static final DeferredItem<BlockItem> VIEWPORT_PANE = ITEMS.registerSimpleBlockItem(ModBlocks.VIEWPORT_PANE);
+    public static final DeferredItem<BlockItem> DECK_GRATING = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_GRATING);
+    public static final DeferredItem<BlockItem> DECK_GRATING_SLAB = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_GRATING_SLAB);
+
     /** Every hull plating block's item, by block id: each grade's block, slab and stairs. */
     public static final Map<String, DeferredItem<BlockItem>> HULL = hull();
 

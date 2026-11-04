@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "void_reclaimer:block/deck_grating_slab"
+    },
+    "type=double": {
+      "model": "void_reclaimer:block/deck_grating"
+    },
+    "type=top": {
+      "model": "void_reclaimer:block/deck_grating_slab_top"
+    }
+  }
+}

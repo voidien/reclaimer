@@ -172,6 +172,18 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             stairsBlock(set.stairs().get(), texture);
             simpleBlockItem(set.stairs().get(), models().getExistingFile(modLoc("block/" + set.grade().stairs())));
         });
+        // Viewports and grating: see-through, drawn cut out.
+        var viewport = modLoc("block/viewport");
+        simpleBlockWithItem(ModBlocks.VIEWPORT.get(), models().cubeAll("viewport", viewport).renderType("cutout"));
+        paneBlockWithRenderType(ModBlocks.VIEWPORT_PANE.get(), viewport, modLoc("block/viewport_pane_top"), "cutout");
+        itemModels().withExistingParent("viewport_pane", mcLoc("item/generated")).texture("layer0", viewport).renderType("cutout");
+        var grating = modLoc("block/deck_grating");
+        simpleBlockWithItem(ModBlocks.DECK_GRATING.get(), models().cubeAll("deck_grating", grating).renderType("cutout"));
+        slabBlock(ModBlocks.DECK_GRATING_SLAB.get(),
+                models().slab("deck_grating_slab", grating, grating, grating).renderType("cutout"),
+                models().slabTop("deck_grating_slab_top", grating, grating, grating).renderType("cutout"),
+                models().getExistingFile(modLoc("block/deck_grating")));
+        simpleBlockItem(ModBlocks.DECK_GRATING_SLAB.get(), models().getExistingFile(modLoc("block/deck_grating_slab")));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));

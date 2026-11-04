@@ -18,9 +18,9 @@ import net.minecraft.world.level.material.MapColor;
  * @param sound    how it sounds
  */
 public record HullGrade(String name, String title, MapColor color, float hardness, float blast, float mass, SoundType sound) {
-    public static final HullGrade LIGHT_ALLOY = new HullGrade("light_alloy_plating", "Light Alloy Plating", MapColor.COLOR_LIGHT_GRAY, 0.8f, 3f, 0.3f, SoundType.COPPER);
-    public static final HullGrade STANDARD = new HullGrade("hull_plating", "Hull Plating", MapColor.METAL, 1.2f, 6f, 0.6f, SoundType.METAL);
-    public static final HullGrade ARMORED = new HullGrade("armored_plating", "Armored Plating", MapColor.COLOR_GRAY, 8f, 20f, 0.9f, SoundType.NETHERITE_BLOCK);
+    public static final HullGrade LIGHT_ALLOY = new HullGrade("light_alloy_plating", "Light Alloy Plate", MapColor.COLOR_LIGHT_GRAY, 0.8f, 3f, 0.3f, SoundType.COPPER);
+    public static final HullGrade STANDARD = new HullGrade("hull_plating", "Hull Plate", MapColor.METAL, 1.2f, 6f, 0.6f, SoundType.METAL);
+    public static final HullGrade ARMORED = new HullGrade("armored_plating", "Armored Plate", MapColor.COLOR_GRAY, 8f, 20f, 0.9f, SoundType.NETHERITE_BLOCK);
 
     /** Every grade, lightest first. */
     public static final List<HullGrade> ALL = List.of(LIGHT_ALLOY, STANDARD, ARMORED);

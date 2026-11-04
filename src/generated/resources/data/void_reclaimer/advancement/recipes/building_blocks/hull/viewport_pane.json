@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "void_reclaimer:hull/viewport_pane"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_viewport": {
+      "conditions": {
+        "items": [
+          {
+            "items": "void_reclaimer:viewport"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_viewport"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "void_reclaimer:hull/viewport_pane"
+    ]
+  }
+}

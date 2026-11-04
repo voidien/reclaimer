@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:viewport_pane",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.15
+  }
+}

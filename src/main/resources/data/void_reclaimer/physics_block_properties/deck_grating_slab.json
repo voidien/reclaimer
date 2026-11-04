@@ -1,0 +1,12 @@
+{
+  "selector": "void_reclaimer:deck_grating_slab",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.1
+  },
+  "overrides": {
+    "type=double": {
+      "sable:mass": 0.2
+    }
+  }
+}
