@@ -173,6 +173,29 @@ STRUCTURES['data_monolith'] = raised({'Name': 'void_reclaimer:data_monolith', 'P
                                      {'Name': 'void_reclaimer:monolith_stone'}, [(2, 16), (1, 6), (0, 2)])
 
 
+def pylon_base():
+    """A Shield Pylon's base, the first 8 of its 60 layers: 9 wide round the pylon at (5, 1, 5), facing east, with the shape's four tunnels
+    (MonolithShape.open) at the bottom. On the two sides the camera sees, a Quantum Receiver's shaft runs in the west tunnel and a pipe from a
+    tank in the north one."""
+    tunnels = {(5 + k, 1, 5) for k in range(-4, 5)} | {(5, 1, 5 + k) for k in range(-4, 5)}
+    parts = {(5, 1, 5): {'Name': 'void_reclaimer:shield_pylon', 'Properties': {'facing': 'east'}}}
+    for x in range(1, 10):
+        for y in range(1, 9):
+            for z in range(1, 10):
+                if (x, y, z) not in tunnels:
+                    parts[(x, y, z)] = {'Name': 'void_reclaimer:pylon_stone'}
+    for x in range(1, 5):
+        parts[(x, 1, 5)] = SHAFT
+    parts[(0, 1, 5)] = machine('quantum_receiver')
+    for z in range(1, 5):
+        parts[(5, 1, z)] = PIPE
+    parts[(5, 1, 0)] = TANK
+    return parts
+
+
+STRUCTURES['shield_pylon'] = pylon_base()
+
+
 def write(name, parts):
     # The base plate is 5 x 5, or as big as the parts need.
     width = max(5, max(pos[0] for pos in parts) + 1)

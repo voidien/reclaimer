@@ -919,6 +919,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the ship, WASD and Space/Shift move it, and Q/E roll");
         add("void_reclaimer.ponder.helm.text_3", "It flies through the ship's thrusters, and turns with its Gyroscopes and its jets off the centre of mass");
         add("void_reclaimer.ponder.helm.text_4", "Hold Left Alt to look around without turning the ship");
+        add("void_reclaimer.ponder.shield_pylon.header", "Charging a Shield Pylon");
+        add("void_reclaimer.ponder.shield_pylon.text_1", "A Shield Pylon stands in one of the planet's corner sectors, once every sector is healed and a Data Monolith stands");
+        add("void_reclaimer.ponder.shield_pylon.text_2", "Set down, it shows a ghost to fill with Pylon Stone. It narrows as it rises, 60 blocks in all: only its base is shown here");
+        add("void_reclaimer.ponder.shield_pylon.text_3", "A tunnel runs in from each side at the bottom. A shaft down the two along the way it faces charges it, and only a Quantum Receiver's does");
+        add("void_reclaimer.ponder.shield_pylon.text_4", "Pipe Bio-Nutrient Slurry down one of the other two, and give it Shield Cells by hand or a funnel on any of its stones");
+        add("void_reclaimer.ponder.shield_pylon.text_5", "With all four pylons charged, a right-click on one, or the Monolith's screen, raises the Climate Shield");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");
