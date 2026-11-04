@@ -710,6 +710,31 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * The screen's list holds our own recipes too: what the body can afford of them counts the dust and the items, what it's short of
+     * names each input, and a recipe viewer sees their ingredients.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theListKnowsOurOwnRecipes(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        var own = Fabricator.ownRecipes(level);
+        var dusty = own.stream().filter(holder -> holder.id().equals(testRecipe("dusty"))).findFirst().orElse(null);
+        helper.assertTrue(dusty != null, "our own recipes hold no test recipe: " + own.stream().map(holder -> holder.id().toString()).toList());
+        var recipe = dusty.value();
+        List<ItemStack> two = List.of(new ItemStack(Items.IRON_INGOT, 2));
+        List<ItemStack> one = List.of(new ItemStack(Items.IRON_INGOT, 1));
+        var rich = com.voidreclaimer.dust.DustData.of(10, 0, 0, 0);
+        var poor = com.voidreclaimer.dust.DustData.of(4, 0, 0, 0);
+        helper.assertTrue(Fabricator.ownAffordable(two, rich, recipe) && !Fabricator.ownAffordable(two, poor, recipe) && !Fabricator.ownAffordable(one, rich, recipe),
+                "affordable: with all " + Fabricator.ownAffordable(two, rich, recipe) + ", short of dust " + Fabricator.ownAffordable(two, poor, recipe)
+                        + ", short of iron " + Fabricator.ownAffordable(one, rich, recipe));
+        var needs = Fabricator.ownNeeds(one, recipe);
+        helper.assertTrue(needs.size() == 1 && needs.get(0).needed() == 2 && needs.get(0).held() == 1, "the needs: " + needs);
+        helper.assertTrue(recipe.getIngredients().size() == 1 && recipe.getIngredients().get(0).test(new ItemStack(Items.IRON_INGOT)),
+                "a recipe viewer sees " + recipe.getIngredients().size() + " ingredients");
+        helper.succeed();
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {

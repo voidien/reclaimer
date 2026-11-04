@@ -32,7 +32,8 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new ReplicatorJeiCategory(registration.getJeiHelpers().getGuiHelper()),
-                new FreezingJeiCategory(registration.getJeiHelpers().getGuiHelper()));
+                new FreezingJeiCategory(registration.getJeiHelpers().getGuiHelper()),
+                new FabricatingJeiCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -42,6 +43,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
                     Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()));
             registration.addRecipes(FreezingJeiCategory.TYPE,
                     Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.FREEZING.get()));
+            registration.addRecipes(FabricatingJeiCategory.TYPE, com.voidreclaimer.fabricator.Fabricator.ownRecipes(Minecraft.getInstance().level));
         }
     }
 
@@ -52,6 +54,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(Items.POWDER_SNOW_BUCKET), FreezingJeiCategory.TYPE);
         // There's no crafting table in space: the Fabricator runs crafting recipes.
         registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.FABRICATOR.get()), mezz.jei.api.constants.RecipeTypes.CRAFTING);
+        registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.FABRICATOR.get()), FabricatingJeiCategory.TYPE);
     }
 
     /**

@@ -683,6 +683,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.fabricator.powered", "%sx faster");
         add("goggles.void_reclaimer.fabricator.powered", "On Forge Energy: %sx as fast");
         add("screen.void_reclaimer.fabricator.job", "Each job: %s energy, %s s");
+        add("screen.void_reclaimer.fabricator.dust", "%s %s dust (you have %s)");
+        add("jei.void_reclaimer.fabricating.job", "%s energy, %s s");
         add("goggles.void_reclaimer.fabricator.making", "Making %s, %s%%");
         add("goggles.void_reclaimer.fabricator.waiting", "%s is done: no room to put it");
         add("goggles.void_reclaimer.fabricator.queue", "Queue: %s of %s");

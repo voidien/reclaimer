@@ -90,6 +90,14 @@ public record FabricatingRecipe(List<ItemStack> results, List<SizedIngredient> i
         return results.isEmpty() ? ItemStack.EMPTY : results.get(0);
     }
 
+    /** Its inputs' ingredients, one each, for recipe viewers and tools that read a recipe's ingredients. */
+    @Override
+    public net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> getIngredients() {
+        net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> list = net.minecraft.core.NonNullList.create();
+        inputs.forEach(input -> list.add(input.ingredient()));
+        return list;
+    }
+
     /** Never: the Fabricator takes a recipe by id, and no crafting grid runs this type. */
     @Override
     public boolean matches(CraftingInput input, Level level) {

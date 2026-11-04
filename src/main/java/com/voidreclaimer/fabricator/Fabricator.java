@@ -304,6 +304,32 @@ public final class Fabricator {
         return RecipeInputs.plan(usable, inputs);
     }
 
+    /** Every one of the Fabricator's own recipes it makes (none kept out by {@code #void_reclaimer:not_fabricated}), for its list and JEI. */
+    public static List<RecipeHolder<FabricatingRecipe>> ownRecipes(Level level) {
+        return level.getRecipeManager().getAllRecipesFor(com.voidreclaimer.registry.ModRecipeTypes.FABRICATING.get()).stream()
+                .filter(holder -> !holder.value().result().is(com.voidreclaimer.registry.ModTags.NOT_FABRICATED)).toList();
+    }
+
+    /** Whether the body holds the dust and the items one of our recipes takes, as the queue would find them. */
+    public static boolean ownAffordable(List<ItemStack> inventory, com.voidreclaimer.dust.DustData dust, FabricatingRecipe recipe) {
+        return recipe.cost().canAfford(dust) && planOwn(inventory, recipe) != null;
+    }
+
+    /** What one of our recipes takes, input by input, and what usable items the body holds of each, for the screen. */
+    public static List<Need> ownNeeds(List<ItemStack> inventory, FabricatingRecipe recipe) {
+        List<Need> needs = new ArrayList<>();
+        for (net.neoforged.neoforge.common.crafting.SizedIngredient input : recipe.inputs()) {
+            int held = 0;
+            for (ItemStack stack : inventory) {
+                if (usable(stack) && input.ingredient().test(stack)) {
+                    held += stack.getCount();
+                }
+            }
+            needs.add(new Need(input.ingredient(), input.count(), held));
+        }
+        return needs;
+    }
+
     /** Whether the player may run {@code recipe} yet: it has no milestone, or they have reached it. */
     public static boolean unlocked(net.minecraft.world.entity.player.Player player, FabricatingRecipe recipe) {
         return recipe.milestone().map(milestone -> player.getData(ModAttachments.REPLICATOR).isUnlocked(milestone)).orElse(true);
