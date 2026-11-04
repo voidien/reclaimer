@@ -887,6 +887,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.holo_projector.text_1", "A Holo Projector shows up to eight lines of text in the air above it");
         add("void_reclaimer.ponder.holo_projector.text_2", "Sneak-use it with an empty hand to pick a built-in readout, such as the device beside it or the Dyson Sphere");
         add("void_reclaimer.ponder.holo_projector.text_3", "A computer or a Create Display Link can write its lines instead");
+        add("void_reclaimer.ponder.station.header", "Building a Station and Docking at It");
+        add("void_reclaimer.ponder.station.text_1", "A Station Core is the heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station");
+        add("void_reclaimer.ponder.station.text_2", "Right-click it to open the station's chest. The Replicator works faster near it");
+        add("void_reclaimer.ponder.station.text_3", "A Backup Core aboard brings you back wherever the station has gone");
+        add("void_reclaimer.ponder.station.text_4", "Build a Docking Clamp into it, its face outward");
+        add("void_reclaimer.ponder.station.text_5", "A ship touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it");
+        add("void_reclaimer.ponder.station.text_6", "Power off, or sneak-use again, and it goes free as its own ship");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");
