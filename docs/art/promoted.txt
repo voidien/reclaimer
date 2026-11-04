@@ -7,6 +7,10 @@ block/electrolyzer_side.png
 block/spinner_end.png
 block/spinner_side.png
 entity/body/core_mk1.png
+entity/body/solar_core_mk1.png
+entity/body/solar_core_mk2.png
+entity/body/solar_core_mk3.png
+entity/body/solar_core_mk4.png
 item/advanced_sensor_unit.png
 item/atmospheric_catalyst_core.png
 item/carbon_composite_plate.png

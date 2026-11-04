@@ -1,0 +1,3 @@
+## Art: the Solar Core's model on the body
+- The owner's "solar cell module" (art drop of 2026-11-03) is the model of every Solar Core, Mk I to IV, which drew nothing on the body before: `geo/module/solar_core_mk1..4.geo.json`, converted by `bbgeo` into the module skeleton and fitted to 4 px like the other cores, with RD's texture and an empty accent mask to paint. The panel's bone is turned a quarter turn so its cells face out from the mount; RD built the panel tilted on two struts, so it stands off the chest at an angle. Checked in the client on a Mech with a Mk II (the Mech takes no Mk I): `body preset Dev mech`, `body fit Dev void_reclaimer:solar_core_mk2`, `/vrphoto sheet`.
+- The four tiers share one model for now; a tier can get its own look later without code.
