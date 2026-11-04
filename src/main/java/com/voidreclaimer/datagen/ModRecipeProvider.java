@@ -38,8 +38,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.MODULES, Milestones.AWAKENING);
         replicator(output, "cloud_collector", ModItems.CLOUD_COLLECTOR.get(), 1, DustCost.of(30, 25, 15, 20), 60,
                 ReplicatorCategories.MODULES, Milestones.DIVERSIFIED);
+        // The portal waits for Dyson tier 2, 51 satellites (the owner's answer of 2026-11-02): Earth comes after the Sphere is started.
         replicator(output, "portal_frame", ModItems.PORTAL_FRAME.get(), 8, DustCost.of(40, 32, 24, 16), 20,
-                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+                ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "terraforming_spire", ModItems.TERRAFORMING_SPIRE.get(), 1, DustCost.of(60, 50, 40, 50), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "chemical_thruster", ModItems.CHEMICAL_THRUSTER.get(), 1, DustCost.of(60, 40, 30, 40), 40,
@@ -79,7 +80,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         titanShell(output, ShellPrices.PREMIUM, DustCost.of(1400, 1030, 670, 900), 1750);
         machineRecipe(output, "holo_projector", ModItems.HOLO_PROJECTOR.get(), DustCost.of(30, 40, 10, 20), "holoProjector");
         replicator(output, "portal_igniter", ModItems.PORTAL_IGNITER.get(), 1, DustCost.of(12, 10, 8, 12), 15,
-                ReplicatorCategories.TOOLS, Milestones.STARSHIP);
+                ReplicatorCategories.TOOLS, Milestones.DYSON_TIER_2);
         replicator(output, "planetary_grid", ModItems.PLANETARY_GRID.get(), 1, DustCost.of(10, 15, 5, 10), 10,
                 ReplicatorCategories.TOOLS, Milestones.EARTHFALL);
         replicator(output, "scaffold", ModItems.SCAFFOLD.get(), 8, DustCost.of(0, 8, 0, 0), 5,
@@ -112,7 +113,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "helper_drone", ModItems.HELPER_DRONE.get(), 1, DustCost.of(60, 40, 10, 40), 90, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // The Launch Complex's controller; placeholder price. The old three Mass Driver blocks have no recipe any more.
-        machineRecipe(output, "launch_controller", ModItems.LAUNCH_CONTROLLER.get(), DustCost.of(90, 65, 20, 70), "massDriver");
+        // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to the Ship's part of the game.
+        machineRecipe(output, "launch_controller", ModItems.LAUNCH_CONTROLLER.get(), DustCost.of(90, 65, 20, 70), "massDriver", Milestones.STARSHIP);
         // Encased Fan freezing: a Water Bucket carried through powder snow becomes Packed Ice (the bucket comes back empty).
         output.accept(VoidReclaimer.id("freezing/water_bucket"), new com.voidreclaimer.machine.FreezingRecipe(
                 net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.WATER_BUCKET),
@@ -148,8 +150,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         oldPart(output, "cutting_torch", ModItems.CUTTING_TORCH.get(), DustCost.of(120, 60, 20, 60), 90, Milestones.PART_CUTTING_TORCH, 2);
         oldPart(output, "minds_eye", ModItems.MINDS_EYE.get(), DustCost.of(60, 140, 60, 100), 150, Milestones.PART_MINDS_EYE, 3);
         oldPart(output, "seed_vault", ModItems.SEED_VAULT.get(), DustCost.of(80, 80, 160, 80), 180, Milestones.PART_SEED_VAULT, 4);
-        replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), 150, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), 120, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // Dyson tier 2 opens the Cargo Railgun (the owner's answer of 2026-11-02), and its range grows with the tiers after.
+        replicator(output, "cargo_railgun", ModItems.CARGO_RAILGUN.get(), 1, DustCost.of(160, 80, 40, 80), 150, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
+        replicator(output, "railgun_catcher", ModItems.RAILGUN_CATCHER.get(), 1, DustCost.of(120, 60, 30, 60), 120, ReplicatorCategories.BLOCKS, Milestones.DYSON_TIER_2);
         replicator(output, "sensor_card", ModItems.SENSOR_CARD.get(), 1, DustCost.of(10, 10, 0, 5), 15, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_launcher", ModItems.PROBE_LAUNCHER.get(), 1, DustCost.of(200, 120, 60, 120), 180, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "probe_casing", ModItems.PROBE_CASING.get(), 1, DustCost.of(30, 20, 0, 10), 30, ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
@@ -221,7 +224,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         alloyed(output, "core_mk4", ModItems.CORE_MK4.get(), 2, DustCost.of(400, 300, 200, 250), 360, parts);
         replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "solar_core_mk2", ModItems.SOLAR_CORE_MK2.get(), 1, DustCost.of(60, 45, 20, 30), 120, parts, Milestones.EXPANSION);
-        replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), 240, parts, starship);
+        // Dyson tier 2 opens Solar Core Mk III (the owner's answer of 2026-11-02): more sun once the Sphere has its satellites.
+        replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), 240, parts, Milestones.DYSON_TIER_2);
         alloyed(output, "solar_core_mk4", ModItems.SOLAR_CORE_MK4.get(), 3, DustCost.of(600, 450, 300, 380), 420, parts);
 
         // Shuttle sections (a second Ship layout), a little cheaper than the Ship's. Placeholder prices.
@@ -302,7 +306,11 @@ public final class ModRecipeProvider extends RecipeProvider {
     }
 
     private static void machineRecipe(RecipeOutput output, String name, ItemLike result, DustCost cost, String toggle) {
-        ReplicatorRecipe recipe = new ReplicatorRecipe(new ItemStack(result), cost, 60 * 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        machineRecipe(output, name, result, cost, toggle, Milestones.DIVERSIFIED);
+    }
+
+    private static void machineRecipe(RecipeOutput output, String name, ItemLike result, DustCost cost, String toggle, ResourceKey<Milestone> milestone) {
+        ReplicatorRecipe recipe = new ReplicatorRecipe(new ItemStack(result), cost, 60 * 20, ReplicatorCategories.BLOCKS, milestone);
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null, new ConfigCondition(toggle));
     }
 
