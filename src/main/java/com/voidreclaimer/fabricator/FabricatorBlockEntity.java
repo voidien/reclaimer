@@ -42,6 +42,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String JOBS = "jobs";
     private static final String OUTPUT = "output";
     private static final String ENERGY = "energy";
+    private static final String PATTERN = "pattern";
+    public static final int PATTERN_SLOTS = 9;
     private static final Codec<List<FabricatorJob>> JOBS_CODEC = ModCodecs.eachOnItsOwn(FabricatorJob.CODEC, "a Fabricator job");
     /** Ticks between checks of what the goggles show, which go to the client only when they change. */
     private static final int SYNC_TICKS = 20;
@@ -61,6 +63,12 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** Whether the last tick of work ran on power, for the screen and the goggles. */
     private boolean powered;
     private final net.neoforged.neoforge.energy.IEnergyStorage energy = new Energy();
+    /**
+     * The pattern laid out in its Grid (the owner's answers of 2026-11-04): ghost items, one each, that pick a crafting recipe by its
+     * layout. Not items: never dropped, spent or reached by pipes. Saved, so a station's Fabricator keeps it, the start of patterns for
+     * auto-crafting.
+     */
+    private final net.minecraft.core.NonNullList<ItemStack> pattern = net.minecraft.core.NonNullList.withSize(PATTERN_SLOTS, ItemStack.EMPTY);
     private final IItemHandler takeOnly = new TakeOnly();
     /** What the client was last sent for the goggles, so an unchanged Fabricator sends nothing. */
     private int sent = -1;
@@ -100,6 +108,42 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** Whether its last tick of work ran on power. */
     public boolean powered() {
         return powered;
+    }
+
+    /** The pattern's ghost items, row by row from the top left. */
+    public List<ItemStack> pattern() {
+        return pattern.stream().map(ItemStack::copy).toList();
+    }
+
+    /** Lays a ghost of {@code stack} (one, whatever the count) in cell {@code slot}, or empties it; {@code slot} -1 empties them all. */
+    public void setPattern(int slot, ItemStack stack) {
+        if (slot == -1) {
+            java.util.Collections.fill(pattern, ItemStack.EMPTY);
+        } else if (slot >= 0 && slot < PATTERN_SLOTS) {
+            pattern.set(slot, stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+        } else {
+            return;
+        }
+        setChanged();
+        tellClients();
+    }
+
+    /** The crafting recipe the pattern lays out, if the Fabricator runs it, or null. */
+    @javax.annotation.Nullable
+    public net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> patternRecipe() {
+        return patternRecipe(level, pattern);
+    }
+
+    /** The crafting recipe a 3 x 3 {@code pattern} lays out in {@code level}, if the Fabricator runs it, or null. */
+    @javax.annotation.Nullable
+    public static net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> patternRecipe(@javax.annotation.Nullable Level level, List<ItemStack> pattern) {
+        if (level == null || pattern.size() != PATTERN_SLOTS || pattern.stream().allMatch(ItemStack::isEmpty)) {
+            return null;
+        }
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, pattern);
+        return level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, level)
+                .filter(holder -> Fabricator.runs(holder.value(), level.registryAccess()))
+                .orElse(null);
     }
 
     void add(FabricatorJob job) {
@@ -322,6 +366,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         super.saveAdditional(tag, registries);
         tag.put(OUTPUT, output.serializeNBT(registries));
         tag.putInt(ENERGY, stored);
+        CompoundTag laid = new CompoundTag();
+        net.minecraft.world.ContainerHelper.saveAllItems(laid, pattern, registries);
+        tag.put(PATTERN, laid);
         // Each job on its own: one that can't be written is lost alone, and said, not the whole queue in silence.
         var ops = registries.createSerializationContext(NbtOps.INSTANCE);
         ListTag saved = new ListTag();
@@ -338,6 +385,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         super.loadAdditional(tag, registries);
         output.deserializeNBT(registries, tag.getCompound(OUTPUT));
         stored = Math.max(0, tag.getInt(ENERGY));
+        java.util.Collections.fill(pattern, ItemStack.EMPTY);
+        net.minecraft.world.ContainerHelper.loadAllItems(tag.getCompound(PATTERN), pattern, registries);
         jobs.clear();
         roomChanged = true;
         if (tag.contains(JOBS)) {

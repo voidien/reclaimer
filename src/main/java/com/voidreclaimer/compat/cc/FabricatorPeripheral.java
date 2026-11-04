@@ -61,6 +61,26 @@ public final class FabricatorPeripheral implements GenericPeripheral {
         return fabricator.cancelIntoOutput(index - 1);
     }
 
+    /** The pattern laid out in its Grid: cell number (1 to 9, row by row) to {name, count}; empty cells left out. */
+    @LuaFunction(mainThread = true)
+    public final Map<Integer, Map<String, Object>> getPattern(FabricatorBlockEntity fabricator) {
+        Map<Integer, Map<String, Object>> cells = new LinkedHashMap<>();
+        List<net.minecraft.world.item.ItemStack> pattern = fabricator.pattern();
+        for (int cell = 0; cell < pattern.size(); cell++) {
+            if (!pattern.get(cell).isEmpty()) {
+                cells.put(cell + 1, LuaValues.item(pattern.get(cell)));
+            }
+        }
+        return cells;
+    }
+
+    /** The crafting recipe the pattern lays out, as an id, or nil. */
+    @LuaFunction(mainThread = true)
+    public final String getPatternRecipe(FabricatorBlockEntity fabricator) {
+        var recipe = fabricator.patternRecipe();
+        return recipe == null ? null : recipe.id().toString();
+    }
+
     /** Forge Energy in its buffer. */
     @LuaFunction(mainThread = true)
     public final int getEnergy(FabricatorBlockEntity fabricator) {

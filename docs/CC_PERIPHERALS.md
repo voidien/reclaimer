@@ -256,6 +256,8 @@ A job is paid from a body, so only a player queues one. A computer reads the que
 | `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in its buffer, and its size |
 | `isPowered()` | whether its last tick of work ran on Forge Energy, and so faster |
+| `getPattern()` | the pattern laid out in its Grid: cell number (1 to 9, row by row) to `{name, count}`, empty cells left out |
+| `getPatternRecipe()` | the crafting recipe that pattern lays out, as an id, or nil |
 
 ## Shield Pylon (`PylonPeripheral`)
 Read-only.

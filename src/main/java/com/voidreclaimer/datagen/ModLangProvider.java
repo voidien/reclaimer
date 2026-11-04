@@ -669,6 +669,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.not_yours", "Only who queued it can cancel a job that took dust.");
         add("goggles.void_reclaimer.fabricator.idle", "Idle");
         add("screen.void_reclaimer.fabricator.search", "Search");
+        add("screen.void_reclaimer.fabricator.grid", "Grid");
+        add("screen.void_reclaimer.fabricator.list", "List");
+        add("screen.void_reclaimer.fabricator.make", "Make");
+        add("screen.void_reclaimer.fabricator.clear", "Clear");
+        add("screen.void_reclaimer.fabricator.ghost", "A ghost: right-click to clear");
+        add("screen.void_reclaimer.fabricator.lay_out", "Lay out a recipe: click a cell with an item on the cursor");
+        add("screen.void_reclaimer.fabricator.no_recipe", "No recipe the Fabricator runs looks like this");
         add("screen.void_reclaimer.fabricator.no_recipes", "No crafting recipes");
         add("screen.void_reclaimer.fabricator.no_match", "Nothing matches");
         add("screen.void_reclaimer.fabricator.makes", "%s x%s");

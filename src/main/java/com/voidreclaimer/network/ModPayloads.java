@@ -14,6 +14,7 @@ public final class ModPayloads {
         registrar.playToClient(ProbeChartPayload.TYPE, ProbeChartPayload.STREAM_CODEC, ProbeChartPayload::handle);
         registrar.playToServer(ProbeAimPayload.TYPE, ProbeAimPayload.STREAM_CODEC, ProbeAimPayload::handle);
         registrar.playToServer(FabricatorActionPayload.TYPE, FabricatorActionPayload.STREAM_CODEC, FabricatorActionPayload::handle);
+        registrar.playToServer(FabricatorPatternPayload.TYPE, FabricatorPatternPayload.STREAM_CODEC, FabricatorPatternPayload::handle);
         registrar.playToServer(ThrustInputPayload.TYPE, ThrustInputPayload.STREAM_CODEC, ThrustInputPayload::handle);
         registrar.playToServer(BodyCrashPayload.TYPE, BodyCrashPayload.STREAM_CODEC, BodyCrashPayload::handle);
         registrar.playToServer(BodyHeadingPayload.TYPE, BodyHeadingPayload.STREAM_CODEC, BodyHeadingPayload::handle);
