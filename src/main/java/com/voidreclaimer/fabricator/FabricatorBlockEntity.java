@@ -250,7 +250,11 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                         Fabricator.credit(server, head, delivered.get(0));
                     }
                     for (ItemStack stack : delivered) {
-                        ItemHandlerHelper.insertItemStacked(fabricator.output, stack, false);
+                        ItemHandlerHelper.insertItemStacked(fabricator.output, stack.copy(), false);
+                    }
+                    if (level instanceof ServerLevel server) {
+                        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                                new com.voidreclaimer.api.event.FabricatorJobFinishedEvent(server, pos, head.recipe(), head.owner(), delivered));
                     }
                     fabricator.jobs.remove(0);
                     fabricator.roomChanged = true;

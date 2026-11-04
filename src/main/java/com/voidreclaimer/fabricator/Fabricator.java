@@ -268,6 +268,14 @@ public final class Fabricator {
             }
             return result;
         }
+        List<ItemStack> results = asked(player, fabricator, id, payment.results());
+        if (results == null) {
+            if (tell) {
+                tell(player, FabricatorRules.Result.REFUSED, ItemStack.EMPTY, 0);
+            }
+            return FabricatorRules.Result.REFUSED;
+        }
+        payment = new Payment(payment.plan(), results);
         payment.plan().take(inventory);
         Energy.consume(player, cost);
         ItemStack made = payment.results().get(0);
@@ -364,15 +372,37 @@ public final class Fabricator {
             }
             return result;
         }
+        List<ItemStack> results = asked(player, fabricator, holder.id(), recipe.results());
+        if (results == null) {
+            if (tell) {
+                tell(player, FabricatorRules.Result.REFUSED, ItemStack.EMPTY, 0);
+            }
+            return FabricatorRules.Result.REFUSED;
+        }
         plan.take(inventory);
         player.setData(ModAttachments.DUST, recipe.cost().takeFrom(dust));
         player.syncData(ModAttachments.DUST);
         Energy.consume(player, recipe.energy());
-        fabricator.add(new FabricatorJob(holder.id(), recipe.results(), plan.items(), java.util.Optional.of(player.getUUID()), recipe.cost(), 0, recipe.ticks()));
+        fabricator.add(new FabricatorJob(holder.id(), results, plan.items(), java.util.Optional.of(player.getUUID()), recipe.cost(), 0, recipe.ticks()));
         if (tell) {
-            tell(player, result, recipe.result(), 1);
+            tell(player, result, results.get(0), 1);
         }
         return result;
+    }
+
+    /**
+     * Asks addons ({@link com.voidreclaimer.api.event.FabricatorJobQueuedEvent}) about a job about to be paid for: null if one cancelled
+     * it, else what it will make, theirs if they changed it to something that fits the output, or {@code results} as it was.
+     */
+    @Nullable
+    private static List<ItemStack> asked(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id, List<ItemStack> results) {
+        var event = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new com.voidreclaimer.api.event.FabricatorJobQueuedEvent(player, fabricator.getBlockPos(), id, results));
+        if (event.isCanceled()) {
+            return null;
+        }
+        List<ItemStack> changed = event.getResults().stream().filter(stack -> !stack.isEmpty()).toList();
+        return !changed.isEmpty() && FabricatorBlockEntity.fitsEmpty(changed) ? changed : results;
     }
 
     /** What a queue (or a batch of {@code queued} jobs making {@code made}) came to, on the action bar: what was queued, or why nothing was. */

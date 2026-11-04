@@ -665,6 +665,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.fabricator.low_power", "Not enough energy to fabricate.");
         add("message.void_reclaimer.fabricator.missing_items", "You don't carry what that takes.");
         add("message.void_reclaimer.fabricator.missing_dust", "You haven't the dust that takes.");
+        add("message.void_reclaimer.fabricator.refused", "Something stopped that job.");
         add("message.void_reclaimer.fabricator.locked_until", "That opens at %s.");
         add("message.void_reclaimer.fabricator.not_yours", "Only who queued it can cancel a job that took dust.");
         add("message.void_reclaimer.fabricator.dust_back", "A Fabricator job's dust came back to you.");

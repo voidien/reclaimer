@@ -101,6 +101,8 @@ Every new extension point is added here in the same change.
 | `DustGainEvent` | Event, modifiable + cancellable | Before cloud dust is added |
 | `MilestoneReachedEvent` | Event | After a milestone is reached in play |
 | `ReplicatorJobFinishedEvent` | Event, mutable outputs | Before a finished job's items are delivered |
+| `FabricatorJobQueuedEvent` | Event, cancellable, mutable results | When a player queues a Fabricator job, every check passed and nothing paid yet: cancel to take nothing; change what it makes (it must fit the nine output slots) |
+| `FabricatorJobFinishedEvent` | Event | When a Fabricator job puts what it made into the output; read-only, with the job's owner (who may be offline) |
 | `BodyStatsEvent` | Event, replace stats | When body stats are computed (cached until the body changes), both sides |
 | `BodyChangedEvent` | Event | After a body changed (sections, modules, looks), server side |
 | `ModuleUseEvent` | Event, cancellable | Before the active tool module is used |
