@@ -22,5 +22,9 @@ public final class ModMenus {
     public static final Supplier<MenuType<com.voidreclaimer.monolith.MonolithMenu>> MONOLITH = MENUS.register("monolith",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.monolith.MonolithMenu::new));
 
+    /** A Fabricator: what the body can make, its queue and its output. */
+    public static final Supplier<MenuType<com.voidreclaimer.fabricator.FabricatorMenu>> FABRICATOR = MENUS.register("fabricator",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.fabricator.FabricatorMenu::new));
+
     private ModMenus() {}
 }

@@ -625,7 +625,7 @@ public final class Config {
         BUILDER.comment("The Fabricator: crafting recipes from what the body carries, on body energy. Placeholder numbers.").push("fabricator");
         FABRICATOR_CRAFT_TICKS = BUILDER.comment("Ticks one crafting job takes (40 = 2 s).").defineInRange("craftTicks", 40, 1, 24000);
         FABRICATOR_ENERGY = BUILDER.comment("Body energy one crafting job costs, paid when it is queued.").defineInRange("energyPerCraft", 1.0, 0.0, 1000.0);
-        FABRICATOR_QUEUE = BUILDER.comment("Jobs one Fabricator can hold in its queue, the one it works on included.").defineInRange("queueSize", 8, 1, 64);
+        FABRICATOR_QUEUE = BUILDER.comment("Jobs one Fabricator can hold in its queue, the one it works on included. At most nine, the cells its screen shows.").defineInRange("queueSize", 8, 1, 9);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");

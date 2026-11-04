@@ -118,6 +118,7 @@ New tonight. Tell me what reads wrong, overflows or is missing.
 - [ ] **First base:** in a new world, ten placed blocks no longer reach First Structure; a Backup Core made, and ten blocks, do.
 - [ ] **Heater:** under a Basin it heats as a Blaze Burner does, on Carbon Flakes, and Forge Energy superheats it.
 - **Skip:** `/void_reclaimer milestone grant @s void_reclaimer:restoration` for the late machines, `/void_reclaimer dyson set trusses 40` for a Receiver.
+- [ ] **Fabricator:** make one in the Replicator (First Dust) and right-click it. The list shows what you can make first, the rest greyed; hovering a row says what it takes and what you carry. Click queues one, shift-click fills the queue; click a job in the queue to cancel it and get its items back. The bar under the first job fills over 2 s, then the item lands in the output. JEI shows the Fabricator on crafting recipes. Try it on a station too.
 
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.

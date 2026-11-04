@@ -50,10 +50,11 @@ public class FabricatorBlock extends BaseEntityBlock {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.FABRICATOR.get(), FabricatorBlockEntity::serverTick);
     }
 
+    /** Opens its screen: what the body can make, the queue and the output. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof FabricatorBlockEntity fabricator) {
-            player.displayClientMessage(fabricator.readout(), true);
+            player.openMenu(fabricator);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

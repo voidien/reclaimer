@@ -396,6 +396,155 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * The screen's payload acts only for a player with that Fabricator's screen open and in reach: without it, for another block, or from
+     * too far, nothing happens. A shift-click fills the queue, and a cancel through it gives the items back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theScreenActsOnlyForItsOwnOpenMenu(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(271_800, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 20)), (level, fabricator, player) -> {
+            var stick = com.voidreclaimer.network.FabricatorActionPayload.queue(pos, vanilla("stick"), 1);
+            helper.assertTrue(!stick.apply(player) && fabricator.jobs().isEmpty(), "it queued with no screen open");
+            player.openMenu(fabricator);
+            helper.assertTrue(player.containerMenu instanceof com.voidreclaimer.fabricator.FabricatorMenu, "the screen did not open: " + player.containerMenu);
+            // A second Fabricator beside it: the open screen is for the first, so the second takes nothing.
+            level.setBlock(pos.east(), ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            var other = (FabricatorBlockEntity) level.getBlockEntity(pos.east());
+            var elsewhere = com.voidreclaimer.network.FabricatorActionPayload.queue(pos.east(), vanilla("stick"), 1);
+            helper.assertTrue(!elsewhere.apply(player) && other.jobs().isEmpty() && fabricator.jobs().isEmpty(), "it queued at a Fabricator whose screen isn't open: " + other.jobs().size());
+            level.removeBlock(pos.east(), false);
+            helper.assertTrue(stick.apply(player) && fabricator.jobs().size() == 1, "one job: " + fabricator.jobs().size());
+            var fill = com.voidreclaimer.network.FabricatorActionPayload.queue(pos, vanilla("stick"), Config.FABRICATOR_QUEUE.get());
+            helper.assertTrue(fill.apply(player) && fabricator.jobs().size() == Config.FABRICATOR_QUEUE.get(),
+                    "a shift-click left " + fabricator.jobs().size() + " jobs, want " + Config.FABRICATOR_QUEUE.get());
+            int before = carried(player, Items.OAK_PLANKS);
+            helper.assertTrue(!com.voidreclaimer.network.FabricatorActionPayload.cancel(pos, 1, vanilla("bowl")).apply(player)
+                    && fabricator.jobs().size() == Config.FABRICATOR_QUEUE.get(), "a cancel naming the wrong recipe went through");
+            helper.assertTrue(com.voidreclaimer.network.FabricatorActionPayload.cancel(pos, 1, vanilla("stick")).apply(player) && carried(player, Items.OAK_PLANKS) == before + 2,
+                    "a cancel gave back " + (carried(player, Items.OAK_PLANKS) - before) + " planks, want 2");
+            int jobs = fabricator.jobs().size();
+            player.teleportTo(pos.getX() + 40.5, pos.getY(), pos.getZ() + 0.5);
+            helper.assertTrue(!stick.apply(player) && fabricator.jobs().size() == jobs, "it queued from 40 blocks away");
+            player.closeContainer();
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * A spectator neither opens a Fabricator (no menu, so no client left without its place) nor queues at one whose screen it had open
+     * before turning spectator: creative and spectator bodies pay no energy.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSpectatorNeitherOpensNorQueues(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(273_400, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 4)), (level, fabricator, player) -> {
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            helper.assertTrue(player.openMenu(fabricator).isEmpty() && player.containerMenu == player.inventoryMenu, "a spectator opened it: " + player.containerMenu);
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.openMenu(fabricator);
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            boolean queued = com.voidreclaimer.network.FabricatorActionPayload.queue(pos, vanilla("stick"), 1).apply(player);
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            helper.assertTrue(!queued && fabricator.jobs().isEmpty(), "a spectator queued " + fabricator.jobs().size() + " jobs");
+            player.closeContainer();
+            done(helper, level, pos, player);
+        });
+    }
+
+    /** A new Fabricator put in the same place is not the one a screen was opened on: the screen closes rather than show the old slots. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aNewFabricatorIsNotTheOneOnScreen(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(273_600, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            player.openMenu(fabricator);
+            var menu = player.containerMenu;
+            helper.assertTrue(menu.stillValid(player), "the screen is not valid at its block");
+            level.removeBlock(pos, false);
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            helper.assertTrue(!menu.stillValid(player), "the screen stayed valid on a new Fabricator in the same place");
+            player.closeContainer();
+            done(helper, level, pos, player);
+        });
+    }
+
+    /**
+     * The screen's output slots only give: nothing goes in, and a shift-click sends what was made to the inventory and out of the block.
+     * Its numbers carry the job in front's progress.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theScreensOutputOnlyGives(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(273_000, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 2)), (level, fabricator, player) -> {
+            player.openMenu(fabricator);
+            var menu = (com.voidreclaimer.fabricator.FabricatorMenu) player.containerMenu;
+            fabricator.output().setStackInSlot(0, new ItemStack(Items.STICK, 5));
+            helper.assertTrue(!menu.getSlot(0).mayPlace(new ItemStack(Items.DIRT)), "an output slot takes items");
+            menu.quickMoveStack(player, 0);
+            helper.assertTrue(carried(player, Items.STICK) == 5 && fabricator.output().getStackInSlot(0).isEmpty(),
+                    "a shift-click moved " + carried(player, Items.STICK) + " sticks and left " + fabricator.output().getStackInSlot(0));
+            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the job");
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(menu.value(com.voidreclaimer.fabricator.FabricatorMenu.PROGRESS) > 0
+                            && menu.value(com.voidreclaimer.fabricator.FabricatorMenu.TOTAL) == Config.FABRICATOR_CRAFT_TICKS.get(),
+                            "the screen's numbers: " + menu.value(com.voidreclaimer.fabricator.FabricatorMenu.PROGRESS) + "/" + menu.value(com.voidreclaimer.fabricator.FabricatorMenu.TOTAL)))
+                    .thenExecute(() -> {
+                        player.closeContainer();
+                        done(helper, level, pos, player);
+                    });
+        });
+    }
+
+    /**
+     * A shift-click that takes part of an output stack (the inventory has room for only some) makes room for a job waiting on a full
+     * output: the slot writes its change back, so the block sees it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShiftClickMakesRoomForAWaitingJob(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(273_200, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 2)), (level, fabricator, player) -> {
+            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the job");
+            for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
+                fabricator.output().setStackInSlot(slot, new ItemStack(Items.STICK, 64));
+            }
+            var inventory = player.getInventory();
+            for (int slot = 0; slot < inventory.items.size(); slot++) {
+                inventory.items.set(slot, slot == 0 ? new ItemStack(Items.STICK, 60) : new ItemStack(Items.DIRT, 64));
+            }
+            player.openMenu(fabricator);
+            var menu = (com.voidreclaimer.fabricator.FabricatorMenu) player.containerMenu;
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(fabricator.waitingForRoom(), "the job never waited for room"))
+                    .thenExecuteAfter(5, () -> {
+                        menu.quickMoveStack(player, 0);
+                        helper.assertTrue(fabricator.output().getStackInSlot(0).getCount() == 60, "the shift-click left " + fabricator.output().getStackInSlot(0));
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(fabricator.jobs().isEmpty(), "the job still waits: the block never saw the room"))
+                    .thenExecute(() -> {
+                        player.closeContainer();
+                        done(helper, level, pos, player);
+                    });
+        });
+    }
+
+    /** The screen's list: every recipe the Fabricator runs, what the body can afford, and what it's short of. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theScreensListKnowsWhatTheBodyCanMake(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        var recipes = Fabricator.recipes(level);
+        var ids = recipes.stream().map(holder -> holder.id()).collect(java.util.stream.Collectors.toSet());
+        helper.assertTrue(ids.contains(vanilla("stick")) && ids.contains(vanilla("bucket")) && !ids.contains(vanilla("armor_dye")),
+                "the list holds " + recipes.size() + " recipes; stick " + ids.contains(vanilla("stick")) + ", armor_dye " + ids.contains(vanilla("armor_dye")));
+        var stick = Fabricator.recipe(level, vanilla("stick")).value();
+        List<ItemStack> one = List.of(new ItemStack(Items.OAK_PLANKS));
+        List<ItemStack> two = List.of(new ItemStack(Items.OAK_PLANKS, 2));
+        helper.assertTrue(!Fabricator.affordable(Fabricator.contents(one), stick) && Fabricator.affordable(Fabricator.contents(two), stick),
+                "one plank affords sticks, or two don't");
+        var needs = Fabricator.needs(one, stick);
+        helper.assertTrue(needs.size() == 1 && needs.get(0).needed() == 2 && needs.get(0).held() == 1 && needs.get(0).missing() == 1, "the stick needs: " + needs);
+        helper.succeed();
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {
