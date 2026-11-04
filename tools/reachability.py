@@ -24,12 +24,26 @@ CACHED = ['net.neoforged/neoforge/*/*/neoforge-*-universal.jar', 'maven.modrinth
 LOADED = {'minecraft', 'create', 'createaddition', 'tfmg', 'createpropulsion', 'aeronautics', 'simulated', 'offroad', 'computercraft', 'neoforge', 'void_reclaimer',
           'light_bulb_addon_create_crafts_and__addions', 'advanced_computer_technic', 'sable', 'jei', 'geckolib'}
 OURS = 'void_reclaimer:'
-# What a survival player can take from deep space: rock, ore with a Mining Laser, and wreck lockers. Replicator recipes are added by milestone.
+# What a survival player can take from deep space: rock, ore with a Mining Laser, and wreck lockers. Replicator recipes are added by milestone,
+# and what asteroid rock drops (stones, ice and snow, ore drops) is read from its loot tables (asteroid_drops).
 SOURCES = {OURS + name for name in ('asteroid_silicate', 'asteroid_ice', 'asteroid_carbon', 'asteroid_metallic', 'rich_asteroid_silicate', 'rich_asteroid_ice', 'rich_asteroid_carbon',
                                     'rich_asteroid_metallic', 'void_alloy', 'relic_scrap', 'data_shard', 'schematic')} | {
     'minecraft:raw_iron', 'minecraft:raw_copper', 'create:raw_zinc', 'minecraft:raw_gold', 'minecraft:coal', 'tfmg:raw_lead', 'tfmg:raw_nickel', 'tfmg:raw_lithium',
     'minecraft:iron_ingot', 'minecraft:copper_ingot'}
 EARLY = ['awakening', 'first_dust', 'first_structure', 'diversified', 'expansion']
+
+
+def asteroid_drops():
+    """What asteroid rock gives in today's game, read from its generated loot tables: stones, ice and snow (the Harvester), ore drops."""
+    drops = set()
+    for path in glob.glob(os.path.join(ROOT, 'src/generated/resources/data/void_reclaimer/loot_table/blocks/*asteroid_*.json')):
+        with open(path) as file:
+            table = json.load(file)
+        for pool in table.get('pools', []):
+            for entry in pool.get('entries', []):
+                if entry.get('type') == 'minecraft:item' and entry.get('name'):
+                    drops.add(entry['name'])
+    return drops
 MACHINES = {'create:' + name for name in ('shaft', 'cogwheel', 'large_cogwheel', 'hand_crank', 'mechanical_press', 'basin', 'mechanical_mixer', 'deployer', 'encased_fan', 'spout',
                                           'depot', 'millstone', 'crushing_wheel', 'belt_connector', 'fluid_pipe', 'mechanical_pump', 'fluid_tank', 'item_drain', 'mechanical_saw')}
 RAW = {'minecraft:crafting_table', 'minecraft:oak_planks', 'minecraft:oak_log', 'minecraft:stripped_oak_log', 'minecraft:andesite', 'minecraft:dried_kelp'}
@@ -231,23 +245,34 @@ class Graph:
         return dict(inputs=inputs, outputs=outputs, heat=heat, stations=stations)
 
     def add_custom(self):
-        """Our machines that work from code, and a Spout filling a Bucket, which Create does with no recipe file."""
+        """Our machines that work from code, a Spout filling a Bucket, which Create does with no recipe file, and a log stripped by an axe."""
         for inputs, outputs, kind in (
                 (['fluid:minecraft:water', OURS + 'electrolyzer'], ['fluid:' + OURS + 'oxygen_gas', 'fluid:' + OURS + 'hydrogen_gas'], 'pressing'),
                 ([OURS + 'high_purity_graphite', OURS + 'spinner'], [OURS + 'carbon_thread'], 'pressing'),
                 (['fluid:' + OURS + 'liquid_silicon', 'create:depot'], [OURS + 'quartz_wafer'], 'filling'),
                 (['minecraft:bucket', 'fluid:minecraft:water'], ['minecraft:water_bucket'], 'filling')):
             self.recipes.append(self.recipe(kind, [{i} for i in inputs], outputs))
+        # A placed log stripped with any axe: a right-click, which no recipe file holds.
+        axes = {'minecraft:' + tier + '_axe' for tier in ('wooden', 'stone', 'iron', 'golden', 'diamond', 'netherite')}
+        for wood in ('oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak', 'mangrove', 'cherry'):
+            self.recipes.append(self.recipe('item_application', [{'minecraft:' + wood + '_log'}, axes], ['minecraft:stripped_' + wood + '_log']))
 
     def solve(self, items, abilities):
-        have = set(SOURCES) | set(items) | set(abilities)
-        pending = [r for r in self.recipes if r['heat'] != 'heated' or '@HEATED' in have]
-        pending = [r for r in pending if r['heat'] != 'superheated' or '@SUPERHEATED' in have]
+        have = set(SOURCES) | asteroid_drops() | set(items) | set(abilities)
+        # Heat is checked as the solve goes: the Heater gives it part way, once a Heater and its fuel can be made.
+        pending = list(self.recipes)
         changed = True
         while changed:
             changed = False
             if '@ROT' not in have and any(source in have for source in ROTATION):
                 have.add('@ROT')
+                changed = True
+            # Our Heater: heated on Carbon Flakes, superheated on Forge Energy (a Crafts & Additions alternator turning).
+            if '@HEATED' not in have and {OURS + 'heater', OURS + 'carbon_flakes'} <= have:
+                have.add('@HEATED')
+                changed = True
+            if '@SUPERHEATED' not in have and OURS + 'heater' in have and 'createaddition:alternator' in have and '@ROT' in have:
+                have.add('@SUPERHEATED')
                 changed = True
             for milestone, outputs, inputs in self.replicator:
                 if milestone in EARLY or milestone.startswith('schematic_'):
@@ -258,7 +283,8 @@ class Graph:
             for recipe in pending:
                 if have.issuperset(recipe['outputs']):
                     continue
-                if all(any(s in have for s in group) for group in recipe['stations']) and all(have & group for group in recipe['inputs']):
+                hot = (recipe['heat'] != 'heated' or '@HEATED' in have or '@SUPERHEATED' in have) and (recipe['heat'] != 'superheated' or '@SUPERHEATED' in have)
+                if hot and all(any(s in have for s in group) for group in recipe['stations']) and all(have & group for group in recipe['inputs']):
                     have.update(recipe['outputs'])
                     changed = True
                 else:
