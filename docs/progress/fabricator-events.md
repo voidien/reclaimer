@@ -1,0 +1,3 @@
+## Fabricator events
+- `api.event.FabricatorJobQueuedEvent`: fired when a player queues a Fabricator job, every check passed and nothing paid yet. Cancel it and nothing is taken (the player hears "Something stopped that job"); change what the job makes, as long as it fits the nine output slots. `FabricatorJobFinishedEvent`: fired as a job puts its items out, read-only, with its owner. Both in `docs/design/extension-points.md` (extension rule 4; the owner left it to "your best calls", 2026-11-04).
+- Test: `FabricatorGameTests.addonsHearAndShapeFabricatorJobs`, with test listeners on tagged players; fault-checked.

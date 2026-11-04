@@ -842,6 +842,36 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * Addons hear a Fabricator job twice (extension rule 4): when it is queued, before it is paid, where a cancel takes nothing and a
+     * change to what it makes is kept; and when it puts what it made out, with its owner. Test listeners act on tagged players only.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void addonsHearAndShapeFabricatorJobs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_400, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 4)), (level, fabricator, player) -> {
+            player.addTag(TestEventListeners.NO_FABRICATING);
+            Result refused = Fabricator.queue(player, fabricator, vanilla("stick"));
+            player.removeTag(TestEventListeners.NO_FABRICATING);
+            helper.assertTrue(refused == Result.REFUSED && carried(player, Items.OAK_PLANKS) == 4 && fabricator.jobs().isEmpty(),
+                    "a cancelled job: " + refused + ", planks " + carried(player, Items.OAK_PLANKS));
+            player.addTag(TestEventListeners.FABRICATOR_BONUS);
+            Result bonus = Fabricator.queue(player, fabricator, vanilla("stick"));
+            player.removeTag(TestEventListeners.FABRICATOR_BONUS);
+            helper.assertTrue(bonus == Result.QUEUED && fabricator.jobs().get(0).results().stream().anyMatch(stack -> stack.is(Items.DIAMOND)),
+                    "the bonus job makes " + fabricator.jobs().get(0).results());
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, Items.DIAMOND) == 1 && inOutput(fabricator, Items.STICK) == 4,
+                            "out: " + inOutput(fabricator, Items.STICK) + " sticks, " + inOutput(fabricator, Items.DIAMOND) + " diamonds"))
+                    .thenExecute(() -> {
+                        var heard = TestEventListeners.FABRICATED.getOrDefault(player.getUUID(), List.of());
+                        helper.assertTrue(heard.equals(List.of(vanilla("stick"))), "the finished event heard " + heard);
+                        TestEventListeners.FABRICATED.remove(player.getUUID());
+                        done(helper, level, pos, player);
+                    });
+        });
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {

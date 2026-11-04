@@ -18,7 +18,9 @@ public final class FabricatorRules {
         LOW_POWER,
         /** One of the Fabricator's own recipes, and the body hasn't the dust it takes. */
         MISSING_DUST,
-        MISSING_ITEMS
+        MISSING_ITEMS,
+        /** An addon stopped it ({@code FabricatorJobQueuedEvent}). */
+        REFUSED
     }
 
     /**

@@ -351,6 +351,27 @@ public final class TestEventListeners {
         REACHED.computeIfAbsent(event.getEntity().getUUID(), id -> new CopyOnWriteArrayList<>()).add(event.getMilestone());
     }
 
+    /** A tagged test player's Fabricator jobs are refused, before anything is paid. */
+    static final String NO_FABRICATING = "vr_test_no_fabricating";
+    /** A tagged test player's Fabricator jobs make a diamond too. */
+    static final String FABRICATOR_BONUS = "vr_test_fabricator_bonus";
+    /** Each owner's finished Fabricator jobs, by recipe id, as the finished event saw them. */
+    static final java.util.Map<java.util.UUID, java.util.List<net.minecraft.resources.ResourceLocation>> FABRICATED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onFabricatorQueued(com.voidreclaimer.api.event.FabricatorJobQueuedEvent event) {
+        if (event.getEntity().getTags().contains(NO_FABRICATING)) {
+            event.setCanceled(true);
+        } else if (event.getEntity().getTags().contains(FABRICATOR_BONUS)) {
+            event.getResults().add(new ItemStack(Items.DIAMOND));
+        }
+    }
+
+    @SubscribeEvent
+    static void onFabricatorFinished(com.voidreclaimer.api.event.FabricatorJobFinishedEvent event) {
+        event.getOwner().ifPresent(owner -> FABRICATED.computeIfAbsent(owner, id -> new CopyOnWriteArrayList<>()).add(event.getRecipe()));
+    }
+
     @SubscribeEvent
     static void onJobFinished(ReplicatorJobFinishedEvent event) {
         if (event.getEntity().getTags().contains(BONUS_OUTPUT)) {
