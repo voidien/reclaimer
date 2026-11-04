@@ -13,7 +13,7 @@
     "void_reclaimer:metallic": 90.0,
     "void_reclaimer:silicate": 65.0
   },
-  "milestone": "void_reclaimer:diversified",
+  "milestone": "void_reclaimer:starship",
   "result": {
     "count": 1,
     "id": "void_reclaimer:launch_controller"
