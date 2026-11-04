@@ -36,6 +36,8 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.DATA_SHARDS).add(ModItems.DATA_SHARD.get());
         tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());
         tag(ModTags.HEATER_FUEL).add(com.voidreclaimer.registry.ModMaterials.CARBON_FLAKES.get());
+        // Empty: written so the tag is there for a pack to add to. The progression may fill it later.
+        tag(ModTags.NOT_FABRICATED);
         tag(ModTags.SLURRY_FEED).add(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO,
                 net.minecraft.world.item.Items.BEETROOT, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.APPLE);
         tag(ModTags.SIGNAL_MAPPER_MODULES).add(ModItems.SIGNAL_MAPPER.get());

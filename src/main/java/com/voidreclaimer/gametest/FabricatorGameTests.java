@@ -545,6 +545,24 @@ public class FabricatorGameTests {
         helper.succeed();
     }
 
+    /**
+     * An item in {@code #void_reclaimer:not_fabricated} (the test pack puts the flower pot there) is neither listed nor made: its recipe is
+     * not one the Fabricator runs, and the bricks for it stay with the body.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTaggedItemIsNotFabricated(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(274_000, 80, 0);
+        withFabricator(helper, pos, List.of(new ItemStack(Items.BRICK, 3)), (level, fabricator, player) -> {
+            helper.assertTrue(new ItemStack(Items.FLOWER_POT).is(com.voidreclaimer.registry.ModTags.NOT_FABRICATED), "the test pack's tag is missing");
+            helper.assertTrue(Fabricator.recipe(level, vanilla("flower_pot")) == null, "the Fabricator still runs the flower pot");
+            helper.assertTrue(Fabricator.recipes(level).stream().noneMatch(holder -> holder.id().equals(vanilla("flower_pot"))), "the list still holds the flower pot");
+            Result result = Fabricator.queue(player, fabricator, vanilla("flower_pot"));
+            helper.assertTrue(result == Result.NOT_A_RECIPE && carried(player, Items.BRICK) == 3, "the flower pot: " + result + ", bricks left " + carried(player, Items.BRICK));
+            helper.assertTrue(Fabricator.recipe(level, vanilla("stick")) != null, "the tag kept out a stick too");
+            done(helper, level, pos, player);
+        });
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {

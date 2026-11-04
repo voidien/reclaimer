@@ -60,12 +60,14 @@ public final class Fabricator {
     }
 
     /**
-     * Whether the Fabricator runs a crafting recipe: one with fixed ingredients and a fixed result. Special recipes (dyeing, map copies,
-     * fireworks) have neither, and need the crafting grid itself.
+     * Whether the Fabricator runs a crafting recipe: one with fixed ingredients and a fixed result, not in {@code #void_reclaimer:not_fabricated}.
+     * Special recipes (dyeing, map copies, fireworks) have neither, and need the crafting grid itself. The tag is how a pack, or the
+     * progression, keeps an item out of it: it is then neither listed nor made, and the tag reaches the client, so the list agrees.
      */
     public static boolean runs(CraftingRecipe recipe, HolderLookup.Provider registries) {
+        ItemStack result = recipe.getResultItem(registries);
         return !recipe.isSpecial() && recipe.getIngredients().stream().anyMatch(ingredient -> !ingredient.isEmpty())
-                && !recipe.getResultItem(registries).isEmpty();
+                && !result.isEmpty() && !result.is(com.voidreclaimer.registry.ModTags.NOT_FABRICATED);
     }
 
     /** Every crafting recipe the Fabricator runs, for its screen's list. */
