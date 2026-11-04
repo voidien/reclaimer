@@ -51,6 +51,9 @@ STRUCTURES = {
                      (2, 1, 2): HOPPER_SOUTH, (2, 1, 3): CHEST},
     'chemical_thruster': {(3, 1, 2): {'Name': 'void_reclaimer:chemical_thruster', 'Properties': {'facing': 'east'}},
                           (2, 1, 2): MOTOR, (3, 1, 1): PIPE, (3, 1, 0): TANK, (3, 2, 2): LEVER},
+    # The mixer_heated rig with our Heater where the Blaze Burner stands: the scene lights it as it explains.
+    'heater': {(1, 5, 2): MOTOR_DOWN, (1, 4, 2): COG_UP, (2, 4, 2): MIXER, (2, 2, 2): BASIN,
+               (2, 1, 2): {'Name': 'void_reclaimer:heater', 'Properties': {'blaze': 'none'}}},
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},

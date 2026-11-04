@@ -163,4 +163,42 @@ final class MachineScenes {
         scene.idle(80);
         scene.markAsFinished();
     }
+
+    /** Structure {@code ponder/heater.nbt}: the heated mixer rig with a Heater under its Basin. */
+    static void heater(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("heater", "Heating a Basin with the Heater");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos heater = util.grid().at(2, 1, 2);
+        BlockPos basin = util.grid().at(2, 2, 2);
+        scene.world().showSection(util.select().position(heater), Direction.DOWN);
+        scene.idle(15);
+        scene.world().showSection(util.select().position(basin), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showText(70).text("A Heater warms the Basin above it, as a Blaze Burner does, with no Blaze").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(heater, Direction.WEST));
+        scene.idle(80);
+
+        scene.world().modifyBlock(heater, state -> state.setValue(com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+                com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED), false);
+        scene.overlay().showText(70).text("Carbon Flakes heat it, by hand, funnel or hopper, one piece at a time").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(heater, Direction.NORTH));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().fromTo(1, 4, 2, 2, 5, 2), Direction.DOWN);
+        scene.idle(10);
+        scene.world().setKineticSpeed(util.select().fromTo(1, 4, 2, 2, 5, 2), 64f);
+        scene.overlay().showText(70).text("Heated mixing runs above it, such as melting ice into water").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(basin));
+        scene.idle(80);
+
+        scene.world().modifyBlock(heater, state -> state.setValue(com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL,
+                com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.SEETHING), false);
+        scene.overlay().showText(80).text("Forge Energy superheats it, and its fuel waits until the power runs short").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(heater, Direction.WEST));
+        scene.idle(90);
+    }
 }

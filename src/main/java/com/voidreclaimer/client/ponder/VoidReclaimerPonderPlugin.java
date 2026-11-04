@@ -19,5 +19,6 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.SPINNER.getId(), "spinner", MachineScenes::spinner);
         helper.addStoryBoard(ModBlocks.CLOUD_SIPHON.getId(), "cloud_siphon", MachineScenes::cloudSiphon);
         helper.addStoryBoard(ModBlocks.CHEMICAL_THRUSTER.getId(), "chemical_thruster", MachineScenes::chemicalThruster);
+        helper.addStoryBoard(ModBlocks.HEATER.getId(), "heater", MachineScenes::heater);
     }
 }

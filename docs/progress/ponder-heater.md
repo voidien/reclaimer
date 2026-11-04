@@ -1,0 +1,2 @@
+## A Ponder scene for the Heater
+- Step 5 of the build order (Ponders): hold W over a Heater. The scene stands on the `mixer_heated` rig with the Heater where the Blaze Burner was. The Heater warms the Basin, Carbon Flakes heat it, heated mixing runs above it, and Forge Energy superheats it while the fuel waits. The structure is `heater` in `tools/ponder_structures.py`, the words are in the lang provider, and the scene is in the catalog.
