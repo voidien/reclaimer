@@ -104,7 +104,7 @@ public class GyroscopeBlockEntity extends BlockEntity implements BlockEntitySubL
         if (level.getGameTime() - gyro.commandedAt > 1) {
             gyro.turning = STILL;
         }
-        if (level.getGameTime() % 20 == 0) {
+        if (level.getGameTime() % 20 == 0 && level instanceof net.minecraft.server.level.ServerLevel server && !Ships.lingering(server, pos)) {
             int now = com.voidreclaimer.machine.MachineGoggles.shown(gyro::addMachineLines);
             if (now != gyro.shown) {
                 gyro.shown = now;

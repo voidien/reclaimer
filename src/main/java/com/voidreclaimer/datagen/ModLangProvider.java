@@ -655,6 +655,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.relay.dark", "Dark: it needs Forge Energy");
         add("goggles.void_reclaimer.relay.reach", "Uses %s FE a tick, reaches %s blocks");
         add("goggles.void_reclaimer.relay.shielded", "Ion-shielded");
+        add("goggles.void_reclaimer.relay.count", "Relays in this dimension: %s");
         add("goggles.void_reclaimer.backup_core.charges", "Charges: %s of %s");
         add("goggles.void_reclaimer.backup_core.sun", "Sunlight towards the next: %s%%");
         add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");

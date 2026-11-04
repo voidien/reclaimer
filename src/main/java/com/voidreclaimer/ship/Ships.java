@@ -48,6 +48,14 @@ public final class Ships {
         return container != null && container.inBounds(pos);
     }
 
+    /**
+     * Whether the block at {@code pos} is in a removed ship's plot, which lingers for a while: its blocks are nowhere in the world, and Sable
+     * refuses a block update there ("Cannot change blocks in nonexistent plot holder"), so nothing should send one.
+     */
+    public static boolean lingering(ServerLevel level, BlockPos pos) {
+        return inPlots(level, pos) && shipAt(level, pos) == null;
+    }
+
     /** The ship the block at {@code pos} is part of on either side, or null in the normal world. */
     @Nullable
     public static SubLevel shipAt(Level level, BlockPos pos) {

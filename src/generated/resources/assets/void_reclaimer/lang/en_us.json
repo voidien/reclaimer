@@ -356,6 +356,7 @@
   "goggles.void_reclaimer.railgun.reloading": "Reloading",
   "goggles.void_reclaimer.receiver.no_shell": "No Shell Truss Module launched yet: it makes nothing",
   "goggles.void_reclaimer.receiver.shell": "Dyson shell: %s of %s Shell Truss Modules",
+  "goggles.void_reclaimer.relay.count": "Relays in this dimension: %s",
   "goggles.void_reclaimer.relay.dark": "Dark: it needs Forge Energy",
   "goggles.void_reclaimer.relay.online": "Online",
   "goggles.void_reclaimer.relay.reach": "Uses %s FE a tick, reaches %s blocks",

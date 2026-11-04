@@ -45,6 +45,8 @@ public class GogglesGameTests {
                         var tag = relay.getUpdateTag(level.registryAccess());
                         helper.assertTrue(tag.contains("energy"), "the client is not sent the relay's power");
                         helper.assertTrue(tag.getDouble("range") > 0 && tag.getDouble("range") == relay.range(), "the client is not sent the relay's reach: " + tag);
+                        helper.assertTrue(tag.getInt("relays") == relay.relaysInLevel() && relay.relaysInLevel() > 0, "the client is not sent the relays in the dimension: " + tag);
+                        helper.assertTrue(text(relay.goggleLines()).contains("Relays in this dimension: " + relay.relaysInLevel()), "the relay's goggle lines: " + text(relay.goggleLines()));
                         helper.assertTrue(text(core.goggleLines()).contains("Charges: " + core.charges() + " of 3"), "the core's goggle lines: " + text(core.goggleLines()));
                         java.util.List<Component> tooltip = new java.util.ArrayList<>();
                         helper.assertTrue(core.addToGoggleTooltip(tooltip, false) && !tooltip.isEmpty(), "the core's goggle tooltip is empty");

@@ -158,7 +158,7 @@ public abstract class RailgunEnd extends BlockEntity implements MenuProvider, co
 
     /** Once a second, the client hears what the goggles show if that has changed. */
     void tellClients() {
-        if (level != null && !level.isClientSide && level.getGameTime() % 20 == 0) {
+        if (level instanceof ServerLevel server && level.getGameTime() % 20 == 0 && !com.voidreclaimer.ship.Ships.lingering(server, worldPosition)) {
             int now = com.voidreclaimer.machine.MachineGoggles.shown(this::addMachineLines);
             if (now != shown) {
                 shown = now;
