@@ -82,7 +82,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Quest book | An Objectives panel in the Logs tab, built on milestones | Ready |
 | Block info | Optional Jade plugin and Create goggle tooltips on our machines. Also look into Jade Sable Compat | Done: goggles on ten machines, the Jade plugin (`compat/jade`), and Jade Sable Compat left to players (`ships-and-stations.md`) |
 
-**What the solver says about this plan:** with the Fabricator running crafting recipes and making a Dried Kelp substitute, everything opens: 4 of 4 Starship items and 245 Create items. See `docs/reachability.md`. **Today's game (2026-11-04),** with asteroid rock, the Heater, the Fabricator and its first recipes: 3 of 4 Starship items and 424 Create items. Only Dried Kelp is missing, for belts and the Spout.
+**What the solver says about this plan:** with the Fabricator running crafting recipes and making a Dried Kelp substitute, everything opens: 4 of 4 Starship items and 245 Create items. See `docs/reachability.md`. **Today's game (2026-11-04),** with asteroid rock, the Heater, the Fabricator and its first recipes: 3 of 4 Starship items and 424 Create items. Only Dried Kelp was missing, for belts and the Spout; the Fabricator now makes it from Carbon and Ice dust (`fabricator/dried_kelp`).
 
 **The owner's notes on pace:**
 - **Fly into a cloud:** dust seems slow.
