@@ -128,6 +128,20 @@ def compound(items):
     return b''.join(tagged(key, value) for key, value in items.items()) + b'\x00'
 
 
+def launch_complex():
+    """The Launch Complex: a 15 x 15 ring of Scaffold with its controller in the middle of the near side facing in, and a motor at its back."""
+    parts = {(7, 1, 0): {'Name': 'create:creative_motor', 'Properties': {'facing': 'south', 'waterlogged': 'false'}},
+             (7, 1, 1): {'Name': 'void_reclaimer:launch_controller', 'Properties': {'facing': 'south'}}}
+    for x in range(15):
+        for z in range(1, 16):
+            if (x in (0, 14) or z in (1, 15)) and (x, z) != (7, 1):
+                parts[(x, 1, z)] = {'Name': 'void_reclaimer:scaffold'}
+    return parts
+
+
+STRUCTURES['launch_controller'] = launch_complex()
+
+
 def raised(block, stone, layers):
     """A Monolith-style shape round its block at (2, 1, 2): square layers of stone, each (half width, height), from the block's level up,
     as MonolithShape.cells() lays them out. The shape's file is void_reclaimer:monolith_shape; a scene shows it as built."""
@@ -148,14 +162,17 @@ STRUCTURES['data_monolith'] = raised({'Name': 'void_reclaimer:data_monolith', 'P
 
 
 def write(name, parts):
+    # The base plate is 5 x 5, or as big as the parts need.
+    width = max(5, max(pos[0] for pos in parts) + 1)
+    depth = max(5, max(pos[2] for pos in parts) + 1)
     palette = [BASE]
-    blocks = [{'state': 0, 'pos': [x, 0, z]} for x in range(5) for z in range(5)]
+    blocks = [{'state': 0, 'pos': [x, 0, z]} for x in range(width) for z in range(depth)]
     for pos, block in parts.items():
         if block not in palette:
             palette.append(block)
         blocks.append({'state': palette.index(block), 'pos': list(pos)})
     height = max(pos[1] for pos in parts) + 1
-    root = {'DataVersion': DATA_VERSION, 'size': [5, height, 5], 'palette': palette, 'blocks': blocks, 'entities': []}
+    root = {'DataVersion': DATA_VERSION, 'size': [width, height, depth], 'palette': palette, 'blocks': blocks, 'entities': []}
     os.makedirs(OUT, exist_ok=True)
     with gzip.GzipFile(os.path.join(OUT, name + '.nbt'), 'wb', mtime=0) as file:
         file.write(b'\x0a' + text('') + compound(root))

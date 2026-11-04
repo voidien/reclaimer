@@ -34,6 +34,7 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.RCS_THRUSTER.getId(), "ship_parts", MachineScenes::shipParts);
         helper.addStoryBoard(ModBlocks.GYROSCOPE.getId(), "ship_parts", MachineScenes::shipParts);
         helper.addStoryBoard(ModBlocks.BIO_ENGINE.getId(), "bio_engine", MachineScenes::bioEngine);
+        helper.addStoryBoard(ModBlocks.LAUNCH_CONTROLLER.getId(), "launch_controller", MachineScenes::launchController);
         helper.addStoryBoard(ModBlocks.DATA_MONOLITH.getId(), "data_monolith", MachineScenes::dataMonolith);
         // One scene for a station and its clamp: a clamp only works on one.
         helper.addStoryBoard(ModBlocks.STATION_CORE.getId(), "station", MachineScenes::station);
