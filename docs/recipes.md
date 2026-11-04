@@ -25,6 +25,7 @@ Collect any cosmic dust
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
+| `backup_core` | Backup Core | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
 | `heater` | Heater | blocks | 20 / 15 / 5 / 20 | 45 s |  |  |  |
 | `carbon_flakes` | Carbon Flakes x4 | materials | 0 / 0 / 0 / 8 | 10 s |  |  |  |
 | `metallic_grains` | Metallic Grains x4 | materials | 8 / 0 / 0 / 0 | 10 s |  |  |  |
@@ -44,7 +45,7 @@ Collect any cosmic dust
 
 ### First Structure
 
-Place 10 blocks
+Build a first base: make a Backup Core, and place 10 blocks for its platform
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
@@ -57,7 +58,6 @@ Gather two kinds of dust
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
-| `backup_core` | Backup Core | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
 | `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 35 / 25 / 20 / 25 | 60 s |  |  |  |
 | `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 30 / 20 / 10 / 10 | 60 s |  |  |  |
 | `holo_projector` | Holo Projector | blocks | 30 / 40 / 10 / 20 | 60 s |  |  |  |

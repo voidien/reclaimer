@@ -1,7 +1,18 @@
 {
   "criterion": {
-    "type": "void_reclaimer:blocks_placed",
-    "count": 10
+    "type": "void_reclaimer:all_of",
+    "criteria": [
+      {
+        "type": "void_reclaimer:items_made",
+        "items": [
+          "void_reclaimer:backup_core"
+        ]
+      },
+      {
+        "type": "void_reclaimer:blocks_placed",
+        "count": 10
+      }
+    ]
   },
   "order": 2
 }

@@ -132,8 +132,9 @@ public final class NaniteGameTests {
         });
     }
 
+    /** First Structure is a first base: a Backup Core made, and ten blocks placed for its platform. */
     @GameTest(template = "empty")
-    public static void tenPlacedBlocksReachFirstStructure(GameTestHelper helper) {
+    public static void aBackupCoreOnTenBlocksReachesFirstStructure(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 52_000.5, 80, 0.5);
         try {
             for (int i = 0; i < Milestones.STRUCTURE_BLOCKS - 1; i++) {
@@ -144,7 +145,10 @@ public final class NaniteGameTests {
             Replicator.countBlockPlaced(player);
             Replicator.countBlockPlaced(player);
             Replicator.checkMilestones(player);
-            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.FIRST_STRUCTURE), "not unlocked");
+            helper.assertFalse(Replicator.data(player).isUnlocked(Milestones.FIRST_STRUCTURE), "ten blocks with no Backup Core counted as a base");
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.BACKUP_CORE.get()));
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.FIRST_STRUCTURE), "not unlocked with a Backup Core and ten blocks");
             helper.assertTrue(Replicator.data(player).blocksPlaced() == Milestones.STRUCTURE_BLOCKS, "kept counting past the goal");
             helper.succeed();
         } finally {
