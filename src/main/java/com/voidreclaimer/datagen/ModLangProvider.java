@@ -127,6 +127,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.UPLINK_SEAT.get(), "Uplink Seat");
         add(ModItems.RELAY.get(), "Relay");
         add(ModItems.CHARGING_PAD.get(), "Charging Pad");
+        add(ModItems.HEATER.get(), "Heater");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
         add(ModItems.CARGO_RAILGUN.get(), "Cargo Railgun");
@@ -646,6 +647,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.relay.online", "Relay online: %s / %s FE, uses %s FE/t. Relays in this dimension: %s. Reach: %s blocks");
         add("message.void_reclaimer.relay.shielded", ". Ion shielded");
         add("message.void_reclaimer.charging_pad.state", "Charging Pad: %s / %s FE, %s drones charging, reach %s");
+        add("message.void_reclaimer.heater.state", "Heater: %s, %s fuel waiting, %s s left on this one, %s / %s FE");
+        add("message.void_reclaimer.heater.cold", "cold");
+        add("message.void_reclaimer.heater.heated", "heated");
+        add("message.void_reclaimer.heater.superheated", "superheated");
         add("message.void_reclaimer.relay.dark", "Relay dark: %s / %s FE, needs %s FE/t. Relays in this dimension: %s. Reach when lit: %s blocks");
         add("screen.void_reclaimer.uplink.title", "Uplink");
         add("screen.void_reclaimer.uplink.here", "Shell %s, %s blocks off");
@@ -1148,6 +1153,7 @@ public final class ModLangProvider extends LanguageProvider {
     /** One short gameplay hint per built-in Replicator recipe (not lore); a recipe's own {@code description} overrides it. */
     private void addReplicatorDescriptions() {
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
+        add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it.");
         add("replicator.void_reclaimer.description.drone_shell_cheap", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");

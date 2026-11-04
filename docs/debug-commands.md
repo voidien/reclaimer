@@ -39,6 +39,7 @@ Socket names and module kinds tab-complete.
 | Command | What it does |
 |---|---|
 | `milestone grant <player> <milestone>`, `milestone revoke <player> <milestone>` | A revoked milestone whose condition still holds comes back at the next check |
+| `milestone why <player> <milestone>` | Each part of a milestone and how far the player has come, as the next check sees it: "dust gathered, the most of one kind: 143/200", "items made: 3/4, missing [...]", "milestone void_reclaimer:expansion not reached yet" (`replicator/MilestoneWhy`) |
 | `dyson get`, `dyson set satellites <count>`, `dyson set trusses <count>` | Dyson Sphere counters and tier |
 | `sky era get`, `sky era set <era>` | Ruined Earth's sky: ruined, healing or restored |
 | `sky sectors`, `sky sectors <count>` | Reads restored sectors, or marks the first `<count>` restored; the ground does not change |

@@ -102,6 +102,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.UPLINK_SEAT.get());
                 output.accept(ModItems.RELAY.get());
                 output.accept(ModItems.CHARGING_PAD.get());
+                output.accept(ModItems.HEATER.get());
                 output.accept(ModItems.CARGO_RAILGUN.get());
                 output.accept(ModItems.RAILGUN_CATCHER.get());
                 output.accept(ModItems.SENSOR_CARD.get());

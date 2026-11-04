@@ -111,6 +111,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         machineRecipe(output, "spinner", ModItems.SPINNER.get(), DustCost.of(25, 15, 0, 15), "spinner");
         // Helper Drone (ferry); placeholder price.
         replicator(output, "helper_drone", ModItems.HELPER_DRONE.get(), 1, DustCost.of(60, 40, 10, 40), 90, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
+        // Basin heat without a Blaze (the owner's answer of 2026-11-02), at First Dust: melting ice for water is one of the first chains. Placeholder price.
+        replicator(output, "heater", ModItems.HEATER.get(), 1, DustCost.of(20, 15, 5, 20), 45, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // The Launch Complex's controller; placeholder price. The old three Mass Driver blocks have no recipe any more.
         // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to the Ship's part of the game.

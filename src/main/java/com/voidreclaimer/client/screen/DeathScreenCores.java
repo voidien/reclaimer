@@ -78,9 +78,10 @@ public final class DeathScreenCores {
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             boolean chosen = choice.equals(selected);
-            int back = chosen ? 0xF0233B4D : isHoveredOrFocused() ? 0xF01C2833 : 0xE0121820;
-            graphics.fill(getX(), getY(), getX() + width, getY() + height, back);
-            graphics.renderOutline(getX(), getY(), width, height, chosen ? ACCENT : 0xFF3A4A5A);
+            // The kit's colours: a card is a small inset, steel-edged, lit when chosen.
+            int back = chosen ? Kit.ROW_SELECTED : isHoveredOrFocused() ? Kit.ROW : Kit.INSET;
+            graphics.fill(getX(), getY(), getX() + width, getY() + height, 0xF0000000 | (back & 0xFFFFFF));
+            graphics.renderOutline(getX(), getY(), width, height, chosen ? ACCENT : Kit.RIM);
             Font font = Minecraft.getInstance().font;
             graphics.drawString(font, name, getX() + 6, getY() + 5, chosen ? TEXT : 0xFFCFD8E0, false);
             graphics.drawString(font, detail, getX() + 6, getY() + 16, DIM, false);
