@@ -1,0 +1,74 @@
+package com.voidreclaimer.client.screen;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.voidreclaimer.VoidReclaimer;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * The owner's GUI kit (kit 2 of the 2026-11-03 art drop, {@code docs/design/art.md}): the sprites in
+ * {@code textures/gui/sprites/kit/} and the helpers screens draw them with. A brass version replaces the sprites at the same
+ * sizes, so nothing here changes then.
+ */
+public final class Kit {
+    /** The frame, a nine-slice with a {@link #BORDER} px border round a plain middle. */
+    public static final ResourceLocation PANEL = VoidReclaimer.id("kit/panel");
+    /** The button bar, a nine-slice (6 px ends, 4 px top and bottom). */
+    public static final ResourceLocation BUTTON = VoidReclaimer.id("kit/button");
+    public static final ResourceLocation SLOT = VoidReclaimer.id("kit/slot");
+    public static final ResourceLocation SLOT_LIT = VoidReclaimer.id("kit/slot_lit");
+    /** How far in the panel's plain middle starts. */
+    public static final int BORDER = 24;
+    /** How far the frame reaches out round a screen's content when there is room: content laid out 6 px in then starts on the plain middle. */
+    public static final int MARGIN = BORDER - 6;
+
+    // Colours taken from the kit's own pixels.
+    public static final int OUTLINE = 0xFF1E182F;
+    public static final int RIM = 0xFF556785;
+    public static final int INSET = 0xFF2A2332;
+    public static final int ROW = 0xFF2B2E40;
+    public static final int ROW_SELECTED = 0xFF2C5D86;
+    public static final int CYAN = 0xFF43D5EA;
+    public static final int CYAN_DIM = 0xFF2C5D86;
+
+    private Kit() {}
+
+    /**
+     * How far the frame reaches out round content of this size: {@link #MARGIN}, or less on a screen with no room for it (a 720p
+     * window at GUI scale 3 is 240 tall, and the Replicator 236), where the frame's band shows inside the content's margins instead.
+     */
+    public static int margin(int contentWidth, int contentHeight, int screenWidth, int screenHeight) {
+        return Math.max(0, Math.min(MARGIN, Math.min((screenWidth - contentWidth) / 2, (screenHeight - contentHeight) / 2)));
+    }
+
+    /** The panel frame round content at x, y, reaching out by {@code margin}. */
+    public static void frame(GuiGraphics graphics, int x, int y, int width, int height, int margin) {
+        sprite(graphics, PANEL, x - margin, y - margin, width + 2 * margin, height + 2 * margin);
+    }
+
+    /** A box inside a panel: the kit's dark plum, edged in steel. */
+    public static void inset(GuiGraphics graphics, int x0, int y0, int x1, int y1) {
+        graphics.fill(x0, y0, x1, y1, INSET);
+        graphics.renderOutline(x0, y0, x1 - x0, y1 - y0, RIM);
+    }
+
+    /** An 18x18 item slot: its item goes at x + 1, y + 1. Lit for a chosen one. */
+    public static void slot(GuiGraphics graphics, int x, int y, boolean lit) {
+        sprite(graphics, lit ? SLOT_LIT : SLOT, x, y, 18, 18);
+    }
+
+    /** Text on a dark plate, so it reads on any part of the frame. */
+    public static void label(GuiGraphics graphics, Font font, Component text, int x, int y, int color) {
+        graphics.fill(x - 2, y - 2, x + font.width(text) + 2, y + 9, 0xC0000000 | (OUTLINE & 0xFFFFFF));
+        graphics.drawString(font, text, x, y, color, false);
+    }
+
+    /** A sprite with transparent edges, with blending on for it alone. */
+    static void sprite(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
+        RenderSystem.enableBlend();
+        graphics.blitSprite(sprite, x, y, width, height);
+        RenderSystem.disableBlend();
+    }
+}

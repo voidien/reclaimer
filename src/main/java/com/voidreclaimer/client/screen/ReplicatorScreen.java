@@ -60,8 +60,6 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int COST_GAP = 5;
     private static final int TIGHT_COST_GAP = 2;
     private static final int VISIBLE_ROWS = 5;
-    private static final int PANEL = 0xE0101418;
-    private static final int PANEL_LIGHT = 0xFF1E2630;
     private static final int ACCENT = 0xFF7FD4FF;
     private static final int TEXT = 0xFFDDE6EE;
     private static final int DIM = 0xFF7A8794;
@@ -84,6 +82,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int dragFrom = -1;
     private int left;
     private int top;
+    /** How far the kit's frame reaches out round the panel on this screen ({@link Kit#margin}). */
+    private int margin;
     private Button replicateButton;
     private Button collectButton;
     private Button assemblyButton;
@@ -114,6 +114,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     protected void init() {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;
+        margin = Kit.margin(WIDTH, HEIGHT, width, height);
         categories = ReplicatorCategories.all(minecraft.level.registryAccess());
         categoryTabs = categories.size();
         logsTab = categoryTabs;
@@ -125,12 +126,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int index = i;
             Component label = i < categoryTabs ? ReplicatorCategories.title(categories.get(i))
                     : Component.translatable(i == logsTab ? "replicator.void_reclaimer.tab.logs" : "replicator.void_reclaimer.tab.body");
-            addRenderableWidget(Button.builder(label, b -> selectTab(index)).bounds(tabX, top + 18, tabWidth, 16).build());
+            addRenderableWidget(new KitButton(tabX, top + 18, tabWidth, 16, label, b -> selectTab(index), () -> tab == index));
             tabX += tabWidth + 2;
         }
-        addRenderableWidget(Button.builder(Component.translatable("menu.void_reclaimer.inventory"),
-                        b -> PacketDistributor.sendToServer(com.voidreclaimer.network.OpenInventoryPayload.INSTANCE))
-                .bounds(left + WIDTH - 60, top + 2, 56, 14).build());
+        addRenderableWidget(KitButton.of(Component.translatable("menu.void_reclaimer.inventory"),
+                b -> PacketDistributor.sendToServer(com.voidreclaimer.network.OpenInventoryPayload.INSTANCE), left + WIDTH - 60, top + 2, 56, 14));
         if (start == Start.LOGS) {
             tab = logsTab;
         } else if (start == Start.BODY) {
@@ -138,13 +138,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         start = Start.RECIPES;
         bodyPanel = new BodyPanel(font, left + 6, top + 38, WIDTH - 12);
-        assemblyButton = addRenderableWidget(Button.builder(Component.translatable("replicator.void_reclaimer.assembly"),
-                b -> minecraft.setScreen(new AssemblyScreen())).bounds(left + WIDTH - 112, top + 2, 50, 14).build());
-        replicateButton = addRenderableWidget(Button.builder(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate())
-                .bounds(left + 6, top + HEIGHT - 24, 90, 18).build());
-        collectButton = addRenderableWidget(Button.builder(Component.translatable("replicator.void_reclaimer.collect"),
-                        b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()))
-                .bounds(left + LIST_WIDTH + 14, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18).build());
+        assemblyButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.assembly"),
+                b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 112, top + 2, 50, 14));
+        replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
+                left + 6, top + HEIGHT - 24, 90, 18));
+        collectButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.collect"),
+                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), left + LIST_WIDTH + 14, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
     }
 
     // ---- for JEI (see compat.jei): the screen's bounds and the item under the mouse --------------------------
@@ -153,19 +152,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     public record ItemHit(ItemStack stack, int x, int y, int width, int height) {}
 
     public int guiLeft() {
-        return left;
+        return left - margin;
     }
 
     public int guiTop() {
-        return top;
+        return top - margin;
     }
 
     public int guiWidth() {
-        return WIDTH;
+        return WIDTH + 2 * margin;
     }
 
     public int guiHeight() {
-        return HEIGHT;
+        return HEIGHT + 2 * margin;
     }
 
     /** The recipe result, queued job or output item under the mouse, or null. Locked recipes show no item. */
@@ -256,9 +255,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return;
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
-        graphics.drawString(font, title, left + 6, top + 6, ACCENT, false);
+        Kit.label(graphics, font, title, left + 6, top + 6, ACCENT);
         if (!Energy.canPowerSystems(player)) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.paused"), left + 120, top + 6, 0xFFFF6060, false);
+            Kit.label(graphics, font, Component.translatable("replicator.void_reclaimer.paused"), left + 120, top + 6, 0xFFFF6060);
         }
         if (tab == bodyTab) {
             bodyPanel.render(graphics, player, mouseX, mouseY);
@@ -276,15 +275,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.fill(left, top, left + WIDTH, top + HEIGHT, PANEL);
-        graphics.renderOutline(left, top, WIDTH, HEIGHT, 0xFF3A4A5A);
+        Kit.frame(graphics, left, top, WIDTH, HEIGHT, margin);
         if (tab == bodyTab) {
-            graphics.fill(left + 6 + BodyPanel.TREE_WIDTH + 4, top + 38, left + WIDTH - 6, top + HEIGHT - 6, PANEL_LIGHT);
+            Kit.inset(graphics, left + 6 + BodyPanel.TREE_WIDTH + 4, top + 38, left + WIDTH - 6, top + HEIGHT - 6);
             return;
         }
-        graphics.fill(left + 6, top + 38, left + LIST_WIDTH + 6, top + 38 + VISIBLE_ROWS * ROW, PANEL_LIGHT);
-        graphics.fill(left + 6, top + DETAIL_TOP, left + LIST_WIDTH + 6, top + HEIGHT - 28, PANEL_LIGHT);
-        graphics.fill(left + LIST_WIDTH + 14, top + 38, left + WIDTH - 6, top + HEIGHT - 28, PANEL_LIGHT);
+        Kit.inset(graphics, left + 6, top + 38, left + LIST_WIDTH + 6, top + 38 + VISIBLE_ROWS * ROW);
+        Kit.inset(graphics, left + 6, top + DETAIL_TOP, left + LIST_WIDTH + 6, top + HEIGHT - 28);
+        Kit.inset(graphics, left + LIST_WIDTH + 14, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
     }
 
     private void renderRecipes(GuiGraphics graphics, LocalPlayer player, ReplicatorData data, int mouseX, int mouseY) {
@@ -303,10 +301,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int rowY = y + (i - scroll) * ROW;
             boolean unlocked = data.isUnlocked(recipe.milestone());
             if (holder.equals(selected)) {
-                graphics.fill(x, rowY, x + LIST_WIDTH, rowY + ROW, 0xFF2E4A5E);
+                graphics.fill(x + 1, rowY + 1, x + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW_SELECTED);
             } else if (inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
-                graphics.fill(x, rowY, x + LIST_WIDTH, rowY + ROW, 0xFF26323E);
+                graphics.fill(x + 1, rowY + 1, x + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW);
             }
+            Kit.slot(graphics, x + 2, rowY + 2, holder.equals(selected));
             if (unlocked) {
                 if (inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
                     rowHover = description(holder);
@@ -337,8 +336,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             graphics.renderTooltip(font, font.split(rowHover, 180), mouseX, mouseY);
         }
         if (recipes.size() > VISIBLE_ROWS) {
-            graphics.drawString(font, (scroll + 1) + "-" + Math.min(recipes.size(), scroll + VISIBLE_ROWS) + "/" + recipes.size(),
-                    left + 104, top + HEIGHT - 19, DIM, false);
+            Kit.label(graphics, font, Component.literal((scroll + 1) + "-" + Math.min(recipes.size(), scroll + VISIBLE_ROWS) + "/" + recipes.size()),
+                    left + 104, top + HEIGHT - 19, DIM);
         }
     }
 
@@ -387,6 +386,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int inputX = left + 10 + i * INPUT_WIDTH;
             int needed = inputs.get(i).count();
             int held = com.voidreclaimer.replicator.RecipeInputs.held(com.voidreclaimer.replicator.RecipeInputs.slots(minecraft.player.getInventory()), inputs.get(i));
+            Kit.slot(graphics, inputX - 1, inputY - 1, false);
             graphics.renderItem(shown[0], inputX, inputY);
             graphics.drawString(font, held + "/" + needed, inputX + 18, inputY + 4, held >= needed ? TEXT : 0xFF5050, false);
         }
@@ -450,7 +450,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             graphics.drawString(font, Milestones.logTitle(access, logs.get(i)), x + 4, rowY + 3, i == selectedLog ? ACCENT : TEXT, false);
         }
         if (logs.size() > VISIBLE_ROWS) {
-            graphics.drawString(font, (logScroll + 1) + "-" + Math.min(logs.size(), logScroll + VISIBLE_ROWS) + "/" + logs.size(), left + 104, top + HEIGHT - 19, DIM, false);
+            Kit.label(graphics, font, Component.literal((logScroll + 1) + "-" + Math.min(logs.size(), logScroll + VISIBLE_ROWS) + "/" + logs.size()), left + 104, top + HEIGHT - 19, DIM);
         }
         ResourceKey<Milestone> log = logs.get(selectedLog);
         int textY = y + Math.min(logs.size(), VISIBLE_ROWS) * 12 + 8;
@@ -479,12 +479,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 int lineY = dropAt > dragFrom ? y + 17 : y - 1;
                 graphics.fill(x - 2, lineY, x + width, lineY + 1, ACCENT);
             }
+            Kit.slot(graphics, x - 1, y - 1, i == 0);
             graphics.renderItem(job.result(), x, y);
             graphics.renderItemDecorations(font, job.result(), x, y);
             int barX = x + 20;
             int barWidth = width - 32;
-            graphics.fill(barX, y + 6, barX + barWidth, y + 10, 0xFF0C1014);
-            graphics.fill(barX, y + 6, barX + Math.round(barWidth * job.fraction()), y + 10, i == 0 ? ACCENT : 0xFF3F6A80);
+            graphics.fill(barX, y + 6, barX + barWidth, y + 10, Kit.OUTLINE);
+            graphics.fill(barX, y + 6, barX + Math.round(barWidth * job.fraction()), y + 10, i == 0 ? Kit.CYAN : Kit.CYAN_DIM);
             int cancelX = x + width - 10;
             boolean hover = inside(mouseX, mouseY, cancelX, y + 2, 10, 12);
             graphics.drawString(font, "x", cancelX + 2, y + 4, hover ? 0xFFFF6060 : DIM, false);
@@ -506,7 +507,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (int i = 0; i < ReplicatorData.BUFFER_SLOTS; i++) {
             int slotX = x + (i % 5) * 18;
             int slotY = bufferY + 10 + (i / 5) * 18;
-            graphics.fill(slotX, slotY, slotX + 16, slotY + 16, 0xFF0C1014);
+            Kit.slot(graphics, slotX - 1, slotY - 1, false);
             if (i < buffer.size()) {
                 graphics.renderItem(buffer.get(i), slotX, slotY);
                 graphics.renderItemDecorations(font, buffer.get(i), slotX, slotY);

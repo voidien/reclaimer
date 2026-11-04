@@ -58,6 +58,14 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
      */
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        // The kit's frame reaches outside the inventory's slots area, so JEI is told where it ends.
+        registration.addGuiContainerHandler(com.voidreclaimer.client.screen.BodyInventoryScreen.class,
+                new mezz.jei.api.gui.handlers.IGuiContainerHandler<com.voidreclaimer.client.screen.BodyInventoryScreen>() {
+                    @Override
+                    public java.util.List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(com.voidreclaimer.client.screen.BodyInventoryScreen screen) {
+                        return java.util.List.of(screen.frameArea());
+                    }
+                });
         registration.addGuiScreenHandler(ReplicatorScreen.class, new IScreenHandler<ReplicatorScreen>() {
             @Override
             public IGuiProperties apply(ReplicatorScreen screen) {
