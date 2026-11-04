@@ -277,9 +277,9 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 
 | Recipe | Machine | Takes | Makes | Heat | Rig |
 |---|---|---|---|---|---|
-| `andesite_propeller` | Mechanical Press | Carbon Composite Plate | Andesite Propeller |  | PressRigGameTests |
+| `andesite_propeller` | Basin and Press | Carbon Composite Plate | Andesite Propeller |  | BasinRigGameTests |
 | `levitite_blend` | Basin and Mixer | Pure Silicon Dust, Fine Carbon Powder | Levitite Blend | heated | BasinRigGameTests |
-| `steam_vent` | Mechanical Press | Micro-Alloy Sheet | Steam Vent |  | PressRigGameTests |
+| `steam_vent` | Basin and Press | Micro-Alloy Sheet | Steam Vent |  | BasinRigGameTests |
 | `carbon_composite_plate` | Mechanical Press | Carbon Paste | Carbon Composite Plate |  | PressRigGameTests |
 | `carbon_paste` | Basin and Mixer | Fine Carbon Powder, Water | Carbon Paste |  | BasinRigGameTests |
 | `high_purity_graphite` | Mechanical Press | Fine Carbon Powder | High-Purity Graphite |  | PressRigGameTests |
@@ -299,6 +299,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `crushing_raw_ice_shards` | Crushing Wheels | Raw Ice Shards | Crushed Cryo-Ice |  | GrindRigGameTests |
 | `electrolyzer_run` | Electrolyzer | Water | Oxygen Gas, Hydrogen Gas |  | MachineGameTests |
 | `nebulite_propellant` | Basin and Mixer | Oxygen Gas, Hydrogen Gas | Nebulite Propellant | superheated | BasinRigGameTests |
+| `packed_ice` | Basin and Press | Raw Ice Shards | Packed Ice |  | BasinRigGameTests |
 | `purified_water` | Basin and Mixer | Water | Purified Water | superheated | BasinRigGameTests |
 | `water_bucket` | Fan freezing | Water Bucket | Packed Ice, Bucket |  | MachineGameTests |
 | `water_from_cryo_ice` | Basin and Mixer | Crushed Cryo-Ice | Water | heated | BasinRigGameTests |
@@ -314,6 +315,7 @@ No milestone gates these: having the machines is the gate. Rig is the test that 
 | `spout_casting` | Spout on a Depot | Liquid Silicon | Quartz Wafer |  | MachineGameTests |
 | `bio_nutrient_slurry` | Basin and Mixer | Purified Water, Fine Carbon Powder, Ashen Slag | Bio-Nutrient Slurry |  | BasinRigGameTests |
 | `bio_nutrient_slurry_from_tributes` | Basin and Mixer | Purified Water, Slurry Feed | Bio-Nutrient Slurry |  | BasinRigGameTests |
+| `pylon_stone` | Basin and Press | Micro-Alloy Sheet, Ashen Slag | Pylon Stone |  | BasinRigGameTests |
 
 ## Made and used by nothing
 
