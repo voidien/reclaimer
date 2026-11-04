@@ -159,6 +159,7 @@ All start with `/vrphoto`, and they run on the client.
 | `shot NAME` | A screenshot to `build/client-shots/NAME.png` |
 | `photo NAME [distance]` | Four views joined into one picture, with the facts printed |
 | `compare A B` | How two shots differ |
+| `ponder NAME [SECONDS] [COUNT]` | Plays a Ponder scene (`void_reclaimer:` is added to a bare name) and takes a shot every SECONDS (3), COUNT of them (12), joined on one sheet at `build/client-shots/ponder-NAME.png`, each labelled with its second. A scene's words come and go on a timer, so one shot can miss a line |
 | `cmd "/command"` | Runs a command, or says a line, with any screen open, and prints what came back in chat. Nothing is typed: it goes through `debug/commands.txt` in the game folder (`client/debug/CommandFile`, dev runs only), so `data get`, a debug readout or an error is an answer a script can read |
 | `gui` | With a screen open, prints its buttons, click regions and overlaps |
 | `test NAME` | Runs a GameTest in the live client, to watch it |

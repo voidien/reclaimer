@@ -7,6 +7,7 @@
 #   tools/client-test/quick.sh shot NAME       screenshot to build/client-shots/NAME.png
 #   tools/client-test/quick.sh cmd "/command"  run a command or say something, with any screen open, and print what came back in chat
 #   tools/client-test/quick.sh photo NAME [d]  four views (see PhotoScript) joined into build/client-shots/NAME.png, facts printed
+#   tools/client-test/quick.sh ponder NAME [s] [n]  play a Ponder scene, a shot every s seconds (3), n of them (12), on one sheet
 #   tools/client-test/quick.sh compare A B     how two shots differ: changed pixels, where, and a picture marking them (build/client-shots/compare.png)
 #   tools/client-test/quick.sh gui             with a screen open: print its buttons, click regions and overlaps (F6 outlines them on screen)
 #   tools/client-test/quick.sh test NAME       run a GameTest in the live client and print its result, to watch it: the method name, any case
@@ -167,6 +168,29 @@ photo)
     echo "$ROOT/$SHOTS/$2.png"
     cut -c1-400 "$shots/$2_front.txt"
     ;;
+ponder)
+    # A scene's words come and go on a timer, so a single shot can miss one: this takes a run of them, labelled with the second.
+    scene=$2
+    [[ "$scene" == *:* ]] || scene="void_reclaimer:$scene"
+    every=${3:-3}
+    count=${4:-12}
+    frames="$SHOTS/ponder"
+    mkdir -p "$frames"
+    rm -f "$frames"/*.png
+    send "/ponder $scene" || exit 1
+    start=$SECONDS
+    sleep 1
+    for _ in $(seq 1 "$count"); do
+        import -window root "$frames/$(printf '%03d' $((SECONDS - start)))s.png"
+        sleep "$every"
+    done
+    $XT key Escape
+    name=${scene##*:}
+    # ImageMagick's own default font may be missing, and its labels then come out as boxes.
+    font=$(convert -list font 2>/dev/null | awk '/Font: (DejaVu-Sans|Liberation-Sans|Noto-Sans)$/ {print $2; exit}')
+    montage ${font:+-font "$font"} -label '%t' -pointsize 14 "$frames"/*.png -tile 4x -geometry 480x270+2+2 "$SHOTS/ponder-$name.png"
+    echo "$ROOT/$SHOTS/ponder-$name.png"
+    ;;
 compare)
     # Names are shots in build/client-shots or run/screenshots, or paths. A little fuzz ignores dithering and sky specks.
     find_shot() { for f in "$1" "$SHOTS/$1.png" "run/screenshots/$1.png"; do [ -f "$f" ] && { echo "$f"; return; }; done; echo "no shot called $1" >&2; exit 2; }
@@ -211,7 +235,7 @@ stop)
     [ -z "$p" ] || kill "$p"
     ;;
 *)
-    sed -n '2,23p' "$0" | sed 's/^# \?//'
+    sed -n '2,24p' "$0" | sed 's/^# \?//'
     exit 2
     ;;
 esac
