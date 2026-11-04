@@ -336,4 +336,66 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().blockSurface(pad, Direction.NORTH));
         scene.idle(80);
     }
+
+    /** Structure {@code ponder/backup_core.nbt}: one Backup Core. */
+    static void backupCore(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("backup_core", "Coming Back with a Backup Core");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos core = util.grid().at(2, 1, 2);
+        scene.world().showSection(util.select().position(core), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("A Backup Core is a respawn point in deep space. You can own up to three").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(core));
+        scene.idle(90);
+
+        scene.overlay().showText(90).text("After a death, pick it on the death screen: you come back here, and it spends one of its charges").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(core, Direction.WEST));
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().topOf(core), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(90).text("Right-click it to name it, and to charge it with dust. Sunlight charges it too, slowly").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(core, Direction.NORTH));
+        scene.idle(100);
+
+        scene.overlay().showText(70).text("Engineer's Goggles show its charges and the sunlight towards the next").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(core));
+        scene.idle(80);
+    }
+
+    /** Structure {@code ponder/uplink_seat.nbt}: an Uplink Seat, and a lit Relay in the far corner. */
+    static void uplinkSeat(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("uplink_seat", "Running a Remote Shell from an Uplink Seat");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos seat = util.grid().at(1, 1, 3);
+        BlockPos relay = util.grid().at(4, 1, 0);
+        scene.world().showSection(util.select().position(seat), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("An Uplink Seat lets you leave your body here and run a Remote Shell from afar").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(seat));
+        scene.idle(90);
+
+        scene.overlay().showControls(util.vector().topOf(seat), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(80).text("Right-click it to pick a shell: each shows how far off it is and its signal").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(seat, Direction.WEST));
+        scene.idle(90);
+
+        scene.overlay().showText(70).text("Your body stays on the seat while you are away, and slowly charges").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(seat));
+        scene.idle(80);
+
+        scene.world().showSection(util.select().position(relay), Direction.DOWN);
+        scene.idle(10);
+        scene.overlay().showBigLine(net.createmod.ponder.api.PonderPalette.BLUE, util.vector().topOf(seat), util.vector().topOf(relay), 80);
+        scene.overlay().showText(80).text("A shell out of range can't be linked. Relays carry the signal further").attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(relay));
+        scene.idle(90);
+    }
 }

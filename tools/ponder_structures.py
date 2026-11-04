@@ -63,6 +63,9 @@ STRUCTURES = {
     # An Uplink Seat in one corner and a Relay in the other, dark, for the scene to light: the seat's signal goes on from it.
     'relay': {(0, 1, 4): {'Name': 'void_reclaimer:uplink_seat'}, (3, 1, 1): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'false'}}},
     'charging_pad': {(2, 1, 2): {'Name': 'void_reclaimer:charging_pad'}},
+    'backup_core': {(2, 1, 2): {'Name': 'void_reclaimer:backup_core'}},
+    # A seat, and a lit Relay in the far corner for the line about range.
+    'uplink_seat': {(1, 1, 3): {'Name': 'void_reclaimer:uplink_seat'}, (4, 1, 0): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'true'}}},
     # Rigs: a GameTest runs each of these for real (gametest/Rigs), so a scene can show what a test proved. Add new ones at the end.
     'press': {(0, 3, 2): MOTOR, (1, 3, 2): SHAFT, (2, 3, 2): PRESS,
               (2, 1, 2): {'Name': 'create:depot'}},
