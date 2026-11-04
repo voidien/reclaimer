@@ -1,0 +1,2 @@
+## `tools/fault.py` reads unit runs right
+- A `unit` run said "proved nothing: no test ran" for a fault its test caught, and would have said the same for one it missed: Gradle's `-q` prints no test names, and fault.py read only the output. It now reads the run's JUnit XML (`unit_results`), so a caught fault exits 0 with its message and a missed one exits 1. Found checking `MachineGogglesTest`. `tools/test_fault.py`, run by `tools/verify.sh` when fault.py changes.
