@@ -822,6 +822,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.charging_pad.text_1", "A Charging Pad charges Helper Drones within its reach, for a base the sun can't reach");
         add("void_reclaimer.ponder.charging_pad.text_2", "It runs on Forge Energy, and costs far less than a Station Core, with a much shorter reach");
         add("void_reclaimer.ponder.charging_pad.text_3", "Right-click it, or wear Engineer's Goggles, to read its power and the drones it charges");
+        add("void_reclaimer.ponder.backup_core.header", "Coming Back with a Backup Core");
+        add("void_reclaimer.ponder.backup_core.text_1", "A Backup Core is a respawn point in deep space. You can own up to three");
+        add("void_reclaimer.ponder.backup_core.text_2", "After a death, pick it on the death screen: you come back here, and it spends one of its charges");
+        add("void_reclaimer.ponder.backup_core.text_3", "Right-click it to name it, and to charge it with dust. Sunlight charges it too, slowly");
+        add("void_reclaimer.ponder.backup_core.text_4", "Engineer's Goggles show its charges and the sunlight towards the next");
+        add("void_reclaimer.ponder.uplink_seat.header", "Running a Remote Shell from an Uplink Seat");
+        add("void_reclaimer.ponder.uplink_seat.text_1", "An Uplink Seat lets you leave your body here and run a Remote Shell from afar");
+        add("void_reclaimer.ponder.uplink_seat.text_2", "Right-click it to pick a shell: each shows how far off it is and its signal");
+        add("void_reclaimer.ponder.uplink_seat.text_3", "Your body stays on the seat while you are away, and slowly charges");
+        add("void_reclaimer.ponder.uplink_seat.text_4", "A shell out of range can't be linked. Relays carry the signal further");
         add("void_reclaimer.ponder.quantum_receiver.header", "Drawing Power from the Dyson Sphere");
         add("void_reclaimer.ponder.quantum_receiver.text_1", "The Quantum Receiver turns the Dyson Sphere's power into rotation, in any dimension");
         add("void_reclaimer.ponder.quantum_receiver.text_2", "With no Shell Truss Module in orbit it gives nothing");

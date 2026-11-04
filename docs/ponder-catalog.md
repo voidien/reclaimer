@@ -16,6 +16,8 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Probe Launcher | `probe_launcher` | Firing a Probe Launcher |
 | Relay | `relay` | Carrying a Signal with Relays |
 | Charging Pad | `charging_pad` | Charging Helper Drones |
+| Backup Core | `backup_core` | Coming Back with a Backup Core |
+| Uplink Seat | `uplink_seat` | Running a Remote Shell from an Uplink Seat |
 
 ## Rigs
 A rig is a structure a GameTest runs for real, in deep space with a real motor (`gametest/Rigs`), so a scene built on it shows something a test has proved.
@@ -51,8 +53,6 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `gyroscope` | Turning a ship with Forge Energy |
 | `bio_engine` | Fuels, and that it only fires on Earth |
 | `airship_propeller` | Rotation and thin air |
-| `uplink_seat` | Linking to a shell |
 | `holo_projector` | Readouts, and sneak-use to pick one |
-| `backup_core` | Charges and waking |
 
 Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built).
