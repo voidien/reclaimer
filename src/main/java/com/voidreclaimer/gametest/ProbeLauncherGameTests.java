@@ -433,4 +433,47 @@ public final class ProbeLauncherGameTests {
         helper.assertTrue(items != null && items.getSlots() == 2, "a funnel sees " + (items == null ? 0 : items.getSlots()) + " slots");
         helper.succeed();
     }
+
+    /**
+     * A spectator opens neither a Probe Launcher nor a Data Monolith: no menu, so no client left without the block's place, which a
+     * spectator's right-click never sent. A new launcher put in the same place is not the one a screen was opened on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSpectatorOpensNoLauncherOrMonolith(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(273_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            level.setBlock(pos.east(), ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
+            var launcher = (ProbeLauncherBlockEntity) level.getBlockEntity(pos);
+            var monolith = (com.voidreclaimer.monolith.MonolithBlockEntity) level.getBlockEntity(pos.east());
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            boolean launcherOpened = player.openMenu(launcher).isPresent();
+            boolean monolithOpened = player.openMenu(monolith).isPresent();
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            helper.assertTrue(!launcherOpened && !monolithOpened && player.containerMenu == player.inventoryMenu,
+                    "a spectator opened the launcher " + launcherOpened + ", the Monolith " + monolithOpened);
+            player.openMenu(launcher);
+            var menu = player.containerMenu;
+            helper.assertTrue(menu instanceof ProbeMenu && menu.stillValid(player), "the launcher's screen did not open: " + menu);
+            // What the client's menu reads first is the block's place, written by the block entity for every way of opening it.
+            for (var provider : java.util.List.<net.minecraft.world.MenuProvider>of(launcher, monolith)) {
+                var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                provider.writeClientSideData(menu, written);
+                BlockPos read = written.readableBytes() > 0 ? written.readBlockPos() : null;
+                BlockPos want = provider == launcher ? pos : pos.east();
+                helper.assertTrue(want.equals(read), provider.getDisplayName().getString() + " sends the client " + read + ", want " + want);
+            }
+            level.removeBlock(pos, false);
+            level.setBlock(pos, ModBlocks.PROBE_LAUNCHER.get().defaultBlockState(), 3);
+            helper.assertTrue(!menu.stillValid(player), "the screen stayed valid on a new launcher in the same place");
+            player.closeContainer();
+            TestPlayers.remove(player);
+            level.removeBlock(pos, false);
+            level.removeBlock(pos.east(), false);
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
 }

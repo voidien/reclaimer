@@ -31,7 +31,7 @@ public record ProbeAimPayload(BlockPos launcher, BlockPos target) implements Cus
 
     /** Aims it, for a player who really has that launcher's screen open. */
     public void aim(ServerPlayer player) {
-        if (player.containerMenu instanceof ProbeMenu menu && menu.pos().equals(launcher) && menu.stillValid(player)
+        if (!player.isSpectator() && player.containerMenu instanceof ProbeMenu menu && menu.pos().equals(launcher) && menu.stillValid(player)
                 && player.level().getBlockEntity(launcher) instanceof ProbeLauncherBlockEntity found) {
             found.setTarget(target);
         }

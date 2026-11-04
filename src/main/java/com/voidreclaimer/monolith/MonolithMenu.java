@@ -37,7 +37,10 @@ public class MonolithMenu extends AbstractContainerMenu {
     public static final int HOTBAR_Y = 166;
     public static final int ARCHIVE_X = 152;
     public static final int ARCHIVE_Y = 49;
-    /** A screen can be opened from any stone of the shape, so this is about its height, not an arm's length. */
+    /**
+     * How far past their own reach a player may stand: a screen can be opened from any stone of the shape, so this is about its height,
+     * not an arm's length. Sable's check, so it works on a ship too, whose blocks sit far off in a plot.
+     */
     private static final double REACH = 40.0;
     private static final int STEP = 18;
     private static final int COLUMNS = 9;
@@ -47,15 +50,25 @@ public class MonolithMenu extends AbstractContainerMenu {
 
     private final BlockPos pos;
     private final ContainerData data;
+    /** On the server, the Monolith it was opened on: a new one put in the same place is not this one, and its slots are not these. */
+    @javax.annotation.Nullable
+    private final MonolithBlockEntity monolith;
 
     /** On the client: the slots and numbers arrive from the server. */
     public MonolithMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, new ItemStackHandler(MonolithBlockEntity.SLOTS), new ItemStackHandler(1), new SimpleContainerData(DATA), buffer.readBlockPos());
+        this(id, inventory, new ItemStackHandler(MonolithBlockEntity.SLOTS), new ItemStackHandler(1), new SimpleContainerData(DATA), buffer.readBlockPos(), null);
     }
 
-    public MonolithMenu(int id, Inventory inventory, IItemHandler tributes, IItemHandler archive, ContainerData data, BlockPos pos) {
+    /** On the server, for {@code monolith}. */
+    public MonolithMenu(int id, Inventory inventory, MonolithBlockEntity monolith) {
+        this(id, inventory, monolith.tributes(), monolith.archive(), monolith.menuData(), monolith.getBlockPos(), monolith);
+    }
+
+    private MonolithMenu(int id, Inventory inventory, IItemHandler tributes, IItemHandler archive, ContainerData data, BlockPos pos,
+                         @javax.annotation.Nullable MonolithBlockEntity monolith) {
         super(ModMenus.MONOLITH.get(), id);
         this.pos = pos;
+        this.monolith = monolith;
         this.data = data;
         for (int slot = 0; slot < MonolithBlockEntity.SLOTS; slot++) {
             addSlot(new SavingSlot(tributes, slot, SLOT_X + slot * STEP, TRIBUTES_Y) {
@@ -137,6 +150,8 @@ public class MonolithMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().getBlockEntity(pos) instanceof MonolithBlockEntity && pos.distToCenterSqr(player.position()) <= REACH * REACH;
+        boolean there = monolith == null ? player.level().getBlockEntity(pos) instanceof MonolithBlockEntity
+                : player.level().getBlockEntity(pos) == monolith && !monolith.isRemoved();
+        return there && player.canInteractWithBlock(pos, REACH);
     }
 }

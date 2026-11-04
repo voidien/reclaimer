@@ -188,7 +188,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
     /** A right-click on it, or on a stone of its shape: its screen, or how much is left to fill. */
     public void use(Player player) {
         if (raised) {
-            player.openMenu(this, buffer -> buffer.writeBlockPos(worldPosition));
+            player.openMenu(this);
         } else {
             player.displayClientMessage(readout(), true);
         }
@@ -244,9 +244,21 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         return getBlockState().getBlock().getName();
     }
 
+    /** None for a spectator, who hears vanilla's "can't open". */
+    @javax.annotation.Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new MonolithMenu(id, inventory, tributes, archive, menuData, worldPosition);
+        return player.isSpectator() ? null : new MonolithMenu(id, inventory, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it (a spectator's right-click skips the block's own). */
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+
+    ContainerData menuData() {
+        return menuData;
     }
 
     private void raise(ServerLevel level) {

@@ -48,20 +48,31 @@ public class ProbeMenu extends AbstractContainerMenu {
     private static final int COILS_START = 2;
     private static final int INVENTORY_START = COILS_START + ProbeLauncherBlockEntity.COIL_SLOTS;
     private static final int INVENTORY_END = INVENTORY_START + 27 + COLUMNS;
-    private static final double REACH = 8.0;
+    /** How far past their own reach a player may stand: Sable's check, so it works on a ship too, whose blocks sit far off in a plot. */
+    private static final double REACH = 4.0;
 
     private final BlockPos pos;
     private final ContainerData data;
+    /** On the server, the launcher it was opened on: a new one put in the same place is not this one, and its slots are not these. */
+    @javax.annotation.Nullable
+    private final ProbeLauncherBlockEntity launcher;
 
     /** On the client: the slots and numbers arrive from the server. */
     public ProbeMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, new ItemStackHandler(1), new ItemStackHandler(1), new ItemStackHandler(ProbeLauncherBlockEntity.COIL_SLOTS), new SimpleContainerData(DATA), buffer.readBlockPos());
+        this(id, inventory, new ItemStackHandler(1), new ItemStackHandler(1), new ItemStackHandler(ProbeLauncherBlockEntity.COIL_SLOTS), new SimpleContainerData(DATA), buffer.readBlockPos(), null);
     }
 
-    public ProbeMenu(int id, Inventory inventory, IItemHandler payload, IItemHandler casings, IItemHandler coils, ContainerData data, BlockPos pos) {
+    /** On the server, for {@code launcher}. */
+    public ProbeMenu(int id, Inventory inventory, ProbeLauncherBlockEntity launcher) {
+        this(id, inventory, launcher.payload(), launcher.casings(), launcher.coils(), launcher.menuData(), launcher.getBlockPos(), launcher);
+    }
+
+    private ProbeMenu(int id, Inventory inventory, IItemHandler payload, IItemHandler casings, IItemHandler coils, ContainerData data, BlockPos pos,
+                      @javax.annotation.Nullable ProbeLauncherBlockEntity launcher) {
         super(ModMenus.PROBE_LAUNCHER.get(), id);
         this.pos = pos;
         this.data = data;
+        this.launcher = launcher;
         addSlot(new SavingSlot(payload, 0, SLOT_X, PAYLOAD_Y));
         addSlot(new SavingSlot(casings, 0, SLOT_X + STEP, PAYLOAD_Y));
         for (int row = 0; row < COIL_ROWS; row++) {
@@ -153,6 +164,8 @@ public class ProbeMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().getBlockEntity(pos) instanceof ProbeLauncherBlockEntity && pos.distToCenterSqr(player.position()) <= REACH * REACH;
+        boolean there = launcher == null ? player.level().getBlockEntity(pos) instanceof ProbeLauncherBlockEntity
+                : player.level().getBlockEntity(pos) == launcher && !launcher.isRemoved();
+        return there && player.canInteractWithBlock(pos, REACH);
     }
 }
