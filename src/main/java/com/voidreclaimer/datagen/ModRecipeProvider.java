@@ -105,6 +105,15 @@ public final class ModRecipeProvider extends RecipeProvider {
         rawItems(output, "carbon_flakes", ModMaterials.CARBON_FLAKES.get(), DustCost.of(0, 0, 0, 8), materials);
         rawItems(output, "silicon_grit", ModMaterials.SILICON_GRIT.get(), DustCost.of(0, 8, 0, 0), materials);
         rawItems(output, "metallic_grains", ModMaterials.METALLIC_GRAINS.get(), DustCost.of(8, 0, 0, 0), materials);
+        // Wood, which space has none of (the owner's answers of 2026-11-02): logs and planks from carbon dust. Placeholder prices.
+        replicator(output, "oak_log", net.minecraft.world.item.Items.OAK_LOG, 1, DustCost.of(0, 0, 0, 8), 20, materials, Milestones.FIRST_DUST);
+        replicator(output, "oak_planks", net.minecraft.world.item.Items.OAK_PLANKS, 4, DustCost.of(0, 0, 0, 8), 20, materials, Milestones.FIRST_DUST);
+        // No crafting table in space (the owner's answers of 2026-11-04): vanilla's recipe, written over here, loads only with the
+        // craftingTableRecipe toggle, which is off. The Fabricator crafts; a table found in a wreck still works.
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.DECORATIONS, net.minecraft.world.item.Items.CRAFTING_TABLE)
+                .define('#', net.minecraft.tags.ItemTags.PLANKS).pattern("##").pattern("##")
+                .unlockedBy("has_planks", has(net.minecraft.tags.ItemTags.PLANKS))
+                .save(output.withConditions(new ConfigCondition("craftingTableRecipe")), net.minecraft.resources.ResourceLocation.withDefaultNamespace("crafting_table"));
 
         // Machines. Prices are placeholders; the design doc gives no recipe for them.
         machineRecipe(output, "electrolyzer", ModItems.ELECTROLYZER.get(), DustCost.of(30, 20, 10, 10), "electrolyzer");

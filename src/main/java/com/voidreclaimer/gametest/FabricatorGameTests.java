@@ -563,6 +563,24 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * There's no crafting table in space: its recipe is gone (the craftingTableRecipe toggle is off), so the Fabricator doesn't list it,
+     * and the Replicator makes oak logs and planks from carbon dust at First Dust, which space has no trees for.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void noCraftingTableButWoodFromTheReplicator(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        helper.assertTrue(level.getRecipeManager().byKey(vanilla("crafting_table")).isEmpty(), "the crafting table still has its recipe");
+        helper.assertTrue(Fabricator.recipe(level, vanilla("crafting_table")) == null, "the Fabricator still makes crafting tables");
+        for (String name : List.of("oak_log", "oak_planks")) {
+            var holder = level.getRecipeManager().byKey(VoidReclaimer.id("replicator/" + name)).orElse(null);
+            helper.assertTrue(holder != null && holder.value() instanceof com.voidreclaimer.replicator.ReplicatorRecipe, "no Replicator recipe for " + name);
+            var recipe = (com.voidreclaimer.replicator.ReplicatorRecipe) holder.value();
+            helper.assertTrue(recipe.milestone().equals(com.voidreclaimer.replicator.Milestones.FIRST_DUST), name + " opens at " + recipe.milestone().location());
+        }
+        helper.succeed();
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {

@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-165 rows, with the 16 envelope colours as one and shells at the default price. 74 open in survival today.
+167 rows, with the 16 envelope colours as one and shells at the default price. 76 open in survival today.
 
 ## Replicator
 
@@ -30,6 +30,8 @@ Collect any cosmic dust
 | `heater` | Heater | blocks | 20 / 15 / 5 / 20 | 45 s |  |  |  |
 | `carbon_flakes` | Carbon Flakes x4 | materials | 0 / 0 / 0 / 8 | 10 s |  |  |  |
 | `metallic_grains` | Metallic Grains x4 | materials | 8 / 0 / 0 / 0 | 10 s |  |  |  |
+| `oak_log` | Oak Log | materials | 0 / 0 / 0 / 8 | 20 s |  |  |  |
+| `oak_planks` | Oak Planks x4 | materials | 0 / 0 / 0 / 8 | 20 s |  |  |  |
 | `raw_ice_shards` | Raw Ice Shards x4 | materials | 0 / 0 / 8 / 0 | 10 s |  |  |  |
 | `silicon_grit` | Silicon Grit x4 | materials | 0 / 8 / 0 / 0 | 10 s |  |  |  |
 | `core_mk1` | Core Mk I | parts | 15 / 10 / 0 / 5 | 45 s |  | 1 |  |
