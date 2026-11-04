@@ -7,6 +7,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:dust_kind` | Synced datapack registry (`api.dust.DustKind`) | `color`, `cloud_weight` (0 = never in clouds), `name`, `order` (built-ins 0–3), optional `icon` (a 9x9 GUI sprite id; without one a square in `color` is drawn) |
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
 | `#void_reclaimer:shield_cells` | Item tag | What a Shield Pylon takes |
+| `#void_reclaimer:heater_fuel` | Item tag | What a Heater burns to stay heated: Carbon Flakes. Forge Energy superheats it (config `heater`) |
 | `PylonChargedEvent` | Event (`api.event`) | Once, when a pylon is fully charged |
 | `ClimateShieldRaisedEvent` | Event (`api.event`) | Once, when the Climate Shield goes up: the way into what comes after |
 | `void_reclaimer:taught` | Milestone criterion | Reached only through a schematic. `kind` and `min_length` say which wrecks can hold it, so a pack adds a recipe or look found only in wrecks with one data file |

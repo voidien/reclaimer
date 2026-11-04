@@ -92,6 +92,17 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockItem(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockWithItem(ModBlocks.CHARGING_PAD.get(), models().slab("charging_pad", modLoc("block/charging_pad_side"), modLoc("block/charging_pad_side"), modLoc("block/charging_pad_top")));
+        // The Heater: one model per heat, the grille dark, orange (heated) or cyan (superheated).
+        var heaterCold = models().cubeBottomTop("heater", modLoc("block/heater_side"), modLoc("block/heater_top"), modLoc("block/heater_top"));
+        var heaterHeated = models().cubeBottomTop("heater_heated", modLoc("block/heater_side_heated"), modLoc("block/heater_top"), modLoc("block/heater_top"));
+        var heaterSuper = models().cubeBottomTop("heater_superheated", modLoc("block/heater_side_superheated"), modLoc("block/heater_top"), modLoc("block/heater_top"));
+        getVariantBuilder(ModBlocks.HEATER.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(switch (state.getValue(com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL)) {
+                    case SEETHING -> heaterSuper;
+                    case FADING, KINDLED -> heaterHeated;
+                    case NONE, SMOULDERING -> heaterCold;
+                }).build());
+        simpleBlockItem(ModBlocks.HEATER.get(), heaterCold);
         var relay = models().cubeAll("relay", modLoc("block/relay"));
         var relayLit = models().cubeAll("relay_lit", modLoc("block/relay_lit"));
         getVariantBuilder(ModBlocks.RELAY.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()

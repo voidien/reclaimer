@@ -22,6 +22,8 @@ public final class ModTags {
     public static final TagKey<Item> WRECK_FINDER_MODULES = ItemTags.create(VoidReclaimer.id("modules/wreck_finder"));
     /** What a Climate Shield pylon takes. */
     public static final TagKey<Item> SHIELD_CELLS = ItemTags.create(VoidReclaimer.id("shield_cells"));
+    /** What a Heater burns to stay heated: Carbon Flakes. */
+    public static final TagKey<Item> HEATER_FUEL = ItemTags.create(VoidReclaimer.id("heater_fuel"));
     /** What a Basin can turn into Bio-Nutrient Slurry with purified water: a village's farm goods. */
     public static final TagKey<Item> SLURRY_FEED = ItemTags.create(VoidReclaimer.id("spire/slurry_feed"));
     /** Sensors that mark the nearest block of each ore. */
