@@ -121,14 +121,33 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - With the corrector on, a drifting ship is never put to sleep (its moves keep it awake), so the keeper mostly keeps spins; it keeps drifts too with the corrector off.
   - `ShipKeepMovingEvent` (`api.event`, cancellable) lets an addon let a ship rest, or change the speeds it gets back (a drag).
   - The layer walks a copy of Sable's ship list, so a handler may assemble or remove ships.
-- **Built: the speed limit** (`ShipSpeedLimit`, config `ships.speedLimit`, 100).
-  - Sable checks for contacts once a physics step. A ship that moves more than about a block in a step can pass straight through a one-block wall: overlapping it isn't enough, because once it is more than halfway in, the push out sends it out the far side. The worst case is a one-block ship flat into a one-block plate (`shipSpeedLimitBench`). At Sable's default two steps a tick, 75 to 200 blocks a second got through in 2–3 of 4 tries.
-  - So the limit is the lower of the config and 5/6 of a block a step, 16.7 blocks a second for each step a tick. The layer counts Sable's real steps from its events, so the limit follows whatever Sable's config says, and the log warns when the steps hold it under the config's.
-  - **Sable at six steps a tick** (`sub_level_substeps_per_tick = 6` in `config/sable-server.toml`): the owner's choice of 2026-11-05, so ships reach 100. The `sablePhysicsSteps` Gradle task writes it for dev runs and CI; a player's game needs the same line. Measured on the heaviest test scene (43 ships, 7,165 blocks): 1.65 ms a tick at two steps, 2.82 at five, 2.93 at six, 4.25 at ten. At ten nothing got through at 200.
-  - A ship over the limit is cut back to it after each step, its direction and spin kept, flown or not. The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
-  - One subscriber, `ShipLayer`, runs each physics step's corrector and keeper in order.
+- **Built: the speed limit and the sweep of fast ships** (`ShipSpeedLimit`, config `ships.speedLimit`, 200; `ShipSweeper`, config `ships.sweepFastShips`, on).
+  - **The problem.** Sable checks for contacts once a physics step. A ship that moves more than about a block in a step can pass straight through a one-block wall: overlapping it isn't enough, because once it is more than halfway in, the push out sends it out the far side. The worst case is a one-block ship flat into a one-block plate (`shipSpeedLimitBench`). At Sable's default two steps a tick, 75 to 200 blocks a second got through in 2–3 of 4 tries.
+  - **The owner's choice of 2026-11-05:** our own sweep, since it is cheapest per tick, then 200 at Sable's two steps. Raising Sable's steps would have cost the heaviest scene 2.93 ms a tick at six steps, against 1.65 at two.
+  - **The sweep, before each step.** A ship whose speed would carry it more than 5/6 of a block has its shape swept along the step's move against the world's blocks and other ships, each going its own move:
+    - `ShipShape` merges its plot's blocks into a few boxes, read again each second or when its mass changes;
+    - the world's blocks along each box's own path, and other ships' blocks from their own plots, are merged the same way;
+    - `ShipSweep` finds the turned boxes' first meeting.
+  - **A meeting partway through the step:** the ship is slowed for that step only, so it ends the step just touching what it would meet, a little way in (0.01, or twice Sable's rounding far out). It goes no further along the way in than the other goes, slowed or not, so one ship behind another that is slowed is slowed with it. Its speed comes back after the step, less any part a contact in the step took off. Sable's contact sees a ship only once it touches; one put 0.02 short passed through.
+  - **A meeting at once** (touching, or a little in, and still driving deeper where they touch, a point inside both, both ships' spins counted): what drives them together is taken off, shared by mass, never more than they close in a straight line. That is a crash with no bounce. Sable's own contact stops a face meeting a face, but only slows a hit on an edge, so the ship goes on through. Measured: from 200 to 110 blocks a second, spinning at 51 radians a second.
+  - **A ship already in something** may stay as deep as it is, as a big body's hit boxes may. Sliding along a wall is swept like open space.
+  - **No ship is moved, only slowed,** so every ship stays at the same moment of the step. Every fast ship is swept again, up to 8 times, while anything changed, against the others' speeds as they now are. What it could meet is gathered once a step.
+  - **The gate holds for tilted ships too:** raw, a deck tilted 30° got through 1 of 4 at 40 blocks a second (above the gate, so swept: 0 of 4) and none at 30 or 20.
+  - **Results** (`ShipSpeedLimitGameTests`, at two steps, 200 blocks a second, four step positions each): nothing got through for any of
+    - a flat deck,
+    - a hollow hull,
+    - a deck tilted 30°,
+    - a deck sliding 0.01 into a wall towards a fin across it,
+    - two decks head-on,
+    - a deck pushing another into a plate (it gets no more than 0.1 in),
+    - two decks flush together,
+    - a deck tumbling at 3 radians a second into a wide plate.
+
+    A deck ramming an equal still one leaves both at exactly half its speed. The tilted bench (`shipSweepTurnedBench`) got 0 of 4 through at every speed, at two and six steps; raw it was up to 4 of 4.
+  - **Cost:** 6 µs a sweep for a 25-block deck in open space, 30 µs beside a wall; eight decks at 200 beside walls take 0.5 ms a tick. Slow ships pay a speed check only. The whole ship layer on the heaviest scene: 0.08 ms a tick.
+  - With the sweep off, the limit falls back to Sable's steps: 5/6 of a block a step, 16.7 blocks a second per step a tick, with a log warning.
+  - The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
 - **To come, in order:**
-  - our own sweep of fast ships' paths, so no ship passes through a wall at any speed, then the limit at the owner's 200 and Sable back at two steps (the owner's choice: cheapest per tick);
   - ship events for addons;
   - the Station Anchor: a small station core that holds its station exactly still, up to 2,000 blocks, Replicator speed 1.5;
   - then the extras the owner chose:

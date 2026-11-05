@@ -123,6 +123,12 @@ public final class ShipOverlay {
             long limited = com.voidreclaimer.ship.motion.ShipSpeedLimit.limited(ship);
             corrected += String.format(Locale.ROOT, "; speed limit %.1f (Sable: %d steps a tick)%s", com.voidreclaimer.ship.motion.ShipSpeedLimit.limit(serverLevel),
                     com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(serverLevel), limited > 0 ? ", held to it " + limited + " steps" : "");
+            var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(ship);
+            if (sweeps != null && sweeps.fastSteps > 0) {
+                corrected += String.format(Locale.ROOT, "; swept %d fast steps: met something ahead %d times, stopped going deeper into something %d times (last %d µs%s)",
+                        sweeps.fastSteps, sweeps.swept, sweeps.stopped, sweeps.lastMicros,
+                        Double.isNaN(sweeps.lastTime) ? "" : String.format(Locale.ROOT, ", met something %.2f through a step", sweeps.lastTime));
+            }
         }
         if (keep != null) {
             corrected += "; keeper: " + keep.facts(ship.getLevel().getGameTime()) + (keep.kept > 0 ? ", kept moving " + keep.kept + " times" : "");

@@ -37,6 +37,26 @@ public final class ShipSpeedLimitGameTests {
      * and after a second reports whether it passed through (the plate whole and the deck above it), broke through or stopped.
      */
     private static void flyIntoPlate(GameTestHelper helper, BlockPos pos, double speed, double gap, java.util.function.Consumer<Boolean> passed) {
+        flyIntoPlate(helper, pos, speed, gap, new Quaterniond(), (level, top) -> {}, passed);
+    }
+
+    /** The same with the deck turned by {@code turn} and {@code extra} built on it first. */
+    private static void flyIntoPlate(GameTestHelper helper, BlockPos pos, double speed, double gap, Quaterniond turn,
+                                     java.util.function.BiConsumer<ServerLevel, BlockPos> extra, java.util.function.Consumer<Boolean> passed) {
+        flyIntoPlate(helper, pos, speed, gap, turn, extra, deck -> {}, passed);
+    }
+
+    /** The same, with {@code atEnd} given the deck before it is removed, if it still is. */
+    private static void flyIntoPlate(GameTestHelper helper, BlockPos pos, double speed, double gap, Quaterniond turn,
+                                     java.util.function.BiConsumer<ServerLevel, BlockPos> extra, java.util.function.Consumer<HeldDecks.Deck> atEnd,
+                                     java.util.function.Consumer<Boolean> passed) {
+        flyIntoPlate(helper, pos, speed, gap, 0.0, turn, extra, (level, at) -> {}, atEnd, passed);
+    }
+
+    /** The same, the deck set {@code east} blocks east first and {@code world} built round it before it goes. */
+    private static void flyIntoPlate(GameTestHelper helper, BlockPos pos, double speed, double gap, double east, Quaterniond turn,
+                                     java.util.function.BiConsumer<ServerLevel, BlockPos> extra, java.util.function.BiConsumer<ServerLevel, BlockPos> world,
+                                     java.util.function.Consumer<HeldDecks.Deck> atEnd, java.util.function.Consumer<Boolean> passed) {
         ServerLevel space = space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, 7, -6), pos.offset(6, 40, 6))) {
@@ -44,36 +64,57 @@ public final class ShipSpeedLimitGameTests {
                     space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
                 }
             }
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, turn, extra);
             helper.runAfterDelay(20, () -> {
                 // The deck is set going a fraction of a block lower or higher: where its physics steps fall against the plate.
                 RigidBodyHandle handle = RigidBodyHandle.of(deck.ship());
                 var pose = deck.ship().logicalPose();
-                handle.teleport(new Vector3d(pose.position()).add(0, 12.0 - gap, 0), new Quaterniond(pose.orientation()));
+                handle.teleport(new Vector3d(pose.position()).add(east, 12.0 - gap, 0), new Quaterniond(pose.orientation()));
                 int plateY = pos.getY() + 12;
                 for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, 12, -4), pos.offset(4, 12, 4))) {
                     space.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
                 }
+                world.accept(space, pos);
                 // A speed under zero means the limit, read now, once Sable's steps a tick have been counted.
                 double going = speed < 0 ? ShipSpeedLimit.limit(space) : speed;
                 ShipSpeed.set(deck.ship(), new Vec3(0, going, 0));
-                helper.runAfterDelay(20, () -> {
-                    double y = deck.ship().isRemoved() ? Double.NaN : deck.world(deck.top()).y;
+                // Watched every tick, so a deck that goes through and then breaks up on something still counts as through.
+                double[] highest = {Double.NEGATIVE_INFINITY};
+                watch(helper, deck, 20, highest, () -> {
+                    double y = highest[0];
                     int plate = 0;
                     for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, 12, -4), pos.offset(4, 12, 4))) {
                         plate += space.getBlockState(at).is(Blocks.STONE) ? 1 : 0;
                     }
-                    boolean through = !Double.isNaN(y) && y > plateY + 1 && plate == 81;
-                    String outcome = Double.isNaN(y) ? "ship gone" : through ? "PASSED THROUGH" : y > plateY + 1 ? "broke through" : "stopped";
-                    VoidReclaimer.LOGGER.info("SPEEDLIMIT {}", String.format(Locale.ROOT, "%.1f b/s, gap %.2f, %d steps a tick: %s, deck top at %.2f, plate %d of 81",
-                            going, gap, com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(space), outcome, y, plate));
-                    if (!deck.ship().isRemoved()) {
+                    boolean gone = deck.ship().isRemoved();
+                    // Crashes break nothing in these batches, so a deck above the plate went through it.
+                    boolean through = y > plateY + 1;
+                    String outcome = through ? "PASSED THROUGH" : "stopped";
+                    var sweeps = gone ? null : com.voidreclaimer.ship.motion.ShipSweeper.sweeps(deck.ship());
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT {}", String.format(Locale.ROOT, "%.1f b/s, gap %.2f, %d steps a tick: %s%s, deck top highest %.2f, plate %d of 81%s",
+                            going, gap, com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(space), outcome, gone ? " (the deck broke up)" : "", y, plate,
+                            sweeps == null ? "" : String.format(Locale.ROOT, "; %d fast steps, met ahead %d, stopped going deeper %d, last %d µs", sweeps.fastSteps,
+                                    sweeps.swept, sweeps.stopped, sweeps.lastMicros)));
+                    if (!gone) {
+                        atEnd.accept(deck);
                         deck.remove(space);
                     }
                     passed.accept(through);
                 });
             });
         });
+    }
+
+    /** Keeps the highest the deck's top reaches over {@code ticks}, while it lasts, then runs {@code done}. */
+    private static void watch(GameTestHelper helper, HeldDecks.Deck deck, int ticks, double[] highest, Runnable done) {
+        if (!deck.ship().isRemoved()) {
+            highest[0] = Math.max(highest[0], deck.world(deck.top()).y);
+        }
+        if (ticks == 0) {
+            done.run();
+            return;
+        }
+        helper.runAfterDelay(1, () -> watch(helper, deck, ticks - 1, highest, done));
     }
 
     private static final double[] BENCH_SPEEDS = {200, 150, 100, 75, 50};
@@ -85,24 +126,191 @@ public final class ShipSpeedLimitGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 1200, batch = "ship_speed_limit_bench")
     public static void shipSpeedLimitBench(GameTestHelper helper) {
+        sweepSetup();
         ShipSpeedLimit.measuring = true;
         benchSpeed(helper, 0);
     }
 
-    /** The configured limit before {@link #aShipAtTheSpeedLimitNeverPassesThroughAThinWall} set it. */
+    /** The configured limit and crash breaking before a sweep test changed them. */
     private static volatile Double limitBefore;
+    private static volatile Boolean breaksBefore;
 
-    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_speed_limit_wall")
-    public static void restoreTheLimit(ServerLevel level) {
+    /**
+     * Each sweep test's setup: the owner's 200, whatever an older config file says, and crashes breaking nothing, so a deck can't break up
+     * on its way through and a deck above the plate went through it.
+     */
+    private static void sweepSetup() {
+        if (limitBefore == null) {
+            limitBefore = Config.SHIP_SPEED_LIMIT.get();
+            breaksBefore = Config.CRASH_BREAKS_BLOCKS.get();
+        }
+        Config.SHIP_SPEED_LIMIT.set(200.0);
+        Config.CRASH_BREAKS_BLOCKS.set(false);
+    }
+
+    /** After each sweep batch, so a test that fails can't leave its settings for the rest of the run. */
+    private static void sweepRestore() {
         if (limitBefore != null) {
             Config.SHIP_SPEED_LIMIT.set(limitBefore);
+            Config.CRASH_BREAKS_BLOCKS.set(breaksBefore);
         }
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_speed_limit_wall")
+    public static void afterWall(ServerLevel level) {
+        sweepRestore();
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_hollow")
+    public static void afterHollow(ServerLevel level) {
+        sweepRestore();
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_turned")
+    public static void afterTurned(ServerLevel level) {
+        sweepRestore();
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_head_on")
+    public static void afterHeadOn(ServerLevel level) {
+        sweepRestore();
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_inside")
+    public static void afterInside(ServerLevel level) {
+        sweepRestore();
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_ram")
+    public static void afterRam(ServerLevel level) {
+        sweepRestore();
     }
 
     /** After the batch, so a bench that fails can't leave every ship in the run without a limit. */
     @net.minecraft.gametest.framework.AfterBatch(batch = "ship_speed_limit_bench")
     public static void limitAgain(ServerLevel level) {
         ShipSpeedLimit.measuring = false;
+        sweepRestore();
+    }
+
+    /** For the turned bench: the configured limit and the sweep before it changed them. */
+    private static volatile Double benchLimitBefore;
+    private static volatile Boolean benchSweepBefore;
+
+    /**
+     * The same with the deck tilted 30 degrees, so its edge meets the plate first: raw (no limit, no sweep), then swept (no limit). Run by
+     * name: `tools/gametest.sh main shipSweepTurnedBench`.
+     */
+    @GameTest(template = "empty", timeoutTicks = 3600, batch = "ship_sweep_turned_bench")
+    public static void shipSweepTurnedBench(GameTestHelper helper) {
+        benchLimitBefore = Config.SHIP_SPEED_LIMIT.get();
+        benchSweepBefore = Config.SHIP_SWEEP.get();
+        sweepSetup();
+        ShipSpeedLimit.measuring = true;
+        turnedSpeed(helper, 0, "raw", () -> {
+            ShipSpeedLimit.measuring = false;
+            Config.SHIP_SPEED_LIMIT.set(10_000.0);
+            Config.SHIP_SWEEP.set(true);
+            turnedSpeed(helper, 0, "swept", helper::succeed);
+        });
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_turned_bench")
+    public static void turnedBenchDone(ServerLevel level) {
+        ShipSpeedLimit.measuring = false;
+        sweepRestore();
+        if (benchLimitBefore != null) {
+            Config.SHIP_SPEED_LIMIT.set(benchLimitBefore);
+            Config.SHIP_SWEEP.set(benchSweepBefore);
+        }
+    }
+
+    private static final double[] TURNED_SPEEDS = {200, 150, 100, 75, 50, 40, 30, 20};
+
+    private static void turnedSpeed(GameTestHelper helper, int index, String mode, Runnable then) {
+        if (index == TURNED_SPEEDS.length) {
+            then.run();
+            return;
+        }
+        int[] done = {0};
+        int[] through = {0};
+        for (int i = 0; i < BENCH_GAPS.length; i++) {
+            flyIntoPlate(helper, new BlockPos(6_400 + 100 * i, 200, 100 * index + (mode.equals("raw") ? 0 : 900)), TURNED_SPEEDS[index], BENCH_GAPS[i],
+                    new Quaterniond().rotateX(Math.toRadians(30)), (level, top) -> {}, passed -> {
+                        through[0] += passed ? 1 : 0;
+                        if (++done[0] == BENCH_GAPS.length) {
+                            VoidReclaimer.LOGGER.info("SPEEDLIMIT {}", String.format(Locale.ROOT, "turned, %s, %.0f b/s at %d steps a tick: passed through %d of %d", mode,
+                                    TURNED_SPEEDS[index], com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(space(helper)), through[0], BENCH_GAPS.length));
+                            turnedSpeed(helper, index + 1, mode, then);
+                        }
+                    });
+        }
+    }
+
+    /**
+     * What the sweep costs: eight thin decks flying up at the limit beside a stone wall for a second, two sweeps a tick each, measured over
+     * the second half so the code has warmed. Logged as `SPEEDLIMIT cost` lines, with the ship cost readout. Run by name.
+     */
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_cost_bench")
+    public static void afterCost(ServerLevel level) {
+        sweepRestore();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_cost_bench")
+    public static void shipSweepCostBench(GameTestHelper helper) {
+        sweepSetup();
+        ServerLevel space = space(helper);
+        int decks = 8;
+        java.util.List<HeldDecks.Deck> built = new java.util.ArrayList<>();
+        for (int i = 0; i < decks; i++) {
+            BlockPos pos = new BlockPos(7_000 + 100 * i, 200, 0);
+            NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(6, 220, 6))) {
+                    if (!space.getBlockState(at).isAir()) {
+                        space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+                built.add(HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {}));
+                // A wall touching its east edge the whole way up, so every sweep has something to gather and merge.
+                for (BlockPos wall : BlockPos.betweenClosed(pos.offset(3, -2, -3), pos.offset(3, 215, 3))) {
+                    space.setBlock(wall, Blocks.STONE.defaultBlockState(), 2);
+                }
+                if (built.size() == decks) {
+                    helper.runAfterDelay(20, () -> {
+                        built.forEach(deck -> ShipSpeed.set(deck.ship(), new Vec3(0, ShipSpeedLimit.limit(space), 0)));
+                        long[][] half = new long[decks][2];
+                        helper.runAfterDelay(10, () -> {
+                            for (int d = 0; d < decks; d++) {
+                                var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(built.get(d).ship());
+                                half[d][0] = sweeps == null ? 0 : sweeps.fastSteps;
+                                half[d][1] = sweeps == null ? 0 : sweeps.totalMicros;
+                            }
+                            helper.runAfterDelay(10, () -> {
+                                long steps = 0, micros = 0;
+                                for (int d = 0; d < decks; d++) {
+                                    var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(built.get(d).ship());
+                                    if (sweeps != null) {
+                                        steps += sweeps.fastSteps - half[d][0];
+                                        micros += sweeps.totalMicros - half[d][1];
+                                    }
+                                }
+                                VoidReclaimer.LOGGER.info("SPEEDLIMIT cost: {}", String.format(Locale.ROOT, "%d decks at %.0f b/s, %d steps a tick: %d sweeps, %.1f µs each, %.3f ms a tick for all",
+                                        decks, ShipSpeedLimit.limit(space), com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(space), steps, steps == 0 ? 0.0 : micros / (double) steps,
+                                        micros / 1000.0 / 10.0));
+                                com.voidreclaimer.debug.ShipCost.lines(helper.getLevel().getServer()).stream().limit(1)
+                                        .forEach(line -> VoidReclaimer.LOGGER.info("SPEEDLIMIT cost: {}", line));
+                                built.forEach(deck -> {
+                                    if (!deck.ship().isRemoved()) {
+                                        deck.remove(space);
+                                    }
+                                });
+                                helper.succeed();
+                            });
+                        });
+                    });
+                }
+            });
+        }
     }
 
     private static void benchSpeed(GameTestHelper helper, int index) {
@@ -126,15 +334,12 @@ public final class ShipSpeedLimitGameTests {
 
     /**
      * The limit's promise: a thin deck flown flat into a one-block plate at the speed limit, wherever its physics steps fall, never passes
-     * through. Whatever Sable's steps a tick: the limit follows them.
+     * through. At Sable's two steps a tick it goes five blocks a step at 200, so the sweep of fast ships is what stops it; with the sweep
+     * off, the limit follows Sable's steps instead.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_speed_limit_wall")
     public static void aShipAtTheSpeedLimitNeverPassesThroughAThinWall(GameTestHelper helper) {
-        // The owner's 200 set, so what holds the ship down is Sable's steps, whatever the config file says.
-        if (limitBefore == null) {
-            limitBefore = Config.SHIP_SPEED_LIMIT.get();
-        }
-        Config.SHIP_SPEED_LIMIT.set(200.0);
+        sweepSetup();
         int[] done = {0};
         int[] through = {0};
         for (int i = 0; i < BENCH_GAPS.length; i++) {
@@ -150,6 +355,333 @@ public final class ShipSpeedLimitGameTests {
                 }
             });
         }
+    }
+
+    /** Runs {@code fly} at each of the bench's four step positions and fails if any passed through. */
+    private static void atEveryGap(GameTestHelper helper, String what, java.util.function.BiConsumer<Double, java.util.function.Consumer<Boolean>> fly) {
+        int[] done = {0};
+        int[] through = {0};
+        for (double gap : BENCH_GAPS) {
+            fly.accept(gap, passed -> {
+                through[0] += passed ? 1 : 0;
+                if (++done[0] == BENCH_GAPS.length) {
+                    String facts = String.format(Locale.ROOT, "%s: passed through %d of %d at %.1f, %d steps a tick", what, through[0], BENCH_GAPS.length,
+                            ShipSpeedLimit.limit(space(helper)), com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(space(helper)));
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT {}", facts);
+                    helper.assertTrue(through[0] == 0, facts);
+                    helper.succeed();
+                }
+            });
+        }
+    }
+
+    /** A hollow hull, five blocks a side with one-block walls, flown roof first into the plate at the limit: neither wall gets through. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_hollow")
+    public static void aHollowShipAtTheLimitStopsAtAThinWall(GameTestHelper helper) {
+        sweepSetup();
+        int[] i = {0};
+        atEveryGap(helper, "a hollow hull", (gap, passed) -> flyIntoPlate(helper, new BlockPos(5_000 + 100 * i[0]++, 200, 200), -1, gap + 4, new Quaterniond(),
+                (level, top) -> {
+                    for (BlockPos at : BlockPos.betweenClosed(top.offset(-2, 0, -2), top.offset(2, 3, 2))) {
+                        boolean wall = Math.abs(at.getX() - top.getX()) == 2 || Math.abs(at.getZ() - top.getZ()) == 2 || at.getY() == top.getY() + 3;
+                        if (wall) {
+                            level.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
+                        }
+                    }
+                }, passed));
+    }
+
+    /** A thin deck tilted 30 degrees, flown into the plate at the limit: its corner meets it first, and it stops. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_turned")
+    public static void aTurnedShipAtTheLimitStopsAtAThinWall(GameTestHelper helper) {
+        sweepSetup();
+        int[] i = {0};
+        atEveryGap(helper, "a turned deck", (gap, passed) -> flyIntoPlate(helper, new BlockPos(5_000 + 100 * i[0]++, 200, 400), -1, gap,
+                new Quaterniond().rotateX(Math.toRadians(30)), (level, top) -> {}, passed));
+    }
+
+    /**
+     * A deck already 0.3 into the plate and still going in at the limit, as a hit on an edge can leave a ship: the sweep stops what drives
+     * it deeper where it is, and it doesn't come out the far side. Sable alone would stop a flat deck here too, so the test also asks that
+     * the sweep did.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_inside")
+    public static void aShipDrivenIntoAWallIsStoppedThere(GameTestHelper helper) {
+        sweepSetup();
+        // A gap of 0.7 from the deck's middle to the plate puts its top 0.3 into it.
+        long[] stopped = {-1};
+        flyIntoPlate(helper, new BlockPos(5_000, 200, 800), -1, 0.7, new Quaterniond(), (level, top) -> {}, deck -> {
+            var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(deck.ship());
+            stopped[0] = sweeps == null ? 0 : sweeps.stopped;
+        }, passed -> {
+            VoidReclaimer.LOGGER.info("SPEEDLIMIT inside: passed through {}, stopped going deeper {} times", passed, stopped[0]);
+            helper.assertTrue(!passed && stopped[0] >= 1, "a ship driven into a wall at the limit: passed through " + passed + ", stopped by the sweep "
+                    + stopped[0] + " times");
+            helper.succeed();
+        });
+    }
+
+    /** Two thin decks flown at each other, each at the limit, closing ten blocks a step: they meet, and neither passes through the other. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_head_on")
+    public static void twoShipsHeadOnAtTheLimitMeet(GameTestHelper helper) {
+        sweepSetup();
+        ServerLevel space = space(helper);
+        BlockPos low = new BlockPos(5_000, 200, 600);
+        BlockPos high = low.above(16);
+        NaniteGameTests.inEntityTickingArea(helper, space, low, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(low.offset(-6, -6, -6), high.offset(6, 6, 6))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            HeldDecks.Deck rising = HeldDecks.build(space, low, 2, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck falling = HeldDecks.build(space, high, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                double limit = ShipSpeedLimit.limit(space);
+                ShipSpeed.set(rising.ship(), new Vec3(0, limit, 0));
+                ShipSpeed.set(falling.ship(), new Vec3(0, -limit, 0));
+                helper.runAfterDelay(20, () -> {
+                    double up = rising.ship().isRemoved() ? Double.NaN : rising.world(rising.top()).y;
+                    double down = falling.ship().isRemoved() ? Double.NaN : falling.world(falling.top()).y;
+                    String facts = String.format(Locale.ROOT, "at %.1f each, %d steps a tick: the rising deck's top at %.2f, the falling one's at %.2f", limit,
+                            com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(space), up, down);
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT head-on: {}", facts);
+                    helper.assertTrue(!Double.isNaN(up) && !Double.isNaN(down) && down > up, "two ships head on passed through each other: " + facts);
+                    if (!rising.ship().isRemoved()) {
+                        rising.remove(space);
+                    }
+                    if (!falling.ship().isRemoved()) {
+                        falling.remove(space);
+                    }
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * A deck at the limit rams an equal one sitting still: they share the crash by their masses, no bounce, so the one hit goes on at
+     * half the speed, and the two keep together. Crashes break no blocks in its batch, or at this speed the decks would break up.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_ram")
+    public static void aFastShipRammingAStillOneSharesItsSpeed(GameTestHelper helper) {
+        sweepSetup();
+        ServerLevel space = space(helper);
+        BlockPos low = new BlockPos(5_000, 200, 1_000);
+        BlockPos high = low.above(12);
+        NaniteGameTests.inEntityTickingArea(helper, space, low, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(low.offset(-6, -6, -6), high.offset(6, 6, 6))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            HeldDecks.Deck ram = HeldDecks.build(space, low, 2, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck hit = HeldDecks.build(space, high, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                double limit = ShipSpeedLimit.limit(space);
+                ShipSpeed.set(ram.ship(), new Vec3(0, limit, 0));
+                helper.runAfterDelay(3, () -> {
+                    helper.assertTrue(!ram.ship().isRemoved() && !hit.ship().isRemoved(), "a deck broke up with crashes breaking nothing");
+                    double hitSpeed = RigidBodyHandle.of(hit.ship()).getLinearVelocity(new Vector3d()).y;
+                    double ramSpeed = RigidBodyHandle.of(ram.ship()).getLinearVelocity(new Vector3d()).y;
+                    String facts = String.format(Locale.ROOT, "rammed at %.1f: the one hit goes %.2f, the rammer %.2f", limit, hitSpeed, ramSpeed);
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT ram: {}", facts);
+                    helper.assertTrue(Math.abs(hitSpeed - limit / 2) < limit * 0.15 && Math.abs(ramSpeed - limit / 2) < limit * 0.15,
+                            "a ship rammed by an equal one at the limit: " + facts);
+                    ram.remove(space);
+                    hit.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * A deck flying up 0.01 into a stone wall beside it, as a glancing hit leaves a ship, toward a one-block plate across the wall: being in
+     * the wall is no reason not to sweep, so it stops at the plate.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_slide")
+    public static void aShipSlidingAlongAWallStopsAtAFin(GameTestHelper helper) {
+        sweepSetup();
+        int[] i = {0};
+        atEveryGap(helper, "a deck sliding along a wall", (gap, passed) -> flyIntoPlate(helper, new BlockPos(5_000 + 100 * i[0]++, 200, 1_200), -1, gap, 0.01,
+                new Quaterniond(), (level, top) -> {}, (level, at) -> {
+                    // Its east edge is at x + 3, and 0.01 past it once set east.
+                    for (BlockPos wall : BlockPos.betweenClosed(at.offset(3, -2, -3), at.offset(3, 11, 3))) {
+                        level.setBlock(wall, Blocks.STONE.defaultBlockState(), 2);
+                    }
+                }, deck -> {}, passed));
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_slide")
+    public static void afterSlide(ServerLevel level) {
+        sweepRestore();
+    }
+
+    /**
+     * A deck at the limit rams an equal one, and pushes it into a one-block plate above, at four distances so the steps fall differently:
+     * neither goes through, the one pushed nor the one pushing, and the one pushed gets no more than 0.1 into the plate.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_push")
+    public static void aShipPushingAnotherIntoAWallStopsWithIt(GameTestHelper helper) {
+        sweepSetup();
+        ServerLevel space = space(helper);
+        double[] above = {10.0, 10.6, 11.2, 11.8};
+        int[] done = {0};
+        java.util.List<String> failures = new java.util.ArrayList<>();
+        for (int i = 0; i < above.length; i++) {
+            BlockPos low = new BlockPos(5_000 + 100 * i, 200, 1_400);
+            BlockPos high = low.above(12);
+            double plateAbove = above[i];
+            NaniteGameTests.inEntityTickingArea(helper, space, low, 2, () -> {
+                for (BlockPos at : BlockPos.betweenClosed(low.offset(-6, -6, -6), high.offset(6, 20, 6))) {
+                    if (!space.getBlockState(at).isAir()) {
+                        space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+                HeldDecks.Deck ram = HeldDecks.build(space, low, 2, new Quaterniond(), (level, top) -> {});
+                HeldDecks.Deck pushed = HeldDecks.build(space, high, 2, new Quaterniond(), (level, top) -> {});
+                helper.runAfterDelay(20, () -> {
+                    // The pushed deck is set so its top is plateAbove below the plate, which is on whole blocks.
+                    int plateY = high.getY() + 12;
+                    var pose = pushed.ship().logicalPose();
+                    RigidBodyHandle.of(pushed.ship()).teleport(new Vector3d(pose.position()).add(0, 11.0 - plateAbove, 0), new Quaterniond(pose.orientation()));
+                    for (BlockPos at : BlockPos.betweenClosed(high.offset(-4, 12, -4), high.offset(4, 12, 4))) {
+                        space.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
+                    }
+                    ShipSpeed.set(ram.ship(), new Vec3(0, ShipSpeedLimit.limit(space), 0));
+                    double[] highestPushed = {Double.NEGATIVE_INFINITY};
+                    double[] highestRam = {Double.NEGATIVE_INFINITY};
+                    watch(helper, pushed, 20, highestPushed, () -> {});
+                    watch(helper, ram, 20, highestRam, () -> {
+                        double pushedTop = pushed.world(pushed.top()).y;
+                        double ramTop = ram.world(ram.top()).y;
+                        String facts = String.format(Locale.ROOT, "plate %.1f above: the pushed deck's top reached %.2f and ended at %.2f, the ram's ended at %.2f, the plate at %d",
+                                plateAbove, highestPushed[0], pushedTop, ramTop, plateY);
+                        VoidReclaimer.LOGGER.info("SPEEDLIMIT push: {}", facts);
+                        if (!(highestPushed[0] < plateY + 0.1 && ramTop < pushedTop)) {
+                            failures.add(facts);
+                        }
+                        ram.remove(space);
+                        pushed.remove(space);
+                        if (++done[0] == above.length) {
+                            helper.assertTrue(failures.isEmpty(), "a ship pushed into a wall, or the one pushing it, went through: " + failures);
+                            helper.succeed();
+                        }
+                    });
+                });
+            });
+        }
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_push")
+    public static void afterPush(ServerLevel level) {
+        sweepRestore();
+    }
+
+    /**
+     * Two decks flush one on the other, flying up together at 100 into a one-block plate: the front one stops at the plate and the rear one
+     * at the front one, each no more than 0.1 into what it meets, so the one behind isn't carried into the one ahead when that one is slowed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_pair")
+    public static void aTouchingPairStopsTogetherAtAWall(GameTestHelper helper) {
+        sweepSetup();
+        ServerLevel space = space(helper);
+        BlockPos low = new BlockPos(5_000, 200, 1_600);
+        BlockPos high = low.above(12);
+        NaniteGameTests.inEntityTickingArea(helper, space, low, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(low.offset(-6, -6, -6), high.offset(6, 20, 6))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            HeldDecks.Deck rear = HeldDecks.build(space, low, 2, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck front = HeldDecks.build(space, high, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                // The front deck brought down onto the rear one, flush: its bottom where the rear one's top is.
+                var pose = front.ship().logicalPose();
+                RigidBodyHandle.of(front.ship()).teleport(new Vector3d(pose.position()).add(0, -11, 0), new Quaterniond(pose.orientation()));
+                int plateY = low.getY() + 12;
+                for (BlockPos at : BlockPos.betweenClosed(low.offset(-4, 12, -4), low.offset(4, 12, 4))) {
+                    space.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
+                }
+                helper.runAfterDelay(1, () -> {
+                    ShipSpeed.set(rear.ship(), new Vec3(0, 100, 0));
+                    ShipSpeed.set(front.ship(), new Vec3(0, 100, 0));
+                    double[] frontTop = {Double.NEGATIVE_INFINITY};
+                    double[] gap = {Double.POSITIVE_INFINITY};
+                    pairWatch(helper, rear, front, 20, frontTop, gap, () -> {
+                        String facts = String.format(Locale.ROOT, "the front deck's top got %.3f into the plate, the rear deck's top %.3f into the front one", frontTop[0] - plateY, -gap[0]);
+                        VoidReclaimer.LOGGER.info("SPEEDLIMIT pair: {}", facts);
+                        helper.assertTrue(frontTop[0] - plateY < 0.1 && -gap[0] < 0.1, "a touching pair at a wall: " + facts);
+                        rear.remove(space);
+                        front.remove(space);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** The front deck's highest top and the least room between the rear deck's top and the front deck's bottom, over {@code ticks}. */
+    private static void pairWatch(GameTestHelper helper, HeldDecks.Deck rear, HeldDecks.Deck front, int ticks, double[] frontTop, double[] gap, Runnable done) {
+        if (!rear.ship().isRemoved() && !front.ship().isRemoved()) {
+            double frontY = front.world(front.top()).y;
+            frontTop[0] = Math.max(frontTop[0], frontY);
+            gap[0] = Math.min(gap[0], (frontY - 1.0) - rear.world(rear.top()).y);
+        }
+        if (ticks == 0) {
+            done.run();
+            return;
+        }
+        helper.runAfterDelay(1, () -> pairWatch(helper, rear, front, ticks - 1, frontTop, gap, done));
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_pair")
+    public static void afterPair(ServerLevel level) {
+        sweepRestore();
+    }
+
+    /**
+     * A deck tumbling at 3 radians a second about a level axis flies up at 60 into a wide plate reaching off to its side, one box forty-odd
+     * blocks across whose middle is twenty from the deck: measured there, the turn would cancel the closing (3 x 20 = 60) and the deck would
+     * never be stopped. Where they touch is under the deck, so it is stopped at the plate, going nowhere into it afterwards.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_tumble")
+    public static void aTumblingShipMeetsAWideWallWhereItTouches(GameTestHelper helper) {
+        sweepSetup();
+        ServerLevel space = space(helper);
+        BlockPos pos = new BlockPos(5_000, 200, 1_800);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-6, -6, -6), pos.offset(46, 20, 6))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(20, () -> {
+                int plateY = pos.getY() + 8;
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, 8, -4), pos.offset(44, 8, 4))) {
+                    space.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
+                }
+                ShipSpeed.set(deck.ship(), new Vec3(0, 60, 0));
+                ShipSpeed.spin(deck.ship(), new Vec3(0, 0, Math.toDegrees(-3.0)));
+                double[] highest = {Double.NEGATIVE_INFINITY};
+                watch(helper, deck, 20, highest, () -> {
+                    double back = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d()).y;
+                    String facts = String.format(Locale.ROOT, "top highest %.2f against a plate at %d, now going %.2f up", highest[0], plateY, back);
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT tumble: {}", facts);
+                    helper.assertTrue(highest[0] < plateY + 1 && Math.abs(back) < 5.0, "a tumbling ship at a wide wall, not stopped or kicked off: " + facts);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_tumble")
+    public static void afterTumble(ServerLevel level) {
+        sweepRestore();
     }
 
     /** A ship sent faster than the limit is cut back to it within a physics step, along the same line, its spin as it was. */

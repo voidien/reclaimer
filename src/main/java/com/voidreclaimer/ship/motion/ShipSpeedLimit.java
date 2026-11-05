@@ -16,12 +16,11 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Vector3d;
 
 /**
- * The fastest any ship goes, a step of {@link ShipLayer}: the lower of config {@code ships.speedLimit} and what Sable's physics steps make
- * safe. Sable checks for contacts once a step, and a ship moving more than about a block a step can pass straight through a one-block
- * wall (measured, `shipSpeedLimitBench`: at Sable's default two steps a tick, 75 to 200 blocks a second got through half the time), so a
- * ship is held to {@link #SAFE_STEP} of a block a step: 100 blocks a second at six steps a tick. A ship's speed over the limit is cut back
- * to it after each physics step, its direction and spin kept. Every ship, flown or not. The owner's choice (2026-11-05): 100 at six steps
- * now; our own sweep of fast ships' paths next, then 200.
+ * The fastest any ship goes, a step of {@link ShipLayer}: config {@code ships.speedLimit}, the owner's 200 blocks a second. Sable checks
+ * for contacts once a step, and a ship moving more than about a block a step can pass straight through a one-block wall (measured,
+ * `shipSpeedLimitBench`: at Sable's default two steps a tick, 75 to 200 blocks a second got through half the time). The sweep of fast
+ * ships ({@link ShipSweeper}) stops that; with it off, a ship is held to {@link #SAFE_STEP} of a block a step instead. A ship's speed over
+ * the limit is cut back to it after each physics step, its direction and spin kept. Every ship, flown or not.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipSpeedLimit {
@@ -35,13 +34,13 @@ public final class ShipSpeedLimit {
     private ShipSpeedLimit() {}
 
     /**
-     * The speed limit in {@code level} now, in blocks a second: config {@code ships.speedLimit}, or less where Sable's steps a tick make
-     * that unsafe. Before the first whole tick has been counted, the config's.
+     * The speed limit in {@code level} now, in blocks a second: config {@code ships.speedLimit}, or, with the sweep of fast ships off,
+     * less where Sable's steps a tick make that unsafe. Before the first whole tick has been counted, the config's.
      */
     public static double limit(ServerLevel level) {
         double configured = Config.SHIP_SPEED_LIMIT.get();
         int steps = ShipLayer.stepsPerTick(level);
-        return steps <= 0 ? configured : Math.min(configured, safeSpeed(steps));
+        return steps <= 0 || Config.SHIP_SWEEP.get() ? configured : Math.min(configured, safeSpeed(steps));
     }
 
     /** The fastest a ship can go with {@code steps} physics steps a tick and not pass through a thin wall, in blocks a second. */
@@ -74,7 +73,7 @@ public final class ShipSpeedLimit {
             WARNED.put(level, limit);
             int needed = (int) Math.ceil(configured / (SAFE_STEP * 20.0));
             VoidReclaimer.LOGGER.warn("Ships in {} are held to {} blocks a second, under ships.speedLimit's {}: Sable makes {} physics steps a tick, and a ship"
-                    + " faster than {} of a block a step can pass through a thin wall. Set sub_level_substeps_per_tick = {} in config/sable-server.toml.",
+                    + " faster than {} of a block a step can pass through a thin wall. Turn ships.sweepFastShips on, or set sub_level_substeps_per_tick = {} in config/sable-server.toml.",
                     level.dimension().location(), String.format(java.util.Locale.ROOT, "%.1f", limit), configured, ShipLayer.stepsPerTick(level),
                     String.format(java.util.Locale.ROOT, "%.2f", SAFE_STEP), needed);
         }

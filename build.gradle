@@ -297,13 +297,12 @@ tasks.register('oneStartThread') {
 }
 tasks.matching { it.name in ['runData', 'runClient'] }.configureEach { dependsOn 'oneStartThread' }
 
-// Sable checks for contacts once a physics step, so a thin ship too fast for its steps passes through a thin wall. The ship layer holds
-// ships to 5/6 of a block a step (ship/motion/ShipSpeedLimit); 6 steps a tick lets them reach ships.speedLimit's 100 blocks a second
-// (the owner's choice of 2026-11-05, until our own sweep). A player's game needs the same line in config/sable-server.toml.
+// Sable's physics steps a tick, written into both run folders before each run, so a world left at another number goes back. The ship
+// layer sweeps fast ships' paths (ship/motion/ShipSweeper), so Sable's default two are enough for 200 blocks a second.
 // VR_SABLE_STEPS=10 tools/gametest.sh main shipSpeedLimitBench measures at another number.
 tasks.register('sablePhysicsSteps') {
     def configs = [file('run/config/sable-server.toml'), file('run-aero/config/sable-server.toml')]
-    def steps = System.getenv('VR_SABLE_STEPS') ?: '6'
+    def steps = System.getenv('VR_SABLE_STEPS') ?: '2'
     doLast {
         configs.each { config ->
             config.parentFile.mkdirs()

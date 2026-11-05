@@ -342,6 +342,19 @@ public final class BoxCollision {
                 new Vector3d(part.getXsize() * scale.x() / 2.0, part.getYsize() * scale.y() / 2.0, part.getZsize() * scale.z() / 2.0), pose.orientation());
     }
 
+    /**
+     * Calls {@code found} with each solid part in {@code reach}, in the world or in a ship's plot, with its block's position (passed on
+     * as it is: copy it to keep it) and the part in that block's own coordinates. For the ship layer's sweep of fast ships.
+     */
+    public static void solidParts(Level level, AABB reach, java.util.function.BiConsumer<BlockPos, AABB> found) {
+        scan(level, reach, new LongOpenHashSet(), found);
+    }
+
+    /** The same, skipping the blocks in {@code seen} and adding those it finds, so several reaches find each block once. */
+    public static void solidParts(Level level, AABB reach, LongSet seen, java.util.function.BiConsumer<BlockPos, AABB> found) {
+        scan(level, reach, seen, found);
+    }
+
     /** Calls {@code found} with each solid part in {@code reach}. Space is mostly empty, so whole empty sections are skipped first. */
     private static void scan(Level level, AABB reach, LongSet seen, java.util.function.BiConsumer<BlockPos, AABB> found) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

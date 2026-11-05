@@ -79,7 +79,7 @@ public final class BodyBoxes {
 
         /** The smallest box along the world's axes that holds this one. */
         /** This box {@code by} away. */
-        Box moved(Vec3 by) {
+        public Box moved(Vec3 by) {
             return new Box(socket, new Vector3d(middle).add(by.x, by.y, by.z), half, turn, speed);
         }
 
@@ -316,13 +316,31 @@ public final class BodyBoxes {
      * closes, and that axis is the one the move loses. An axis that only touches counts as having a gap of nothing, so if it is not closing
      * it keeps them apart, or a body sliding along a wall would catch on each block, and if it is closing the contact is now.
      */
+    /** Where a move first meets a box: how far through the move, as a fraction, and the way from the moving box into the other, unit long. */
+    public record Meeting(double time, Vector3dc into) {}
+
     /**
-     * When {@code moving}, going {@code step} in one go, first meets {@code fixed}, as a fraction of the step: empty if it doesn't within
-     * the step, or if the two already overlap. For the ship layer's sweep of fast ships ({@code ship.motion.ShipSweep}).
+     * When {@code moving}, going {@code step} in one go, first meets {@code fixed}, as a fraction of the step, and which way it meets it:
+     * empty if it doesn't within the step, or if the two already overlap. For the ship layer's sweep of fast ships ({@code ship.motion.ShipSweep}).
      */
-    public static java.util.OptionalDouble firstContact(Box moving, Vector3dc step, Box fixed) {
-        Contact contact = sweep(moving, NOT_MOVED, step, fixed, 0.0, Axes.between(moving, fixed, null));
-        return contact == null ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(contact.time());
+    public static Optional<Meeting> firstContact(Box moving, Vector3dc step, Box fixed) {
+        return firstContact(moving, step, fixed, 0.0);
+    }
+
+    /**
+     * The same for a box that may stay {@code deepest} into what it is in already, as {@link #resolve} lets a body: an overlap that deep
+     * is no meeting, so a box sliding along a wall it touches meets nothing, and one going deeper meets it at once (time 0).
+     */
+    public static Optional<Meeting> firstContact(Box moving, Vector3dc step, Box fixed, double deepest) {
+        Contact contact = sweep(moving, NOT_MOVED, step, fixed, deepest, Axes.between(moving, fixed, null));
+        if (contact == null) {
+            return Optional.empty();
+        }
+        Vector3d into = new Vector3d(contact.axis()).normalize();
+        if (into.dot(step) < 0.0) {
+            into.negate();
+        }
+        return Optional.of(new Meeting(contact.time(), into));
     }
 
     @Nullable
