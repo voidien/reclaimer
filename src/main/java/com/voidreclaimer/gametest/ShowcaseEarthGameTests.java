@@ -1,6 +1,8 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.monolith.HouseDesign;
 import com.voidreclaimer.debug.showcase.Exhibit;
 import com.voidreclaimer.debug.showcase.Showcase;
 import com.voidreclaimer.debug.showcase.ShowcaseBuilder;
@@ -10,6 +12,10 @@ import com.voidreclaimer.earth.EarthRestoration;
 import com.voidreclaimer.earth.PortalLinks;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
+import com.voidreclaimer.monolith.MonolithBlockEntity;
+import com.voidreclaimer.monolith.Monoliths;
+import com.voidreclaimer.monolith.Village;
+import com.voidreclaimer.monolith.Villagers;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.List;
 import java.util.Set;
@@ -18,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -146,5 +153,46 @@ public final class ShowcaseEarthGameTests {
             undo.run();
             helper.succeed();
         });
+    }
+
+    /**
+     * The village, with the sector marked healed by the test rather than healed chunk by chunk ({@link Site#SKIP_HEAL}): the Monolith is
+     * raised, a house is finished, a villager came, and it is left dark. Built once, as a village takes most of the time a test has;
+     * the Monolith, its houses, its villagers and the sector's bit are put back afterwards. Its own batch: its long build would hold up the
+     * queue the other Earth tests wait in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = BATCH + "_village")
+    public static void showcaseEarthVillage(GameTestHelper helper) {
+        ServerLevel earth = earth(helper);
+        Runnable unmark = markSector(earth, 10, true);
+        Site site = site(helper, exhibit(helper, "earth_village"), Set.of(Site.SKIP_HEAL));
+        Runnable undo = () -> {
+            clearVillage(earth, site);
+            unmark.run();
+        };
+        build(helper, site, 850, undo, () -> {
+            List<String> problems = ShowcaseChecks.problems(site);
+            helper.assertTrue(problems.isEmpty(), "earth_village built wrong: " + problems);
+            undo.run();
+            helper.succeed();
+        });
+    }
+
+    /** Takes the village away: its houses, its villagers, its stones and its Monolith, which leaves the level's list as it goes. */
+    private static void clearVillage(ServerLevel earth, Site site) {
+        if (!(earth.getBlockEntity(site.anchor()) instanceof MonolithBlockEntity monolith)) {
+            return;
+        }
+        var designs = earth.registryAccess().registryOrThrow(VoidReclaimerRegistries.HOUSE_DESIGN);
+        for (Village.House house : monolith.village().houses()) {
+            HouseDesign design = designs.get(house.design());
+            if (design != null) {
+                design.cells().forEach(cell -> earth.setBlock(house.corner().offset(cell.at()), Blocks.AIR.defaultBlockState(), 2));
+            }
+        }
+        Villagers.around(earth, monolith).forEach(net.minecraft.world.entity.Entity::discard);
+        Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(site.anchor().offset(cell), Blocks.AIR.defaultBlockState(), 2));
+        monolith.clearContent();
+        earth.setBlock(site.anchor(), Blocks.AIR.defaultBlockState(), 3);
     }
 }

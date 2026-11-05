@@ -8,6 +8,6 @@ public final class EarthVillage {
     private EarthVillage() {}
 
     public static List<Exhibit> exhibits() {
-        return List.of();
+        return List.of(new VillageExhibit(), new AirshipExhibit());
     }
 }
