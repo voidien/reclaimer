@@ -72,7 +72,97 @@ public final class Holds {
         hold.lastWorld = entity.position();
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
         HELD.computeIfAbsent(entity.level(), key -> ConcurrentHashMap.newKeySet()).add(entity);
+        sync(entity, hold);
         return hold;
+    }
+
+    /** Every this many ticks a held body's state goes to the players who see it again, to correct their copy. */
+    private static final int SYNC_TICKS = 4;
+
+    /** Tells the players who see {@code entity} where it is in its frame, or that it was let go. */
+    private static void sync(Entity entity, @Nullable Hold hold) {
+        if (entity.level().isClientSide()) {
+            return;
+        }
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(entity, payload(entity, hold));
+    }
+
+    private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, @Nullable Hold hold) {
+        return hold == null ? com.voidreclaimer.network.HeldStatePayload.letGo(entity.getId())
+                : new com.voidreclaimer.network.HeldStatePayload(entity.getId(), true, hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded);
+    }
+
+    /** A player starts seeing a held body: it is told the body's frame at once. */
+    @SubscribeEvent
+    static void onStartTracking(net.neoforged.neoforge.event.entity.player.PlayerEvent.StartTracking event) {
+        Hold hold = of(event.getTarget());
+        if (hold != null && event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload(event.getTarget(), hold));
+        }
+    }
+
+    /**
+     * On a client: the server's word on a held body. Its copy of the hold is set or cleared; a body the client moves itself (its own
+     * player) is left to its own travel.
+     */
+    public static void applySync(Level level, com.voidreclaimer.network.HeldStatePayload payload) {
+        Entity entity = level.getEntity(payload.entity());
+        if (entity == null || entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer()) {
+            return;
+        }
+        Hold hold = of(entity);
+        if (!payload.held()) {
+            if (hold != null) {
+                ((HeldEntity) entity).void_reclaimer$setHold(null);
+                Set<Entity> held = HELD.get(level);
+                if (held != null) {
+                    held.remove(entity);
+                }
+            }
+            return;
+        }
+        if (hold == null || !hold.ship.equals(payload.ship()) || hold.up != payload.up()) {
+            hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
+            ((HeldEntity) entity).void_reclaimer$setHold(hold);
+            HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
+        }
+        hold.pull = payload.pull();
+        hold.feet = payload.feet();
+        hold.velocity = payload.velocity();
+        hold.grounded = payload.grounded();
+    }
+
+    /**
+     * Each client tick: every held body the client doesn't move itself goes on along its frame at the speed the server last gave, among
+     * the ship's blocks as the client has them, and is placed by the client's copy of the ship's pose. The server corrects it every few
+     * ticks.
+     */
+    public static void placeOnClient(Level level) {
+        for (Entity entity : held(level)) {
+            Hold hold = of(entity);
+            if (hold == null || entity.isRemoved() || entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer()) {
+                continue;
+            }
+            SubLevel ship = ship(level, hold.ship);
+            if (ship == null) {
+                continue;
+            }
+            // A tick of the frame's pull along its down, as the server adds: a body at rest stays on its deck, a falling one goes on falling.
+            Vec3 down = Vec3.atLowerCornerOf(hold.up.getOpposite().getNormal()).scale(hold.pull);
+            hold.velocity = sweep(entity, hold, hold.velocity.add(down), 0.0, true);
+            place(entity, ship.logicalPose(), hold, false);
+        }
+    }
+
+    /** Where to draw a held body this frame, and how to turn it: by the pose the ship is drawn with, which can lag its latest. */
+    @Nullable
+    public static org.joml.Quaterniond drawnTurn(Entity entity, dev.ryanhcode.sable.companion.math.Pose3dc drawn) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return null;
+        }
+        Vec3 up = hold.upVector();
+        return new org.joml.Quaterniond(drawn.orientation()).mul(new org.joml.Quaterniond().rotationTo(0, 1, 0, up.x, up.y, up.z));
     }
 
     /** The most a body is lifted to get its world-upright box clear of the ship when it is let go. */
@@ -102,6 +192,7 @@ public final class Holds {
             held.remove(entity);
         }
         entity.setDeltaMovement(hold.worldSpeed);
+        sync(entity, null);
     }
 
     /** Walks a held body across up at {@code localWalk} blocks a tick, in the ship's coordinates, until set to zero: a test's walk. */
@@ -271,6 +362,21 @@ public final class Holds {
         return ship.logicalPose().transformPosition(local);
     }
 
+    /**
+     * Where a held body's eyes are in the world: along its frame's up from its feet, by the ship's pose. Its light is read here, so a
+     * body on a wall is lit by the air in front of the wall, not by the wall its world-upright eye height would put it in. Null when not
+     * held.
+     */
+    @Nullable
+    public static Vec3 eyes(Entity entity) {
+        Hold hold = of(entity);
+        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
+        if (ship == null) {
+            return null;
+        }
+        return ship.logicalPose().transformPosition(hold.feet.add(hold.upVector().scale(entity.getEyeHeight())));
+    }
+
     /** What each ship field pulls {@code entity} with, and which way is up for it there: a plane field's face, a point field's nearest. */
     private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Entity entity) {
         List<HoldRule.Pull> out = new ArrayList<>();
@@ -298,7 +404,7 @@ public final class Holds {
     }
 
     @Nullable
-    private static SubLevel ship(Level level, UUID id) {
+    public static SubLevel ship(Level level, UUID id) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);
         SubLevel ship = container == null ? null : container.getSubLevel(id);
         return ship == null || ship.isRemoved() ? null : ship;
@@ -544,11 +650,15 @@ public final class Holds {
                 }
                 hold.driftAfterServer = Math.max(hold.driftAfterServer, drift(entity, hold, ship));
                 place(entity, ship.logicalPose(), hold, false);
+                if ((level.getGameTime() + entity.getId()) % SYNC_TICKS == 0) {
+                    sync(entity, hold);
+                }
             }
         }
     }
 
-    private static List<Entity> held(Level level) {
+    /** The bodies held in {@code level} now, on either side. */
+    public static List<Entity> held(Level level) {
         Set<Entity> set = HELD.get(level);
         return set == null ? List.of() : List.copyOf(set);
     }

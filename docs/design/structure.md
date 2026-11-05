@@ -51,6 +51,7 @@ src/main/java/com/voidreclaimer/
 │   ├── input/                    keybinds, thrust input sampling
 │   ├── hud/                      dust meter, Dust Sensor overlay
 │   ├── screen/                   replicator, assembly, machine screens
+│   ├── hold/                     bodies held in a ship's frame as the client has them: their state from the server, drawn turned
 │   └── render/                   GeckoLib body/part/drone renderers, player model replacement
 ├── link/                         remote control: BodyHost (a body nobody is in), HostRole
 ├── ship/                         7b: block ship thrusters (Sable actors), ThrusterMath, the Helm (seat, PilotInput, ThrustAllocator, Ships)

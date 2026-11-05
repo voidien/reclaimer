@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A held body ({@link Holds}) is moved in its ship's frame. Every {@code move} of one goes there instead, so neither vanilla's collision of
@@ -39,6 +40,17 @@ abstract class HeldEntityMixin implements HeldEntity {
         if (void_reclaimer$hold != null) {
             Holds.move((Entity) (Object) this, type, delta);
             ci.cancel();
+        }
+    }
+
+    /** A held body's light is read at its eyes along its frame's up ({@link Holds#eyes}), not at its world-upright eye height. */
+    @Inject(method = "getLightProbePosition", at = @At("HEAD"), cancellable = true)
+    private void void_reclaimer$lightOfHeld(float partialTicks, CallbackInfoReturnable<Vec3> cir) {
+        if (void_reclaimer$hold != null) {
+            Vec3 eyes = Holds.eyes((Entity) (Object) this);
+            if (eyes != null) {
+                cir.setReturnValue(eyes);
+            }
         }
     }
 }

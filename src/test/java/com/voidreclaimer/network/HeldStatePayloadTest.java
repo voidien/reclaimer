@@ -1,0 +1,35 @@
+package com.voidreclaimer.network;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import io.netty.buffer.Unpooled;
+import java.util.UUID;
+import net.minecraft.core.Direction;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+/** A held body's frame reaches the client as the server had it, and a let-go carries only the entity. */
+class HeldStatePayloadTest {
+    private static HeldStatePayload roundTrip(HeldStatePayload payload) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        HeldStatePayload.STREAM_CODEC.encode(buf, payload);
+        HeldStatePayload read = HeldStatePayload.STREAM_CODEC.decode(buf);
+        assertEquals(0, buf.readableBytes(), "bytes left over after reading " + payload);
+        return read;
+    }
+
+    @Test
+    void aHoldComesBackWhole() {
+        for (Direction up : Direction.values()) {
+            HeldStatePayload sent = new HeldStatePayload(42, true, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), up, 0.0625,
+                    new Vec3(20_481_032.5, 2.0, 20_481_036.25), new Vec3(0.01, -0.08, 0.3), up.ordinal() % 2 == 0);
+            assertEquals(sent, roundTrip(sent));
+        }
+    }
+
+    @Test
+    void aLetGoComesBackAsALetGo() {
+        assertEquals(HeldStatePayload.letGo(7), roundTrip(HeldStatePayload.letGo(7)));
+    }
+}

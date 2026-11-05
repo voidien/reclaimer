@@ -1,0 +1,61 @@
+package com.voidreclaimer.network;
+
+import com.voidreclaimer.VoidReclaimer;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.Direction;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+/**
+ * Server to client: an entity is held in a ship's frame ({@code space.hold}), or no longer is. The client places it by its own copy of the
+ * ship's pose and draws it turned to the frame's up, so a body on a moving ship's wall stays on the wall between the server's position
+ * updates. Sent when a hold starts or ends, every few ticks while it lasts, and when a player starts seeing the entity.
+ */
+public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded)
+        implements CustomPacketPayload {
+    public static final Type<HeldStatePayload> TYPE = new Type<>(VoidReclaimer.id("held_state"));
+    private static final UUID NONE = new UUID(0L, 0L);
+
+    public static final StreamCodec<FriendlyByteBuf, HeldStatePayload> STREAM_CODEC = StreamCodec.of(HeldStatePayload::write, HeldStatePayload::read);
+
+    /** Client-side receiver, installed by the client entrypoint; keeps this class free of client references. */
+    public static volatile Consumer<HeldStatePayload> clientHandler = payload -> {};
+
+    public static HeldStatePayload letGo(int entity) {
+        return new HeldStatePayload(entity, false, NONE, Direction.UP, 0.0, Vec3.ZERO, Vec3.ZERO, false);
+    }
+
+    private static void write(FriendlyByteBuf buf, HeldStatePayload payload) {
+        buf.writeVarInt(payload.entity);
+        buf.writeBoolean(payload.held);
+        if (payload.held) {
+            buf.writeUUID(payload.ship);
+            buf.writeByte(payload.up.get3DDataValue());
+            buf.writeDouble(payload.pull);
+            buf.writeVec3(payload.feet);
+            buf.writeVec3(payload.velocity);
+            buf.writeBoolean(payload.grounded);
+        }
+    }
+
+    private static HeldStatePayload read(FriendlyByteBuf buf) {
+        int entity = buf.readVarInt();
+        if (!buf.readBoolean()) {
+            return letGo(entity);
+        }
+        return new HeldStatePayload(entity, true, buf.readUUID(), Direction.from3DDataValue(buf.readByte()), buf.readDouble(), buf.readVec3(), buf.readVec3(), buf.readBoolean());
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    static void handle(HeldStatePayload payload, IPayloadContext context) {
+        clientHandler.accept(payload);
+    }
+}
