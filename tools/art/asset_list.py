@@ -262,6 +262,7 @@ block('deck_grating', 'block/deck_grating.png', 'open steel deck grating, a grid
 block('hull_door_bottom', 'block/hull_door_bottom.png', 'lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot', tile='no')
 block('hull_door_top', 'block/hull_door_top.png', 'upper half of the same door: framed panel with a square window cut through (transparent) and a cyan strip below it', tile='no')
 block('hull_hatch', 'block/hull_hatch.png', 'a square steel hatch: framed, a dark X brace, a small cyan handle near one edge', tile='no')
+block('sliding_hatch', 'block/sliding_hatch.png', 'a sliding steel door panel: horizontal ribs, a thin cyan seam down the middle, hazard stripes on the two side edges', tile='yes')
 block('hull_frame', 'block/hull_frame.png', 'side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web', tile='yes')
 block('hull_frame_end', 'block/hull_frame_end.png', 'the end of the same steel I-beam: an I profile on dark steel', tile='yes')
 block('hull_truss', 'block/hull_truss.png', 'an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts', tile='yes')

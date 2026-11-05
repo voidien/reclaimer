@@ -69,6 +69,8 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.UplinkSeatBlockEntity>> UPLINK_SEAT = BLOCK_ENTITIES.register("uplink_seat",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.UplinkSeatBlockEntity::new, ModBlocks.UPLINK_SEAT.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.SlidingHatchBlockEntity>> SLIDING_HATCH = BLOCK_ENTITIES.register("sliding_hatch",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.SlidingHatchBlockEntity::new, ModBlocks.SLIDING_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.RelayBlockEntity>> RELAY = BLOCK_ENTITIES.register("relay",

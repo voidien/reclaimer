@@ -1,0 +1,193 @@
+package com.voidreclaimer.hull;
+
+import com.mojang.serialization.MapCodec;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A Sliding Hatch: a steel panel across the middle of its block, on any face (the owner's answers of 2026-11-04), that slides aside into
+ * the frame. Touching hatches across the same {@link #AXIS} and sliding the same way join into one door ({@link SlidingHatches}), up to
+ * 16 x 16; a computer may open it partway and set its speed. {@link #OPEN} says whether this block lets things through: open, it is
+ * empty, so a ship can pass. Drawn by its block entity's renderer, which slides the panel.
+ */
+public class SlidingHatchBlock extends BaseEntityBlock {
+    public static final MapCodec<SlidingHatchBlock> CODEC = simpleCodec(SlidingHatchBlock::new);
+    /** The axis the panel lies across: a hatch on a floor is across Y. */
+    public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
+    /** The way it slides open: never along {@link #AXIS}. */
+    public static final DirectionProperty SLIDE = DirectionProperty.create("slide");
+    /** Whether this block lets things through: in a door open partway, only the blocks its panels have cleared. */
+    public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+    /** A redstone signal at this block; one powered block holds its whole door open. */
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    private static final VoxelShape ACROSS_X = Block.box(6, 0, 0, 10, 16, 16);
+    private static final VoxelShape ACROSS_Y = Block.box(0, 6, 0, 16, 10, 16);
+    private static final VoxelShape ACROSS_Z = Block.box(0, 0, 6, 16, 16, 10);
+
+    public SlidingHatchBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.Z).setValue(SLIDE, Direction.EAST).setValue(OPEN, false)
+                .setValue(POWERED, false));
+    }
+
+    @Override
+    protected MapCodec<SlidingHatchBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(AXIS, SLIDE, OPEN, POWERED);
+    }
+
+    /** The panel shut: 4 px across the middle. */
+    public static VoxelShape panel(Direction.Axis axis) {
+        return switch (axis) {
+            case X -> ACROSS_X;
+            case Y -> ACROSS_Y;
+            case Z -> ACROSS_Z;
+        };
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(OPEN) ? Shapes.empty() : panel(state.getValue(AXIS));
+    }
+
+    /** Its frame can still be hit, opened or broken while it is open, though nothing collides with it. */
+    @Override
+    protected VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return panel(state.getValue(AXIS));
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
+    /**
+     * Across the way the player looks. It slides as a touching hatch across the same axis does, so a door built block by block joins;
+     * alone, it slides toward the block it was placed against, into the wall.
+     */
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        Direction.Axis axis = context.getNearestLookingDirection().getAxis();
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        Direction slide = null;
+        for (Direction direction : Direction.values()) {
+            BlockState next = level.getBlockState(pos.relative(direction));
+            if (direction.getAxis() != axis && next.getBlock() instanceof SlidingHatchBlock && next.getValue(AXIS) == axis) {
+                slide = next.getValue(SLIDE);
+                break;
+            }
+        }
+        if (slide == null) {
+            Direction against = context.getClickedFace().getOpposite();
+            slide = against.getAxis() != axis ? against : firstBeside(context, axis);
+        }
+        return defaultBlockState().setValue(AXIS, axis).setValue(SLIDE, slide).setValue(POWERED, level.hasNeighborSignal(pos));
+    }
+
+    /** Placed into a door, it takes up the door's place, or opens with it if a signal holds it. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
+        if (!level.isClientSide()) {
+            SlidingHatches.settle(level, pos);
+        }
+    }
+
+    /** Taken out of a door, the rest of it works out its new width. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        super.onRemove(state, level, pos, newState, moving);
+        if (level.isClientSide() || newState.is(this)) {
+            return;
+        }
+        Direction.Axis axis = state.getValue(AXIS);
+        for (Direction direction : Direction.values()) {
+            BlockPos next = pos.relative(direction);
+            BlockState neighbour = level.getBlockState(next);
+            if (direction.getAxis() != axis && neighbour.is(this) && neighbour.getValue(AXIS) == axis && neighbour.getValue(SLIDE) == state.getValue(SLIDE)) {
+                SlidingHatches.settle(level, next);
+            }
+        }
+    }
+
+    private static Direction firstBeside(BlockPlaceContext context, Direction.Axis axis) {
+        for (Direction direction : context.getNearestLookingDirections()) {
+            if (direction.getAxis() != axis) {
+                return direction;
+            }
+        }
+        return axis == Direction.Axis.Y ? Direction.NORTH : Direction.UP;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide()) {
+            SlidingHatches.setOpen(level, pos, SlidingHatches.target(level, pos) <= 0f, player);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
+        if (level.isClientSide()) {
+            return;
+        }
+        boolean signal = level.hasNeighborSignal(pos);
+        if (signal != state.getValue(POWERED)) {
+            level.setBlock(pos, state.setValue(POWERED, signal), Block.UPDATE_CLIENTS);
+            SlidingHatches.followRedstone(level, pos);
+        }
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new SlidingHatchBlockEntity(pos, state);
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return state.getValue(OPEN);
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        Direction.Axis axis = state.getValue(AXIS);
+        Direction.Axis turned = axis == Direction.Axis.Y || rotation == Rotation.NONE || rotation == Rotation.CLOCKWISE_180 ? axis
+                : axis == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
+        return state.setValue(AXIS, turned).setValue(SLIDE, rotation.rotate(state.getValue(SLIDE)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(SLIDE, mirror.mirror(state.getValue(SLIDE)));
+    }
+}

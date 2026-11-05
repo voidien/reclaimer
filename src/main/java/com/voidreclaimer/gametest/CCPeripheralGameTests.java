@@ -505,6 +505,48 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * A Sliding Hatch door is a peripheral that opens partway and at a speed (the owner's ask of 2026-11-04): half open, the half away from
+     * the wall lets things through and the half by it doesn't; a speed out of range is kept in range; redstone still holds it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSlidingHatchIsAPeripheral(GameTestHelper helper) {
+        BlockPos west = new BlockPos(275_852, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, west.east(2), 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var east = ModBlocks.SLIDING_HATCH.get().defaultBlockState().setValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS, Direction.Axis.Z)
+                    .setValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, Direction.EAST);
+            for (int x = 0; x < 4; x++) {
+                level.setBlock(west.east(x), east, 3);
+            }
+            var peripheral = capability(level, west);
+            helper.assertTrue(peripheral instanceof com.voidreclaimer.compat.cc.SlidingHatchPeripheral && "void_reclaimer:sliding_hatch".equals(peripheral.getType()),
+                    "CC finds no sliding hatch peripheral: " + peripheral);
+            for (String name : List.of("isOpen", "open", "close", "toggle", "isPowered", "getOpenness", "setOpenness", "isMoving", "getSpeed", "setSpeed", "getSize")) {
+                requireLuaFunction(helper, com.voidreclaimer.compat.cc.SlidingHatchPeripheral.class, name);
+            }
+            var lua = (com.voidreclaimer.compat.cc.SlidingHatchPeripheral) peripheral;
+            helper.assertTrue(lua.getSize().get("blocks").equals(4) && !lua.isOpen() && lua.getOpenness() == 0, "a new door of four reads shut: " + lua.getSize());
+            helper.assertTrue(lua.setOpenness(0.5) && lua.isOpen() && lua.getOpenness() == 0.5 && lua.isMoving(), "setOpenness(0.5) sends it halfway");
+            List<Boolean> clear = new java.util.ArrayList<>();
+            for (int x = 0; x < 4; x++) {
+                clear.add(level.getBlockState(west.east(x)).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN));
+            }
+            helper.assertTrue(clear.equals(List.of(true, true, false, false)), "half open, the half away from the wall lets things through: " + clear);
+            helper.assertTrue(lua.setSpeed(2) == 2 && ((com.voidreclaimer.hull.SlidingHatchBlockEntity) level.getBlockEntity(west.east(3))).speed() == 2f,
+                    "setSpeed sets the whole door's speed");
+            helper.assertTrue(lua.setSpeed(100) == com.voidreclaimer.hull.DoorGroups.FASTEST_SPEED, "a speed out of range is kept in range: " + lua.getSpeed());
+            helper.assertTrue(lua.close() && !lua.isOpen(), "close() shuts it from partway");
+            level.setBlock(west.east(3).below(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            helper.assertTrue(lua.isPowered() && lua.getOpenness() == 1 && !lua.setOpenness(0.25) && !lua.close(), "redstone holds the door fully open");
+            level.removeBlock(west.east(3).below(), false);
+            for (int x = 0; x < 4; x++) {
+                level.removeBlock(west.east(x), false);
+            }
+            helper.succeed();
+        });
+    }
+
     /** A ship light reads its power and state, and a script switches it off and on. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theShipLightIsAPeripheral(GameTestHelper helper) {

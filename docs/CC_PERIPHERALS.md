@@ -198,6 +198,20 @@ A plain block, found through the peripheral capability; a door answers from eith
 | `toggle()` | opens it if shut, shuts it if open; false if redstone holds it |
 | `isPowered()` | whether a redstone signal holds it open, which a script can't override |
 
+## Sliding Hatch (`SlidingHatchPeripheral`)
+A plain block, found through the peripheral capability. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
+
+| Function | Returns |
+|---|---|
+| `isOpen()` | whether the door is open at all, partway or more |
+| `open()`, `close()`, `toggle()` | moves it fully open or shut; false if it was so already or redstone holds it |
+| `isPowered()` | whether a redstone signal at any of its blocks holds it open |
+| `getOpenness()` | how far open it is going, from 0 shut to 1 open |
+| `setOpenness(openness)` | sends it partway; the blocks its panels clear let things through, a whole block at a time from the side away from the wall. False if it is there already or redstone holds it |
+| `isMoving()` | whether its panels are still on their way |
+| `getSpeed()`, `setSpeed(speed)` | its speed as a share of the usual, from 0.25 to 4, kept with the door; `setSpeed` returns what it was set to |
+| `getSize()` | `{blocks, travel}`: how many hatches the door joins, and how many blocks its panels slide to clear it |
+
 ## Hull Lamp and Light Strip (`ShipLightPeripheral`)
 A ship light shines while it is switched on, has power and has no redstone signal. Touching lights share their power.
 

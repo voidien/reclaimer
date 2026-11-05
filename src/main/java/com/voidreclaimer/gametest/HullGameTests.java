@@ -179,6 +179,78 @@ public class HullGameTests {
         });
     }
 
+    /**
+     * Sliding Hatches join into one door (the owner's answer of 2026-11-04): touching hatches across the same axis that slide the same
+     * way open and shut as one, and open they are empty, so a ship passes. One with another slide or axis stays apart. A signal at any
+     * block holds the door open, and a script can't shut it then. A hatch placed beside a door slides as the door does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void slidingHatchesJoinIntoOneDoor(GameTestHelper helper) {
+        BlockPos corner = new BlockPos(275_844, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, corner.offset(1, 1, 0), 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockState east = ModBlocks.SLIDING_HATCH.get().defaultBlockState().setValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS, net.minecraft.core.Direction.Axis.Z)
+                    .setValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, net.minecraft.core.Direction.EAST);
+            List<BlockPos> door = new ArrayList<>();
+            for (int x = 0; x < 3; x++) {
+                for (int y = 0; y < 2; y++) {
+                    door.add(corner.offset(x, y, 0));
+                    level.setBlock(corner.offset(x, y, 0), east, 3);
+                }
+            }
+            BlockPos otherSlide = corner.west();
+            level.setBlock(otherSlide, east.setValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, net.minecraft.core.Direction.WEST), 3);
+            BlockPos otherAxis = corner.east(3);
+            level.setBlock(otherAxis, east.setValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS, net.minecraft.core.Direction.Axis.X), 3);
+            helper.assertTrue(com.voidreclaimer.hull.SlidingHatches.door(level, corner).size() == 6, "the door should be six hatches: "
+                    + com.voidreclaimer.hull.SlidingHatches.door(level, corner));
+            helper.assertTrue(com.voidreclaimer.hull.HullDoors.setOpen(level, corner.offset(2, 1, 0), true), "a script opens the door from any block");
+            for (BlockPos at : door) {
+                BlockState state = level.getBlockState(at);
+                helper.assertTrue(state.getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN) && state.getCollisionShape(level, at).isEmpty(),
+                        "every block of the door opens and lets a ship through: " + at);
+                var hatch = (com.voidreclaimer.hull.SlidingHatchBlockEntity) level.getBlockEntity(at);
+                helper.assertTrue(hatch.travel() == 3 && hatch.movedAt() == level.getGameTime(), "each panel slides the door's width, 3: " + hatch.travel());
+            }
+            helper.assertTrue(!level.getBlockState(otherSlide).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN)
+                    && !level.getBlockState(otherAxis).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN), "hatches with another slide or axis stay shut");
+            level.setBlock(corner.offset(1, -1, 0), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            helper.assertTrue(com.voidreclaimer.hull.HullDoors.isPowered(level, corner.offset(2, 1, 0)) && !com.voidreclaimer.hull.HullDoors.setOpen(level, corner, false),
+                    "a signal at one block holds the whole door open against a script");
+            level.removeBlock(corner.offset(1, -1, 0), false);
+            helper.assertTrue(door.stream().noneMatch(at -> level.getBlockState(at).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN)),
+                    "when the last signal goes the door shuts");
+            helper.assertTrue(!level.getBlockState(corner).getCollisionShape(level, corner).isEmpty(), "shut, it stops a ship again");
+
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, corner.getX() + 0.5, corner.getY(), corner.getZ() + 3.5);
+            try {
+                level.getBlockState(corner).useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(
+                        net.minecraft.world.phys.Vec3.atCenterOf(corner), net.minecraft.core.Direction.SOUTH, corner, false));
+                helper.assertTrue(door.stream().allMatch(at -> level.getBlockState(at).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN)), "a hand opens the whole door");
+                player.setYRot(180f);
+                player.setYHeadRot(180f);
+                player.setXRot(0f);
+                var above = new net.minecraft.world.item.context.BlockPlaceContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SLIDING_HATCH.get()), new net.minecraft.world.phys.BlockHitResult(
+                                net.minecraft.world.phys.Vec3.atCenterOf(corner.above()), net.minecraft.core.Direction.UP, corner.above(), false));
+                BlockState placed = ModBlocks.SLIDING_HATCH.get().getStateForPlacement(above);
+                helper.assertTrue(placed.getValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS) == net.minecraft.core.Direction.Axis.Z
+                        && placed.getValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE) == net.minecraft.core.Direction.EAST,
+                        "a hatch placed on a door slides as the door does: " + placed);
+                // Take the column nearest the wall out: the rest of the door, still open, now slides two blocks.
+                level.removeBlock(corner.offset(2, 0, 0), false);
+                level.removeBlock(corner.offset(2, 1, 0), false);
+                var left = (com.voidreclaimer.hull.SlidingHatchBlockEntity) level.getBlockEntity(corner);
+                helper.assertTrue(left.travel() == 2 && left.target() == 1f && level.getBlockState(corner).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN),
+                        "a door that loses a column works out its new width and stays open: travel " + left.travel() + ", target " + left.target());
+            } finally {
+                TestPlayers.remove(player);
+            }
+            BlockPos.betweenClosed(corner.offset(-1, -1, 0), corner.offset(3, 2, 0)).forEach(p -> level.removeBlock(p, false));
+            helper.succeed();
+        });
+    }
+
     /** The paints are paint only: each weighs and breaks as a Hull Plate does, in every shape, and eight plates and a dye make eight. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void paintedPlatesAreHullPlatesInColour(GameTestHelper helper) {
