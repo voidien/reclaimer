@@ -18,6 +18,8 @@ public final class Hold {
     /** The speed relative to the ship, in its plot coordinates, blocks per tick. */
     public Vec3 velocity = Vec3.ZERO;
     public boolean grounded;
+    /** A held item or orb the frame has moved this tick: its own move is skipped until the tick ends. */
+    boolean movedThisTick;
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
     public boolean byRule;
     /** A walk across up, blocks per tick in the ship's coordinates, or zero: while it is set the body moves so, and grips otherwise. */

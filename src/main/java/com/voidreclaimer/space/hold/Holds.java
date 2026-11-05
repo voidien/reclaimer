@@ -158,13 +158,52 @@ public final class Holds {
     }
 
     /**
-     * Whether the hold rule may take {@code entity}: a living thing other than a player (who waits for walking in a frame) or a shell,
-     * not tagged {@code #void_reclaimer:never_held}, alive, and not riding, sleeping or in a fluid.
+     * Whether the hold rule may take {@code entity}: a living thing other than a player (who waits for walking in a frame) or a linked
+     * player's own body (a mirror, which stays where the player left it), or a loose item or XP orb; not tagged
+     * {@code #void_reclaimer:never_held}, alive, and not riding, sleeping or in a fluid.
      */
     static boolean eligible(Entity entity) {
-        return entity instanceof LivingEntity living && !(entity instanceof net.minecraft.world.entity.player.Player)
-                && !(entity instanceof com.voidreclaimer.link.BodyHost) && !entity.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD)
-                && living.isAlive() && !entity.isPassenger() && !living.isSleeping() && !entity.isInWater() && !entity.isInLava();
+        if (entity.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD) || !entity.isAlive() || entity.isPassenger() || entity.isInWater()
+                || entity.isInLava()) {
+            return false;
+        }
+        if (entity instanceof net.minecraft.world.entity.item.ItemEntity || entity instanceof net.minecraft.world.entity.ExperienceOrb) {
+            return true;
+        }
+        if (entity instanceof com.voidreclaimer.link.BodyHost host && host.role() == com.voidreclaimer.link.HostRole.MIRROR) {
+            return false;
+        }
+        return entity instanceof LivingEntity living && !(entity instanceof net.minecraft.world.entity.player.Player) && !living.isSleeping();
+    }
+
+    /**
+     * One tick of a held item or XP orb, which move themselves in their own tick rather than in a living thing's travel: the frame moves
+     * it here, first, and its own move this tick is then skipped ({@link #move}), so it moves once.
+     */
+    public static void tickLoose(Entity entity) {
+        Hold hold = of(entity);
+        if (hold == null || entity instanceof LivingEntity || entity.level().isClientSide()) {
+            return;
+        }
+        SubLevel ship = ship(entity.level(), hold.ship);
+        if (ship == null) {
+            release(entity);
+            return;
+        }
+        Pose3dc pose = ship.logicalPose();
+        Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
+        if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
+            hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
+        }
+        Vec3 up = hold.upVector();
+        Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
+        if (hold.grounded) {
+            Vec3 normal = up.scale(velocity.dot(up));
+            velocity = normal.add(velocity.subtract(normal).scale(GROUND_FRICTION));
+        }
+        hold.velocity = sweep(entity, hold, velocity, 0.0, true);
+        place(entity, pose, hold, true);
+        hold.movedThisTick = true;
     }
 
     /**
@@ -329,6 +368,10 @@ public final class Holds {
         if (hold == null) {
             return;
         }
+        if (type == MoverType.SELF && hold.movedThisTick) {
+            // A held item's own move: the frame moved it already this tick (tickLoose).
+            return;
+        }
         SubLevel ship = ship(entity.level(), hold.ship);
         if (ship == null) {
             release(entity);
@@ -441,6 +484,7 @@ public final class Holds {
         if (hold == null || entity.level().isClientSide()) {
             return;
         }
+        hold.movedThisTick = false;
         SubLevel ship = ship(entity.level(), hold.ship);
         if (ship == null) {
             return;

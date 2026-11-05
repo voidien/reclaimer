@@ -85,6 +85,50 @@ public final class HeldRuleGameTests {
         });
     }
 
+    /**
+     * A ship's field holds loose items, XP orbs and parked shells too, bringing them to rest on the deck; a linked player's own body (a
+     * mirror) stays where the player left it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_loose")
+    public static void itemsXpAndShellsAreHeldButNotAMirror(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(313_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(45)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            helper.runAfterDelay(5, () -> {
+                Vec3 itemAt = deck.world(deck.local(2.5, 1.5, 2.5));
+                var item = new net.minecraft.world.entity.item.ItemEntity(space, itemAt.x, itemAt.y, itemAt.z, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+                item.setDeltaMovement(Vec3.ZERO);
+                space.addFreshEntity(item);
+                Vec3 orbAt = deck.world(deck.local(-1.5, 1.5, 2.5));
+                var orb = new net.minecraft.world.entity.ExperienceOrb(space, orbAt.x, orbAt.y, orbAt.z, 3);
+                orb.setDeltaMovement(Vec3.ZERO);
+                space.addFreshEntity(orb);
+                var shell = com.voidreclaimer.link.BodyHost.spawn(space, deck.world(deck.local(1.5, 2.0, -1.0)), com.voidreclaimer.link.HostRole.SHELL,
+                        com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), null);
+                var mirror = com.voidreclaimer.link.BodyHost.spawn(space, deck.world(deck.local(-1.5, 2.0, -1.0)), com.voidreclaimer.link.HostRole.MIRROR,
+                        com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), null);
+                helper.runAfterDelay(60, () -> {
+                    String facts = String.format(Locale.ROOT, "item held %s, %.3f off the deck; orb held %s, %.3f off; shell held %s, %.3f off; mirror held %s",
+                            Holds.isHeld(item), deck.above(item), Holds.isHeld(orb), deck.above(orb), Holds.isHeld(shell), deck.above(shell), Holds.isHeld(mirror));
+                    helper.assertTrue(Holds.isHeld(item) && Math.abs(deck.above(item)) <= 0.02, "the item was not held to the deck: " + facts);
+                    helper.assertTrue(Holds.isHeld(orb) && Math.abs(deck.above(orb)) <= 0.02, "the orb was not held to the deck: " + facts);
+                    helper.assertTrue(Holds.isHeld(shell) && Math.abs(deck.above(shell)) <= 0.02, "the shell was not held to the deck: " + facts);
+                    helper.assertTrue(!Holds.isHeld(mirror), "a mirror was held: " + facts);
+                    Config.HOLD_BODIES.set(false);
+                    for (Entity entity : java.util.List.of(item, orb, shell, mirror)) {
+                        Holds.release(entity);
+                        entity.discard();
+                    }
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** With the switch off a ship's field holds nothing: the pig is pulled by zero-G's rules, as before. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "held_rule_off")
     public static void nothingIsHeldWithTheSwitchOff(GameTestHelper helper) {
