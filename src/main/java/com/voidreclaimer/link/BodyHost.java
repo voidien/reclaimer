@@ -74,6 +74,11 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         return spawn(level, where, role, body, owner, null);
     }
 
+    /** {@link #spawn(ServerLevel, Vec3, HostRole, BodyData, UUID)} with a lasting {@code id}, for a scene built the same each time: the caller removes any older host of that id first. */
+    public static BodyHost spawnWithId(ServerLevel level, Vec3 where, HostRole role, BodyData body, @Nullable UUID owner, UUID id) {
+        return spawn(level, where, role, body, owner, id);
+    }
+
     private static BodyHost spawn(ServerLevel level, Vec3 where, HostRole role, BodyData body, @Nullable UUID owner, @Nullable UUID id) {
         BodyHost host = new BodyHost(ModEntities.BODY_HOST.get(), level);
         if (id != null) {
