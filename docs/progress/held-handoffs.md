@@ -1,0 +1,15 @@
+## Held bodies, Phase 1.3–1.6: falls, steps, knocks, hand-offs
+- **Falls:** a fall builds up along the frame's down while a held body is off the ground. On landing it hurts as the height that reaches the same speed at normal gravity (distance times the pull's share), through `causeFallDamage`. `ZeroGravity.onLivingFall` leaves held bodies alone.
+- **Steps:** a walking held body makes step sounds from the block under its feet in the frame. Collision flags (`horizontalCollision`, `verticalCollision`, `verticalCollisionBelow`) follow the sweep.
+- **Knocks:** any change to a held body's world speed since the frame last set it (a knock, a push, an explosion; under 0.005 is vanilla's rounding) goes into its speed in the frame.
+- **No world jumps:** `HeldLivingEntityMixin` cancels vanilla's world-up jump for held bodies. On a wall that jump runs along the wall; the player's jump along the frame's up comes with Phase 2.
+- **Hand-offs:** letting go lifts a standing body along its up until its world-upright box is clear of the ship, tested with `BodyBoxes.push` against each block turned with the ship (`BoxCollision.onShip`, now public). The spike's kick is gone: lifted 0.24 at 30°, then 0.002 off its speed. Moving to another face doesn't lift.
+- Riding, sleeping, fluids and the field going all let go (Phase 1.2's rule). Riding is tested.
+- **Fixed on the way:** the end-of-tick snap was taking a knock for the frame's own speed.
+- **Tests:** `HeldHandoffGameTests`:
+  - a ten-block fall along a wall hurts at full pull and not at a tenth;
+  - a standing pig let go on a spinning deck is lifted clear, not kicked;
+  - a knock slides a pig along a wall and a held pig's jump does nothing;
+  - a pig that rides is let go.
+- **Faults checked:** five, each caught: no pull scaling, no lift, knocks ignored, riding not let go, and the jump guard. The jump test first passed with its fault in; fixed to drive the mob's jump control and measure any movement.
+- **Not built yet:** pistons and entity pushing go through the `move` hook from the spike but have no test of their own.

@@ -335,7 +335,7 @@ public final class BoxCollision {
     }
 
     /** A block's shape on a ship, as a box in the world that turns with the ship. */
-    static BodyBoxes.Box onShip(Pose3dc pose, AABB part) {
+    public static BodyBoxes.Box onShip(Pose3dc pose, AABB part) {
         Vec3 middle = pose.transformPosition(part.getCenter());
         Vector3dc scale = pose.scale();
         return new BodyBoxes.Box("", new Vector3d(middle.x, middle.y, middle.z),

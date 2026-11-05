@@ -163,7 +163,8 @@ public final class ZeroGravity {
     @SubscribeEvent
     static void onLivingFall(LivingFallEvent event) {
         LivingEntity entity = event.getEntity();
-        if (!ModDimensions.isDeepSpace(entity.level())) {
+        // A held body's fall is measured along its frame's down and scaled by its frame's pull already (space.hold.Holds).
+        if (!ModDimensions.isDeepSpace(entity.level()) || com.voidreclaimer.space.hold.Holds.isHeld(entity)) {
             return;
         }
         Vec3 pull = pullOn(entity);
