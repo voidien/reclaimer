@@ -160,6 +160,7 @@ The table of extension points is in `docs/design/extension-points.md`.
 ### Fixed sets (enums by design)
 - `HostRole` (`link`): what a `BodyHost` is for (shell, wreck, mirror). Each is a rule of remote control, not content; an unknown saved role reads as a shell, so a body is never lost.
 - `ShellOrder` (`link`): what a shell nobody is in does (hold, follow, come back). Each is a rule of remote control, not content; an unknown saved order reads as a hold.
+- `GravityMode` (`space`): what a Gravity Generator's field pulls toward (itself, or the face it stands on). Each is a rule of the field's math, not content; an unknown saved mode reads as a plane.
 - `ShellLinkEvent.Reason` (`api.event`): why a link ended (left, signal lost, body lost). Each is a rule of remote control, not content.
 - `ShellPrices` (`link`): the settings of the `link.shellPrices` config choice. Each is a preset of recipes, and new prices come from datapack recipes.
 - `RelicScanner.Size` (`relic`): what a Relic Scanner tells apart, read from a design's length. Each is a word on the HUD, not content.

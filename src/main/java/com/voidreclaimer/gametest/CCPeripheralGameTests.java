@@ -480,6 +480,39 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** The Gravity Generator is a peripheral: a script reads it and sets its mode, radius and strength, kept in range. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theGravityGeneratorIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(290_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.GravityGeneratorPeripheral();
+            var generator = place(level, pos, ModBlocks.GRAVITY_GENERATOR.get(), com.voidreclaimer.station.GravityGeneratorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Gravity Generator", "isOnline", "isPowered", "getMode", "setMode", "getRadius", "setRadius",
+                    "getMaxRadius", "getStrength", "setStrength", "getEnergy", "getEnergyCapacity", "getEnergyUse");
+            helper.assertTrue(!lua.isOnline(generator) && !lua.isPowered(generator) && "plane".equals(lua.getMode(generator)),
+                    "a new generator reads online " + lua.isOnline(generator) + ", mode " + lua.getMode(generator));
+            try {
+                helper.assertTrue("point".equals(lua.setMode(generator, "POINT")) && generator.mode() == com.voidreclaimer.space.GravityMode.POINT, "setMode did not set point");
+                lua.setMode(generator, "sideways");
+                helper.fail("setMode took an unknown mode");
+            } catch (dan200.computercraft.api.lua.LuaException expected) {
+                helper.assertTrue(generator.mode() == com.voidreclaimer.space.GravityMode.POINT, "a refused mode changed it to " + generator.mode());
+            }
+            helper.assertTrue(lua.setRadius(generator, 30) == 30 && lua.getRadius(generator) == 30, "setRadius(30) gave " + lua.getRadius(generator));
+            helper.assertTrue(lua.setRadius(generator, 100_000) == lua.getMaxRadius(generator), "setRadius past the largest gave " + lua.getRadius(generator));
+            helper.assertTrue(lua.setStrength(generator, 0.25) == 0.25 && lua.setStrength(generator, 9) == 1.0, "setStrength out of range gave " + lua.getStrength(generator));
+            int full = lua.getEnergyUse(generator);
+            lua.setStrength(generator, 0.25);
+            helper.assertTrue(lua.getEnergyUse(generator) < full, "a weaker field uses " + lua.getEnergyUse(generator) + " FE/t, a full one " + full);
+            helper.assertTrue(lua.getEnergyCapacity(generator) == com.voidreclaimer.Config.GRAVITY_FE_BUFFER.get(), "the buffer reads " + lua.getEnergyCapacity(generator));
+            generator.energy().receiveEnergy(500, false);
+            helper.assertTrue(lua.getEnergy(generator) == 500, "the energy reads " + lua.getEnergy(generator));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A Hull Hatch (and so a Hull Door) is a peripheral: a script opens, shuts and toggles it, but not against redstone. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHullDoorIsAPeripheral(GameTestHelper helper) {

@@ -1,0 +1,105 @@
+package com.voidreclaimer.space;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+class GravityFieldTest {
+    private static final Vec3 CENTRE = new Vec3(0.5, 0.5, 0.5);
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final double EPS = 1.0E-9;
+
+    @Test
+    void aPointFieldPullsTowardTheGenerator() {
+        Vec3 pull = GravityField.pull(GravityMode.POINT, CENTRE, UP, 16, 1.0, new Vec3(10.5, 0.5, 0.5));
+        assertEquals(-GravityField.NORMAL, pull.x, EPS, "from the east it pulls west: " + pull);
+        assertEquals(0.0, pull.y, EPS);
+        Vec3 above = GravityField.pull(GravityMode.POINT, CENTRE, UP, 16, 0.5, new Vec3(0.5, 8.5, 0.5));
+        assertEquals(-GravityField.NORMAL * 0.5, above.y, EPS, "half strength from above pulls down at half: " + above);
+    }
+
+    @Test
+    void nothingPullsOutsideTheSphere() {
+        assertEquals(Vec3.ZERO, GravityField.pull(GravityMode.POINT, CENTRE, UP, 16, 1.0, new Vec3(17.0, 0.5, 0.5)));
+        assertEquals(Vec3.ZERO, GravityField.pull(GravityMode.PLANE, CENTRE, UP, 16, 1.0, new Vec3(0.5, 17.0, 0.5)));
+        assertEquals(Vec3.ZERO, GravityField.pull(GravityMode.POINT, CENTRE, UP, 16, 0.0, new Vec3(5.0, 0.5, 0.5)), "strength 0 pulls nothing");
+    }
+
+    @Test
+    void aPointFieldIsStillAtItsMiddle() {
+        assertEquals(Vec3.ZERO, GravityField.pull(GravityMode.POINT, CENTRE, UP, 16, 1.0, CENTRE.add(0.2, 0.1, 0)));
+    }
+
+    @Test
+    void aPlaneFieldPullsOntoItsSurfaceOnItsOwnSide() {
+        Vec3 onFloor = GravityField.pull(GravityMode.PLANE, CENTRE, UP, 16, 1.0, new Vec3(6.0, 0.9, -3.0));
+        assertEquals(-GravityField.NORMAL, onFloor.y, EPS, "above the floor it pulls down: " + onFloor);
+        assertEquals(0.0, onFloor.x, EPS, "and only down, wherever along the floor");
+        Vec3 deckBelow = GravityField.pull(GravityMode.PLANE, CENTRE, UP, 16, 1.0, new Vec3(0.5, -2.0, 0.5));
+        assertEquals(Vec3.ZERO, deckBelow, "the deck under the floor is behind the surface");
+        Vec3 wall = new Vec3(1, 0, 0);
+        Vec3 offWall = GravityField.pull(GravityMode.PLANE, CENTRE, wall, 16, 1.0, new Vec3(4.0, 3.0, 0.5));
+        assertEquals(-GravityField.NORMAL, offWall.x, EPS, "fixed to a wall it pulls onto the wall: " + offWall);
+    }
+
+    @Test
+    void overlappingFieldsAddUpToNoMoreThanNormal() {
+        Vec3 one = new Vec3(0, -GravityField.NORMAL, 0);
+        assertEquals(GravityField.NORMAL, GravityField.add(one, one).length(), EPS);
+        Vec3 opposite = GravityField.add(one, one.scale(-1));
+        assertEquals(0.0, opposite.length(), EPS, "two fields facing each other cancel");
+        Vec3 half = GravityField.add(Vec3.ZERO, one.scale(0.5));
+        assertEquals(GravityField.NORMAL * 0.5, half.length(), EPS);
+    }
+
+    @Test
+    void onlyANearlyDownwardPullLetsYouStand() {
+        assertTrue(GravityField.upright(new Vec3(0, -0.08, 0), 30));
+        Vec3 at29 = new Vec3(Math.sin(Math.toRadians(29)), -Math.cos(Math.toRadians(29)), 0).scale(0.08);
+        Vec3 at31 = new Vec3(Math.sin(Math.toRadians(31)), -Math.cos(Math.toRadians(31)), 0).scale(0.08);
+        assertTrue(GravityField.upright(at29, 30));
+        assertFalse(GravityField.upright(at31, 30));
+        assertFalse(GravityField.upright(new Vec3(0.08, 0, 0), 30), "sideways");
+        assertFalse(GravityField.upright(new Vec3(0, 0.08, 0), 30), "up");
+        assertFalse(GravityField.upright(Vec3.ZERO, 30), "no pull");
+    }
+
+    @Test
+    void radiusAndStrengthStayInRange() {
+        assertEquals(1, GravityField.radius(0, 64));
+        assertEquals(64, GravityField.radius(500, 64));
+        assertEquals(20, GravityField.radius(20, 64));
+        assertEquals(0.0, GravityField.strength(-2));
+        assertEquals(1.0, GravityField.strength(3));
+        assertEquals(0.0, GravityField.strength(Double.NaN));
+    }
+
+    @Test
+    void aSneakClickStepsThroughTheRadii() {
+        assertEquals(8, GravityField.nextRadius(4, 64));
+        assertEquals(24, GravityField.nextRadius(20, 64), "a radius set by computer steps to the next one up");
+        assertEquals(4, GravityField.nextRadius(64, 64), "past the largest it starts again");
+        assertEquals(40, GravityField.nextRadius(32, 40), "a largest between steps is a step");
+        assertEquals(4, GravityField.nextRadius(40, 40));
+        assertEquals(2, GravityField.nextRadius(1, 2), "a largest below every step");
+        assertEquals(2, GravityField.nextRadius(2, 2));
+    }
+
+    @Test
+    void aBiggerFieldCostsMore() {
+        assertEquals(5 + 26, GravityField.fePerTick(16, 1.0, 5, 0.1));
+        assertEquals(5 + 13, GravityField.fePerTick(16, 0.5, 5, 0.1), "half strength, half the field's share");
+        assertEquals(5 + 410, GravityField.fePerTick(64, 1.0, 5, 0.1));
+        assertEquals(5, GravityField.fePerTick(64, 0.0, 5, 0.1));
+    }
+
+    @Test
+    void anUnknownModeReadsAsAPlane() {
+        assertEquals(GravityMode.POINT, GravityMode.of("point"));
+        assertEquals(GravityMode.PLANE, GravityMode.of("PLANE"));
+        assertEquals(GravityMode.PLANE, GravityMode.of("sideways"));
+    }
+}

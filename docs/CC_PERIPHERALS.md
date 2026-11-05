@@ -188,6 +188,20 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 | `getRelayCount()` | how many relays this dimension knows |
 
+## Gravity Generator (`GravityGeneratorPeripheral`)
+Its field is on while it has power and no redstone signal switches it off. A script sets what a wrench and a sneak-click set, and the strength, which only a script sets.
+
+| Function | Returns |
+|---|---|
+| `isOnline()` | whether its field is on |
+| `isPowered()` | whether a redstone signal switches it off, which a script can't override |
+| `getMode()`, `setMode(mode)` | `"point"` (toward itself) or `"plane"` (onto the face it stands on); an unknown mode is an error |
+| `getRadius()`, `setRadius(blocks)` | the field's radius, kept to 1 up to `getMaxRadius()`; the setter returns what it set |
+| `getMaxRadius()` | the largest radius this world allows (config `shipBlocks.gravityMaxRadius`) |
+| `getStrength()`, `setStrength(share)` | the pull, from 0 to 1 of normal gravity; the setter returns what it set. A weaker field uses less power |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getEnergyUse()` | Forge Energy it uses each tick it runs, for its field as set now |
+
 ## Hull Door and Hull Hatch (`DoorPeripheral`)
 A plain block, found through the peripheral capability; a door answers from either half. A script moves it as a hand would, but never against a redstone signal that holds it.
 
