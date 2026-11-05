@@ -198,6 +198,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue GRAVITY_FE_BUFFER;
     public static final ModConfigSpec.IntValue GRAVITY_MAX_RADIUS;
     public static final ModConfigSpec.IntValue GRAVITY_STAND_ANGLE;
+    public static final ModConfigSpec.BooleanValue HOLD_BODIES;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -645,6 +646,11 @@ public final class Config {
         FABRICATOR_FE_PER_TICK = BUILDER.comment("Forge Energy a Fabricator uses each tick it works on power (the owner's answer of 2026-11-04). 0: it never uses any.").defineInRange("fePerTick", 50, 0, 1_000_000);
         FABRICATOR_FE_BUFFER = BUILDER.comment("Forge Energy a Fabricator holds.").defineInRange("feBuffer", 8000, 1, 100_000_000);
         FABRICATOR_FE_SPEED = BUILDER.comment("How many times as fast a Fabricator works while it has power.").defineInRange("feSpeed", 4, 1, 64);
+        BUILDER.pop();
+
+        BUILDER.comment("Bodies held in a ship's frame (space/hold): moved by the mod among a ship's blocks in the ship's own coordinates, so they stand on its walls and ceilings and ride it exactly.").push("gravity");
+        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field on a ship holds bodies in that ship's frame. Off until the player can walk in one too; tests turn it on.")
+                .define("holdBodies", false);
         BUILDER.pop();
 
         BUILDER.comment("Ship and station blocks. Placeholder numbers.").push("shipBlocks");

@@ -85,6 +85,29 @@ final class HeldDecks {
         return entity;
     }
 
+    /**
+     * Lays a running plane-mode Gravity Generator on the deck's top at {@code offset} from its middle, facing up, with a full buffer and
+     * a field of {@code radius}: for {@link #build}'s {@code extra}, so it is aboard when the deck is assembled.
+     */
+    static void generatorOn(ServerLevel level, BlockPos top, BlockPos offset, int radius) {
+        BlockPos at = top.offset(offset);
+        level.setBlock(at, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState(), 3);
+        if (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
+            generator.setRadius(radius);
+            generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        }
+    }
+
+    /** The Gravity Generator aboard the deck, in its plot, or null. */
+    static com.voidreclaimer.station.GravityGeneratorBlockEntity generatorAboard(ServerLevel level, Deck deck) {
+        for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(level, deck.ship())) {
+            if (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
+                return generator;
+            }
+        }
+        return null;
+    }
+
     /** Spins the deck about its own up and moves it along, from now on (nothing slows a ship in deep space). */
     static void setMoving(Deck deck, double spin, Vec3 drift) {
         RigidBodyHandle handle = RigidBodyHandle.of(deck.ship());

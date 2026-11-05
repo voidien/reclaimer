@@ -10,6 +10,8 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:milestone` | Synced datapack registry (`api.milestone.Milestone`) | `criterion`, `order`, optional `title`/`hint`/`log_title`/`log_text` |
 | `#void_reclaimer:shield_cells` | Item tag | What a Shield Pylon takes |
 | `#void_reclaimer:not_fabricated` | Item tag | Items the Fabricator never makes: a crafting recipe whose result is in it is neither listed in its screen nor run. Empty by default (the owner's answer of 2026-11-04) |
+| `#void_reclaimer:never_held` | Entity type tag | Entities a Gravity Generator's field on a ship never holds in the ship's frame (`space/hold`); they stay with vanilla's and Sable's movement. Empty by default (`HeldRuleGameTests`, the GameTest pack adds cows) |
+| `BodyHoldEvent` (`Enter`, cancellable; `Leave`) | Event (`api.event`) | A body taken into a ship's frame by a field on that ship, or let go. Cancel `Enter` to keep one body out (`HeldRuleGameTests`, a test listener) |
 | `#void_reclaimer:pulled_by_gravity_fields` | Entity type tag | What a Gravity Generator's field pulls besides living things (they always feel it): items, XP orbs and falling blocks. A pack adds arrows, minecarts or its own entities (`GravityGameTests.anEntityTypeInTheTagIsPulled`) |
 | `#void_reclaimer:heater_fuel` | Item tag | What a Heater burns to stay heated: Carbon Flakes. Forge Energy superheats it (config `heater`) |
 | `PylonChargedEvent` | Event (`api.event`) | Once, when a pylon is fully charged |
