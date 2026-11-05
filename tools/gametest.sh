@@ -60,10 +60,14 @@ killjvm() { ps -eo pid,args | awk -v root="$PWD/build/moddev/$run" '$2 ~ /\/bin\
 
 killjvm
 # What a failed run left behind would decide this one: a wreck on a test's spot refuses a block, and a shell left on a test's way stops
-# another in mid-air. Entities and forced chunks go; blocks stay, so a test still clears its own. A restart test's second half keeps it all.
+# another in mid-air. Entities, forced chunks and each level's saved data attachments go; blocks stay, so a test still clears its own. The
+# attachments hold railgun shots in flight, which reach the disk the moment they leave: one a run ended before it landed came down on the
+# next long run's test spot when the world's clock reached it, a second crate where a test expected one. A fresh world, as CI has, holds
+# none. A restart test's second half keeps it all.
 if [ -z "${VR_KEEP_WORLD:-}" ] && [ -d "$dir/world" ]; then
   find "$dir/world" -type d -name entities -prune -exec rm -rf {} +
   find "$dir/world" -type f -name chunks.dat -delete
+  find "$dir/world" -type f -name neoforge_data_attachments.dat -delete
 fi
 : > "$log"
 args=()
