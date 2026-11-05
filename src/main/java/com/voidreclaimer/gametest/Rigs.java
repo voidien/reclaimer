@@ -2,25 +2,16 @@ package com.voidreclaimer.gametest;
 
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 import com.voidreclaimer.VoidReclaimer;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
  * A rig is a machine setup that a test runs for real and a Ponder scene can show. There is one file for both: the structure
@@ -30,21 +21,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 final class Rigs {
     private Rigs() {}
 
-    /** Places a Ponder structure with its lowest corner at {@code corner}. */
+    /** Places a Ponder structure with its lowest corner at {@code corner} ({@link com.voidreclaimer.debug.PonderStructures}). */
     static void place(ServerLevel level, BlockPos corner, String name) {
-        String path = "/assets/" + VoidReclaimer.MOD_ID + "/ponder/" + name + ".nbt";
-        CompoundTag tag;
-        try (InputStream in = VoidReclaimer.class.getResourceAsStream(path)) {
-            if (in == null) {
-                throw new IllegalStateException("no rig at " + path);
-            }
-            tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
-        } catch (IOException e) {
-            throw new IllegalStateException("could not read " + path, e);
-        }
-        StructureTemplate template = new StructureTemplate();
-        template.load(level.holderLookup(Registries.BLOCK), tag);
-        template.placeInWorld(level, corner, corner, new StructurePlaceSettings(), level.random, Block.UPDATE_ALL);
+        com.voidreclaimer.debug.PonderStructures.place(level, corner, name);
     }
 
     /** Sets a rig's creative motor turning. It starts at 16 RPM. */
