@@ -1,0 +1,9 @@
+## Ship blocks, PR 8: the Iris Hatch
+- Iris segments on any face; touching ones across the same axis are one iris, 1 x 1 up to 16 x 16 (the owner's answers of 2026-11-04: "up to a 16x16 if that's possible so we can move shuttles through them"). A round opening grows from the middle (an oval in a rectangle); fully open it reaches the corners, so every segment is clear and a shuttle fits.
+- Animated: eight blades turn 60 degrees as they draw back, drawn for the whole iris by one segment's block entity renderer (`IrisHatchRenderer`), from the pure `IrisShape` (ring sectors cut to the square).
+- A segment lets things through only once the opening covers all of it. Partway and speed from a computer, redstone and hands as for the Sliding Hatch. `IrisHatchPeripheral`, sharing `MovingDoorPeripheral` with the Sliding Hatch; `hull/MovingDoor` is the door both share for `HullDoors`.
+- Replicator at Expansion: 4 for 6 Metallic, 2 Silicate, 2 Carbon, 30 s (placeholder). Crafting: four Hull Plates around an andesite alloy make 4. Mass 0.25.
+- Known: segments placed by command, not by hand, draw as 1 x 1 irises until the iris first moves. `getSize()` measures a door as it stands, for both kinds, so it is right even then (the full suite caught the Sliding Hatch's and the iris's reading what the segments last heard).
+- Tests: `IrisShapeTest`, `HullGameTests.aSixteenBySixteenIrisClearsForAShuttle` (256 segments), `CCPeripheralGameTests.theIrisHatchIsAPeripheral`. Fault-checked on two drawers, clearing too early, ignoring redstone and an unregistered peripheral. Seen in the client: 6 x 6, eight frames each way at a quarter of its speed.
+- No reviewer: the saved data is the iris's place in its motion and each segment's place in the square, which a fresh motion works out again.
+- Placeholder textures: `iris_hatch`, `iris_blade`.

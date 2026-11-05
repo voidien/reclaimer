@@ -226,6 +226,23 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationX(axis == net.minecraft.core.Direction.Axis.Y ? 90 : 0).rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
         });
         simpleBlockItem(ModBlocks.SLIDING_HATCH.get(), sliding);
+        // The iris: its block entity draws the blades; the model is for the item, the particles and the block's own breaking.
+        var iris = models().getBuilder("iris_hatch").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/iris_hatch")).texture("panel", modLoc("block/iris_hatch")).texture("edge", modLoc("block/hull_plating"))
+                .element().from(0, 0, 6).to(16, 16, 10)
+                .allFaces((direction, face) -> {
+                    face.texture(direction.getAxis() == net.minecraft.core.Direction.Axis.Z ? "#panel" : "#edge");
+                    if (direction.getAxis() != net.minecraft.core.Direction.Axis.Z) {
+                        face.uvs(direction.getAxis() == net.minecraft.core.Direction.Axis.X ? 6 : 0, 6, direction.getAxis() == net.minecraft.core.Direction.Axis.X ? 10 : 16, 10);
+                    }
+                })
+                .end();
+        getVariantBuilder(ModBlocks.IRIS_HATCH.get()).forAllStates(state -> {
+            var axis = state.getValue(com.voidreclaimer.hull.IrisHatchBlock.AXIS);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(iris)
+                    .rotationX(axis == net.minecraft.core.Direction.Axis.Y ? 90 : 0).rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
+        });
+        simpleBlockItem(ModBlocks.IRIS_HATCH.get(), iris);
         // Ship lights: dark and lit models; the strip is a 2 px panel, turned to face away from what holds it.
         var lamp = models().cubeAll("hull_lamp", modLoc("block/hull_lamp"));
         var lampOn = models().cubeAll("hull_lamp_on", modLoc("block/hull_lamp_on"));

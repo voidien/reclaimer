@@ -198,7 +198,7 @@ A plain block, found through the peripheral capability; a door answers from eith
 | `toggle()` | opens it if shut, shuts it if open; false if redstone holds it |
 | `isPowered()` | whether a redstone signal holds it open, which a script can't override |
 
-## Sliding Hatch (`SlidingHatchPeripheral`)
+## Sliding Hatch (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
 A plain block, found through the peripheral capability. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
 
 | Function | Returns |
@@ -211,6 +211,9 @@ A plain block, found through the peripheral capability. Every call moves the who
 | `isMoving()` | whether its panels are still on their way |
 | `getSpeed()`, `setSpeed(speed)` | its speed as a share of the usual, from 0.25 to 4, kept with the door; `setSpeed` returns what it was set to |
 | `getSize()` | `{blocks, travel}`: how many hatches the door joins, and how many blocks its panels slide to clear it |
+
+## Iris Hatch (`IrisHatchPeripheral`)
+The same functions as the Sliding Hatch (both extend `MovingDoorPeripheral`), for the whole iris: touching segments across the same axis, 1 x 1 up to 16 x 16. Partway, the segments the round opening covers let things through, from the middle out; fully open, every segment is clear. `getSize()` is `{blocks, width, height}`.
 
 ## Hull Lamp and Light Strip (`ShipLightPeripheral`)
 A ship light shines while it is switched on, has power and has no redstone signal. Touching lights share their power.

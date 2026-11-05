@@ -1,0 +1,48 @@
+{
+  "variants": {
+    "axis=x,open=false,powered=false": {
+      "model": "void_reclaimer:block/iris_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=true": {
+      "model": "void_reclaimer:block/iris_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=false": {
+      "model": "void_reclaimer:block/iris_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=true": {
+      "model": "void_reclaimer:block/iris_hatch",
+      "y": 90
+    },
+    "axis=y,open=false,powered=false": {
+      "model": "void_reclaimer:block/iris_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=true": {
+      "model": "void_reclaimer:block/iris_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=false": {
+      "model": "void_reclaimer:block/iris_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=true": {
+      "model": "void_reclaimer:block/iris_hatch",
+      "x": 90
+    },
+    "axis=z,open=false,powered=false": {
+      "model": "void_reclaimer:block/iris_hatch"
+    },
+    "axis=z,open=false,powered=true": {
+      "model": "void_reclaimer:block/iris_hatch"
+    },
+    "axis=z,open=true,powered=false": {
+      "model": "void_reclaimer:block/iris_hatch"
+    },
+    "axis=z,open=true,powered=true": {
+      "model": "void_reclaimer:block/iris_hatch"
+    }
+  }
+}

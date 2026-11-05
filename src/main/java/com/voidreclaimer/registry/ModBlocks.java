@@ -327,6 +327,12 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 8.0f).sound(SoundType.METAL).noOcclusion()
                     .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false));
 
+    /** An iris segment: touching ones are one iris, 1 x 1 up to 16 x 16, whose blades draw back from the middle out. */
+    public static final DeferredBlock<com.voidreclaimer.hull.IrisHatchBlock> IRIS_HATCH = BLOCKS.registerBlock("iris_hatch",
+            com.voidreclaimer.hull.IrisHatchBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 8.0f).sound(SoundType.METAL).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false));
+
     /** A ship light: shines only on Forge Energy, and passes it on to the lights it touches. */
     public static final DeferredBlock<com.voidreclaimer.hull.ShipLightBlock> HULL_LAMP = BLOCKS.registerBlock("hull_lamp",
             com.voidreclaimer.hull.ShipLightBlock::new, light());

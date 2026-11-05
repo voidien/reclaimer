@@ -470,6 +470,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                         .orElseThrow(() -> new IllegalStateException("Create's andesite alloy missing in datagen")))
                 .pattern("#A#").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/sliding_hatch"));
+        // The Iris Hatch at Expansion, a better kind; crafting: four plates around andesite alloy make four segments.
+        replicator(output, "iris_hatch", ModItems.IRIS_HATCH.get(), 4, DustCost.of(6, 2, 0, 2), 30, ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.IRIS_HATCH.get(), 4)
+                .define('#', standard.block().get()).define('A', net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse("create:andesite_alloy"))
+                        .orElseThrow(() -> new IllegalStateException("Create's andesite alloy missing in datagen")))
+                .pattern(" # ").pattern("#A#").pattern(" # ").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/iris_hatch"));
         // Lights at Diversified, with the first machines on Forge Energy; crafting from a plate, a viewport and redstone.
         replicator(output, "hull_lamp", ModItems.HULL_LAMP.get(), 4, DustCost.of(2, 3, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_LAMP.get(), 2)
