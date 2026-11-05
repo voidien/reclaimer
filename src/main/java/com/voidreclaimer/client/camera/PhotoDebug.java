@@ -226,6 +226,8 @@ public final class PhotoDebug {
         var dimension = mc.level.dimension();
         UUID id = mc.player.getUUID();
         Map<UUID, Vec3> seen = clientShips(mc, from);
+        // The frame rate as the client counted it over the last second: with the ship-cost spike's scene in view, what ships cost to draw.
+        String frames = String.format(java.util.Locale.ROOT, "Client: %d fps, %d chunk sections drawn", mc.getFps(), mc.levelRenderer.countRenderedSections());
         Vec3 body = mc.player.position();
         return server.submit(() -> {
             ServerLevel level = server.getLevel(dimension);
@@ -236,6 +238,7 @@ public final class PhotoDebug {
             target = DebugReadout.target(level, from, look);
             List<String> lines = new ArrayList<>(DebugReadout.lines(level, from, look, player));
             addClientShips(level, seen, body, lines);
+            lines.add(frames);
             if (overlay) {
                 DebugShapes built = new DebugShapes();
                 ShipOverlay.add(level, from, OVERLAY_RANGE, built, lines);

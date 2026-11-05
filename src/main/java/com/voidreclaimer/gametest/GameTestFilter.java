@@ -6,7 +6,9 @@ import java.util.Locale;
 /**
  * Picks GameTests by name for {@code ./gradlew runGameTestServer -PgametestFilter=<terms>}. Terms are separated by
  * commas; a test runs when its class name or method name contains any term, ignoring case. A test that spans a restart
- * only makes sense in its place in {@code tools/restart-test.sh}, so it runs only when a term names its phase.
+ * only makes sense in its place in {@code tools/restart-test.sh}, so it runs only when a term names its phase. A benchmark (a method
+ * ending {@code Bench}, such as {@code ShipCostBench}) measures rather than checks and takes minutes, so it runs only when a term names
+ * it or is {@code bench}: never in a full run or CI.
  */
 public final class GameTestFilter {
     public static final String PROPERTY = "void_reclaimer.gametestFilter";
@@ -15,6 +17,7 @@ public final class GameTestFilter {
     public static final String CHUNK_DELAY_PROPERTY = "void_reclaimer.gametestChunkDelay";
     private static final String BEFORE_RESTART = "beforerestart";
     private static final String AFTER_RESTART = "afterrestart";
+    private static final String BENCH = "bench";
     private static final boolean SKIP_SAVES = skipsChunkSaves(Boolean.getBoolean(SKIP_SAVES_PROPERTY), System.getProperty(PROPERTY));
     private static final long TICK_NANOS = tickNanos(System.getProperty(TICK_RATE_PROPERTY));
     private static final int CHUNK_DELAY = chunkDelay(System.getProperty(CHUNK_DELAY_PROPERTY));
@@ -27,6 +30,9 @@ public final class GameTestFilter {
         boolean none = filter == null || filter.isBlank();
         if (method.endsWith(BEFORE_RESTART) || method.endsWith(AFTER_RESTART)) {
             return !none && Arrays.stream(filter.split(",")).map(term -> term.strip().toLowerCase(Locale.ROOT)).anyMatch(method::equals);
+        }
+        if (method.endsWith(BENCH)) {
+            return !none && Arrays.stream(filter.split(",")).map(term -> term.strip().toLowerCase(Locale.ROOT)).anyMatch(term -> term.equals(method) || term.equals(BENCH));
         }
         return none || matches(filter, className, methodName);
     }

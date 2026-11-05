@@ -303,6 +303,14 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int shipCost(CommandSourceStack source) {
+        for (String line : com.voidreclaimer.debug.ShipCost.lines(source.getServer())) {
+            source.sendSuccess(() -> Component.literal(line), false);
+            VoidReclaimer.LOGGER.info(line);
+        }
+        return 1;
+    }
+
     private static int chunks(CommandSourceStack source, net.minecraft.world.level.ChunkPos pos) {
         com.voidreclaimer.debug.ChunkReadout.of(source.getLevel(), pos).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
@@ -407,6 +415,8 @@ public final class ModCommands {
                                                                 builder.createOffset(builder.getStart() + builder.getRemaining().lastIndexOf(' ') + 1)))
                                                         .executes(ctx -> artifact(ctx.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "item"),
                                                                 IntegerArgumentType.getInteger(ctx, "tier"), StringArgumentType.getString(ctx, "traits")))))))
+                        .then(Commands.literal("shipcost")
+                                .executes(ctx -> shipCost(ctx.getSource())))
                         .then(Commands.literal("chunks")
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())

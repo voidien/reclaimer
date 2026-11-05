@@ -89,4 +89,15 @@ class GameTestFilterTest {
         assertTrue(GameTestFilter.registers("thruster", "ThrusterGameTests", "thrustPushes"));
         assertFalse(GameTestFilter.registers("dust", "ThrusterGameTests", "thrustPushes"));
     }
+
+    @Test
+    void aBenchmarkRunsOnlyWhenNamedOrAskedFor() {
+        assertFalse(GameTestFilter.registers(null, "ShipCostBench", "aBigStationBench"), "a full run");
+        assertFalse(GameTestFilter.registers("", "ShipCostBench", "aBigStationBench"), "a blank filter");
+        assertFalse(GameTestFilter.registers("station", "ShipCostBench", "aBigStationBench"), "a term inside its name");
+        assertFalse(GameTestFilter.registers("ShipCost", "ShipCostBench", "aBigStationBench"), "its class");
+        assertTrue(GameTestFilter.registers("aBigStationBench", "ShipCostBench", "aBigStationBench"), "named");
+        assertTrue(GameTestFilter.registers("relay, bench", "ShipCostBench", "aBigStationBench"), "every benchmark");
+        assertTrue(GameTestFilter.registers("station", "StationGameTests", "aStationSetsDown"), "other tests are unchanged");
+    }
 }
