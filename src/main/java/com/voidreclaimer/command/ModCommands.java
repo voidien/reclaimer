@@ -330,6 +330,52 @@ public final class ModCommands {
         var view = com.voidreclaimer.debug.TestScenes.build(space, scene.get(), player.getUUID());
         player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
+        if (scene.get() == com.voidreclaimer.debug.TestScenes.Scene.FRAMES && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
+            source.sendSuccess(() -> Component.literal("Holding bodies is off: /void_reclaimer debug holdbodies on"), false);
+        }
+        return 1;
+    }
+
+    private static int shipSpin(CommandSourceStack source, net.minecraft.world.phys.Vec3 degrees) {
+        var ship = com.voidreclaimer.debug.ShipSpeed.nearest(source.getLevel(), source.getPosition());
+        if (ship.isEmpty()) {
+            source.sendFailure(Component.literal("No ship in this level"));
+            return 0;
+        }
+        com.voidreclaimer.debug.ShipSpeed.spin(ship.get(), degrees);
+        source.sendSuccess(() -> Component.literal("Ship " + ship.get().getName() + " set turning at " + degrees + " degrees a second"), false);
+        return 1;
+    }
+
+    /** Holds each target in the frame of the ship nearest it, with {@code up} as up in that ship's own coordinates; or lets it go. */
+    private static int hold(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets, @javax.annotation.Nullable net.minecraft.core.Direction up) {
+        int done = 0;
+        for (net.minecraft.world.entity.Entity target : targets) {
+            if (up == null) {
+                if (com.voidreclaimer.space.hold.Holds.isHeld(target)) {
+                    com.voidreclaimer.space.hold.Holds.release(target);
+                    done++;
+                }
+                continue;
+            }
+            if (!(target.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+                continue;
+            }
+            var ship = com.voidreclaimer.debug.ShipSpeed.nearest(level, target.position());
+            if (ship.isPresent()) {
+                com.voidreclaimer.space.hold.Holds.release(target);
+                com.voidreclaimer.space.hold.Holds.hold(target, ship.get(), up, com.voidreclaimer.space.GravityField.NORMAL);
+                done++;
+            }
+        }
+        int count = done;
+        source.sendSuccess(() -> Component.literal((up == null ? "Let go of " : "Held ") + count + (up == null ? "" : " in the nearest ship's frame, up " + up.getName())), false);
+        return count;
+    }
+
+    private static int holdBodies(CommandSourceStack source, boolean on) {
+        com.voidreclaimer.Config.HOLD_BODIES.set(on);
+        source.sendSuccess(() -> Component.literal("Holding bodies in ships' frames is " + (on ? "on" : "off")), false);
         return 1;
     }
 
@@ -415,6 +461,30 @@ public final class ModCommands {
                                                                 builder.createOffset(builder.getStart() + builder.getRemaining().lastIndexOf(' ') + 1)))
                                                         .executes(ctx -> artifact(ctx.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "item"),
                                                                 IntegerArgumentType.getInteger(ctx, "tier"), StringArgumentType.getString(ctx, "traits")))))))
+                        .then(Commands.literal("shipspin")
+                                .then(Commands.argument("x", DoubleArgumentType.doubleArg())
+                                        .then(Commands.argument("y", DoubleArgumentType.doubleArg())
+                                                .then(Commands.argument("z", DoubleArgumentType.doubleArg())
+                                                        .executes(ctx -> shipSpin(ctx.getSource(), new net.minecraft.world.phys.Vec3(DoubleArgumentType.getDouble(ctx, "x"),
+                                                                DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z"))))))))
+                        .then(Commands.literal("hold")
+                                .then(Commands.argument("targets", EntityArgument.entities())
+                                        .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), net.minecraft.core.Direction.UP))
+                                        .then(Commands.literal("release")
+                                                .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), null)))
+                                        .then(Commands.argument("up", StringArgumentType.word())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(net.minecraft.core.Direction.values()).map(net.minecraft.core.Direction::getName), builder))
+                                                .executes(ctx -> {
+                                                    var up = net.minecraft.core.Direction.byName(StringArgumentType.getString(ctx, "up"));
+                                                    if (up == null) {
+                                                        ctx.getSource().sendFailure(Component.literal("Not a direction: up, down, north, south, east or west"));
+                                                        return 0;
+                                                    }
+                                                    return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up);
+                                                }))))
+                        .then(Commands.literal("holdbodies")
+                                .then(Commands.literal("on").executes(ctx -> holdBodies(ctx.getSource(), true)))
+                                .then(Commands.literal("off").executes(ctx -> holdBodies(ctx.getSource(), false))))
                         .then(Commands.literal("shipcost")
                                 .executes(ctx -> shipCost(ctx.getSource())))
                         .then(Commands.literal("chunks")

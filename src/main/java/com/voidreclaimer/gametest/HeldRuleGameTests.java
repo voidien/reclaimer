@@ -129,6 +129,37 @@ public final class HeldRuleGameTests {
         });
     }
 
+    /**
+     * A deck turned over is a ceiling: a pig under it is pulled up onto it and held there, standing, unhurt. Vanilla's world-upright box of a
+     * body standing on a ceiling sits in the ceiling, so the field is sampled where the body really is. (It can't suffocate there: vanilla's
+     * check looks at world blocks, and a ship's are in its plot.)
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_ceiling")
+    public static void aPigStandsOnACeilingUnhurt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(313_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(180)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            helper.runAfterDelay(5, () -> {
+                Entity pig = spawn(space, deck, EntityType.PIG.create(space), deck.local(1.5, 1.5, 1.5));
+                helper.runAfterDelay(100, () -> {
+                    Hold hold = Holds.of(pig);
+                    String facts = String.format(Locale.ROOT, "held %s, standing %s, %.4f off the ceiling, health %.1f of %.1f", hold != null, hold != null && hold.grounded,
+                            deck.above(pig), ((net.minecraft.world.entity.LivingEntity) pig).getHealth(), ((net.minecraft.world.entity.LivingEntity) pig).getMaxHealth());
+                    helper.assertTrue(hold != null && hold.grounded && Math.abs(deck.above(pig)) <= 0.02, "the pig is not standing on the ceiling: " + facts);
+                    helper.assertTrue(((net.minecraft.world.entity.LivingEntity) pig).getHealth() == ((net.minecraft.world.entity.LivingEntity) pig).getMaxHealth(), "the pig was hurt: " + facts);
+                    Config.HOLD_BODIES.set(false);
+                    Holds.release(pig);
+                    pig.discard();
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** With the switch off a ship's field holds nothing: the pig is pulled by zero-G's rules, as before. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "held_rule_off")
     public static void nothingIsHeldWithTheSwitchOff(GameTestHelper helper) {

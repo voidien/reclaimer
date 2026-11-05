@@ -363,4 +363,34 @@ public final class TestScenesGameTests {
             helper.succeed();
         });
     }
+
+    /** The frames scene builds a cube station and two decks, and with holding on every pig on them is held in a ship's frame and stands. */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "scene_frames")
+    public static void theFramesSceneHoldsItsPigs(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.FRAMES);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        // The cube and each deck in chunks that tick entities: a pig in a chunk that doesn't never ticks, so nothing would hold it.
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(24, 0, 0), 2,
+                () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(48, 0, 0), 2, () -> {
+            TestScenes.build(space, TestScenes.Scene.FRAMES, null);
+            helper.runAfterDelay(100, () -> {
+                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(origin).inflate(80),
+                        e -> e.getTags().contains(com.voidreclaimer.debug.FrameScenes.TAG));
+                long held = pigs.stream().filter(pig -> com.voidreclaimer.space.hold.Holds.of(pig) != null && com.voidreclaimer.space.hold.Holds.of(pig).grounded).count();
+                helper.assertTrue(com.voidreclaimer.debug.FrameScenes.ships(space).size() == 3, "the scene built " + com.voidreclaimer.debug.FrameScenes.ships(space).size() + " ships, not 3");
+                String each = pigs.stream().map(pig -> {
+                    var hold = com.voidreclaimer.space.hold.Holds.of(pig);
+                    return String.format(java.util.Locale.ROOT, "(%.1f %.1f %.1f) ticks %d, Sable %s, pull %s: %s", pig.getX() - origin.getX(), pig.getY() - origin.getY(), pig.getZ() - origin.getZ(),
+                            pig.tickCount, dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(pig) != null, com.voidreclaimer.space.ZeroGravity.pullOn(pig),
+                            hold == null ? "not held" : "up " + hold.up + (hold.grounded ? " standing" : " in the air") + " pull " + hold.pull);
+                }).toList().toString();
+                helper.assertTrue(pigs.size() == 6 && held == 6, held + " of " + pigs.size() + " pigs are held and standing: " + each);
+                helper.assertTrue(pigs.stream().allMatch(pig -> ((net.minecraft.world.entity.LivingEntity) pig).getHealth() == ((net.minecraft.world.entity.LivingEntity) pig).getMaxHealth()),
+                        "a pig was hurt, as one standing on the ceiling would suffocate in vanilla's box: " + each);
+                com.voidreclaimer.Config.HOLD_BODIES.set(false);
+                helper.succeed();
+            });
+        })));
+    }
 }

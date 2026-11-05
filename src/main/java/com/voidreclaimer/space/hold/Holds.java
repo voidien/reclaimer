@@ -257,10 +257,24 @@ public final class Holds {
         release(entity);
     }
 
+    /**
+     * The middle of {@code entity} where it really is: for a held body, the middle of its box standing along its frame's up, not of the
+     * world-upright box vanilla keeps, which on a ceiling sits in the ceiling.
+     */
+    public static Vec3 centre(Entity entity) {
+        Hold hold = of(entity);
+        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
+        if (ship == null) {
+            return entity.getBoundingBox().getCenter();
+        }
+        Vec3 local = hold.feet.add(hold.upVector().scale(entity.getBbHeight() / 2.0));
+        return ship.logicalPose().transformPosition(local);
+    }
+
     /** What each ship field pulls {@code entity} with, and which way is up for it there: a plane field's face, a point field's nearest. */
     private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Entity entity) {
         List<HoldRule.Pull> out = new ArrayList<>();
-        Vec3 at = entity.getBoundingBox().getCenter();
+        Vec3 at = centre(entity);
         for (com.voidreclaimer.space.GravityFields.Field field : fields) {
             if (field.ship() == null) {
                 continue;
