@@ -128,7 +128,7 @@ All start with `/vrphoto`, and they run on the client.
 | `face <yaw> <pitch>` | Turns your own view, as the mouse would, in or out of photo mode. Use it in a client test: a `/tp` to turn also moves a body in flight back to where the server last had it, many blocks at a ship's speed |
 | `debug true\|false` | The debug layer: hit boxes, chunk borders and a panel of facts |
 | `labels true\|false` | Socket and mount names over the model, with positions in a shot's text file |
-| `overlay true\|false` | Ship, thruster, helper drone and rotation overlays, and big bodies' hit boxes: green free, red in a block, with a line for where the body points |
+| `overlay true\|false` | Ship, thruster, helper drone and rotation overlays, and big bodies' hit boxes: green free, red in a block, with a line for where the body points. Gravity Generator fields too (`debug/GravityOverlay`): each sphere as three violet rings, its pull in pink, a label, and a white arrow for the pull on you, with the numbers and "stands" or "holds to a surface" in the facts |
 | `paint all\|base\|accent` | Draws parts with one of their two passes |
 | `time freeze\|step\|slow\|normal` | Drives the server's tick manager |
 | `particles` | Every particle alive by class, in chat and the log: a class names the mod that made it |

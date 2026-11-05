@@ -241,6 +241,7 @@ public final class PhotoDebug {
                 ShipOverlay.add(level, from, OVERLAY_RANGE, built, lines);
                 LogisticsOverlay.add(level, from, OVERLAY_RANGE, built, lines);
                 com.voidreclaimer.debug.BoxOverlay.add(level, from, OVERLAY_RANGE, built, lines);
+                com.voidreclaimer.debug.GravityOverlay.add(level, from, OVERLAY_RANGE, built, lines, player);
                 shapes = built;
             }
             String time = DebugTime.describe(server);
