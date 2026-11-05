@@ -1,3 +1,0 @@
-## A Fabricator job's payment through a crash
-- Pinned down with a restart pair, `RestartGameTests.aFabricatorJobSurvivesACrashLikeAChest`: queue a job, save the chunk but not the player (as when the player flies off and the chunk unloads), crash. Both copies come back, 2 planks carried and 2 in the job, and a vanilla chest beside it given its planks the same way does exactly the same.
-- The call (the owner: "your best calls", 2026-11-04): keep vanilla's window. A fix would need a crash-safe ledger covering every container, not the Fabricator alone. The test guards what matters: a payment is never lost, and the Fabricator never comes back worse than a chest. In CI's restart list; fault-checked (a Fabricator that didn't save its jobs comes back unlike the chest).
