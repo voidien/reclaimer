@@ -100,13 +100,19 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - A ship's move along a line is rounded to steps that grow with its distance from the world's origin. Its turning is not affected.
 - 1,000 blocks out, 0.5 blocks a second and up go within 3%. At 5,000, a ship moves in fixed steps (0.5 blocks a second goes at 70%). At 50,000, 1 block a second and under doesn't move at all. At 315,000, nothing up to 8 blocks a second moves.
 - A ship slower than about 0.1 blocks or 0.1 radians a second falls asleep after two seconds and stops.
-- This is Sable's, not ours. GameTests that need a ship to move in a line must run within a few thousand blocks of the origin: the held-bodies spike's "drifting" decks, 300,000 blocks out, only ever turned.
+- This is Sable's, not ours. The ship layer's precision corrector, below, puts it right. Before the corrector, the held-bodies spike's "drifting" decks, 300,000 blocks out, only ever turned.
 
 **The ship layer (`ship/motion`, the owner's go of 2026-11-05):**
 - Our own code on top of Sable, through its public API only. It stays clear of Sable's own code, under its authors' no-AI policy, and keeps airships and stock Sable working.
 - **Built:** `ShipHistory`, each ship's exact place, turn, centre of mass and speeds every tick on the server, after the tick's physics, with a point's speed and the ship's acceleration. The overlay's ship facts show its distance from the origin, the rounding step there, speed, spin, acceleration, and whether Sable has put it to sleep.
+- **Built: the precision corrector** (`ShipPrecision`, config `ships.precisionCorrection`, on by default).
+  - After each physics step, on the server thread (`ForgeSablePostPhysicsTickEvent`), each ship's centre of mass is carried on in double precision from the speed Sable gives it, as Sable's own integrator does, and the ship is teleported there with its turn as it is.
+  - Contacts and pushes reach Sable's speed, so a ship still stops at a wall.
+  - A gap far bigger than rounding (a teleport, a command, a split) starts it again from where it is.
+  - 315,000 blocks out, where Sable alone moves nothing under 8 blocks a second, slow, accelerating and spinning ships go exactly, and Aeronautics' suite passes.
+  - Cost: about 5 µs a ship a tick.
+  - GameTests far out can move ships again.
 - **To come, in order:**
-  - a precision corrector: it keeps the true place and nudges the ship to it when Sable's rounding has left it behind;
   - keeping slow ships moving: every one, asteroid fragments too;
   - a speed limit (200 blocks a second, lower if that tunnels);
   - ship events for addons;
