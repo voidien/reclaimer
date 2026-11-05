@@ -73,7 +73,7 @@ public final class TestScenes {
 
     /** The scenes, by name in the command. */
     public enum Scene {
-        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP;
+        ARENA, LAUNCH, DRONES, STATION, SPEEDWAY, SHIP, HEAVY;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -106,6 +106,13 @@ public final class TestScenes {
             case STATION -> station(space, origin, owner);
             case SPEEDWAY -> speedway(space, origin);
             case SHIP -> ship(space, origin);
+            case HEAVY -> {
+                HeavyShips.removeAll(space);
+                for (HeavyShips.Case which : HeavyShips.Case.values()) {
+                    HeavyShips.build(space, HeavyShips.spot(origin, which), which);
+                }
+                yield new View(Vec3.atCenterOf(origin).add(-70, 30, 0), -90f, 20f);
+            }
         };
     }
 

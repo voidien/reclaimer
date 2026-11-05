@@ -57,7 +57,7 @@ Socket names and module kinds tab-complete.
 | `scene <name>` | Builds a setup in deep space through the real code and moves you to it (below) |
 | `starship spawn` | A placeholder Test Starship 12 blocks ahead |
 
-Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), `launch` (a complete launch complex with payloads), `drones` (helper drones at work), `station` (a station), `ship` (a small ship with a Helm, fuelled and charged, to sit at and fly), `speedway` (nine timed gates, with splits in chat).
+Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), `launch` (a complete launch complex with payloads), `drones` (helper drones at work), `station` (a station), `ship` (a small ship with a Helm, fuelled and charged, to sit at and fly), `speedway` (nine timed gates, with splits in chat). `heavy` (the ship-cost spike's worst cases, `debug/HeavyShips`: a 5,700-block hollow station, 40 rock pieces drifting into each other, a shuttle flying to and fro through a 16 x 16 frame and a deck of 16 running fans; building again removes the last ones; read `debug shipcost` there).
 
 ### The showcase world
 Everything the mod has, built idle in a fresh world (`docs/showcase/README.md`). Exhibit and wing names are arguments: `showcase list` names them all.
@@ -113,6 +113,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `debug sit`, `debug sit <player>` | Sits a player at the Helm of a ship within 64 blocks, with no aiming: with `scene ship`, a ship to fly in two commands |
 | `debug helm`, `debug helm <player>` | The last two seconds of a Helm's steering, and the lag from asking to turning |
 | `debug chunks`, `debug chunks <where>` | One chunk's ticket and status, and the state of the queue |
+| `debug shipcost` | How much of the server tick Sable's physics takes over the last 200 ticks (mean and slowest, timed between its own pre- and post-physics events), and every loaded ship with its blocks, biggest first; also in the log (`debug/ShipCost`). Use it before blaming or tuning ships |
 | `debug artifact <item> <tier> [traits]` | Gives you an artifact of tier 1 to 5, with the traits named, buffs and debuffs in any order, or rolled ones with none named. A bare id is ours. It says what it made |
 
 ## Client commands
@@ -193,6 +194,7 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | Script | What it does |
 |---|---|
 | `tools/gametest.sh main\|aero [filter]` | Runs GameTests, prints failures and kills the server |
+| `tools/gametest.sh main bench` | The benchmarks, which no other run includes (a method ending `Bench`, `GameTestFilter`): `ShipCostBench` times nothing, each of `HeavyShips`' cases alone and all of them, rock fields of 10 to 160 and stations 24 to 96 across, logged as `BENCH <case>:` lines; `StationFrameBench` pulls a pig and an armor stand onto a deck turned 0° to 180°, walks them along it and spins it, logged as `FRAME <angle>:` lines, both in `build/gametest-main.log`. Name one to run it alone |
 | `tools/gametest.sh --tick-rate N main\|aero [filter]` | The same, held at N ticks a second and not flat out, 20 for a normal server's pace (`-PgametestTickRate=N`); the main suite takes about 4 minutes at 20. `VR_TICK_RATE=N` does it too, and reaches `tools/restart-test.sh`. A failure here needs the server to be fast. It can't show a test racing background work: a slower tick gives that work more time, not less. `--chunk-delay` does that |
 | Workflow `Slow chunks` (`.github/workflows/chunk-delay.yml`) | Both suites at a chunk delay of 40, weekly, so a test that waits a fixed time for a chunk shows up there and not as a flake. It ran on GitHub; the forge has no runner yet, so run `tools/gametest.sh --chunk-delay 40` by hand |
 | `tools/gametest.sh --chunk-delay N main\|aero [filter]` | The same, with a chunk's main-thread tasks waiting for every Nth tick and a ship's plot chunks not ticking for their first N ticks (`-PgametestChunkDelay=N`), so a test that needs a chunk within so many ticks fails every time, and not one run in fifty. `VR_CHUNK_DELAY=N` does it too, and reaches `tools/restart-test.sh`. A failure here is a test relying on chunks being quick, or a real wait to look at |
