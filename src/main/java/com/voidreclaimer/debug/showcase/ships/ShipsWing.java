@@ -8,6 +8,7 @@ public final class ShipsWing {
     private ShipsWing() {}
 
     public static List<Exhibit> exhibits() {
-        return List.of();
+        return List.of(new HelmShipExhibit(), new IonShipExhibit(), new ChemicalThrusterExhibit(), new StationExhibit(), new HatchesExhibit(),
+                new PropulsionShipExhibit());
     }
 }
