@@ -54,7 +54,8 @@ public final class ClientFlightController {
             setInput(player, FlightInput.NONE);
             return;
         }
-        boolean engaged = walker && !FlightInput.shouldDisengage(player.onGround(), input.jumping);
+        boolean engaged = FlightInput.engagedNext(ThrusterFlight.walks(player), com.voidreclaimer.space.ZeroGravity.isZeroG(player), walker,
+                player.onGround(), input.jumping);
         setInput(player, FlightInput.of(input.up, input.down, input.left, input.right, input.jumping, input.shiftKeyDown)
                 .withEngaged(engaged).withBoost(net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown()));
 

@@ -1,5 +1,6 @@
 package com.voidreclaimer.space;
 
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -8,11 +9,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
  * Zero gravity for every entity in deep space.
@@ -26,6 +30,11 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
  *   <li>Fall damage is cancelled; gravity-affected blocks are held in place by {@code FallingBlockMixin}.</li>
  * </ul>
  * Fluids still flow normally.
+ *
+ * <p>A Gravity Generator's field brings gravity back ({@link GravityFields}). Where its pull is near world-down
+ * ({@link #stands}), this is not zero-G: living things get their {@code generic.gravity} back at the field's strength and stand and walk
+ * as on a planet. Any other pull is still zero-G for everything that asks, since standing is always world-upright, and the pull is added
+ * to the velocity of mobs, items, XP and parked shells each tick instead; a body on thrusters feels it in {@code ThrusterFlight}.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ZeroGravity {
@@ -36,15 +45,93 @@ public final class ZeroGravity {
 
     private ZeroGravity() {}
 
-    /** Whether gravity is off at this position. Gravity generators (later phases) will hook in here. */
+    /** Whether there is no world-down gravity at this position: deep space, away from any field whose pull lets things stand. */
     public static boolean isZeroG(Level level, BlockPos pos) {
-        return ModDimensions.isDeepSpace(level);
+        return ModDimensions.isDeepSpace(level) && !stands(fieldPull(level, Vec3.atCenterOf(pos)));
+    }
+
+    /** Whether {@code entity} has no world-down gravity where it is, read at the middle of its box as {@link #update} reads it. */
+    public static boolean isZeroG(Entity entity) {
+        return ModDimensions.isDeepSpace(entity.level()) && !stands(pullOn(entity));
+    }
+
+    /** A Gravity Generator's pull on {@code entity}, at the middle of its box: one point for everything that asks about a body. */
+    public static Vec3 pullOn(Entity entity) {
+        return fieldPull(entity.level(), entity.getBoundingBox().getCenter());
+    }
+
+    /** A Gravity Generator's pull at {@code at}, in blocks per tick squared: zero away from every field, and anywhere but deep space. */
+    public static Vec3 fieldPull(Level level, Vec3 at) {
+        return ModDimensions.isDeepSpace(level) ? GravityFields.pull(level, at) : Vec3.ZERO;
+    }
+
+    /** Whether a pull lets bodies and mobs stand and walk under it: near enough to world-down (config {@code gravityStandAngle}). */
+    public static boolean stands(Vec3 pull) {
+        return GravityField.upright(pull, Config.GRAVITY_STAND_ANGLE.get());
+    }
+
+    @SubscribeEvent
+    static void onEntityTick(EntityTickEvent.Pre event) {
+        update(event.getEntity());
+    }
+
+    /**
+     * One tick of a field's pull on {@code entity}, on either side. A living thing's gravity follows a pull it can stand under, or goes
+     * back to zero; mobs pushed by any other pull are pushed on the server, which moves them. Items and XP move on both sides, so both
+     * push them. Players on thrusters are left to {@code ThrusterFlight}, and a linked player's own body (a mirror) stays where it is.
+     */
+    public static void update(Entity entity) {
+        Level level = entity.level();
+        if (!ModDimensions.isDeepSpace(level)) {
+            return;
+        }
+        boolean fields = !GravityFields.fields(level).isEmpty();
+        if (entity instanceof LivingEntity living) {
+            AttributeInstance gravity = living.getAttribute(Attributes.GRAVITY);
+            if (gravity == null) {
+                return;
+            }
+            Vec3 pull = fields ? GravityFields.pull(level, living.getBoundingBox().getCenter()) : Vec3.ZERO;
+            boolean stands = stands(pull);
+            setGravity(gravity, stands ? pull.length() / GravityField.NORMAL - 1.0 : -1.0);
+            if (!stands) {
+                // Vanilla counts every move down as falling; where nothing stands, nothing is falling, so a fall starts at the field's edge.
+                living.resetFallDistance();
+            }
+            if (level.isClientSide() || pull.lengthSqr() == 0.0 || living instanceof Player) {
+                return;
+            }
+            if (living instanceof com.voidreclaimer.link.BodyHost host) {
+                if (host.role() != com.voidreclaimer.link.HostRole.MIRROR) {
+                    host.addDeltaMovement(pull);
+                }
+            } else if (!stands && !living.isNoGravity()) {
+                living.addDeltaMovement(pull);
+            }
+        } else if (fields && entity.getType().is(com.voidreclaimer.registry.ModTags.PULLED_BY_GRAVITY_FIELDS)) {
+            Vec3 pull = GravityFields.pull(level, entity.getBoundingBox().getCenter());
+            if (pull.lengthSqr() > 0.0) {
+                entity.addDeltaMovement(pull);
+            }
+        }
+    }
+
+    /** Sets the zero-G modifier to {@code amount} (-1 is no gravity at all), touching the attribute only when it changes. */
+    private static void setGravity(AttributeInstance gravity, double amount) {
+        AttributeModifier now = gravity.getModifier(GRAVITY_MODIFIER_ID);
+        if (now != null && Math.abs(now.amount() - amount) < 1.0E-6) {
+            return;
+        }
+        gravity.removeModifier(GRAVITY_MODIFIER_ID);
+        gravity.addTransientModifier(amount == -1.0 ? ZERO_GRAVITY
+                : new AttributeModifier(GRAVITY_MODIFIER_ID, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     @SubscribeEvent
     static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
-        boolean zeroG = isZeroG(event.getLevel(), entity.blockPosition());
+        // Everything in deep space starts weightless; a field's pull is put on each tick by update, on top of that.
+        boolean zeroG = ModDimensions.isDeepSpace(event.getLevel());
         if (entity instanceof LivingEntity living) {
             // Applied on both sides so the local player's predicted movement matches before the attribute sync lands.
             AttributeInstance gravity = living.getAttribute(Attributes.GRAVITY);
@@ -67,11 +154,22 @@ public final class ZeroGravity {
         }
     }
 
+    /**
+     * No fall hurts where nothing stands. Under a field's pull a fall hurts as one from the height that would reach the same speed under
+     * normal gravity: the distance times the field's strength, so a weak station field's jumps are soft.
+     */
     @SubscribeEvent
     static void onLivingFall(LivingFallEvent event) {
         LivingEntity entity = event.getEntity();
-        if (isZeroG(entity.level(), entity.blockPosition())) {
+        if (!ModDimensions.isDeepSpace(entity.level())) {
+            return;
+        }
+        Vec3 pull = pullOn(entity);
+        if (!stands(pull)) {
             event.setCanceled(true);
+        } else {
+            event.setDistance(event.getDistance() * (float) (pull.length() / GravityField.NORMAL));
         }
     }
+
 }

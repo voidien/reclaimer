@@ -1,0 +1,133 @@
+package com.voidreclaimer.space;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.GravityGeneratorBlock;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.LevelEvent;
+
+/**
+ * The Gravity Generators loaded in each level, on both sides, and the fields they make. A client needs them as much as the server: the
+ * local player's movement is worked out on the client. A generator on a ship is in the ship's plot, so its middle and facing are turned
+ * into the world through the ship's pose, and its field turns with the ship. The fields are worked out once a tick per level.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class GravityFields {
+    /** One running generator's field this tick, in the world. */
+    public record Field(GravityMode mode, Vec3 centre, Vec3 up, double radius, double strength) {
+        public Vec3 pull(Vec3 at) {
+            return GravityField.pull(mode, centre, up, radius, strength, at);
+        }
+    }
+
+    private static final class Loaded {
+        final Set<GravityGeneratorBlockEntity> generators = ConcurrentHashMap.newKeySet();
+        long tick = Long.MIN_VALUE;
+        List<Field> fields = List.of();
+    }
+
+    /** Each level is only read on its own thread, the server's or the client's, but both put generators in this map. */
+    private static final Map<LevelAccessor, Loaded> LEVELS = new ConcurrentHashMap<>();
+
+    private GravityFields() {}
+
+    /** A generator came into its level: placed, or its chunk loaded. */
+    public static void add(GravityGeneratorBlockEntity generator) {
+        Level level = generator.getLevel();
+        // Fields are only read in deep space; a level elsewhere, or one never unloaded (Ponder's, Create's render worlds), keeps none.
+        if (level != null && ModDimensions.isDeepSpace(level)) {
+            Loaded loaded = LEVELS.computeIfAbsent(level, key -> new Loaded());
+            loaded.generators.add(generator);
+            loaded.tick = Long.MIN_VALUE;
+        }
+    }
+
+    /** A generator left: broken, or its chunk unloaded. */
+    public static void remove(GravityGeneratorBlockEntity generator) {
+        Level level = generator.getLevel();
+        Loaded loaded = level == null ? null : LEVELS.get(level);
+        if (loaded != null) {
+            loaded.generators.remove(generator);
+            loaded.tick = Long.MIN_VALUE;
+        }
+    }
+
+    /** A generator was switched, on or off or set anew: work the fields out again. */
+    public static void changed(Level level) {
+        Loaded loaded = level == null ? null : LEVELS.get(level);
+        if (loaded != null) {
+            loaded.tick = Long.MIN_VALUE;
+        }
+    }
+
+    /** Every field running in {@code level} now. */
+    public static List<Field> fields(Level level) {
+        Loaded loaded = LEVELS.get(level);
+        if (loaded == null || loaded.generators.isEmpty()) {
+            return List.of();
+        }
+        long now = level.getGameTime();
+        if (loaded.tick != now) {
+            loaded.fields = build(level, loaded.generators);
+            loaded.tick = now;
+        }
+        return loaded.fields;
+    }
+
+    /** The pull at {@code at}, every field added up to no more than normal gravity: zero where no field reaches. */
+    public static Vec3 pull(Level level, Vec3 at) {
+        Vec3 total = Vec3.ZERO;
+        for (Field field : fields(level)) {
+            total = GravityField.add(total, field.pull(at));
+        }
+        return total;
+    }
+
+    private static List<Field> build(Level level, Set<GravityGeneratorBlockEntity> generators) {
+        List<Field> out = new ArrayList<>();
+        for (GravityGeneratorBlockEntity generator : generators) {
+            if (generator.isRemoved() || generator.getLevel() != level) {
+                continue;
+            }
+            BlockState state = generator.getBlockState();
+            if (!(state.getBlock() instanceof GravityGeneratorBlock) || !state.getValue(GravityGeneratorBlock.LIT)) {
+                continue;
+            }
+            BlockPos pos = generator.getBlockPos();
+            Direction facing = state.getValue(GravityGeneratorBlock.FACING);
+            Vec3 centre = Vec3.atCenterOf(pos);
+            Vec3 up = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
+            SubLevel ship = Ships.shipAt(level, pos);
+            if (ship != null && ship.isRemoved()) {
+                continue;
+            }
+            if (ship != null) {
+                centre = ship.logicalPose().transformPosition(centre);
+                up = ship.logicalPose().transformNormal(up).normalize();
+            } else if (Ships.inPlots(level, pos)) {
+                continue;
+            }
+            out.add(new Field(generator.mode(), centre, up, generator.radius(), generator.strength()));
+        }
+        return List.copyOf(out);
+    }
+
+    @SubscribeEvent
+    static void onLevelUnload(LevelEvent.Unload event) {
+        LEVELS.remove(event.getLevel());
+    }
+}

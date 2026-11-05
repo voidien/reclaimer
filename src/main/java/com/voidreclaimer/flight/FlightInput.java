@@ -35,6 +35,20 @@ public record FlightInput(byte bits) {
         return onGround && !upHeld;
     }
 
+    /**
+     * Whether a walking body's thrusters are engaged this tick. In zero-G a walker always flies, so it counts as engaged, and flying into
+     * gravity (a Gravity Generator's field) it stays so until it lands, as one engaged on Earth does: it never drops out of the air.
+     * Where it can walk, it is engaged from Space until it lands with no up-thrust held.
+     *
+     * @param canEngage whether it could fire its thrusters here but walks until they are engaged ({@code ThrusterFlight.canEngage})
+     */
+    public static boolean engagedNext(boolean walks, boolean zeroG, boolean canEngage, boolean onGround, boolean upHeld) {
+        if (!walks) {
+            return false;
+        }
+        return zeroG || canEngage && !shouldDisengage(onGround, upHeld);
+    }
+
     public boolean engaged() {
         return (bits & ENGAGED) != 0;
     }

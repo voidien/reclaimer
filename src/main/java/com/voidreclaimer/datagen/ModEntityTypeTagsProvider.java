@@ -1,0 +1,23 @@
+package com.voidreclaimer.datagen;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.registry.ModTags;
+import java.util.concurrent.CompletableFuture;
+import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.data.PackOutput;
+import net.minecraft.data.tags.EntityTypeTagsProvider;
+import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
+
+public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
+    public ModEntityTypeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, @Nullable ExistingFileHelper helper) {
+        super(output, registries, VoidReclaimer.MOD_ID, helper);
+    }
+
+    @Override
+    protected void addTags(HolderLookup.Provider provider) {
+        // What a Gravity Generator's field pulls besides living things: loose items, XP, and blocks falling where one can stand.
+        tag(ModTags.PULLED_BY_GRAVITY_FIELDS).add(EntityType.ITEM, EntityType.EXPERIENCE_ORB, EntityType.FALLING_BLOCK);
+    }
+}

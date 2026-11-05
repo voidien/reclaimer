@@ -171,7 +171,8 @@ public final class ProbeFlights {
         int top = level.getMaxBuildHeight() - 2;
         int y = Mth.clamp(target.getY(), level.getMinBuildHeight() + 1, top);
         BlockPos.MutableBlockPos at = new BlockPos(target.getX(), y, target.getZ()).mutable();
-        if (!ZeroGravity.isZeroG(level, at)) {
+        // Down a column is only the ground on a planet: deep space's heightmap is the top of whatever stands there, a field or none.
+        if (!com.voidreclaimer.space.ModDimensions.isDeepSpace(level) && !ZeroGravity.isZeroG(level, at)) {
             at.setY(Mth.clamp(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()), level.getMinBuildHeight() + 1, top));
         }
         for (int climb = at.getY(); climb <= top; climb++) {

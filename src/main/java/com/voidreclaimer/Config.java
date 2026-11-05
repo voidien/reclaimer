@@ -197,6 +197,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue GRAVITY_FE_PER_RADIUS_SQUARED;
     public static final ModConfigSpec.IntValue GRAVITY_FE_BUFFER;
     public static final ModConfigSpec.IntValue GRAVITY_MAX_RADIUS;
+    public static final ModConfigSpec.IntValue GRAVITY_STAND_ANGLE;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -656,6 +657,8 @@ public final class Config {
                 .defineInRange("gravityFePerRadiusSquared", 0.1, 0.0, 1000.0);
         GRAVITY_FE_BUFFER = BUILDER.comment("Forge Energy a Gravity Generator holds.").defineInRange("gravityFeBuffer", 20_000, 1, 100_000_000);
         GRAVITY_MAX_RADIUS = BUILDER.comment("The largest radius a Gravity Generator's field may have, in blocks.").defineInRange("gravityMaxRadius", 64, 1, 256);
+        GRAVITY_STAND_ANGLE = BUILDER.comment("How far from straight down, in degrees, a field's pull may be and still let bodies and mobs stand and walk as on a planet. Any other pull holds them to a surface: standing is always world-upright on Sable.")
+                .defineInRange("gravityStandAngle", 30, 0, 89);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");
