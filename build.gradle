@@ -248,6 +248,12 @@ dependencies {
     compileOnly "curse.maven:create-advanced-electricity-addon-1743391:${advanced_electricity_file}"
     compileOnly "maven.modrinth:createaddition:${createaddition_version}"
 
+    // Trial only: Chelovechic's Sable 64-bit physics patch (AGPL-3.0, built from source in ~/Projects/sable64), which swaps Sable's f32
+    // Rapier for an f64 one. -Psable64=<jar>, or ORG_GRADLE_PROJECT_sable64=<jar>, puts it in the dev runs; never declared, never shipped.
+    if (project.hasProperty('sable64')) {
+        localRuntime files(project.property('sable64'))
+    }
+
     // Performance mods we stay compatible with. Dev runs only, never published.
     localRuntime "maven.modrinth:sodium:${sodium_version}"
     localRuntime "maven.modrinth:modernfix:${modernfix_version}"
