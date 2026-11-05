@@ -300,14 +300,16 @@ tasks.matching { it.name in ['runData', 'runClient'] }.configureEach { dependsOn
 // Sable checks for contacts once a physics step, so a thin ship too fast for its steps passes through a thin wall. The ship layer holds
 // ships to 5/6 of a block a step (ship/motion/ShipSpeedLimit); 6 steps a tick lets them reach ships.speedLimit's 100 blocks a second
 // (the owner's choice of 2026-11-05, until our own sweep). A player's game needs the same line in config/sable-server.toml.
+// VR_SABLE_STEPS=10 tools/gametest.sh main shipSpeedLimitBench measures at another number.
 tasks.register('sablePhysicsSteps') {
     def configs = [file('run/config/sable-server.toml'), file('run-aero/config/sable-server.toml')]
+    def steps = System.getenv('VR_SABLE_STEPS') ?: '6'
     doLast {
         configs.each { config ->
             config.parentFile.mkdirs()
             def text = config.exists() ? config.text : ''
-            config.text = text =~ /(?m)^sub_level_substeps_per_tick = / ? text.replaceAll(/(?m)^sub_level_substeps_per_tick = .*$/, 'sub_level_substeps_per_tick = 6')
-                    : text + 'sub_level_substeps_per_tick = 6\n'
+            config.text = text =~ /(?m)^sub_level_substeps_per_tick = / ? text.replaceAll(/(?m)^sub_level_substeps_per_tick = .*$/, "sub_level_substeps_per_tick = ${steps}")
+                    : text + "sub_level_substeps_per_tick = ${steps}\n"
         }
     }
 }

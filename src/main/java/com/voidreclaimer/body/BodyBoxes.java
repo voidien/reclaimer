@@ -316,6 +316,15 @@ public final class BodyBoxes {
      * closes, and that axis is the one the move loses. An axis that only touches counts as having a gap of nothing, so if it is not closing
      * it keeps them apart, or a body sliding along a wall would catch on each block, and if it is closing the contact is now.
      */
+    /**
+     * When {@code moving}, going {@code step} in one go, first meets {@code fixed}, as a fraction of the step: empty if it doesn't within
+     * the step, or if the two already overlap. For the ship layer's sweep of fast ships ({@code ship.motion.ShipSweep}).
+     */
+    public static java.util.OptionalDouble firstContact(Box moving, Vector3dc step, Box fixed) {
+        Contact contact = sweep(moving, NOT_MOVED, step, fixed, 0.0, Axes.between(moving, fixed, null));
+        return contact == null ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(contact.time());
+    }
+
     @Nullable
     private static Contact sweep(Box moving, Vector3dc moved, Vector3dc step, Box fixed, double deepest, Axes axes) {
         double apartX = fixed.middle().x() - moving.middle().x() - moved.x();
