@@ -1,0 +1,315 @@
+package com.voidreclaimer.space.hold;
+
+import com.voidreclaimer.VoidReclaimer;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LivingEntityMovementExtension;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * Bodies held in a ship's frame: moved by us among the ship's blocks in the ship's own coordinates (see {@link FrameSweep}), and placed in
+ * the world through the ship's pose, so neither vanilla's nor Sable's collision of the world-upright box touches them. A held body is set
+ * where it goes with {@code setPos}, never {@code move}, and anything else that moves it comes through {@link #move}.
+ *
+ * <p>The spike (2026-11-05): nothing holds a body in play yet. Only tests call {@link #hold}, so every hook is one field read. The
+ * diagnostics on {@link Hold} are what the spike measures.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
+public final class Holds {
+    /** Vanilla's friction on the ground, slipperiness 0.6 times air's 0.91, across up while a held body stands. */
+    public static final double GROUND_FRICTION = 0.6 * 0.91;
+    /** Each level's held entities, read on its own thread. */
+    private static final Map<LevelAccessor, Set<Entity>> HELD = new ConcurrentHashMap<>();
+    /** Nanoseconds a held body's tick took: the last ones, for the spike's cost. */
+    private static final int SAMPLES = 4096;
+    private static final long[] COST = new long[SAMPLES];
+    private static int costNext;
+    private static long costCount;
+
+    private Holds() {}
+
+    @Nullable
+    public static Hold of(Entity entity) {
+        return ((HeldEntity) entity).void_reclaimer$hold();
+    }
+
+    public static boolean isHeld(Entity entity) {
+        return of(entity) != null;
+    }
+
+    /** Holds {@code entity} in {@code ship}'s frame with {@code up} as up there, pulled toward the surface by {@code pull}. */
+    public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull) {
+        Pose3dc pose = ship.logicalPose();
+        Hold hold = new Hold(ship.getUniqueId(), up, pull, pose.transformPositionInverse(entity.position()));
+        hold.velocity = pose.transformNormalInverse(entity.getDeltaMovement());
+        hold.lastWorld = entity.position();
+        ((HeldEntity) entity).void_reclaimer$setHold(hold);
+        HELD.computeIfAbsent(entity.level(), key -> ConcurrentHashMap.newKeySet()).add(entity);
+        return hold;
+    }
+
+    /** Lets {@code entity} go, keeping its real speed in the world: the frame's motion and its own. */
+    public static void release(Entity entity) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return;
+        }
+        ((HeldEntity) entity).void_reclaimer$setHold(null);
+        Set<Entity> held = HELD.get(entity.level());
+        if (held != null) {
+            held.remove(entity);
+        }
+        entity.setDeltaMovement(hold.worldSpeed);
+    }
+
+    /** Walks a held body across up at {@code localWalk} blocks a tick, in the ship's coordinates, until set to zero: a test's walk. */
+    public static void walk(Entity entity, Vec3 localWalk) {
+        Hold hold = of(entity);
+        if (hold != null) {
+            hold.walk = localWalk;
+        }
+    }
+
+    /** Sets a held body's speed relative to its ship, in the ship's coordinates: a test's push. */
+    public static void push(Entity entity, Vec3 localVelocity) {
+        Hold hold = of(entity);
+        if (hold != null) {
+            hold.velocity = localVelocity;
+        }
+    }
+
+    @Nullable
+    private static SubLevel ship(Level level, UUID id) {
+        SubLevelContainer container = SubLevelContainer.getContainer(level);
+        SubLevel ship = container == null ? null : container.getSubLevel(id);
+        return ship == null || ship.isRemoved() ? null : ship;
+    }
+
+    /** One tick of a held living body, in place of vanilla's travel: the pull, grip on the ground, then the sweep. */
+    public static void travel(LivingEntity entity) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return;
+        }
+        SubLevel ship = ship(entity.level(), hold.ship);
+        if (ship == null) {
+            release(entity);
+            return;
+        }
+        long start = System.nanoTime();
+        Vec3 up = hold.upVector();
+        Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
+        Vec3 normal = up.scale(velocity.dot(up));
+        if (hold.walk.lengthSqr() > 0.0) {
+            // Walking sets the speed across up, as a vanilla walk settles at its pace; a walk's own share along up is dropped.
+            velocity = normal.add(hold.walk.subtract(up.scale(hold.walk.dot(up))));
+        } else if (hold.grounded) {
+            velocity = normal.add(velocity.subtract(normal).scale(GROUND_FRICTION));
+        }
+        hold.velocity = sweep(entity, hold, velocity, entity.maxUpStep(), true);
+        place(entity, ship.logicalPose(), hold, true);
+        cost(System.nanoTime() - start);
+    }
+
+    /**
+     * Anything else that moves a held body: the server re-running a player's move, a piston, a push. The move is turned into the ship's
+     * coordinates and swept there like the body's own; its speed is left as it was.
+     */
+    public static void move(Entity entity, MoverType type, Vec3 delta) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return;
+        }
+        SubLevel ship = ship(entity.level(), hold.ship);
+        if (ship == null) {
+            release(entity);
+            return;
+        }
+        Pose3dc pose = ship.logicalPose();
+        double step = type == MoverType.SELF || type == MoverType.PLAYER ? entity.maxUpStep() : 0.0;
+        sweep(entity, hold, pose.transformNormalInverse(delta), step, false);
+        place(entity, pose, hold, false);
+    }
+
+    /** Sweeps the body's box by {@code velocity} among the ship's blocks; returns the speed it keeps, losing what it was stopped in. */
+    private static Vec3 sweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove) {
+        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
+        List<AABB> parts = parts(entity.level(), box.expandTowards(velocity).inflate(step + 0.1));
+        FrameSweep.Swept swept = FrameSweep.sweep(box, parts, velocity, hold.up, step);
+        hold.feet = hold.feet.add(swept.move());
+        hold.grounded = swept.grounded() || (!ownMove && hold.grounded);
+        double kept0 = keep(velocity.x, swept.move().x, swept.stepped() && hold.up.getAxis() == Direction.Axis.X);
+        double kept1 = keep(velocity.y, swept.move().y, swept.stepped() && hold.up.getAxis() == Direction.Axis.Y);
+        double kept2 = keep(velocity.z, swept.move().z, swept.stepped() && hold.up.getAxis() == Direction.Axis.Z);
+        return new Vec3(kept0, kept1, kept2);
+    }
+
+    /** An axis stopped short loses its speed; a step's climb is no speed either. */
+    private static double keep(double wanted, double got, boolean climbed) {
+        if (climbed) {
+            return 0.0;
+        }
+        return Math.abs(wanted - got) > 1.0E-7 ? 0.0 : wanted;
+    }
+
+    /** Places the body in the world where the frame has it now. */
+    private static void place(Entity entity, Pose3dc pose, Hold hold, boolean setSpeed) {
+        Vec3 world = pose.transformPosition(hold.feet);
+        if (hold.lastWorld != null) {
+            hold.worldSpeed = world.subtract(hold.lastWorld);
+        }
+        hold.lastWorld = world;
+        entity.setPos(world.x, world.y, world.z);
+        if (setSpeed) {
+            entity.setDeltaMovement(pose.transformNormal(hold.velocity));
+        }
+        entity.setOnGround(hold.grounded);
+        entity.resetFallDistance();
+    }
+
+    /** The solid parts of the blocks in {@code reach}: in a ship's plot, its own blocks, square to its coordinates. */
+    public static List<AABB> parts(Level level, AABB reach) {
+        List<AABB> out = new ArrayList<>();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int x0 = Mth.floor(reach.minX), x1 = Mth.floor(reach.maxX);
+        int y0 = Math.max(level.getMinBuildHeight(), Mth.floor(reach.minY)), y1 = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(reach.maxY));
+        int z0 = Mth.floor(reach.minZ), z1 = Mth.floor(reach.maxZ);
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    pos.set(x, y, z);
+                    BlockState state = level.getBlockState(pos);
+                    if (state.isAir()) {
+                        continue;
+                    }
+                    VoxelShape shape = state.getCollisionShape(level, pos);
+                    for (AABB part : shape.toAabbs()) {
+                        out.add(part.move(x, y, z));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private static synchronized void cost(long nanos) {
+        COST[costNext] = nanos;
+        costNext = (costNext + 1) % SAMPLES;
+        costCount++;
+    }
+
+    /** The held ticks' cost so far: mean, 99th percentile and slowest, in microseconds, and how many ticks that was. */
+    public static synchronized double[] cost() {
+        int n = (int) Math.min(costCount, SAMPLES);
+        if (n == 0) {
+            return new double[] {0, 0, 0, 0};
+        }
+        long[] sorted = java.util.Arrays.copyOf(COST, n);
+        java.util.Arrays.sort(sorted);
+        double mean = java.util.Arrays.stream(sorted).average().orElse(0) / 1000.0;
+        return new double[] {mean, sorted[Math.min(n - 1, (int) Math.ceil(n * 0.99) - 1)] / 1000.0, sorted[n - 1] / 1000.0, costCount};
+    }
+
+    public static synchronized void resetCost() {
+        costNext = 0;
+        costCount = 0;
+    }
+
+    private static double drift(Entity entity, Hold hold, SubLevel ship) {
+        return entity.position().distanceTo(ship.logicalPose().transformPosition(hold.feet));
+    }
+
+    /** After the body's own tick, and Sable's hooks on it: how far it is from where the frame has it, and whether Sable claims it. */
+    @SubscribeEvent
+    static void afterEntityTick(EntityTickEvent.Post event) {
+        Entity entity = event.getEntity();
+        Hold hold = of(entity);
+        if (hold == null || entity.level().isClientSide()) {
+            return;
+        }
+        SubLevel ship = ship(entity.level(), hold.ship);
+        if (ship == null) {
+            return;
+        }
+        hold.ticks++;
+        hold.driftAfterTick = Math.max(hold.driftAfterTick, drift(entity, hold, ship));
+        if (Sable.HELPER.getTrackingSubLevel(entity) != null) {
+            hold.trackedTicks++;
+        }
+        if (entity instanceof LivingEntityMovementExtension moving && moving.sable$getInheritedVelocity().lengthSquared() > 1.0E-12) {
+            hold.inheritedTicks++;
+        }
+    }
+
+    @SubscribeEvent
+    static void afterLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        for (Entity entity : held(level)) {
+            Hold hold = of(entity);
+            SubLevel ship = hold == null ? null : ship(level, hold.ship);
+            if (ship != null) {
+                hold.driftAfterLevel = Math.max(hold.driftAfterLevel, drift(entity, hold, ship));
+            }
+        }
+    }
+
+    /** At the end of the server's tick, after every ship has moved: measure, then put each held body back where its frame has it. */
+    @SubscribeEvent
+    static void afterServerTick(ServerTickEvent.Post event) {
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            for (Entity entity : held(level)) {
+                Hold hold = of(entity);
+                if (hold == null || entity.isRemoved()) {
+                    HELD.getOrDefault(level, Set.of()).remove(entity);
+                    continue;
+                }
+                SubLevel ship = ship(level, hold.ship);
+                if (ship == null) {
+                    release(entity);
+                    continue;
+                }
+                hold.driftAfterServer = Math.max(hold.driftAfterServer, drift(entity, hold, ship));
+                place(entity, ship.logicalPose(), hold, false);
+            }
+        }
+    }
+
+    private static List<Entity> held(Level level) {
+        Set<Entity> set = HELD.get(level);
+        return set == null ? List.of() : List.copyOf(set);
+    }
+
+    @SubscribeEvent
+    static void onLevelUnload(LevelEvent.Unload event) {
+        HELD.remove(event.getLevel());
+    }
+}

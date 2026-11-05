@@ -131,6 +131,19 @@ final class TestPlayers {
         return player;
     }
 
+    /**
+     * Answers every teleport the server is waiting for the player to confirm, as a client would, so the next move packet is read. A test
+     * player has no client, and the server ignores its moves until then.
+     */
+    static void acceptTeleports(ServerPlayer player) {
+        ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$setAwaitingPosition(null);
+    }
+
+    /** Whether the server has pulled the player back since the last {@link #acceptTeleports}: it teleports it and waits for a confirmation. */
+    static boolean pulledBack(ServerPlayer player) {
+        return ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$awaitingPosition() != null;
+    }
+
     /** A survival player standing in the air over ruined Earth at the given position. */
     static ServerPlayer survivalOnRuinedEarth(GameTestHelper helper, double x, double y, double z) {
         ServerLevel earth = helper.getLevel().getServer().getLevel(com.voidreclaimer.earth.RuinedEarth.DIMENSION);
