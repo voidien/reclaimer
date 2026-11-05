@@ -116,8 +116,10 @@ public final class ShipOverlay {
         Vec3 at = sample.centreOfMass();
         double out = Math.max(Math.abs(at.x), Math.max(Math.abs(at.y), Math.abs(at.z)));
         Vec3 accel = com.voidreclaimer.ship.motion.ShipHistory.acceleration(ship);
-        return String.format(Locale.ROOT, "motion: %.0f blocks out, rounding step %.6f; %.3f blocks/s, spin %.3f rad/s, accel %.3f blocks/s²%s", out,
+        var watch = com.voidreclaimer.ship.motion.ShipPrecision.watch(ship);
+        String corrected = watch == null ? "" : String.format(Locale.ROOT, "; corrected %d times (last %.6f), restarted %d", watch.corrections, watch.lastGap, watch.restarts);
+        return String.format(Locale.ROOT, "motion: %.0f blocks out, rounding step %.6f; %.3f blocks/s, spin %.3f rad/s, accel %.3f blocks/s²%s%s", out,
                 com.voidreclaimer.ship.motion.ShipKinematics.roundingStep(at), sample.linear().length(), sample.angular().length(), accel.length(),
-                sample.still() ? ", asleep" : "");
+                sample.still() ? ", asleep" : "", corrected);
     }
 }

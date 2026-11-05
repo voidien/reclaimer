@@ -1,0 +1,20 @@
+## The ship layer, part 2: the precision corrector (`ship/motion/ShipPrecision`)
+- **Why:** Sable keeps a ship's place in single precision in the world's coordinates. Far out, a physics step's move is rounded to a coarse grid, about 18 float steps at the ship's coordinates, so 315,000 blocks out nothing under 8 blocks a second moved. Sable's speeds are exact.
+- **Done:**
+  - After each physics step, on the server thread (`ForgeSablePostPhysicsTickEvent`), each ship's centre of mass is carried on in double precision from the speed Sable gives it, as Sable's integrator does. The ship is teleported there, its turn kept, through Sable's public API only.
+  - Contacts and pushes reach Sable's speed, so they are kept.
+  - A gap bigger than 32 rounding steps and 0.01 blocks is a move of its own (a teleport, a command, a split), so the true place starts again from there.
+  - Config `ships.precisionCorrection`, on by default.
+  - The overlay's motion line adds how often the ship was corrected, its last gap and its restarts.
+- **Tests** (`ShipCorrectorGameTests`, all 315,000 blocks out):
+  - a 0.5 b/s ship goes 2.5000 of 2.5000 blocks in steps of exactly 0.025;
+  - a ship stops against a stone wall, at 315207.95 against a face at 315208.0;
+  - a ship speeding up goes 12.8750 of 12.8750;
+  - a drifting, spinning ship keeps both: 5.0000 of 5.0000 blocks, 2.5000 of 2.5000 radians;
+  - a ship teleported 20 blocks stays there and drifts on.
+- **Faults checked:**
+  - The corrector off fails all five: stock Sable moved none of them.
+  - Without the restart, the teleported ship is pulled back.
+  - Changing the config's default did nothing in the test world, whose config file already says true. A config default is no fault check once its file exists.
+- **Also run:** the Aeronautics suite with the corrector on, 97 of 97. The cost bench's heaviest case (43 ships about 298,000 blocks out): a tick went from 1.38 to 1.58 ms, about 5 µs a ship.
+- **Known:** the step right after a ship is moved elsewhere goes uncorrected while the true place starts again: under one physics step of drift.

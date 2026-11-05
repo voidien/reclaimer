@@ -199,6 +199,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue GRAVITY_MAX_RADIUS;
     public static final ModConfigSpec.IntValue GRAVITY_STAND_ANGLE;
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
+    public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -651,6 +652,11 @@ public final class Config {
         BUILDER.comment("Bodies held in a ship's frame (space/hold): moved by the mod among a ship's blocks in the ship's own coordinates, so they stand on its walls and ceilings and ride it exactly.").push("gravity");
         HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field on a ship holds bodies in that ship's frame. Off until the player can walk in one too; tests turn it on.")
                 .define("holdBodies", false);
+        BUILDER.pop();
+
+        BUILDER.comment("The ship layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");
+        SHIP_PRECISION = BUILDER.comment("Whether ships keep their exact place far from the world's origin. Sable's physics keeps a ship's place in single precision, so far out a slow ship's move is rounded away (measured: 315,000 blocks out, nothing under 8 blocks a second moved); with this on, the mod keeps the true place and puts the ship there.")
+                .define("precisionCorrection", true);
         BUILDER.pop();
 
         BUILDER.comment("Ship and station blocks. Placeholder numbers.").push("shipBlocks");
