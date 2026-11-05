@@ -3,12 +3,7 @@ package com.voidreclaimer.ship.motion;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.neoforge.event.ForgeSablePostPhysicsTickEvent;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
-import dev.ryanhcode.sable.sublevel.SubLevel;
-import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -24,7 +19,7 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
- * Keeps ships at their exact place far from the world's origin (config {@code ships.precisionCorrection}). Sable's physics keeps a ship's
+ * Keeps ships at their exact place far from the world's origin (config {@code ships.precisionCorrection}), a step of {@link ShipLayer}. Sable's physics keeps a ship's
  * place in single precision in the world's coordinates, so far out each physics step's move is rounded to a coarse grid and a slow ship's
  * is lost (measured: 315,000 blocks out nothing under 8 blocks a second moved). The speeds it works out are exact. So after each physics
  * step, on the server thread, the true place of each ship's centre of mass is carried on in double precision from the speed Sable gives
@@ -57,75 +52,57 @@ public final class ShipPrecision {
 
     private ShipPrecision() {}
 
-    @SubscribeEvent
-    static void afterPhysicsStep(ForgeSablePostPhysicsTickEvent event) {
-        if (!Config.SHIP_PRECISION.get()) {
-            LEVELS.clear();
-            return;
-        }
-        ServerLevel level = levelOf(event.getPhysicsSystem());
-        if (level != null) {
-            step(level, event.getTimeStep());
-        }
-    }
-
-    @Nullable
-    private static ServerLevel levelOf(SubLevelPhysicsSystem system) {
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null || system == null) {
-            return null;
-        }
-        for (ServerLevel level : server.getAllLevels()) {
-            if (SubLevelPhysicsSystem.get(level) == system) {
-                return level;
-            }
-        }
-        return null;
-    }
-
-    /** One physics step of {@code seconds} in {@code level}: each ship's true place carried on, and the ship put there. */
-    static void step(ServerLevel level, double seconds) {
-        SubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container == null) {
-            return;
-        }
+    /**
+     * One physics step of {@code seconds} for {@code ship} (from {@link ShipLayer}): its true place carried on, and the ship put there. Off
+     * with config {@code ships.precisionCorrection}, when it forgets what it knew.
+     */
+    static void correct(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
         Map<UUID, Watch> watches = LEVELS.computeIfAbsent(level, key -> new ConcurrentHashMap<>());
-        Set<UUID> here = new HashSet<>();
-        for (SubLevel any : container.getAllSubLevels()) {
-            if (!(any instanceof ServerSubLevel ship) || ship.isRemoved()) {
-                continue;
-            }
-            RigidBodyHandle handle = RigidBodyHandle.of(ship);
-            if (handle == null || !handle.isValid()) {
-                continue;
-            }
-            here.add(ship.getUniqueId());
-            Vec3 centre = ShipHistory.centreOfMass(ship);
-            Watch watch = watches.get(ship.getUniqueId());
-            if (watch == null) {
-                watches.put(ship.getUniqueId(), new Watch(centre));
-                continue;
-            }
-            var speed = handle.getLinearVelocity();
-            Vec3 expected = watch.truth.add(speed.x() * seconds, speed.y() * seconds, speed.z() * seconds);
-            Vec3 gap = centre.subtract(expected);
-            double far = Math.max(Math.abs(gap.x), Math.max(Math.abs(gap.y), Math.abs(gap.z)));
-            if (far > ROUNDING_STEPS * ShipKinematics.roundingStep(centre) + ROUNDING_SLACK) {
-                // Moved by something other than its speed: from here on, where it is is the truth.
-                watch.truth = centre;
-                watch.restarts++;
-                continue;
-            }
-            watch.truth = expected;
-            if (far > NOTHING) {
-                var pose = ship.logicalPose();
-                var at = pose.position();
-                handle.teleport(new Vector3d(at.x() - gap.x, at.y() - gap.y, at.z() - gap.z), new Quaterniond(pose.orientation()));
-                watch.corrections++;
-                watch.lastGap = gap.length();
-            }
+        if (!Config.SHIP_PRECISION.get()) {
+            watches.clear();
+            return;
         }
-        watches.keySet().retainAll(here);
+        Vec3 centre = ShipHistory.centreOfMass(ship);
+        Watch watch = watches.get(ship.getUniqueId());
+        if (watch == null) {
+            watches.put(ship.getUniqueId(), new Watch(centre));
+            return;
+        }
+        var speed = handle.getLinearVelocity();
+        Vec3 expected = watch.truth.add(speed.x() * seconds, speed.y() * seconds, speed.z() * seconds);
+        Vec3 gap = centre.subtract(expected);
+        double far = Math.max(Math.abs(gap.x), Math.max(Math.abs(gap.y), Math.abs(gap.z)));
+        if (far > ROUNDING_STEPS * ShipKinematics.roundingStep(centre) + ROUNDING_SLACK) {
+            // Moved by something other than its speed: from here on, where it is is the truth.
+            watch.truth = centre;
+            watch.restarts++;
+            return;
+        }
+        watch.truth = expected;
+        if (far > NOTHING) {
+            var pose = ship.logicalPose();
+            var at = pose.position();
+            handle.teleport(new Vector3d(at.x() - gap.x, at.y() - gap.y, at.z() - gap.z), new Quaterniond(pose.orientation()));
+            watch.corrections++;
+            watch.lastGap = gap.length();
+        }
+    }
+
+    /** {@code ship} was moved by {@code by} on purpose, by a later step of the ship layer: its true place goes with it. */
+    static void moved(ServerLevel level, ServerSubLevel ship, Vec3 by) {
+        Map<UUID, Watch> watches = LEVELS.get(level);
+        Watch watch = watches == null ? null : watches.get(ship.getUniqueId());
+        if (watch != null) {
+            watch.truth = watch.truth.add(by);
+        }
+    }
+
+    /** Forgets the ships of {@code level} that are no longer there. */
+    static void keepOnly(ServerLevel level, Set<UUID> here) {
+        Map<UUID, Watch> watches = LEVELS.get(level);
+        if (watches != null) {
+            watches.keySet().retainAll(here);
+        }
     }
 
     /** What the corrector has done with {@code ship}, or null when it isn't watching it. */

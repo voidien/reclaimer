@@ -35,6 +35,8 @@ public final class ShipSpeed {
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         Vector3d wanted = new Vector3d(Math.toRadians(degreesPerSecond.x), Math.toRadians(degreesPerSecond.y), Math.toRadians(degreesPerSecond.z));
         body.addLinearAndAngularVelocity(new Vector3d(), wanted.sub(body.getAngularVelocity(new Vector3d())));
+        // A spin set to nothing stays nothing: the ship layer would otherwise give a slow one back once Sable put it to sleep.
+        com.voidreclaimer.ship.motion.ShipKeeper.letRest(ship, false, true);
     }
 
     /** Gives {@code ship} this speed, in blocks a second along the world's axes. */
@@ -43,5 +45,6 @@ public final class ShipSpeed {
         Vector3d change = new Vector3d(speed.x, speed.y, speed.z).sub(body.getLinearVelocity(new Vector3d())).mul(ship.getMassTracker().getMass());
         // Through the centre of mass, so it doesn't turn the ship. Sable takes an impulse in the ship's own coordinates.
         body.applyImpulseAtPoint(new Vector3d(ship.getMassTracker().getCenterOfMass()), new Quaterniond(Ships.orientation(ship)).conjugate().transform(change));
+        com.voidreclaimer.ship.motion.ShipKeeper.letRest(ship, true, false);
     }
 }

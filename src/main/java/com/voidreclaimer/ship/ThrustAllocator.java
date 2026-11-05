@@ -105,6 +105,29 @@ public final class ThrustAllocator {
         return new Vector3d(velocityShipFrame).div(-speed).mul(Math.min(1.0, (speed - cap) / ramp));
     }
 
+    /**
+     * The change of speed that takes {@code velocityShipFrame} off, as far as {@code thrusters} could in {@code seconds} at full force:
+     * each of the ship's three axes on its own, up to what pushes against the drift on it could give a ship of {@code mass}. Ship frame.
+     * An axis with no working thruster against it keeps its drift: a ship can only hold the axes it has jets for.
+     */
+    public static Vector3d stoppable(List<Thruster> thrusters, Vector3dc velocityShipFrame, double mass, double seconds) {
+        double[] drift = {velocityShipFrame.x(), velocityShipFrame.y(), velocityShipFrame.z()};
+        double[] change = new double[3];
+        for (int axis = 0; axis < 3; axis++) {
+            if (drift[axis] == 0.0 || mass <= 0.0) {
+                continue;
+            }
+            double against = -Math.signum(drift[axis]);
+            double force = 0.0;
+            for (Thruster t : thrusters) {
+                double along = axis == 0 ? t.push().x() : axis == 1 ? t.push().y() : t.push().z();
+                force += t.maxForce() * Math.max(0.0, along * against);
+            }
+            change[axis] = against * Math.min(Math.abs(drift[axis]), force * seconds / mass);
+        }
+        return new Vector3d(change[0], change[1], change[2]);
+    }
+
     /** Which of the six pushes the ship can make at all: {forward, back, right, left, up, down} as the best force fraction. */
     public static double[] translationCoverage(List<Thruster> thrusters, Frame frame) {
         Vector3dc[] dirs = {frame.forward(), new Vector3d(frame.forward()).negate(), frame.right(), new Vector3d(frame.right()).negate(),

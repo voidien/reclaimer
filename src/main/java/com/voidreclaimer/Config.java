@@ -200,6 +200,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue GRAVITY_STAND_ANGLE;
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
+    public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -657,6 +658,8 @@ public final class Config {
         BUILDER.comment("The ship layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");
         SHIP_PRECISION = BUILDER.comment("Whether ships keep their exact place far from the world's origin. Sable's physics keeps a ship's place in single precision, so far out a slow ship's move is rounded away (measured: 315,000 blocks out, nothing under 8 blocks a second moved); with this on, the mod keeps the true place and puts the ship there.")
                 .define("precisionCorrection", true);
+        SHIP_KEEP_MOVING = BUILDER.comment("Whether a slow ship keeps moving. Sable stops a ship slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.")
+                .define("keepMoving", true);
         BUILDER.pop();
 
         BUILDER.comment("Ship and station blocks. Placeholder numbers.").push("shipBlocks");

@@ -58,6 +58,22 @@ public final class TestEventListeners {
 
     /** A body carrying this tag is refused by {@code BodyHoldEvent.Enter}: the extension test of the hold event. */
     public static final String REFUSE_HOLD = "vr_test_refuse_hold";
+    /** A ship by this name is let rest when Sable puts it to sleep, rather than kept moving. */
+    public static final String LET_REST = "vr_test_let_rest";
+
+    /** A ship by this name gets half its spin back each time it is kept moving: a drag an addon adds. */
+    public static final String HALF_BACK = "vr_test_half_back";
+
+    @SubscribeEvent
+    static void letRest(com.voidreclaimer.api.event.ShipKeepMovingEvent event) {
+        var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
+        if (ship != null && LET_REST.equals(ship.getName())) {
+            event.setCanceled(true);
+        }
+        if (ship != null && HALF_BACK.equals(ship.getName())) {
+            event.setAngular(event.getAngular().scale(0.5));
+        }
+    }
 
     @SubscribeEvent
     static void refuseHold(com.voidreclaimer.api.event.BodyHoldEvent.Enter event) {
