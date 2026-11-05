@@ -151,7 +151,8 @@ public final class TestScenes {
         }
     }
 
-    private static BlockState panel(int a, int b) {
+    /** The arena's floor and wall pattern: white concrete, a light grey stripe every 16 blocks, a sea lantern every 8. */
+    public static BlockState panel(int a, int b) {
         if (a % LAMP == 0 && b % LAMP == 0) {
             return Blocks.SEA_LANTERN.defaultBlockState();
         }

@@ -1,0 +1,12 @@
+## Showcase, PR 0b: the build queue
+- The core of the showcase world (the owner's plan of 2026-11-04): `debug/showcase/`.
+  - `Exhibit`: what an exhibit is: id, wing, slot, room, label, supplies, its build plan, its view.
+  - `Wing`: hub, blocks, factory, ships, bodies, space, earth, one row each.
+  - `ShowcaseGrid` (pure): 64-block slots on 320-apart rows from (-48 000, 600, -48 000), far from the scenes and the GameTests and above every wreck. `Footprint`: an exhibit's room.
+  - `BuildQueue` (pure): jobs one after another, a budget of 4,096 block operations or 15 ms a tick, chunks held again every 20 ticks, steps that end their tick so two ships are never assembled together.
+  - `Plan`: blocks, fills, the pale floor, Ponder rigs with every creative motor stopped at 0 RPM (the owner's answer: built idle), items placed as a player would, actions, Sable assembly, spawns, waits and `until`.
+  - `ShowcaseBuilder`: around every exhibit, holds its chunks, removes its old ships and tagged entities, clears its room (containers emptied, not spilled), then labels it, fills its chest and records it in `ShowcaseState` (a deep space level attachment).
+  - `Labels` (a Holo Projector and chests on pale plinths), `Supplies` (items by id, buckets, the creative motor and energy).
+- `TestScenes.panel` is public, for the floors.
+- Tests: `BuildQueueTest` (chunks and settling, the budget by ops and by time, actions alone in their tick, holds again, failure and cancel), `ShowcaseGridTest`, `ShowcaseBuilderGameTests.anExhibitBuildsIdleAndTheSameTwice`. Fault-checked on no clearing, running motors, old entities kept and a spilled chest.
+- No command yet: that, the hub, the tour and the kit are PR 0c.
