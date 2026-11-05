@@ -8,6 +8,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.motion.ShipKeeper;
 import com.voidreclaimer.registry.ModBlockEntities;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -249,6 +250,22 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
             toShip.transform(body.getAngularVelocity(spin));
         }
         FlightSettings settings = pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
+        // Holding the ship still. The holds stop pushing inside their dead band, and Sable's sleep used to stop what was left; the
+        // ship layer keeps a sleeping slow ship moving, and its corrector keeps a drifting one awake. So the keeper is told this
+        // one rests, and inside the dead band on every axis the drift is taken off here, as far as the ship's working thrusters
+        // against it could in a tick: an axis with no jets, or dry ones, keeps its drift.
+        boolean holdDrift = settings.dampener() && input.surge() == 0 && input.sway() == 0 && input.heave() == 0;
+        boolean holdTurn = (settings.rcsLock() || settings.aimSteering()) && input.roll() == 0 && input.pitch() == 0 && input.yaw() == 0;
+        ShipKeeper.letRest(ship, holdDrift, holdTurn);
+        if (holdDrift && body != null && body.isValid() && ship.getMassTracker() != null && velocity.lengthSquared() > 0.0
+                && Math.max(Math.abs(velocity.x), Math.max(Math.abs(velocity.y), Math.abs(velocity.z))) < HOLD_DEADBAND) {
+            Vector3d change = ThrustAllocator.stoppable(model, velocity, ship.getMassTracker().getMass(), 1.0 / 20.0);
+            if (change.equals(new Vector3d(velocity).negate())) {
+                body.addLinearAndAngularVelocity(body.getLinearVelocity(new Vector3d()).negate(), new Vector3d());
+            } else if (change.lengthSquared() > 0.0) {
+                body.addLinearAndAngularVelocity(new Quaterniond(Ships.orientation(ship)).transform(change), new Vector3d());
+            }
+        }
         // Force and turn go through the allocator together, so a turn can throttle back the engines the keys opened: a ship that
         // steers with its main engines still turns under full thrust. The steering carries the turn keys and stops a spin; the
         // holds keep the force. A key always wins on its axis.

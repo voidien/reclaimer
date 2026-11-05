@@ -1498,6 +1498,12 @@ public final class AeronauticsGameTests {
     /** A ship with engines and jets, its pilot seated, and {@code act} run once it is ready. */
     private static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
                                  java.util.function.Consumer<List<String>> then) {
+        holdShip(helper, pos, holdsOn, 8000, act, then);
+    }
+
+    /** The same with {@code charge} FE in each thruster: none and they can't fire. */
+    private static void holdShip(GameTestHelper helper, BlockPos pos, boolean holdsOn, int charge, java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act,
+                                 java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -1532,7 +1538,7 @@ public final class AeronauticsGameTests {
             for (BlockPos t : List.of(new BlockPos(x, y, z + 2), new BlockPos(x, y, z - 4), new BlockPos(x + 1, y, z - 3),
                     new BlockPos(x - 1, y, z - 3), new BlockPos(x + 1, y, z + 1), new BlockPos(x - 1, y, z + 1),
                     new BlockPos(x + 1, y, z - 1), new BlockPos(x - 1, y, z - 1), new BlockPos(x + 1, y, z - 2), new BlockPos(x - 1, y, z - 2))) {
-                ((com.voidreclaimer.ship.ElectricThrusterBlockEntity) space.getBlockEntity(t)).energy().receiveEnergy(8000, false);
+                ((com.voidreclaimer.ship.ElectricThrusterBlockEntity) space.getBlockEntity(t)).energy().receiveEnergy(charge, false);
             }
             helper.runAfterDelay(10, () -> {
                 log.addAll(command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z));
@@ -1635,6 +1641,54 @@ public final class AeronauticsGameTests {
                 helper.fail("lost the ship: " + log);
             } else if (speed < 1.0 || spin < 0.3) {
                 helper.fail("something slowed the ship with the holds off: speed " + speed + ", spin " + spin + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * A ship drifting and turning slower than the holds' dead band, its pilot seated with the dampener and the RCS lock on: the holds
+     * don't push, so the Helm takes the drift off itself (the precision corrector would keep a drifting ship awake), and once Sable puts
+     * the ship to sleep the ship layer, told the Helm holds it still, lets it rest rather than keeping it moving.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHelmHoldingItsShipStillLetsItRest(GameTestHelper helper) {
+        double[] end = {Double.NaN, Double.NaN};
+        holdShip(helper, new BlockPos(93_500, 200, 3_000), true, (player, ship) -> {
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -0.03), new org.joml.Vector3d(0, 0.03, 0));
+            helper.runAfterDelay(HOLD_TICKS - 5, () -> {
+                var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                end[0] = body.getLinearVelocity(new org.joml.Vector3d()).length() + body.getAngularVelocity(new org.joml.Vector3d()).length();
+                var keep = com.voidreclaimer.ship.motion.ShipKeeper.keep(ship);
+                end[1] = keep == null ? 0 : keep.kept;
+            });
+        }, log -> {
+            if (Double.isNaN(end[0])) {
+                helper.fail("lost the ship: " + log);
+            } else if (end[0] > 0.0 || end[1] > 0) {
+                helper.fail("a Helm holding its ship still: it drifts and turns at " + end[0] + " a second, kept moving " + (long) end[1] + " times; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The same slow drift with every thruster dry: nothing could push against it, so the Helm doesn't stop it for free. A ship can only
+     * hold the axes it has working jets for.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHelmWithDryThrustersCannotStopADrift(GameTestHelper helper) {
+        double[] end = {Double.NaN};
+        holdShip(helper, new BlockPos(93_700, 200, 3_000), true, 0, (player, ship) -> {
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -0.03), new org.joml.Vector3d());
+            helper.runAfterDelay(HOLD_TICKS - 5, () -> end[0] = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new org.joml.Vector3d()).length());
+        }, log -> {
+            if (Double.isNaN(end[0])) {
+                helper.fail("lost the ship: " + log);
+            } else if (Math.abs(end[0] - 0.03) > 0.0015) {
+                helper.fail("a Helm with dry thrusters changed a 0.03 drift to " + end[0] + "; " + log);
             } else {
                 helper.succeed();
             }

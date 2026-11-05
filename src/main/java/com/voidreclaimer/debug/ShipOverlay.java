@@ -118,6 +118,10 @@ public final class ShipOverlay {
         Vec3 accel = com.voidreclaimer.ship.motion.ShipHistory.acceleration(ship);
         var watch = com.voidreclaimer.ship.motion.ShipPrecision.watch(ship);
         String corrected = watch == null ? "" : String.format(Locale.ROOT, "; corrected %d times (last %.6f), restarted %d", watch.corrections, watch.lastGap, watch.restarts);
+        var keep = com.voidreclaimer.ship.motion.ShipKeeper.keep(ship);
+        if (keep != null) {
+            corrected += "; keeper: " + keep.facts(ship.getLevel().getGameTime()) + (keep.kept > 0 ? ", kept moving " + keep.kept + " times" : "");
+        }
         return String.format(Locale.ROOT, "motion: %.0f blocks out, rounding step %.6f; %.3f blocks/s, spin %.3f rad/s, accel %.3f blocks/s²%s%s", out,
                 com.voidreclaimer.ship.motion.ShipKinematics.roundingStep(at), sample.linear().length(), sample.angular().length(), accel.length(),
                 sample.still() ? ", asleep" : "", corrected);

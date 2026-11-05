@@ -240,4 +240,20 @@ class ThrustAllocatorTest {
         assertEquals(0.0, ThrustAllocator.underCap(forward, new Vector3d(0, 0, -100), 100, 4).length(), 1e-9, "at the cap, none");
         assertEquals(1.0, ThrustAllocator.underCap(new Vector3d(0, 0, 1), new Vector3d(0, 0, -100), 100, 4).length(), 1e-9, "slowing is never held back");
     }
+
+    @Test
+    void aDriftIsTakenOffOnlyAsFarAsTheJetsAgainstItCould() {
+        Vector3d drift = new Vector3d(0.03, 0.0, -0.04);
+        // A jet pushing west (against the east drift), strong enough; nothing pushes south against the north drift.
+        Vector3d change = ThrustAllocator.stoppable(List.of(new Thruster(new Vector3d(), new Vector3d(-1, 0, 0), 100.0)), drift, 10.0, 0.05);
+        assertEquals(-0.03, change.x, EPS);
+        assertEquals(0.0, change.z, EPS);
+        // A weak jet pushing south: 1 force on mass 10 for 0.05 s takes off 0.005 of the 0.04.
+        change = ThrustAllocator.stoppable(List.of(new Thruster(new Vector3d(), new Vector3d(0, 0, 1), 1.0)), drift, 10.0, 0.05);
+        assertEquals(0.005, change.z, EPS);
+        assertEquals(0.0, change.x, EPS);
+        // No jets, or dry ones: nothing.
+        assertEquals(0.0, ThrustAllocator.stoppable(List.of(), drift, 10.0, 0.05).length(), EPS);
+        assertEquals(0.0, ThrustAllocator.stoppable(List.of(new Thruster(new Vector3d(), new Vector3d(-1, 0, 0), 0.0)), drift, 10.0, 0.05).length(), EPS);
+    }
 }
