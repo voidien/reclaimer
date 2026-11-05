@@ -34,12 +34,18 @@ public final class Tour {
     /** Where {@code exhibit} stands for {@code player}: where it was built if it was, else where it would be. */
     @Nullable
     public static Site site(ServerPlayer player, Exhibit exhibit) {
-        Optional<ShowcaseState.Built> built = ShowcaseState.of(player.getServer()).of(exhibit.id());
-        Site planned = Showcase.site(player.getServer(), exhibit, ShowcaseGrid.WORLD, player.getUUID(), Set.of());
+        return site(player.getServer(), exhibit, player.getUUID());
+    }
+
+    /** Where {@code exhibit} stands: where it was built if it was, else where it would be. */
+    @Nullable
+    public static Site site(net.minecraft.server.MinecraftServer server, Exhibit exhibit, @Nullable java.util.UUID owner) {
+        Optional<ShowcaseState.Built> built = ShowcaseState.of(server).of(exhibit.id());
+        Site planned = Showcase.site(server, exhibit, ShowcaseGrid.WORLD, owner, Set.of());
         if (planned == null) {
             return null;
         }
-        return built.map(b -> new Site(planned.level(), b.anchor(), exhibit, player.getUUID(), Set.of())).orElse(planned);
+        return built.map(b -> new Site(planned.level(), b.anchor(), exhibit, owner, Set.of())).orElse(planned);
     }
 
     /** Takes {@code player} to {@code exhibit}'s view and reads them its label. False if its level isn't there. */

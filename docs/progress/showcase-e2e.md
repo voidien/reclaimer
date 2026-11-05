@@ -1,0 +1,7 @@
+## Showcase: the whole world in one look
+- `tools/showcase.sh [--fresh] [all|<wing>|<exhibit>]`: starts the headless client on `vrshowcase` (a new world with `--fresh` or the first time), runs `showcase build`, waits for the builder, tours every exhibit and photographs it. Writes `build/showcase/<id>.png` and `.txt`, `index.png` (every exhibit on one sheet) and `report.txt` (the build's messages and every label). It holds the heavy-job lock for the whole run, as a client is a heavy job.
+- `tools/client-test/fresh_world.py NAME [--from vrtest] [--seed N] [--creative]`: a new world from another's settings without clicking the menus. A small NBT reader and writer that writes level.dat back byte for byte; it names the world, takes out the old player (you arrive as a new player), sets survival unless `--creative`, keeps Allow Commands, and copies `serverconfig`. Checked: vrtest's level.dat reads and writes back identical.
+- Listed in `docs/debug-commands.md`.
+- `tools/test_fresh_world.py` (in CI's tool tests): the NBT writes back byte for byte, and the new world is named, survival, commands on, without the old player.
+- `showcase list` adds each exhibit's view (`view x y z yaw pitch`), and the script photographs from there with the photo camera, so the player's own body is out of the picture; `Tour.site(server, exhibit, owner)`.
+- Tried on the hub in a fresh world: built in 13 ticks, toured and photographed.
