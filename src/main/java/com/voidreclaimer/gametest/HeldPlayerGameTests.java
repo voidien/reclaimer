@@ -1,0 +1,329 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.flight.FlightInput;
+import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.network.HeldMovePayload;
+import com.voidreclaimer.network.HeldStatePayload;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.HeldWalk;
+import com.voidreclaimer.space.hold.Holds;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+
+/**
+ * A player on foot in a ship's frame (Phase 2.1): who is held, walking and jumping with vanilla's numbers along a wall, and the server
+ * taking a held player's moves in the ship's coordinates through its own sweep.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class HeldPlayerGameTests {
+    private HeldPlayerGameTests() {}
+
+    private static ServerLevel space(GameTestHelper helper) {
+        return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+    }
+
+    private static ServerPlayer playerAt(GameTestHelper helper, HeldDecks.Deck deck, Vec3 local) {
+        Vec3 at = deck.world(local);
+        return TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+    }
+
+    /** On a wall with a field, a Mech that hasn't engaged is held and walks; engaged it flies, and so does a Drone, as anywhere. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_who")
+    public static void aBodyThatWalksIsHeldAndOneThatFliesIsNot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(313_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(1.5, 0.2, 1.5));
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.isHeld(player), "a Mech on foot in the wall's field is not held");
+                    helper.assertTrue(!ThrusterFlight.isActive(player), "a held Mech is on thrusters");
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE.withEngaged(true));
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "an engaged Mech is still held");
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE, true));
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "a Drone is held: it flies in a frame");
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(false);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
+    /** A held player on a wall walks across it at vanilla's pace, the way it looks laid flat on the wall, and jumps as high as vanilla's. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_walk")
+    public static void aHeldPlayerWalksAndJumpsOnAWallAsOnTheGround(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(313_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 8, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(-7.0, 0.5, 0.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                // The wall's up is the world's south. Looking south-east and level, half the look is along the wall's up: laid flat on the
+                // wall, the way on is the wall's own +x (turning about the world's x keeps x).
+                // A living thing looks the way its head turns.
+                player.setYRot(-60f);
+                player.setYHeadRot(-60f);
+                player.setXRot(0f);
+                double[] across = new double[41];
+                double[] height = {0.0};
+                tick(helper, 0, 120, at -> {
+                    Hold hold = Holds.of(player);
+                    if (at >= 10 && at <= 50) {
+                        player.zza = 0.98f;
+                        across[at - 10] = hold.feet.x;
+                    } else {
+                        player.zza = 0f;
+                    }
+                    if (at == 70) {
+                        player.jumpFromGround();
+                    }
+                    if (at > 70) {
+                        height[0] = Math.max(height[0], deck.above(player));
+                    }
+                    Holds.travel(player);
+                }, () -> {
+                    Hold hold = Holds.of(player);
+                    double pace = (across[40] - across[20]) / 20.0;
+                    String facts = String.format(Locale.ROOT, "walked %.4f a tick, %.3f in all, %.4f off the wall at the end, jumped %.3f, standing %s",
+                            pace, across[40] - across[0], deck.above(player), height[0], hold.grounded);
+                    VoidReclaimer.LOGGER.info("HOLD walk: {}", facts);
+                    helper.assertTrue(Math.abs(pace - 0.2158) <= 0.004, "not vanilla's pace: " + facts);
+                    helper.assertTrue(Math.abs(hold.feet.z - deck.local(0, 0, 0.5).z) <= 0.01, "it did not walk the way it looks: " + facts);
+                    helper.assertTrue(Math.abs(height[0] - 1.2522) <= 0.03, "not vanilla's jump: " + facts);
+                    helper.assertTrue(hold.grounded && Math.abs(deck.above(player)) <= 0.01, "it did not land on the wall: " + facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * The server takes a held player's moves in the ship's coordinates: forty along a deck at 45° land where they claim with nothing sent
+     * back. A claim into the deck, for another frame, or too far is taken short and sent back. A world move packet doesn't move it in the
+     * frame: the ship's motion as the client saw it would count twice.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_moves")
+    public static void theServerTakesAHeldPlayersMovesThroughItsOwnSweep(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(314_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(45)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(-1.5, 0.0, -3.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                Hold hold = Holds.of(player);
+                Vec3 along = new Vec3(0, 0, 0.175);
+                for (int i = 1; i <= 40; i++) {
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, deck.local(-1.5, 0.0, -3.5 + i * 0.175), along));
+                }
+                Vec3 last = deck.local(-1.5, 0.0, -3.5 + 40 * 0.175);
+                // The player's own ticks on the server, as the game runs them between moves: they leave its feet to the client's moves.
+                for (int i = 0; i < 5; i++) {
+                    player.doTick();
+                }
+                double off = hold.feet.distanceTo(last);
+                double worldOff = player.position().distanceTo(deck.world(last));
+                int sentBack = told.size();
+                boolean stood = hold.grounded;
+
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, last.add(0, -0.5, 0), Vec3.ZERO));
+                double afterCheat = deck.above(player);
+                int afterCheatBack = told.size() - sentBack;
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.NORTH, last.add(0, 0, 0.1), Vec3.ZERO));
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, last.add(0, 0, 6.0), Vec3.ZERO));
+                double afterRefused = hold.feet.distanceTo(last);
+                Vec3 feetAfterRefused = hold.feet;
+                int refusedBack = told.size() - sentBack - afterCheatBack;
+
+                Vec3 elsewhere = deck.world(last.add(0, 0, -2.0));
+                TestPlayers.acceptTeleports(player);
+                player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(elsewhere.x, elsewhere.y, elsewhere.z, true));
+                double afterPacket = hold.feet.distanceTo(last);
+                helper.runAfterDelay(1, () -> {
+                    double backOn = player.position().distanceTo(deck.world(last));
+                    HeldStatePayload correction = told.isEmpty() ? null : (HeldStatePayload) told.get(told.size() - 1);
+                    String facts = String.format(Locale.ROOT, "after forty moves and five of its own ticks %.4f off the claim (%.4f in the world), standing %s, %d sent back; a claim into "
+                            + "the deck leaves the feet %.4f off it, %d sent back; another frame's and a long claim leave them %.4f off, %d sent back; a world "
+                            + "move packet %.4f off, and a tick later %.4f from the deck in the world; last sent back %s",
+                            off, worldOff, stood, sentBack, afterCheat, afterCheatBack, afterRefused, refusedBack, afterPacket, backOn, correction);
+                    VoidReclaimer.LOGGER.info("HOLD moves: {}", facts);
+                    helper.assertTrue(off <= 1.0E-6 && worldOff <= 0.01 && stood && sentBack == 0, "the moves along the deck were not taken: " + facts);
+                    helper.assertTrue(Math.abs(afterCheat) <= 0.01 && afterCheatBack == 1, "a claim into the deck was taken: " + facts);
+                    helper.assertTrue(afterRefused <= 0.01 && refusedBack == 2, "a refused claim was taken: " + facts);
+                    helper.assertTrue(correction != null && correction.held() && correction.feet().distanceTo(feetAfterRefused) <= 1.0E-9,
+                            "what was sent back is not where the server has it: " + facts);
+                    helper.assertTrue(afterPacket <= 0.01 && backOn <= 0.01, "a world move packet moved the held player: " + facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * A held player's moving is banked: claims just under the most a tick allows, all in one tick, are taken until the bank runs dry, and
+     * the bank fills again with the ticks. The speed it claims is capped too.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_bank")
+    public static void aHeldPlayersMovingIsBanked(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(314_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 0.0, 0.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                Hold hold = Holds.of(player);
+                double step = Holds.MOST_MOVE - 0.1;
+                int taken = 0;
+                for (int i = 1; i <= 6; i++) {
+                    Vec3 claim = hold.feet.add(0, 0, step);
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, claim, new Vec3(0, 0, 100)));
+                    if (hold.feet.distanceTo(claim) <= 1.0E-6) {
+                        taken++;
+                    }
+                }
+                double speed = hold.velocity.length();
+                int takenNow = taken;
+                helper.runAfterDelay(2, () -> {
+                    Vec3 claim = hold.feet.add(0, 0, step);
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, claim, Vec3.ZERO));
+                    boolean takenLater = hold.feet.distanceTo(claim) <= 1.0E-6;
+                    String facts = String.format(Locale.ROOT, "%d of 6 long claims taken in one tick, one more taken two ticks later: %s; speed kept %.2f",
+                            takenNow, takenLater, speed);
+                    helper.assertTrue(takenNow == (int) (Holds.MOST_BANKED / step), "the bank did not run dry where it should: " + facts);
+                    helper.assertTrue(takenLater, "the bank did not fill again: " + facts);
+                    helper.assertTrue(speed <= Holds.MOST_MOVE + 1.0E-9, "the claimed speed was not capped: " + facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** A held player falling ten blocks along a wall's down, as its client claims tick by tick, is hurt on the server when it lands. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_player_fall")
+    public static void aHeldPlayersFallHurtsWhenTheServerTakesItsLanding(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(314_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 10.0, 0.5));
+                TestPlayers.endSpawnProtection(player);
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                Vec3 up = new Vec3(0, 1, 0);
+                Vec3 feet = deck.local(0.5, 10.0, 0.5);
+                Vec3 velocity = Vec3.ZERO;
+                float before = player.getHealth();
+                // The client's fall: vanilla's pull and drag each tick; it lands where the deck stops it, which the server's sweep finds too.
+                for (int i = 0; i < 60; i++) {
+                    velocity = HeldWalk.afterMove(velocity, up, false, 0.6, HeldDecks.PULL);
+                    feet = feet.add(velocity);
+                    if (feet.y < deck.top().y) {
+                        feet = new Vec3(feet.x, deck.top().y, feet.z);
+                        velocity = Vec3.ZERO;
+                    }
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, velocity));
+                }
+                String facts = String.format(Locale.ROOT, "health %.1f before, %.1f after; %.4f off the wall, standing %s", before, player.getHealth(),
+                        deck.above(player), Holds.of(player).grounded);
+                helper.assertTrue(Holds.of(player).grounded && Math.abs(deck.above(player)) <= 0.01, "it did not land: " + facts);
+                helper.assertTrue(player.getHealth() <= before - 5.0f, "a ten-block fall at full pull did too little: " + facts);
+                Holds.release(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * Held bodies teleported go where they were sent, out of their frame, rather than being put back on the deck: a player by {@code /tp},
+     * a player by {@code teleportTo} as a tether's recall and a link do it, and a pig.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_teleport")
+    public static void aTeleportTakesAHeldBodyOutOfItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(314_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer commanded = playerAt(helper, deck, deck.local(0.5, 0.0, 0.5));
+                ServerPlayer recalled = playerAt(helper, deck, deck.local(-1.5, 0.0, 0.5));
+                var pig = HeldDecks.heldAt(space, deck, net.minecraft.world.entity.EntityType.PIG.create(space), deck.local(2.5, 0.0, 0.5));
+                Holds.hold(commanded, deck.ship(), Direction.UP, HeldDecks.PULL);
+                Holds.hold(recalled, deck.ship(), Direction.UP, HeldDecks.PULL);
+                Vec3 to = Vec3.atBottomCenterOf(pos).add(0, 0, -6);
+                Vec3 toRecalled = to.add(2, 0, 0);
+                Vec3 toPig = to.add(4, 0, 0);
+                var server = space.getServer();
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                        String.format(Locale.ROOT, "execute in void_reclaimer:deep_space run tp %s %.2f %.2f %.2f", commanded.getStringUUID(), to.x, to.y, to.z));
+                recalled.teleportTo(space, toRecalled.x, toRecalled.y, toRecalled.z, 0f, 0f);
+                pig.teleportTo(toPig.x, toPig.y, toPig.z);
+                helper.runAfterDelay(2, () -> {
+                    String facts = String.format(Locale.ROOT, "by /tp at %s (held %s), by teleportTo at %s (held %s), the pig at %s (held %s)",
+                            commanded.position(), Holds.isHeld(commanded), recalled.position(), Holds.isHeld(recalled), pig.position(), Holds.isHeld(pig));
+                    helper.assertTrue(!Holds.isHeld(commanded) && commanded.position().distanceTo(to) <= 0.01, "/tp did not take: " + facts);
+                    helper.assertTrue(!Holds.isHeld(recalled) && recalled.position().distanceTo(toRecalled) <= 0.01, "teleportTo did not take: " + facts);
+                    helper.assertTrue(!Holds.isHeld(pig) && pig.position().distanceTo(toPig) <= 0.01, "the pig's teleport did not take: " + facts);
+                    TestPlayers.remove(commanded);
+                    TestPlayers.remove(recalled);
+                    pig.discard();
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    private static void tick(GameTestHelper helper, int at, int ticks, java.util.function.IntConsumer each, Runnable done) {
+        if (at >= ticks) {
+            done.run();
+            return;
+        }
+        each.accept(at);
+        helper.runAfterDelay(1, () -> tick(helper, at + 1, ticks, each, done));
+    }
+}

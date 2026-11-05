@@ -43,6 +43,18 @@ abstract class HeldEntityMixin implements HeldEntity {
         }
     }
 
+    /** A teleport on purpose (a command, chorus fruit) takes a held body out of its frame ({@link Holds#teleported}). */
+    @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"))
+    private void void_reclaimer$teleportHeld(double x, double y, double z, CallbackInfo ci) {
+        Holds.teleported((Entity) (Object) this);
+    }
+
+    @Inject(method = {"teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z",
+            "changeDimension(Lnet/minecraft/world/level/portal/DimensionTransition;)Lnet/minecraft/world/entity/Entity;"}, at = @At("HEAD"))
+    private void void_reclaimer$teleportHeldTo(CallbackInfoReturnable<?> cir) {
+        Holds.teleported((Entity) (Object) this);
+    }
+
     /** A held body's light is read at its eyes along its frame's up ({@link Holds#eyes}), not at its world-upright eye height. */
     @Inject(method = "getLightProbePosition", at = @At("HEAD"), cancellable = true)
     private void void_reclaimer$lightOfHeld(float partialTicks, CallbackInfoReturnable<Vec3> cir) {

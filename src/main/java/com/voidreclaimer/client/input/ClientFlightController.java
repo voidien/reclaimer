@@ -51,6 +51,13 @@ public final class ClientFlightController {
             player.setData(ModAttachments.FLIGHT_INPUT, stored);
         }
         if (!ThrusterFlight.isActive(player)) {
+            if (com.voidreclaimer.space.hold.Holds.isHeld(player) && stored.engaged()) {
+                // A held Mech that engaged flies once the server lets it go, a tick from now: the server hears it engaged (sent here, as
+                // the copy kept here already says so), and Space takes off rather than jumps.
+                PacketDistributor.sendToServer(new ThrustInputPayload(stored));
+                input.jumping = false;
+                return;
+            }
             setInput(player, FlightInput.NONE);
             return;
         }

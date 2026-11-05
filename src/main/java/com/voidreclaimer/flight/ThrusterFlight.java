@@ -37,7 +37,8 @@ public final class ThrusterFlight {
 
     /** Whether the player moves by thrusters right now instead of vanilla movement. */
     public static boolean isActive(Player player) {
-        if (player.isSpectator() || player.isPassenger() || player.isFallFlying()) {
+        // A body held in a ship's frame walks there (space.hold): it is only held while it doesn't fly.
+        if (player.isSpectator() || player.isPassenger() || player.isFallFlying() || com.voidreclaimer.space.hold.Holds.isHeld(player)) {
             return false;
         }
         if (!ZeroGravity.isZeroG(player)
@@ -64,7 +65,9 @@ public final class ThrusterFlight {
 
     /** Whether this body could fire its thrusters here but is walking until they are engaged. */
     public static boolean canEngage(Player player) {
-        return canHover(player) && walks(player) && !player.isSpectator() && !player.isPassenger()
+        // Held in a ship's frame it walks in the frame's gravity, whichever way that pulls, and takes off from there.
+        boolean gravity = canHover(player) || com.voidreclaimer.space.hold.Holds.isHeld(player) && FlightStats.of(player).thrust() > 0.0;
+        return gravity && walks(player) && !player.isSpectator() && !player.isPassenger()
                 && (!player.isCreative() || player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters());
     }
 

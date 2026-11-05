@@ -29,6 +29,7 @@
     "SablePressureMixin",
     "CogScriptHoloMixin",
     "HeldEntityMixin",
+    "HeldTeleportMixin",
     "HeldLivingEntityMixin",
     "ServerGamePacketListenerImplAccessor"
   ],

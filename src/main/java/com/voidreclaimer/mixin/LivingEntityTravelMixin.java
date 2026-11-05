@@ -21,11 +21,19 @@ abstract class LivingEntityTravelMixin {
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
     private void void_reclaimer$thrusterTravel(Vec3 travelVector, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
-        // A body held in a ship's frame is moved there, on the side that moves it (vanilla's own gate inside travel).
-        if (com.voidreclaimer.space.hold.Holds.isHeld(self) && self.isControlledByLocalInstance()) {
-            com.voidreclaimer.space.hold.Holds.travel(self);
-            ci.cancel();
-            return;
+        // A body held in a ship's frame is moved there, on the side that moves it (vanilla's own gate inside travel). A player's server
+        // counts as that side too, but its client moves it and the server takes the move (Holds.acceptMove): it neither walks it nor lets
+        // vanilla move it.
+        if (com.voidreclaimer.space.hold.Holds.isHeld(self)) {
+            if (self instanceof Player && !self.level().isClientSide()) {
+                ci.cancel();
+                return;
+            }
+            if (self.isControlledByLocalInstance()) {
+                com.voidreclaimer.space.hold.Holds.travel(self);
+                ci.cancel();
+                return;
+            }
         }
         if ((Object) this instanceof Player player && player.isLocalPlayer() && ThrusterFlight.isActive(player)) {
             ThrusterFlight.travel(player);

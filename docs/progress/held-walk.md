@@ -1,0 +1,55 @@
+## Held bodies, Phase 2.1: a player walks in a ship's frame
+- **Done:**
+  - The hold rule takes players whose body walks: legs and not engaged, or no thrust at all (`Holds.walksInFrame`). A Drone or an engaged Mech flies in a frame as anywhere, and keeps feeling the field.
+  - `space/hold/HeldWalk` (pure): walking, sliding and jumping in a frame with vanilla's numbers.
+    - The way on is the look laid flat on the floor. With the view upright on the floor this is exactly vanilla's way at any pitch, the way the head turns. An upright view on a wall walks by the look laid flat until the view follows the frame (2.2).
+  - The client moves its own held player (`Holds.walkPlayer`) and sends its feet and speed in the ship's coordinates each tick (`network/HeldMovePayload`).
+  - The server takes the move through its own sweep (`Holds.acceptMove`):
+    - a claim into a wall stops at it;
+    - a claim for another frame, or longer than 5 blocks, is refused;
+    - standing, falls and step sounds are worked out on the server;
+    - a move taken short is sent back.
+  - Vanilla's move packets no longer move a held player: a world move carries the ship's motion as the client saw it, which would count twice.
+  - A held player's fall hurts by the frame's pull (`ServerFlightHandler.fallHurts`). A held player is never on thrusters (`ThrusterFlight.isActive`). A held player jumps along the frame's up (`HeldLivingEntityMixin`).
+  - A teleport (a command, an ender pearl, chorus fruit) lets a held body go, and the hold rule takes it again where it lands.
+  - Photo facts: the "Client: holds" line adds the feet and the speed in the ship's coordinates, and lists your own player while it walks.
+- **Review (reviewer agent), all fixed:**
+  - A held Mech could never engage: Space now engages it, as in gravity (`ThrusterFlight.canEngage`, `ClientFlightController`). The server lets it go, and it flies.
+  - Teleports that post no event (a tether's recall, linking into a shell, `scene`) left the hold, and the player was put back. Every teleport on purpose now lets go: `HeldTeleportMixin` on `ServerPlayer`'s `teleportTo` and `changeDimension`, and `HeldEntityMixin` on `Entity`'s. Vanilla pulling a player's move back goes straight to the connection and leaves the hold alone.
+  - A new hold counted the speed a body already had twice: a recorded speed of zero made the first tick read the whole speed as a knock. A new hold now records the body's speed, and takes it relative to the ship (`ShipMotion.speedAt`). A let-go says whether to lift the body clear (`HeldStatePayload.lift`), so a hand-off to another face doesn't lift the player.
+  - The server walked every real held player itself each tick: a player's server counts as the side that moves it. `LivingEntityTravelMixin` now leaves a held player on the server to its client's moves.
+  - Friction went by standing after the move. Vanilla picks it before the move, so `HeldWalk.step` now does the whole tick in vanilla's order.
+  - Moving is banked (`Holds.MOST_BANKED`), and the claimed speed is capped.
+  - A held jump posts `LivingJumpEvent` and reads the jump factor from the frame's floor.
+  - The cost figures count the server only.
+  - A body's real speed is measured once a tick, from one tick's first placing to the next's.
+- **Checked in the client** (`scene frames`, a Mech):
+  - On the cube's floor, W walks to the east wall and stops flush, and the server has the player where the client does.
+  - On the south wall the player is held with up north, stands still without drifting, and strafes along the wall to the west wall.
+  - Found there and fixed: `/tp` did not move a held player (the hold put it back), and a view looking straight out from a wall had no way to walk.
+  - In survival, Space takes a held Mech off the floor on its thrusters. In creative, with creative thrusters off, it jumps instead, as a creative player does.
+- **Tests:**
+  - `HeldPlayerGameTests`:
+    - `aBodyThatWalksIsHeldAndOneThatFliesIsNot`;
+    - `aHeldPlayerWalksAndJumpsOnAWallAsOnTheGround` (0.2159 a tick, vanilla 0.2158; jumps 1.252, vanilla 1.2522; lands flush);
+    - `theServerTakesAHeldPlayersMovesThroughItsOwnSweep`;
+    - `aHeldPlayersFallHurtsWhenTheServerTakesItsLanding`;
+    - `aTeleportTakesAHeldBodyOutOfItsFrame` (by `/tp`, by `teleportTo` as the tether and links do it, and a pig);
+  - `aHeldPlayersMovingIsBanked`;
+  - `HeldHandoffGameTests.aBodyTakenIntoAFrameKeepsItsSpeedOnce`.
+  - The move test runs the player's own ticks between moves, as the game does.
+  - `HeldWalkTest`: pace on stone and ice along four ups, vanilla's way at every yaw and pitch, the jump, and the slide to a stop.
+  - `HeldMovePayloadTest`.
+  - The spike's `aHeldPlayersMovesAreTakenAndTheFrameKeepsItOutOfTheDeck` is gone: it tested the old route, where vanilla's move packets were swept in the frame.
+  - Faults checked, each caught by its own test:
+    - a claim taken without the sweep; flyers held; the fall rule left as it was; no jump;
+    - vanilla's move packets swept again; the walk's push without the block's friction;
+    - the server walking a real player; the speed counted twice; no release on a teleport, and on `ServerPlayer`'s alone; no bank;
+    - friction by standing after the move.
+- **Known issues:**
+  - The camera stays world-upright (2.2 and 2.3), so on a wall the view is rolled, and W leads where the look lies flat.
+  - A held body that starts inside a block (teleported into one) can't sweep out of it. The push out of blocks in the frame comes with the eye and box (2.5).
+  - Holding stays off by default (`gravity.holdBodies`) until the end of Phase 2.
+  - **Found by the client check, older than this PR:** on a ship the client feels no Gravity Generator pull ("Client: pull 0.000 0.000 0.000, zero-G" on the cube's floor, where the server's field pulls). So a Mech that takes off from a deck never lands back in the client's eyes: in zero-G a walker counts as engaged. It is never held again, and it stays engaged on the deck with holding off too. The client's own flight doesn't feel ship fields either. This is the next PR.
+  - A Mech that takes off from a wall can't land back on it until settling upright (2.11): a wall's pull reads as zero-G, where a walker counts as engaged.
+  - The server checks a held player's claims and banks them. A walk-speed window against the body's stats, like the flight check's, would be stronger, and is left for later.

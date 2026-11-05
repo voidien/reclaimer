@@ -187,6 +187,14 @@ public final class DebugReadout {
         List<String> lines = new ArrayList<>();
         BodyStats stats = Bodies.stats(player);
         lines.add("Player at " + vec(player.position()) + ", moving " + vec(player.getDeltaMovement()) + " per tick");
+        lines.add("  " + (com.voidreclaimer.flight.ThrusterFlight.isActive(player) ? "on thrusters" : "not on thrusters")
+                + (player.getData(ModAttachments.FLIGHT_INPUT).engaged() ? ", engaged" : ", not engaged") + (player.onGround() ? ", on the ground" : ", off the ground")
+                + (com.voidreclaimer.space.hold.Holds.walksInFrame(player) ? ", walks in a frame" : ", flies in a frame"));
+        com.voidreclaimer.space.hold.Hold held = com.voidreclaimer.space.hold.Holds.of(player);
+        if (held != null) {
+            lines.add("  held in ship " + held.ship.toString().substring(0, 8) + ", up " + held.up.getName() + ", " + (held.grounded ? "standing" : "in the air")
+                    + ", feet " + vec(held.feet) + " on the ship, " + held.corrections + " moves sent back");
+        }
         var frame = com.voidreclaimer.flight.ShipFrame.ship(player);
         if (frame != null) {
             var at = frame.logicalPose().position();

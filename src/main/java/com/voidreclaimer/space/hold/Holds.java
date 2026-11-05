@@ -68,28 +68,47 @@ public final class Holds {
     public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull) {
         Pose3dc pose = ship.logicalPose();
         Hold hold = new Hold(ship.getUniqueId(), up, pull, pose.transformPositionInverse(entity.position()));
-        hold.velocity = pose.transformNormalInverse(entity.getDeltaMovement());
-        hold.lastWorld = entity.position();
+        hold.velocity = relativeSpeed(entity, ship);
+        // The speed it has now is the one just taken into the frame, not a knock to add again.
+        hold.writtenSpeed = entity.getDeltaMovement();
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
         HELD.computeIfAbsent(entity.level(), key -> ConcurrentHashMap.newKeySet()).add(entity);
-        sync(entity, hold);
+        sync(entity, hold, true);
         return hold;
+    }
+
+    /** {@code entity}'s speed relative to the part of {@code ship} where it is, in the ship's coordinates. */
+    private static Vec3 relativeSpeed(Entity entity, SubLevel ship) {
+        Vec3 shipSpeed = com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
+        return ship.logicalPose().transformNormalInverse(entity.getDeltaMovement().subtract(shipSpeed));
     }
 
     /** Every this many ticks a held body's state goes to the players who see it again, to correct their copy. */
     private static final int SYNC_TICKS = 4;
 
-    /** Tells the players who see {@code entity} where it is in its frame, or that it was let go. */
-    private static void sync(Entity entity, @Nullable Hold hold) {
+    /**
+     * Tells the players who see {@code entity} where it is in its frame, or that it was let go; and, with {@code self}, a held player its
+     * own frame too. A player moves itself in its frame, so it is told only when its hold starts, changes or ends, or when the server takes
+     * its move short ({@link #acceptMove}).
+     */
+    private static void sync(Entity entity, @Nullable Hold hold, boolean self) {
+        sync(entity, hold, self, true);
+    }
+
+    private static void sync(Entity entity, @Nullable Hold hold, boolean self, boolean lift) {
         if (entity.level().isClientSide()) {
             return;
         }
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(entity, payload(entity, hold));
+        var payload = hold == null ? com.voidreclaimer.network.HeldStatePayload.letGo(entity.getId(), lift) : payload(entity, hold);
+        if (self) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload);
+        } else {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(entity, payload);
+        }
     }
 
-    private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, @Nullable Hold hold) {
-        return hold == null ? com.voidreclaimer.network.HeldStatePayload.letGo(entity.getId())
-                : new com.voidreclaimer.network.HeldStatePayload(entity.getId(), true, hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded);
+    private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, Hold hold) {
+        return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded);
     }
 
     /** A player starts seeing a held body: it is told the body's frame at once. */
@@ -102,17 +121,22 @@ public final class Holds {
     }
 
     /**
-     * On a client: the server's word on a held body. Its copy of the hold is set or cleared; a body the client moves itself (its own
-     * player) is left to its own travel.
+     * On a client: the server's word on a held body. Its copy of the hold is set or cleared. The client's own player hears only of its
+     * frame starting, changing or ending, and of a move the server took short, and moves itself in between. Let go, it is lifted clear of
+     * the ship here, as the server lifts others, unless it went over to another frame; taken into a frame, it keeps the speed it has here,
+     * relative to the ship, and its place as this client has it.
      */
     public static void applySync(Level level, com.voidreclaimer.network.HeldStatePayload payload) {
         Entity entity = level.getEntity(payload.entity());
-        if (entity == null || entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer()) {
+        if (entity == null) {
             return;
         }
         Hold hold = of(entity);
+        boolean own = entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer();
         if (!payload.held()) {
-            if (hold != null) {
+            if (hold != null && own) {
+                release(entity, payload.lift());
+            } else if (hold != null) {
                 ((HeldEntity) entity).void_reclaimer$setHold(null);
                 Set<Entity> held = HELD.get(level);
                 if (held != null) {
@@ -121,10 +145,19 @@ public final class Holds {
             }
             return;
         }
+        SubLevel ship = ship(level, payload.ship());
         if (hold == null || !hold.ship.equals(payload.ship()) || hold.up != payload.up()) {
             hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
+            hold.writtenSpeed = entity.getDeltaMovement();
             ((HeldEntity) entity).void_reclaimer$setHold(hold);
             HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
+            if (own && ship != null) {
+                hold.pull = payload.pull();
+                hold.feet = ship.logicalPose().transformPositionInverse(entity.position());
+                hold.velocity = relativeSpeed(entity, ship);
+                hold.grounded = payload.grounded();
+                return;
+            }
         }
         hold.pull = payload.pull();
         hold.feet = payload.feet();
@@ -192,7 +225,7 @@ public final class Holds {
             held.remove(entity);
         }
         entity.setDeltaMovement(hold.worldSpeed);
-        sync(entity, null);
+        sync(entity, null, true, liftClear);
     }
 
     /** Walks a held body across up at {@code localWalk} blocks a tick, in the ship's coordinates, until set to zero: a test's walk. */
@@ -249,8 +282,8 @@ public final class Holds {
     }
 
     /**
-     * Whether the hold rule may take {@code entity}: a living thing other than a player (who waits for walking in a frame) or a linked
-     * player's own body (a mirror, which stays where the player left it), or a loose item or XP orb; not tagged
+     * Whether the hold rule may take {@code entity}: a living thing other than a linked player's own body (a mirror, which stays where the
+     * player left it) or a player who flies ({@link #walksInFrame}), or a loose item or XP orb; not tagged
      * {@code #void_reclaimer:never_held}, alive, and not riding, sleeping or in a fluid.
      */
     static boolean eligible(Entity entity) {
@@ -264,7 +297,20 @@ public final class Holds {
         if (entity instanceof com.voidreclaimer.link.BodyHost host && host.role() == com.voidreclaimer.link.HostRole.MIRROR) {
             return false;
         }
-        return entity instanceof LivingEntity living && !(entity instanceof net.minecraft.world.entity.player.Player) && !living.isSleeping();
+        if (entity instanceof net.minecraft.world.entity.player.Player player) {
+            return !player.isSpectator() && !player.getAbilities().flying && !player.isSleeping() && walksInFrame(player);
+        }
+        return entity instanceof LivingEntity living && !living.isSleeping();
+    }
+
+    /**
+     * Whether a player's body walks where a ship's field holds it, rather than flies (the owner's answer of 2026-11-05: flyers keep feeling
+     * the field): one with legs that hasn't engaged its thrusters, or one with no thrust at all. A Drone flies in a frame as it does
+     * anywhere.
+     */
+    public static boolean walksInFrame(net.minecraft.world.entity.player.Player player) {
+        return com.voidreclaimer.flight.FlightStats.of(player).thrust() <= 0.0 || com.voidreclaimer.body.Bodies.walks(player)
+                && !player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT).engaged();
     }
 
     /**
@@ -428,6 +474,13 @@ public final class Holds {
         if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
             hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
         }
+        if (entity instanceof net.minecraft.world.entity.player.Player player) {
+            walkPlayer(player, hold, pose);
+            if (!player.level().isClientSide()) {
+                cost(System.nanoTime() - start);
+            }
+            return;
+        }
         Vec3 up = hold.upVector();
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         Vec3 normal = up.scale(velocity.dot(up));
@@ -444,6 +497,130 @@ public final class Holds {
         fallAndStep(entity, hold, moved, stoodBefore);
         place(entity, pose, hold, true);
         cost(System.nanoTime() - start);
+    }
+
+    /**
+     * A player's tick in its frame, on its own client: its keys walk it across up with vanilla's numbers ({@link HeldWalk}), the way it
+     * looks laid flat onto the floor, and the move goes to the server in the ship's coordinates. A real player's server never runs this
+     * ({@code LivingEntityTravelMixin}): it takes the move ({@link #acceptMove}). A test's player, which has no client, is walked here on
+     * the server, which then works out its falls and steps itself.
+     */
+    private static void walkPlayer(net.minecraft.world.entity.player.Player player, Hold hold, Pose3dc pose) {
+        Vec3 up = hold.upVector();
+        hold.forward = HeldWalk.forward(pose.transformNormalInverse(player.getViewVector(1.0f)), pose.transformNormalInverse(player.getUpVector(1.0f)), up,
+                hold.forward);
+        Vec3 wish = HeldWalk.wish(hold.forward, up, player.zza, player.xxa);
+        double friction = friction(player, hold);
+        // Vanilla's speed in the air for a player who isn't flying.
+        double airSpeed = player.isSprinting() ? 0.025999999 : 0.02;
+        Vec3 feetBefore = hold.feet;
+        boolean stoodBefore = hold.grounded;
+        hold.velocity = HeldWalk.step(hold.velocity, wish, up, stoodBefore, friction, player.getSpeed(), airSpeed, hold.pull,
+                velocity -> sweep(player, hold, velocity, player.maxUpStep(), true));
+        if (!player.level().isClientSide()) {
+            fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
+        }
+        place(player, pose, hold, true);
+        if (player.level().isClientSide()) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity));
+        }
+    }
+
+    /** The friction of the block under the feet in the frame, as vanilla reads the block half a block under them. */
+    private static double friction(LivingEntity entity, Hold hold) {
+        BlockPos under = BlockPos.containing(hold.feet.subtract(hold.upVector().scale(0.500001)));
+        BlockState state = entity.level().getBlockState(under);
+        return state.isAir() ? 0.6 : state.getFriction(entity.level(), under, entity);
+    }
+
+    /**
+     * A held body's jump, from {@code jumpFromGround}, which a held body never runs the vanilla way: a player jumps along its frame's up,
+     * with vanilla's power read from the block under its feet in the frame (honey damps it), and the jump is posted as vanilla's is; a mob
+     * doesn't jump. A real player's server hears of the jump from the client's moves, as vanilla's does: the speed it sets there is the
+     * client's next move's to replace.
+     */
+    public static void jump(LivingEntity entity) {
+        Hold hold = of(entity);
+        if (hold == null || !(entity instanceof net.minecraft.world.entity.player.Player player) || !hold.grounded) {
+            return;
+        }
+        double power = entity.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) * jumpFactor(entity, hold)
+                + entity.getJumpBoostPower();
+        if (power > 1.0E-5) {
+            hold.velocity = HeldWalk.jump(hold.velocity, hold.upVector(), true, power, hold.forward, player.isSprinting());
+            net.neoforged.neoforge.common.CommonHooks.onLivingJump(entity);
+        }
+    }
+
+    /** Vanilla's jump factor of the block at the feet, or of the one under them when that one has none of its own, in the frame. */
+    private static double jumpFactor(LivingEntity entity, Hold hold) {
+        BlockPos at = BlockPos.containing(hold.feet);
+        double here = entity.level().getBlockState(at).getBlock().getJumpFactor();
+        BlockPos under = BlockPos.containing(hold.feet.subtract(hold.upVector().scale(0.500001)));
+        return here == 1.0 ? entity.level().getBlockState(under).getBlock().getJumpFactor() : here;
+    }
+
+    /** The most a held player's feet may move in a tick: past a long fall at normal pull (vanilla's drag caps it near 3.9). */
+    public static final double MOST_MOVE = 5.0;
+    /** The most moving a held player may have banked, in blocks: {@link #MOST_MOVE} a tick builds up to this, for moves that come bunched. */
+    public static final double MOST_BANKED = 4 * MOST_MOVE;
+    /** A move the server takes this far short of the claim is sent back to the player, which goes on from where the server has it. */
+    public static final double CORRECT_OVER = 0.01;
+    /** How far the server looks under a player's feet, along down, to see whether it stands. */
+    private static final double GROUND_PROBE = 0.01;
+
+    /**
+     * On the server: a held player's move in its frame ({@link com.voidreclaimer.network.HeldMovePayload}). The body's box is swept from
+     * where the server has its feet to where the player says they are, among the ship's blocks, so a claim into a wall stops at it; a claim
+     * for another frame, or further than {@link #MOST_MOVE}, is not taken. Falls hurt and steps sound here, on the server. A move taken short
+     * is sent back.
+     */
+    public static void acceptMove(net.minecraft.server.level.ServerPlayer player, com.voidreclaimer.network.HeldMovePayload payload) {
+        Hold hold = of(player);
+        if (hold == null) {
+            // A move from before the server let go: the let-go is on its way to the client.
+            return;
+        }
+        SubLevel ship = ship(player.level(), hold.ship);
+        if (ship == null) {
+            release(player);
+            return;
+        }
+        Vec3 claimed = payload.feet().subtract(hold.feet);
+        // Moving builds up at MOST_MOVE a tick to MOST_BANKED, so moves that come bunched after a stall are taken, and no more than that.
+        long tick = player.level().getGameTime();
+        hold.banked = Math.min(MOST_BANKED, hold.banked + MOST_MOVE * Math.max(0L, tick - hold.bankedTick));
+        hold.bankedTick = tick;
+        if (!hold.ship.equals(payload.ship()) || hold.up != payload.up() || claimed.length() > MOST_MOVE || claimed.length() > hold.banked) {
+            correct(player, hold);
+            return;
+        }
+        hold.banked -= claimed.length();
+        Vec3 feetBefore = hold.feet;
+        boolean stoodBefore = hold.grounded;
+        sweep(player, hold, claimed, player.maxUpStep(), true);
+        hold.grounded = stands(player, hold);
+        Vec3 speed = payload.velocity();
+        hold.velocity = speed.length() > MOST_MOVE ? speed.normalize().scale(MOST_MOVE) : speed;
+        fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
+        place(player, ship.logicalPose(), hold, false);
+        if (hold.feet.distanceTo(payload.feet()) > CORRECT_OVER) {
+            correct(player, hold);
+        }
+    }
+
+    /** Whether a held body stands on something: a step down along its frame's down is stopped. */
+    private static boolean stands(Entity entity, Hold hold) {
+        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
+        Vec3 down = hold.upVector().scale(-GROUND_PROBE);
+        return FrameSweep.sweep(box, parts(entity.level(), box.expandTowards(down).inflate(0.1)), down, hold.up, 0.0).grounded();
+    }
+
+    /** Tells a held player where the server has it in its frame; its client goes on from there. */
+    private static void correct(net.minecraft.server.level.ServerPlayer player, Hold hold) {
+        hold.corrections++;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload(player, hold));
     }
 
     /** A change of speed smaller than this is vanilla's own rounding, not a knock. */
@@ -492,6 +669,11 @@ public final class Holds {
             // A held item's own move: the frame moved it already this tick (tickLoose).
             return;
         }
+        if (type == MoverType.PLAYER && entity instanceof net.minecraft.world.entity.player.Player) {
+            // The server re-running a held player's world move: its move in the frame came in the ship's coordinates (acceptMove), and its
+            // world move carries the ship's motion as the client saw it, which would count it twice.
+            return;
+        }
         SubLevel ship = ship(entity.level(), hold.ship);
         if (ship == null) {
             release(entity);
@@ -530,10 +712,16 @@ public final class Holds {
     /** Places the body in the world where the frame has it now. */
     private static void place(Entity entity, Pose3dc pose, Hold hold, boolean setSpeed) {
         Vec3 world = pose.transformPosition(hold.feet);
-        if (hold.lastWorld != null) {
-            hold.worldSpeed = world.subtract(hold.lastWorld);
+        // A body can be placed more than once a tick (its move, then the end of the tick): its real speed is from one tick's first place to
+        // the next's.
+        long tick = entity.level().getGameTime();
+        if (tick != hold.placedTick) {
+            if (hold.lastWorld != null) {
+                hold.worldSpeed = world.subtract(hold.lastWorld).scale(1.0 / Math.max(1L, tick - hold.placedTick));
+            }
+            hold.lastWorld = world;
+            hold.placedTick = tick;
         }
-        hold.lastWorld = world;
         entity.setPos(world.x, world.y, world.z);
         if (setSpeed) {
             entity.setDeltaMovement(pose.transformNormal(hold.velocity));
@@ -651,9 +839,20 @@ public final class Holds {
                 hold.driftAfterServer = Math.max(hold.driftAfterServer, drift(entity, hold, ship));
                 place(entity, ship.logicalPose(), hold, false);
                 if ((level.getGameTime() + entity.getId()) % SYNC_TICKS == 0) {
-                    sync(entity, hold);
+                    sync(entity, hold, false);
                 }
             }
+        }
+    }
+
+    /**
+     * A teleport takes a held body out of its frame, which would otherwise put it back where its feet were: the hold rule takes it again
+     * where it lands. Called from every way a body is teleported on purpose ({@code HeldTeleportMixin}, {@code HeldEntityMixin}: a command,
+     * an ender pearl, chorus fruit, a tether's recall, linking into a shell), not from vanilla's own pulling back of a player's move.
+     */
+    public static void teleported(Entity entity) {
+        if (!entity.level().isClientSide() && isHeld(entity)) {
+            release(entity, false);
         }
     }
 
