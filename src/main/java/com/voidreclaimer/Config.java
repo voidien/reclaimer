@@ -201,6 +201,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
+    public static final ModConfigSpec.DoubleValue SHIP_SPEED_LIMIT;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -660,6 +661,8 @@ public final class Config {
                 .define("precisionCorrection", true);
         SHIP_KEEP_MOVING = BUILDER.comment("Whether a slow ship keeps moving. Sable stops a ship slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.")
                 .define("keepMoving", true);
+        SHIP_SPEED_LIMIT = BUILDER.comment("The fastest any ship goes, in blocks a second, flown or not. Faster, it is cut back after each physics step, its direction and spin kept. Lower in practice if Sable makes too few physics steps a tick: a ship is held to 5/6 of a block a step, so a thin ship can't pass through a thin wall, and 100 needs sub_level_substeps_per_tick = 6 in config/sable-server.toml (the log says so). The owner's 100 until the mod sweeps fast ships' paths itself, then 200.")
+                .defineInRange("speedLimit", 100.0, 1.0, 10_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Ship and station blocks. Placeholder numbers.").push("shipBlocks");

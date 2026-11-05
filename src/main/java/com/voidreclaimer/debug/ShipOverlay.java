@@ -119,6 +119,11 @@ public final class ShipOverlay {
         var watch = com.voidreclaimer.ship.motion.ShipPrecision.watch(ship);
         String corrected = watch == null ? "" : String.format(Locale.ROOT, "; corrected %d times (last %.6f), restarted %d", watch.corrections, watch.lastGap, watch.restarts);
         var keep = com.voidreclaimer.ship.motion.ShipKeeper.keep(ship);
+        if (ship.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            long limited = com.voidreclaimer.ship.motion.ShipSpeedLimit.limited(ship);
+            corrected += String.format(Locale.ROOT, "; speed limit %.1f (Sable: %d steps a tick)%s", com.voidreclaimer.ship.motion.ShipSpeedLimit.limit(serverLevel),
+                    com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(serverLevel), limited > 0 ? ", held to it " + limited + " steps" : "");
+        }
         if (keep != null) {
             corrected += "; keeper: " + keep.facts(ship.getLevel().getGameTime()) + (keep.kept > 0 ? ", kept moving " + keep.kept + " times" : "");
         }
