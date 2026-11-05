@@ -59,6 +59,17 @@ Socket names and module kinds tab-complete.
 
 Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), `launch` (a complete launch complex with payloads), `drones` (helper drones at work), `station` (a station), `ship` (a small ship with a Helm, fuelled and charged, to sit at and fly), `speedway` (nine timed gates, with splits in chat).
 
+### The showcase world
+Everything the mod has, built idle in a fresh world (`docs/showcase/README.md`). Exhibit and wing names are arguments: `showcase list` names them all.
+
+| Command | What it does |
+|---|---|
+| `showcase build [all\|hub\|<wing>\|<exhibit>]` | Builds it (again) a little each tick, clearing its room first, and says when each exhibit is done |
+| `showcase tour [next\|prev\|hub\|<wing>\|<exhibit>]` | Takes you to it and reads you its label |
+| `showcase list` | What is built and by which version, and what the builder is doing |
+| `showcase kit [drone\|mech\|ship\|shuttle\|titan]` | Every milestone, full dust and energy, and a full body (a Mech unless named), when you want it |
+| `showcase cancel` | Drops every build waiting or under way |
+
 ### Remote control
 | Command | What it does |
 |---|---|

@@ -16,6 +16,8 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
  */
 public final class Labels {
     private static final int CHEST_SLOTS = 27;
+    /** Readable from an exhibit's view, a dozen blocks off. */
+    private static final float LABEL_SCALE = 1.5f;
 
     private Labels() {}
 
@@ -29,6 +31,7 @@ public final class Labels {
         HoloProjectorBlockEntity holo = projector(site, at.above());
         holo.setLines(lines);
         holo.setBillboard(true);
+        holo.setScale(LABEL_SCALE);
     }
 
     /** A Holo Projector at {@code at}, fresh. */

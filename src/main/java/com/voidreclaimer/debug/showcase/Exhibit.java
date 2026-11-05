@@ -38,6 +38,11 @@ public interface Exhibit {
         return Footprint.slot(span());
     }
 
+    /** Its slot's anchor on {@code grid}: the hub and Earth's exhibits stand elsewhere and say so. */
+    default BlockPos slotAnchor(ShowcaseGrid grid) {
+        return grid.anchor(wing(), slot(), span());
+    }
+
     /**
      * Where it stands in {@code level}, given its slot's anchor. An exhibit the world places (in a dust cloud, in an Earth sector)
      * says where; it must not change between builds of one world.

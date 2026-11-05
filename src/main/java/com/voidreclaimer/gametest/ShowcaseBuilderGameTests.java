@@ -112,6 +112,31 @@ public class ShowcaseBuilderGameTests {
         return "blocks " + solid + ", motors " + motors + ", stands " + stands + ", label " + label + ", chest " + chest;
     }
 
+    /** The kit (the owner's answer: the player's choice) gives a full Mech, every milestone, and dust and energy to the brim. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theKitUnlocksEverything(GameTestHelper helper) {
+        net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 400_100.5, 600, 0.5);
+        try {
+            com.voidreclaimer.debug.showcase.ShowcaseKit.apply(player, com.voidreclaimer.body.BuiltinBodies.MECH);
+            var body = com.voidreclaimer.body.Bodies.data(player);
+            helper.assertTrue(body.equals(com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true)), "the kit's body is a full Mech: " + body.core());
+            var data = com.voidreclaimer.replicator.Replicator.data(player);
+            List<String> locked = com.voidreclaimer.replicator.Milestones.all(player.registryAccess()).stream()
+                    .filter(entry -> !data.isUnlocked(entry.key())).map(entry -> entry.key().location().toString()).toList();
+            helper.assertTrue(locked.isEmpty(), "every milestone is unlocked, not: " + locked);
+            float capacity = com.voidreclaimer.dust.DustData.capacity(player);
+            var dust = player.getData(com.voidreclaimer.registry.ModAttachments.DUST);
+            List<String> short_ = com.voidreclaimer.dust.DustKinds.all(player.registryAccess()).stream()
+                    .filter(kind -> dust.get(kind.id()) < capacity).map(kind -> kind.id() + " " + dust.get(kind.id())).toList();
+            helper.assertTrue(capacity > 0 && short_.isEmpty(), "every dust is full at " + capacity + ", not: " + short_);
+            var energy = player.getData(com.voidreclaimer.registry.ModAttachments.ENERGY);
+            helper.assertTrue(energy.energy() == energy.capacity() && energy.capacity() > 0, "energy is full: " + energy);
+        } finally {
+            TestPlayers.remove(player);
+        }
+        helper.succeed();
+    }
+
     /**
      * The sample builds through the real queue: its floor, block and rig are down, its rig's motor stopped (the showcase is idle), its
      * entity spawned, its label and chest up, and it is recorded. Built again it is the same, with one stand, not two.
