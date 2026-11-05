@@ -1,0 +1,4 @@
+## Showcase: the tour frames what an exhibit built
+- `showcase tour` takes you to a view framed round what an exhibit actually built (`Tour.frame`: its blocks above its floor, not the label and chest at its front, its tagged entities and its ships, from Sable), from the north and a little east, looking down at its middle, near enough to fill the view (`Tour.framed`). An exhibit that chose its own view (the shells, Earth's) keeps it. The first photo run showed the default view stood 50 blocks back behind the label, so most exhibits looked tiny.
+- The tour logs the view (`Showcase view <id>: x y z yaw pitch`), and `tools/showcase.sh` photographs from it; `--no-build` photographs the world as it stands.
+- Test: `TourTest` (the framed view looks straight at the middle; bigger exhibits are seen from further, never closer than 8). Tried on all 55 exhibits.
