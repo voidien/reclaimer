@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (60)
+### Tools & modules (61)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -154,6 +154,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | running_lights | `item/running_lights.png` | 16x16 | no | placeholder | short brass strip set with three small round lamps, the middle one lit |  |
 | brass_trim | `item/brass_trim.png` | 16x16 | no | art drop 1 (redo optional) | decorative curved brass trim plate with rivets (cosmetic part) |  |
 | cogwheel_crown | `item/cogwheel_crown.png` | 16x16 | no | art drop 1 (redo optional) | ring of small brass cogwheels forming a crown (cosmetic part) |  |
+| hull_door | `item/hull_door.png` | 16x16 | no | placeholder | steel ship door with a square window in the top half, standing upright |  |
 
 ### Body sections (30)
 
@@ -247,7 +248,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (69)
+### Blocks (72)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -286,6 +287,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | viewport | `block/viewport.png` | 16x16 | yes | placeholder | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; cutout, transparent centre |  |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | placeholder | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | placeholder | open steel deck grating, a grid of narrow bars in a dark frame, holes transparent; cutout |  |
+| hull_door_bottom | `block/hull_door_bottom.png` | 16x16 | no | placeholder | lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot |  |
+| hull_door_top | `block/hull_door_top.png` | 16x16 | no | placeholder | upper half of the same door: framed panel with a square window cut through (transparent) and a cyan strip below it |  |
+| hull_hatch | `block/hull_hatch.png` | 16x16 | no | placeholder | a square steel hatch: framed, a dark X brace, a small cyan handle near one edge |  |
 | hull_frame | `block/hull_frame.png` | 16x16 | yes | placeholder | side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web |  |
 | hull_frame_end | `block/hull_frame_end.png` | 16x16 | yes | placeholder | the end of the same steel I-beam: an I profile on dark steel |  |
 | hull_truss | `block/hull_truss.png` | 16x16 | yes | placeholder | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |

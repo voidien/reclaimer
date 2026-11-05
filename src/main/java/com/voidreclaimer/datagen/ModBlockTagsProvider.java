@@ -46,6 +46,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.SLABS).add(ModBlocks.DECK_GRATING_SLAB.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get());
+        tag(net.minecraft.tags.BlockTags.DOORS).add(ModBlocks.HULL_DOOR.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.DATA_MONOLITH.get(), ModBlocks.MONOLITH_STONE.get(), ModBlocks.SHIELD_PYLON.get(), ModBlocks.PYLON_STONE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.AIRSHIP_PROPELLER.get(), ModBlocks.BIO_ENGINE.get());
         // Rock needs a drill, and these hold up a working machine or a way home.

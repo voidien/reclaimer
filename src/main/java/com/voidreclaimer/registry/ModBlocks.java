@@ -310,6 +310,17 @@ public final class ModBlocks {
     public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> HULL_TRUSS = BLOCKS.registerBlock("hull_truss",
             net.minecraft.world.level.block.TransparentBlock::new, seeThrough(1.0f, SoundType.CHAIN));
 
+    /** A steel door two blocks tall, opened by hand, redstone or a script. */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullDoorBlock> HULL_DOOR = BLOCKS.registerBlock("hull_door",
+            p -> new com.voidreclaimer.hull.HullDoorBlock(com.voidreclaimer.hull.HullDoors.HULL, p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 8.0f).sound(SoundType.METAL).noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    /** A steel hatch on any face, floor, ceiling or wall, swung open by hand, redstone or a script. */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullHatchBlock> HULL_HATCH = BLOCKS.registerBlock("hull_hatch",
+            com.voidreclaimer.hull.HullHatchBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 8.0f).sound(SoundType.METAL).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false));
+
     /** A ship light: shines only on Forge Energy, and passes it on to the lights it touches. */
     public static final DeferredBlock<com.voidreclaimer.hull.ShipLightBlock> HULL_LAMP = BLOCKS.registerBlock("hull_lamp",
             com.voidreclaimer.hull.ShipLightBlock::new, light());

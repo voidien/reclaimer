@@ -480,6 +480,31 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Hull Hatch (and so a Hull Door) is a peripheral: a script opens, shuts and toggles it, but not against redstone. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theHullDoorIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_840, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.HULL_HATCH.get().defaultBlockState(), 3);
+            var peripheral = capability(level, pos);
+            helper.assertTrue(peripheral instanceof com.voidreclaimer.compat.cc.DoorPeripheral && "void_reclaimer:hull_door".equals(peripheral.getType()),
+                    "CC finds no hatch peripheral: " + peripheral);
+            for (String name : List.of("isOpen", "open", "close", "toggle", "isPowered")) {
+                requireLuaFunction(helper, com.voidreclaimer.compat.cc.DoorPeripheral.class, name);
+            }
+            var lua = (com.voidreclaimer.compat.cc.DoorPeripheral) peripheral;
+            helper.assertTrue(!lua.isOpen() && !lua.isPowered(), "a new hatch reads shut and unpowered");
+            helper.assertTrue(lua.open() && lua.isOpen() && !lua.open(), "open() opens it once");
+            helper.assertTrue(lua.toggle() && !lua.isOpen(), "toggle() shuts it");
+            level.setBlock(pos.east(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            helper.assertTrue(lua.isPowered() && lua.isOpen() && !lua.close() && !lua.toggle() && lua.isOpen(), "redstone holds it open against the script");
+            level.removeBlock(pos.east(), false);
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A ship light reads its power and state, and a script switches it off and on. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theShipLightIsAPeripheral(GameTestHelper helper) {

@@ -1,0 +1,55 @@
+package com.voidreclaimer.hull;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+/**
+ * Hull Doors and Hatches: steel that a hand opens, as wood does, and redstone too. What a script may do with them
+ * ({@code compat/cc/DoorPeripheral}, the plan in {@code docs/design/ships-and-stations.md}): open and close them as a hand would, but
+ * never against a redstone signal that holds them.
+ */
+public final class HullDoors {
+    /** Steel that opens by hand: iron's sounds, and no wind charge or arrow pushes it. */
+    public static final BlockSetType HULL = BlockSetType.register(new BlockSetType("void_reclaimer:hull", true, false, false,
+            BlockSetType.PressurePlateSensitivity.EVERYTHING, SoundType.METAL, SoundEvents.IRON_DOOR_CLOSE, SoundEvents.IRON_DOOR_OPEN,
+            SoundEvents.IRON_TRAPDOOR_CLOSE, SoundEvents.IRON_TRAPDOOR_OPEN, SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF,
+            SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.STONE_BUTTON_CLICK_OFF, SoundEvents.STONE_BUTTON_CLICK_ON));
+
+    private HullDoors() {}
+
+    /** Whether {@code state} is one of ours. */
+    public static boolean isHullDoor(BlockState state) {
+        return state.getBlock() instanceof HullDoorBlock || state.getBlock() instanceof HullHatchBlock;
+    }
+
+    public static boolean isOpen(BlockState state) {
+        return isHullDoor(state) && state.getValue(BlockStateProperties.OPEN);
+    }
+
+    /** Whether a redstone signal holds it, open; nothing but the signal can close it then. */
+    public static boolean isPowered(BlockState state) {
+        return isHullDoor(state) && state.getValue(BlockStateProperties.POWERED);
+    }
+
+    /**
+     * Opens or closes the door or hatch at {@code pos} as a hand would, with its sound. Does nothing while a redstone signal holds it, or
+     * when it is already so. Returns whether it moved.
+     */
+    public static boolean setOpen(Level level, BlockPos pos, boolean open) {
+        BlockState state = level.getBlockState(pos);
+        if (!isHullDoor(state) || isPowered(state) || isOpen(state) == open) {
+            return false;
+        }
+        if (state.getBlock() instanceof HullDoorBlock door) {
+            door.setOpen(null, level, state, pos, open);
+        } else if (state.getBlock() instanceof HullHatchBlock hatch) {
+            hatch.setOpen(level, pos, state, open);
+        }
+        return true;
+    }
+}

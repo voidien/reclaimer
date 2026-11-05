@@ -140,6 +140,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DECK_GRATING_SLAB.get(), "Deck Grating Slab");
         add(ModItems.HULL_FRAME.get(), "Hull Frame");
         add(ModItems.HULL_TRUSS.get(), "Hull Truss");
+        add(ModItems.HULL_DOOR.get(), "Hull Door");
+        add(ModItems.HULL_HATCH.get(), "Hull Hatch");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
@@ -1417,6 +1419,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hazard_plating", "Eight Hull Plates in yellow and black stripes, to mark a dock, an edge or a door. Eight plates around a dye paint them too, in plum, cyan, pale, dark or hazard.");
         add("replicator.void_reclaimer.description.hull_frame", "Four steel beams, the skeleton of a ship: stronger than a plate and lighter. Place them along any axis. Three plates in a column make six.");
         add("replicator.void_reclaimer.description.hull_truss", "Eight open lattices of struts, for long reaches that must weigh little; you can see through them. Five frames make eight, or a Mechanical Saw cuts a frame into two.");
+        add("replicator.void_reclaimer.description.hull_door", "A steel door two blocks tall, with a window. It opens by hand, by redstone, or from a computer. Six plates make three.");
+        add("replicator.void_reclaimer.description.hull_hatch", "Two steel hatches for a floor, a ceiling or a wall. They open by hand, by redstone, or from a computer. Six plates make two.");
         add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a ship, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
