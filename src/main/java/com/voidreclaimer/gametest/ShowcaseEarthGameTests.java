@@ -166,9 +166,13 @@ public final class ShowcaseEarthGameTests {
         ServerLevel earth = earth(helper);
         Runnable unmark = markSector(earth, 10, true);
         Site site = site(helper, exhibit(helper, "earth_village"), Set.of(Site.SKIP_HEAL));
+        // A level with no player and no forced chunk stops ticking block entities after 300 ticks (ServerLevel.tick), and the Monolith
+        // with it, after its first house: the builder's tickets don't count. Held forced, Earth ticks whatever ran before.
+        earth.setChunkForced(site.anchor().getX() >> 4, site.anchor().getZ() >> 4, true);
         Runnable undo = () -> {
             clearVillage(earth, site);
             unmark.run();
+            earth.setChunkForced(site.anchor().getX() >> 4, site.anchor().getZ() >> 4, false);
         };
         build(helper, site, 850, undo, () -> {
             List<String> problems = ShowcaseChecks.problems(site);
