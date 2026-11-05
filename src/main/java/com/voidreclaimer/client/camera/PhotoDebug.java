@@ -406,6 +406,15 @@ public final class PhotoDebug {
         }
         lines.add("Client: player at " + place(mc.player.position())
                 + (mc.player.getVehicle() == null ? "" : ", riding at " + place(mc.player.getVehicle().position())));
+        // The Gravity Generators this client knows, and where it has their fields: a field missing here is one its player can't feel.
+        var fields = com.voidreclaimer.space.GravityFields.fields(mc.level);
+        lines.add("Client: " + com.voidreclaimer.space.GravityFields.generators(mc.level) + " Gravity Generators loaded, " + fields.size() + " running");
+        for (var field : fields) {
+            if (field.centre().distanceTo(mc.player.position()) <= 96.0) {
+                lines.add(String.format(java.util.Locale.ROOT, "Client: field at %s, radius %.0f, %s%s", place(field.centre()), field.radius(), field.mode().id(),
+                        field.ship() == null ? "" : ", on a ship"));
+            }
+        }
         // The field as this client feels it: its flight and its walker's engaging go by this, not by the server's.
         Vec3 pull = com.voidreclaimer.space.ZeroGravity.pullOn(mc.player);
         lines.add(String.format(java.util.Locale.ROOT, "Client: pull %.3f %.3f %.3f, %s, %s, %s", pull.x, pull.y, pull.z,

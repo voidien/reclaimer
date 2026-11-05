@@ -1,0 +1,5 @@
+## The frames scene keeps its Gravity Generators powered
+- **Found:** the "client feels no Gravity Generator pull on a ship" reading in Phase 2.1's client check was not a client bug. New photo-facts lines show that the client loads all 8 of the scene's generators and feels their pull ("Client: 8 Gravity Generators loaded, 8 running", each field's centre and radius). But the scene filled each buffer once. At 6.6 FE a tick (radius 4), or 11.4 (radius 8), 20,000 FE lasts 1.5 to 2.5 minutes, then the fields go dark.
+- **Fix:** `debug/FrameScenes` puts Crafts & Additions' Creative Energy block behind each generator, in the floor, wall or deck it stands on, so the fields stay on.
+- **Debug:** photo facts list the Gravity Generators the client has loaded and running, and each field near the camera, with its centre, radius, mode and whether it is on a ship.
+- **Test:** `TestScenesGameTests.theFramesSceneHoldsItsPigs` also checks that all 8 buffers stay within a tick's spend of full after 100 ticks. Fault checked: without the source the buffers read 19300 and 18800.

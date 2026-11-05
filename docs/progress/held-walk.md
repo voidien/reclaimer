@@ -50,6 +50,6 @@
   - The camera stays world-upright (2.2 and 2.3), so on a wall the view is rolled, and W leads where the look lies flat.
   - A held body that starts inside a block (teleported into one) can't sweep out of it. The push out of blocks in the frame comes with the eye and box (2.5).
   - Holding stays off by default (`gravity.holdBodies`) until the end of Phase 2.
-  - **Found by the client check, older than this PR:** on a ship the client feels no Gravity Generator pull ("Client: pull 0.000 0.000 0.000, zero-G" on the cube's floor, where the server's field pulls). So a Mech that takes off from a deck never lands back in the client's eyes: in zero-G a walker counts as engaged. It is never held again, and it stays engaged on the deck with holding off too. The client's own flight doesn't feel ship fields either. This is the next PR.
+  - The client check read "Client: pull 0.000, zero-G" on the cube's floor. That was not a client bug: the scene's generators had run their buffers dry, which a radius-4 field does in about 2.5 minutes. The next PR gives them an endless source. Inside the cube, where three faces' fields meet, the pull points into the corner and reads as zero-G by the world-down rule, so a walker counts as engaged there.
   - A Mech that takes off from a wall can't land back on it until settling upright (2.11): a wall's pull reads as zero-G, where a walker counts as engaged.
   - The server checks a held player's claims and banks them. A walk-speed window against the body's stats, like the flight check's, would be stronger, and is left for later.

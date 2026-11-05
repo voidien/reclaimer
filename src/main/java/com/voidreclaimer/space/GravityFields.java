@@ -82,6 +82,12 @@ public final class GravityFields {
         }
     }
 
+    /** How many generators {@code level} has loaded, lit or not: for the debug readout, beside {@link #fields}. */
+    public static int generators(Level level) {
+        Loaded loaded = LEVELS.get(level);
+        return loaded == null ? 0 : loaded.generators.size();
+    }
+
     /** Every field running in {@code level} now. */
     public static List<Field> fields(Level level) {
         Loaded loaded = LEVELS.get(level);

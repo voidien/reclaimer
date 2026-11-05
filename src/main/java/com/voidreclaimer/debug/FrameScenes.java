@@ -23,8 +23,9 @@ import org.joml.Vector3d;
 
 /**
  * The test scene {@code frames}, for bodies held in a ship's frame ({@code space.hold}): a hollow cube station with a Gravity Generator on
- * the middle of each inner face, a deck turned 45° with one, and a deck at 30° that keeps spinning, each with pigs on it. The hold rule
- * needs config {@code gravity.holdBodies} ({@code /void_reclaimer debug holdbodies on}). Building again replaces all three.
+ * the middle of each inner face, a deck turned 45° with one, and a deck at 30° that keeps spinning, each with pigs on it. Each generator has
+ * an endless FE source behind it, so the fields stay on. The hold rule needs config {@code gravity.holdBodies}
+ * ({@code /void_reclaimer debug holdbodies on}). Building again replaces all three.
  */
 public final class FrameScenes {
     public static final String PREFIX = "Frames ";
@@ -66,7 +67,18 @@ public final class FrameScenes {
         }
     }
 
+    /** Crafts & Additions' endless FE source: behind each generator, so the scene's fields never run down while someone looks at them. */
+    private static final net.minecraft.resources.ResourceLocation ENDLESS_ENERGY = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("createaddition", "creative_energy");
+
+    /**
+     * A generator facing {@code facing}, its buffer full, with an endless FE source in the block behind it (the floor, wall or deck it
+     * stands on). A full buffer alone lasts a minute or two at these radii, and a field that quietly goes dark reads as a bug.
+     */
     private static void generator(ServerLevel level, BlockPos at, Direction facing, int radius) {
+        Block endless = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ENDLESS_ENERGY);
+        if (endless != Blocks.AIR) {
+            level.setBlock(at.relative(facing.getOpposite()), endless.defaultBlockState(), Block.UPDATE_ALL);
+        }
         level.setBlock(at, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState().setValue(GravityGeneratorBlock.FACING, facing), Block.UPDATE_ALL);
         if (level.getBlockEntity(at) instanceof GravityGeneratorBlockEntity generator) {
             generator.setRadius(radius);

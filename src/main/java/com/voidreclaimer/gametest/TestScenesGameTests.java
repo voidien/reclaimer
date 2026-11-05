@@ -388,6 +388,19 @@ public final class TestScenesGameTests {
                 helper.assertTrue(pigs.size() == 6 && held == 6, held + " of " + pigs.size() + " pigs are held and standing: " + each);
                 helper.assertTrue(pigs.stream().allMatch(pig -> ((net.minecraft.world.entity.LivingEntity) pig).getHealth() == ((net.minecraft.world.entity.LivingEntity) pig).getMaxHealth()),
                         "a pig was hurt, as one standing on the ceiling would suffocate in vanilla's box: " + each);
+                // The fields stay on: each generator's buffer is kept full by the endless source behind it, where a full buffer alone runs
+                // down in a minute or two and the scene's fields would go dark.
+                java.util.List<String> buffers = new java.util.ArrayList<>();
+                for (var ship : com.voidreclaimer.debug.FrameScenes.ships(space)) {
+                    for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                        if (space.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
+                            buffers.add(generator.energy().getEnergyStored() + "/" + generator.energyCapacity());
+                        }
+                    }
+                }
+                // Within a tick's spend of full: 100 ticks on a full buffer alone would spend 660 FE or more.
+                helper.assertTrue(buffers.size() == 8 && buffers.stream().allMatch(b -> Integer.parseInt(b.split("/")[1]) - Integer.parseInt(b.split("/")[0]) <= 50),
+                        "the scene's generators are not kept full: " + buffers);
                 com.voidreclaimer.Config.HOLD_BODIES.set(false);
                 helper.succeed();
             });
