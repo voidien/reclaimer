@@ -200,6 +200,9 @@ public final class LinkSignalGameTests {
         BlockPos pos = new BlockPos(149_400, 80, 0);
         linked(helper, pos, 8.0, (player, id) -> {
             ServerLevel level = player.serverLevel();
+            // The map zooms out to show every relay of the level, and others' tests leave theirs (the showcase's exhibits): set them aside.
+            var others = com.voidreclaimer.link.Relays.of(level);
+            level.setData(ModAttachments.RELAYS, com.voidreclaimer.link.RelayList.EMPTY);
             var view = Bodies.view(player);
             var mount = view.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.SENSOR).findFirst().orElseThrow();
             Bodies.store(player, view.data().withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.DUST_SENSOR.get())));
@@ -233,7 +236,7 @@ public final class LinkSignalGameTests {
             helper.assertTrue((both.image()[row * size + byLit] & 0xFF) == reach, "a lit relay reaches nothing on the map");
             helper.assertTrue((both.image()[row * size + byDark] & 0xFF) != reach, "a dark relay reaches something on the map");
 
-            level.setData(ModAttachments.RELAYS, com.voidreclaimer.link.Relays.of(level).without(lit).without(dark));
+            level.setData(ModAttachments.RELAYS, others);
             helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
             finish(helper, player, level, pos, id);
         });

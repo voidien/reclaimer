@@ -1000,7 +1000,17 @@ public final class StationGameTests {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        // The scene builds its station once, so one built by an earlier test, in an earlier batch, would stand here: it may have
+        // unloaded and come back since, and its block count is not this test's to count. A fresh station each time.
         helper.runAfterDelay(5, () -> {
+            var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
+            for (Object any : new java.util.ArrayList<>(container.getAllSubLevels())) {
+                if (any instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship && !ship.isRemoved() && "Test Station".equals(ship.getName())) {
+                    container.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                }
+            }
+        });
+        helper.runAfterDelay(8, () -> {
             com.voidreclaimer.debug.TestScenes.build(space, scene, null);
             var shapes = new com.voidreclaimer.debug.DebugShapes();
             var facts = new java.util.ArrayList<String>();
