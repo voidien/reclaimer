@@ -248,7 +248,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (75)
+### Blocks (79)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -296,6 +296,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_frame | `block/hull_frame.png` | 16x16 | yes | placeholder | side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web |  |
 | hull_frame_end | `block/hull_frame_end.png` | 16x16 | yes | placeholder | the end of the same steel I-beam: an I profile on dark steel |  |
 | hull_truss | `block/hull_truss.png` | 16x16 | yes | placeholder | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |
+| gravity_generator_face | `block/gravity_generator_face.png` | 16x16 | no | placeholder | the emitter face of a gravity generator: a dark steel ring around a deep violet lens, unlit, four brass clamps at the edges |  |
+| gravity_generator_face_lit | `block/gravity_generator_face_lit.png` | 16x16 | no | placeholder | the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it |  |
+| gravity_generator_side | `block/gravity_generator_side.png` | 16x16 | no | placeholder | side of a heavy steel machine casing with a band of violet coil windings across the middle |  |
+| gravity_generator_back | `block/gravity_generator_back.png` | 16x16 | no | placeholder | the plain steel back plate of the same casing, four bolts, where it is fixed to a floor or wall |  |
 | hull_lamp | `block/hull_lamp.png` | 16x16 | yes | placeholder | a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel |  |
 | hull_lamp_on | `block/hull_lamp_on.png` | 16x16 | yes | placeholder | the same ship lamp lit: the panel glows pale cyan-white |  |
 | light_strip | `block/light_strip.png` | 16x16 | yes | placeholder | a thin ship light panel, dark: steel plate with a dim band across the middle |  |

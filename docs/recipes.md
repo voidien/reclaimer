@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-178 rows, with the 16 envelope colours as one and shells at the default price. 87 open in survival today.
+179 rows, with the 16 envelope colours as one and shells at the default price. 87 open in survival today.
 
 ## Replicator
 
@@ -180,6 +180,7 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 |---|---|---|---|---|---|---|---|
 | `chemical_thruster` | Chemical Thruster | blocks | 60 / 40 / 30 / 40 | 40 s |  |  |  |
 | `docking_clamp` | Docking Clamp | blocks | 40 / 30 / 10 / 60 | 60 s |  |  |  |
+| `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s |  |  |  |
 | `helm` | Helm | blocks | 40 / 30 / 20 / 50 | 60 s |  |  |  |
 | `ion_thruster` | Ion Thruster | blocks | 50 / 50 / 40 / 30 | 40 s |  |  |  |
 | `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 90 / 65 / 20 / 70 | 60 s |  |  |  |

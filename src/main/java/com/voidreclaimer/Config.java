@@ -193,6 +193,10 @@ public final class Config {
     public static final ModConfigSpec.IntValue FABRICATOR_FE_BUFFER;
     public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_PER_TICK;
     public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_BUFFER;
+    public static final ModConfigSpec.IntValue GRAVITY_FE_BASE;
+    public static final ModConfigSpec.DoubleValue GRAVITY_FE_PER_RADIUS_SQUARED;
+    public static final ModConfigSpec.IntValue GRAVITY_FE_BUFFER;
+    public static final ModConfigSpec.IntValue GRAVITY_MAX_RADIUS;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
     public static final ModConfigSpec.IntValue MACHINE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue ELECTROLYZER_TANK;
@@ -646,6 +650,12 @@ public final class Config {
         SHIP_LIGHT_FE_PER_TICK = BUILDER.comment("Forge Energy a Hull Lamp or Light Strip uses each tick it shines; without it the light is dark (the owner's answer of 2026-11-04: powered only). 0: lights shine for free once switched on.")
                 .defineInRange("lightFePerTick", 1, 0, 100_000);
         SHIP_LIGHT_FE_BUFFER = BUILDER.comment("Forge Energy one light holds. Touching lights share it, so one cable lights a row: a light hands on half of what it has more than its neighbour each step, so a row fed at one end stays lit for about the square root of (buffer / (use x 10)) lights, 20 at 4,000 and 1 FE/t.").defineInRange("lightFeBuffer", 4000, 10, 100_000_000);
+        GRAVITY_FE_BASE = BUILDER.comment("Forge Energy a Gravity Generator uses each tick it runs, whatever its field (the owner's answer of 2026-11-04: FE, more for a bigger field).")
+                .defineInRange("gravityFeBase", 5, 0, 1_000_000);
+        GRAVITY_FE_PER_RADIUS_SQUARED = BUILDER.comment("More Forge Energy a tick for each square block of its radius, times its strength: 0.1 makes a full-strength field of 16 cost 26 more, and one of 64 cost 410 more.")
+                .defineInRange("gravityFePerRadiusSquared", 0.1, 0.0, 1000.0);
+        GRAVITY_FE_BUFFER = BUILDER.comment("Forge Energy a Gravity Generator holds.").defineInRange("gravityFeBuffer", 20_000, 1, 100_000_000);
+        GRAVITY_MAX_RADIUS = BUILDER.comment("The largest radius a Gravity Generator's field may have, in blocks.").defineInRange("gravityMaxRadius", 64, 1, 256);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");

@@ -187,6 +187,11 @@ public final class ModBlocks {
             com.voidreclaimer.helper.ChargingPadBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(2.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** Gravity again in a sphere around it, toward itself or onto the face it stands on, on Forge Energy. */
+    public static final DeferredBlock<com.voidreclaimer.station.GravityGeneratorBlock> GRAVITY_GENERATOR = BLOCKS.registerBlock("gravity_generator",
+            com.voidreclaimer.station.GravityGeneratorBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0f, 8.0f).sound(SoundType.COPPER)
+                    .lightLevel(state -> state.getValue(com.voidreclaimer.station.GravityGeneratorBlock.LIT) ? 9 : 0));
     /** Passes an Uplink Seat's signal on, on Forge Energy. */
     public static final DeferredBlock<com.voidreclaimer.link.RelayBlock> RELAY = BLOCKS.registerBlock("relay",
             com.voidreclaimer.link.RelayBlock::new,

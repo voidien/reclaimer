@@ -1,0 +1,262 @@
+package com.voidreclaimer.station;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.link.RelayPower;
+import com.voidreclaimer.registry.ModBlockEntities;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.GravityField;
+import com.voidreclaimer.space.GravityMode;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+
+/**
+ * A Gravity Generator. It runs on Forge Energy from any energy mod, through the standard capability, using more for a bigger and stronger
+ * field ({@link GravityField#fePerTick}), and goes dark without it or under a redstone signal. Its settings, a {@link GravityMode}, a radius
+ * and a strength, are kept with the block and sent to clients, which need them to move their own player.
+ */
+public class GravityGeneratorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
+        com.voidreclaimer.machine.MachineGoggles.Readout {
+    public static final int DEFAULT_RADIUS = 16;
+    private static final String ENERGY = "energy";
+    private static final String MODE = "mode";
+    private static final String RADIUS = "radius";
+    private static final String STRENGTH = "strength";
+
+    private final IEnergyStorage energy = new Energy();
+    private int stored;
+    private GravityMode mode = GravityMode.PLANE;
+    private int radius = DEFAULT_RADIUS;
+    private double strength = 1.0;
+    /** What the client was last sent for the goggles, so an unchanged generator sends nothing. */
+    private int sent = -1;
+
+    public GravityGeneratorBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.GRAVITY_GENERATOR.get(), pos, state);
+    }
+
+    /** Forge Energy input; nothing can be taken out. */
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    public boolean isLit() {
+        return getBlockState().getValue(GravityGeneratorBlock.LIT);
+    }
+
+    /** Whether a redstone signal switches it off. */
+    public boolean isPowered() {
+        return getBlockState().getValue(GravityGeneratorBlock.POWERED);
+    }
+
+    /** Away from what it is fixed to, in its own block coordinates: on a ship, the ship's. */
+    public Direction facing() {
+        return getBlockState().getValue(GravityGeneratorBlock.FACING);
+    }
+
+    public GravityMode mode() {
+        return mode;
+    }
+
+    /** The field's radius, no more than the configured largest even if that was lowered since it was set. */
+    public int radius() {
+        return GravityField.radius(radius, maxRadius());
+    }
+
+    /** The field's strength, as a share of normal gravity. */
+    public double strength() {
+        return strength;
+    }
+
+    public static int maxRadius() {
+        return Config.GRAVITY_MAX_RADIUS.get();
+    }
+
+    public void setMode(GravityMode mode) {
+        if (this.mode != mode) {
+            this.mode = mode;
+            changed();
+        }
+    }
+
+    /** Sets the radius, kept to 1 up to the configured largest; returns what it was set to. */
+    public int setRadius(int asked) {
+        int next = GravityField.radius(asked, maxRadius());
+        if (next != radius) {
+            radius = next;
+            changed();
+        }
+        return radius;
+    }
+
+    /** A sneak-click: the next radius step, then the smallest again. */
+    public int stepRadius() {
+        return setRadius(GravityField.nextRadius(radius(), maxRadius()));
+    }
+
+    /** Sets the strength, kept to 0 up to 1; returns what it was set to. */
+    public double setStrength(double asked) {
+        double next = GravityField.strength(asked);
+        if (next != strength) {
+            strength = next;
+            changed();
+        }
+        return strength;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    public int energyCapacity() {
+        return Config.GRAVITY_FE_BUFFER.get();
+    }
+
+    /** Forge Energy it uses each tick it runs, for its field as set now. */
+    public int energyPerTick() {
+        return GravityField.fePerTick(radius(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
+    }
+
+    /** A setting changed: save it, and tell clients now, since their players move by it. */
+    private void changed() {
+        setChanged();
+        if (level != null && !level.isClientSide() && !Ships.lingering((ServerLevel) level, worldPosition)) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, GravityGeneratorBlockEntity generator) {
+        int perTick = generator.energyPerTick();
+        boolean lit = state.getValue(GravityGeneratorBlock.LIT);
+        boolean runs = !state.getValue(GravityGeneratorBlock.POWERED) && RelayPower.runs(generator.stored, lit, perTick, generator.energyCapacity());
+        if (runs && generator.stored > 0) {
+            generator.stored = RelayPower.after(generator.stored, perTick);
+            generator.setChanged();
+        }
+        if (runs != lit) {
+            level.setBlock(pos, state.setValue(GravityGeneratorBlock.LIT, runs), Block.UPDATE_ALL);
+        }
+        if (level.getGameTime() % 20 == 0 && !Ships.lingering((ServerLevel) level, pos)) {
+            int shown = generator.stored / 100;
+            if (shown != generator.sent) {
+                generator.sent = shown;
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** What a right-click says: on or dark and why, the field, and the power. */
+    public Component readout() {
+        String state = isLit() ? "on" : isPowered() ? "switched_off" : "dark";
+        return Component.translatable("message.void_reclaimer.gravity_generator." + state, modeName(), radius(), Math.round(strength * 100),
+                stored, energyCapacity(), energyPerTick()).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED);
+    }
+
+    private Component modeName() {
+        return Component.translatable("gravity_mode.void_reclaimer." + mode.id());
+    }
+
+    /** Create's goggles. */
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        for (Component line : goggleLines()) {
+            tooltip.add(Component.literal("    ").append(line));
+        }
+        return true;
+    }
+
+    /** The goggle lines without their title, for Jade, which has the block's name already. */
+    @Override
+    public void addMachineLines(List<Component> lines) {
+        List<Component> all = goggleLines();
+        lines.addAll(all.subList(1, all.size()));
+    }
+
+    /** A title, on or dark and why, the field, the power and its use. */
+    public List<Component> goggleLines() {
+        String state = isLit() ? "on" : isPowered() ? "switched_off" : "dark";
+        return new ArrayList<>(List.of(
+                Component.translatable("block.void_reclaimer.gravity_generator"),
+                Component.translatable("goggles.void_reclaimer.gravity_generator." + state).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
+                Component.translatable("goggles.void_reclaimer.gravity_generator.field", modeName(), radius(), Math.round(strength * 100)).withStyle(ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.gravity_generator.use", energyPerTick()).withStyle(ChatFormatting.GRAY)));
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt(ENERGY, stored);
+        tag.putString(MODE, mode.id());
+        tag.putInt(RADIUS, radius);
+        tag.putDouble(STRENGTH, strength);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stored = Math.max(0, tag.getInt(ENERGY));
+        mode = tag.contains(MODE) ? GravityMode.of(tag.getString(MODE)) : GravityMode.PLANE;
+        radius = tag.contains(RADIUS) ? Math.max(1, tag.getInt(RADIUS)) : DEFAULT_RADIUS;
+        strength = tag.contains(STRENGTH) ? GravityField.strength(tag.getDouble(STRENGTH)) : 1.0;
+    }
+
+    /** Takes energy up to the configured buffer; gives none back. */
+    private final class Energy implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = Math.max(0, Math.min(maxReceive, energyCapacity() - stored));
+            if (!simulate && accepted > 0) {
+                stored += accepted;
+                setChanged();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return energyCapacity();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    }
+}

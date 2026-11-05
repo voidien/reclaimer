@@ -10,6 +10,7 @@
     "void_reclaimer:relic_core",
     "void_reclaimer:holo_projector",
     "void_reclaimer:relay",
+    "void_reclaimer:gravity_generator",
     "void_reclaimer:charging_pad",
     "void_reclaimer:helm",
     "void_reclaimer:helm_top",

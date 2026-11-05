@@ -57,6 +57,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         replicator(output, "relay", ModItems.RELAY.get(), 1, DustCost.of(60, 45, 30, 60), 90,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicator(output, "gravity_generator", ModItems.GRAVITY_GENERATOR.get(), 1, DustCost.of(90, 60, 30, 60), 120,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         output.accept(VoidReclaimer.id("replicator/data_monolith"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.DATA_MONOLITH.get())), DustCost.of(600, 450, 300, 400), 300 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(),
                 List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 4), SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 8))), null);
