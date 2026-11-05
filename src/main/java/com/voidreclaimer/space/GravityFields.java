@@ -27,8 +27,16 @@ import net.neoforged.neoforge.event.level.LevelEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class GravityFields {
-    /** One running generator's field this tick, in the world. */
-    public record Field(GravityMode mode, Vec3 centre, Vec3 up, double radius, double strength) {
+    /**
+     * One running generator's field this tick, in the world. A field on a ship also says which ship, and where it is and which way its
+     * generator faces in that ship's own coordinates, which is the frame a body held by it lives in ({@code space.hold}).
+     *
+     * @param ship        the ship it is on, or null in the world
+     * @param facing      the face its generator stands on points this way: in the ship's coordinates on a ship, the world's otherwise
+     * @param localCentre the generator's middle in the ship's coordinates on a ship, the world's otherwise
+     */
+    public record Field(GravityMode mode, Vec3 centre, Vec3 up, double radius, double strength, @javax.annotation.Nullable java.util.UUID ship,
+                        Direction facing, Vec3 localCentre) {
         public Vec3 pull(Vec3 at) {
             return GravityField.pull(mode, centre, up, radius, strength, at);
         }
@@ -110,6 +118,7 @@ public final class GravityFields {
             BlockPos pos = generator.getBlockPos();
             Direction facing = state.getValue(GravityGeneratorBlock.FACING);
             Vec3 centre = Vec3.atCenterOf(pos);
+            Vec3 localCentre = centre;
             Vec3 up = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
             SubLevel ship = Ships.shipAt(level, pos);
             if (ship != null && ship.isRemoved()) {
@@ -121,7 +130,7 @@ public final class GravityFields {
             } else if (Ships.inPlots(level, pos)) {
                 continue;
             }
-            out.add(new Field(generator.mode(), centre, up, generator.radius(), generator.strength()));
+            out.add(new Field(generator.mode(), centre, up, generator.radius(), generator.strength(), ship == null ? null : ship.getUniqueId(), facing, localCentre));
         }
         return List.copyOf(out);
     }

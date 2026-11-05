@@ -105,6 +105,92 @@ public final class Holds {
         }
     }
 
+    /**
+     * Whether the hold rule may take {@code entity}: a living thing other than a player (who waits for walking in a frame) or a shell,
+     * not tagged {@code #void_reclaimer:never_held}, alive, and not riding, sleeping or in a fluid.
+     */
+    static boolean eligible(Entity entity) {
+        return entity instanceof LivingEntity living && !(entity instanceof net.minecraft.world.entity.player.Player)
+                && !(entity instanceof com.voidreclaimer.link.BodyHost) && !entity.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD)
+                && living.isAlive() && !entity.isPassenger() && !living.isSleeping() && !entity.isInWater() && !entity.isInLava();
+    }
+
+    /**
+     * Each tick, on the server, before zero-G's own pull: takes {@code entity} into the frame of the ship whose fields pull it hardest
+     * ({@link HoldRule}), moves it to another face of that ship or another ship when one pulls clearly harder, and lets it go when none
+     * reaches it. Behind config {@code gravity.holdBodies}. Only holds it took itself are let go here.
+     */
+    public static void decide(Entity entity) {
+        Level level = entity.level();
+        if (level.isClientSide()) {
+            return;
+        }
+        Hold hold = of(entity);
+        if (hold != null && !hold.byRule) {
+            return;
+        }
+        boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
+        List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.fields(level) : List.of();
+        if (fields.isEmpty() && hold == null) {
+            return;
+        }
+        HoldRule.Frame frame = on && eligible(entity)
+                ? HoldRule.frameFor(pulls(level, fields, entity), hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull)) : null;
+        if (frame == null) {
+            if (hold != null) {
+                letGo(entity, hold);
+            }
+            return;
+        }
+        if (hold != null && hold.ship.equals(frame.ship()) && hold.up == frame.up()) {
+            hold.pull = frame.pull();
+            return;
+        }
+        SubLevel ship = ship(level, frame.ship());
+        if (ship == null || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, frame.ship(), frame.up())).isCanceled()) {
+            if (hold != null) {
+                letGo(entity, hold);
+            }
+            return;
+        }
+        if (hold != null) {
+            // Another face of the ship, or another ship: the body goes over with the speed it has.
+            letGo(entity, hold);
+        }
+        hold(entity, ship, frame.up(), frame.pull()).byRule = true;
+    }
+
+    private static void letGo(Entity entity, Hold hold) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
+        release(entity);
+    }
+
+    /** What each ship field pulls {@code entity} with, and which way is up for it there: a plane field's face, a point field's nearest. */
+    private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Entity entity) {
+        List<HoldRule.Pull> out = new ArrayList<>();
+        Vec3 at = entity.getBoundingBox().getCenter();
+        for (com.voidreclaimer.space.GravityFields.Field field : fields) {
+            if (field.ship() == null) {
+                continue;
+            }
+            Vec3 pull = field.pull(at);
+            if (pull.lengthSqr() == 0.0) {
+                continue;
+            }
+            Direction up = field.facing();
+            if (field.mode() == com.voidreclaimer.space.GravityMode.POINT) {
+                SubLevel ship = ship(level, field.ship());
+                if (ship == null) {
+                    continue;
+                }
+                Vec3 away = ship.logicalPose().transformNormalInverse(pull.scale(-1.0));
+                up = HoldRule.nearestUp(away.x, away.y, away.z);
+            }
+            out.add(new HoldRule.Pull(field.ship(), up, pull.length()));
+        }
+        return out;
+    }
+
     @Nullable
     private static SubLevel ship(Level level, UUID id) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);

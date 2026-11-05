@@ -72,6 +72,8 @@ public final class ZeroGravity {
 
     @SubscribeEvent
     static void onEntityTick(EntityTickEvent.Pre event) {
+        // A field on a ship may take the body into the ship's frame first; a held body's pull is the frame's own (space.hold.Holds).
+        com.voidreclaimer.space.hold.Holds.decide(event.getEntity());
         update(event.getEntity());
     }
 
@@ -82,7 +84,7 @@ public final class ZeroGravity {
      */
     public static void update(Entity entity) {
         Level level = entity.level();
-        if (!ModDimensions.isDeepSpace(level)) {
+        if (!ModDimensions.isDeepSpace(level) || com.voidreclaimer.space.hold.Holds.isHeld(entity)) {
             return;
         }
         boolean fields = !GravityFields.fields(level).isEmpty();

@@ -64,6 +64,9 @@ public final class ModTags {
     /** Fluids a Spire tower takes as its water. */
     public static final TagKey<Fluid> SPIRE_WATER = FluidTags.create(VoidReclaimer.id("spire/water"));
     /** Entities that aren't alive which a Gravity Generator's field pulls (items, XP, falling blocks); living things always feel it. */
+    /** Entities a Gravity Generator's field on a ship never holds in the ship's frame: they stay with vanilla and Sable. Empty by default. */
+    public static final TagKey<net.minecraft.world.entity.EntityType<?>> NEVER_HELD =
+            TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("never_held"));
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_GRAVITY_FIELDS =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_gravity_fields"));
     /** Fluids a Spire tower takes as its slurry. */

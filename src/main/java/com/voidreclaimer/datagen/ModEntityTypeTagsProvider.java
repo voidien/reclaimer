@@ -19,5 +19,7 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
     protected void addTags(HolderLookup.Provider provider) {
         // What a Gravity Generator's field pulls besides living things: loose items, XP, and blocks falling where one can stand.
         tag(ModTags.PULLED_BY_GRAVITY_FIELDS).add(EntityType.ITEM, EntityType.EXPERIENCE_ORB, EntityType.FALLING_BLOCK);
+        // Nothing is kept out by default: a pack adds what its own movement code must keep.
+        tag(ModTags.NEVER_HELD);
     }
 }

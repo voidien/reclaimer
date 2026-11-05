@@ -1,0 +1,24 @@
+## Held bodies, Phase 1.1–1.2: the hold rule
+- **Done:**
+  - **1.1:** `GravityFields.Field` now records its ship (`ship`), its generator's facing in the ship's own coordinates (`facing`) and its middle there (`localCentre`).
+  - **1.2:** `space/hold/HoldRule` (pure): every field on a ship pulling a body offers that ship's frame.
+    - Fields of one ship pulling the same way add up, to normal gravity.
+    - The strongest wins, and a held body keeps its frame until another pulls 10% harder (`SWITCH_MARGIN`).
+    - A point field stands a body on the ship's face nearest to "away from the pull", until Phase 3 lets up turn.
+  - `Holds.decide` (each tick, on the server, from `ZeroGravity`'s tick, before its own pull) applies the rule:
+    - it holds living bodies other than players (Phase 2) and shells (1.10);
+    - not `#void_reclaimer:never_held`, not riding, sleeping, or in water or lava;
+    - it lets go when no ship field reaches a body, and moves it to another face or ship when one pulls clearly harder;
+    - it only lets go of holds it took itself, so tests' holds are their own.
+  - `ZeroGravity.update` leaves a held body alone.
+  - Config `gravity.holdBodies`, off by default until the player can walk in a frame (end of Phase 2).
+- **Extension points:**
+  - tag `#void_reclaimer:never_held`, empty;
+  - event `api.event.BodyHoldEvent`: `Enter` is cancellable, `Leave` is not.
+- **Tests:**
+  - `HoldRuleTest` (5);
+  - `HeldRuleGameTests.aShipsFieldHoldsWhatItReachesAndLetsGoWhenOff`: on a 45° deck with a generator aboard, a pig is held and rests flush; a cow tagged by the GameTest pack and a pig refused by a test listener are not; the field switched off lets the pig go;
+  - `HeldRuleGameTests.nothingIsHeldWithTheSwitchOff`.
+  - Four faults checked, each caught: the tag ignored, the refusal ignored, not letting go, no switching margin.
+- **A flake seen once:** the full suite's `showcase_blocks_machines` built a second time with one block more (833, then 834). It passed in two runs of every exhibit since. `ShowcaseChecks` now names the places where two builds differ, so the next one says which block it was.
+- **Known limits:** moving to another face re-holds the body as it is, so a body at a corner can start overlapping the new face's blocks. Handled with the hand-offs (1.5).

@@ -62,9 +62,10 @@ public final class ShowcaseChecks {
             List<String> problems = problems(site);
             helper.assertTrue(problems.isEmpty(), exhibit.id() + " built wrong: " + problems);
             String once = census(site);
+            java.util.Map<BlockPos, String> firstBlocks = blocks(site);
             build(helper, site, second -> {
                 String twice = census(site);
-                helper.assertTrue(twice.equals(once), exhibit.id() + " built again is not the same:\n" + once + "\n" + twice);
+                helper.assertTrue(twice.equals(once), exhibit.id() + " built again is not the same:\n" + once + "\n" + twice + "\n" + differences(firstBlocks, blocks(site)));
                 helper.succeed();
             });
         });
@@ -135,6 +136,39 @@ public final class ShowcaseChecks {
         }
         ships.sort(String::compareTo);
         return "blocks " + blocks + ", entities " + entities + ", ships " + ships;
+    }
+
+    /** Every block in the exhibit's bounds that is not air, by place: so a rebuild that differs can say where and how. */
+    static java.util.Map<BlockPos, String> blocks(Site site) {
+        ServerLevel level = site.level();
+        BoundingBox box = site.bounds();
+        java.util.Map<BlockPos, String> out = new java.util.HashMap<>();
+        BlockPos.betweenClosedStream(corner(box, true), corner(box, false)).forEach(at -> {
+            var state = level.getBlockState(at);
+            if (!state.isAir()) {
+                out.put(at.immutable(), state.toString());
+            }
+        });
+        return out;
+    }
+
+    /** The first few places where two builds' blocks differ. */
+    static String differences(java.util.Map<BlockPos, String> first, java.util.Map<BlockPos, String> second) {
+        List<String> out = new ArrayList<>();
+        java.util.Set<BlockPos> places = new java.util.TreeSet<>(java.util.Comparator.comparingLong(BlockPos::asLong));
+        places.addAll(first.keySet());
+        places.addAll(second.keySet());
+        for (BlockPos at : places) {
+            String was = first.getOrDefault(at, "air");
+            String now = second.getOrDefault(at, "air");
+            if (!was.equals(now)) {
+                out.add(at.toShortString() + ": " + was + " then " + now);
+                if (out.size() >= 6) {
+                    break;
+                }
+            }
+        }
+        return "differences: " + out;
     }
 
     private static BlockPos corner(BoundingBox box, boolean min) {

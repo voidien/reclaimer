@@ -56,6 +56,16 @@ public final class TestEventListeners {
     /** A log of this kind is refused when it is done. */
     public static final net.minecraft.resources.ResourceLocation REFUSED_LOG_KIND = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "refused");
 
+    /** A body carrying this tag is refused by {@code BodyHoldEvent.Enter}: the extension test of the hold event. */
+    public static final String REFUSE_HOLD = "vr_test_refuse_hold";
+
+    @SubscribeEvent
+    static void refuseHold(com.voidreclaimer.api.event.BodyHoldEvent.Enter event) {
+        if (event.getEntity().getTags().contains(REFUSE_HOLD)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     static void onCrateJoining(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getEntity() instanceof com.voidreclaimer.railgun.CargoCrate && (int) event.getEntity().getY() == REFUSED_CRATE_Y + 2) {
