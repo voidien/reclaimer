@@ -1,2 +1,0 @@
-## Test: the ship overlay counts the station's blocks exactly again
-- `StationGameTests.theShipOverlayReadsAShipsBoxAndMassFromSable` expects 47 blocks again. The Earth showcase accepted 48 too, because a station that an earlier batch's test built was read; the bodies showcase fixed the cause (the test removes any old "Test Station" and builds a fresh one), so the tolerance hid nothing and is gone.

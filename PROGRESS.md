@@ -80,6 +80,24 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Ponder scenes still missing:** of the machines, only the Airship Propeller, which works as Aeronautics' propellers do (not checked whether Aeronautics has a scene for those). Of the rigs, the assembly and heated mixer ones are scenes now; the press, fan, millstone, crusher and deployer rigs aren't, since Create's own scenes teach those machines and our recipes on them hold no surprise. Monolith Stone is dark on Ponder's dark background; art for it would read better.
 - **`aSignalMapperShowsTheSeatAndTheRelays` still depends on order:** run with `tools/gametest.sh main Relay` it fails on `main` ("the seat's reach is not on the map: radius 29261, seat range 1024"); alone and in the full suite it passes. It has its own batch since `signal-map-batch`, so a row another relay test leaves in the level's list reaches it in a filtered run; each relay test removing its rows would close it.
 - **A press eats two key materials:** on a Depot, Carbon Paste doesn't stop at Carbon Composite Plate, it goes on to an Andesite Propeller, and a Refined Metal Nodule goes past Micro-Alloy Sheet to a Steam Vent. The press runs again on whatever it just made, and those two routes were added for Earth flight. Moving the two routes to compacting in a Basin would stop it.
+- Gravity: should a Drone resting on a station floor, or held against a wall field, pay hover energy and thruster wear? It does today, as on Earth (`hoverShare` has no ground check).
+- Gravity: send the server's field list to clients in a payload, to settle the view-distance and non-ticking-chunk gaps and ship-pose lag together.
+- Gravity: an `api` gravity-source interface, so an addon block can make a field too (today only the Gravity Generator does).
+- Sable spike: a hybrid rather than a rebuild. Keep Sable for ships' physics, which the spike showed is cheap, and write our own collision only for bodies inside a Gravity Generator's field, worked out in the ship's own frame. That would give walking on walls and on tumbling stations without dropping Aeronautics, Simulated or Propulsion, and it is the part option B would have to build first anyway.
+- Sable spike: six-face gravity on Sable alone (floor, walls, ceiling of a station square to the world). It needs grip on a held surface, a body box turned for each face, and carrying with the ship as `ShipFrame` does for flight. It is smaller than the hybrid, but stops at right angles.
+- Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
+- Sable spike: frame rates were measured with software rendering only. `scene heavy` and a photo-mode shot (its facts now start with the frame rate) on your own machine would give real numbers in a minute.
+- A Ponder-like "what is this" key in the showcase: look at a block and its gallery's holo highlights its name, so a hall of 40 blocks reads without counting from the left.
+- **Fuel by hand for thrusters:** the Chemical Thruster and the Bio Engine take fuel only through pipes. A right-click with a bucket, as the Spire takes it, would let the showcase's airship (and a player's first ship) be fuelled without a tank and pump.
+- **A Monolith a datapack can grow:** the village shows three houses because trust starts at five per healed sector. A config or command to set a Monolith's trust would let the showcase show a full eight-house village.
+- A Ponder-style "start it" button for exhibits: a lever or a `/void_reclaimer showcase run <exhibit>` that scrolls its motors up and feeds it from its chest, as `FactoryRunGameTests` does, for a quick look without the steps.
+- The Electrolyzer's Ponder scene says "Pipes fill it with Water" and "Pipes draw the gases off", but Create's pipes move nothing without a pump; the scene could show the two pumps this exhibit uses.
+- Levitite Blend (heated: Pure Silicon Dust and Fine Carbon Powder) can't be made by a hopper or funnel feeding a Basin one item at a time: the dust alone melts into Liquid Silicon first (a heated recipe of one item), and that with the powder makes Silicon-Carbide Slurry. Only both dropped in at once make it. A recipe change, or a note in JEI, would save a player the puzzle.
+- The `assembly` rig's belt runs west at the 64 RPM its test starts with, and the test turns it round; a rig whose motor turns the right way at a positive speed would make its Ponder scene and a player's copy simpler.
+- The `assembly` rig makes one step a pass, so its Ponder scene could show the one-pass line this exhibit builds from the recipe.
+- The `chemical_thruster` Ponder rig says "pipes fill it with fuel", but a pipe from a tank moves nothing without a pump. Worth a pump in the rig and the scene, or a bucket-fill on the Chemical Thruster itself (right-click with a fuel bucket), which would make a first ship much easier to fuel.
+- A ship's RCS jets each need their own power: nothing aboard carries Forge Energy from block to block, as ship lights already do for each other. A jet that passes charge on to a touching jet (or a ship battery block that feeds everything it touches) would make wiring a ship far simpler.
+- The Helm doesn't command Create Propulsion's thrusters (they aren't `ThrusterLike`); an adapter would let one Helm fly a mixed ship.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -133,6 +151,20 @@ Choices taken alone during unattended stretches, each the safest reversible defa
 - The forge holds about 300 branches, old merged ones included, because every local branch was pushed. Prune the merged ones (as GitHub's were on 2026-10-31), or keep them as a record?
 - The Heater's open details took safe defaults: its name ("Heater"), a piece of Carbon Flakes burns 800 ticks (40 s; coal in a Blaze Burner is 1,600), superheat costs 40 FE a tick from an 8,000 FE buffer, Forge Energy comes before fuel when both are there, and it opens at First Dust for 20/15/5/20 dust and 45 s. Placeholder textures (four, in the asset list).
 - Checked in the client: a cold Heater and one fuelled by hand (the flakes leave the hand, the grille glows orange).
+- **New ore veins:** redstone at 5% of large metallic and carbon asteroids, quartz at 5% of any silicate one, platinum at 3% of big metallic ones. Diamonds, lapis and emerald are left out until the owner says.
+- **Stone veins:** 2 to 5% of the rock each, by kind: about a fifth of a silicate asteroid is other stone. A vein that sorts first by block id wins a cell, so a stone can shade a few ore cells.
+- **Powder Snow:** the Harvester gives a Powder Snow Bucket, with no empty bucket spent, so each is a free bucket's iron.
+- **A broken Fabricator** drops a job's items but not its dust, which only a body holds: that dust is lost. It could go back to the job's owner if they're online, or to a saved refund list paid at login.
+- **A crash right after queuing** can double a job's payment: the chunk may be saved with the job before the player is saved without what they paid. Vanilla chests share it; a restart test (`aFabricatorJobIsNotDoubledByACrash`) would pin it down before a fix.
+- **Events:** a cancellable "job queued" and a "job finished" event in `api.event` would let addons and KubeJS change a cost or block a job.
+- **Whose items on a cancel:** a cancel gives the items to whoever cancels, not whoever paid. The screen (part 2) decides who may cancel.
+- **Damaged items:** like the recipe book, it never spends a damaged item, so a modded crafting tool that comes back damaged works once. The crafting grid would take it.
+- **Events:** the Replicator fires `ReplicatorJobFinishedEvent`; the Fabricator's own queued and finished events come in a later small PR (extensibility rule 4).
+- **Energy on a cancel:** a cancel gives the items back but not the 1 energy, as the work had started. Say if it should come back.
+- **Done jobs on a break:** a broken Fabricator gives back what a job took, even when that job was finished and only waiting for room in the output.
+- Gravity Generator, taken safely while you were away: a fall in a field hurts by the distance times the field's strength (a weak field's jumps are soft); a Mech flying into a field stays on thrusters until it lands, as on Earth. Keep both?
+- Sable spike: keep Sable (option A), the hybrid above, or option B? The spike says performance is no reason to leave; walking at any angle is the only reason found.
+- **Wood prices:** a log and four planks both cost 8 Carbon, 20 s, so a log turned into planks in the Fabricator comes to the same. Only oak for now; other woods would be more recipes of the same.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -2798,6 +2830,394 @@ All faults caught: `holo.map`, `setMap`, re-sending an unchanged picture and the
 
 ## verify.sh checks datagen output on any server change
 - `tools/verify.sh` ran `runData` only when `datagen/`, `registry/` or `src/generated` changed. Datagen also reads built-in maps elsewhere (`Milestones.BUILTIN`, `DustKinds.BUILTIN`, `Pylons.BUILT_IN` and more), so a change to one of those alone left the data files stale and would get through. The reviewer agent found this on the milestone rules. Now any change that reaches the server runs the data check, about ten seconds.
+
+## Redstone, Nether Quartz and platinum in the asteroids
+- Three asteroid ores, from the list the owner confirmed on 2026-11-04: Redstone (metallic rock; veins in large metallic and carbon asteroids), Quartz (silicate rock; any silicate asteroid) and Platinum (metallic; big metallic asteroids, Create Propulsion's `raw_platinum`). Only the Mining Laser takes them whole, as every ore: redstone gives four or five, as vanilla's does. Redstone and quartz go into Electron Tubes, so neither is rare.
+- Placeholder textures, recoloured from the gold ore's specks, in `docs/art/ASSETS.md`.
+- `MiningLaserGameTests.aLaserTakesRedstoneQuartzAndPlatinumWhole`, fault-checked on the redstone count.
+
+## Stones, ice and snow in the asteroids
+- 21 asteroid blocks, from the owner's list of 2026-11-04 and their pick of "asteroid versions": granite, diorite, andesite, tuff, calcite and deepslate; Create's asurine, veridium, limestone, crimsite, ochrum, scoria and scorchia; TFMG's bauxite, galena, lignite and sulfur; and clear ice, Packed Ice, snow and Powder Snow. One table, `ModBlocks.STONE_TYPES`, drives the blocks, items, models, loot, tags, names and veins.
+- Each is drawn with the real block's texture, so there is no new art. It follows asteroid rules: only a drill, laser or the Harvester breaks it; a drill grinds it to its kind's dust; the Harvester takes it out as the real block, and Powder Snow as a Powder Snow Bucket. The vanilla ice is "Asteroid Clear Ice", as `asteroid_ice` is the ice rock itself.
+- Veins are blobs in the rock of their kind, 2 to 5% each. Datagen vouches for Create's and TFMG's textures, which its file check can't see in their jars.
+- `AsteroidGameTests.eachAsteroidStoneDropsTheRealBlock` (kind, rules, drop and vein for every row), fault-checked on the rules tag. Checked in the client: all 21 draw, none missing its texture.
+
+## A broken Fabricator gives its dust back
+- A broken Fabricator now gives each job's dust back to whoever paid it, as dust never drops: at once if they're online, or at their next login through a ledger saved with the overworld (`fabricator/DustOwed`, the `dust_owed` attachment). The same for a job whose result can't be read back. In full, past the body's capacity, with a message. (The owner left this to "your best calls", 2026-11-04.)
+- Test: `FabricatorGameTests.aBrokenFabricatorGivesItsDustBack`, an online owner and one away; fault-checked on the break and on the login.
+
+## The Fabricator's own recipes
+- A new recipe type, `void_reclaimer:fabricating` (`fabricator.FabricatingRecipe`, the owner's answer of 2026-11-04: items, dust and energy): `result` or `results`, `inputs` with counts, a dust `cost`, body `energy` (default 5, more than a crafting job's 1), `ticks` (default 100) and an optional `milestone`. It never matches a crafting grid and stays out of the recipe book; the Fabricator queues it by id. In `docs/design/extension-points.md`.
+- Paid in full when queued, checked in order: the milestone (the refusal names it), room in the queue, the energy, the dust, the items. As for crafting, nothing worn, enchanted, named or damaged is spent, and the narrowest inputs are matched first, so a tag never takes the one item another input needs. The job keeps the dust it took (saved; older jobs read as none), so a cancel gives back the items and the dust, in full even past a reserve that filled meanwhile, and only for who queued it. A computer's cancel refuses a job that took dust.
+- A recipe file with both `result` and `results`, with neither, with no inputs and no cost, or with results too big for the nine output slots, is refused at load. A job whose result can't be read back logs the dust it loses.
+- Tests: `FabricatorGameTests.ourOwnRecipeTakesItemsDustAndEnergy` and `ourOwnRecipesFollowTheFabricatorsRules`, with three test-pack recipes; each rule fault-checked.
+- Reviewed by the reviewer agent: nothing duplicated dust or items in play; old saves load; a bad datapack can't give dust away. Its findings on spent items, refunds, who cancels, greedy matching and bad files are fixed here.
+- **Not yet:** the screen's list and JEI don't show these recipes (the next PR), and none ship yet (Crushing Wheels and Electron Tubes come after).
+
+## The Fabricator's own recipes in its screen and JEI
+- The Fabricator's list now holds its own recipes (`void_reclaimer:fabricating`) beside crafting ones, each once its milestone is reached. What the body can afford counts the dust and the items; a row's tooltip gives each input with what the body carries, the dust against the body's reserve, and the recipe's own energy and time. The list counts again when the dust changes too.
+- JEI: a "Fabricator" category for these recipes (dust, energy and time, the milestone, inputs and results), the block as its catalyst. `FabricatingRecipe.getIngredients()` gives the inputs, for recipe viewers and tools.
+- Test: `FabricatorGameTests.theListKnowsOurOwnRecipes`, fault-checked on the dust check.
+- **Not checked in the client yet:** no recipe of this type ships until the next PR (Crushing Wheels, Electron Tubes), which checks the screen and JEI with real ones.
+
+## Fabricator, part 1: the block, its queue and payment
+- A new block, the **Fabricator** (`fabricator/`), at First Dust from the Replicator for 30 Metallic and 20 Silicate (placeholder price). It runs vanilla crafting recipes from what the body carries: a job takes its items and 1 body energy when it's queued, works for 2 s, and puts what it made, with what the recipe leaves (a cake's empty buckets), into nine output slots. A done job waits while the output is full; pipes, funnels and hoppers take from the output and can't put anything in.
+- Vanilla's recipe book picks which item fills which ingredient, then the laid-out grid must really match the recipe. Worn, enchanted and named items and artifacts are never spent; special recipes are refused; `doLimitedCrafting` is respected. A cancel gives the items back; a broken Fabricator drops its output and its jobs' items.
+- Right-click reads it; Create's goggles and Jade show the job in front, the queue and what waits to be taken. A CC peripheral: `getJobs`, `getQueueLimit`, `getOutput`, `isWaitingForRoom`, and `cancel`, which puts the items into the output. The Lua functions still to come (queuing from storage, doors, airlocks, door groups) are planned in `docs/design/ships-and-stations.md`, "Planned peripherals", with the ship blocks' plan.
+- The crafting stat and triggers come when a job puts its item out, for its owner, so queue-and-cancel can't farm them. `Clearable`, so a Sable ship lifting it or setting it down doesn't drop its items as well as carry them. A job whose item can't be read back gives back what it took.
+- Config `fabricator`: `craftTicks` 40, `energyPerCraft` 1, `queueSize` 8.
+- Tests: `FabricatorRulesTest`; `FabricatorGameTests` (sticks and a shaped bucket with the crafting stat, a cake's buckets, every refusal with armour and named, enchanted, damaged and artifact items kept, `doLimitedCrafting`, the recipe book's picker, a full output, cancel and pipes, breaking, the saved queue and owner, an unreadable job); `CCPeripheralGameTests.theFabricatorIsAPeripheral`; in the Aeronautics suite, `StationGameTests.aFabricatorAboardAStationKeepsItsItemsOnce`. Each was fault-checked.
+- Reviewed by the reviewer agent (the ThinkPad and old PC were offline). Its finding that Sable duplicates a block's drops also holds on `main` for the Payload Chamber, Monolith and Probe Launcher: the next PR.
+- Placeholder art: `block/fabricator_side.png`, `block/fabricator_top.png`.
+- **Not yet:** there's no screen, so nothing in the game queues a job yet. The screen and its payload are part 2.
+
+## Fabricator, part 2: its screen
+- Right-click opens the Fabricator's screen, in the GUI kit, to the owner's defaults: a searchable list of every crafting recipe it runs, what the body can afford first and the rest greyed, each row's tooltip saying what it takes and what the body carries. Click queues one, shift-click fills the queue. The queue is a 3 x 3 grid with the job in front's progress bar; clicking a job cancels it, for anyone at the Fabricator. The output slots only give, and shift-click sends what was made to the inventory.
+- `FabricatorMenu` (the output and the inventory, with the job in front's progress every tick) and `FabricatorActionPayload` (queue with a count, cancel), which acts only for a player, not a spectator, whose open menu is that Fabricator's, on that very block and in reach, by `Player.canInteractWithBlock`, so it works on a ship. A cancel names the job's recipe, so a double-click or a job that just finished cancels nothing rather than the job behind it. A batch says once what it queued. A spectator can't open it; the block entity writes its own place for the client, so any way of opening it works. A finished job tells clients at once.
+- JEI lists the Fabricator as a crafting catalyst. `fabricator.queueSize` is at most 9, the cells the screen shows. The right-click readout is gone: the screen, the goggles and Jade say it all.
+- Tests: `FabricatorGameTests.theScreenActsOnlyForItsOwnOpenMenu`, `aSpectatorNeitherOpensNorQueues`, `aNewFabricatorIsNotTheOneOnScreen`, `theScreensOutputOnlyGives`, `aShiftClickMakesRoomForAWaitingJob`, `theScreensListKnowsWhatTheBodyCanMake`; each fault-checked. Checked in the client at 720p, GUI scale 3: labels on plates, the list, the tooltip, a queued job's bar, the output.
+- Reviewed by the reviewer agent: nothing let a player cheat, dupe or lose items. Its spectator crash, stale cancel, same-block check, batch message and list cost are fixed here.
+
+## Known issues
+- The Probe Launcher's and Data Monolith's screens check reach with the block's plot coordinates, so on a ship they may close at once; the Fabricator uses Sable's check. And a spectator right-clicking either crashes the client: the menu opens without the block's place. Small fixes, for the owner to say.
+- The list can show a recipe the Fabricator then can't lay out (a mod's own shaped type), and, in a world with `doLimitedCrafting`, recipes not yet learned; JEI shows the Fabricator on special recipes too. The server refuses them, with a message.
+- A cancel gives back the items, not the energy, and doesn't say so.
+
+## A Fabricator job's payment through a crash
+- Pinned down with a restart pair, `RestartGameTests.aFabricatorJobSurvivesACrashLikeAChest`: queue a job, save the chunk but not the player (as when the player flies off and the chunk unloads), crash. Both copies come back, 2 planks carried and 2 in the job, and a vanilla chest beside it given its planks the same way does exactly the same.
+- The call (the owner: "your best calls", 2026-11-04): keep vanilla's window. A fix would need a crash-safe ledger covering every container, not the Fabricator alone. The test guards what matters: a payment is never lost, and the Fabricator never comes back worse than a chest. In CI's restart list; fault-checked (a Fabricator that didn't save its jobs comes back unlike the chest).
+
+## Fabricator events
+- `api.event.FabricatorJobQueuedEvent`: fired when a player queues a Fabricator job, every check passed and nothing paid yet. Cancel it and nothing is taken (the player hears "Something stopped that job"); change what the job makes, as long as it fits the nine output slots. `FabricatorJobFinishedEvent`: fired as a job puts its items out, read-only, with its owner. Both in `docs/design/extension-points.md` (extension rule 4; the owner left it to "your best calls", 2026-11-04).
+- Test: `FabricatorGameTests.addonsHearAndShapeFabricatorJobs`, with test listeners on tagged players; fault-checked.
+
+## The Fabricator on Forge Energy
+- The Fabricator takes Forge Energy from any side into an 8,000 FE buffer. Each tick it works with 50 FE stored, it works 4 times as fast (the owner's answer of 2026-11-04: 4x at 50 FE/t), so a 2 s job takes half a second. Idle it spends nothing; body energy still pays for each job. Config `fabricator`: `fePerTick`, `feBuffer`, `feSpeed`.
+- The screen says "4x faster" while it is; the goggles and Jade show the buffer and the speed-up. A row's tooltip now says what a job costs and how long it takes, which freed the column for the status.
+- CC: `getEnergy`, `getEnergyCapacity`, `isPowered`.
+- Tests: `FabricatorRulesTest.powerMakesWorkFasterAndNeedsATicksWorth`, `FabricatorGameTests.forgeEnergyMakesItFaster` (a 40-tick job takes 10 powered ticks and 500 FE, none idle), and the CC test's new rows. Fault-checked on the speed-up and on idle spending. Checked in the client.
+
+## The Fabricator's Grid: patterns of ghost items
+- A Grid tab in the list's place (the owner's answers of 2026-11-04: a tab over the list, the pattern saved on the block, ghosts paid from the inventory). Click a cell with an item on the cursor to lay its ghost (one, nothing taken); an empty cursor or a right-click clears it, Clear clears all. The crafting recipe the pattern lays out shows beside it, with the row tooltip; Make queues it (shift fills the queue), paid from the body like any job, and the ghosts stay.
+- The pattern lives on the block entity: saved, synced, copied by Sable with the block, never dropped, spent or exposed to pipes. `FabricatorPatternPayload` sets a cell or clears all, only for a player, not a spectator, with that very Fabricator's screen open. CC: `getPattern`, `getPatternRecipe`.
+- Where several recipes fit a pattern, the first the recipe manager finds wins, as at a crafting table (a test-pack recipe of any plank and an oak plank also fits two stacked oak planks).
+- Test: `FabricatorGameTests.aPatternPicksARecipeAndIsKept`, fault-checked on the open-screen check, a ghost of one, and the save. Checked in the client: two ghost planks lay out sticks, the tooltip, Make queues from the inventory; no overlaps (F6).
+
+## Dried Kelp from the Fabricator
+- `void_reclaimer:fabricator/dried_kelp`: 4 Dried Kelp from 4 Carbon and 2 Ice dust, 2 energy, 2 s; no items. Space has no kelp (`docs/progression.md`, "Create machines": the Fabricator), and belts and the Spout need it: it was the last gap the reachability solver found in today's game. Placeholder price.
+- The solver now reads today's game as opening everything: 4 of 4 Starship items, 3 of 3 payloads and the Catalyst, 437 Create items.
+- Test: `FabricatorGameTests.theFabricatorMakesTubesAndWheels` makes a batch too.
+
+## The Fabricator's first recipes: Electron Tubes and Crushing Wheels
+- `void_reclaimer:fabricator/electron_tube`: an iron ingot, 2 redstone and a quartz, 4 Metallic and 4 Silicate, 8 energy, 5 s, for 2 Electron Tubes. `fabricator/crushing_wheel`: 4 andesite alloy and 4 andesite, 12 Metallic and 8 Silicate, 20 energy, 15 s, for 2 Crushing Wheels. Open from the start; placeholder prices. They break Create's loop, where Tubes need crushing and Wheels need Tubes (`docs/progression.md`, "Electron Tubes").
+- `tools/reachability.py` knows the Fabricator: it runs crafting recipes and its own (`void_reclaimer:fabricating`), and it comes from the Replicator at First Dust. `docs/reachability.md` is written again.
+- Test: `FabricatorGameTests.theFabricatorMakesTubesAndWheels`. Checked in the client: searching "tube" lists ours first and Create's own greyed; the tooltip gives the iron, redstone and quartz against what's carried, the dust against the reserve, and 8 energy, 5 s; a job took the dust and delivered two Tubes; JEI's Fabricator category draws the dust, energy, time, inputs and results, and the Fabricator shows as a crafting catalyst.
+- The screen's search box lets go of the keyboard when the player clicks anywhere else, so JEI's keys and the inventory key work again after a search (found in the client check: a typed "e" closed the screen, an "r" went into the box).
+
+## Known issues
+- The solver's "today's game" (`SOURCES`) predates the asteroid stones and ores and the Heater, so its first row reads low; its scenarios add them. Bringing it up to date is a small change of its own.
+
+## Gravity Generator, PR A: the block
+- **Done:** `station/GravityGeneratorBlock` and `GravityGeneratorBlockEntity`: a block on any face (`FACING` points away from what it is fixed to), lit while it runs on Forge Energy (`RelayPower`'s rules: a dark one waits for 20 ticks of energy), switched off by a redstone signal (`POWERED`).
+  - Settings: a `GravityMode` (point or plane, a new fixed set), a radius (1 to `shipBlocks.gravityMaxRadius`, 64) and a strength (0 to 1 of normal gravity). They are kept with the block and sent to clients, which will move their own player by them.
+  - Changing them: right-click reads it; a sneak-click with an empty hand steps the radius (4, 8, 16, 24, 32, 48, 64, then 96 and 128 if the config allows); Create's wrench swaps the mode.
+  - Power: `space/GravityField.fePerTick`, a base plus more with the radius squared and the strength (config `gravityFeBase` 5, `gravityFePerRadiusSquared` 0.1, `gravityFeBuffer` 20,000).
+  - The pull itself is pure math in `space/GravityField` (point and plane pulls, overlapping fields capped at normal gravity, the 30° rule for standing), unit-tested (`GravityFieldTest`). **Nothing pulls yet:** that is PR B.
+- **Peripheral:** `GravityGeneratorPeripheral`: `isOnline`, `isPowered`, `get/setMode`, `get/setRadius`, `getMaxRadius`, `get/setStrength`, energy (`docs/CC_PERIPHERALS.md`).
+- **Recipe:** Replicator, Blocks, Starship milestone, 90 / 60 / 30 / 60 dust and 120 s (placeholder price).
+- **Tests:** `GravityGameTests` (power and running out, the redstone switch, placing on a face, the sneak-click, the wrench and the cost, settings through a save and to the client, an unknown saved mode) and `CCPeripheralGameTests.theGravityGeneratorIsAPeripheral`.
+- **Placeholders:** textures `block/gravity_generator_face`, `_face_lit`, `_side` and `_back` (programmer art, listed in `docs/art/ASSETS.md`).
+
+## Gravity Generator, PR B: the pull
+- **Done:** `space/GravityFields`: the generators loaded on each side (added and removed with their block entities, in deep space only) and their fields, worked out once a tick per level; one on a ship is turned into the world through the ship's pose, so the field turns with a station (tested in PR C).
+- `ZeroGravity.isZeroG` now means "no world-down gravity here": false inside a field one can stand under (within `shipBlocks.gravityStandAngle`, 30°, of straight down). Everything in deep space still starts weightless; `ZeroGravity.update` (each entity tick, both sides) then:
+  - sets a living thing's gravity to a standing pull's strength, or back to zero, and clears its fall distance where it can't stand;
+  - adds any other pull to a mob's velocity on the server, and to what `#void_reclaimer:pulled_by_gravity_fields` holds (items, XP, falling blocks; a new extension point) on both sides;
+  - adds any pull to a parked shell's or wreck's velocity (`BodyHost` has vanilla gravity off), and leaves a mirror alone.
+- Every question about a body is asked at the middle of its box (`ZeroGravity.pullOn`, `isZeroG(Entity)`).
+- Falls: none where nothing stands; under a standing pull, the distance times the field's strength, so a fall hurts as the height reaching the same speed at normal gravity.
+- Flight: a body hovers in a standing field as on Earth (`ThrusterFlight.canHover`), and Mechs walk; its weight is the pull times `hover.weightFactor` along the pull (`ThrusterFlight.weight`, `down`; `FlightPhysics.step` takes a `down` vector). A Landing Module brakes only a fall under a standing pull. A walker flying in zero-G counts as engaged, and stays so into a field until it lands (`FlightInput.engagedNext`).
+- `ProbeFlights.landingSpot` uses the heightmap only on a planet.
+- **Review (independent reviewer agent, the old PC and T14 being offline):** nine findings, all taken except the server-sent field list (known limit below). Its four serious ones, each now with a test: fall distance from zero-G charged on landing in a field; a Mech dropping out of thruster flight into a field; falling blocks floating; weak-field jumps hurting.
+- **Tests:** `GravityGameTests.aFloorFieldBringsThingsDownAndLetsGoWhenOff` (a pig, an item, sand and a shell come down; half strength, half gravity and weight; the deck below untouched; redstone ends it), `aWallFieldHoldsThingsToTheWall`, `aPointFieldPullsItemsAndXpInward`, `aFallFromZeroGIsNotChargedInAField`, `aWeakFieldsFallsAreSoft`, `anEntityTypeInTheTagIsPulled` (the GameTest pack adds snowballs), `FlightPhysicsTest.aFieldsWeightPullsWhicheverWayItPoints`, `FlightInputTest.aWalkerFlyingIntoAFieldStaysEngagedUntilItLands`. Twelve faults checked in seven runs, each caught by the test meant for it.
+- **Known limits:** standing is world-upright (Sable), so a wall or ceiling field holds you to it rather than letting you walk on it (the spike's second half). The client works the fields out from its own loaded blocks: a field larger than the client's view distance, or a generator in a loaded chunk that isn't ticking (lit, using no power), can differ from the server's; a server-sent field list would settle both. The HUD's "falling fast" warning reads only straight down.
+
+## Gravity Generator, PR C: on ships, and the overlay
+- **Done:** a field on a ship moves and turns with it, through the ship's pose (`GravityFields`, from PR B); `GravityGameTests.aFieldTurnsWithItsShip` assembles a deck with a generator, turns it on its side (the pull goes sideways and nothing stands) and upright again about the vertical (it stands things again), in a batch of its own.
+- **Debug:** `debug/GravityOverlay`, in photo mode's overlay (O, `/vrphoto overlay true`): each running field's sphere as three violet rings, its pull in pink (a plane's onto its surface, a point's inward from six sides), a label with mode, radius and strength, and a white arrow for the pull on you, with "stands" or "holds to a surface" in the facts and the shot's text file.
+- **Fault-checked:** the field's facing not turned with the ship, its middle not moved with the ship, and the overlay's rings, each caught.
+
+## Fix: the gravity tests' pigs no longer wander
+- **Red main, 7739f253:** `GravityGameTests.aFloorFieldBringsThingsDownAndLetsGoWhenOff` failed in `tools/ci-local.sh`: the pig had walked onto the generator, a block above the floor, and in a second local run it was mid-jump when the test looked.
+- **Root cause:** the tests' pigs kept their goals, so they wandered and jumped after landing. The test helper now removes a mob's goals: it still falls and is pushed, but stays where the pull puts it (NoAI would stop it moving at all, which the Sable spike's bench showed). The strict check stays.
+- **Checked:** the gravity suite passed three runs in a row, and the floor test still catches gravity left off (the pig floats three blocks up).
+
+## Ship blocks, PR 1: hull plating
+- Three grades of plating, each a block, slab and stairs (`hull/HullGrade`, `ModBlocks.HULL`), the first of the ship and station blocks (the owner's answers of 2026-11-04): **Light Alloy Plating** (mass 0.3, hardness 0.8), **Hull Plating** (0.6, 1.2) and **Armored Plating** (0.9, 8). All lighter than stone on a Sable ship (stone is 1.0).
+- Recipes: 8 Hull Plating from the Replicator at First Structure (6 Metallic, 2 Silicate, 20 s; placeholder price), or by Create compacting from an iron sheet and andesite alloy (toggle `shipBlockRecipes`). The Fabricator at Expansion makes 4 Light Alloy from 4 plates and an aluminum ingot (4 Metallic), and 4 Armored from 4 plates and two iron (6 Metallic, 2 Carbon). Slabs and stairs by crafting and the stonecutter.
+- Sable masses in `data/void_reclaimer/physics_block_properties/` at priority 1100: Sable's own default to 1000 and the last applied wins, so a lower number loses to `#sable:light`, which holds every slab and stair. Packs can override at a higher priority. `DebrisRock.FASTEST` and `MASS` are now public constants.
+- No CC peripheral: plating has no state or actions.
+- Tests: `HullGameTests.hullGradesWeighAndBreakAsDesigned` (masses against stone, slab half, double slab and stairs whole, hardness against fast debris and a heavy crash, none crash-proof) and `hullPlatingRecipesOpenAsPlanned`. Fault-checked on a low priority, a soft armored grade and the Replicator milestone.
+- Placeholder textures: `light_alloy_plating`, `hull_plating`, `armored_plating` (in `docs/art/ASSETS.md`).
+
+## Ship blocks, PR 8: the Iris Hatch
+- Iris segments on any face; touching ones across the same axis are one iris, 1 x 1 up to 16 x 16 (the owner's answers of 2026-11-04: "up to a 16x16 if that's possible so we can move shuttles through them"). A round opening grows from the middle (an oval in a rectangle); fully open it reaches the corners, so every segment is clear and a shuttle fits.
+- Animated: eight blades turn 60 degrees as they draw back, drawn for the whole iris by one segment's block entity renderer (`IrisHatchRenderer`), from the pure `IrisShape` (ring sectors cut to the square).
+- A segment lets things through only once the opening covers all of it. Partway and speed from a computer, redstone and hands as for the Sliding Hatch. `IrisHatchPeripheral`, sharing `MovingDoorPeripheral` with the Sliding Hatch; `hull/MovingDoor` is the door both share for `HullDoors`.
+- Replicator at Expansion: 4 for 6 Metallic, 2 Silicate, 2 Carbon, 30 s (placeholder). Crafting: four Hull Plates around an andesite alloy make 4. Mass 0.25.
+- Known: segments placed by command, not by hand, draw as 1 x 1 irises until the iris first moves. `getSize()` measures a door as it stands, for both kinds, so it is right even then (the full suite caught the Sliding Hatch's and the iris's reading what the segments last heard).
+- Tests: `IrisShapeTest`, `HullGameTests.aSixteenBySixteenIrisClearsForAShuttle` (256 segments), `CCPeripheralGameTests.theIrisHatchIsAPeripheral`. Fault-checked on two drawers, clearing too early, ignoring redstone and an unregistered peripheral. Seen in the client: 6 x 6, eight frames each way at a quarter of its speed.
+- No reviewer: the saved data is the iris's place in its motion and each segment's place in the square, which a fresh motion works out again.
+- Placeholder textures: `iris_hatch`, `iris_blade`.
+
+## Keeping items out of the Fabricator
+- A new item tag, `#void_reclaimer:not_fabricated` (the owner's yes, 2026-11-04): a crafting recipe whose result is in it is neither listed in the Fabricator's screen nor run, so a pack (or the progression) can keep late items from showing early. Empty by default; listed in `docs/design/extension-points.md`.
+- Test: `FabricatorGameTests.aTaggedItemIsNotFabricated`, with the test pack putting the flower pot in the tag.
+- The reachability solver doesn't read the tag yet; with it empty, nothing changes.
+
+## Objectives, part 1: what's next, and its numbers
+- `replicator/MilestoneProgress` and `replicator/Objectives` (pure, unit-tested in `ObjectivesTest`): the next three milestones (not reached, prerequisites reached, no discoveries), each with a share from 0 to 1 and a line with the real numbers, an "all of" averaged with its first unfinished part shown. Lines for every built-in criterion type; others read "Keep going".
+- The server sends them (`ObjectivesPayload`) after each milestone check when they change, and afresh after a login (`ObjectivesSync`); the client keeps them in `ClientObjectives`. The Logs tab's panel comes in part 2.
+- Dimension names: Deep Space, Ruined Earth.
+- Tests: `ObjectivesTest`; `ReplicatorGameTests.theObjectivesAreTheNextMilestones` (First Dust first, then First Structure; the payload survives the wire). Fault-checked.
+
+## Objectives, part 2: the panel
+- The Replicator's Logs tab opens on the Objectives (the owner's answers of 2026-11-04): the next three milestones, each with its title and percent, the numbers ("Dyson Sphere tier 1 of 4"), its hint cut to a line (whole in a tooltip) and a bar. The logs list moved to the lower box, and the chosen log's text to the right column, where the recipe tabs show the queue; the Logs tab no longer reacts to clicks where the queue would be.
+- Checked in the client at 720p, GUI scale 3: the panel, its tooltip, the logs below and the log text; no overlaps (F6).
+
+## Blocks that hold items keep them once aboard a ship
+- Sable lifts a block into a ship (or sets it down) by copying its block entity and then setting the old place to air, which runs the block's `onRemove`. The Payload Chamber, Launch Controller, Terraforming Spire (its catalyst), Data Monolith and Probe Launcher dropped their items there, and both Railgun ends spilled their crate as a flight, so a station assembled or set down around one made its items twice. Each is now `Clearable`, which Sable empties after copying, as the Fabricator already is. Found by the Fabricator's review.
+- `StationGameTests.everyBlockThatHoldsItemsKeepsThemOnceAboardAStation` (Aeronautics suite) builds a station with every block of ours that holds items, the Station Core's chest and a Relic Locker included, lifts it and sets it down, and checks that nothing drops, or flies off as a railgun spill, and each keeps its items. A new block that holds items goes in its `HOLDERS` list. It forgets nugget flights left by an earlier run first, as the world keeps them. Fault-checked: without the fix the five dropped 25 nuggets, 5 each, and the two railgun ends spilled 10.
+- A ship through the Atmospheric Portal can't do the same: Sable removes a ship by unloading its plot's chunks (`ServerLevel.unload`), never by setting its blocks to air, so no `onRemove` runs (read in Sable 2.0.6's `ServerLevelPlot`).
+
+## Known issues (for the owner)
+- **Side effects of a lift:** the Launch Controller and Terraforming Spire take their assembly apart in `onRemove`, and the Data Monolith forgets its record there, so lifting one into a station undoes that as well. Items are safe now; the rest is a rare case.
+- **Lost on a break:** the Heater holds fuel but drops nothing when broken, so its fuel goes with the block.
+
+## Sable spike: ship cost, and bodies held to a turned deck (2026-11-05)
+The owner asked for the spike before deciding between keeping Sable (option A) and our own physics (B or C). Both halves ran headless on the GameTest server, and the first also in the client.
+
+**Ship cost** (`ShipCostBench`, three runs; `debug shipcost`): Sable's physics step against the 50 ms tick.
+| Case | Tick, mean ms | Physics, mean ms | Physics, slowest ms |
+|---|---|---|---|
+| Nothing | 0.18–0.19 | 0.07–0.09 | 0.24–1.81 |
+| Station, 5,736 blocks | 0.26–0.44 | 0.08–0.10 | 0.92–1.38 |
+| 40 rocks drifting into each other | 0.61–0.84 | 0.39–0.44 | 0.85–3.71 |
+| Shuttle through a 16 x 16 frame | 0.27–0.46 | 0.09–0.13 | 0.15–1.51 |
+| 16 fans running aboard | 0.45–0.69 | 0.12–0.17 | 1.08–3.31 |
+| All of them, 43 ships | 1.41–1.46 | 0.65–0.69 | 3.52–9.09 |
+- Ship count: 10, 20, 40, 80, 160 rocks took 0.28, 0.26, 0.39, 0.62, 0.92 ms: about 5 µs a ship over a fixed 0.1–0.2 ms (ten physics steps a tick even with no ships).
+- Block count: stations of 1,704, 5,736 and 20,712 blocks took 0.08, 0.08, 0.11 ms: a ship at rest costs about the same whatever its size.
+- In the client (integrated server, software rendering under Xvfb, so frame rates only compare cases): tick 2.5–5.1 ms mean, physics 0.3–1.4 ms; frames 116 with nothing in view, 75 looking at the station, 113 at the rocks, 119 at the shuttle and the machines.
+- Two slow ticks of 22 and 28 ms in the first run were outside physics and did not come back in two more runs (JIT or GC).
+- **Verdict:** Sable is not a performance problem on the server: under 1.5% of the tick budget with every worst case at once.
+
+**Bodies held to a turned deck** (`StationFrameBench`, two identical runs): a 9 x 9 deck turned 0° to 180°, a pig (a 0.9 cube) and an armor stand (a player's thin tall box) pulled onto it at normal gravity, pushed along it at 0.2 blocks a tick, then the deck spun.
+- Square to the world (0°, 90°, 180°) both rest exactly on the deck, with no jitter, and move the full 8 blocks.
+- At any other angle the world-upright box rests on its corner: off the deck by exactly what its half-sizes along the deck's normal give (the pig 0.55 to 0.64 instead of 0.45). Sable's collision of a box with a turned ship is exact, but the box never turns.
+- Two of eighteen cases went through the deck: the stand at 30° (2.6 below it) and the pig at 135° (17 below). The same every run.
+- Off a floor nothing gives friction (vanilla's ground only counts below), so on a wall or a slope a body slides as on ice.
+- A spinning deck carries no mob (Sable tracked none): they slide off its edge.
+- On a wall the player's box lies along the wall (0.25 off it), never standing out from it (0.99).
+- **Verdict:** on Sable, gravity onto the six faces of a station square to the world could be made to work with our own code (friction, a turned box for the six directions, carrying with the ship as `ShipFrame` does for flight). Any other angle, or a tumbling station, needs our own collision of bodies in the ship's frame: the strongest reason found for option B. Performance is not a reason to leave Sable.
+
+## The Probe Launcher's and Data Monolith's screens: spectators and ships
+- A spectator right-clicking either crashed the client: vanilla opens a spectator's menu without the block's own code, so the client's menu had no place to read. Each block entity now writes its own place for every way of opening it, and gives a spectator no menu (vanilla's "can't open"); the launcher's aim payload refuses a spectator too.
+- On a ship, both screens measured reach from the block's plot coordinates, about 20 million blocks from where the ship shows it, so they closed at once. They now use `Player.canInteractWithBlock`, which Sable patches, as the Fabricator does; the Monolith keeps its 40 blocks past arm's reach, as it opens from any stone of its shape.
+- A menu keeps the block entity it was opened on, and closes if a new one takes its place.
+- Tests: `ProbeLauncherGameTests.aSpectatorOpensNoLauncherOrMonolith` (spectators, the place written for the client, a new launcher in the same place) and, in the Aeronautics suite, `StationGameTests.ourScreensStayOpenAboardAStation`, which opens every screen of ours it finds aboard a station. Fault-checked: with the old reach, the launcher's and Monolith's screens would close aboard.
+- The rule for a new block's screen, and for items aboard a ship, is in the `new-block` skill and `docs/design/ships-and-stations.md`.
+
+## Ship cost readout and benchmark (the Sable spike's tools)
+- **Done:** `debug/ShipCost` and `/void_reclaimer debug shipcost`: the server tick against Sable's physics step over the last 200 ticks (mean and slowest of each, the share, steps a tick), timed between Sable's own `ForgeSablePrePhysicsTickEvent` and `ForgeSablePostPhysicsTickEvent` (public API, no mixin), and every loaded ship with its blocks and position, biggest first. It prints to chat and the log.
+- **Heavy ships:** `debug/HeavyShips`, the worst cases built with the real assembly code: a hollow station (48 across, 5,736 blocks), a field of 27-block rock pieces drifting into each other, a shuttle flying to and fro through a 16 x 16 frame, and a deck with a creative motor driving 16 Encased Fans. Test scene `heavy` builds all four.
+- **Benchmark:** `gametest/ShipCostBench` times nothing, each case, all at once, rock fields of 10 to 160 and stations 24 to 96 across, each in its own batch, logged as `BENCH <case>:` lines. `GameTestFilter` runs a method ending `Bench` only when named or when a term is `bench` (`tools/gametest.sh main bench`), never in a full run or CI.
+- **Photo facts:** every photo-mode shot's facts now start with the client's frame rate and the chunk sections it drew.
+- **Results:** see the spike report (`docs/progress/sable-spike.md` and the published page). In short, Sable's physics takes under 1 ms a tick in every case, about 5 µs more per ship, and almost nothing more per block.
+- **Tests:** `ShipCostTest`, `ShipCostGameTests.theShipCostReadoutTimesSablesPhysics` (fault-checked: steps not counted), `GameTestFilterTest.aBenchmarkRunsOnlyWhenNamedOrAskedFor`.
+- **Known limits:** it times the physics step only; Sable's work on the server thread outside it (plot chunks, entities against ships) is in the rest of the tick. Client frame rates in the headless client come from llvmpipe (software rendering) and only compare cases with each other. Ships beyond the client's view distance unload into Sable's storage and stop costing anything, so the in-client numbers only count what is near.
+
+## Ship blocks, PR 6: doors and hatches
+- **Hull Door**: a steel door two blocks tall with a window, on our `BlockSetType` (`void_reclaimer:hull`: opens by hand, iron's sounds, no wind charge or arrow).
+- **Hull Hatch**: our own block, mounting on any face (the owner's answer of 2026-11-04: floor and ceiling, or a wall). `side` is where the shut panel lies, `hinge` where the open one stands. Placed, it lies across the player's look on the near side, so it sits flush, and hinges on the block it went against. Instant, like vanilla.
+- Both open by hand and by redstone. CC: `DoorPeripheral` (`isOpen`, `open`, `close`, `toggle`, `isPowered`), a capability peripheral; a script never moves one against a redstone signal (`HullDoors.setOpen`).
+- Replicator at First Structure: a door for 4 Metallic and 1 Silicate, 2 hatches for 3 Metallic (placeholder prices). Crafting: six plates make 3 doors or 2 hatches. Masses 0.3 and 0.2.
+- The hatch is not in `#minecraft:trapdoors`: vanilla reads a trapdoor's `facing` from that tag's blocks.
+- The owner asked during this PR for sliding hatches, iris hatches up to 16 x 16, and hatches on any face, animated, with sliding hatches joining into one door; those are the next PRs.
+- Tests: `HullGameTests.hullDoorsOpenByHandRedstoneAndScript` (hand, script, redstone, a wall hatch's shapes, placement on a floor and a wall) and `CCPeripheralGameTests.theHullDoorIsAPeripheral`. Fault-checked on a script that overrides redstone, an open shape that stays shut, placement on the far side and an unregistered peripheral. Seen in the client from above: every panel lies against the face it should.
+- Found on the way: a test that turns a player must set `setYHeadRot` too; placement reads the head (`LivingEntity.getViewYRot`).
+- Placeholder textures: `hull_door_bottom`, `hull_door_top`, `hull_hatch`, item `hull_door`.
+
+## Ship blocks, PR 4: frames and trusses
+- **Hull Frame**: a steel beam placed along any axis, mass 0.35 and hardness 2, lighter and harder than a Hull Plate. **Hull Truss**: an open see-through lattice, 0.15, hardness 1.
+- Recipes: the Replicator makes 4 frames (4 Metallic, 1 Silicate) or 8 trusses (3 Metallic) at First Structure, 20 s each (placeholder prices). Crafting: three Hull Plates in a column give 6 frames; five frames in an X give 8 trusses. Create: a Mechanical Saw cuts a frame into 2 trusses (toggle `shipBlockRecipes`).
+- No CC peripheral: no state.
+- Tests: `HullGameTests.framesAreStrongAndTrussesLight`, more rows in `hullPlatingRecipesOpenAsPlanned`. Fault-checked on a heavy frame, a soft frame and a broken saw recipe. (A config condition with an unknown key still loads its recipe, on purpose, so turning a toggle's name into nonsense is no fault check.) Seen in the client.
+- Placeholder textures: `hull_frame`, `hull_frame_end`, `hull_truss`.
+
+## Ship blocks, PR 3: powered lights
+- **Hull Lamp** and **Light Strip** (a thin panel on any face): they shine only on Forge Energy (the owner's answer of 2026-11-04), 1 FE/t, from a 4,000 FE buffer, light level 15. `hull/ShipLightBlock`, `LightStripBlock`, `ShipLightBlockEntity`, pure `LightPower`.
+- Touching lights share their power, half of the difference each step, so one cable lights a row of about twenty; a gap breaks the row. Decided unattended: the owner said powered, not how power reaches each light. A redstone signal holds a light off for free (a lever is a light switch), also unattended.
+- Lights step every 10 ticks, at offsets by position, and send the client an update only when their state or a quarter of the buffer changes.
+- Replicator at Diversified: 4 lamps for 2 Metallic, 3 Silicate, 1 Carbon, 20 s (placeholder). Crafting: a Hull Plate, a Viewport and redstone give 2 lamps; 3 lamps give 6 strips. Masses 0.4 and 0.1.
+- CC: `ShipLightPeripheral` (`isLit`, `isOn`, `setOn`, `isHeldByRedstone`, `getEnergy`, `getEnergyCapacity`, `getEnergyUse`). Goggles, Jade and a right-click readout say why a light is dark.
+- Config `shipBlocks`: `lightFePerTick`, `lightFeBuffer`.
+- Tests: `LightPowerTest`, `HullGameTests.aShipLightShinesOnlyOnPower` and `lightsShareTheirPowerAlongARow`, `CCPeripheralGameTests.theShipLightIsAPeripheral`. Fault-checked on no sharing, redstone ignored, free light and an unwired `setOn`. Seen in the client.
+- Found on the way: `GameTestHelper.onEachTick` called from a scheduled task (any `inLoadedArea` body) adds hundreds of entries to the map `GameTestInfo` is walking, which rehashes it, and the running task runs again; feed per tick with a task that reschedules itself (`HullGameTests.feed`). Noted in `CLAUDE.md`.
+- Placeholder textures: `hull_lamp`, `hull_lamp_on`, `light_strip`, `light_strip_on`.
+
+## Ship blocks, PR 5: paints and hazard stripes
+- Hull Plate in four tones from the GUI kit's palette, **Plum**, **Cyan**, **Pale** and **Dark**, and a **Hazard Plate** in yellow and black stripes, each a block, slab and stairs (the owner's answer: "a few tones"). 15 blocks; the family is now 32.
+- Paint only: each weighs (0.6) and breaks (1.2) as a Hull Plate does. Their masses are two files on the tags `void_reclaimer:hull/painted` and `hull/painted_slab`, so a new paint needs no file of its own.
+- Recipes: eight Hull Plates around a dye make eight (purple, cyan, white, black, yellow). The Replicator also makes 8 Hazard Plates at First Structure (6 Metallic, 2 Silicate, 1 Carbon; placeholder), to mark a dock before there are dyes. Slabs and stairs as for the grades.
+- `HullGrade.PAINTS` and `EVERY`: one table still drives every plate block.
+- No CC peripheral: no state.
+- Test: `HullGameTests.paintedPlatesAreHullPlatesInColour`. Placeholder textures: the four tones are the Hull Plate recoloured; `hazard_plating` is stripes.
+
+## Ship blocks, PR 2: viewports and deck grating
+- **Viewport** (steel-framed glass, mass 0.4, hardness 1: sturdier than glass), **Viewport Pane** (joins like a glass pane, 0.15), **Deck Grating** (an open floor, 0.2) and **Deck Grating Slab** (a catwalk, 0.1, double 0.2). See-through, cut out, nothing spawns on them.
+- Recipes: the Replicator makes 4 viewports (2 Metallic, 4 Silicate) or 8 gratings (4 Metallic) at First Structure, 20 s each (placeholder prices). Crafting: a Hull Plate and four glass give 4 viewports, 6 viewports give 16 panes, 3 gratings give 6 slabs (or the stonecutter, 1 for 2). Create: a Mechanical Saw cuts a Hull Plate into 2 gratings (toggle `shipBlockRecipes`).
+- The plating blocks are now named Plate (Light Alloy Plate, Hull Plate, Armored Plate, their slabs and stairs), so they don't read like the body's Hull Plating Mk I to III modules; ids unchanged.
+- No CC peripheral: no state or actions.
+- Tests: `HullGameTests.viewportsAndGratingAreLightAndSeeThrough` and more rows in `hullPlatingRecipesOpenAsPlanned`. Fault-checked on an occluding block, a double slab at half weight and a viewport heavier than a plate. Seen in the client.
+- Placeholder textures: `viewport`, `viewport_pane_top`, `deck_grating`.
+
+## Showcase, blocks: a hall of every block, item and fluid
+- The blocks wing of the showcase (`debug/showcase/blocks/`, `docs/showcase/blocks.md`): seven galleries of blocks, an archive of every item and a row of fluid tanks, slots 0 to 8.
+- **Sorting:** `BlockCategories.of(path)` puts each block of `ModBlocks.BLOCKS` in a gallery by its id (hull, asteroid rock, ores, machines, Earth, relic), and anything no rule names in the catch-all gallery, so a block added later always shows. Blocks without an item are technical and left out. Unit tested (`BlockCategoriesTest`).
+- **Layout (`Pedestals`):** pale plates every 3 blocks in rows of 12, a Holo Projector behind every three naming them left to right in plain English (the items' own names), and a room as deep as its rows. Stairs are turned to show their steps, a pillar stands on each axis, the hull door is placed as a player would, sliding and iris hatches are doors of four, a viewport pane is two joined.
+- **Blocks that change the world when placed** hang in glow item frames: Data Monolith and Shield Pylon (each notes itself in its level's list and draws a ghost), Station Core (joins the station list, which speeds the Replicator near it) and Relay (writes its relay row). Every other block was checked for `onPlace`, `setPlacedBy` and `onLoad`: Backup Core registers only when a real player places it, the Helm grows its top, the rest only set an owner or read a signal.
+- **Items archive:** chests of one of every item of ours, the creative tab's order first and anything it leaves out after; each chest's holo names its first and last item.
+- **Fluids:** a filled Create fluid tank per fluid, apart so they don't join, each named on a holo.
+- **Checks:** every gallery's GameTest confirms each piece it means to show is there (a door's two halves, a pillar's axis, a frame holding its item, a chest's items, a tank's fluid), and that each projector shows names, not lang keys.
+
+## Showcase, bodies and remote control
+- The bodies wing (`debug/showcase/bodies/`, `docs/showcase/bodies.md`), thirteen exhibits on row 4: a full preset shell of each chassis (`shell_drone`, `shell_mech`, `shell_ship`, `shell_shuttle`, and `shell_titan` over two slots, side on), `uplink` (the seat rig and a line of Relays), `relay_network` (the relay rig and a Holo Projector on the network map), `wreck` (an ownerless wreck with a few parts and metal), `parts_locker` (one of every section and module item, found by their data components), `backup_core`, `tether`, `helper_drones` (pad rig, two parked drones with no job, chests and asteroid rock) and `probe_launcher` (rig, motor stopped). Each label says what to do; supplies hold the shell items, creative energy, the Salvage Tool, the Body Blueprint, a Backup Core, a Tether Anchor, Helper Drones, and the launcher's casings, coils and payloads.
+- Paints: the Ship (composed) is brass with copper, Ark White, Mind Black, Hazard Stripes and Fugitive Rust sections and two accents; the whole-model Drone, Mech and Shuttle wear tints; the Titan keeps the owner's colours.
+- Shells belong to whoever ran the build, so the seat links to them. A rebuild stands one of each: any loaded host of the exhibit's id is discarded (a shell woken from comes back untagged, wherever the player woke), the fresh one takes a link number above the owner's list, and the list and outbox are told (`bodies/Shells`). A shell the owner is linked into is left alone. The wreck has no owner, so anyone salvages it and its emptying leaves no "gone" mark that would remove the next build's wreck.
+- `link/BodyHost.spawnWithId`: a public way to spawn a host with a lasting id (for the wreck); the private method was already there.
+- `LinkSignalGameTests.aSignalMapperShowsTheSeatAndTheRelays` sets the level's other relays aside while it reads the map and puts them back after: the map zooms out to every relay of the level, and the showcase GameTests' Relays (left at x 400 000 and beyond) made it zoom out past the seat.
+- `StationGameTests.theShipOverlayReadsAShipsBoxAndMassFromSable` now removes any "Test Station" before it builds the scene. It read a station built by `theStationSceneAssemblesOnceEvenBuiltTwice` when that test ran in an earlier batch, and that station counted 48 blocks, not 47. Adding a GameTest class changed the aero suite's batches and brought this out every time; on main the two tests had shared a batch.
+- Tests: the generated `showcase_<id>` GameTests for all thirteen; `ShowcaseShellGameTests.aShowcaseShellTakesALinkAfterARebuild` (link, wake a few blocks off, rebuild: one shell, back at its spot, a number above the link's, the list told, linkable again); `BodiesWingTest` (every label fits a projector, the locker's chests stand apart). Fault-checked in one run on every exhibit family (wrong body on all five shells, an empty wreck, no module chests, the anchor a block up, a drone with a job, no relay line, a plain map instead of the network): all 11 tests caught it; and the rebuild test on the number bump, the list rewrite and the discard.
+- Known issues: a rebuild resets a shell, so anything left in a showcase shell's inventory goes with it. The rig's Backup Core has no owner (only a placed one is registered), so the label points to the one in the chest. A shell flown into an unloaded chunk is not found by the rebuild; when it loads, the higher-numbered rebuilt shell wins.
+
+## Showcase, PR 0c: the command, the hub, the tour and the kit
+- `/void_reclaimer showcase build|tour|list|kit|cancel` (`command/ShowcaseCommand`): exhibit and wing names are arguments, so a new exhibit adds no command word. Messages are plain text.
+- `Showcase`: the catalog, hub first then each wing by slot, from each wing's own list (`BlocksWing`, `FactoryWing`, `ShipsWing`, `BodiesWing`, `SpaceWing`, `EarthGates`, `EarthVillage`; empty for now), checking ids are unique and no two exhibits share a slot.
+- `HubExhibit`: a lit plate west of every row with how to get about and a directory of every wing's exhibits, made from the catalog as it is built.
+- `Tour`: next and prev from the exhibit nearest the player, across dimensions; reads the label in chat; refuses while linked to a shell.
+- `ShowcaseKit` (the owner's answer: the player's choice): a full body, Mech unless named, every milestone at once, dust and energy filled. It writes no world data.
+- `Exhibit.slotAnchor(grid)`, so the hub and Earth's exhibits stand where they should; labels are drawn 1.5 times as big.
+- Every exhibit gets a GameTest without anyone writing one: `ShowcaseExhibitGameTests` (and `ShowcaseAeroGameTests` for Sable exhibits) builds it twice through the real queue and checks its label, its chest, that every creative motor is stopped, its own `check()`, and that the second build is the same, with no second ship or entity (`ShowcaseChecks`).
+- Docs: `docs/showcase/README.md` (commands, where things are, how to add an exhibit), a page per wing that `ExhibitsListedTest` checks, the commands in `docs/debug-commands.md`, a line in `CLAUDE.md`.
+- Tests: `showcase_hub` (generated), `ShowcaseBuilderGameTests.theKitUnlocksEverything`, `ExhibitsListedTest`. Fault-checked on a kit that unlocks nothing and missing labels. Seen in the client: the hub built and toured to.
+
+## Showcase: the whole world in one look
+- `tools/showcase.sh [--fresh] [all|<wing>|<exhibit>]`: starts the headless client on `vrshowcase` (a new world with `--fresh` or the first time), runs `showcase build`, waits for the builder, tours every exhibit and photographs it. Writes `build/showcase/<id>.png` and `.txt`, `index.png` (every exhibit on one sheet) and `report.txt` (the build's messages and every label). It holds the heavy-job lock for the whole run, as a client is a heavy job.
+- `tools/client-test/fresh_world.py NAME [--from vrtest] [--seed N] [--creative]`: a new world from another's settings without clicking the menus. A small NBT reader and writer that writes level.dat back byte for byte; it names the world, takes out the old player (you arrive as a new player), sets survival unless `--creative`, keeps Allow Commands, and copies `serverconfig`. Checked: vrtest's level.dat reads and writes back identical.
+- Listed in `docs/debug-commands.md`.
+- `tools/test_fresh_world.py` (in CI's tool tests): the NBT writes back byte for byte, and the new world is named, survival, commands on, without the old player.
+- `showcase list` adds each exhibit's view (`view x y z yaw pitch`), and the script photographs from there with the photo camera, so the player's own body is out of the picture; `Tour.site(server, exhibit, owner)`.
+- Tried on the hub in a fresh world: built in 13 ticks, toured and photographed.
+
+## Showcase, Earth wing part 1: the portals and the Spire
+- `debug/showcase/earth/`: three exhibits in `EarthGates`.
+  - `earth_gate` (deep space, slot 0): an Atmospheric Portal frame, 12 by 6 inside as `PortalGameTests` builds it, on a pale floor and left unlit, with two Portal Igniters in its chest. Its build calls `PortalTravel.ensureGate` so Earth's return gate stands, and points `PortalLinks`' way back at this frame, as a trip through it would.
+  - `earth_return_gate` (Earth): a label beside the game's own return gate, on a strip of levelled ground south of it, so nothing is built over the gate.
+  - `earth_spire` (Earth): a Terraforming Spire facing south with a Scaffold tower, assembled by `SpireAssembly.assemble`, its creative motor stopped; the cost of one pulse in its chest (sized from the config) with goggles. It stands in the middle of sector 9, or of the first ruined sector once 9 is healed, and a rebuild that moves it says so.
+- `EarthGround`: the showcase clears an exhibit's whole room, ground and all, so an Earth exhibit puts the generator's ground back a chunk a step (stone under three layers of slag, healed as a Spire heals where its sector is restored), levelled under a tower or a label. Views stand on the ground.
+- Tests: `ShowcaseEarthGameTests` (batch `showcase_earth`): `showcaseEarthGates` builds both gate exhibits twice and puts the portal links back; `showcaseEarthSpire` keeps sector 9 ruined, builds the Spire twice and puts the bit back. Both use `ShowcaseChecks.problems` and `census`. `EarthExhibitsTest` (unit): the Spire's sector, and the ground's layers.
+- Besides the new GameTest class and the wing's page, one change outside the package (below).
+- Outside the package: `StationGameTests.theShipOverlayReadsAShipsBoxAndMassFromSable` also accepts 48 blocks. It counted 47, but a station another test built a batch earlier has grown its Helm's top by then; a new test class moved it into the later batch and it failed every run.
+
+## Showcase, Earth wing part 2: the village and the airship
+- Two exhibits in `EarthVillage` (`debug/showcase/earth/`):
+  - `earth_village`: sector 10 healed a chunk a step with `Terraforming.swapColumn` and `rewriteBiomes` (the Spire's own profile), then `EarthRestoration.restore`; a Data Monolith set in its middle and raised with `VillageReadout.raise`, powered and hurried until its villagers have built every house trust allows (three with one sector healed) and one has come to each, then left dark: its buffer emptied, the creative energy block in its chest. The survivors are tagged so a rebuild sends them away, wherever in the sector they wandered. A rebuild skips the heal once the sector is healed. One healed sector moves the planet's sky to "healing", as it should.
+  - `earth_airship`: in sector 10, north of the village, an airship of our kit assembled by Sable a block above a slag cradle, onto which it settles: an Airship Envelope balloon over an Aeronautics Hot Air Burner (its lever off), a Gondola Hull deck, two Airship Propellers and a Bio Engine on stopped creative motors, and a Helm. The engine is dry; slurry buckets, a fluid tank, a pump, pipes and a motor are in the chest.
+- `EarthGround.levelled` takes several boxes, for the Monolith's pad and the label's.
+- Tests: `ShowcaseEarthGameTests.showcaseEarthVillage` (batch `showcase_earth_village`, as its build is long): with `Site.SKIP_HEAL` and the sector marked healed by the test, the Monolith is raised and on the level's list, a house is finished, a villager came, and it is dark; the village, its Monolith and the sector's bit are put back afterwards. `ShowcaseEarthAeroGameTests.showcaseEarthAirship` (Aeronautics suite): built twice, one ship with its parts, idle, resting by its cradle, then removed. Fault-checked on a Monolith left powered and a lever left on (which also showed the lever lights the burner).
+- Known: the Bio Engine is fuelled by piping, as in survival (it takes no bucket by hand), so its fuel line comes in the chest rather than built. Neither the airship's flight nor its lift has been tried in a client.
+
+## Showcase, factory wing (2026-11-04)
+- **What:** the factory row of the showcase world (`debug/showcase/factory/`, `docs/showcase/factory.md`): 17 exhibits, every machine and Create chain of ours, built idle with their creative motors at 0 RPM and what they need in a supply chest: the Electrolyzer, Spinner, Cloud Siphon, Heater, Quantum Receiver, Fabricator, Cargo Railgun, Holo Projector, and Create's Press, Fan, Mixer, heated Mixer, Compactor, Millstone, Crushing Wheels, Deployer and a Sequenced Assembly line. Each label says which motor to scroll to what speed and where the inputs go.
+- **From the Ponder rigs** (`RigParts`, `RigExhibit`), each layout put down in one tick in its own order as a structure block would (a belt breaks if the queue's chunk by chunk order lays a segment beside one not yet there, and every slot's anchor is on a chunk's edge), with what a visitor needs added: a hopper under a chest feeds a Basin, a Millstone or the wheels, since items don't fall in deep space; the Electrolyzer's two pipes are pumps on a motor of their own, so water reaches it from its tank and the gas leaves for the other (Create's pipes move nothing without a pump); the railgun's Catcher stands 38 blocks from the gun; projectors read the Cloud Siphon and the Dyson Sphere.
+- **The assembly line** is made from the Zero-G Precision Frame's recipe: a belt under one Deployer or Press per step of each loop, in order, so a frame is made in one pass, with the `assembly` rig's blocks. The rig itself needs a visitor to carry the item back to the start for each step.
+- **The Cloud Siphon** stands at the densest spot of the nearest dense cloud within 3000 blocks of its slot (`DenseSpot`, pure, unit tested), worked out from the field alone, so every build of one world puts it in the same place. It keeps 48 blocks from any cloud's middle, where the deep space wing's `dust_cloud` exhibit stands, and out of the showcase's rows, so its room clears no other exhibit. With none in reach it stands in its slot, its projector says the siphon has no cloud, and its check fails.
+- **Supplies** are the inputs of our own recipes of each machine's type, four runs of each, read from the recipe manager as `gametest/Rigs.recipes` does (`RecipeSupplies`): datapack recipes are included and a recipe a config turns off is not.
+- **Tests:** the generated `showcase_<id>` test of each exhibit checks every block of its layout is in place (and the Fabricator idle, the Holo Projectors set, the siphon in a dense cloud). `FactoryRunGameTests` (`tools/gametest.sh main FactoryRun`) builds each exhibit that a test can run alone, scrolls its motors to 64 RPM and feeds it where its label says, and waits for what it makes. Unit tests: `DenseSpotTest`, `FactoryLabelsTest` (labels fit a projector unwrapped; slots don't overlap).
+- **Known issues:** not seen in the client yet (labels' wording against what a visitor sees, the globe's size beside its neighbours). The run tests leave out the Quantum Receiver (it would change the world's Dyson Sphere), the railgun (it needs a player to link the card) and the Holo Projector (nothing to run). **`showcaseEarthVillage` (the Earth wing's test) failed in a full main suite on this branch**, though nothing here touches Earth: a level with no player and no forced chunk stops ticking block entities 300 ticks after its last forced chunk goes (`ServerLevel.tick`; the batch mixin releases them all as each batch starts, and the build queue's region tickets don't count), so the Monolith stopped after its first house. It passed on `main` only by the order of the tests before it. Fixed in the test: it holds the Monolith's chunk forced while it runs (`ShowcaseEarthGameTests`). **The same holds for a real build:** an Earth exhibit built while nobody is on Earth (a player building from deep space) gets 15 seconds of block entity ticks, so the village would stall there too; the builder's chunk holding (`LevelWorld.hold`) would need a ticket NeoForge counts as forced (a `TicketController`) to fix it. The heater exhibit's Levitite Blend inputs make Silicon-Carbide Slurry through the hopper (see the idea below).
+
+## Showcase: the tour frames what an exhibit built
+- `showcase tour` takes you to a view framed round what an exhibit actually built (`Tour.frame`: its blocks above its floor, not the label and chest at its front, its tagged entities and its ships, from Sable), from the north and a little east, looking down at its middle, near enough to fill the view (`Tour.framed`). An exhibit that chose its own view (the shells, Earth's) keeps it. The first photo run showed the default view stood 50 blocks back behind the label, so most exhibits looked tiny.
+- The tour logs the view (`Showcase view <id>: x y z yaw pitch`), and `tools/showcase.sh` photographs from it; `--no-build` photographs the world as it stands.
+- Test: `TourTest` (the framed view looks straight at the middle; bigger exhibits are seen from further, never closer than 8). Tried on all 55 exhibits.
+
+## Showcase, PR 0a: Ponder structures for everyone, and one heavy job at a time
+- `debug/PonderStructures`: `place(level, corner, name)` (moved from the GameTest-only `gametest/Rigs`, which now calls it), `load(level, name)` (a structure's blocks, air left out, for a builder that places them a few at a time) and `size(name)`. The first step of the showcase world (the owner's ask of 2026-11-04): its exhibits reuse the 29 Ponder structures.
+- `tools/heavy.sh COMMAND`: runs a heavy job only when no other is running on this machine, in any checkout or session, through one lock (`/tmp/void-reclaimer-heavy.lock`), and waits for the Android build. The showcase's wing agents work in parallel and queue their builds through it. Listed in `docs/debug-commands.md`; `HANDOFF.md`'s heavy-job rule points at it.
+- No behaviour change: the rig GameTests place their structures as before.
+- Test: `PonderStructuresGameTests.aStructureLoadsAsItPlaces` (the press rig, block for block). Fault-checked on a palette read wrong.
+
+## Showcase, PR 0b: the build queue
+- The core of the showcase world (the owner's plan of 2026-11-04): `debug/showcase/`.
+  - `Exhibit`: what an exhibit is: id, wing, slot, room, label, supplies, its build plan, its view.
+  - `Wing`: hub, blocks, factory, ships, bodies, space, earth, one row each.
+  - `ShowcaseGrid` (pure): 64-block slots on 320-apart rows from (-48 000, 600, -48 000), far from the scenes and the GameTests and above every wreck. `Footprint`: an exhibit's room.
+  - `BuildQueue` (pure): jobs one after another, a budget of 4,096 block operations or 15 ms a tick, chunks held again every 20 ticks, steps that end their tick so two ships are never assembled together.
+  - `Plan`: blocks, fills, the pale floor, Ponder rigs with every creative motor stopped at 0 RPM (the owner's answer: built idle), items placed as a player would, actions, Sable assembly, spawns, waits and `until`.
+  - `ShowcaseBuilder`: around every exhibit, holds its chunks, removes its old ships and tagged entities, clears its room (containers emptied, not spilled), then labels it, fills its chest and records it in `ShowcaseState` (a deep space level attachment).
+  - `Labels` (a Holo Projector and chests on pale plinths), `Supplies` (items by id, buckets, the creative motor and energy).
+- `TestScenes.panel` is public, for the floors.
+- Tests: `BuildQueueTest` (chunks and settling, the budget by ops and by time, actions alone in their tick, holds again, failure and cancel), `ShowcaseGridTest`, `ShowcaseBuilderGameTests.anExhibitBuildsIdleAndTheSameTwice`. Fault-checked on no clearing, running motors, old entities kept and a spilled chest.
+- No command yet: that, the hub, the tour and the kit are PR 0c.
+
+## Showcase, ships and stations wing
+Six exhibits in `debug/showcase/ships/` (`ShipsWing`, page `docs/showcase/ships.md`), all built idle, each with a `check()`:
+- `ship_helm` (slot 0): the ship scene's layout assembled as a ship, empty, uncharged and its motor at 0 RPM. A Chemical Thruster has no tank a bucket fills and a Create pipe moves nothing without a pump, so the ship also carries a Create Fluid Tank and a Mechanical Pump that the motor turns through a cogwheel, piped into the thruster. The RCS jets meet round two empty sockets (four at the bow, three at the stern, whose top is left open to reach in), so one Creative Energy block in each charges them all.
+- `ship_ion` (slot 1): the `helm` Ponder rig as a ship, uncharged; the cell between its Ion Thrusters touches both and the Gyroscope.
+- `chemical_thruster` (slot 2): the `chemical_thruster` rig on a bench, with its pipe swapped for a pump on a second motor and a cogwheel.
+- `station` (slots 3-4): the `station` rig assembled through `StationAssembly`, named `site.shipName(0)` so a rebuild removes it; the visitor is the `helm` rig turned west, assembled a tick later as `site.shipName(1)` with its bow in the clamp's front cell and set back 0.1 blocks so the two ships don't press together. The lever docks it; docked, its Helm flies the station.
+- `hatches` (slot 5): a hull room of world blocks, `HatchRoom` (pure, `HatchRoomTest`): a 4 x 3 Sliding Hatch door, a Hull Door and a 3 x 3 Iris Hatch in the wall you face, Hull Hatches in the floor, ceiling and east wall, and a dark row of Light Strips between two Hull Lamps. The builder calls each multi-block door's `setPlacedBy` once its blocks are down, as a hand would, so the doors know their size (a placed-by-command iris otherwise draws as 1 x 1 irises).
+- `propulsion` (slot 6): a deck with a Create Propulsion Creative Thruster at each end and a lever on the keel beside each. Their exhaust leaves opposite their `facing`, so each faces inward.
+
+Tested: the generated `showcase_<id>` GameTests (aero for the four ship exhibits, main for the bench and the room), and fault checks that each `check()` catches its fault (a motor left running, a ship misnamed, the station unnamed, a lever on, the doors unsized, the pump missing). Probes as a player would play them, run through `tools/fault.py` (each must break the idle check): the ship's pump fills its thruster from the tank and the sockets charge all seven jets; the ion ship's socket charges both thrusters and the Gyroscope; the station's lever docks the visitor; one Propulsion lever sends its ship off (out of the held chunks within 60 ticks: Creative Thrusters are strong); the bench pump fills the bench thruster (3680 mB in 120 ticks); one Creative Energy block against a lamp lights the row a light about every 10 ticks (8 of 11 after 80 ticks).
+
+Known issues: a showcase ship flown out of its loaded chunks goes into Sable storage, and a rebuild's `ShowcaseBuilder.removeShips` sees only loaded ships, so a rebuild then leaves the old one out there, and it comes back if its chunks load (a framework matter, not this wing's). No placeholders.
+
+## Showcase, deep space wing
+- 21 exhibits in `debug/showcase/space/` (`SpaceWing`), listed in `docs/showcase/space.md`: `asteroids` (span 2), `dust_cloud`, one `relic_<design>` for each of today's 15 wreck designs (the two Earth crash designs shown whole in space; `great_ark` and `great_mind` span 3, `overseer` 2), `dyson` (span 2), `weather` and `test_starship`.
+- `asteroids`: a small rock of each dust kind and a large metallic one cut in half, written block by block with the generator's own choices (`AsteroidChunkGenerator.blockFor`, `AsteroidVeins.of/at` over this world's vein registry), so the cut face shows ore, stone and rich rock. A screen names each rock.
+- `dust_cloud`: stands at the middle of the nearest dust cloud within 4,000 blocks of its slot whose middle is in the build height and not among the showcase's rows (`DustCloudExhibit.choose`, pure), or at its slot if none. A lamp marks the middle and a screen gives the kind, radius, peak and the density there from `DustField.sample`.
+- `relic_<design>`: `Relics.build` from a seed fixed for each design, moved behind a walkway, and written with `Relics.write` a chunk a tick, so its lockers get their loot tables, the prize locker is the same and the core its kind. A deep wreck is centred on its anchor; `great_ark` lies along x. Sizes in `RelicExhibit.DESIGNS` are what each seed builds; the label gives the locker count and whether it has a core, and the check holds the wreck to both.
+- `dyson`: the launch scene's complex, idle: controller, Scaffold ring, the creative motor stopped, then `LaunchComplex.assemble`. Payloads and truss modules in the chest; the label gives the config's minimum RPM.
+- `weather`: a screen per kind in the weather registry, from its file (`WeatherLines`, pure): name, id for `weather start`, where, how long and after what warning, what shelters you, what it does, and its signal loss and static.
+- `test_starship`: `TestStarship.spawn`, tagged through `plan.spawn`.
+- Fix: a Relic Locker cleared as `/setblock`, `/fill` or a showcase rebuild clears it (`Clearable.tryClear`) now drops its loot table too (`RelicLockerBlockEntity.clearContent`). Before, removing it right after rolled the loot and spilled it, and counted as the locker being opened.
+- Tests: the generated `showcase_<id>` GameTests, each exhibit's own `check()` (every rock block as the generator would choose it, ore and rich rock on the cut; the lamp at a cloud's middle, or no cloud in reach of the slot; every wreck block in its room and as built, each locker with a loot table, the core's kind, the label's counts, no loose items; the complex assembled with its pad full and nothing loaded; a screen per weather kind; one starship round its spot), `ShowcaseSpaceGameTests.aClearedLockerSpillsNoLoot`, and the unit tests `SpaceWingTest` (labels fit a projector, rooms stay in their slots, a wreck exhibit per design, the cloud choice) and `WeatherLinesTest`.
+- Known issues: a design a datapack adds has no exhibit (the wing's list has no registry access). The Relic Scanner and Wreck Finder lead to the world's own wrecks, not the showcase's. Taking a showcase wreck's core, or opening a coreless showcase wreck's locker, can mark a real wreck dark if one lies within 190 blocks across (`RelicBeacons.wreckAt` ignores height). The `dust_cloud` room may stand inside an asteroid; it clears its own room.
+
+## Ship blocks, PR 7: the Sliding Hatch
+- A steel panel across the middle of its block that slides aside into the wall, on any face (the owner's answers of 2026-11-04). Touching hatches across the same axis that slide the same way join into one door of up to 256 blocks (16 x 16), wide enough for a shuttle, and move as one. Open, a block is empty, so a ship passes.
+- Animated: every panel slides the door's whole width, eased, in 10 to 40 ticks by width. Drawn by a plain block entity renderer from the block's own baked model, rather than GeckoLib as the owner's option said; it looks the same with less to keep in step.
+- A computer can send a door partway and set its speed, 0.25 to 4 times (the owner's ask during this PR). Partway, the blocks the panels have wholly cleared let things through, from the side away from the wall. `SlidingHatchPeripheral`: `isOpen`, `open`, `close`, `toggle`, `isPowered`, `getOpenness`, `setOpenness`, `isMoving`, `getSpeed`, `setSpeed`, `getSize`.
+- Redstone at any block holds the door fully open; a hand toggles it. A hatch placed beside a door takes its slide; placing or breaking one works the door out again.
+- Replicator at Diversified: 2 for 4 Metallic, 1 Silicate, 1 Carbon (placeholder). Crafting: two Hull Plates and an andesite alloy make 2. Mass 0.25.
+- Tests: `DoorGroupsTest`, `HullGameTests.slidingHatchesJoinIntoOneDoor`, `CCPeripheralGameTests.theSlidingHatchIsAPeripheral`. Fault-checked on no settle on removal, the wrong half clearing, an unclamped speed, joining any slide and a script against redstone. Seen in the client: shut, mid-slide and open, at quarter speed.
+- No reviewer: the saved data is the panel's place in its slide, which a wrong value only draws wrong for a moment.
+- Placeholder texture: `sliding_hatch`.
+
+## The reachability solver sees today's game
+- `tools/reachability.py` reads what asteroid rock gives from its generated loot tables (stones, ice and snow by the Harvester, ore drops), so its "today's game" can't fall behind the rock. It gives the Heater's heat once a Heater and Carbon Flakes can be made (superheat with a Crafts & Additions alternator turning), and checks heat as the solve goes: it used to drop every heated recipe before the solve began.
+- It knows a placed log stripped with an axe, a right-click no recipe file holds; without it no Andesite Casing, so no press, mixer or depot.
+- Today's game now reads 3 of 4 Starship items and 424 Create items (it read 0 and 3). The one gap left is Dried Kelp, for belts and the Spout: the plan's "kelp from the Fabricator".
+
+## Test: the ship overlay counts the station's blocks exactly again
+- `StationGameTests.theShipOverlayReadsAShipsBoxAndMassFromSable` expects 47 blocks again. The Earth showcase accepted 48 too, because a station that an earlier batch's test built was read; the bodies showcase fixed the cause (the test removes any old "Test Station" and builds a fresh one), so the tolerance hid nothing and is gone.
+
+## No crafting table, and wood from the Replicator
+- The vanilla crafting table's recipe is gone (the owner's answers of 2026-11-04): datagen writes `minecraft:crafting_table` over with the same recipe behind the new `materials.craftingTableRecipe` toggle, off by default. The Fabricator crafts instead; a table found in a wreck still works, and a pack or player who wants the recipe back turns the toggle on.
+- The Replicator makes oak logs, and oak planks four at a time, from 8 Carbon each at First Dust (placeholder prices): space has no trees, and planks feed most early Fabricator recipes.
+- Test: `FabricatorGameTests.noCraftingTableButWoodFromTheReplicator`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

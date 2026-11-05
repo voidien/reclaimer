@@ -1,5 +1,0 @@
-## Showcase, PR 0a: Ponder structures for everyone, and one heavy job at a time
-- `debug/PonderStructures`: `place(level, corner, name)` (moved from the GameTest-only `gametest/Rigs`, which now calls it), `load(level, name)` (a structure's blocks, air left out, for a builder that places them a few at a time) and `size(name)`. The first step of the showcase world (the owner's ask of 2026-11-04): its exhibits reuse the 29 Ponder structures.
-- `tools/heavy.sh COMMAND`: runs a heavy job only when no other is running on this machine, in any checkout or session, through one lock (`/tmp/void-reclaimer-heavy.lock`), and waits for the Android build. The showcase's wing agents work in parallel and queue their builds through it. Listed in `docs/debug-commands.md`; `HANDOFF.md`'s heavy-job rule points at it.
-- No behaviour change: the rig GameTests place their structures as before.
-- Test: `PonderStructuresGameTests.aStructureLoadsAsItPlaces` (the press rig, block for block). Fault-checked on a palette read wrong.
