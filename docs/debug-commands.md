@@ -187,7 +187,7 @@ Run these from bash. In zsh, a variable holding a command does not split into wo
 
 Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_world.sh` (makes the test world once), `jei_shots.py` (screenshots JEI's recipe views), `fresh_world.py NAME [--from vrtest] [--seed N] [--creative]` (a new world with another world's settings, a new player and nothing generated, without the menus).
 
-`tools/showcase.sh [--fresh] [all|<wing>|<exhibit>]` builds the showcase world `vrshowcase` in the headless client (a new one with `--fresh`, or the first time), waits for the builder, tours every exhibit and photographs it: `build/showcase/<id>.png` and `.txt`, `index.png` with all of them, and `report.txt` with what the builder said. It holds the heavy-job lock while it runs. The world stays in `run/saves/vrshowcase`.
+`tools/showcase.sh [--fresh|--no-build] [all|<wing>|<exhibit>]` builds the showcase world `vrshowcase` in the headless client (a new one with `--fresh`, or the first time; `--no-build` only photographs it), waits for the builder, tours every exhibit and photographs it: `build/showcase/<id>.png` and `.txt`, `index.png` with all of them, and `report.txt` with what the builder said. It holds the heavy-job lock while it runs. The world stays in `run/saves/vrshowcase`.
 
 ### Tests and merging
 | Script | What it does |

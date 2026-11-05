@@ -2,8 +2,9 @@
 # Builds the showcase world in the headless client and photographs every exhibit, for a look at all of it at once
 # (docs/showcase/README.md). It holds the machine's heavy-job lock for the whole run (tools/heavy.sh), as the client is one.
 #
-#   tools/showcase.sh [--fresh] [all|<wing>|<exhibit>]
+#   tools/showcase.sh [--fresh|--no-build] [all|<wing>|<exhibit>]
 #
+# --no-build photographs the world as it stands, without building it again.
 # --fresh starts a new world vrshowcase from vrtest's settings (tools/client-test/fresh_world.py: survival, a new player, nothing
 # generated); without it the world run/saves/vrshowcase is built again in place.
 # Writes build/showcase/<id>.png and .txt for every exhibit, build/showcase/index.png (all of them on one sheet) and
@@ -11,10 +12,11 @@
 set -u
 cd "$(dirname "$0")/.."
 fresh=0
-if [ "${1:-}" = "--fresh" ]; then
-    fresh=1
-    shift
-fi
+build=1
+case "${1:-}" in
+    --fresh) fresh=1; shift ;;
+    --no-build) build=0; shift ;;
+esac
 target=${1:-all}
 world=vrshowcase
 out=build/showcase
@@ -36,18 +38,19 @@ say() { "$quick" cmd "$1" 9>&- </dev/null; }
 
 "$quick" start "$world" 9>&- || exit 1
 trap '"$quick" stop 9>&- >/dev/null 2>&1' EXIT
-{
-    echo "== build $target"
-    say "/void_reclaimer showcase build $target"
-} >> "$out/report.txt"
-
-# Wait for the builder: up to 30 minutes, asking every 10 seconds.
-for _ in $(seq 1 180); do
-    sleep 10
-    state=$(say "/void_reclaimer showcase list" | grep -a 'Showcase builder:' | tail -1)
-    echo "$state"
-    case "$state" in *idle*) break ;; esac
-done
+if [ "$build" = 1 ]; then
+    {
+        echo "== build $target"
+        say "/void_reclaimer showcase build $target"
+    } >> "$out/report.txt"
+    # Wait for the builder: up to 30 minutes, asking every 10 seconds.
+    for _ in $(seq 1 180); do
+        sleep 10
+        state=$(say "/void_reclaimer showcase list" | grep -a 'Showcase builder:' | tail -1)
+        echo "$state"
+        case "$state" in *idle*) break ;; esac
+    done
+fi
 mark=$(stat -c %s "$log")
 say "/void_reclaimer showcase list" > /dev/null
 sleep 1
@@ -59,11 +62,15 @@ grep -a 'Showcase: \(Built\|Could not\)' "$log" | sed 's/.*\[CHAT\] //' >> "$out
 while read -r _ line; do
     id=${line%%:*}
     view=$(echo "$line" | sed -n 's/.*, view //p')
+    mark=$(stat -c %s "$log")
     {
         echo "== $id"
         say "/void_reclaimer showcase tour $id"
     } >> "$out/report.txt"
     sleep 4
+    # The tour logs the view it framed round what the exhibit built; the list's is only where it would be.
+    framed=$(tail -c +"$((mark + 1))" "$log" | grep -a "Showcase view $id:" | tail -1 | sed 's/.*Showcase view [a-z0-9_]*: //')
+    [ -n "$framed" ] && view=$framed
     [ -n "$view" ] && say "/vrphoto at $view 70" > /dev/null
     sleep 1
     say "/vrphoto shot showcase_$id" > /dev/null
