@@ -526,7 +526,8 @@ public final class CCPeripheralGameTests {
                 requireLuaFunction(helper, com.voidreclaimer.compat.cc.SlidingHatchPeripheral.class, name);
             }
             var lua = (com.voidreclaimer.compat.cc.SlidingHatchPeripheral) peripheral;
-            helper.assertTrue(lua.getSize().get("blocks").equals(4) && !lua.isOpen() && lua.getOpenness() == 0, "a new door of four reads shut: " + lua.getSize());
+            helper.assertTrue(lua.getSize().get("blocks").equals(4) && lua.getSize().get("travel").equals(4) && !lua.isOpen() && lua.getOpenness() == 0,
+                    "a new door of four reads shut, and slides four: " + lua.getSize());
             helper.assertTrue(lua.setOpenness(0.5) && lua.isOpen() && lua.getOpenness() == 0.5 && lua.isMoving(), "setOpenness(0.5) sends it halfway");
             List<Boolean> clear = new java.util.ArrayList<>();
             for (int x = 0; x < 4; x++) {
@@ -542,6 +543,40 @@ public final class CCPeripheralGameTests {
             level.removeBlock(west.east(3).below(), false);
             for (int x = 0; x < 4; x++) {
                 level.removeBlock(west.east(x), false);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A 2 x 2 Iris Hatch is one peripheral: its size, partway, a speed kept in range, and open and shut. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theIrisHatchIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_860, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            for (int x = 0; x < 2; x++) {
+                for (int y = 0; y < 2; y++) {
+                    level.setBlock(pos.offset(x, y, 0), ModBlocks.IRIS_HATCH.get().defaultBlockState(), 3);
+                }
+            }
+            var peripheral = capability(level, pos.offset(1, 1, 0));
+            helper.assertTrue(peripheral instanceof com.voidreclaimer.compat.cc.IrisHatchPeripheral && "void_reclaimer:iris_hatch".equals(peripheral.getType()),
+                    "CC finds no iris peripheral: " + peripheral);
+            for (String name : List.of("isOpen", "open", "close", "toggle", "isPowered", "getOpenness", "setOpenness", "isMoving", "getSpeed", "setSpeed", "getSize")) {
+                requireLuaFunction(helper, com.voidreclaimer.compat.cc.IrisHatchPeripheral.class, name);
+            }
+            var lua = (com.voidreclaimer.compat.cc.IrisHatchPeripheral) peripheral;
+            helper.assertTrue(lua.getSize().get("blocks").equals(4) && lua.getSize().get("width").equals(2) && lua.getSize().get("height").equals(2),
+                    "a 2 x 2 iris reads its size: " + lua.getSize());
+            helper.assertTrue(lua.setOpenness(0.5) && lua.isOpen() && lua.isMoving()
+                    && !level.getBlockState(pos).getValue(com.voidreclaimer.hull.IrisHatchBlock.OPEN), "half open, a 2 x 2 iris's corners still catch");
+            helper.assertTrue(lua.setSpeed(0.1) == com.voidreclaimer.hull.DoorGroups.SLOWEST_SPEED, "a speed out of range is kept in range: " + lua.getSpeed());
+            helper.assertTrue(lua.open() && level.getBlockState(pos).getValue(com.voidreclaimer.hull.IrisHatchBlock.OPEN), "open() clears every segment");
+            helper.assertTrue(lua.toggle() && !lua.isOpen(), "toggle() shuts it");
+            for (int x = 0; x < 2; x++) {
+                for (int y = 0; y < 2; y++) {
+                    level.removeBlock(pos.offset(x, y, 0), false);
+                }
             }
             helper.succeed();
         });

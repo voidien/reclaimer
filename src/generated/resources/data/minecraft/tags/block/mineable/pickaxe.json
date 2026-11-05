@@ -69,6 +69,7 @@
     "void_reclaimer:hull_door",
     "void_reclaimer:hull_hatch",
     "void_reclaimer:sliding_hatch",
+    "void_reclaimer:iris_hatch",
     "void_reclaimer:data_monolith",
     "void_reclaimer:monolith_stone",
     "void_reclaimer:shield_pylon",

@@ -24,17 +24,17 @@ public final class HullDoors {
 
     /** Whether {@code state} is one of ours. */
     public static boolean isHullDoor(BlockState state) {
-        return state.getBlock() instanceof HullDoorBlock || state.getBlock() instanceof HullHatchBlock || state.getBlock() instanceof SlidingHatchBlock;
+        return state.getBlock() instanceof HullDoorBlock || state.getBlock() instanceof HullHatchBlock || MovingDoor.of(state) != null;
     }
 
     public static boolean isOpen(BlockState state) {
         return isHullDoor(state) && state.getValue(BlockStateProperties.OPEN);
     }
 
-    /** Whether the door at {@code pos} is open: for a Sliding Hatch, whether its door is open at all, partway or more. */
+    /** Whether the door at {@code pos} is open: for a Sliding or Iris Hatch, whether its door is open at all, partway or more. */
     public static boolean isOpen(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof SlidingHatchBlock ? SlidingHatches.target(level, pos) > 0f : isOpen(state);
+        MovingDoor door = MovingDoor.of(level.getBlockState(pos));
+        return door != null ? door.target(level, pos) > 0f : isOpen(level.getBlockState(pos));
     }
 
     /** Whether a redstone signal holds it, open; nothing but the signal can close it then. */
@@ -42,10 +42,10 @@ public final class HullDoors {
         return isHullDoor(state) && state.getValue(BlockStateProperties.POWERED);
     }
 
-    /** Whether a redstone signal holds the door at {@code pos}: for a Sliding Hatch, a signal at any block of its door. */
+    /** Whether a redstone signal holds the door at {@code pos}: for a Sliding or Iris Hatch, a signal at any block of its door. */
     public static boolean isPowered(Level level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof SlidingHatchBlock ? SlidingHatches.powered(level, pos) : isPowered(state);
+        MovingDoor door = MovingDoor.of(level.getBlockState(pos));
+        return door != null ? door.powered(level, pos) : isPowered(level.getBlockState(pos));
     }
 
     /**
@@ -54,8 +54,9 @@ public final class HullDoors {
      */
     public static boolean setOpen(Level level, BlockPos pos, boolean open) {
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof SlidingHatchBlock) {
-            return !isPowered(level, pos) && SlidingHatches.setOpen(level, pos, open, null);
+        MovingDoor moving = MovingDoor.of(state);
+        if (moving != null) {
+            return !moving.powered(level, pos) && moving.setOpenness(level, pos, open ? 1f : 0f, null);
         }
         if (!isHullDoor(state) || isPowered(state) || isOpen(state) == open) {
             return false;

@@ -251,6 +251,56 @@ public class HullGameTests {
         });
     }
 
+    /**
+     * A 16 x 16 Iris Hatch on a floor, the biggest there is (the owner's answer of 2026-11-04: big enough for a shuttle): its 256
+     * segments are one iris, drawn by one of them; half open, the middle lets things through and the corners don't; fully open, every
+     * segment is clear. A signal at one segment holds it open against a script.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSixteenBySixteenIrisClearsForAShuttle(GameTestHelper helper) {
+        BlockPos corner = new BlockPos(275_872, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, corner.offset(8, 0, 8), 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockState floor = ModBlocks.IRIS_HATCH.get().defaultBlockState().setValue(com.voidreclaimer.hull.IrisHatchBlock.AXIS, net.minecraft.core.Direction.Axis.Y);
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    level.setBlock(corner.offset(x, 0, z), floor, 3);
+                }
+            }
+            helper.assertTrue(com.voidreclaimer.hull.IrisHatches.door(level, corner).size() == 256, "256 segments should be one iris");
+            helper.assertTrue(com.voidreclaimer.hull.IrisHatches.setOpenness(level, corner.offset(5, 0, 9), 0.5f, null), "a script opens it halfway");
+            BlockPos middle = corner.offset(7, 0, 7);
+            helper.assertTrue(level.getBlockState(middle).getValue(com.voidreclaimer.hull.IrisHatchBlock.OPEN)
+                    && level.getBlockState(middle).getCollisionShape(level, middle).isEmpty(), "half open, the middle lets things through");
+            helper.assertTrue(!level.getBlockState(corner).getValue(com.voidreclaimer.hull.IrisHatchBlock.OPEN), "half open, a corner is still shut");
+            long drawers = 0;
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    var segment = (com.voidreclaimer.hull.IrisHatchBlockEntity) level.getBlockEntity(corner.offset(x, 0, z));
+                    helper.assertTrue(segment.width() == 16 && segment.height() == 16 && segment.across() == x && segment.up() == z,
+                            "each segment knows its place in the 16 x 16: " + x + ", " + z + " reads " + segment.across() + ", " + segment.up());
+                    drawers += segment.drawer() ? 1 : 0;
+                }
+            }
+            helper.assertTrue(drawers == 1, "one segment draws the whole iris, not " + drawers);
+            helper.assertTrue(com.voidreclaimer.hull.HullDoors.setOpen(level, middle, true), "a script opens it fully");
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    BlockPos at = corner.offset(x, 0, z);
+                    helper.assertTrue(level.getBlockState(at).getCollisionShape(level, at).isEmpty(), "fully open, every segment is clear for a shuttle: " + at);
+                }
+            }
+            helper.assertTrue(com.voidreclaimer.hull.HullDoors.setOpen(level, middle, false), "and shuts");
+            level.setBlock(corner.offset(15, 1, 15), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            helper.assertTrue(com.voidreclaimer.hull.HullDoors.isOpen(level, middle) && com.voidreclaimer.hull.HullDoors.isPowered(level, middle)
+                    && !com.voidreclaimer.hull.HullDoors.setOpen(level, middle, false), "a signal at one corner holds the whole iris open");
+            level.removeBlock(corner.offset(15, 1, 15), false);
+            helper.assertTrue(!com.voidreclaimer.hull.HullDoors.isOpen(level, middle), "without it the iris shuts");
+            BlockPos.betweenClosed(corner, corner.offset(15, 0, 15)).forEach(p -> level.removeBlock(p, false));
+            helper.succeed();
+        });
+    }
+
     /** The paints are paint only: each weighs and breaks as a Hull Plate does, in every shape, and eight plates and a dye make eight. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void paintedPlatesAreHullPlatesInColour(GameTestHelper helper) {

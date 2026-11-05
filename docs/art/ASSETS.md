@@ -248,7 +248,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (73)
+### Blocks (75)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -291,6 +291,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_door_top | `block/hull_door_top.png` | 16x16 | no | placeholder | upper half of the same door: framed panel with a square window cut through (transparent) and a cyan strip below it |  |
 | hull_hatch | `block/hull_hatch.png` | 16x16 | no | placeholder | a square steel hatch: framed, a dark X brace, a small cyan handle near one edge |  |
 | sliding_hatch | `block/sliding_hatch.png` | 16x16 | yes | placeholder | a sliding steel door panel: horizontal ribs, a thin cyan seam down the middle, hazard stripes on the two side edges |  |
+| iris_hatch | `block/iris_hatch.png` | 16x16 | no | placeholder | a shut steel iris seen face on: eight curved blades meeting at the middle, in two tones, dark rim, brass corner rivets |  |
+| iris_blade | `block/iris_blade.png` | 16x16 | no | placeholder | one iris blade, drawn stretched along the blade: steel with a cyan lip at the inner edge and a seam along one side |  |
 | hull_frame | `block/hull_frame.png` | 16x16 | yes | placeholder | side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web |  |
 | hull_frame_end | `block/hull_frame_end.png` | 16x16 | yes | placeholder | the end of the same steel I-beam: an I profile on dark steel |  |
 | hull_truss | `block/hull_truss.png` | 16x16 | yes | placeholder | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |
