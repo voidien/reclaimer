@@ -128,9 +128,28 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         return GravityField.fePerTick(radius(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        com.voidreclaimer.space.GravityFields.add(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        com.voidreclaimer.space.GravityFields.remove(this);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        com.voidreclaimer.space.GravityFields.remove(this);
+    }
+
     /** A setting changed: save it, and tell clients now, since their players move by it. */
     private void changed() {
         setChanged();
+        com.voidreclaimer.space.GravityFields.changed(level);
         if (level != null && !level.isClientSide() && !Ships.lingering((ServerLevel) level, worldPosition)) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
@@ -146,6 +165,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         }
         if (runs != lit) {
             level.setBlock(pos, state.setValue(GravityGeneratorBlock.LIT, runs), Block.UPDATE_ALL);
+            com.voidreclaimer.space.GravityFields.changed(level);
         }
         if (level.getGameTime() % 20 == 0 && !Ships.lingering((ServerLevel) level, pos)) {
             int shown = generator.stored / 100;
@@ -220,6 +240,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         mode = tag.contains(MODE) ? GravityMode.of(tag.getString(MODE)) : GravityMode.PLANE;
         radius = tag.contains(RADIUS) ? Math.max(1, tag.getInt(RADIUS)) : DEFAULT_RADIUS;
         strength = tag.contains(STRENGTH) ? GravityField.strength(tag.getDouble(STRENGTH)) : 1.0;
+        com.voidreclaimer.space.GravityFields.changed(level);
     }
 
     /** Takes energy up to the configured buffer; gives none back. */

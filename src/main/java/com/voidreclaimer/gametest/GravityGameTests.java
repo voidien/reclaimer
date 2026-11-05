@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The Gravity Generator block: its power, its redstone switch, and its settings. */
+/** The Gravity Generator: its power, its redstone switch and its settings, and its field pulling bodies, mobs, items, XP and shells. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class GravityGameTests {
@@ -164,6 +164,236 @@ public final class GravityGameTests {
             helper.assertTrue(unknown.mode() == GravityMode.PLANE && unknown.radius() == 40, "an unknown saved mode read as " + unknown.mode());
             level.removeBlock(pos, false);
             helper.succeed();
+        });
+    }
+
+    /** Clears a cube of {@code radius} around {@code centre}, blocks and every entity but players, so a run left over decides nothing. */
+    private static void clear(ServerLevel level, BlockPos centre, int radius) {
+        for (BlockPos at : BlockPos.betweenClosed(centre.offset(-radius, -radius, -radius), centre.offset(radius, radius, radius))) {
+            if (!level.getBlockState(at).isAir()) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(centre).inflate(radius);
+        level.getEntities((net.minecraft.world.entity.Entity) null, box, entity -> !(entity instanceof net.minecraft.world.entity.player.Player))
+                .forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    private static GravityGeneratorBlockEntity running(ServerLevel level, BlockPos pos, Direction facing, GravityMode mode, int radius, double strength) {
+        level.setBlock(pos, ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState().setValue(GravityGeneratorBlock.FACING, facing), 3);
+        GravityGeneratorBlockEntity generator = (GravityGeneratorBlockEntity) level.getBlockEntity(pos);
+        generator.setMode(mode);
+        generator.setRadius(radius);
+        generator.setStrength(strength);
+        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        return generator;
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> T add(ServerLevel level, T entity, double x, double y, double z) {
+        entity.moveTo(x, y, z, 0f, 0f);
+        level.addFreshEntity(entity);
+        return entity;
+    }
+
+    private static double gravity(net.minecraft.world.entity.LivingEntity living) {
+        return living.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY);
+    }
+
+    /**
+     * A plane field on a floor at half strength: a pig, a dropped item and a parked shell come down onto the floor, the pig with half of
+     * normal gravity, and a body standing there weighs half too. Switched off by redstone, the pull goes and they float again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFloorFieldBringsThingsDownAndLetsGoWhenOff(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(291_000, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, -1, 4))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 8, 0.5);
+            double floor = pos.getY();
+            var pig = add(level, net.minecraft.world.entity.EntityType.PIG.create(level), pos.getX() + 2.5, floor + 3, pos.getZ() + 0.5);
+            var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() - 2.5, floor + 2, pos.getZ() + 0.5);
+            item.setDeltaMovement(Vec3.ZERO);
+            BlockPos sand = pos.offset(2, 3, -2);
+            level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
+            var shell = com.voidreclaimer.link.BodyHost.spawn(level, new Vec3(pos.getX() + 0.5, floor + 3, pos.getZ() + 2.5),
+                    com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), null);
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(generator.isLit(), "the generator is dark with " + generator.storedEnergy() + " FE");
+                helper.assertTrue(pig.onGround() && Math.abs(pig.getY() - floor) < 0.05, "the pig floats at " + pig.position() + ", on ground " + pig.onGround());
+                helper.assertTrue(Math.abs(gravity(pig) - 0.04) < 1.0E-6, "the pig's gravity is " + gravity(pig) + " in a half-strength field");
+                helper.assertTrue(Math.abs(item.getY() - floor) < 0.1, "the item floats at " + item.position());
+                helper.assertTrue(shell.getY() < floor + 0.5, "the shell floats at " + shell.position());
+                helper.assertTrue(level.getBlockState(sand.below(3)).is(Blocks.SAND) && level.getBlockState(sand).isAir(),
+                        "sand above the floor did not fall onto it: " + level.getBlockState(sand.below(3)) + " on the floor, " + level.getBlockState(sand) + " where it was");
+                helper.assertTrue(!com.voidreclaimer.space.ZeroGravity.isZeroG(level, pig.blockPosition()), "it is still zero-G over the floor");
+                helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(level, pos.offset(0, -3, 0)), "the deck under the floor has gravity too");
+
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() - 2.5, floor, pos.getZ() - 2.5);
+                com.voidreclaimer.space.ZeroGravity.update(player);
+                double weight = com.voidreclaimer.flight.ThrusterFlight.weight(player);
+                double expected = 0.04 * com.voidreclaimer.Config.HOVER_WEIGHT_FACTOR.get();
+                helper.assertTrue(Math.abs(gravity(player) - 0.04) < 1.0E-6 && Math.abs(weight - expected) < 1.0E-9,
+                        "a body on the floor has gravity " + gravity(player) + " and weighs " + weight + ", not " + expected);
+                helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.down(player).distanceTo(new Vec3(0, -1, 0)) < 1.0E-9,
+                        "its weight pulls " + com.voidreclaimer.flight.ThrusterFlight.down(player));
+                helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.canHover(player), "a body with thrust does not hover in the field");
+
+                level.setBlock(pos.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                helper.runAfterDelay(5, () -> {
+                    com.voidreclaimer.space.ZeroGravity.update(player);
+                    helper.assertTrue(gravity(pig) == 0.0 && gravity(player) == 0.0, "switched off, the pig's gravity is " + gravity(pig) + ", the body's " + gravity(player));
+                    helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(level, pig.blockPosition()), "switched off, it is not zero-G");
+                    helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.weight(player) == 0.0, "switched off, the body weighs " + com.voidreclaimer.flight.ThrusterFlight.weight(player));
+                    pig.discard();
+                    item.discard();
+                    shell.discard();
+                    clear(level, pos, 8);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * A plane field on a wall: a pig is held against the wall, not stood up, so its own gravity stays off and it does not fall; a body
+     * there flies on its thrusters with its weight pulling at the wall.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aWallFieldHoldsThingsToTheWall(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(291_200, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -3, -3), pos.offset(-1, 5, 3))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.EAST, GravityMode.PLANE, 8, 1.0);
+            double wall = pos.getX();
+            var pig = add(level, net.minecraft.world.entity.EntityType.PIG.create(level), wall + 3.5, pos.getY() + 3, pos.getZ() + 0.5);
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(generator.isLit(), "the generator is dark");
+                helper.assertTrue(pig.getX() < wall + 1.0, "the pig was not pulled to the wall: " + pig.position());
+                helper.assertTrue(Math.abs(pig.getY() - (pos.getY() + 3)) < 0.5, "the pig fell from " + (pos.getY() + 3) + " to " + pig.getY());
+                helper.assertTrue(gravity(pig) == 0.0, "a pig on a wall has gravity " + gravity(pig));
+
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, wall + 3.5, pos.getY() + 3, pos.getZ() - 1.5);
+                com.voidreclaimer.space.ZeroGravity.update(player);
+                helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(level, player.blockPosition()) && gravity(player) == 0.0,
+                        "by the wall a body has gravity " + gravity(player));
+                helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.isActive(player), "by the wall a body is not on thrusters");
+                Vec3 down = com.voidreclaimer.flight.ThrusterFlight.down(player);
+                helper.assertTrue(down.distanceTo(new Vec3(-1, 0, 0)) < 1.0E-9 && com.voidreclaimer.flight.ThrusterFlight.weight(player) > 0.0,
+                        "its weight pulls " + down + " at " + com.voidreclaimer.flight.ThrusterFlight.weight(player));
+                pig.discard();
+                clear(level, pos, 8);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A point field pulls an item and an XP orb in toward the generator from either side, and leaves alone what is outside it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aPointFieldPullsItemsAndXpInward(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(291_400, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            running(level, pos, Direction.UP, GravityMode.POINT, 8, 1.0);
+            var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 5.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            var orb = add(level, new net.minecraft.world.entity.ExperienceOrb(level, 0, 0, 0, 5), pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() - 4.5);
+            var far = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() - 11.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            for (var entity : java.util.List.of(item, orb, far)) {
+                entity.setDeltaMovement(Vec3.ZERO);
+            }
+            Vec3 farStart = far.position();
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(item.getX() < pos.getX() + 4.0, "the item was not pulled in from the east: " + item.position());
+                helper.assertTrue(orb.getZ() > pos.getZ() - 3.0, "the orb was not pulled in from the north: " + orb.position());
+                helper.assertTrue(far.position().distanceTo(farStart) < 0.01, "an item outside the field moved from " + farStart + " to " + far.position());
+                for (var entity : java.util.List.of(item, orb, far)) {
+                    entity.discard();
+                }
+                clear(level, pos, 14);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A pig that has drifted down a long way through zero-G (vanilla counts every move down as falling) enters a floor field and lands:
+     * only the fall inside the field hurts it, not the forty blocks before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFallFromZeroGIsNotChargedInAField(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(291_600, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-3, -1, -3), pos.offset(3, -1, 3))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            running(level, pos, Direction.UP, GravityMode.PLANE, 6, 1.0);
+            var pig = add(level, net.minecraft.world.entity.EntityType.PIG.create(level), pos.getX() + 0.5, pos.getY() + 11, pos.getZ() + 2.5);
+            pig.fallDistance = 40f;
+            pig.setDeltaMovement(0, -0.3, 0);
+            helper.runAfterDelay(100, () -> {
+                helper.assertTrue(pig.isAlive() && pig.onGround(), "the pig did not land: alive " + pig.isAlive() + " at " + pig.position());
+                helper.assertTrue(pig.getHealth() >= pig.getMaxHealth() - 4, "the pig took " + (pig.getMaxHealth() - pig.getHealth()) + " damage for a fall of six blocks");
+                pig.discard();
+                clear(level, pos, 14);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** In a field of a tenth of normal gravity a pig that falls seven blocks lands as if it fell less than one: a weak field's falls are soft. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWeakFieldsFallsAreSoft(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(291_800, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-3, -1, -3), pos.offset(3, -1, 3))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            running(level, pos, Direction.UP, GravityMode.PLANE, 6, 0.1);
+            var pig = add(level, net.minecraft.world.entity.EntityType.PIG.create(level), pos.getX() + 2.5, pos.getY() + 0.3, pos.getZ() + 0.5);
+            pig.fallDistance = 7f;
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(pig.onGround(), "the pig did not land: " + pig.position());
+                helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "a seven-block fall in a tenth of gravity did " + (pig.getMaxHealth() - pig.getHealth()) + " damage");
+                pig.discard();
+                clear(level, pos, 8);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** {@code void_reclaimer:pulled_by_gravity_fields} decides what else a field pulls: the GameTest pack adds snowballs, and one is pulled in. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anEntityTypeInTheTagIsPulled(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(292_200, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 10);
+            running(level, pos, Direction.UP, GravityMode.POINT, 8, 1.0);
+            var snowball = add(level, new net.minecraft.world.entity.projectile.Snowball(net.minecraft.world.entity.EntityType.SNOWBALL, level),
+                    pos.getX() + 6.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+            snowball.setDeltaMovement(Vec3.ZERO);
+            double start = snowball.getX();
+            helper.runAfterDelay(8, () -> {
+                helper.assertTrue(snowball.isRemoved() || snowball.getX() < start - 1.0, "a snowball in the tag was not pulled: from " + start + " to " + snowball.getX());
+                snowball.discard();
+                clear(level, pos, 10);
+                helper.succeed();
+            });
         });
     }
 }

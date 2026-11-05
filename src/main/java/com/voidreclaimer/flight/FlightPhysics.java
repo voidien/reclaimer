@@ -5,6 +5,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pure thruster-flight math, independent of entities and config so it can be unit tested. */
 public final class FlightPhysics {
+    /** Straight down: where a planet's weight pulls. */
+    public static final Vec3 DOWN = new Vec3(0.0, -1.0, 0.0);
+
     /** Blocks a tick downward, 8 a second: past this the HUD stops calling it hovering. */
     public static final double FALLING_SPEED = 0.4;
 
@@ -68,6 +71,15 @@ public final class FlightPhysics {
     /** The same, with {@code side} of the keys held, 0 to 1, off the nose: see {@link #sideShare}. */
     public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
                             double weight, Vec3 wind, double side) {
+        return step(velocity, thrust, powered, dampener, stats, drag, weight, DOWN, wind, side);
+    }
+
+    /**
+     * The same, with the weight pulling along {@code down}, a unit vector: a Gravity Generator's field can pull any way. The thrusters
+     * cancel it the same way whichever way it points.
+     */
+    public static Vec3 step(Vec3 velocity, Vec3 thrust, boolean powered, boolean dampener, FlightStats stats, CloudDrag drag,
+                            double weight, Vec3 down, Vec3 wind, double side) {
         double startSpeed = velocity.length();
         double support = weightSupport(stats, weight, dampener, powered);
         if (powered) {
@@ -85,7 +97,7 @@ public final class FlightPhysics {
             }
         }
         if (weight > 0.0) {
-            velocity = velocity.add(0.0, -(weight - support), 0.0);
+            velocity = velocity.add(down.scale(weight - support));
         }
         if (wind.x != 0.0 || wind.z != 0.0) {
             velocity = velocity.add(windDrift(velocity, wind));

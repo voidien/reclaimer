@@ -63,6 +63,9 @@ public final class ModTags {
     public static final TagKey<Item> SPIRE_CATALYSTS = ItemTags.create(VoidReclaimer.id("spire/catalysts"));
     /** Fluids a Spire tower takes as its water. */
     public static final TagKey<Fluid> SPIRE_WATER = FluidTags.create(VoidReclaimer.id("spire/water"));
+    /** Entities that aren't alive which a Gravity Generator's field pulls (items, XP, falling blocks); living things always feel it. */
+    public static final TagKey<net.minecraft.world.entity.EntityType<?>> PULLED_BY_GRAVITY_FIELDS =
+            TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("pulled_by_gravity_fields"));
     /** Fluids a Spire tower takes as its slurry. */
     public static final TagKey<Fluid> SPIRE_SLURRY = FluidTags.create(VoidReclaimer.id("spire/slurry"));
 

@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.ZeroGravity;
 import com.voidreclaimer.tether.Tether;
 import com.voidreclaimer.tether.TetherData;
@@ -13,6 +14,7 @@ import dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LivingE
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
@@ -38,7 +40,7 @@ public final class ThrusterFlight {
         if (player.isSpectator() || player.isPassenger() || player.isFallFlying()) {
             return false;
         }
-        if (!ZeroGravity.isZeroG(player.level(), player.blockPosition())
+        if (!ZeroGravity.isZeroG(player)
                 && (!canHover(player) || walks(player) && !player.getData(ModAttachments.FLIGHT_INPUT).engaged())) {
             return false;
         }
@@ -46,11 +48,13 @@ public final class ThrusterFlight {
     }
 
     /**
-     * Whether the body flies on thrusters where gravity is back (ruined Earth): any body with thrust at all. A body
-     * with no thrust cannot hold itself up, so it walks like a normal player instead of being stuck.
+     * Whether the body flies on thrusters where gravity is back (ruined Earth, or a Gravity Generator's field it can stand under): any
+     * body with thrust at all. A body with no thrust cannot hold itself up, so it walks like a normal player instead of being stuck.
      */
     public static boolean canHover(Player player) {
-        return RuinedEarth.is(player.level()) && FlightStats.of(player).thrust() > 0.0;
+        Level level = player.level();
+        boolean gravity = RuinedEarth.is(level) || ModDimensions.isDeepSpace(level) && !ZeroGravity.isZeroG(player);
+        return gravity && FlightStats.of(player).thrust() > 0.0;
     }
 
     /** A body with legs (the Mech) on ground with gravity: it walks, and its thrusters fire only while engaged. */
@@ -64,12 +68,29 @@ public final class ThrusterFlight {
                 && (!player.isCreative() || player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters());
     }
 
-    /** The downward acceleration (blocks/tick²) the thrusters must cancel here: 0 in zero-G, else gravity times the config factor. */
+    /**
+     * The acceleration (blocks/tick²) the thrusters must cancel here, along {@link #down}: 0 in zero-G, else gravity times the config
+     * factor. In deep space that gravity is a Gravity Generator's pull, whichever way it points.
+     */
     public static double weight(Player player) {
+        if (ModDimensions.isDeepSpace(player.level())) {
+            return ZeroGravity.pullOn(player).length() * Config.HOVER_WEIGHT_FACTOR.get();
+        }
         if (ZeroGravity.isZeroG(player.level(), player.blockPosition())) {
             return 0.0;
         }
         return player.getAttributeValue(Attributes.GRAVITY) * Config.HOVER_WEIGHT_FACTOR.get();
+    }
+
+    /** Which way the weight pulls, a unit vector: straight down on a planet, toward a Gravity Generator's pull in deep space. */
+    public static Vec3 down(Player player) {
+        if (ModDimensions.isDeepSpace(player.level())) {
+            Vec3 pull = ZeroGravity.pullOn(player);
+            if (pull.lengthSqr() > 0.0) {
+                return pull.normalize();
+            }
+        }
+        return FlightPhysics.DOWN;
     }
 
     /**
@@ -156,6 +177,7 @@ public final class ThrusterFlight {
         FlightStats stats = FlightStats.of(player);
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
         Vec3 frame = ShipFrame.speed(player);
+        double weight = weight(player);
         Vec3 next = FlightPhysics.step(
                 velocity.subtract(frame),
                 FlightPhysics.thrustDirection(heading.pitch(), heading.yaw(), input),
@@ -163,10 +185,13 @@ public final class ThrusterFlight {
                 player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(),
                 stats,
                 cloudDrag(player),
-                weight(player),
+                weight,
+                down(player),
                 com.voidreclaimer.earth.EarthWind.at(player.level(), player.position()),
                 FlightPhysics.sideShare(input)).add(frame);
-        return tether(player, Landers.brake(player, next, stats.maxSpeed(), weight(player)), stats);
+        // A Landing Module brakes a fall toward the ground under it, so only under a pull a body could stand on.
+        double falling = ZeroGravity.isZeroG(player) ? 0.0 : weight;
+        return tether(player, Landers.brake(player, next, stats.maxSpeed(), falling), stats);
     }
 
     /** The recall winch overrides thrust; otherwise a clipped tether acts as a leash. */

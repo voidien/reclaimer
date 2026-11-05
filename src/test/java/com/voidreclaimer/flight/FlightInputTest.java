@@ -76,4 +76,15 @@ class FlightInputTest {
         var old = com.google.gson.JsonParser.parseString("{\"dampener\": false}");
         assertTrue(com.voidreclaimer.flight.FlightSettings.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, old).getOrThrow().rcsLock());
     }
+
+    @Test
+    void aWalkerFlyingIntoAFieldStaysEngagedUntilItLands() {
+        assertTrue(FlightInput.engagedNext(true, true, false, false, false), "a walker flying in zero-G counts as engaged");
+        assertTrue(FlightInput.engagedNext(true, true, false, true, false), "even touching a wall in zero-G");
+        assertTrue(FlightInput.engagedNext(true, false, true, false, false), "just inside a field, in the air, it stays engaged");
+        assertFalse(FlightInput.engagedNext(true, false, true, true, false), "on the floor with no up-thrust it walks");
+        assertTrue(FlightInput.engagedNext(true, false, true, true, true), "Space on the floor lifts it again");
+        assertFalse(FlightInput.engagedNext(false, true, false, false, false), "a body with no legs never engages");
+        assertFalse(FlightInput.engagedNext(true, false, false, false, true), "a walker with no thrust can't engage");
+    }
 }

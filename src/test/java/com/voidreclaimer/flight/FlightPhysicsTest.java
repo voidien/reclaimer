@@ -258,6 +258,25 @@ class FlightPhysicsTest {
     }
 
     @Test
+    void aFieldsWeightPullsWhicheverWayItPoints() {
+        Vec3 east = new Vec3(1, 0, 0);
+        Vec3 falling = Vec3.ZERO;
+        for (int i = 0; i < 10; i++) {
+            falling = FlightPhysics.step(falling, Vec3.ZERO, true, false, STRONG, FlightPhysics.CloudDrag.NONE, WEIGHT, east, Vec3.ZERO, 0.0);
+        }
+        assertEquals(WEIGHT * 10, falling.x, EPS, "with the dampener off it falls east at the full weight");
+        assertEquals(0.0, falling.y, EPS, "and not down");
+        Vec3 held = Vec3.ZERO;
+        for (int i = 0; i < 100; i++) {
+            held = FlightPhysics.step(held, Vec3.ZERO, true, true, STRONG, FlightPhysics.CloudDrag.NONE, WEIGHT, east, Vec3.ZERO, 0.0);
+        }
+        assertEquals(0.0, held.length(), EPS, "the dampener holds it against a sideways pull as against a planet's");
+        assertEquals(FlightPhysics.step(new Vec3(0, -0.2, 0), FORWARD, true, true, STRONG, FlightPhysics.CloudDrag.NONE, WEIGHT),
+                FlightPhysics.step(new Vec3(0, -0.2, 0), FORWARD, true, true, STRONG, FlightPhysics.CloudDrag.NONE, WEIGHT, FlightPhysics.DOWN, Vec3.ZERO, 0.0),
+                "straight down is a planet's weight");
+    }
+
+    @Test
     void upThrustClimbsAtTheSteeringRemainder() {
         Vec3 v = run(Vec3.ZERO, new Vec3(0, 1, 0), true, true, STRONG, 4);
         assertEquals(4 * (0.075 - WEIGHT), v.y, EPS);
