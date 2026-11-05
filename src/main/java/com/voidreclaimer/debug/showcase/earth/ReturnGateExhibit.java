@@ -70,7 +70,7 @@ final class ReturnGateExhibit implements Exhibit {
         return List.of("Earth's return gate: the way home",
                 "Every Atmospheric Portal leads to this gate,",
                 "and it leads back to the portal you came by",
-                "The Spire stands in the middle of sector 9:",
+                "The Spire stands in sector 9, the village in 10:",
                 "a Planetary Grid shows the sectors",
                 "Earth has gravity: mind the fall");
     }

@@ -74,14 +74,31 @@ final class EarthGround {
         }
     }
 
-    /** The planet's own surface, levelled to {@code y} inside the box from {@code from} to {@code to} (both from the anchor, x and z only). */
-    static IntBinaryOperator levelled(Site site, int y, BlockPos from, BlockPos to) {
-        int minX = site.anchor().getX() + Math.min(from.getX(), to.getX());
-        int maxX = site.anchor().getX() + Math.max(from.getX(), to.getX());
-        int minZ = site.anchor().getZ() + Math.min(from.getZ(), to.getZ());
-        int maxZ = site.anchor().getZ() + Math.max(from.getZ(), to.getZ());
+    /**
+     * The planet's own surface, levelled to {@code y} inside each box given by a pair of corners from the anchor (x and z only): {@code
+     * from, to, from, to...}.
+     */
+    static IntBinaryOperator levelled(Site site, int y, BlockPos... corners) {
+        if (corners.length % 2 != 0) {
+            throw new IllegalArgumentException("corners come in pairs");
+        }
+        int boxes = corners.length / 2;
+        int[][] box = new int[boxes][];
+        for (int i = 0; i < boxes; i++) {
+            BlockPos from = corners[2 * i];
+            BlockPos to = corners[2 * i + 1];
+            box[i] = new int[] {site.anchor().getX() + Math.min(from.getX(), to.getX()), site.anchor().getX() + Math.max(from.getX(), to.getX()),
+                    site.anchor().getZ() + Math.min(from.getZ(), to.getZ()), site.anchor().getZ() + Math.max(from.getZ(), to.getZ())};
+        }
         ServerLevel level = site.level();
-        return (x, z) -> x >= minX && x <= maxX && z >= minZ && z <= maxZ ? y : surface(level, x, z);
+        return (x, z) -> {
+            for (int[] b : box) {
+                if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) {
+                    return y;
+                }
+            }
+            return surface(level, x, z);
+        };
     }
 
     private static void regrowChunk(Site site, int chunkX, int chunkZ, IntBinaryOperator top) {
