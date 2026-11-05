@@ -188,6 +188,27 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         axisBlock(ModBlocks.HULL_FRAME.get(), modLoc("block/hull_frame"), modLoc("block/hull_frame_end"));
         simpleBlockItem(ModBlocks.HULL_FRAME.get(), models().getExistingFile(modLoc("block/hull_frame")));
         simpleBlockWithItem(ModBlocks.HULL_TRUSS.get(), models().cubeAll("hull_truss", modLoc("block/hull_truss")).renderType("cutout"));
+        // Doors and hatches, cut out for the window.
+        doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");
+        itemModels().basicItem(ModItems.HULL_DOOR.get());
+        // The hatch: one 3 px panel, turned to lie on whichever face it is against, its side when closed and its hinge when open.
+        var hatch = models().getBuilder("hull_hatch").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/hull_hatch")).texture("panel", modLoc("block/hull_hatch")).texture("edge", modLoc("block/hull_plating"))
+                .element().from(0, 0, 0).to(16, 3, 16)
+                .allFaces((direction, face) -> {
+                    face.texture(direction.getAxis() == net.minecraft.core.Direction.Axis.Y ? "#panel" : "#edge");
+                    if (direction.getAxis().isHorizontal()) {
+                        face.uvs(0, 13, 16, 16);
+                    }
+                })
+                .end();
+        getVariantBuilder(ModBlocks.HULL_HATCH.get()).forAllStates(state -> {
+            net.minecraft.core.Direction face = com.voidreclaimer.hull.HullHatchBlock.panelFace(state);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(hatch)
+                    .rotationX(face == net.minecraft.core.Direction.DOWN ? 0 : face == net.minecraft.core.Direction.UP ? 180 : 90)
+                    .rotationY(face.getAxis().isHorizontal() ? (int) face.toYRot() : 0).build();
+        });
+        simpleBlockItem(ModBlocks.HULL_HATCH.get(), hatch);
         // Ship lights: dark and lit models; the strip is a 2 px panel, turned to face away from what holds it.
         var lamp = models().cubeAll("hull_lamp", modLoc("block/hull_lamp"));
         var lampOn = models().cubeAll("hull_lamp_on", modLoc("block/hull_lamp_on"));

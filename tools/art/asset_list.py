@@ -121,6 +121,7 @@ item(G, 'landing_module', 'stubby andesite landing strut with a brass foot and a
 item(G, 'running_lights', 'short brass strip set with three small round lamps, the middle one lit')
 item(G, 'brass_trim', 'decorative curved brass trim plate with rivets (cosmetic part)')
 item(G, 'cogwheel_crown', 'ring of small brass cogwheels forming a crown (cosmetic part)')
+item(G, 'hull_door', 'steel ship door with a square window in the top half, standing upright')
 
 # ---------- items: body sections ----------
 G = 'Body sections'
@@ -258,6 +259,9 @@ block('hazard_plating', 'block/hazard_plating.png', 'a hull plate painted in dia
 block('viewport', 'block/viewport.png', 'steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; cutout, transparent centre', tile='yes')
 block('viewport_pane_top', 'block/viewport_pane_top.png', 'the edge of a thin viewport: steel frame seen end on', tile='yes')
 block('deck_grating', 'block/deck_grating.png', 'open steel deck grating, a grid of narrow bars in a dark frame, holes transparent; cutout', tile='yes')
+block('hull_door_bottom', 'block/hull_door_bottom.png', 'lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot', tile='no')
+block('hull_door_top', 'block/hull_door_top.png', 'upper half of the same door: framed panel with a square window cut through (transparent) and a cyan strip below it', tile='no')
+block('hull_hatch', 'block/hull_hatch.png', 'a square steel hatch: framed, a dark X brace, a small cyan handle near one edge', tile='no')
 block('hull_frame', 'block/hull_frame.png', 'side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web', tile='yes')
 block('hull_frame_end', 'block/hull_frame_end.png', 'the end of the same steel I-beam: an I profile on dark steel', tile='yes')
 block('hull_truss', 'block/hull_truss.png', 'an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts', tile='yes')

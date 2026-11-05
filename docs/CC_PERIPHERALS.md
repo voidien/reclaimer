@@ -188,6 +188,16 @@ Read-only: a relay does nothing but run, and it runs while it has power.
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
 | `getRelayCount()` | how many relays this dimension knows |
 
+## Hull Door and Hull Hatch (`DoorPeripheral`)
+A plain block, found through the peripheral capability; a door answers from either half. A script moves it as a hand would, but never against a redstone signal that holds it.
+
+| Function | Returns |
+|---|---|
+| `isOpen()` | whether it is open |
+| `open()`, `close()` | opens or shuts it; false if it was so already or redstone holds it |
+| `toggle()` | opens it if shut, shuts it if open; false if redstone holds it |
+| `isPowered()` | whether a redstone signal holds it open, which a script can't override |
+
 ## Hull Lamp and Light Strip (`ShipLightPeripheral`)
 A ship light shines while it is switched on, has power and has no redstone signal. Touching lights share their power.
 

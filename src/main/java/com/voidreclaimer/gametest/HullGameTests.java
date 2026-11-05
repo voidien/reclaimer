@@ -102,6 +102,83 @@ public class HullGameTests {
         });
     }
 
+    /**
+     * Hull Doors and Hatches open by hand, by redstone and by a script, and a script never against redstone. A door opens and shuts as
+     * one from either half; a hatch on a wall lies against its side shut and against its hinge open.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void hullDoorsOpenByHandRedstoneAndScript(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(275_836, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, floor, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(floor, ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
+            BlockPos lower = floor.above();
+            BlockPos upper = lower.above();
+            level.setBlock(lower, ModBlocks.HULL_DOOR.get().defaultBlockState(), 3);
+            level.setBlock(upper, ModBlocks.HULL_DOOR.get().defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, lower.getX() + 0.5, lower.getY(), lower.getZ() + 2.5);
+            try {
+                helper.assertTrue(!com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(lower)), "a new door is shut");
+                level.getBlockState(lower).useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(
+                        net.minecraft.world.phys.Vec3.atCenterOf(lower), net.minecraft.core.Direction.SOUTH, lower, false));
+                helper.assertTrue(com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(lower)) && com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(upper)),
+                        "a hand opens both halves");
+                helper.assertTrue(com.voidreclaimer.hull.HullDoors.setOpen(level, upper, false) && !com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(lower)),
+                        "a script shuts it from either half");
+                level.setBlock(lower.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                helper.assertTrue(com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(lower)) && com.voidreclaimer.hull.HullDoors.isPowered(level.getBlockState(lower)),
+                        "redstone opens it");
+                helper.assertTrue(!com.voidreclaimer.hull.HullDoors.setOpen(level, lower, false) && com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(lower)),
+                        "a script can't shut it against redstone");
+                level.removeBlock(lower.east(), false);
+                helper.assertTrue(!com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(lower)), "without the signal it shuts");
+
+                // A hatch on a wall: shut against the north face, hinged at the top.
+                BlockPos hatch = floor.offset(-2, 1, 0);
+                level.setBlock(hatch, ModBlocks.HULL_HATCH.get().defaultBlockState().setValue(com.voidreclaimer.hull.HullHatchBlock.SIDE, net.minecraft.core.Direction.NORTH)
+                        .setValue(com.voidreclaimer.hull.HullHatchBlock.HINGE, net.minecraft.core.Direction.UP), 3);
+                var shut = level.getBlockState(hatch).getShape(level, hatch);
+                helper.assertTrue(shut.max(net.minecraft.core.Direction.Axis.Z) <= 3.0 / 16 + 1e-6 && shut.max(net.minecraft.core.Direction.Axis.Y) >= 1 - 1e-6,
+                        "a shut wall hatch lies against its wall: " + shut.bounds());
+                level.getBlockState(hatch).useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(
+                        net.minecraft.world.phys.Vec3.atCenterOf(hatch), net.minecraft.core.Direction.SOUTH, hatch, false));
+                var open = level.getBlockState(hatch).getShape(level, hatch);
+                helper.assertTrue(com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(hatch)) && open.min(net.minecraft.core.Direction.Axis.Y) >= 13.0 / 16 - 1e-6,
+                        "an open wall hatch swings up against its hinge: " + open.bounds());
+                helper.assertTrue(com.voidreclaimer.hull.HullDoors.setOpen(level, hatch, false) && !com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(hatch)), "a script shuts it");
+                level.setBlock(hatch.west(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                helper.assertTrue(com.voidreclaimer.hull.HullDoors.isOpen(level.getBlockState(hatch)) && !com.voidreclaimer.hull.HullDoors.setOpen(level, hatch, false),
+                        "redstone opens a hatch and holds it");
+                level.removeBlock(hatch.west(), false);
+
+                // Placing: it lies across the look, on the near side, and hinges on the block it went against.
+                player.setYRot(180f);
+                player.setYHeadRot(180f);
+                player.setXRot(90f);
+                var downward = new net.minecraft.world.item.context.BlockPlaceContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HULL_HATCH.get()), new net.minecraft.world.phys.BlockHitResult(
+                                net.minecraft.world.phys.Vec3.atCenterOf(floor), net.minecraft.core.Direction.EAST, floor, false));
+                BlockState inFloor = ModBlocks.HULL_HATCH.get().getStateForPlacement(downward);
+                helper.assertTrue(inFloor.getValue(com.voidreclaimer.hull.HullHatchBlock.SIDE) == net.minecraft.core.Direction.UP
+                        && inFloor.getValue(com.voidreclaimer.hull.HullHatchBlock.HINGE) == net.minecraft.core.Direction.WEST,
+                        "looking down into a floor it lies flush on top, hinged on the floor beside it: " + inFloor);
+                player.setXRot(0f);
+                var ahead = new net.minecraft.world.item.context.BlockPlaceContext(player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.HULL_HATCH.get()), new net.minecraft.world.phys.BlockHitResult(
+                                net.minecraft.world.phys.Vec3.atCenterOf(floor), net.minecraft.core.Direction.UP, floor, false));
+                BlockState inWall = ModBlocks.HULL_HATCH.get().getStateForPlacement(ahead);
+                helper.assertTrue(inWall.getValue(com.voidreclaimer.hull.HullHatchBlock.SIDE) == net.minecraft.core.Direction.SOUTH
+                        && inWall.getValue(com.voidreclaimer.hull.HullHatchBlock.HINGE) == net.minecraft.core.Direction.DOWN,
+                        "looking north at a wall it stands on the near side, hinged on the block below: " + inWall);
+            } finally {
+                TestPlayers.remove(player);
+            }
+            BlockPos.betweenClosed(floor.offset(-3, 0, -1), floor.offset(2, 3, 1)).forEach(p -> level.removeBlock(p, false));
+            helper.succeed();
+        });
+    }
+
     /** The paints are paint only: each weighs and breaks as a Hull Plate does, in every shape, and eight plates and a dye make eight. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void paintedPlatesAreHullPlatesInColour(GameTestHelper helper) {

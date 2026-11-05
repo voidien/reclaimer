@@ -49,6 +49,8 @@ public final class CCCompat {
                     com.voidreclaimer.registry.ModBlocks.TETHER_ANCHOR.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new SpawnTravelPeripherals.PortalFrame(level, pos),
                     com.voidreclaimer.registry.ModBlocks.PORTAL_FRAME.get());
+            event.registerBlock(capability, (level, pos, state, entity, side) -> new DoorPeripheral(level, pos),
+                    com.voidreclaimer.registry.ModBlocks.HULL_DOOR.get(), com.voidreclaimer.registry.ModBlocks.HULL_HATCH.get());
         }
 
         static void register() {

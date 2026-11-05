@@ -152,6 +152,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.DECK_GRATING_SLAB.get());
                 output.accept(ModItems.HULL_FRAME.get());
                 output.accept(ModItems.HULL_TRUSS.get());
+                output.accept(ModItems.HULL_DOOR.get());
+                output.accept(ModItems.HULL_HATCH.get());
                 output.accept(ModItems.HULL_LAMP.get());
                 output.accept(ModItems.LIGHT_STRIP.get());
                 output.accept(ModItems.RICH_ASTEROID_SILICATE.get());
