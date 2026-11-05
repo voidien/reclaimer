@@ -1,0 +1,60 @@
+package com.voidreclaimer.debug.showcase.blocks;
+
+import java.util.Set;
+
+/**
+ * Which gallery of the blocks hall shows a block, from its id's path alone, so a block added later always lands somewhere: what no rule
+ * names goes to {@link Gallery#OTHER}. Pure, so it can be unit tested. Blocks without an item (the Helm's top, a Spire's column, a launch
+ * pad, the portal, a probe in flight, a wreck's relic core) are technical and left out by the hall, not here.
+ */
+public final class BlockCategories {
+    /** The blocks hall's galleries, one exhibit each: a fixed set, the hall's own layout. */
+    public enum Gallery {
+        HULL, ASTEROID, ORES, MACHINES, EARTH, RELIC, OTHER
+    }
+
+    private static final Set<String> HULL = Set.of("viewport", "viewport_pane", "deck_grating", "deck_grating_slab", "hull_frame", "hull_truss",
+            "hull_door", "hull_hatch", "sliding_hatch", "iris_hatch", "hull_lamp", "light_strip");
+    /** Every other block with a block entity, shown alone and idle. */
+    private static final Set<String> MACHINES = Set.of("chemical_thruster", "ion_thruster", "reaction_wheel_gyroscope", "rcs_thruster", "helm",
+            "station_core", "docking_clamp", "uplink_seat", "cargo_railgun", "railgun_catcher", "probe_launcher", "heater", "fabricator",
+            "charging_pad", "relay", "holo_projector", "backup_core", "electrolyzer", "spinner", "cloud_siphon", "quantum_receiver",
+            "launch_controller");
+    private static final Set<String> EARTH = Set.of("ashen_slag", "portal_frame", "monolith_stone", "pylon_stone", "airship_envelope",
+            "gondola_hull", "airship_propeller", "bio_engine", "terraforming_spire", "data_monolith", "shield_pylon");
+    /**
+     * Blocks that change the world when placed: a Data Monolith and a Shield Pylon note themselves in their level's list and draw ghosts,
+     * a Station Core joins the station list (and speeds the Replicator near it), a Relay writes its row in the relay list. The hall shows
+     * these in glow item frames.
+     */
+    private static final Set<String> FRAMED = Set.of("data_monolith", "shield_pylon", "station_core", "relay");
+
+    private BlockCategories() {}
+
+    public static Gallery of(String path) {
+        if (HULL.contains(path) || path.endsWith("plating") || path.endsWith("plating_slab") || path.endsWith("plating_stairs")) {
+            return Gallery.HULL;
+        }
+        if (path.startsWith("asteroid_") && path.endsWith("_ore")) {
+            return Gallery.ORES;
+        }
+        if (path.startsWith("asteroid_") || path.startsWith("rich_asteroid_")) {
+            return Gallery.ASTEROID;
+        }
+        if (path.startsWith("relic_")) {
+            return Gallery.RELIC;
+        }
+        if (EARTH.contains(path)) {
+            return Gallery.EARTH;
+        }
+        if (MACHINES.contains(path)) {
+            return Gallery.MACHINES;
+        }
+        return Gallery.OTHER;
+    }
+
+    /** Whether the hall shows the block in a glow item frame, because placing it would change the world. */
+    public static boolean framed(String path) {
+        return FRAMED.contains(path);
+    }
+}
