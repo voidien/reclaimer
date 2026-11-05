@@ -36,6 +36,16 @@ public class RelicLockerBlockEntity extends RandomizableContainerBlockEntity {
         }
     }
 
+    /**
+     * Emptied by a command or a showcase rebuild, a locker nobody has opened keeps no loot table either: else the block's removal right after
+     * would roll its loot and spill it, and count as the locker being looked in.
+     */
+    @Override
+    public void clearContent() {
+        setLootTable(null);
+        super.clearContent();
+    }
+
     @Override
     public int getContainerSize() {
         return SLOTS;
