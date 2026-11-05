@@ -74,6 +74,7 @@ public final class ZeroGravity {
     static void onEntityTick(EntityTickEvent.Pre event) {
         // A field on a ship may take the body into the ship's frame first; a held body's pull is the frame's own (space.hold.Holds).
         com.voidreclaimer.space.hold.Holds.decide(event.getEntity());
+        com.voidreclaimer.space.hold.Holds.tickLoose(event.getEntity());
         update(event.getEntity());
     }
 
