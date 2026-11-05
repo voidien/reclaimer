@@ -185,7 +185,9 @@ All start with `/vrphoto`, and they run on the client.
 
 Run these from bash. In zsh, a variable holding a command does not split into words.
 
-Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_world.sh` (makes the test world once), `jei_shots.py` (screenshots JEI's recipe views).
+Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_world.sh` (makes the test world once), `jei_shots.py` (screenshots JEI's recipe views), `fresh_world.py NAME [--from vrtest] [--seed N] [--creative]` (a new world with another world's settings, a new player and nothing generated, without the menus).
+
+`tools/showcase.sh [--fresh] [all|<wing>|<exhibit>]` builds the showcase world `vrshowcase` in the headless client (a new one with `--fresh`, or the first time), waits for the builder, tours every exhibit and photographs it: `build/showcase/<id>.png` and `.txt`, `index.png` with all of them, and `report.txt` with what the builder said. It holds the heavy-job lock while it runs. The world stays in `run/saves/vrshowcase`.
 
 ### Tests and merging
 | Script | What it does |
@@ -199,6 +201,7 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | `tools/heavy.sh COMMAND [ARGS...]` | Runs a heavy job (a Gradle build, a GameTest run, the client, a verify, a landing or `ci-local.sh`) only when no other is running on this machine, in any checkout or session; it waits for the Android build too. Wrap every heavy command in it when more than one session or agent works at once |
 | `tools/fault.py "main FILTER" FILE OLD NEW [FILE OLD NEW ...]` | Breaks the code on purpose, runs the test, prints how it failed and puts the code back. Also `aero FILTER`, `restart main NAME` and `unit FILTER`. It tells a fault that was caught from one that wasn't, and from a run that proved nothing because it didn't compile. A `unit` run reads its result from JUnit's XML, as Gradle's `-q` prints no test names |
 | `python3 tools/test_fault.py` | Tests how it reads a unit run, on a throwaway folder |
+| `python3 tools/test_fresh_world.py` | Tests `fresh_world.py` on a made-up world in a throwaway folder; CI runs it |
 | `tools/ship.sh "commit subject" "merge title" body.md` | Commits, merges main, runs `fastTest` and `tools/verify.sh`, then lands the branch with `tools/land.sh`, stopping at the first failure. It regenerates a conflicted `en_us.json`; `$CLAUDE_SESSION_URL` goes on the commit and the merge |
 | `python3 tools/datagen_cache.py` | Drops datagen cache lines whose file on disk changed since (after a checkout, stash or merge), so the next `runData` really writes them; `tools/verify.sh` and `tools/ship.sh` run it first |
 | `python3 tools/test_datagen_cache.py` | Tests it on a throwaway folder |

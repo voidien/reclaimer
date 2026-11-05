@@ -155,9 +155,16 @@ final class ShowcaseCommand {
         for (Exhibit exhibit : Showcase.all()) {
             String status = state.of(exhibit.id()).map(built -> (built.version().equals(version) ? "built" : "built by " + built.version())
                     + " at " + built.anchor().toShortString()).orElse("not built");
-            source.sendSuccess(() -> Component.literal(exhibit.wing().id() + " " + exhibit.id() + ": " + status), false);
+            // Where its view is, for tools/showcase.sh's photographs: x y z yaw pitch, in its own dimension.
+            Site site = Tour.site(source.getServer(), exhibit, null);
+            String view = site == null ? "" : viewLine(exhibit.view(site));
+            source.sendSuccess(() -> Component.literal(exhibit.wing().id() + " " + exhibit.id() + ": " + status + view), false);
         }
         return Showcase.all().size();
+    }
+
+    private static String viewLine(com.voidreclaimer.debug.TestScenes.View view) {
+        return String.format(java.util.Locale.ROOT, ", view %.1f %.1f %.1f %.0f %.0f", view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
     }
 
     private static int kit(CommandSourceStack source, String chassis) throws CommandSyntaxException {
