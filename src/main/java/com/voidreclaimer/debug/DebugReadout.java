@@ -54,7 +54,7 @@ public final class DebugReadout {
         Vec3 to = from.add(look.normalize().scale(REACH));
         BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty()));
         boolean hitBlock = block.getType() != HitResult.Type.MISS;
-        Vec3 end = hitBlock ? block.getLocation() : to;
+        Vec3 end = hitBlock ? inWorld(level, block) : to;
         double best = from.distanceTo(end);
         Entity closest = null;
         for (Entity entity : level.getEntities((Entity) null, new AABB(from, end).inflate(1.0), e -> true)) {
@@ -88,11 +88,22 @@ public final class DebugReadout {
         return lines;
     }
 
+    /**
+     * Where a hit is in the world. A ship's block is hit in its plot, which Sable keeps millions of blocks away: measured from there, the
+     * distance was millions and the search for entities along the view spanned from the world to the plot.
+     */
+    private static Vec3 inWorld(ServerLevel level, BlockHitResult hit) {
+        var ship = com.voidreclaimer.ship.Ships.shipAt(level, hit.getBlockPos());
+        return ship == null ? hit.getLocation() : ship.logicalPose().transformPosition(hit.getLocation());
+    }
+
     /** A block's id, properties, block entity, storage and saved data. */
     public static List<String> block(ServerLevel level, BlockPos pos, double distance) {
         List<String> lines = new ArrayList<>();
         BlockState state = level.getBlockState(pos);
-        lines.add("Block " + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + " at " + pos.toShortString() + " (" + one(distance) + " away)");
+        var ship = com.voidreclaimer.ship.Ships.shipAt(level, pos);
+        lines.add("Block " + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + " at " + pos.toShortString()
+                + (ship == null ? "" : " on ship " + ship.getName()) + " (" + one(distance) + " away)");
         if (!state.getValues().isEmpty()) {
             StringBuilder properties = new StringBuilder("  state");
             state.getValues().forEach((property, value) -> properties.append(' ').append(property.getName()).append('=').append(value));

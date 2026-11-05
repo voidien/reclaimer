@@ -17,4 +17,4 @@
   - Faults checked, each caught: no periodic sync, no let-go sync, a codec that drops `grounded`, no light-probe inject.
 - **Known issues:**
   - A held body's hit box (outline, picking, pushing) is still vanilla's world-upright one (Phase 2.5).
-  - Photo facts' block line reads a ship's block in plot coordinates ("28933739.6 away"): `DebugReadout.target` builds its entity search from the eye to a hit in the plot, which Sable also logs as an "abnormally large AABB". This is a debug-tool bug and gets its own small PR.
+  - Photo facts' block line read a ship's block in plot coordinates: fixed in the next PR ("Readout: a ship's block is read where the ship is").

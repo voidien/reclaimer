@@ -1,0 +1,3 @@
+## Readout: a ship's block is read where the ship is
+- **Fixed:** photo facts looking at a ship's block said "(28933739.6 away)". `DebugReadout.target` measured from the eye to the hit in the ship's plot, which Sable keeps millions of blocks from the world. So the entity search along the view spanned from the world to the plot, which Sable refused and logged ("Aborting entity get for abnormally large AABB"), and an entity in front of a ship was never found. The hit is now placed in the world by the ship's pose, and the block line names the ship ("on ship Frames cube").
+- **Test:** `DebugReadoutGameTests.aShipsBlockIsReadWhereTheShipIs`: the deck 4 below the eye reads 4.0 away and names its ship, and an armour stand between the eye and the deck is what the readout sees.
