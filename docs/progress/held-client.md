@@ -1,0 +1,20 @@
+## Held bodies, Phase 1.8: the client carries and draws held bodies
+- **Done:**
+  - `network/HeldStatePayload` (server to client): a body's frame (ship, up, pull, feet and speed in the ship's coordinates) when its hold starts, every 4 ticks while it lasts and when a player starts seeing it; a let-go when it ends.
+  - The client keeps its own copy of each hold (`Holds.applySync`). Each tick it moves the body on among the ship's blocks with a tick of the frame's pull, as the server does, and places it by its own copy of the ship's pose (`Holds.placeOnClient`). A body on a moving ship's wall stays on the wall between the server's position updates (every 3 ticks for a pig, 20 for an item).
+  - `client/hold/HeldClient` draws a held body where the ship is drawn this frame (`renderPose`), turned so its up is the frame's.
+  - A held body's light is read at its eyes along the frame's up (`HeldEntityMixin`, `Holds.eyes`).
+  - Photo facts: a "Client: holds" line for each body the client holds.
+  - Test tool: `TestPlayers.record(player, types...)` keeps the payloads of those types sent to a test player; everything else is still dropped.
+- **Checked in the client** (`scene frames`): pigs stand square to the 45° deck, the spinner and the cube's floor and south wall.
+- **Found and fixed:**
+  - The client marked every held body "falling": it swept with the synced speed only, which is zero at rest. It now adds a tick of the pull, as the server does.
+  - The pig on the cube's wall was drawn black. Its light was read at its world-upright eye height, which runs along the wall and fell exactly on the wall's face, inside the wall block.
+- **Tests:**
+  - `HeldSyncGameTests.whoSeesAHeldBodyIsToldItsFrame`: a player beside a held pig is told its frame at least 4 times in 20 ticks, with the right ship, up and feet, and told when it is let go.
+  - `HeldSyncGameTests.aHeldBodysLightIsReadAtItsEyesOffTheWall`.
+  - `HeldStatePayloadTest`: the codec round trip for every up, and a let-go.
+  - Faults checked, each caught: no periodic sync, no let-go sync, a codec that drops `grounded`, no light-probe inject.
+- **Known issues:**
+  - A held body's hit box (outline, picking, pushing) is still vanilla's world-upright one (Phase 2.5).
+  - Photo facts' block line reads a ship's block in plot coordinates ("28933739.6 away"): `DebugReadout.target` builds its entity search from the eye to a hit in the plot, which Sable also logs as an "abnormally large AABB". This is a debug-tool bug and gets its own small PR.

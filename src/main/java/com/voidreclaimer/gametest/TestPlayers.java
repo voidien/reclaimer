@@ -10,14 +10,20 @@ import com.voidreclaimer.space.ModDimensions;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.lang.reflect.Field;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -74,9 +80,11 @@ final class TestPlayers {
         // An EmbeddedChannel keeps every outbound message until something reads it, so each packet the server sends a
         // test player (every chunk, every sync) would stay in memory for the whole run; CI ran out of heap that way.
         // Nothing reads them: drop them at the head of the pipeline.
+        UUID id = profile.getId();
         channel.pipeline().addFirst("drop_outbound", new io.netty.channel.ChannelOutboundHandlerAdapter() {
             @Override
             public void write(io.netty.channel.ChannelHandlerContext context, Object message, io.netty.channel.ChannelPromise promise) {
+                noteSent(id, message);
                 io.netty.util.ReferenceCountUtil.release(message);
                 promise.setSuccess();
             }
@@ -90,6 +98,37 @@ final class TestPlayers {
         com.voidreclaimer.replicator.Replicator.store(player,
                 com.voidreclaimer.replicator.Replicator.data(player).withUnlocked(com.voidreclaimer.replicator.Milestones.AWAKENING));
         return player;
+    }
+
+    /** What a test asked to see of the payloads sent to a test player: see {@link #record}. */
+    private record Recording(Set<CustomPacketPayload.Type<?>> types, List<CustomPacketPayload> got) {}
+
+    private static final Map<UUID, Recording> RECORDINGS = new ConcurrentHashMap<>();
+
+    /**
+     * From now on, keeps every payload of {@code types} the server sends {@code player}, oldest first, in the list returned, until {@link
+     * #stopRecording}. Everything else a test player is sent is still dropped.
+     */
+    static List<CustomPacketPayload> record(ServerPlayer player, CustomPacketPayload.Type<?>... types) {
+        Recording recording = new Recording(Set.of(types), new CopyOnWriteArrayList<>());
+        RECORDINGS.put(player.getUUID(), recording);
+        return recording.got();
+    }
+
+    static void stopRecording(ServerPlayer player) {
+        RECORDINGS.remove(player.getUUID());
+    }
+
+    private static void noteSent(UUID player, Object message) {
+        Recording recording = RECORDINGS.get(player);
+        if (recording == null) {
+            return;
+        }
+        if (message instanceof ClientboundBundlePacket bundle) {
+            bundle.subPackets().forEach(packet -> noteSent(player, packet));
+        } else if (message instanceof ClientboundCustomPayloadPacket packet && recording.types().contains(packet.payload().type())) {
+            recording.got().add(packet.payload());
+        }
     }
 
     /** For a test about the first moments of a game: the player has not reached Awakening yet. Tests start past it, see {@link #join}. */
@@ -177,6 +216,7 @@ final class TestPlayers {
     }
 
     static void remove(ServerPlayer player) {
+        stopRecording(player);
         player.getServer().getPlayerList().remove(player);
     }
 }

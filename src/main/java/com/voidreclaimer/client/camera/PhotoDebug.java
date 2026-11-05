@@ -413,6 +413,16 @@ public final class PhotoDebug {
                 lines.add("Client: ship " + ship.getName() + " at " + place(new Vec3(at.x(), at.y(), at.z())));
             }
         }
+        // The client's own copy of each held body (space.hold): which frame it was told, and where it places it.
+        for (net.minecraft.world.entity.Entity body : com.voidreclaimer.space.hold.Holds.held(mc.level)) {
+            var hold = com.voidreclaimer.space.hold.Holds.of(body);
+            if (hold != null) {
+                var ship = com.voidreclaimer.space.hold.Holds.ship(mc.level, hold.ship);
+                lines.add(String.format(java.util.Locale.ROOT, "Client: holds %s #%d in %s, up %s, %s, at %s",
+                        body.getType().toShortString(), body.getId(), ship == null ? "a ship it can't see" : ship.getName(),
+                        hold.up.getSerializedName(), hold.grounded ? "standing" : "falling", place(body.position())));
+            }
+        }
         return lines;
     }
 
