@@ -51,4 +51,12 @@ class HoldRuleTest {
         assertEquals(Direction.UP, HoldRule.nearestUp(0.1, 0.9, 0.2));
         assertEquals(Direction.WEST, HoldRule.nearestUp(-0.8, 0.3, 0.1));
     }
+
+    @Test
+    void equalPullsGoTheSameWayInAnyOrder() {
+        HoldRule.Frame one = HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.WEST, 0.08), new HoldRule.Pull(SHIP, Direction.DOWN, 0.08)), null);
+        HoldRule.Frame two = HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.DOWN, 0.08), new HoldRule.Pull(SHIP, Direction.WEST, 0.08)), null);
+        assertEquals(one.up(), two.up());
+        assertEquals(Direction.DOWN, one.up(), "by direction order: a ceiling's field before a wall's");
+    }
 }

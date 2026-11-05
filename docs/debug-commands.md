@@ -54,10 +54,13 @@ Socket names and module kinds tab-complete.
 | Command | What it does |
 |---|---|
 | `debug shipspeed <x> <y> <z>` | Sets the speed of the ship nearest you, in blocks a second along the world's axes, to try a ship in motion with nothing on it to drive it; `0 0 0` stops it |
+| `debug shipspin <x> <y> <z>` | Sets the ship nearest you turning, in degrees a second about the world's axes, to try a spinning or tumbling ship (`debug/ShipSpeed.spin`); `0 0 0` stops it |
+| `debug hold <targets> [up]`, `debug hold <targets> release` | Holds the targets in the frame of the ship nearest each, `up` being one of the ship's own axes (up by default), at normal gravity, or lets them go (`space/hold/Holds`); a photo-mode shot's facts then say "held in ship ..." |
+| `debug holdbodies on\|off` | Turns config `gravity.holdBodies` on or off while the game runs: whether a Gravity Generator's field on a ship holds bodies in the ship's frame |
 | `scene <name>` | Builds a setup in deep space through the real code and moves you to it (below) |
 | `starship spawn` | A placeholder Test Starship 12 blocks ahead |
 
-Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), `launch` (a complete launch complex with payloads), `drones` (helper drones at work), `station` (a station), `ship` (a small ship with a Helm, fuelled and charged, to sit at and fly), `speedway` (nine timed gates, with splits in chat). `heavy` (the ship-cost spike's worst cases, `debug/HeavyShips`: a 5,700-block hollow station, 40 rock pieces drifting into each other, a shuttle flying to and fro through a 16 x 16 frame and a deck of 16 running fans; building again removes the last ones; read `debug shipcost` there).
+Scenes: `arena` (a pale lit floor and walls for judging dark bodies and sizes), `launch` (a complete launch complex with payloads), `drones` (helper drones at work), `station` (a station), `ship` (a small ship with a Helm, fuelled and charged, to sit at and fly), `speedway` (nine timed gates, with splits in chat). `heavy` (the ship-cost spike's worst cases, `debug/HeavyShips`: a 5,700-block hollow station, 40 rock pieces drifting into each other, a shuttle flying to and fro through a 16 x 16 frame and a deck of 16 running fans; building again removes the last ones; read `debug shipcost` there). `frames` (bodies held in a ship's frame, `debug/FrameScenes`: a hollow cube station with a Gravity Generator on each inner face, a deck at 45° and a deck at 30° that keeps spinning, each with pigs; needs `debug holdbodies on`).
 
 ### The showcase world
 Everything the mod has, built idle in a fresh world (`docs/showcase/README.md`). Exhibit and wing names are arguments: `showcase list` names them all.

@@ -30,6 +30,13 @@ public final class ShipSpeed {
         return Optional.ofNullable(near);
     }
 
+    /** Sets {@code ship} turning at {@code degreesPerSecond} about the world's axes, for trying a spinning or tumbling ship. */
+    public static void spin(ServerSubLevel ship, Vec3 degreesPerSecond) {
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        Vector3d wanted = new Vector3d(Math.toRadians(degreesPerSecond.x), Math.toRadians(degreesPerSecond.y), Math.toRadians(degreesPerSecond.z));
+        body.addLinearAndAngularVelocity(new Vector3d(), wanted.sub(body.getAngularVelocity(new Vector3d())));
+    }
+
     /** Gives {@code ship} this speed, in blocks a second along the world's axes. */
     public static void set(ServerSubLevel ship, Vec3 speed) {
         RigidBodyHandle body = RigidBodyHandle.of(ship);

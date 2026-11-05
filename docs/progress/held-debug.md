@@ -1,0 +1,17 @@
+## Held bodies, Phase 1.11: debug tools, and two bugs they found
+- **Done:**
+  - `scene frames` (`debug/FrameScenes`): a hollow cube station with a Gravity Generator on each inner face's middle, a deck at 45° and a deck at 30° that keeps spinning, each with pigs. It needs `debug holdbodies on`, and says so.
+  - `/void_reclaimer debug hold <targets> [up]` and `... release`: hold bodies in the nearest ship's frame by hand.
+  - `debug holdbodies on|off`: config `gravity.holdBodies` while the game runs.
+  - `debug shipspin <x> <y> <z>`: degrees a second, `debug/ShipSpeed.spin`.
+  - Photo-mode facts: a "held in ship ..., up ..., standing, pull ... g, feet ..." line.
+- **Found by the scene, fixed:**
+  - The hold rule sampled a field at vanilla's world-upright box, which for a body standing on a ceiling sits in the ceiling, behind the field's plane. It kept letting the body go. It now samples at the body's real middle (`Holds.centre`).
+  - Equal pulls where two faces' fields meet were decided by hash order, so a corner went a different way each run. They now go by direction order (`HoldRule`).
+- **Not a bug:** a body on a ship's ceiling can't suffocate, because vanilla's check looks at world blocks and a ship's are in its plot. A guard written for it was dropped: it can't be tested and isn't needed until frames on world blocks (Phase 3), which bring it back with a test.
+- **Tests:**
+  - `TestScenesGameTests.theFramesSceneHoldsItsPigs` (three ships; all six pigs held, standing and unhurt);
+  - `HeldRuleGameTests.aPigStandsOnACeilingUnhurt` (a deck turned over);
+  - `HoldRuleTest.equalPullsGoTheSameWayInAnyOrder`.
+  - Faults checked: sampling at vanilla's box (two tests caught it), and no tie-break.
+  - Found on the way: an entity in a chunk the test didn't keep entity-ticking never ticks, so the scene test keeps all three parts ticking.

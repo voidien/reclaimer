@@ -42,7 +42,9 @@ public final class HoldRule {
         double bestStrength = 0.0;
         for (Map.Entry<Key, Double> entry : totals.entrySet()) {
             double strength = Math.min(GravityField.NORMAL, entry.getValue());
-            if (best == null || strength > bestStrength) {
+            // Equal pulls (where two faces' fields meet) go the same way every time, whatever order the fields came in: by direction.
+            boolean tie = best != null && Math.abs(strength - bestStrength) <= 1.0E-12;
+            if (best == null || strength > bestStrength + 1.0E-12 || tie && entry.getKey().up().ordinal() < best.up().ordinal()) {
                 best = entry.getKey();
                 bestStrength = strength;
             }
