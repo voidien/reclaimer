@@ -192,6 +192,11 @@ public final class GravityGameTests {
 
     private static <T extends net.minecraft.world.entity.Entity> T add(ServerLevel level, T entity, double x, double y, double z) {
         entity.moveTo(x, y, z, 0f, 0f);
+        // A mob with goals wanders and jumps, onto a step or up in the air just as a test looks (it failed CI that way): without them it
+        // still falls and is pushed, but stays where the pull puts it. NoAI would stop it moving at all.
+        if (entity instanceof net.minecraft.world.entity.Mob mob) {
+            mob.goalSelector.removeAllGoals(goal -> true);
+        }
         level.addFreshEntity(entity);
         return entity;
     }
