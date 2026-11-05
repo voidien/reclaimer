@@ -117,6 +117,72 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Cargo railgun:** linked with a sensor card you carry between the two blocks. A full crate of up to 27 stacks, fired slowly, just under a Helper Drone's range at every tier. A crate knocked off course drifts as a real object you can fetch. The far end holds it in slots for funnels and pipes, and needs power to catch, or the crate crashes.
 - **Asteroid tug:** the ship block first, and you tow. A rock becomes a Sable ship when it grabs on, up to about 500 blocks, then test bigger. A clamp chooses whether it locks as blocks or stays a ship. No mining while towed.
 
+**Owner's answers on Space Engineers ideas (2026-11-05; https://claude.ai/artifact/QbHJiwgfPR7TtwS9iYDR5r), with the SpaceSimulation research (GPL-3.0, so ideas only, never its code):**
+- **Yes:**
+  - **Camera roll:** at the end of the camera's setup.
+  - **Click rewind on fast ships:** drill and laser, hand placing and breaking, nanites and ghost prints, fragments fracturing again.
+  - **G-force damage:** from hard thrust, sharp stops and a ship accelerating while you are aboard. Held bodies are still carried exactly. 10 g held or 30 g at once, in config. Parts wear first, then health, with a HUD warning first.
+  - **Asteroids:** a Sable precision test first, then smaller saves (empty sections skipped), then small asteroids drifting as ships under a cap.
+  - **The modular body:** the Drone docks into the Mech's chest as its core, the Mech into a ship, and undocking leaves a parked shell. It comes after the held-bodies phases.
+  - **Clamps:** a Mag Clamp block for ships, and the Mag Boots for bodies.
+  - **Antenna reach:** hop shell to shell, open your machines' screens in relay range, take over a helper drone, and a range module.
+  - **Blueprints:** save a ship or station, project it as a ghost, have nanites fill it from stock, and share it as a file.
+  - **Ores:** veins grow richer the further out.
+  - **Wear:** ship blocks wear and are repaired, repair drones mend stations, and bases left alone stay safe.
+  - **Ion thrusters:** weak in air.
+  - **Rover:** the Offroad wheels tested on Ruined Earth, and a rover exhibit with recipes.
+  - **Oxygen:** a greenhouse, and oxygen as a Spire input.
+  - **A component economy** (plates, motors, circuits).
+  - **Lightning:** strikes tall ships, a rod protects; it belongs to the hazards design.
+  - **A watch drone:** warns of storms and debris.
+  - **A jump drive:** very late, only to places visited, with a long charge.
+  - **A walker ship exhibit.**
+- **No:** combat (the rule stays), parachutes, hacking, construction stages, and our own subroutine blocks (CC is enough). Trade and contracts were left blank, so there is still no trading.
+- **Open, each on a decisions page before code:**
+  - components: https://claude.ai/artifact/5x4HW5UgBsZkGUZsYgnMFp
+  - block wear: https://claude.ai/artifact/MSn47uJTTMYxL6qamt1HwH
+  - G-force: https://claude.ai/artifact/NXznXTSMeYpgvyMHmNPpEU
+
+**Owner's answers on components, wear and G-force (2026-11-05, the three pages above, and three follow-ups):**
+- **Components:**
+  - **Which:** plates, motors and circuits, with late ones opening by tier (power cells, superconductors).
+  - **What they are:** our own items, which tags over existing items stand in for (an iron sheet counts as a plate, the Crafts & Additions motor as a motor), and which Create machines can make. The kinds are defined in datapacks, like dust kinds.
+  - **Where they come from:** made in the Fabricator from dust and items, and by Create machines. Wrecks hold them as loot. The Salvage Tool on a hull still gives dust and scrap.
+  - **Fabricator first:** its step 3 (storage links and auto-crafting) comes before components, and chains by hand stay possible.
+  - **Used by everything, from the start.** The Fabricator opens at Awakening, so it is the first thing built.
+  - **Dust** stays the raw stuff components are made from.
+  - **Old worlds** switch at once.
+- **Wear:**
+  - **How:** stages (worn, damaged, failing) on our hull and ship blocks; ghosts to refill for any other block that breaks on a ship. Stations as well as ships.
+  - **Causes:** crashes (wear before breaking), debris near a player, Earth weather, and G-force on a ship pulling hard.
+  - **Effects:** the wreck art's worn look, breaking sooner in a crash, and a failing machine stopping.
+  - **Repair:** helper drones on their own within range, and the Nanite Swarm from stock. It costs components and a share of the block's recipe.
+  - **Seeing it:** cracks on the block, and a holo-display or CC readout.
+- **G-force:**
+  - **Measured like an accelerometer:** a deck reads 1 g, falling reads 0.
+  - **Crash damage folds into it as an impact spike:** a hit counts the speed lost as if over a twentieth of a tick, so a 5 blocks a second crash reads about 60 g.
+  - **Who:** your body, a shell while linked, mobs, and helper drones.
+  - **How it builds:** up and down like heat.
+  - **Parts:** the frame wears first, then parts at random.
+  - **The dampener:** a setting chooses whether it may hurt.
+  - **The warning:** a meter above 5 g, with a red edge and a sound near the limit.
+
+**Build order (2026-11-05, after an architect's and a strategist's reviews):**
+0. The railgun test-world fix, then the Sable precision test.
+1. Held bodies Phase 2 to the end:
+   - 2.3 split into one camera-orientation owner, then the held camera;
+   - Phase 1.9 (held entities saved with their ship) before holding is on by default;
+   - G3 (the field shown) early.
+2. Foundations: a per-tick ship history (pose and velocity) on the server, and the module stats split.
+3. Phases 3 to 6, with Track G woven in.
+4. G-force, then click rewind, then smaller saves (a save-format change, after 1.9).
+5. Fabricator step 3, then components and a reprice, then the items waiting on prices.
+6. Blueprints and the projector, then antenna reach, then the Mag Clamp.
+7. Block wear and repair, then the watch drone, then oxygen.
+8. Late: drifting asteroids, lightning, the modular body, the jump drive.
+
+Fill-ins at any time: ion weak in air, richer veins, the rover test, the walker exhibit. The survival route (no sunlight block yet; this file and `docs/reachability.md` disagree) does not jump ahead, by the owner's call.
+
 **The old Mass Driver blocks (owner, 2026-10-31; answered above, not built):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. They come after the Monolith and the Climate Shield.
 
 **Dev tools approved (owner, 2026-10-31), to build before the link itself:** `PROGRESS.md merge=union` in `.gitattributes`; a two-run restart test helper; `/void_reclaimer link census`; `/void_reclaimer debug chunks`, plus a thread dump when CI's datagen hangs.
