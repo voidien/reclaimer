@@ -92,6 +92,19 @@ public class HelmBlock extends BaseEntityBlock {
                 ? Shapes.empty() : shape;
     }
 
+    /**
+     * The top comes with the chair however it is placed (a player, a command, the showcase), so the chair is whole at once. The Helm's own
+     * tick grows one now and then too, for a chair from an old save or one whose roof was taken away. Growing it only there made a freshly
+     * built chair's top a matter of timing: the showcase saw it on one build and not the next.
+     */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!level.isClientSide() && !oldState.is(state.getBlock())) {
+            growTop(level, pos);
+        }
+    }
+
     /** Puts the top of the chair in the block above, if nothing else is there. */
     static void growTop(Level level, BlockPos pos) {
         if (level.getBlockState(pos.above()).isAir()) {

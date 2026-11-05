@@ -99,6 +99,21 @@ public final class HelmChairGameTests {
         });
     }
 
+    /** A chair placed has its top at once, not on its next tick that grows one: what is built is whole when it is built. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPlacedChairHasItsTopAtOnce(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos helm = spot(192);
+        NaniteGameTests.inEntityTickingArea(helper, helm, 2, () -> {
+            space.setBlock(helm.above(), Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(helm, ModBlocks.HELM.get().defaultBlockState(), 3);
+            helper.assertTrue(space.getBlockState(helm.above()).is(ModBlocks.HELM_TOP.get()), "the chair had no top right after it was placed");
+            space.setBlock(helm, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(helm.above(), Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
     /** A cockpit's roof can sit right above the chair, as it always could. The chair gets its top back if the roof goes. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aRoofTakesThePlaceOfTheTopOfAChair(GameTestHelper helper) {
