@@ -15,8 +15,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * ship's pose and draws it turned to the frame's up, so a body on a moving ship's wall stays on the wall between the server's position
  * updates. Sent when a hold starts or ends, every few ticks while it lasts, and when a player starts seeing the entity.
  */
-public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded)
-        implements CustomPacketPayload {
+public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded,
+        boolean lift) implements CustomPacketPayload {
     public static final Type<HeldStatePayload> TYPE = new Type<>(VoidReclaimer.id("held_state"));
     private static final UUID NONE = new UUID(0L, 0L);
 
@@ -25,14 +25,22 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
     /** Client-side receiver, installed by the client entrypoint; keeps this class free of client references. */
     public static volatile Consumer<HeldStatePayload> clientHandler = payload -> {};
 
-    public static HeldStatePayload letGo(int entity) {
-        return new HeldStatePayload(entity, false, NONE, Direction.UP, 0.0, Vec3.ZERO, Vec3.ZERO, false);
+    /** A held body was let go; {@code lift} if it is lifted clear of the ship first, which a hand-off to another frame is not. */
+    public static HeldStatePayload letGo(int entity, boolean lift) {
+        return new HeldStatePayload(entity, false, NONE, Direction.UP, 0.0, Vec3.ZERO, Vec3.ZERO, false, lift);
+    }
+
+    /** A held body's frame. */
+    public static HeldStatePayload held(int entity, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded) {
+        return new HeldStatePayload(entity, true, ship, up, pull, feet, velocity, grounded, false);
     }
 
     private static void write(FriendlyByteBuf buf, HeldStatePayload payload) {
         buf.writeVarInt(payload.entity);
         buf.writeBoolean(payload.held);
-        if (payload.held) {
+        if (!payload.held) {
+            buf.writeBoolean(payload.lift);
+        } else {
             buf.writeUUID(payload.ship);
             buf.writeByte(payload.up.get3DDataValue());
             buf.writeDouble(payload.pull);
@@ -45,9 +53,9 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
     private static HeldStatePayload read(FriendlyByteBuf buf) {
         int entity = buf.readVarInt();
         if (!buf.readBoolean()) {
-            return letGo(entity);
+            return letGo(entity, buf.readBoolean());
         }
-        return new HeldStatePayload(entity, true, buf.readUUID(), Direction.from3DDataValue(buf.readByte()), buf.readDouble(), buf.readVec3(), buf.readVec3(), buf.readBoolean());
+        return held(entity, buf.readUUID(), Direction.from3DDataValue(buf.readByte()), buf.readDouble(), buf.readVec3(), buf.readVec3(), buf.readBoolean());
     }
 
     @Override

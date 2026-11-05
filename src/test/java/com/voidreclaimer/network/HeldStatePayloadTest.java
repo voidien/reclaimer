@@ -22,7 +22,7 @@ class HeldStatePayloadTest {
     @Test
     void aHoldComesBackWhole() {
         for (Direction up : Direction.values()) {
-            HeldStatePayload sent = new HeldStatePayload(42, true, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), up, 0.0625,
+            HeldStatePayload sent = HeldStatePayload.held(42, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), up, 0.0625,
                     new Vec3(20_481_032.5, 2.0, 20_481_036.25), new Vec3(0.01, -0.08, 0.3), up.ordinal() % 2 == 0);
             assertEquals(sent, roundTrip(sent));
         }
@@ -30,6 +30,7 @@ class HeldStatePayloadTest {
 
     @Test
     void aLetGoComesBackAsALetGo() {
-        assertEquals(HeldStatePayload.letGo(7), roundTrip(HeldStatePayload.letGo(7)));
+        assertEquals(HeldStatePayload.letGo(7, true), roundTrip(HeldStatePayload.letGo(7, true)));
+        assertEquals(HeldStatePayload.letGo(7, false), roundTrip(HeldStatePayload.letGo(7, false)));
     }
 }

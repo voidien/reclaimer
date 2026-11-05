@@ -22,6 +22,9 @@ public final class Hold {
     boolean movedThisTick;
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
     public boolean byRule;
+    /** The way a held player last walked, across up in the ship's coordinates: it stands in while the player looks straight along up. */
+    @javax.annotation.Nullable
+    public Vec3 forward;
     /** A walk across up, blocks per tick in the ship's coordinates, or zero: while it is set the body moves so, and grips otherwise. */
     public Vec3 walk = Vec3.ZERO;
     /** How far it has fallen along down since it last stood, and how far it has walked, for its steps' sounds. */
@@ -30,9 +33,15 @@ public final class Hold {
     double nextStep = 1.0;
     /** The speed it was last given in the world: anything that changes it after (a knock, a push) is added to its speed in the frame. */
     Vec3 writtenSpeed = Vec3.ZERO;
-    /** Where it was placed in the world last, and the tick before: its real speed, which leaving the frame keeps. */
+    /** Where it was first placed in the world in the last tick it was placed, and when: its real speed, which leaving the frame keeps. */
     Vec3 lastWorld;
+    long placedTick = Long.MIN_VALUE;
     Vec3 worldSpeed = Vec3.ZERO;
+    /** A held player's moving still to spend, in blocks, and the tick it was last topped up (Holds.acceptMove). */
+    double banked = Holds.MOST_BANKED;
+    long bankedTick;
+    /** How many of a held player's moves the server has taken short and sent back: a desync meter for the debug readout. */
+    public int corrections;
 
     /** The furthest it was from where the frame puts it: after its own tick, after its level's tick, and after the server's tick. */
     public double driftAfterTick;

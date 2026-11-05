@@ -406,6 +406,12 @@ public final class PhotoDebug {
         }
         lines.add("Client: player at " + place(mc.player.position())
                 + (mc.player.getVehicle() == null ? "" : ", riding at " + place(mc.player.getVehicle().position())));
+        // The field as this client feels it: its flight and its walker's engaging go by this, not by the server's.
+        Vec3 pull = com.voidreclaimer.space.ZeroGravity.pullOn(mc.player);
+        lines.add(String.format(java.util.Locale.ROOT, "Client: pull %.3f %.3f %.3f, %s, %s, %s", pull.x, pull.y, pull.z,
+                com.voidreclaimer.space.ZeroGravity.isZeroG(mc.player) ? "zero-G" : "gravity",
+                mc.player.onGround() ? "on the ground" : "off the ground",
+                com.voidreclaimer.flight.ThrusterFlight.canEngage(mc.player) ? "can engage" : "can't engage"));
         dev.ryanhcode.sable.api.sublevel.SubLevelContainer ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level);
         if (ships != null) {
             for (dev.ryanhcode.sable.sublevel.SubLevel ship : ships.getAllSubLevels()) {
@@ -418,9 +424,10 @@ public final class PhotoDebug {
             var hold = com.voidreclaimer.space.hold.Holds.of(body);
             if (hold != null) {
                 var ship = com.voidreclaimer.space.hold.Holds.ship(mc.level, hold.ship);
-                lines.add(String.format(java.util.Locale.ROOT, "Client: holds %s #%d in %s, up %s, %s, at %s",
+                lines.add(String.format(java.util.Locale.ROOT, "Client: holds %s #%d in %s, up %s, %s, at %s, feet %s, moving %.3f %.3f %.3f in the frame",
                         body.getType().toShortString(), body.getId(), ship == null ? "a ship it can't see" : ship.getName(),
-                        hold.up.getSerializedName(), hold.grounded ? "standing" : "falling", place(body.position())));
+                        hold.up.getSerializedName(), hold.grounded ? "standing" : "falling", place(body.position()), place(hold.feet),
+                        hold.velocity.x, hold.velocity.y, hold.velocity.z));
             }
         }
         return lines;

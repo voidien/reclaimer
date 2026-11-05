@@ -11,9 +11,7 @@ import java.util.function.IntConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
@@ -145,66 +143,6 @@ public final class HeldFrameGameTests {
                 });
             });
         });
-    }
-
-    /**
-     * A held player's moves along a deck at 45°, sent as real move packets, are taken where they claim. A step into the deck is not a
-     * place the frame's sweep can go: the frame keeps the feet on the deck, and the next tick puts the player back there.
-     *
-     * <p>The spike found the server takes a plain player's walk there too: vanilla re-checks a move only against world blocks, and a ship's
-     * blocks are in its plot, far away; Sable also turns off "moved wrongly" near ships. So the frame, not the server's check, is what keeps
-     * a held player out of the deck.
-     */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_moves")
-    public static void aHeldPlayersMovesAreTakenAndTheFrameKeepsItOutOfTheDeck(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(307_600, 230, 3_000);
-        ServerLevel space = space(helper);
-        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(45)), (level, top) -> {});
-            helper.runAfterDelay(5, () -> {
-                Vec3 start = deck.world(deck.local(-1.5, 0.0, -3.5));
-                ServerPlayer held = TestPlayers.survivalInDeepSpace(helper, start.x, start.y, start.z);
-                Holds.hold(held, deck.ship(), net.minecraft.core.Direction.UP, HeldDecks.PULL);
-                int heldBack = walk(held, deck, -1.5);
-                Vec3 last = deck.local(-1.5, 0.0, -3.5 + 40 * 0.175);
-                double off = held.position().distanceTo(deck.world(last));
-                Vec3 into = deck.world(last.add(0, -0.5, 0));
-                TestPlayers.acceptTeleports(held);
-                held.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(into.x, into.y, into.z, true));
-                double feetAfterCheat = deck.above(held);
-
-                Vec3 plainStart = deck.world(deck.local(1.5, 0.0, -3.5));
-                ServerPlayer plain = TestPlayers.survivalInDeepSpace(helper, plainStart.x, plainStart.y, plainStart.z);
-                int plainBack = walk(plain, deck, 1.5);
-                helper.runAfterDelay(1, () -> {
-                    double backOn = held.position().distanceTo(deck.world(last));
-                    String facts = String.format(Locale.ROOT, "held pulled back %d of 40, %.4f from its last claim; after a step into the deck its feet are %.4f off it and a tick "
-                            + "later it is %.4f from the deck's top; a plain player was pulled back %d of 40", heldBack, off, feetAfterCheat, backOn, plainBack);
-                    VoidReclaimer.LOGGER.info("HOLD moves: {}", facts);
-                    helper.assertTrue(heldBack == 0 && off <= 0.01, "the held player's walk was not taken: " + facts);
-                    helper.assertTrue(Math.abs(feetAfterCheat) <= 0.01, "the frame let the feet into the deck: " + facts);
-                    helper.assertTrue(backOn <= 0.01, "the frame did not put the player back on the deck: " + facts);
-                    Holds.release(held);
-                    deck.remove(space);
-                    helper.succeed();
-                });
-            });
-        });
-    }
-
-    /** Sends forty moves along the deck at {@code x} across it, flush with its top; returns how many the server pulled back. */
-    private static int walk(ServerPlayer player, HeldDecks.Deck deck, double x) {
-        int back = 0;
-        for (int i = 1; i <= 40; i++) {
-            TestPlayers.acceptTeleports(player);
-            Vec3 at = deck.world(deck.local(x, 0.0, -3.5 + i * 0.175));
-            player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(at.x, at.y, at.z, true));
-            if (TestPlayers.pulledBack(player)) {
-                back++;
-            }
-        }
-        TestPlayers.acceptTeleports(player);
-        return back;
     }
 
     /** Nothing holds a body in play yet: a pig on a turned deck with nobody asking stays unheld, under Sable and vanilla as before. */

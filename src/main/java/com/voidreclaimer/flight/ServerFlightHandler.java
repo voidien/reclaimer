@@ -146,7 +146,8 @@ public final class ServerFlightHandler {
     public static boolean fallHurts(Player player) {
         return !(ThrusterFlight.isActive(player) && !Energy.isExempt(player) && Energy.canPowerSystems(player)
                 && player.getData(ModAttachments.FLIGHT_SETTINGS).dampener())
-                && !com.voidreclaimer.space.ZeroGravity.isZeroG(player)
+                // A body held in a ship's frame falls along the frame's down, and is hurt by the frame's pull (space.hold.Holds).
+                && (com.voidreclaimer.space.hold.Holds.isHeld(player) || !com.voidreclaimer.space.ZeroGravity.isZeroG(player))
                 && Landers.of(player) == null;
     }
 

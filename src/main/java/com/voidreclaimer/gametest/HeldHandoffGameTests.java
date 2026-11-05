@@ -133,6 +133,32 @@ public final class HeldHandoffGameTests {
         });
     }
 
+    /** A pig moving when a frame takes it keeps that speed in the frame, once: the speed it had is not counted again as a knock. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_enter")
+    public static void aBodyTakenIntoAFrameKeepsItsSpeedOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(313_200, 260, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // An unturned deck: its coordinates run as the world's.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Mob pig = EntityType.PIG.create(space);
+                pig.setDeltaMovement(0.3, 0.0, 0.0);
+                pig = HeldDecks.heldAt(space, deck, pig, deck.local(-3.0, 3.0, 0.0));
+                double from = Holds.of(pig).feet.x;
+                Mob moving = pig;
+                helper.runAfterDelay(1, () -> {
+                    double went = Holds.of(moving).feet.x - from;
+                    helper.assertTrue(Math.abs(went - 0.3) <= 0.01, String.format(Locale.ROOT, "it went %.4f in its first tick, having 0.3", went));
+                    Holds.release(moving);
+                    moving.discard();
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     private static void tick(GameTestHelper helper, int at, int ticks, Runnable each, Runnable done) {
         if (at >= ticks) {
             done.run();
