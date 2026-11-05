@@ -8,6 +8,6 @@ public final class EarthGates {
     private EarthGates() {}
 
     public static List<Exhibit> exhibits() {
-        return List.of();
+        return List.of(new EarthGateExhibit(), new ReturnGateExhibit(), new SpireExhibit());
     }
 }
