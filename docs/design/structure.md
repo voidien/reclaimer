@@ -55,6 +55,7 @@ src/main/java/com/voidreclaimer/
 │   └── render/                   GeckoLib body/part/drone renderers, player model replacement
 ├── link/                         remote control: BodyHost (a body nobody is in), HostRole
 ├── ship/                         7b: block ship thrusters (Sable actors), ThrusterMath, the Helm (seat, PilotInput, ThrustAllocator, Ships)
+│   └── motion/                   the ship layer on Sable's public API: each ship's exact motion (ShipHistory), and the fixes built on it
 ├── compat/jei/                   @JeiPlugin + categories (only loaded when JEI present)
 ├── compat/cc/                    CC: Tweaked generic peripherals (only loaded when CC present)
 ├── compat/create/                Create hooks that are not machines: the Holo Projector as a Display Link target

@@ -102,6 +102,22 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - A ship slower than about 0.1 blocks or 0.1 radians a second falls asleep after two seconds and stops.
 - This is Sable's, not ours. GameTests that need a ship to move in a line must run within a few thousand blocks of the origin: the held-bodies spike's "drifting" decks, 300,000 blocks out, only ever turned.
 
+**The ship layer (`ship/motion`, the owner's go of 2026-11-05):**
+- Our own code on top of Sable, through its public API only. It stays clear of Sable's own code, under its authors' no-AI policy, and keeps airships and stock Sable working.
+- **Built:** `ShipHistory`, each ship's exact place, turn, centre of mass and speeds every tick on the server, after the tick's physics, with a point's speed and the ship's acceleration. The overlay's ship facts show its distance from the origin, the rounding step there, speed, spin, acceleration, and whether Sable has put it to sleep.
+- **To come, in order:**
+  - a precision corrector: it keeps the true place and nudges the ship to it when Sable's rounding has left it behind;
+  - keeping slow ships moving: every one, asteroid fragments too;
+  - a speed limit (200 blocks a second, lower if that tunnels);
+  - ship events for addons;
+  - the Station Anchor: a small station core that holds its station exactly still, up to 2,000 blocks, Replicator speed 1.5;
+  - then the extras the owner chose:
+    - a Helm switch for dampeners on empty ships;
+    - the Mag Clamp lock: rock, ships and wrecks, pulled gently together;
+    - a far-out warning;
+    - asteroid pull on ships;
+    - waking a ship when a body lands on it.
+
 **Phase 2.1, a player on foot:** a player is held when its body walks (legs, not engaged) or has no thrust; a Drone, or an engaged Mech, flies in a frame as anywhere and feels the field (the owner's answer of 2026-11-05). Its own client moves it: walking, jumping and sliding with vanilla's numbers along the frame's up (`space/hold/HeldWalk`), the way on being the look laid flat on the floor (with the view upright on the floor, exactly vanilla's way at any pitch; an upright view on a wall walks by the look laid flat until the view follows the frame in 2.2). Each tick the client sends its feet and speed in the ship's coordinates (`network/HeldMovePayload`), never a world position, which would carry the ship's motion as the client saw it; the server sweeps its own copy of the body from its feet to the claim among the ship's blocks (`Holds.acceptMove`), so a claim into a wall stops there, refuses a claim for another frame or longer than 5 blocks, works out standing, falls and steps itself, and sends the player back where it has it when it took the move short. Vanilla's move packets no longer move a held player. A teleport lets a held body go, and the hold rule takes it again where it lands.
 - **Gravity Generator** block: gravity in a sphere around it, toward itself or onto the face it stands on, on Forge Energy; settled in `docs/design/world-and-dust.md` ("Gravity Generator"). On a ship its field moves and turns with the ship (built, PR C). Standing stays world-upright on Sable, so walking on a wall or a tumbling station waits for the spike: measure Sable's share of the tick, and prototype a player moved and collided in a station's own frame.
 - **Docking Clamp** block: a visiting ship's block touching the clamp's face, with the clamp powered, is merged into the station's body (the visitor's blocks move into the station's plot); release splits it back into its own ship. Merge-while-clamped was chosen over a physics joint or freezing the visitor. A pilot at a Helm on the visitor stays in the chair through both, and while docked that Helm flies the whole station.
