@@ -1015,10 +1015,8 @@ public final class StationGameTests {
             var shapes = new com.voidreclaimer.debug.DebugShapes();
             var facts = new java.util.ArrayList<String>();
             com.voidreclaimer.debug.ShipOverlay.add(space, net.minecraft.world.phys.Vec3.atCenterOf(pos), 64.0, shapes, facts);
-            // 47, and 48 once the Helm has grown its top a tick later: a station an earlier test built has.
-            helper.assertTrue(facts.stream().anyMatch(fact -> (fact.startsWith("Ship Test Station: 47 blocks") || fact.startsWith("Ship Test Station: 48 blocks"))
-                            && !fact.contains("mass 0,")),
-                    "no ship, the wrong size (a 9 x 5 hull, the core and a Helm and its top), or no mass: " + facts);
+            helper.assertTrue(facts.stream().anyMatch(fact -> fact.startsWith("Ship Test Station: 47 blocks") && !fact.contains("mass 0,")),
+                    "no ship, the wrong size (a 9 x 5 hull, the core and a Helm), or no mass: " + facts);
             helper.assertTrue(shapes.lines().size() >= 12 + 3, "a box and a centre of mass: " + shapes.lines().size());
             var box = shapes.lines().stream().filter(line -> line.colour() == com.voidreclaimer.debug.ShipOverlay.BOX).toList();
             helper.assertTrue(box.stream().allMatch(line -> line.from().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 32.0),
