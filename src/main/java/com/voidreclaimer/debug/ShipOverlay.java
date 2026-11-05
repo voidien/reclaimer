@@ -101,5 +101,23 @@ public final class ShipOverlay {
                 velocity.length(), thrusters.size(), total);
         shapes.text(centre.add(0, 1, 0), line, BOX);
         facts.add("Ship " + line + String.format(java.util.Locale.ROOT, ", at %.1f %.1f %.1f", ship.logicalPose().position().x(), ship.logicalPose().position().y(), ship.logicalPose().position().z()));
+        facts.add("  " + motion(ship));
+    }
+
+    /**
+     * The ship layer's view of {@code ship} ({@code ship.motion}): how far it is from the origin and the smallest step Sable's physics can
+     * make there, its speed, spin and acceleration as Sable gives them, and whether Sable has put it to sleep.
+     */
+    static String motion(ServerSubLevel ship) {
+        var sample = com.voidreclaimer.ship.motion.ShipHistory.latest(ship);
+        if (sample == null) {
+            return "motion: no history yet";
+        }
+        Vec3 at = sample.centreOfMass();
+        double out = Math.max(Math.abs(at.x), Math.max(Math.abs(at.y), Math.abs(at.z)));
+        Vec3 accel = com.voidreclaimer.ship.motion.ShipHistory.acceleration(ship);
+        return String.format(Locale.ROOT, "motion: %.0f blocks out, rounding step %.6f; %.3f blocks/s, spin %.3f rad/s, accel %.3f blocks/s²%s", out,
+                com.voidreclaimer.ship.motion.ShipKinematics.roundingStep(at), sample.linear().length(), sample.angular().length(), accel.length(),
+                sample.still() ? ", asleep" : "");
     }
 }

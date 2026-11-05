@@ -1,0 +1,15 @@
+## The ship layer, part 1: each ship's exact motion (`ship/motion/ShipHistory`)
+- **Why:** the owner's go on 2026-11-05 for a ship layer of our own on Sable's public API. Its first need is each ship's exact motion.
+- **Done:**
+  - `ShipHistory` records every ship's place, turn, centre of mass and speeds (linear and angular, as Sable gives them) once a tick on the server, after the tick's physics, for the last 40 ticks. It also gives a point's speed and the ship's acceleration.
+  - `ShipKinematics` (pure) holds a point's speed on a turning ship, and the rounding step Sable's single-precision physics has at a place.
+  - The overlay's ship facts end with a "motion" line: distance from the origin, the rounding step there, speed, spin, acceleration, and "asleep".
+- **Tests:**
+  - `ShipHistoryGameTests.theHistoryHasAShipsExactMotion`: a deck drifting at 1 b/s and turning at 0.5 rad/s, near the origin. The history has both, a corner's speed matches how far it went, and a coasting ship doesn't accelerate.
+  - `ShipKinematicsTest`.
+  - Faults checked: the turning's cross product flipped, and the record skipped. Each was caught.
+- **Owner's answers** (https://claude.ai/artifact/7EMjX846M2VSoVVyy3GgV8):
+  - Speed limit: 200 b/s, lower by 50 each time if it tunnels.
+  - Station Anchor: assembles a small station, holds it exactly still, has a switch to drift, tiers later; up to 2,000 blocks, Replicator 1.5; placeholders.
+  - Every slow ship, asteroid fragments too, keeps its speed.
+  - The extras listed in `docs/design/ships-and-stations.md`, "The ship layer".
