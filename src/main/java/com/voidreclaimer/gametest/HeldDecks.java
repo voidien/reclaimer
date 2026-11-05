@@ -1,0 +1,100 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.space.hold.Holds;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.function.BiConsumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/**
+ * A deck for the held-body spike: a square of iron assembled as a Sable ship and turned, with its top in the ship's own coordinates so a
+ * test can put bodies on it and read how far they rest above it. Shared by {@code HeldFrameGameTests} and {@code HeldFrameBench}.
+ */
+final class HeldDecks {
+    /** Normal gravity, as a Gravity Generator's full strength pulls. */
+    static final double PULL = 0.08;
+
+    /** The deck as a ship, and the middle of its top face in the ship's coordinates, where up is {@link Direction#UP}. */
+    record Deck(ServerSubLevel ship, Vec3 top) {
+        /** A point at {@code along} across the deck and {@code above} its top, in the ship's coordinates. */
+        Vec3 local(double x, double above, double z) {
+            return top.add(x, above, z);
+        }
+
+        Vec3 world(Vec3 local) {
+            return ship.logicalPose().transformPosition(local);
+        }
+
+        /** How far {@code entity}'s feet are above the deck, in the ship's coordinates. */
+        double above(Entity entity) {
+            var hold = Holds.of(entity);
+            Vec3 feet = hold != null ? hold.feet : ship.logicalPose().transformPositionInverse(entity.position());
+            return feet.y - top.y;
+        }
+
+        void remove(ServerLevel level) {
+            SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+        }
+    }
+
+    private HeldDecks() {}
+
+    /**
+     * Clears around {@code pos}, lays a deck {@code 2 * half + 1} blocks square on it (and whatever {@code extra} adds on its top, at
+     * offsets from the middle block above it), assembles it and turns it by {@code turn} about its middle.
+     */
+    static Deck build(ServerLevel level, BlockPos pos, int half, Quaterniond turn, BiConsumer<ServerLevel, BlockPos> extra) {
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-half - 4, -half - 4, -half - 4), pos.offset(half + 4, half + 4, half + 4))) {
+            if (!level.getBlockState(at).isAir()) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-half, 0, -half), pos.offset(half, 0, half))) {
+            level.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+        }
+        extra.accept(level, pos.above());
+        var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, 4000, null);
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, pos, gathered.blocks(), gathered.boundingBox());
+        ship.setName("Held deck " + pos.getX());
+        Vec3 top = ship.logicalPose().transformPositionInverse(new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5));
+        RigidBodyHandle handle = RigidBodyHandle.of(ship);
+        handle.teleport(new Vector3d(ship.logicalPose().position()), turn);
+        return new Deck(ship, top);
+    }
+
+    /** Puts {@code entity} at {@code local} on the deck, held to it and pulled at normal gravity. A mob loses its goals: it falls but doesn't wander. */
+    static <T extends Entity> T heldAt(ServerLevel level, Deck deck, T entity, Vec3 local) {
+        Vec3 world = deck.world(local);
+        entity.moveTo(world.x, world.y, world.z, 0f, 0f);
+        if (entity instanceof Mob mob) {
+            mob.goalSelector.removeAllGoals(goal -> true);
+        }
+        level.addFreshEntity(entity);
+        Holds.hold(entity, deck.ship(), Direction.UP, PULL);
+        return entity;
+    }
+
+    /** Spins the deck about its own up and moves it along, from now on (nothing slows a ship in deep space). */
+    static void setMoving(Deck deck, double spin, Vec3 drift) {
+        RigidBodyHandle handle = RigidBodyHandle.of(deck.ship());
+        Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
+        handle.addLinearAndAngularVelocity(new Vector3d(drift.x, drift.y, drift.z), new Vector3d(up.x, up.y, up.z).mul(spin));
+    }
+
+    /** How far the deck has turned since {@code before}, in degrees. */
+    static double turnedSince(Deck deck, Quaterniond before) {
+        Quaterniond now = new Quaterniond(deck.ship().logicalPose().orientation());
+        return Math.toDegrees(now.difference(before, new Quaterniond()).angle());
+    }
+}

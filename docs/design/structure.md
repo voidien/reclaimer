@@ -12,6 +12,7 @@ src/main/java/com/voidreclaimer/
 │                                 ModRecipeTypes, ModRecipeSerializers, ModCreativeTabs
 ├── network/                      CustomPacketPayload records + ModPayloads registrar
 ├── space/                        Phase 1: dimension keys, spawn/respawn, dimension lock, zero-G, void boundary
+│   └── hold/                     bodies held in a ship's frame (the hybrid on Sable): the sweep in the ship's coordinates, holds
 ├── energy/                       Phase 1: per-player energy (replaces hunger), sunlight charging
 ├── command/                      /void_reclaimer debug commands
 ├── debug/                        debug tools: readouts, overlays, test scenes, Ponder structures (PonderStructures)

@@ -1,0 +1,44 @@
+package com.voidreclaimer.mixin;
+
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.HeldEntity;
+import com.voidreclaimer.space.hold.Holds;
+import javax.annotation.Nullable;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * A held body ({@link Holds}) is moved in its ship's frame. Every {@code move} of one goes there instead, so neither vanilla's collision of
+ * its world-upright box nor Sable's, which lives inside {@code move}, runs for it. For a body nobody holds this is one field read.
+ */
+@Mixin(Entity.class)
+abstract class HeldEntityMixin implements HeldEntity {
+    @Unique
+    @Nullable
+    private Hold void_reclaimer$hold;
+
+    @Override
+    @Nullable
+    public Hold void_reclaimer$hold() {
+        return void_reclaimer$hold;
+    }
+
+    @Override
+    public void void_reclaimer$setHold(@Nullable Hold hold) {
+        void_reclaimer$hold = hold;
+    }
+
+    @Inject(method = "move", at = @At("HEAD"), cancellable = true)
+    private void void_reclaimer$moveHeld(MoverType type, Vec3 delta, CallbackInfo ci) {
+        if (void_reclaimer$hold != null) {
+            Holds.move((Entity) (Object) this, type, delta);
+            ci.cancel();
+        }
+    }
+}

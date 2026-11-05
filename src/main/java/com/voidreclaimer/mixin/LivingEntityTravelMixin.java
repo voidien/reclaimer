@@ -13,12 +13,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Vanilla travel applies air drag every tick, which would stop zero-G drift. For the local player under thruster
- * flight, travel is replaced by {@link ThrusterFlight#travel}. Covers {@code Player.travel}, which ends in this method.
+ * flight, travel is replaced by {@link ThrusterFlight#travel}. Covers {@code Player.travel}, which ends in this method. A body held in a
+ * ship's frame travels there ({@code space.hold.Holds}).
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityTravelMixin {
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
     private void void_reclaimer$thrusterTravel(Vec3 travelVector, CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        // A body held in a ship's frame is moved there, on the side that moves it (vanilla's own gate inside travel).
+        if (com.voidreclaimer.space.hold.Holds.isHeld(self) && self.isControlledByLocalInstance()) {
+            com.voidreclaimer.space.hold.Holds.travel(self);
+            ci.cancel();
+            return;
+        }
         if ((Object) this instanceof Player player && player.isLocalPlayer() && ThrusterFlight.isActive(player)) {
             ThrusterFlight.travel(player);
             ci.cancel();
