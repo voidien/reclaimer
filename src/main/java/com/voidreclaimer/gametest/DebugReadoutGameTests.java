@@ -79,6 +79,39 @@ public final class DebugReadoutGameTests {
         });
     }
 
+    /**
+     * Looking down at a ship's deck: the block is read with its ship and its real distance, and an entity between the eye and the deck is
+     * still found. A ship's block is hit in its plot, far from the world; the distance was millions and the entity search spanned to the
+     * plot, which Sable refused.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aShipsBlockIsReadWhereTheShipIs(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(93_400, 300, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, origin, 3, new org.joml.Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 eye = deck.world(deck.local(0.25, 4.0, 0.25));
+                Vec3 down = new Vec3(0, -1, 0);
+                DebugReadout.Target target = DebugReadout.target(space, eye, down);
+                helper.assertTrue(target.pos() != null && com.voidreclaimer.ship.Ships.shipAt(space, target.pos()) == deck.ship(),
+                        "the deck's block, in its plot: " + target);
+                helper.assertTrue(Math.abs(target.distance() - 4.0) <= 0.05, "the deck is 4 below the eye, not " + target.distance());
+                List<String> lines = DebugReadout.lines(space, eye, down, null);
+                helper.assertTrue(lines.get(0).contains(" on ship " + deck.ship().getName() + " (4.0 away)"), lines.get(0));
+                Entity stand = EntityType.ARMOR_STAND.create(space);
+                stand.setNoGravity(true);
+                stand.setPos(eye.x, eye.y - 3.0, eye.z);
+                space.addFreshEntity(stand);
+                DebugReadout.Target seen = DebugReadout.target(space, eye, down);
+                stand.discard();
+                deck.remove(space);
+                helper.assertTrue(seen.entity() == stand, "the armour stand between the eye and the deck: " + seen);
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void emptySpaceSaysSoAndStillDescribesThePlace(GameTestHelper helper) {
         BlockPos origin = new BlockPos(93_200, 300, 0);
