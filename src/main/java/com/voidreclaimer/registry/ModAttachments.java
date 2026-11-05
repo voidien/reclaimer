@@ -156,6 +156,11 @@ public final class ModAttachments {
             () -> AttachmentType.<java.util.List<com.voidreclaimer.probe.ProbeFlight>>builder(() -> java.util.List.of())
                     .serialize(com.voidreclaimer.probe.ProbeFlight.CODEC.listOf())
                     .build());
+    /** What the showcase has built in this world (debug/showcase), on the deep space level. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.debug.showcase.ShowcaseState>> SHOWCASE = ATTACHMENT_TYPES.register("showcase",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.debug.showcase.ShowcaseState.EMPTY)
+                    .serialize(com.voidreclaimer.debug.showcase.ShowcaseState.CODEC)
+                    .build());
     public static final Supplier<AttachmentType<com.voidreclaimer.relic.RelicsCleared>> RELICS_CLEARED = ATTACHMENT_TYPES.register("relics_cleared",
             () -> AttachmentType.builder(() -> com.voidreclaimer.relic.RelicsCleared.NONE)
                     .serialize(com.voidreclaimer.relic.RelicsCleared.CODEC)

@@ -14,6 +14,8 @@ src/main/java/com/voidreclaimer/
 ├── space/                        Phase 1: dimension keys, spawn/respawn, dimension lock, zero-G, void boundary
 ├── energy/                       Phase 1: per-player energy (replaces hunger), sunlight charging
 ├── command/                      /void_reclaimer debug commands
+├── debug/                        debug tools: readouts, overlays, test scenes, Ponder structures (PonderStructures)
+│   └── showcase/                 the showcase world: exhibits, the build queue, labels, the tour
 ├── mixin/                        Mixins (only where no NeoForge event exists); config: void_reclaimer.mixins.json
 ├── flight/                       Phase 2: ThrusterFlight physics (shared), stats, input, settings, server checks
 ├── dust/                         Phase 3: DustNoise sampler, cloud queries, accumulation
