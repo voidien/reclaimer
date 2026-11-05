@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.station.GravityGeneratorBlock;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
@@ -394,6 +395,102 @@ public final class GravityGameTests {
                 clear(level, pos, 10);
                 helper.succeed();
             });
+        });
+    }
+
+    /** The ship whose blocks hold a Gravity Generator, nearest {@code pos}, and that generator, in the ship's plot. */
+    @org.jetbrains.annotations.Nullable
+    private static GravityGeneratorBlockEntity aboard(ServerLevel level, BlockPos pos) {
+        GravityGeneratorBlockEntity best = null;
+        double bestDistance = 32.0 * 32.0;
+        for (dev.ryanhcode.sable.sublevel.ServerSubLevel ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            if (ship.isRemoved()) {
+                continue;
+            }
+            for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(level, ship)) {
+                if (level.getBlockEntity(at) instanceof GravityGeneratorBlockEntity generator) {
+                    double distance = ship.logicalPose().transformPosition(Vec3.atCenterOf(at)).distanceToSqr(Vec3.atCenterOf(pos));
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        best = generator;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The one field within two blocks of where the ship now has {@code generator}, which must be on it. */
+    private static com.voidreclaimer.space.GravityFields.Field fieldOf(GameTestHelper helper, ServerLevel level, GravityGeneratorBlockEntity generator) {
+        var ship = com.voidreclaimer.ship.Ships.shipAt(level, generator.getBlockPos());
+        helper.assertTrue(ship != null, "the generator is not on a ship");
+        Vec3 where = ship.logicalPose().transformPosition(Vec3.atCenterOf(generator.getBlockPos()));
+        var found = com.voidreclaimer.space.GravityFields.fields(level).stream().filter(field -> field.centre().distanceTo(where) < 2.0).toList();
+        helper.assertTrue(found.size() == 1, "fields by the generator at " + where + ": " + found);
+        var field = found.get(0);
+        Vec3 up = ship.logicalPose().transformNormal(new Vec3(0, 1, 0));
+        helper.assertTrue(field.centre().distanceTo(where) < 1.0E-3 && field.up().distanceTo(up) < 1.0E-3,
+                "the field is at " + field.centre() + " facing " + field.up() + ", the ship has the generator at " + where + " facing " + up);
+        return field;
+    }
+
+    /**
+     * A field on a ship moves and turns with it: on a deck turned on its side, a plane field pulls toward the deck, which now faces
+     * sideways, so nothing stands; set upright again, turned about the vertical, it stands things on the deck again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "gravity_on_a_ship")
+    public static void aFieldTurnsWithItsShip(GameTestHelper helper) {
+        net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(com.voidreclaimer.space.ModDimensions.DEEP_SPACE);
+        BlockPos pos = new BlockPos(292_000, 230, 3_000);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        GravityGeneratorBlockEntity[] generator = new GravityGeneratorBlockEntity[1];
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            AeronauticsGameTests.command(server, space, pos, "fill " + (pos.getX() - 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() - 1) + " "
+                    + (pos.getX() + 1) + " " + (pos.getY() - 1) + " " + (pos.getZ() + 1) + " minecraft:iron_block");
+            running(space, pos, Direction.UP, GravityMode.PLANE, 8, 1.0);
+            helper.startSequence()
+                    .thenExecute(() -> AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + pos.getX() + " " + (pos.getY() - 1) + " " + pos.getZ()))
+                    .thenWaitUntil(() -> {
+                        generator[0] = aboard(space, pos);
+                        helper.assertTrue(generator[0] != null && generator[0].isLit(), "no running generator went aboard");
+                    })
+                    .thenExecute(() -> {
+                        AeronauticsGameTests.nameShip(server, space, pos);
+                        var field = fieldOf(helper, space, generator[0]);
+                        Vec3 above = field.centre().add(0, 3, 0);
+                        helper.assertTrue(com.voidreclaimer.space.ZeroGravity.stands(com.voidreclaimer.space.GravityFields.pull(space, above)), "a level deck's field does not stand things");
+                        var shapes = new com.voidreclaimer.debug.DebugShapes();
+                        var facts = new java.util.ArrayList<String>();
+                        com.voidreclaimer.debug.GravityOverlay.add(space, field.centre(), 16, shapes, facts, null);
+                        helper.assertTrue(facts.stream().anyMatch(line -> line.startsWith("Gravity field: plane")) && shapes.lines().size() > 100,
+                                "the overlay shows " + facts + " in " + shapes.lines().size() + " lines");
+                        var ship = com.voidreclaimer.ship.Ships.shipAt(space, generator[0].getBlockPos());
+                        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                        body.teleport(new org.joml.Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond().rotateX(Math.PI / 2));
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        var field = fieldOf(helper, space, generator[0]);
+                        helper.assertTrue(field.up().distanceTo(new Vec3(0, 0, 1)) < 1.0E-3, "turned on its side, the deck faces " + field.up());
+                        Vec3 off = field.centre().add(field.up().scale(3));
+                        Vec3 pull = com.voidreclaimer.space.GravityFields.pull(space, off);
+                        helper.assertTrue(pull.distanceTo(new Vec3(0, 0, -GravityField.NORMAL)) < 1.0E-6, "off a deck on its side the pull is " + pull);
+                        helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(space, BlockPos.containing(off)), "a sideways pull let things stand");
+                        var ship = com.voidreclaimer.ship.Ships.shipAt(space, generator[0].getBlockPos());
+                        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
+                                .teleport(new org.joml.Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond().rotateY(Math.PI / 2));
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        var field = fieldOf(helper, space, generator[0]);
+                        helper.assertTrue(field.up().distanceTo(new Vec3(0, 1, 0)) < 1.0E-3, "set upright again, the deck faces " + field.up());
+                        helper.assertTrue(!com.voidreclaimer.space.ZeroGravity.isZeroG(space, BlockPos.containing(field.centre().add(0, 3, 0))), "upright again, nothing stands");
+                        AeronauticsGameTests.removeShip(server, space, pos);
+                        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+                    })
+                    .thenSucceed();
         });
     }
 }

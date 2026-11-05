@@ -1,0 +1,4 @@
+## Gravity Generator, PR C: on ships, and the overlay
+- **Done:** a field on a ship moves and turns with it, through the ship's pose (`GravityFields`, from PR B); `GravityGameTests.aFieldTurnsWithItsShip` assembles a deck with a generator, turns it on its side (the pull goes sideways and nothing stands) and upright again about the vertical (it stands things again), in a batch of its own.
+- **Debug:** `debug/GravityOverlay`, in photo mode's overlay (O, `/vrphoto overlay true`): each running field's sphere as three violet rings, its pull in pink (a plane's onto its surface, a point's inward from six sides), a label with mode, radius and strength, and a white arrow for the pull on you, with "stands" or "holds to a surface" in the facts and the shot's text file.
+- **Fault-checked:** the field's facing not turned with the ship, its middle not moved with the ship, and the overlay's rings, each caught.
