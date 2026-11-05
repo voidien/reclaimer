@@ -75,11 +75,26 @@ public final class Holds {
         return hold;
     }
 
-    /** Lets {@code entity} go, keeping its real speed in the world: the frame's motion and its own. */
+    /** The most a body is lifted to get its world-upright box clear of the ship when it is let go. */
+    public static final double MOST_LIFT = 1.5;
+    private static final double LIFT_STEP = 0.02;
+
+    /**
+     * Lets {@code entity} go, keeping its real speed in the world: the frame's motion and its own. A body standing on a turned deck has its
+     * world-upright box in the deck, which vanilla and Sable would kick it out of, so it is first lifted along its up until that box is clear.
+     */
     public static void release(Entity entity) {
+        release(entity, true);
+    }
+
+    private static void release(Entity entity, boolean liftClear) {
         Hold hold = of(entity);
         if (hold == null) {
             return;
+        }
+        SubLevel ship = liftClear ? ship(entity.level(), hold.ship) : null;
+        if (ship != null) {
+            liftClear(entity, hold, ship.logicalPose());
         }
         ((HeldEntity) entity).void_reclaimer$setHold(null);
         Set<Entity> held = HELD.get(entity.level());
@@ -95,6 +110,43 @@ public final class Holds {
         if (hold != null) {
             hold.walk = localWalk;
         }
+    }
+
+    /** Lifts {@code entity} along its frame's up, a little at a time, until its world-upright box meets none of the ship's blocks. */
+    private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {
+        Vec3 up = pose.transformNormal(hold.upVector()).normalize();
+        AABB box = entity.getBoundingBox();
+        for (double lift = 0.0; lift <= MOST_LIFT; lift += LIFT_STEP) {
+            AABB moved = box.move(up.scale(lift));
+            if (!inShip(entity.level(), pose, moved)) {
+                if (lift > 0.0) {
+                    Vec3 at = entity.position().add(up.scale(lift));
+                    entity.setPos(at.x, at.y, at.z);
+                }
+                return;
+            }
+        }
+    }
+
+    /** Whether a box in the world overlaps any of the ship's blocks, each turned with the ship. */
+    private static boolean inShip(Level level, Pose3dc pose, AABB world) {
+        AABB plot = null;
+        for (double x : new double[] {world.minX, world.maxX}) {
+            for (double y : new double[] {world.minY, world.maxY}) {
+                for (double z : new double[] {world.minZ, world.maxZ}) {
+                    Vec3 local = pose.transformPositionInverse(new Vec3(x, y, z));
+                    AABB point = new AABB(local, local);
+                    plot = plot == null ? point : plot.minmax(point);
+                }
+            }
+        }
+        com.voidreclaimer.body.BodyBoxes.Box body = com.voidreclaimer.body.BodyBoxes.Box.of(world.deflate(1.0E-4));
+        for (AABB part : parts(level, plot)) {
+            if (com.voidreclaimer.body.BodyBoxes.push(body, com.voidreclaimer.body.BoxCollision.onShip(pose, part)).isPresent()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Sets a held body's speed relative to its ship, in the ship's coordinates: a test's push. */
@@ -154,8 +206,9 @@ public final class Holds {
             return;
         }
         if (hold != null) {
-            // Another face of the ship, or another ship: the body goes over with the speed it has.
-            letGo(entity, hold);
+            // Another face of the ship, or another ship: the body goes over where it is, with the speed it has.
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
+            release(entity, false);
         }
         hold(entity, ship, frame.up(), frame.pull()).byRule = true;
     }
@@ -210,6 +263,12 @@ public final class Holds {
             return;
         }
         long start = System.nanoTime();
+        Pose3dc pose = ship.logicalPose();
+        // A knock, a push or an explosion since the last tick changed the body's speed in the world: that change goes into the frame too.
+        Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
+        if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
+            hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
+        }
         Vec3 up = hold.upVector();
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         Vec3 normal = up.scale(velocity.dot(up));
@@ -219,9 +278,46 @@ public final class Holds {
         } else if (hold.grounded) {
             velocity = normal.add(velocity.subtract(normal).scale(GROUND_FRICTION));
         }
+        Vec3 feetBefore = hold.feet;
+        boolean stoodBefore = hold.grounded;
         hold.velocity = sweep(entity, hold, velocity, entity.maxUpStep(), true);
-        place(entity, ship.logicalPose(), hold, true);
+        Vec3 moved = hold.feet.subtract(feetBefore);
+        fallAndStep(entity, hold, moved, stoodBefore);
+        place(entity, pose, hold, true);
         cost(System.nanoTime() - start);
+    }
+
+    /** A change of speed smaller than this is vanilla's own rounding, not a knock. */
+    private static final double OUTSIDE = 0.005;
+
+    /**
+     * A fall builds up along the frame's down while the body is off the ground, and on landing hurts as one from the height that reaches
+     * the same speed at normal gravity: the distance times the pull's share of it. A body walking on the ground makes its steps' sounds,
+     * from the block under its feet in the frame.
+     */
+    private static void fallAndStep(LivingEntity entity, Hold hold, Vec3 moved, boolean stoodBefore) {
+        Vec3 up = hold.upVector();
+        double along = moved.dot(up);
+        if (!hold.grounded) {
+            hold.localFall += Math.max(0.0, -along);
+        } else {
+            if (!stoodBefore && hold.localFall > 0.0) {
+                float distance = (float) (hold.localFall * hold.pull / com.voidreclaimer.space.GravityField.NORMAL);
+                entity.causeFallDamage(distance, 1.0f, entity.damageSources().fall());
+            }
+            hold.localFall = 0.0;
+            hold.walked += moved.subtract(up.scale(along)).length();
+            if (hold.walked >= hold.nextStep) {
+                hold.nextStep = hold.walked + 1.0;
+                BlockPos under = BlockPos.containing(hold.feet.subtract(up.scale(0.2)));
+                BlockState state = entity.level().getBlockState(under);
+                if (!state.isAir() && !entity.isSilent()) {
+                    var sound = state.getSoundType(entity.level(), under, entity);
+                    entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound.getStepSound(), entity.getSoundSource(),
+                            sound.getVolume() * 0.15f, sound.getPitch());
+                }
+            }
+        }
     }
 
     /**
@@ -251,6 +347,9 @@ public final class Holds {
         FrameSweep.Swept swept = FrameSweep.sweep(box, parts, velocity, hold.up, step);
         hold.feet = hold.feet.add(swept.move());
         hold.grounded = swept.grounded() || (!ownMove && hold.grounded);
+        entity.horizontalCollision = swept.hitAcross();
+        entity.verticalCollision = swept.hitUp();
+        entity.verticalCollisionBelow = swept.grounded();
         double kept0 = keep(velocity.x, swept.move().x, swept.stepped() && hold.up.getAxis() == Direction.Axis.X);
         double kept1 = keep(velocity.y, swept.move().y, swept.stepped() && hold.up.getAxis() == Direction.Axis.Y);
         double kept2 = keep(velocity.z, swept.move().z, swept.stepped() && hold.up.getAxis() == Direction.Axis.Z);
@@ -275,6 +374,8 @@ public final class Holds {
         entity.setPos(world.x, world.y, world.z);
         if (setSpeed) {
             entity.setDeltaMovement(pose.transformNormal(hold.velocity));
+            // Only the speed the frame gives is the frame's: what anything else gives before the next travel is a knock, added then.
+            hold.writtenSpeed = entity.getDeltaMovement();
         }
         entity.setOnGround(hold.grounded);
         entity.resetFallDistance();

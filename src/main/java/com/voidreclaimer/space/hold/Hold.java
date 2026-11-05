@@ -22,6 +22,12 @@ public final class Hold {
     public boolean byRule;
     /** A walk across up, blocks per tick in the ship's coordinates, or zero: while it is set the body moves so, and grips otherwise. */
     public Vec3 walk = Vec3.ZERO;
+    /** How far it has fallen along down since it last stood, and how far it has walked, for its steps' sounds. */
+    double localFall;
+    double walked;
+    double nextStep = 1.0;
+    /** The speed it was last given in the world: anything that changes it after (a knock, a push) is added to its speed in the frame. */
+    Vec3 writtenSpeed = Vec3.ZERO;
     /** Where it was placed in the world last, and the tick before: its real speed, which leaving the frame keeps. */
     Vec3 lastWorld;
     Vec3 worldSpeed = Vec3.ZERO;
