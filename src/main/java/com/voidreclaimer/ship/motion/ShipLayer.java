@@ -20,7 +20,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * The ship layer's one owner of what it does to ships ({@code ship.motion}): after each of Sable's physics steps, on the server thread, it
  * walks the ships of the level that stepped once, and gives each step its turn in a fixed order, so no two fight over a ship. Through
  * Sable's public API only, which keeps stock Sable and airships working: first the precision corrector, then keeping slow ships moving,
- * then the speed limit.
+ * then the speed limit. Before each step, the sweep of fast ships' paths.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipLayer {
@@ -54,9 +54,36 @@ public final class ShipLayer {
         STEPS.remove(event.getLevel());
     }
 
+    /** Time the layer has spent since it was last asked, in nanoseconds, for {@code debug/ShipCost}. */
+    private static final java.util.concurrent.atomic.AtomicLong SPENT = new java.util.concurrent.atomic.AtomicLong();
+
+    /** The layer's time since the last call, in nanoseconds, and starts again from nothing. */
+    public static long takeSpentNanos() {
+        return SPENT.getAndSet(0);
+    }
+
+    @SubscribeEvent
+    static void beforePhysicsStep(dev.ryanhcode.sable.neoforge.event.ForgeSablePrePhysicsTickEvent event) {
+        long start = System.nanoTime();
+        ServerLevel level = levelOf(event.getPhysicsSystem());
+        if (level != null) {
+            ShipSweeper.beforeStep(level, event.getTimeStep());
+        }
+        SPENT.addAndGet(System.nanoTime() - start);
+    }
+
     @SubscribeEvent
     static void afterPhysicsStep(ForgeSablePostPhysicsTickEvent event) {
-        ServerLevel level = levelOf(event.getPhysicsSystem());
+        long start = System.nanoTime();
+        try {
+            afterPhysicsStep(event.getPhysicsSystem(), event.getTimeStep());
+        } finally {
+            SPENT.addAndGet(System.nanoTime() - start);
+        }
+    }
+
+    private static void afterPhysicsStep(SubLevelPhysicsSystem system, double seconds) {
+        ServerLevel level = levelOf(system);
         if (level == null) {
             return;
         }
@@ -64,7 +91,6 @@ public final class ShipLayer {
         if (container == null) {
             return;
         }
-        double seconds = event.getTimeStep();
         countStep(level);
         Set<UUID> here = new HashSet<>();
         // A copy: an addon's handler for a ship event may assemble or remove ships while the list is walked.
@@ -78,12 +104,14 @@ public final class ShipLayer {
             }
             here.add(ship.getUniqueId());
             ShipPrecision.correct(level, ship, handle, seconds);
+            ShipSweeper.afterStep(level, ship, handle);
             ShipKeeper.keep(level, ship, handle, seconds);
             ShipSpeedLimit.limit(level, ship, handle);
         }
         ShipPrecision.keepOnly(level, here);
         ShipKeeper.keepOnly(level, here);
         ShipSpeedLimit.keepOnly(level, here);
+        ShipSweeper.keepOnly(level, here);
     }
 
     /** The level whose physics stepped: Sable's event names its physics system, and each level has one. */

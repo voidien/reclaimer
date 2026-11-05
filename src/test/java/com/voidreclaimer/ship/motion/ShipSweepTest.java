@@ -16,7 +16,7 @@ class ShipSweepTest {
     /** A one-block-thick deck five wide, its top at y 1. */
     private static final BodyBoxes.Box DECK = BodyBoxes.Box.of(new AABB(-2.5, 0, -2.5, 2.5, 1, 2.5));
     /** A one-block plate nine wide, its bottom at y 4. */
-    private static final ShipSweep.Obstacle PLATE = new ShipSweep.Obstacle(BodyBoxes.Box.of(new AABB(-4.5, 4, -4.5, 4.5, 5, 4.5)), STILL);
+    private static final ShipSweep.Obstacle PLATE = ShipSweep.Obstacle.of(BodyBoxes.Box.of(new AABB(-4.5, 4, -4.5, 4.5, 5, 4.5)), STILL);
 
     @Test
     void aThinDeckMeetsAThinPlateAThirdOfTheWayThroughAStep() {
@@ -24,14 +24,45 @@ class ShipSweepTest {
         Optional<ShipSweep.Hit> hit = ShipSweep.firstHit(List.of(DECK), new Vector3d(0, 5, 0), List.of(PLATE));
         assertTrue(hit.isPresent());
         assertEquals(0.6, hit.get().time(), 1e-9);
+        // It meets the plate's underside: the way in is straight up.
+        assertEquals(1.0, hit.get().into().y(), 1e-9);
     }
 
     @Test
     void nothingIsMetBesideThePathAlreadyInsideOrShortOfIt() {
         assertTrue(ShipSweep.firstHit(List.of(DECK), new Vector3d(5, 0, 0), List.of(PLATE)).isEmpty(), "beside the path");
         assertTrue(ShipSweep.firstHit(List.of(DECK), new Vector3d(0, 2.9, 0), List.of(PLATE)).isEmpty(), "short of it");
+    }
+
+    @Test
+    void aShipInAWallMeetsItAtOnceGoingDeeperAndNotSlidingAlong() {
+        // 0.5 into the plate's underside: going on up meets it now; going along it, or back out, meets nothing.
         BodyBoxes.Box inside = BodyBoxes.Box.of(new AABB(-2.5, 3.5, -2.5, 2.5, 4.5, 2.5));
-        assertTrue(ShipSweep.firstHit(List.of(inside), new Vector3d(0, 5, 0), List.of(PLATE)).isEmpty(), "already inside: Sable's own contact has it");
+        Optional<ShipSweep.Hit> deeper = ShipSweep.firstHit(List.of(inside), new Vector3d(0, 5, 0), List.of(PLATE));
+        assertTrue(deeper.isPresent());
+        assertEquals(0.0, deeper.get().time(), 1e-9);
+        assertEquals(1.0, deeper.get().into().y(), 1e-9);
+        assertTrue(ShipSweep.firstHit(List.of(inside), new Vector3d(3, 0, 0), List.of(PLATE)).isEmpty(), "sliding along");
+        assertTrue(ShipSweep.firstHit(List.of(inside), new Vector3d(0, -3, 0), List.of(PLATE)).isEmpty(), "backing out");
+    }
+
+    @Test
+    void slidingAlongAWallOfSeparateBlocksCatchesOnNoSeamButMeetsAFinAhead() {
+        // A deck 0.01 into a floor of single blocks, sliding along it five a step: the next block along is no meeting.
+        java.util.List<ShipSweep.Obstacle> floor = new java.util.ArrayList<>();
+        for (int x = -10; x < 10; x++) {
+            floor.add(ShipSweep.Obstacle.of(BodyBoxes.Box.of(new AABB(x, -1, -3, x + 1, 0.01, 3)), STILL));
+        }
+        BodyBoxes.Box deck = BodyBoxes.Box.of(new AABB(-2.5, 0, -2.5, 2.5, 1, 2.5));
+        assertTrue(ShipSweep.firstHit(List.of(deck), new Vector3d(5, 0, 0), floor).isEmpty(), "caught on a seam");
+        // A one-block fin standing on the floor three blocks ahead is met.
+        floor.add(ShipSweep.Obstacle.of(BodyBoxes.Box.of(new AABB(5.5, 0, -3, 6.5, 2, 3)), STILL));
+        ShipSweep.Hit fin = ShipSweep.firstHit(List.of(deck), new Vector3d(5, 0, 0), floor).get();
+        assertEquals(floor.size() - 1, fin.obstacle());
+        // Three blocks ahead, less nothing: the 0.01 it may stay in the floor counts on every side, so it meets the fin 0.01 later.
+        assertEquals((3.0 + 0.01) / 5.0, fin.time(), 1e-9);
+        // And left out when skipped.
+        assertTrue(ShipSweep.firstHit(List.of(deck), new Vector3d(5, 0, 0), floor, java.util.Set.of(floor.size() - 1)).isEmpty());
     }
 
     @Test
@@ -47,11 +78,23 @@ class ShipSweepTest {
     @Test
     void twoShipsHeadOnMeetSoonerAndTheFirstOfTwoIsTaken() {
         // The plate comes down five as the deck goes up five: they close ten in the step and meet 3 in.
-        ShipSweep.Obstacle falling = new ShipSweep.Obstacle(PLATE.box(), new Vector3d(0, -5, 0));
+        ShipSweep.Obstacle falling = ShipSweep.Obstacle.of(PLATE.box(), new Vector3d(0, -5, 0));
         assertEquals(0.3, ShipSweep.firstHit(List.of(DECK), new Vector3d(0, 5, 0), List.of(falling)).get().time(), 1e-9);
-        ShipSweep.Obstacle nearer = new ShipSweep.Obstacle(BodyBoxes.Box.of(new AABB(-4.5, 2, -4.5, 4.5, 3, 4.5)), STILL);
+        ShipSweep.Obstacle nearer = ShipSweep.Obstacle.of(BodyBoxes.Box.of(new AABB(-4.5, 2, -4.5, 4.5, 3, 4.5)), STILL);
         ShipSweep.Hit hit = ShipSweep.firstHit(List.of(DECK), new Vector3d(0, 5, 0), List.of(PLATE, nearer)).get();
         assertEquals(1, hit.obstacle());
         assertEquals(0.2, hit.time(), 1e-9);
+    }
+
+    @Test
+    void aShipTouchesAWideWallUnderItselfNotAtTheWallsMiddle() {
+        // A deck touching the underside of a plate 48 wide reaching off to one side: they meet over the deck, its x from -2.5 to 2.5,
+        // and the plate's middle is 20 blocks away.
+        BodyBoxes.Box deck = BodyBoxes.Box.of(new AABB(-2.5, 3, -2.5, 2.5, 4, 2.5));
+        BodyBoxes.Box plate = BodyBoxes.Box.of(new AABB(-4, 4, -4, 44, 5, 4));
+        org.joml.Vector3d at = ShipSweep.touching(deck, plate);
+        assertEquals(0.0, at.x, 1e-9);
+        assertEquals(4.0, at.y, 1e-9);
+        assertEquals(0.0, at.z, 1e-9);
     }
 }

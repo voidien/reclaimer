@@ -78,6 +78,8 @@ public final class ShipCost {
     }
 
     private static final Window WINDOW = new Window();
+    /** The ship layer's own time each tick ({@code ship.motion}), kept apart: its tick column is the layer's time. */
+    private static final Window LAYER = new Window();
     private static long tickStart;
     /** Sable may step its physics off the server thread, so its times arrive through atomics. */
     private static final AtomicLong PHYSICS_START = new AtomicLong();
@@ -98,16 +100,18 @@ public final class ShipCost {
         if (tickStart != 0) {
             synchronized (WINDOW) {
                 WINDOW.add(System.nanoTime() - tickStart, PHYSICS_THIS_TICK.get(), STEPS_THIS_TICK.get());
+                LAYER.add(com.voidreclaimer.ship.motion.ShipLayer.takeSpentNanos(), 0, 0);
             }
         }
     }
 
-    @SubscribeEvent
+    /** Last of every handler before the step, and first after it, so the ship layer's own work isn't counted as Sable's. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     static void onPhysicsStart(ForgeSablePrePhysicsTickEvent event) {
         PHYSICS_START.set(System.nanoTime());
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
     static void onPhysicsEnd(ForgeSablePostPhysicsTickEvent event) {
         long start = PHYSICS_START.get();
         if (start != 0) {
@@ -126,8 +130,12 @@ public final class ShipCost {
     public static List<String> lines(MinecraftServer server) {
         Summary s = summary();
         List<String> out = new ArrayList<>();
-        out.add(String.format(Locale.ROOT, "Ship cost over the last %d ticks: tick %.2f ms mean, %.2f max; Sable physics %.2f ms mean, %.2f max, %.0f%% of the tick, %.1f steps a tick",
-                s.ticks(), s.tickMean(), s.tickMax(), s.physicsMean(), s.physicsMax(), s.share() * 100, s.stepsPerTick()));
+        Summary layer;
+        synchronized (WINDOW) {
+            layer = LAYER.summary();
+        }
+        out.add(String.format(Locale.ROOT, "Ship cost over the last %d ticks: tick %.2f ms mean, %.2f max; Sable physics %.2f ms mean, %.2f max, %.0f%% of the tick, %.1f steps a tick; the ship layer %.3f ms mean, %.3f max",
+                s.ticks(), s.tickMean(), s.tickMax(), s.physicsMean(), s.physicsMax(), s.share() * 100, s.stepsPerTick(), layer.tickMean(), layer.tickMax()));
         List<String[]> ships = new ArrayList<>();
         long total = 0;
         for (ServerLevel level : server.getAllLevels()) {

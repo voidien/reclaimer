@@ -42,7 +42,7 @@ public final class ShipCrash {
     /** How far past its own blocks a ship reaches into what it hit, in blocks. */
     private static final double REACH = 1.5;
     /** A ship with no mass on record counts as this. */
-    private static final double NO_MASS = 10.0;
+    public static final double NO_MASS = 10.0;
     private static final Map<UUID, Vector3d> LAST_SPEED = new HashMap<>();
 
     /** One block a hit could break. */
