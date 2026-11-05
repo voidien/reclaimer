@@ -121,9 +121,14 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - With the corrector on, a drifting ship is never put to sleep (its moves keep it awake), so the keeper mostly keeps spins; it keeps drifts too with the corrector off.
   - `ShipKeepMovingEvent` (`api.event`, cancellable) lets an addon let a ship rest, or change the speeds it gets back (a drag).
   - The layer walks a copy of Sable's ship list, so a handler may assemble or remove ships.
+- **Built: the speed limit** (`ShipSpeedLimit`, config `ships.speedLimit`, 100).
+  - Sable checks for contacts once a physics step. A ship that moves more than about a block in a step can pass straight through a one-block wall: overlapping it isn't enough, because once it is more than halfway in, the push out sends it out the far side. The worst case is a one-block ship flat into a one-block plate (`shipSpeedLimitBench`). At Sable's default two steps a tick, 75 to 200 blocks a second got through in 2–3 of 4 tries.
+  - So the limit is the lower of the config and 5/6 of a block a step, 16.7 blocks a second for each step a tick. The layer counts Sable's real steps from its events, so the limit follows whatever Sable's config says, and the log warns when the steps hold it under the config's.
+  - **Sable at six steps a tick** (`sub_level_substeps_per_tick = 6` in `config/sable-server.toml`): the owner's choice of 2026-11-05, so ships reach 100. The `sablePhysicsSteps` Gradle task writes it for dev runs and CI; a player's game needs the same line. Measured on the heaviest test scene (43 ships, 7,165 blocks): 1.65 ms a tick at two steps, 2.82 at five, 2.93 at six, 4.25 at ten. At ten nothing got through at 200.
+  - A ship over the limit is cut back to it after each step, its direction and spin kept, flown or not. The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
   - One subscriber, `ShipLayer`, runs each physics step's corrector and keeper in order.
 - **To come, in order:**
-  - a speed limit (200 blocks a second, lower if that tunnels);
+  - our own sweep of fast ships' paths, so no ship passes through a wall at any speed, then the limit at the owner's 200 and Sable back at two steps (the owner's choice: cheapest per tick);
   - ship events for addons;
   - the Station Anchor: a small station core that holds its station exactly still, up to 2,000 blocks, Replicator speed 1.5;
   - then the extras the owner chose:

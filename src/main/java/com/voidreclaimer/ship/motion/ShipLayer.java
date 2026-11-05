@@ -19,11 +19,40 @@ import net.neoforged.fml.common.EventBusSubscriber;
 /**
  * The ship layer's one owner of what it does to ships ({@code ship.motion}): after each of Sable's physics steps, on the server thread, it
  * walks the ships of the level that stepped once, and gives each step its turn in a fixed order, so no two fight over a ship. Through
- * Sable's public API only, which keeps stock Sable and airships working: first the precision corrector, then keeping slow ships moving.
+ * Sable's public API only, which keeps stock Sable and airships working: first the precision corrector, then keeping slow ships moving,
+ * then the speed limit.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipLayer {
+    /** Each level's physics steps: how many came in the last whole tick, and the tick being counted. */
+    private static final java.util.Map<net.minecraft.world.level.LevelAccessor, long[]> STEPS = new java.util.concurrent.ConcurrentHashMap<>();
+
     private ShipLayer() {}
+
+    /** How many physics steps Sable made in {@code level}'s last whole tick, from its own events; 0 before one has been counted. */
+    public static int stepsPerTick(net.minecraft.world.level.Level level) {
+        long[] steps = STEPS.get(level);
+        return steps == null ? 0 : (int) steps[0];
+    }
+
+    /** Counts one step of {@code level} at its game tick: {last whole tick's count, this tick, steps so far in it}. */
+    private static void countStep(ServerLevel level) {
+        long[] steps = STEPS.computeIfAbsent(level, key -> new long[] {0, Long.MIN_VALUE, 0});
+        long tick = level.getGameTime();
+        if (steps[1] != tick) {
+            if (steps[1] == tick - 1) {
+                steps[0] = steps[2];
+            }
+            steps[1] = tick;
+            steps[2] = 0;
+        }
+        steps[2]++;
+    }
+
+    @SubscribeEvent
+    static void onLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+        STEPS.remove(event.getLevel());
+    }
 
     @SubscribeEvent
     static void afterPhysicsStep(ForgeSablePostPhysicsTickEvent event) {
@@ -36,6 +65,7 @@ public final class ShipLayer {
             return;
         }
         double seconds = event.getTimeStep();
+        countStep(level);
         Set<UUID> here = new HashSet<>();
         // A copy: an addon's handler for a ship event may assemble or remove ships while the list is walked.
         for (SubLevel any : new ArrayList<>(container.getAllSubLevels())) {
@@ -49,9 +79,11 @@ public final class ShipLayer {
             here.add(ship.getUniqueId());
             ShipPrecision.correct(level, ship, handle, seconds);
             ShipKeeper.keep(level, ship, handle, seconds);
+            ShipSpeedLimit.limit(level, ship, handle);
         }
         ShipPrecision.keepOnly(level, here);
         ShipKeeper.keepOnly(level, here);
+        ShipSpeedLimit.keepOnly(level, here);
     }
 
     /** The level whose physics stepped: Sable's event names its physics system, and each level has one. */

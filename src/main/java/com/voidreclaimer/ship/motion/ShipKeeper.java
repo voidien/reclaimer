@@ -37,9 +37,12 @@ public final class ShipKeeper {
     /** Below these a ship isn't going anywhere: one resting against a wall jitters about this little. */
     static final double LEAST_LINEAR = 0.005;
     static final double LEAST_ANGULAR = 0.001;
-    /** Steady: its speeds changed this little each step, for this many steps before it went still: Sable waits two seconds, 80 steps. */
-    static final double STEADY_SHARE = 0.001;
-    static final int STEADY_STEPS = 60;
+    /**
+     * Steady: its speeds changed by under this share a second (0.1% a step at Sable's default two steps a tick), for this long before it
+     * went still. Sable waits two seconds. In seconds, so it holds whatever Sable's steps a tick.
+     */
+    static final double STEADY_RATE = 0.04;
+    static final double STEADY_SECONDS = 1.5;
     /** No tick: nothing has asked the ship to rest. */
     private static final long NEVER = -1L;
 
@@ -47,12 +50,12 @@ public final class ShipKeeper {
     public static final class Keep {
         /** For the overlay: how long its speeds have held, and whether its drift or spin is let rest at tick {@code now}. */
         public String facts(long now) {
-            return "steady " + steadySteps + " steps" + (resting(restLinear, now) ? ", drift let rest" : "") + (resting(restAngular, now) ? ", spin let rest" : "");
+            return String.format(java.util.Locale.ROOT, "steady %.2f s", steadySeconds) + (resting(restLinear, now) ? ", drift let rest" : "") + (resting(restAngular, now) ? ", spin let rest" : "");
         }
 
         Vec3 linear = Vec3.ZERO;
         Vec3 angular = Vec3.ZERO;
-        int steadySteps;
+        double steadySeconds;
         public long kept;
         /** The last game tick something asked for the ship's drift, or its spin, to stop: neither is given back for a tick after. */
         long restLinear = NEVER;
@@ -79,7 +82,7 @@ public final class ShipKeeper {
         Vec3 linear = new Vec3(l.x(), l.y(), l.z());
         Vec3 angular = new Vec3(a.x(), a.y(), a.z());
         boolean still = linear.lengthSqr() == 0.0 && angular.lengthSqr() == 0.0;
-        if (still && keep.steadySteps >= STEADY_STEPS && keep.linear.length() < SLOW_LINEAR && keep.angular.length() < SLOW_ANGULAR) {
+        if (still && keep.steadySeconds >= STEADY_SECONDS && keep.linear.length() < SLOW_LINEAR && keep.angular.length() < SLOW_ANGULAR) {
             long now = level.getGameTime();
             Vec3 backLinear = resting(keep.restLinear, now) ? Vec3.ZERO : keep.linear;
             Vec3 backAngular = resting(keep.restAngular, now) ? Vec3.ZERO : keep.angular;
@@ -93,12 +96,12 @@ public final class ShipKeeper {
                 catchUp(level, ship, handle, givenLinear, givenAngular, seconds);
                 keep.kept++;
                 // Sable needs two seconds to put it to sleep again: whatever stops it before then, a wall or another mod, isn't sleep.
-                keep.steadySteps = 0;
+                keep.steadySeconds = 0.0;
                 return;
             }
         }
-        boolean steady = close(linear, keep.linear, LEAST_LINEAR) && close(angular, keep.angular, LEAST_ANGULAR);
-        keep.steadySteps = steady ? keep.steadySteps + 1 : 0;
+        boolean steady = close(linear, keep.linear, LEAST_LINEAR, seconds) && close(angular, keep.angular, LEAST_ANGULAR, seconds);
+        keep.steadySeconds = steady ? keep.steadySeconds + seconds : 0.0;
         keep.linear = linear;
         keep.angular = angular;
     }
@@ -145,8 +148,8 @@ public final class ShipKeeper {
         return asked != NEVER && now - asked <= 1;
     }
 
-    private static boolean close(Vec3 now, Vec3 before, double least) {
-        return now.subtract(before).length() <= STEADY_SHARE * Math.max(before.length(), least) + 1.0E-12;
+    private static boolean close(Vec3 now, Vec3 before, double least, double seconds) {
+        return now.subtract(before).length() <= STEADY_RATE * seconds * Math.max(before.length(), least) + 1.0E-12;
     }
 
     /** What the keeper knows of {@code ship}, or null. */

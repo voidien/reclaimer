@@ -297,6 +297,22 @@ tasks.register('oneStartThread') {
 }
 tasks.matching { it.name in ['runData', 'runClient'] }.configureEach { dependsOn 'oneStartThread' }
 
+// Sable checks for contacts once a physics step, so a thin ship too fast for its steps passes through a thin wall. The ship layer holds
+// ships to 5/6 of a block a step (ship/motion/ShipSpeedLimit); 6 steps a tick lets them reach ships.speedLimit's 100 blocks a second
+// (the owner's choice of 2026-11-05, until our own sweep). A player's game needs the same line in config/sable-server.toml.
+tasks.register('sablePhysicsSteps') {
+    def configs = [file('run/config/sable-server.toml'), file('run-aero/config/sable-server.toml')]
+    doLast {
+        configs.each { config ->
+            config.parentFile.mkdirs()
+            def text = config.exists() ? config.text : ''
+            config.text = text =~ /(?m)^sub_level_substeps_per_tick = / ? text.replaceAll(/(?m)^sub_level_substeps_per_tick = .*$/, 'sub_level_substeps_per_tick = 6')
+                    : text + 'sub_level_substeps_per_tick = 6\n'
+        }
+    }
+}
+tasks.matching { it.name in ['runClient', 'runServer', 'runGameTestServer', 'runGameTestAeronautics'] }.configureEach { dependsOn 'sablePhysicsSteps' }
+
 // Expands ${...} properties in src/main/templates (neoforge.mods.toml).
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [
