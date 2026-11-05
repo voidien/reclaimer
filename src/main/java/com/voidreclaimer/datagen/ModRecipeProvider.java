@@ -463,6 +463,13 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.HULL_HATCH.get(), 2)
                 .define('#', standard.block().get()).pattern("###").pattern("###").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/hull_hatch"));
+        // The Sliding Hatch at Diversified: hangar doors come with the first machines; crafting from plates and Create's andesite alloy.
+        replicator(output, "sliding_hatch", ModItems.SLIDING_HATCH.get(), 2, DustCost.of(4, 1, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.SLIDING_HATCH.get(), 2)
+                .define('#', standard.block().get()).define('A', net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse("create:andesite_alloy"))
+                        .orElseThrow(() -> new IllegalStateException("Create's andesite alloy missing in datagen")))
+                .pattern("#A#").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/sliding_hatch"));
         // Lights at Diversified, with the first machines on Forge Energy; crafting from a plate, a viewport and redstone.
         replicator(output, "hull_lamp", ModItems.HULL_LAMP.get(), 4, DustCost.of(2, 3, 0, 1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_LAMP.get(), 2)

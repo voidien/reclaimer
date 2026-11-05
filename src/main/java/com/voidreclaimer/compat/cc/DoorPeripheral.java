@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
 /**
- * Lua functions of the Hull Door and Hull Hatch (a plain block: a capability peripheral). A script opens and closes them as a hand
+ * Lua functions of the Hull Door and Hull Hatch (a capability peripheral; the Sliding Hatch has its own, {@link SlidingHatchPeripheral}). A script opens and closes them as a hand
  * would, but never against a redstone signal that holds one open; {@link #isPowered()} says when that is.
  */
 public final class DoorPeripheral extends SpawnTravelPeripherals.AtBlock {
@@ -17,7 +17,7 @@ public final class DoorPeripheral extends SpawnTravelPeripherals.AtBlock {
     /** Whether it is open. */
     @LuaFunction(mainThread = true)
     public final boolean isOpen() {
-        return HullDoors.isOpen(level.getBlockState(pos));
+        return HullDoors.isOpen(level, pos);
     }
 
     /** Opens it; false if it was open already or redstone holds it. */
@@ -41,6 +41,6 @@ public final class DoorPeripheral extends SpawnTravelPeripherals.AtBlock {
     /** Whether a redstone signal holds it open, which a script can't override. */
     @LuaFunction(mainThread = true)
     public final boolean isPowered() {
-        return HullDoors.isPowered(level.getBlockState(pos));
+        return HullDoors.isPowered(level, pos);
     }
 }

@@ -1,0 +1,268 @@
+{
+  "variants": {
+    "axis=x,open=false,powered=false,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=false,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=false,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=false,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=false,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=false,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=true,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=true,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=true,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=true,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=true,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=false,powered=true,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=false,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=false,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=false,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=false,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=false,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=false,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=true,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=true,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=true,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=true,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=true,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=x,open=true,powered=true,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "y": 90
+    },
+    "axis=y,open=false,powered=false,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=false,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=false,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=false,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=false,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=false,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=true,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=true,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=true,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=true,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=true,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=false,powered=true,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=false,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=false,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=false,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=false,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=false,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=false,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=true,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=true,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=true,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=true,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=true,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=y,open=true,powered=true,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch",
+      "x": 90
+    },
+    "axis=z,open=false,powered=false,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=false,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=false,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=false,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=false,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=false,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=true,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=true,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=true,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=true,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=true,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=false,powered=true,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=false,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=false,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=false,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=false,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=false,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=false,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=true,slide=down": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=true,slide=east": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=true,slide=north": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=true,slide=south": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=true,slide=up": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    },
+    "axis=z,open=true,powered=true,slide=west": {
+      "model": "void_reclaimer:block/sliding_hatch"
+    }
+  }
+}

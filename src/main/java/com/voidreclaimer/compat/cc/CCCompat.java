@@ -51,6 +51,8 @@ public final class CCCompat {
                     com.voidreclaimer.registry.ModBlocks.PORTAL_FRAME.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new DoorPeripheral(level, pos),
                     com.voidreclaimer.registry.ModBlocks.HULL_DOOR.get(), com.voidreclaimer.registry.ModBlocks.HULL_HATCH.get());
+            event.registerBlock(capability, (level, pos, state, entity, side) -> new SlidingHatchPeripheral(level, pos),
+                    com.voidreclaimer.registry.ModBlocks.SLIDING_HATCH.get());
         }
 
         static void register() {
