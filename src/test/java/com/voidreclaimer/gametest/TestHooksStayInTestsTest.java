@@ -31,7 +31,8 @@ class TestHooksStayInTestsTest {
         Set<String> subscribers = new TreeSet<>();
         try (Stream<Path> files = Files.walk(tests)) {
             for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList()) {
-                if (Files.readString(file).contains("@EventBusSubscriber")) {
+                // The bare name, so a fully qualified annotation or an import is caught too.
+                if (Files.readString(file).contains("EventBusSubscriber")) {
                     subscribers.add(tests.relativize(file).toString());
                 }
             }
