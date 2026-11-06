@@ -183,7 +183,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 7. Block wear and repair, then the watch drone, then oxygen.
 8. Late: drifting asteroids, lightning, the modular body, the jump drive.
 
-Fill-ins at any time: ion weak in air, richer veins, the rover test, the walker exhibit. The survival route (no sunlight block yet; this file and `docs/reachability.md` disagree) does not jump ahead, by the owner's call.
+Fill-ins at any time: ion weak in air, richer veins, the rover test, the walker exhibit. The survival route (no sunlight block yet: survival stops at Expansion, as `docs/progression.md` and `docs/reachability.md` now agree) does not jump ahead, by the owner's call.
 
 **The old Mass Driver blocks (owner, 2026-10-31; answered above, not built):** the owner wants all four ideas: a **probe launcher** firing Remote Shells or relays to far spots, a **cargo railgun** firing crates between stations, an **asteroid tug** that brings rock to a base, and **derelict relics** found in space and salvaged. They come after the Monolith and the Climate Shield.
 

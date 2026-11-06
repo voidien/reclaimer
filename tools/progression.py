@@ -19,12 +19,12 @@ OUT = os.path.join(ROOT, 'docs/recipes.md')
 
 # The order of play. Update REACHABLE when a hole in docs/progression.md closes; tools/reachability.py says what a player can get.
 ORDER = ['awakening', 'first_dust', 'first_structure', 'diversified', 'expansion', 'schematic_cutting_torch', 'schematic_runaway_thruster',
-         'schematic_ark_cell', 'schematic_cargo_hold', 'schematic_minds_eye', 'schematic_seed_vault', 'starship', 'earthfall', 'dyson_tier_3', 'restoration']
+         'schematic_ark_cell', 'schematic_cargo_hold', 'schematic_minds_eye', 'schematic_seed_vault', 'starship', 'dyson_tier_2', 'earthfall', 'dyson_tier_3', 'restoration']
 REACHABLE = set(ORDER[:11])
 # Made in survival today, and can't run: what each still needs.
 STRANDED = {'cloud_siphon': 'needs rotation or Forge Energy', 'electrolyzer': 'needs rotation and piped water', 'spinner': 'needs rotation',
             'launch_controller': 'needs 64 RPM and payloads', 'charging_pad': 'needs Forge Energy'}
-MILESTONE_NAMES = {'dyson_tier_3': 'Dyson Tier 3', 'schematic_minds_eye': "Mind's Eye schematic"}
+MILESTONE_NAMES = {'dyson_tier_2': 'Dyson Tier 2', 'dyson_tier_3': 'Dyson Tier 3', 'schematic_minds_eye': "Mind's Eye schematic"}
 MACHINES = {'crushing': 'Crushing Wheels', 'milling': 'Millstone', 'mixing': 'Basin and Mixer', 'compacting': 'Basin and Press', 'pressing': 'Mechanical Press',
             'splashing': 'Fan washing', 'blasting': 'Fan blasting', 'deploying': 'Deployer', 'sequenced_assembly': 'Sequenced Assembly', 'freezing': 'Fan freezing'}
 DUST = ('metallic', 'silicate', 'ice', 'carbon')
@@ -177,6 +177,10 @@ def cell(items, lang):
 def render(lang):
     rows, machines, tests = replicator_rows(lang), machine_rows(), rig_tests()
     hints = {k.split('.')[2]: v for k, v in lang.items() if k.startswith('milestone.void_reclaimer.') and k.endswith('.hint')}
+    # A milestone missing from ORDER would drop its recipes from the page without a word, as Dyson Tier 2's five once were.
+    unknown = sorted({row['ms'] for row in rows} - set(ORDER))
+    if unknown:
+        sys.exit(f'tools/progression.py: recipes open at {", ".join(unknown)}, which ORDER does not list: add each where it comes in play')
     reachable = sum(1 for row in rows if row['st'] != 'blocked')
     out = ['# Recipes', '',
            'Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.', '',
