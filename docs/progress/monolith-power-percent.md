@@ -1,0 +1,4 @@
+## Fix: a Data Monolith with a big buffer shows the right power
+- **Found** by the repository review of 2026-11-05 (its low batch for machines). The Monolith screen's power reading was `stored * 100 / capacity` in int maths, and `machine.monolithFeBuffer` allows 100,000,000 FE: above about 21,474,836 FE stored, the product passed an int and the screen showed a negative percent.
+- **Fix:** `MachineMath.percent(long stored, long capacity)`, in long maths and clamped to 0..100, used by `MonolithBlockEntity`'s menu data. The Probe Launcher and the Cargo Railgun do the same sum in int maths, but their buffers stop at 10,000,000 FE, which fits, so they are unchanged.
+- **Test:** `MachineMathTest.percentHoldsForTheLargestBuffers` (unit): half of 100,000,000 FE reads 50. The Monolith's screen reading at the default buffer stays covered by `MonolithGameTests.theScreenTakesTributesAndShowsTrust`.

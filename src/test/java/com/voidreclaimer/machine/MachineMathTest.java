@@ -32,4 +32,13 @@ class MachineMathTest {
         assertEquals(-1, MachineMath.cycleTicks(10f, 16, 60));
         assertEquals(21, MachineMath.cycleTicks(192f, 16, 60 + 3)); // 63 / 3 = 21
     }
+
+    /** A Data Monolith's buffer may be 100,000,000 FE: half of it read as a negative percent in int maths. */
+    @Test
+    void percentHoldsForTheLargestBuffers() {
+        assertEquals(50, MachineMath.percent(50_000_000, 100_000_000));
+        assertEquals(100, MachineMath.percent(100_000_000, 100_000_000));
+        assertEquals(50, MachineMath.percent(4_000, 8_000));
+        assertEquals(0, MachineMath.percent(0, 0));
+    }
 }

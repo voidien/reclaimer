@@ -77,7 +77,7 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider, Ra
         @Override
         public int get(int index) {
             return switch (index) {
-                case MonolithMenu.POWER -> stored * 100 / Math.max(energyCapacity(), 1);
+                case MonolithMenu.POWER -> com.voidreclaimer.machine.MachineMath.percent(stored, energyCapacity());
                 case MonolithMenu.TRUST -> trust();
                 case MonolithMenu.HOUSES -> village.finished();
                 case MonolithMenu.VILLAGERS -> villagers;
