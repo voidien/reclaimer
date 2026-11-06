@@ -158,7 +158,7 @@ public final class ShipOverlay {
         var keep = com.voidreclaimer.ship.motion.ShipKeeper.keep(ship);
         if (ship.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             long limited = com.voidreclaimer.ship.motion.ShipSpeedLimit.limited(ship);
-            corrected += String.format(Locale.ROOT, "; speed limit %.1f (Sable: %d steps a tick)%s", com.voidreclaimer.ship.motion.ShipSpeedLimit.limit(serverLevel),
+            corrected += String.format(Locale.ROOT, "; speed limit %.1f (Sable: %d steps a tick)%s", com.voidreclaimer.ship.motion.ShipSpeedLimit.known(ship),
                     com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(serverLevel), limited > 0 ? ", held to it " + limited + " steps" : "");
             var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(ship);
             if (sweeps != null && sweeps.fastSteps > 0) {

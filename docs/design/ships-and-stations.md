@@ -104,7 +104,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **The ship layer (`ship/motion`, the owner's go of 2026-11-05):**
 - Our own code on top of Sable, through its public API only. It stays clear of Sable's own code, under its authors' no-AI policy, and keeps airships and stock Sable working.
-- **Built:** `ShipHistory`, each ship's exact place, turn, centre of mass and speeds every tick on the server, after the tick's physics, with a point's speed and the ship's acceleration. The overlay's ship facts show its distance from the origin, the rounding step there, speed, spin, acceleration, and whether Sable has put it to sleep.
+- **Built:** `ShipHistory`, each ship's exact place, turn, centre of mass and speeds every tick on the server, after the tick's physics, with a point's speed and the ship's acceleration. Addons read it by the ship's id through `api.ship.ShipMotion` (the owner's answer of 2026-11-05: a public read instead of a moved event). The overlay's ship facts show its distance from the origin, the rounding step there, speed, spin, acceleration, and whether Sable has put it to sleep.
 - **Built: the precision corrector** (`ShipPrecision`, config `ships.precisionCorrection`, on by default).
   - After each physics step, on the server thread (`ForgeSablePostPhysicsTickEvent`), each ship's centre of mass is carried on in double precision from the speed Sable gives it, as Sable's own integrator does, and the ship is teleported there with its turn as it is.
   - Contacts and pushes reach Sable's speed, so a ship still stops at a wall.
@@ -156,6 +156,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **Gathered again after a stop:** a stop can send a ship another way or faster (a bounce, a push), so after a stop the ships it changed, and every ship that had gathered them, gather what they could meet again, along its speed as it now is, and other ships are looked for as far as the fastest one goes in a step. The trace and readout count steps whose passes ran out with something still changing (`RAN OUT` in `debug sweep`), and each step's speed once the sweep is done, what Sable moves the ship by ("set out at").
   - **Its trace:** `debug sweep [ship]` prints a ship's last 40 steps in the sweep (`debug/SweepTrace`): what each met, slowed, stopped or pushed, passes, µs, and what was given back.
   - The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
+  - **Each ship its own limit** (`ShipSpeedLimitEvent`, the owner's answer of 2026-11-05): an addon can give one ship a higher or lower limit, asked once a second, not every step. The overlay's motion line shows each ship's own.
 - **To come, in order:**
   - ship events for addons (the owner's answers of 2026-11-05: a hit, built; came to rest; a per-ship speed limit; a public read of ship history; anchored and let go with the Anchor);
   - the owner's two picks on crashes and fragments: a hit over 150 blocks a second breaks more than 32 blocks, and dust clouds slow ships and fragments as they slow a body;
