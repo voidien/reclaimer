@@ -37,28 +37,48 @@ public final class Blueprints {
     }
 
     /**
-     * Builds the design with what's in the inventory: the core section first (which may switch the layout), then the
-     * other sections, then modules, then the looks. Parts that are already right stay. Returns what was missing.
+     * What building a design came to: the parts neither the body nor the inventory had ({@code missing}), and the parts in the inventory
+     * the body refused, a section above its core's tier, say ({@code refused}), each with how many.
      */
+    public record Built(Map<Item, Integer> missing, Map<Item, Integer> refused) {}
+
+    /** Builds the design, as {@link #build}, and returns what was missing. */
     public static Map<Item, Integer> apply(ServerPlayer player, Blueprint blueprint) {
-        Map<Item, Integer> missing = new LinkedHashMap<>();
+        return build(player, blueprint).missing();
+    }
+
+    /**
+     * Builds the design with what's in the inventory: the core section first (which may switch the layout), then the
+     * other sections, then modules, then the looks. Parts that are already right stay. Tells the player what was missing and what
+     * wouldn't fit, and only says it was built when neither.
+     */
+    public static Built build(ServerPlayer player, Blueprint blueprint) {
+        Built built = new Built(new LinkedHashMap<>(), new LinkedHashMap<>());
         BodyData body = Bodies.data(player);
         if (!Blueprint.wants(blueprint.core(), body.core())) {
-            install(player, blueprint.core(), slot -> Bodies.installSection(player, Bodies.data(player).coreSocket(), slot), missing);
+            install(player, blueprint.core(), slot -> Bodies.installSection(player, Bodies.data(player).coreSocket(), slot), built);
         }
         blueprint.sections().forEach((socket, item) -> {
             if (!socket.equals(blueprint.coreSocket()) && !Blueprint.wants(item, Bodies.data(player).section(socket))) {
-                install(player, item, slot -> Bodies.installSection(player, socket, slot), missing);
+                install(player, item, slot -> Bodies.installSection(player, socket, slot), built);
             }
         });
         blueprint.modules().forEach((mount, item) -> {
             if (!Blueprint.wants(item, Bodies.data(player).module(mount))) {
-                install(player, item, slot -> Bodies.installModule(player, mount, slot), missing);
+                install(player, item, slot -> Bodies.installModule(player, mount, slot), built);
             }
         });
         Bodies.setCosmetics(player, blueprint.cosmetics());
-        player.displayClientMessage(report(missing), false);
-        return missing;
+        if (built.missing().isEmpty() && built.refused().isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.applied").withStyle(ChatFormatting.AQUA), false);
+        }
+        if (!built.missing().isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.missing", list(built.missing())).withStyle(ChatFormatting.GOLD), false);
+        }
+        if (!built.refused().isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.blueprint.refused", list(built.refused())).withStyle(ChatFormatting.GOLD), false);
+        }
+        return built;
     }
 
     /**
@@ -122,13 +142,15 @@ public final class Blueprints {
         BodyRules.Check install(int slot);
     }
 
-    private static void install(ServerPlayer player, net.minecraft.world.item.Item item, Installer installer, Map<Item, Integer> missing) {
+    private static void install(ServerPlayer player, Item item, Installer installer, Built built) {
         int slot = slotOf(player.getInventory(), item);
         if (slot < 0) {
-            missing.merge(item, 1, Integer::sum);
+            built.missing().merge(item, 1, Integer::sum);
             return;
         }
-        installer.install(slot);
+        if (installer.install(slot) != BodyRules.Check.OK) {
+            built.refused().merge(item, 1, Integer::sum);
+        }
     }
 
     /** The slot to fit {@code item} from, or -1: a plain one first, then a used one, and an artifact only when there's nothing else. */
@@ -149,12 +171,10 @@ public final class Blueprints {
         return best;
     }
 
-    private static Component report(Map<Item, Integer> missing) {
-        if (missing.isEmpty()) {
-            return Component.translatable("message.void_reclaimer.blueprint.applied").withStyle(ChatFormatting.AQUA);
-        }
+    /** "2× Rotor Arm, 1× Thruster". */
+    private static Component list(Map<Item, Integer> counts) {
         MutableComponent list = Component.empty();
-        List<Map.Entry<Item, Integer>> entries = new ArrayList<>(missing.entrySet());
+        List<Map.Entry<Item, Integer>> entries = new ArrayList<>(counts.entrySet());
         for (int i = 0; i < entries.size(); i++) {
             if (i > 0) {
                 list.append(", ");
@@ -162,6 +182,6 @@ public final class Blueprints {
             list.append(Component.translatable("message.void_reclaimer.blueprint.count", entries.get(i).getValue(),
                     entries.get(i).getKey().getDescription()));
         }
-        return Component.translatable("message.void_reclaimer.blueprint.missing", list).withStyle(ChatFormatting.GOLD);
+        return list;
     }
 }

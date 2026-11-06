@@ -1424,6 +1424,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.missing", "Blueprint built where possible. Missing: %s");
         add("message.void_reclaimer.blueprint.count", "%s× %s");
         add("message.void_reclaimer.blueprint.queued", "Queued %s Replicator jobs for missing parts.");
+        add("message.void_reclaimer.blueprint.refused", "These wouldn't fit this body, so they stayed in the pack: %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
         add("screen.void_reclaimer.module_wheel", "Tool modules");
 

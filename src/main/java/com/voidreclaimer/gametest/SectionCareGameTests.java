@@ -144,6 +144,33 @@ public final class SectionCareGameTests {
         }
     }
 
+    /**
+     * A part in the pack that the body won't take is reported as refused, and the design isn't called built (the mod review, 2026-11-06:
+     * chat said "nothing missing" with parts refused). Here the rotor arm's socket names a thruster, a module, not a section.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBlueprintSaysWhatTheBodyRefused(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 73_800.5, 80, 0.5);
+        try {
+            ItemStack blueprint = new ItemStack(ModItems.BODY_BLUEPRINT.get());
+            Blueprints.save(player, blueprint);
+            Blueprint saved = blueprint.get(ModDataComponents.BLUEPRINT.get());
+            Map<String, Item> sections = new java.util.LinkedHashMap<>(saved.sections());
+            sections.put(ARM, ModItems.THRUSTER_MK1.get());
+            Blueprint design = new Blueprint(saved.coreSocket(), sections, saved.modules(), saved.cosmetics());
+            Bodies.removeSection(player, ARM);
+            player.getInventory().add(new ItemStack(ModItems.THRUSTER_MK1.get()));
+            Blueprints.Built built = Blueprints.build(player, design);
+            helper.assertTrue(built.refused().containsKey(ModItems.THRUSTER_MK1.get()), "the refused thruster isn't reported: " + built);
+            helper.assertTrue(built.missing().isEmpty(), "missing, with everything in the pack: " + built);
+            helper.assertTrue(Bodies.data(player).section(ARM).isEmpty(), "a thruster went into the arm's socket");
+            helper.assertTrue(Blueprints.apply(player, saved).isEmpty(), "the saved design doesn't build again");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void blueprintSavesBuildsAndQueuesMissingParts(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 73_000.5, 80, 0.5);
