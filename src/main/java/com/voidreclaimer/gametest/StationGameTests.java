@@ -832,6 +832,63 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * A Backup Core built into a station stays on its owner's list: its block moves into the ship, where nothing listed it before, so a
+     * full core (one the sun no longer charges) dropped off the death screen for good. And its owner can still rename and charge it from
+     * beside it, measured where it is in the world rather than in the ship's plot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBackupCoreBuiltIntoAStationStaysListed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(111_000, 200, 3_000);
+        String name = "vr_test_" + pos.getX();
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;
+        space.setChunkForced(chunkX, chunkZ, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            command(server, space, pos, "fill " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + pos.getX() + " " + pos.getY() + " " + (pos.getZ() + 2) + " minecraft:stone");
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 2.5, pos.getY() + 1, pos.getZ() + 1.5);
+            BlockPos corePos = pos.above();
+            var state = ModBlocks.BACKUP_CORE.get().defaultBlockState();
+            space.setBlock(corePos, state, 3);
+            state.getBlock().setPlacedBy(space, corePos, state, player, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.BACKUP_CORE.get()));
+            var placed = (com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(corePos);
+            placed.setCharges(com.voidreclaimer.core.CoreCharging.MAX_CHARGES);
+            java.util.UUID id = placed.id();
+            command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south());
+                var ship = shipNamed(space, name);
+                helper.assertTrue(ship != null, "the ship was not built");
+                BlockPos aboard = null;
+                for (BlockPos block : StationAssembly.blocksOf(space, ship)) {
+                    if (space.getBlockEntity(block) instanceof com.voidreclaimer.core.BackupCoreBlockEntity) {
+                        aboard = block.immutable();
+                    }
+                }
+                helper.assertTrue(aboard != null, "the core is not aboard the ship");
+                BlockPos onShip = aboard;
+                // Past a whole second, so a core that lists itself again once a second has had its turn.
+                helper.runAfterDelay(30, () -> {
+                    var list = com.voidreclaimer.core.BackupCores.list(player);
+                    var where = net.minecraft.core.GlobalPos.of(space.dimension(), onShip);
+                    var core = (com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(onShip);
+                    boolean renamed = com.voidreclaimer.core.BackupCores.rename(player, onShip, "Aboard");
+                    String facts = list + ", the core aboard at " + onShip;
+                    TestPlayers.remove(player);
+                    remove(server, space, pos, name);
+                    helper.assertTrue(core != null && core.id().equals(id), "the core aboard is not the one placed: " + facts);
+                    helper.assertTrue(list.cores().size() == 1, "the core is not listed once: " + facts);
+                    helper.assertTrue(list.get(where).filter(entry -> entry.charges() == com.voidreclaimer.core.CoreCharging.MAX_CHARGES).isPresent(),
+                            "the core is not listed where it is now, aboard the ship: " + facts);
+                    helper.assertTrue(renamed && core.name().equals("Aboard"), "its owner beside it could not rename it: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** Runs {@code then} once the named ship is loaded or not, as asked, looking every 5 ticks. */
     static void whenShip(GameTestHelper helper, ServerLevel space, String name, boolean loaded, int looks, Runnable then) {
         if ((shipNamed(space, name) != null) == loaded) {
