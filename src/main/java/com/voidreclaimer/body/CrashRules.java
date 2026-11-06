@@ -53,6 +53,14 @@ public final class CrashRules {
         return speed <= safe ? 0 : Math.min(most, (int) Math.ceil((speed - safe) * heft(mass)));
     }
 
+    /**
+     * The most blocks a ship's hit at {@code speed} may break: {@code most}, and past {@code morePast} more in step with the speed, twice as
+     * fast twice as many (the owner's answer of 2026-11-05: a hit over 150 blocks a second breaks more than 32).
+     */
+    public static int mostForShip(double speed, int most, double morePast) {
+        return speed <= morePast ? most : (int) Math.min(Integer.MAX_VALUE, Math.floor(most * speed / morePast));
+    }
+
     private static double heft(double mass) {
         return Math.sqrt(Math.max(mass, 0.0) / PLAIN_MASS);
     }
