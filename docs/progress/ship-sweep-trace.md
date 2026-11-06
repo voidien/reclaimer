@@ -1,0 +1,9 @@
+## The ship layer: the sweep's trace (`debug sweep`)
+- **Why:** a debug tool raised after the sweep landed (debug tools have a standing yes). The overlay only counted a ship's meetings; judging the sweep, or a report of a ship going through something, needs what each step did.
+- **Done:**
+  - `debug/SweepTrace` (pure) keeps a ship's last 40 physics steps in the sweep, two seconds at Sable's two steps: tick and step, speed, boxes of the world and of ships near its path, each meeting that changed something (slowed to end the step touching, with where in the step and the share it goes; stopped against something it touched and closed on, with the closing speed and what it lost; pushed by a fast ship that stopped against it), meetings that changed nothing, passes, µs, and after the step what was held back, given back and what a contact took.
+  - `ShipSweeper` records it; a slow ship gets a step only when a fast one pushes it. `ShipSweeper.name` labels a ship by name and the start of its id, since test decks share a name.
+  - `/void_reclaimer debug sweep [ship]`: the nearest ship, or one by label, name or id start (tab completes), in chat and the log. A run of steps that met nothing is one line.
+  - The overlay's "fast steps" now counts once a step, not once a pass.
+- **Tests:** `SweepTraceTest` (4: keeps 40, the lines, a pushed slow ship, empty); `aFastShipRammingAStillOneSharesItsSpeed` now asks that the rammer's trace has its stop against the other and the other's the push. Fault checks: dropping the stop record and dropping the push record each failed it.
+- **Seen in the ram test's log:** the rammer met the other deck 0.20 through a step and went 0.202 of it, got its 159.6 back after, then stopped against it next step, closing at 200 and losing 100; the other was pushed 100 and swept itself in the second pass.

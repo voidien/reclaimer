@@ -146,6 +146,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
     A deck ramming an equal still one leaves both at exactly half its speed. The tilted bench (`shipSweepTurnedBench`) got 0 of 4 through at every speed, at two and six steps; raw it was up to 4 of 4.
   - **Cost:** 6 µs a sweep for a 25-block deck in open space, 30 µs beside a wall; eight decks at 200 beside walls take 0.5 ms a tick. Slow ships pay a speed check only. The whole ship layer on the heaviest scene: 0.08 ms a tick.
   - With the sweep off, the limit falls back to Sable's steps: 5/6 of a block a step, 16.7 blocks a second per step a tick, with a log warning.
+  - **Its trace:** `debug sweep [ship]` prints a ship's last 40 steps in the sweep (`debug/SweepTrace`): what each met, slowed, stopped or pushed, passes, µs, and what was given back.
   - The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
 - **To come, in order:**
   - ship events for addons;

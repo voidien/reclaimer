@@ -488,6 +488,20 @@ public final class ShipSpeedLimitGameTests {
                     VoidReclaimer.LOGGER.info("SPEEDLIMIT ram: {}", facts);
                     helper.assertTrue(Math.abs(hitSpeed - limit / 2) < limit * 0.15 && Math.abs(ramSpeed - limit / 2) < limit * 0.15,
                             "a ship rammed by an equal one at the limit: " + facts);
+                    // The trace (debug sweep) keeps both sides of the crash: the rammer stopped against the other, the other pushed.
+                    var rammer = com.voidreclaimer.ship.motion.ShipSweeper.trace(ram.ship());
+                    var rammed = com.voidreclaimer.ship.motion.ShipSweeper.trace(hit.ship());
+                    String rammerLines = rammer == null ? "no trace" : String.join(" | ", rammer.lines("rammer", 2));
+                    String rammedLines = rammed == null ? "no trace" : String.join(" | ", rammed.lines("rammed", 2));
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT ram trace: {} || {}", rammerLines, rammedLines);
+                    String other = com.voidreclaimer.ship.motion.ShipSweeper.name(hit.ship());
+                    helper.assertTrue(rammer != null && rammer.steps().stream().anyMatch(step -> step.events.stream().anyMatch(event ->
+                            event instanceof com.voidreclaimer.debug.SweepTrace.Stopped stop && stop.with().equals(other))),
+                            "the rammer's trace has no stop against " + other + ": " + rammerLines);
+                    String by = com.voidreclaimer.ship.motion.ShipSweeper.name(ram.ship());
+                    helper.assertTrue(rammed != null && rammed.steps().stream().anyMatch(step -> step.events.stream().anyMatch(event ->
+                            event instanceof com.voidreclaimer.debug.SweepTrace.Pushed push && push.by().equals(by) && push.given() > limit * 0.3)),
+                            "the rammed deck's trace has no push from " + by + ": " + rammedLines);
                     ram.remove(space);
                     hit.remove(space);
                     helper.succeed();

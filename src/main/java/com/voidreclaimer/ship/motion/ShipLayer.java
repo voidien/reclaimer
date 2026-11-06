@@ -35,6 +35,12 @@ public final class ShipLayer {
         return steps == null ? 0 : (int) steps[0];
     }
 
+    /** Which of this tick's physics steps in {@code level} comes next, from 0: they are counted after each step, so this is read before one. */
+    static int stepInTick(ServerLevel level) {
+        long[] steps = STEPS.get(level);
+        return steps == null || steps[1] != level.getGameTime() ? 0 : (int) steps[2];
+    }
+
     /** Counts one step of {@code level} at its game tick: {last whole tick's count, this tick, steps so far in it}. */
     private static void countStep(ServerLevel level) {
         long[] steps = STEPS.computeIfAbsent(level, key -> new long[] {0, Long.MIN_VALUE, 0});
