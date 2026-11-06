@@ -147,7 +147,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         if (owner != null) {
             tag.putUUID("owner", owner);
         }
-        tag.putUUID("id", id);
+        tag.putUUID("core_id", id);
         tag.putString("name", name);
         tag.putInt("charges", charges);
         tag.putInt("sun_progress", sunProgress);
@@ -157,8 +157,8 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
-        if (tag.hasUUID("id")) {
-            id = tag.getUUID("id");
+        if (tag.hasUUID("core_id")) {
+            id = tag.getUUID("core_id");
         }
         name = tag.getString("name");
         charges = Math.max(0, Math.min(CoreCharging.MAX_CHARGES, tag.getInt("charges")));

@@ -79,6 +79,33 @@ public final class BackupCoreGameTests {
         });
     }
 
+    /**
+     * A core keeps its id through a save, as a chunk saves it (with its type under "id"): the id was once saved under "id" too, so the type
+     * overwrote it and every load made a new one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCoreKeepsItsIdThroughASave(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(59_000, 80, 300);
+        NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            try {
+                BlockPos pos = origin.offset(2, 0, 0);
+                space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                place(player, pos);
+                BackupCoreBlockEntity core = core(space, pos);
+                net.minecraft.nbt.CompoundTag saved = core.saveWithFullMetadata(space.registryAccess());
+                var loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, core.getBlockState(), saved, space.registryAccess());
+                helper.assertTrue(loaded instanceof BackupCoreBlockEntity again && again.id().equals(core.id()),
+                        "the core's id did not come back from its save: " + saved);
+                space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void chargingSpendsDustAndRenameNeedsOwnerNearby(GameTestHelper helper) {
         BlockPos origin = new BlockPos(58_000, 80, 0);
