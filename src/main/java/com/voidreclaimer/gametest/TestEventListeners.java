@@ -134,6 +134,26 @@ public final class TestEventListeners {
         }
     }
 
+    /** A ship by this name is held to 50 blocks a second, and one by the other may go 300: an addon's hauler and racer. */
+    public static final String LIMIT_50 = "vr_test_limit_50";
+    public static final String LIMIT_300 = "vr_test_limit_300";
+    /** How often each ship with one of those names was asked its limit. */
+    public static final java.util.Map<java.util.UUID, java.util.concurrent.atomic.AtomicInteger> LIMIT_ASKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onShipSpeedLimit(com.voidreclaimer.api.event.ShipSpeedLimitEvent event) {
+        var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
+        String name = ship == null ? null : ship.getName();
+        if (LIMIT_50.equals(name)) {
+            event.setLimit(50.0);
+        } else if (LIMIT_300.equals(name)) {
+            event.setLimit(300.0);
+        } else {
+            return;
+        }
+        LIMIT_ASKS.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();
+    }
+
     @SubscribeEvent
     static void onRailgunFired(com.voidreclaimer.api.event.RailgunFiredEvent event) {
         event.setCanceled(event.stacks() == REFUSED_CRATE_STACKS);

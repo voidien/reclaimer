@@ -54,6 +54,26 @@ public final class ShipHistoryGameTests {
                             "the history's speeds are wrong: " + facts);
                     helper.assertTrue(went.scale(20.0).distanceTo(speed) < 0.05 * speed.length(), "the corner's speed is wrong: " + facts);
                     helper.assertTrue(ShipHistory.acceleration(deck.ship()).length() < 0.05, "a coasting ship accelerates: " + facts);
+                    // An addon's read through the API, by the ship's id: the same ticks, oldest first, and the same speeds.
+                    java.util.UUID id = deck.ship().getUniqueId();
+                    var all = com.voidreclaimer.api.ship.ShipMotion.history(space, id);
+                    var read = com.voidreclaimer.api.ship.ShipMotion.latest(space, id);
+                    var readBefore = com.voidreclaimer.api.ship.ShipMotion.ago(space, id, 1);
+                    boolean oldestFirst = true;
+                    for (int i = 1; i < all.size(); i++) {
+                        oldestFirst &= all.get(i).tick() == all.get(i - 1).tick() + 1;
+                    }
+                    String api = String.format(Locale.ROOT, "the API read %d ticks (%s to %s), latest %s, one before %s, the corner %s",
+                            all.size(), all.isEmpty() ? "-" : all.get(0).tick(), all.isEmpty() ? "-" : all.get(all.size() - 1).tick(),
+                            read.map(sample -> sample.tick() + " " + sample.linear()).orElse("none"), readBefore.map(sample -> String.valueOf(sample.tick())).orElse("none"),
+                            com.voidreclaimer.api.ship.ShipMotion.pointVelocity(space, id, corner));
+                    VoidReclaimer.LOGGER.info("SHIPHISTORY api: {}", api);
+                    helper.assertTrue(all.size() == ShipHistory.size(deck.ship()) && oldestFirst && read.isPresent() && read.get().equals(latest)
+                            && readBefore.isPresent() && readBefore.get().equals(before) && all.get(all.size() - 1).equals(latest)
+                            && com.voidreclaimer.api.ship.ShipMotion.pointVelocity(space, id, corner).equals(speed)
+                            && com.voidreclaimer.api.ship.ShipMotion.acceleration(space, id).equals(ShipHistory.acceleration(deck.ship()))
+                            && com.voidreclaimer.api.ship.ShipMotion.latest(space, java.util.UUID.randomUUID()).isEmpty(),
+                            "an addon's read of the history differs from the history: " + api + "; " + facts);
                     deck.remove(space);
                     helper.succeed();
                 });
