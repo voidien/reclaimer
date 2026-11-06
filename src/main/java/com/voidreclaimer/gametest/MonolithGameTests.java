@@ -439,6 +439,7 @@ public final class MonolithGameTests {
             helper.assertTrue(here.size() == 1, "villagers at one house: " + here.size());
             helper.assertTrue(here.get(0).blockPosition().distManhattan(house.corner().offset(designOf(earth, house).door())) <= 2, "she came nowhere near the door: " + here.get(0).blockPosition());
             helper.assertTrue(TestEventListeners.VILLAGERS_ARRIVED.contains(here.get(0).getUUID()), "no event for her");
+            helper.assertTrue(here.get(0).getTags().contains(Villagers.ownerTag(monolith.getBlockPos())), "she doesn't carry her Monolith's tag: " + here.get(0).getTags());
             Villagers.tick(earth, monolith, now, true);
             helper.assertTrue(Villagers.around(earth, monolith).size() == 1, "a second came to the one house");
 
@@ -453,6 +454,52 @@ public final class MonolithGameTests {
             Villagers.around(earth, monolith).forEach(net.minecraft.world.entity.Entity::discard);
             clearHouse(earth, house, designOf(earth, house));
         });
+    }
+
+    /**
+     * Two villages within reach of each other count only their own survivors, so neither keeps the other from calling its own (the mod
+     * review, 2026-11-06): a villager carries the spot of the Monolith that called it. One from before that, with no such tag, counts for
+     * both, as it did. No Monolith block is needed: the count goes by the spot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void twoVillagesNearEachOtherCountOnlyTheirOwn(GameTestHelper helper) {
+        BlockPos first = new BlockPos(66_300, 80, 0);
+        BlockPos second = first.east(40);
+        NaniteGameTests.inEntityTickingArea(helper, first, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            var ours = survivor(space, first, Villagers.ownerTag(first));
+            var theirs = survivor(space, first.east(2), Villagers.ownerTag(second));
+            var older = survivor(space, first.south(2), null);
+            try {
+                java.util.Set<java.util.UUID> atFirst = ids(Villagers.around(space, first));
+                java.util.Set<java.util.UUID> atSecond = ids(Villagers.around(space, second));
+                helper.assertTrue(atFirst.contains(ours.getUUID()), "the first Monolith misses its own survivor");
+                helper.assertFalse(atFirst.contains(theirs.getUUID()), "the first Monolith counts the second's survivor");
+                helper.assertTrue(atSecond.contains(theirs.getUUID()), "the second Monolith misses its own survivor");
+                helper.assertFalse(atSecond.contains(ours.getUUID()), "the second Monolith counts the first's survivor");
+                helper.assertTrue(atFirst.contains(older.getUUID()) && atSecond.contains(older.getUUID()), "a survivor from before isn't counted by both");
+                helper.succeed();
+            } finally {
+                ours.discard();
+                theirs.discard();
+                older.discard();
+            }
+        });
+    }
+
+    private static net.minecraft.world.entity.npc.Villager survivor(ServerLevel level, BlockPos at, @javax.annotation.Nullable String owner) {
+        var villager = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+        villager.addTag(Villagers.TAG);
+        if (owner != null) {
+            villager.addTag(owner);
+        }
+        villager.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(villager);
+        return villager;
+    }
+
+    private static java.util.Set<java.util.UUID> ids(List<net.minecraft.world.entity.npc.Villager> villagers) {
+        return villagers.stream().map(net.minecraft.world.entity.Entity::getUUID).collect(java.util.stream.Collectors.toSet());
     }
 
     /** Tributes are how they give, so a survivor won't trade. Any other villager still would. */
