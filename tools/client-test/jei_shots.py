@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Screenshots JEI's recipe view for every item our machine recipes make, in the headless test client (see HANDOFF.md).
+"""Screenshots JEI's recipe view for every item our machine recipes make, in the headless test client (see the client-test skill).
 
-Start the client at 1920x1080 on a 1920x1080 Xvfb :99 (HANDOFF: "In-game client checks"), join a world, then:
+Start the client at 1920x1080 on a 1920x1080 Xvfb :99 (the client-test skill, "JEI recipe screenshots"), join a world, then:
 
     python3 tools/client-test/jei_shots.py [--out build/jei-shots] [--only carbon_paste,...]
 

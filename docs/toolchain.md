@@ -1,0 +1,39 @@
+# Toolchain and performance mods
+
+Moved from `CLAUDE.md` on 2026-11-06 (the owner's rule on where text goes). `CLAUDE.md` keeps the performance mods' rule and a pointer here; where versions live and the Gradle commands moved here later the same day.
+
+All versions live in `gradle.properties`. `neoforge.mods.toml` is generated from `src/main/templates/` via the `generateModMetadata` task.
+
+Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`, `./gradlew runClient`, `./gradlew runData` (writes to `src/generated/resources`).
+
+## Toolchain (verified 2026-10-28)
+| Component | Version | Source |
+|---|---|---|
+| Minecraft | 1.21.1 | |
+| NeoForge | 21.1.265 | maven.neoforged.net |
+| ModDevGradle | 2.0.148 | maven.neoforged.net |
+| Parchment | 1.21.1 / 2024.11.17 | maven.parchmentmc.org |
+| GeckoLib | 4.9.3 (`geckolib-neoforge-1.21.1`) | dl.cloudsmith.io/public/geckolib3 |
+| JEI | 19.70.0.464 (`jei-1.21.1-*`) | maven.blamejared.com |
+| Jade (optional) | 15.10.6+neoforge (`maven.modrinth:jade:15.10.6+neoforge`, range `[15.10,)`; compiled against and in dev runs, never bundled: CC BY-NC-SA) | api.modrinth.com/maven |
+| Create (required) | 6.0.10 (`maven.modrinth:create:6.0.10+mc1.21.1`, range `[6.0.10,6.1)`) | api.modrinth.com/maven; bundles Flywheel 1.0.x, Ponder, Registrate |
+| Create Aeronautics (required) | 1.3.2 (`maven.modrinth:create-aeronautics:1.3.2+mc1.21.1`, range `[1.3.2,1.4)`, mod id `aeronautics`) | api.modrinth.com/maven; jar-in-jar bundle of aeronautics, simulated, offroad; needs Create and Veil |
+| Sable (required) | 2.0.6 (`maven.modrinth:sable:2.0.6+mc1.21.1`, range `[2.0.6,2.1)`) | api.modrinth.com/maven |
+| Create Crafts & Additions (required) | 1.7.2 (`maven.modrinth:createaddition:neoforge-1.21.1-1.7.2`, mod id `createaddition`) | api.modrinth.com/maven |
+| Create Propulsion: Simulated (required) | 1.1.5 (`maven.modrinth:create-propulsion-simulated:1.1.5`, mod id `createpropulsion`) | api.modrinth.com/maven |
+| Create: The Factory Must Grow (required) | 1.2.0 (`maven.modrinth:create-tfmg:uDi14nbt`, pinned by version id, mod id `tfmg`) | api.modrinth.com/maven |
+| Create: Advanced Electricity / Technology Addon (required) | 1.21.1 1.0.0 (`curse.maven:create-advanced-electricity-addon-1743391:9362753`, mod id `light_bulb_addon_create_crafts_and__addions`) | cursemaven.com (CurseForge only) |
+| Create: Advanced Computer Technic (required) | 1.21.1 1.0.0 (`curse.maven:create-advanced-computer-technic-1759784:9362807`, mod id `advanced_computer_technic`; All Rights Reserved) | cursemaven.com (CurseForge only) |
+| Gradle wrapper | 9.2.1 | matches official NeoForge 1.21.1 MDK |
+| Sodium (dev run only) | mc1.21.1-0.8.13-neoforge | api.modrinth.com/maven |
+| ModernFix (dev run only) | 5.27.27+mc1.21.1 | api.modrinth.com/maven |
+| FerriteCore (dev run only) | 7.0.3-neoforge | api.modrinth.com/maven |
+| ImmediatelyFast (dev run only) | 1.6.15+1.21.1-neoforge | api.modrinth.com/maven |
+
+## Performance-mod compatibility
+The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFast**. They are `localRuntime` dependencies, so `./gradlew runClient` always launches with them. They are never declared in `neoforge.mods.toml` and never published. Iris is intentionally not supported or tested. Rules:
+- **Sodium:** never mixin into or replace chunk/level rendering. Custom skies go through `DimensionSpecialEffects` / NeoForge render events. World content (asteroids, stations) is ordinary blocks and block entities. Biome changes resend chunks with the normal packets so Sodium rebuilds them.
+- **ImmediatelyFast:** draw all HUD and screens through `GuiGraphics` and NeoForge GUI layers (`RegisterGuiLayersEvent`). No raw `Tesselator` drawing in the HUD, and restore any render state you change.
+- **ModernFix:** don't cache baked models or resources at startup outside the normal reload listeners. Don't depend on class-loading or registry-event order beyond what NeoForge guarantees.
+- **FerriteCore:** treat `BlockState`s, their property maps, and baked model quads as immutable and shared.
+- Every phase's in-game test checklist is run with these four mods loaded.

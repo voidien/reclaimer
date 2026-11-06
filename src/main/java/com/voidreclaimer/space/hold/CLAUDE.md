@@ -1,0 +1,11 @@
+# Held bodies (`space/hold`)
+
+Read the held-bodies notes in `docs/design/ships-and-stations.md` and the plan `~/.claude/plans/piped-toasting-ocean.md` first. A body held by a gravity field on a ship moves in the ship's own frame. The rules a newcomer breaks:
+
+- **Sable never tracks a held body** (mode A). We move it in the ship's coordinates (`FrameSweep`), which is exact there because a plane field's up is a block axis. Then we place it in the world through the ship's pose with `setPos`.
+- **`HeldEntityMixin` sends every `move` of a held body here**, so neither vanilla's nor Sable's collision runs for it. Hook vanilla methods only: Sable's code is off limits (its no-AI policy), signatures only.
+- **Let go of a standing body only after lifting it clear.** Its world-upright box would be in the deck, and vanilla and Sable would kick it out.
+- **No world position ever crosses the network for a held body.** The server sends its feet and speed in the ship's coordinates (`HeldStatePayload`, `HeldMovePayload`). Each side places it by its own copy of the ship's pose.
+- **The server sweeps a held player's move claim among the ship's blocks** (`Holds.acceptMove`), and refuses one for another frame or longer than 5 blocks.
+- **Physics runs before entities tick,** so placing a held body by the pose in its own tick is exact.
+- **Turned boxes are allowed here only.** It is the one exception to `CLAUDE.md`'s hit-box rule, by the owner's answer of 2026-11-05.

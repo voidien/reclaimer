@@ -7,4 +7,4 @@ Run `tools/verify.sh` from `/home/void/Projects/reclaimer-main`, or `tools/verif
 
 If a check fails, read the log it names and fix the cause. A flaky test gets a root-cause fix, never a rerun. If `runData` changed `src/generated`, commit that.
 
-For a change a player sees, tests are not enough: `tools/client-test/quick.sh start`, then `swap` and `photo NAME` to look at it. See "In-game client checks" in `HANDOFF.md`.
+For a change a player sees, tests are not enough: `tools/client-test/quick.sh start`, then `swap` and `photo NAME` to look at it. The `client-test` skill has the rest.
