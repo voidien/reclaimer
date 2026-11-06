@@ -122,6 +122,37 @@ public final class CloudSiphonGameTests {
         });
     }
 
+    /**
+     * A siphon aboard a ship samples the dust where the ship is. Its block sits in the ship's plot, far from every cloud, where it once
+     * sampled, so a siphon on a ship in a cloud made nothing (the full mod review, 2026-11-06).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSiphonAboardAShipSamplesWhereTheShipIs(GameTestHelper helper) {
+        DustCloud cloud = denseCloud(helper);
+        // Above and beside the lanes, which a deck's clearing would reach.
+        BlockPos pos = BlockPos.containing(cloud.center()).offset(0, 8, -12);
+        Item raw = RawItems.forKind(cloud.kind());
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(level, pos, 1, new org.joml.Quaterniond(),
+                    (space, top) -> space.setBlock(top, ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3));
+            BlockPos aboard = BlockPos.containing(deck.top().add(0, 0.5, 0));
+            if (!(level.getBlockEntity(aboard) instanceof CloudSiphonBlockEntity siphon)) {
+                deck.remove(level);
+                throw new net.minecraft.gametest.framework.GameTestAssertException("no siphon aboard at " + aboard + ": " + level.getBlockState(aboard));
+            }
+            siphon.tick();
+            tick(siphon, 64f, TICKS);
+            double density = siphon.density();
+            int made = count(siphon, raw);
+            Vec3 where = deck.world(deck.top());
+            deck.remove(level);
+            helper.assertTrue(density > Config.SIPHON_MIN_DENSITY.get() && made > 0,
+                    "a siphon aboard a ship in a cloud (at " + where + ") found density " + density + " and made " + made);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void siphonDoesNothingTooSlowOrInThinDust(GameTestHelper helper) {
         inCloud(helper, 1, (level, pos, raw) -> {
