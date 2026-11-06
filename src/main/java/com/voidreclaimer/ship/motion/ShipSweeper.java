@@ -46,7 +46,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -544,21 +543,10 @@ public final class ShipSweeper {
         return kept == null || ship.getLevel().getGameTime() - (long) kept[0] > 1 ? Double.NaN : kept[1];
     }
 
-    /** Where the handlers' exceptions already logged were thrown, so one that throws at every hit is logged once. */
-    private static final Set<String> THROWN = ConcurrentHashMap.newKeySet();
-
     /** Asks the addons about a hit; null if a handler threw, and the hit stays a dead stop shared by mass. */
     @Nullable
     private static ShipHitEvent ask(ShipHitEvent event) {
-        try {
-            return NeoForge.EVENT_BUS.post(event);
-        } catch (RuntimeException | LinkageError | StackOverflowError thrown) {
-            StackTraceElement[] trace = thrown.getStackTrace();
-            if (THROWN.add(thrown.getClass().getName() + " at " + (trace.length == 0 ? "?" : trace[0].toString()))) {
-                VoidReclaimer.LOGGER.error("A handler of ShipHitEvent threw; the hit stays a dead stop shared by mass", thrown);
-            }
-            return null;
-        }
+        return ShipEvents.ask(event, "the hit stays a dead stop shared by mass");
     }
 
     /** Keeps a meeting of {@code moving}'s {@code box}, {@code time} through its {@code step}, for the ship overlay. */

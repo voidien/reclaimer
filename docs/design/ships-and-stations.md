@@ -122,6 +122,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - `ShipKeepMovingEvent` (`api.event`, cancellable) lets an addon let a ship rest, or change the speeds it gets back (a drag).
   - `ShipRestedEvent` (`api.event`) tells addons when a moving ship goes exactly still and isn't set going again: once each time, followed with keeping off too.
   - The layer walks a copy of Sable's ship list, so a handler may assemble or remove ships.
+  - The layer's events come in the middle of a physics step, so each is posted through `ShipEvents.ask`: a handler that throws is logged once for each place it throws, and the step goes on as if no addon had answered (a hit stays a dead stop, a ship keeps the config limit or gets its own speeds back, a rest is told to the others).
 - **Built: dust clouds slow ships** (`ShipDustDrag`, config `ships.cloudDrag`, 1: the owner's answer of 2026-11-05, "dust clouds slow ships and fragments, as they slow you").
   - After each physics step, a ship whose centre of mass is in a cloud loses what a body would there: `dust.drag` (0.04) of its speed a tick at full density, and as much of its spin.
   - So a fragment drifting into a cloud slows and comes to rest (its speeds aren't steady, so the keeper lets Sable's sleep stand), and one outside drifts on forever.

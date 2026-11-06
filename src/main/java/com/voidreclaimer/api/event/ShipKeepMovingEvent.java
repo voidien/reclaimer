@@ -45,13 +45,28 @@ public final class ShipKeepMovingEvent extends Event implements ICancellableEven
         return angular;
     }
 
-    /** Gives it back {@code linear} instead. */
+    /**
+     * Gives it back {@code linear} instead.
+     *
+     * @throws IllegalArgumentException if it is null or not a number on every axis; the ship then gets its own speeds back
+     */
     public void setLinear(Vec3 linear) {
-        this.linear = linear;
+        this.linear = finite(linear, "linear");
     }
 
-    /** Gives it back {@code angular} instead. */
+    /**
+     * Gives it back {@code angular} instead.
+     *
+     * @throws IllegalArgumentException if it is null or not a number on every axis; the ship then gets its own speeds back
+     */
     public void setAngular(Vec3 angular) {
-        this.angular = angular;
+        this.angular = finite(angular, "angular");
+    }
+
+    private static Vec3 finite(Vec3 speed, String what) {
+        if (speed == null || !Double.isFinite(speed.x) || !Double.isFinite(speed.y) || !Double.isFinite(speed.z)) {
+            throw new IllegalArgumentException("A ship's " + what + " speed must be a finite vector, not " + speed);
+        }
+        return speed;
     }
 }

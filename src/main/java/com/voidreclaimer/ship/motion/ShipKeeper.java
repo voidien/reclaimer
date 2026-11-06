@@ -17,7 +17,6 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -87,7 +86,14 @@ public final class ShipKeeper {
             Vec3 backLinear = resting(keep.restLinear, now) ? Vec3.ZERO : keep.linear;
             Vec3 backAngular = resting(keep.restAngular, now) ? Vec3.ZERO : keep.angular;
             boolean moving = backLinear.length() > LEAST_LINEAR || backAngular.length() > LEAST_ANGULAR;
-            ShipKeepMovingEvent event = moving ? NeoForge.EVENT_BUS.post(new ShipKeepMovingEvent(level, ship.getUniqueId(), backLinear, backAngular)) : null;
+            ShipKeepMovingEvent event = null;
+            if (moving) {
+                // A handler that threw, or gave a speed that isn't a number, may have left anything in the event: the ship gets its own back.
+                event = ShipEvents.ask(new ShipKeepMovingEvent(level, ship.getUniqueId(), backLinear, backAngular), "the ship gets its own speeds back");
+                if (event == null) {
+                    event = new ShipKeepMovingEvent(level, ship.getUniqueId(), backLinear, backAngular);
+                }
+            }
             if (event != null && !event.isCanceled()) {
                 Vec3 givenLinear = event.getLinear();
                 Vec3 givenAngular = event.getAngular();
@@ -102,7 +108,7 @@ public final class ShipKeeper {
         }
         // Moving the step before, exactly still now, and not set going again: it has come to rest, once until it moves again.
         if (still && (keep.linear.lengthSqr() > 0.0 || keep.angular.lengthSqr() > 0.0)) {
-            NeoForge.EVENT_BUS.post(new ShipRestedEvent(level, ship.getUniqueId(), keep.linear, keep.angular));
+            ShipEvents.ask(new ShipRestedEvent(level, ship.getUniqueId(), keep.linear, keep.angular), "the ship rests all the same");
         }
         boolean steady = close(linear, keep.linear, LEAST_LINEAR, seconds) && close(angular, keep.angular, LEAST_ANGULAR, seconds);
         keep.steadySeconds = steady ? keep.steadySeconds + seconds : 0.0;

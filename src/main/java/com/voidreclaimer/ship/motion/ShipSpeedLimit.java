@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Vector3d;
 
@@ -74,7 +73,9 @@ public final class ShipSpeedLimit {
         Own own = own(level, ship);
         long now = level.getGameTime();
         if (!own.known || now - own.asked >= ASK_TICKS || now < own.asked) {
-            own.limit = NeoForge.EVENT_BUS.post(new ShipSpeedLimitEvent(level, ship.getUniqueId(), Config.SHIP_SPEED_LIMIT.get())).getLimit();
+            ShipSpeedLimitEvent asked = ShipEvents.ask(new ShipSpeedLimitEvent(level, ship.getUniqueId(), Config.SHIP_SPEED_LIMIT.get()),
+                    "the ship keeps the config limit");
+            own.limit = asked == null ? Config.SHIP_SPEED_LIMIT.get() : asked.getLimit();
             own.asked = now;
             own.known = true;
         }
