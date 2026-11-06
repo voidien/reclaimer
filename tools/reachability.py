@@ -61,8 +61,14 @@ SCENARIOS = [('Nothing', set(), set()), ('A crafting grid', set(), {'@GRID'}), (
              ('Redstone and quartz in rock in place of the Wheels', RAW | {'minecraft:redstone', 'minecraft:quartz', 'minecraft:packed_ice'}, HEAT),
              ('Owner\'s plan, if the Fabricator runs crafting recipes', WOOD | ROCK, HEAT | {'@GRID'}),
              ('Owner\'s plan, with kelp from the Fabricator too', WOOD | ROCK | {'minecraft:dried_kelp'}, HEAT | {'@GRID'}),
-             ('Owner\'s plan, if the Fabricator has only its own list of 19 machines', WOOD | ROCK | MACHINES, HEAT)]
-ROTATION = ['create:hand_crank', 'create:water_wheel', 'create:large_water_wheel', 'create:windmill_bearing', 'create:steam_engine', 'createaddition:electric_motor']
+             ('Owner\'s plan, if the Fabricator has only its own list of 19 machines', WOOD | ROCK | MACHINES, HEAT),
+             ('Owner\'s plan and the sunlight block\'s rotation', WOOD | ROCK, HEAT | {'@GRID', '@ROT'})]
+# Rotation in deep space: none of Create's own sources work there. A Hand Crank needs a hand on it all the while, water wheels need
+# flowing water and a windmill wind, so the owner's table (docs/progression.md, "Rotation and Forge Energy") counts none of them. A steam
+# engine turns only on a boiler: a fluid tank, water and a block in create:passive_boiler_heaters under it (a Blaze Burner needs a blaze, and
+# our Heater isn't one). An Electric Motor needs Forge Energy, and the only Forge Energy is an alternator, which needs rotation first.
+STEAM = {'create:steam_engine', 'create:fluid_tank', 'fluid:minecraft:water'}
+BOILER_HEAT = {'minecraft:campfire', 'minecraft:soul_campfire', 'minecraft:flint_and_steel', 'minecraft:magma_block', 'minecraft:lava_bucket'}
 STATIONS = {'crafting': [['minecraft:crafting_table', 'create:mechanical_crafter', '@GRID', OURS + 'fabricator']], 'fabricating': [[OURS + 'fabricator']], 'smelting': [['minecraft:furnace', '@FANHEAT']], 'blasting': [['minecraft:blast_furnace', '@FANHEAT']],
             'smoking': [['minecraft:smoker', '@FANCAMP']], 'campfire_cooking': [['minecraft:campfire', '@FANCAMP']], 'stonecutting': [['minecraft:stonecutter', 'create:mechanical_saw']],
             'smithing': [['minecraft:smithing_table']], 'pressing': [['create:mechanical_press'], ['@ROT']], 'crushing': [['create:crushing_wheel'], ['@ROT']],
@@ -264,7 +270,7 @@ class Graph:
         changed = True
         while changed:
             changed = False
-            if '@ROT' not in have and any(source in have for source in ROTATION):
+            if '@ROT' not in have and STEAM <= have and have & BOILER_HEAT:
                 have.add('@ROT')
                 changed = True
             # Our Heater: heated on Carbon Flakes, superheated on Forge Energy (a Crafts & Additions alternator turning).
