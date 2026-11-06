@@ -181,6 +181,14 @@ public final class Replicator {
             return;
         }
         ReplicatorJob job = data.current();
+        if (job.unreadable()) {
+            // Nothing it makes could be read back: it gives back what it took, as a cancel does, once the body that paid can take it.
+            if (ReplicatorLogic.canCancel(job, currentBody(player), shell -> shellGone(player, shell)) && cancel(player, 0)) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.replicator.unreadable", job.recipe().toString())
+                        .withStyle(ChatFormatting.GRAY), false);
+            }
+            return;
+        }
         ReplicatorLogic.Tick tick = ReplicatorLogic.tick(data, Energy.canPowerSystems(player), com.voidreclaimer.station.Stations.replicatorSteps(player));
         if (tick.worked()) {
             Energy.consume(player, (float) (Config.REPLICATOR_ENERGY.get() / 20.0));

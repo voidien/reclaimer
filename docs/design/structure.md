@@ -17,7 +17,7 @@ src/main/java/com/voidreclaimer/
 ├── command/                      /void_reclaimer debug commands
 ├── debug/                        debug tools: readouts, overlays, test scenes, Ponder structures (PonderStructures)
 │   └── showcase/                 the showcase world: exhibits, the build queue, labels, the tour
-├── mixin/                        Mixins (only where no NeoForge event exists); config: void_reclaimer.mixins.json
+├── mixin/                        Mixins (only where no NeoForge event exists); config: void_reclaimer.mixins.json; patches of other mods that may change, void_reclaimer.compat.mixins.json (not required)
 ├── flight/                       Phase 2: ThrusterFlight physics (shared), stats, input, settings, server checks
 ├── dust/                         Phase 3: DustNoise sampler, cloud queries, accumulation
 ├── replicator/                   Phase 4: recipe type, DustCost, milestones, queue logic, ReplicatorData

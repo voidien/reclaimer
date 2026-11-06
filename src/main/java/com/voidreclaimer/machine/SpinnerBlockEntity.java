@@ -16,7 +16,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * The Spinner: spun by a shaft, it draws High-Purity Graphite from its input slot and spins it into Carbon Thread in its
  * output slot. Hoppers, funnels and belts see {@link #items()}: graphite goes in, thread comes out.
  */
-public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout {
+public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout, HoldsItems {
     /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
     private static final int INPUT = 0;
@@ -46,6 +46,7 @@ public class SpinnerBlockEntity extends KineticBlockEntity implements MachineGog
     }
 
     /** The raw inventory (slot 0 input, slot 1 output), for tests and drops. */
+    @Override
     public ItemStackHandler inventory() {
         return inventory;
     }
