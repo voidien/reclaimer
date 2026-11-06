@@ -121,6 +121,7 @@ public final class ModAttachments {
     /** Any level: its stations (names and world positions), refreshed by {@code Stations}; synced to every client in it. Not saved: rebuilt on load. */
     public static final Supplier<AttachmentType<com.voidreclaimer.station.StationList>> STATIONS = ATTACHMENT_TYPES.register("stations",
             () -> AttachmentType.builder(() -> com.voidreclaimer.station.StationList.EMPTY)
+                    .serialize(com.voidreclaimer.station.StationList.CODEC)
                     .sync(com.voidreclaimer.station.StationList.STREAM_CODEC)
                     .build());
 

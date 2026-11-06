@@ -13,6 +13,7 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModEntities;
 import com.voidreclaimer.registry.ModItems;
 import java.util.List;
+import com.voidreclaimer.station.Stations;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -374,7 +375,8 @@ public class HelperDrone extends Entity implements GeoEntity {
     /** A drone stops a little inside a charger's reach, so a small drift doesn't take it out again. */
     private Optional<HomeTrip.Home> nearestHome(ServerLevel server) {
         double range = Config.HELPER_HOME_RANGE.get();
-        Optional<HomeTrip.Home> core = server.getData(ModAttachments.STATIONS).nearest(position(), range)
+        // A station listed while its chunk is unloaded isn't somewhere a drone can get to and charge: it would stop at the edge.
+        Optional<HomeTrip.Home> core = server.getData(ModAttachments.STATIONS).nearest(position(), range, station -> Stations.loaded(server, station.position()))
                 .map(station -> new HomeTrip.Home(station.position(), Config.HELPER_CORE_RANGE.get() * HOME_INSIDE));
         Optional<HomeTrip.Home> pad = ChargingPads.nearest(server, position(), range).map(place -> new HomeTrip.Home(place, Config.HELPER_PAD_RANGE.get() * HOME_INSIDE));
         return HomeTrip.nearer(position(), core, pad);

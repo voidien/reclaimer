@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -15,8 +16,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The stations of a level, as the server last saw them: a station heart's name, id, Replicator speed, shares of a Station
- * Core's other perks and where it is in the world right now (a heart built into a moving ship moves with it). A level attachment synced to every player in the level, refreshed
- * once a second by {@link Stations}; the HUD markers and the Replicator's station bonus read it.
+ * Core's other perks and where it is in the world right now (a heart built into a moving ship moves with it). A level attachment, saved
+ * with the level and synced to every player in it, refreshed once a second by {@link Stations}, which keeps a station whose chunk has
+ * unloaded where it was last seen; the HUD markers and the Replicator's station bonus read it.
  */
 public record StationList(List<Entry> stations) {
     public static final StationList EMPTY = new StationList(List.of());
@@ -84,8 +86,14 @@ public record StationList(List<Entry> stations) {
 
     /** The nearest station to {@code from} within {@code range} blocks, if any. */
     public Optional<Entry> nearest(Vec3 from, double range) {
+        return nearest(from, range, entry -> true);
+    }
+
+    /** The nearest station to {@code from} within {@code range} blocks of those {@code which} takes, if any. */
+    public Optional<Entry> nearest(Vec3 from, double range, Predicate<Entry> which) {
         return stations.stream()
                 .filter(entry -> entry.position().distanceToSqr(from) <= range * range)
+                .filter(which)
                 .min(Comparator.comparingDouble(entry -> entry.position().distanceToSqr(from)));
     }
 
