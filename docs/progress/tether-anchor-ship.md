@@ -1,0 +1,5 @@
+## Fix: a Tether Anchor built into a ship pulled toward the ship's plot
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. A block aboard a Sable ship has its place in the ship's own coordinates, far off in its plot. `Tether.anchorPoint` used that place as it was, so the leash (`ThrusterFlight`), the winch, the HUD and the recall teleport all aimed at the plot, thousands of blocks away; the teleport put the player in the plot.
+- **Fix:** `Tether.anchorPoint` goes through the ship's pose (`Ships.worldCentre`, now on either side, so the client's leash and HUD do too), null while the ship is unloaded; the recall teleport's free spot is carried to the world the same way (`Ships.inWorld`).
+- **Test:** `ShipTetherGameTests.aTetherAnchorAboardAShipRecallsToTheShip` (aero): an anchor placed aboard a ship; its point is where the ship has it, and a far recall teleports the player beside it.
+- NOT YET RUN: fastTest, the GameTest, the faults (anchorPoint back to the plot place; the teleport spot not carried) and `tools/verify.sh`. Also to do: a line in `docs/design/replicator-and-tools.md` (tether/).

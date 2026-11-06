@@ -97,15 +97,23 @@ public final class Ships {
         return best;
     }
 
-    /** Where the middle of {@code pos} is in the world, whether or not it is on a ship, or null in a ship's plot with no ship there any more. */
+    /**
+     * Where the middle of {@code pos} is in the world, whether or not it is on a ship, or null in a ship's plot with no ship there (unloaded,
+     * or gone). On either side: the client has its ships' poses too.
+     */
     @Nullable
-    public static Vec3 worldCentre(ServerLevel level, BlockPos pos) {
-        Vec3 middle = Vec3.atCenterOf(pos);
-        ServerSubLevel ship = shipAt(level, pos);
+    public static Vec3 worldCentre(Level level, BlockPos pos) {
+        return inWorld(level, pos, Vec3.atCenterOf(pos));
+    }
+
+    /** Where {@code local}, a point near the block at {@code pos} in its own coordinates, is in the world: see {@link #worldCentre}. */
+    @Nullable
+    public static Vec3 inWorld(Level level, BlockPos pos, Vec3 local) {
+        SubLevel ship = shipAt(level, pos);
         if (ship != null) {
-            return ship.logicalPose().transformPosition(middle);
+            return ship.logicalPose().transformPosition(local);
         }
-        return inPlots(level, pos) ? null : middle;
+        return inPlots(level, pos) ? null : local;
     }
 
     /** Where the ship's block entities are, in its own coordinates: not its plain blocks, see {@code StationAssembly.blocksOf}. */
