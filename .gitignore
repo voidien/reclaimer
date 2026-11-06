@@ -51,3 +51,4 @@ replay_pid*.log
 
 # The game writes here when a tool runs in the repo root.
 logs/
+.fault-backup.json

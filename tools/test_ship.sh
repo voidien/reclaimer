@@ -28,6 +28,14 @@ out=$(bash tools/ship.sh "a" "A" ../body.md 2>&1) || fail "a plain ship: $out"
 grep -q "landed same" <<< "$out" || fail "a plain ship lands: $out"
 grep -q "newer tools/ship.sh" <<< "$out" && fail "a plain ship said main's copy was newer"
 
+git checkout -q -b faulted origin/main
+echo c > c.txt
+echo '[]' > .fault-backup.json
+out=$(bash tools/ship.sh "c" "C" ../body.md 2>&1) && fail "a ship with a fault still in went on: $out"
+grep -q "fault.py --restore" <<< "$out" || fail "a fault still in says how to put it back: $out"
+[ "$(git log -1 --format=%s)" = "c" ] && fail "a fault still in was committed"
+rm .fault-backup.json c.txt
+
 git checkout -q -b old origin/main
 git checkout -q main && git merge -q --ff-only origin/main
 sed -i 's/^ship() {$/ship() {\n    echo "the new copy ran"; exit 0/' tools/ship.sh

@@ -1,0 +1,6 @@
+## Tooling: a `tools/fault.py` fault never outlives the run
+- The full mod review (2026-11-06) found that `fault.py` put the code back only in a `finally`, which a SIGKILL skips, and that a Bash timeout's signal killed it without one; `tools/ship.sh` runs `git add -A`, so a fault left in would have been committed.
+- Now the files go into `.fault-backup.json` (ignored by git) before the fault goes in. A SIGTERM, SIGINT or SIGHUP puts them back, stops the run it started (its whole process group, so Gradle under `tools/gametest.sh` too) and exits 128 + the signal. After a SIGKILL, `tools/fault.py --restore` puts them back; it leaves alone a file changed since the fault went in, and keeps the backup for it. A second fault refuses to go in over a backup.
+- `tools/ship.sh` and `tools/verify.sh` refuse to run while the backup is there.
+- Tests: `tools/test_fault.py` (the backup, `--restore`, a changed file left alone, a SIGTERM mid-run with the code put back and the run under a shell stopped) and a case in `tools/test_ship.sh`. Each was seen to fail with its feature broken: no SIGTERM handler, a kill of the shell alone instead of its group, no refusal in `ship.sh`.
+- HANDOFF's test rule now names `fault.py` instead of "back the file up, break, restore".

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Tests how tools/fault.py reads a unit run: from JUnit's XML, as Gradle's -q prints no test names. Old files don't count."""
+"""Tests how tools/fault.py reads a unit run (from JUnit's XML, as Gradle's -q prints no test names; old files don't count), and that
+its fault never outlives it: a backup goes down first, a SIGTERM puts the code back and stops the run, and --restore mends a SIGKILL."""
 import os
 import sys
 import tempfile
 import pathlib
+import signal
+import subprocess
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,4 +33,51 @@ with tempfile.TemporaryDirectory() as root:
     assert ran == 3, ran
     assert failures == ['BrokenTest.breaks(): it broke'], failures
     assert fault.unit_results(since, folder=pathlib.Path(root, 'missing')) == (0, []), 'a missing folder is no run'
+
+with tempfile.TemporaryDirectory() as root:
+    code = pathlib.Path(root, 'Code.java')
+    backup = pathlib.Path(root, 'backup.json')
+    code.write_text('a = 1;\nb = 2;\n')
+    changes = fault.plan([(code, 'a = 1', 'a = 9'), (code, 'b = 2', 'b = 8')])
+    assert changes[code] == ('a = 1;\nb = 2;\n', 'a = 9;\nb = 8;\n'), changes
+
+    # A SIGKILL: the fault stays in, the backup with it, until --restore.
+    fault.apply(changes, backup)
+    assert code.read_text() == 'a = 9;\nb = 8;\n' and backup.exists()
+    try:
+        fault.apply(changes, backup)
+        raise AssertionError('a second fault went in over the first')
+    except SystemExit as refused:
+        assert refused.code == 2, refused.code
+    assert fault.restore(backup) == []
+    assert code.read_text() == 'a = 1;\nb = 2;\n' and not backup.exists(), 'restore put the code back and dropped the backup'
+    assert fault.restore(backup) is None, 'nothing to restore'
+
+    # Someone changed the file after the fault went in: it is left alone, and the backup kept.
+    fault.apply(changes, backup)
+    code.write_text('a = 9;\nb = 8;\nc = 3;\n')
+    assert fault.restore(backup) == [str(code)]
+    assert code.read_text() == 'a = 9;\nb = 8;\nc = 3;\n' and backup.exists()
+    backup.unlink()
+
+    # A SIGTERM mid-run (a Bash timeout): the code goes back, and the run under a shell is stopped too.
+    code.write_text('a = 1;\nb = 2;\n')
+    mark = f'sleep {time.time() % 1000 + 1000:.3f}'
+    child = subprocess.Popen([sys.executable, '-c', (
+        'import sys, pathlib; sys.path.insert(0, sys.argv[1]); import fault\n'
+        'code = pathlib.Path(sys.argv[2])\n'
+        'fault.run_faulted(["bash", "-c", sys.argv[4] + "; true"], fault.plan([(code, "a = 1", "a = 9")]), pathlib.Path(sys.argv[3]))'),
+        os.path.dirname(os.path.abspath(__file__)), str(code), str(backup), mark])
+    for _ in range(100):
+        if code.read_text().startswith('a = 9') and subprocess.run(['pgrep', '-f', '^' + mark], capture_output=True).returncode == 0:
+            break
+        time.sleep(0.05)
+    else:
+        raise AssertionError('the fault never went in')
+    child.send_signal(signal.SIGTERM)
+    assert child.wait(timeout=10) == 128 + signal.SIGTERM, child.returncode
+    assert code.read_text() == 'a = 1;\nb = 2;\n', 'a SIGTERM left the fault in'
+    assert not backup.exists(), 'a SIGTERM left the backup'
+    time.sleep(0.2)
+    assert subprocess.run(['pgrep', '-f', '^' + mark], capture_output=True).returncode != 0, 'the run went on after a SIGTERM'
 print('ok fault.py')
