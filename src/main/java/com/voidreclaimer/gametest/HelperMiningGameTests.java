@@ -96,6 +96,33 @@ public final class HelperMiningGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aMinerWithItsMinePointUnloadedLoadsNoChunk(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_600, Y, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 8, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            BlockPos chestPos = pos.west(3);
+            chest(level, chestPos);
+            // Far from every other test, so nothing else holds its chunk.
+            BlockPos mine = new BlockPos(90_600, Y, 48_000);
+            int chunkX = mine.getX() >> 4;
+            int chunkZ = mine.getZ() >> 4;
+            helper.assertFalse(level.getChunkSource().hasChunk(chunkX, chunkZ), "the far mine point's chunk was loaded before the drone came");
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos).add(0, 2, 0),
+                    new HelperLinks(Optional.empty(), Optional.of(chestPos), Optional.of(mine)), null);
+            // The drone scans for rock on its first tick: a scan that reads the blocks would load the chunk there and then.
+            helper.startSequence()
+                    .thenExecuteFor(40, () -> helper.assertFalse(level.getChunkSource().hasChunk(chunkX, chunkZ),
+                            "a miner loaded the chunk of its far mine point"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(drone.rock() == null, "found a rock in an unloaded chunk: " + drone.rock());
+                        removeDrones(level, pos);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
     public static void aMinerWithNoRockInReachWaitsWhereItIs(GameTestHelper helper) {
         BlockPos pos = new BlockPos(90_500, Y, 0);
         NaniteGameTests.inEntityTickingArea(helper, pos, 8, () -> {

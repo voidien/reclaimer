@@ -517,8 +517,14 @@ public class HelperDrone extends Entity implements GeoEntity {
         tank = left;
     }
 
-    /** What a drone digs: asteroid rock, but not ore, which comes out only under a tool that takes it whole. */
+    /**
+     * What a drone digs: asteroid rock, but not ore, which comes out only under a tool that takes it whole. A block in an unloaded chunk
+     * is none: reading it would load (or generate) the chunk, and a drone never loads one.
+     */
     private static boolean isRock(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) {
+            return false;
+        }
         BlockState state = level.getBlockState(pos);
         return state.is(ModBlocks.ASTEROID_BLOCKS) && !state.is(ModBlocks.ASTEROID_ORES);
     }
