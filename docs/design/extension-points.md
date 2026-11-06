@@ -73,6 +73,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:modules/relic_scanner` | Item tag | Sensors that ping far wrecks |
 | `void_reclaimer:modules/ore_prospector` | Item tag | Sensors that mark the nearest block of each ore |
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |
+| `#void_reclaimer:body_blueprints` | Item tag | Items that hold a body's design: Save, Apply and Queue missing on the Body tab act on the first one in the inventory (`Blueprints.isBlueprint`). Body Blueprint by default |
 | `#void_reclaimer:nanite_fill` | Item tag | Blocks the Nanite Swarm builds with from the inventory when the offhand holds no block: Scaffold by default; only block items count |
 | `ShipSpeedLimitEvent` | Event (`api.event`) | One ship's speed limit, asked when the ship layer first needs it and then once a second (`ship/motion/ShipSpeedLimit`, `ASK_TICKS`): config `ships.speedLimit` by default; `setLimit` gives that ship its own, a racer's or a hauler's (at least 0). With the sweep of fast ships off, never above what Sable's steps keep safe (`ShipSpeedLimitGameTests.anAddonCanGiveAShipItsOwnLimit`; the test listener acts only on ships named `vr_test_limit_50` and `vr_test_limit_300`) |
 | `ShipPushedEvent` | NeoForge event, cancellable | A big body is about to push a ship it ran into; cancel and the ship stays as it was |
@@ -134,6 +135,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:planet_sectors` | Data component (Integer) | One bit per restored sector; any item carrying it is kept up to date only by `PlanetaryGridItem`, and the map layer shows it in either hand |
 | `#void_reclaimer:dyson/satellite_payloads` | Item tag | Items the Mass Driver launches as one Dyson Swarm Satellite each |
 | `#void_reclaimer:dyson/truss_payloads` | Item tag | Items the Mass Driver launches as one Dyson Shell Truss Module each |
+| `#void_reclaimer:portal_frame` | Block tag | Blocks that may form an Atmospheric Portal's frame, light with a Portal Igniter and hold its panes (the Portal Frame by default; `PortalGameTests.anyBlockInThePortalFrameTagMakesAFrame`) |
 | `#void_reclaimer:launch_frame` | Block tag | Blocks that may form the Launch Complex's ring (Scaffold, Portal Frame, Create's industrial iron block and andesite casing) |
 | `#void_reclaimer:spire_frame` | Block tag | Blocks that may form a Spire tower's frame; by default it includes `#void_reclaimer:launch_frame` |
 | `#void_reclaimer:pylon_drivers` | Block tag | Rotation sources that charge a Shield Pylon when they drive its network: the Quantum Receiver. Another source turns a pylon and charges nothing |
