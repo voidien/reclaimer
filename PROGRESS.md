@@ -129,6 +129,9 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
 - **A test that our own registries never use `byNameCodec()` in data codecs:** it reads a bare id as `minecraft:`, which is how the milestone criterion type broke. `ModCodecs.byName` (landed with `milestone-type-id`) reads a bare id as ours.
 - **A unit test that every enum is listed under "Fixed sets"**, like `DebugCommandsListedTest` for debug tools: 30 enums were found unlisted on 2026-11-06 and listed by hand in `docs/design/extension-points.md`.
 - **Test a neighbour rule by swapping in another block, not by breaking one:** the portal's `updateShape` fault was not caught at first, because breaking a frame block takes every pane whatever the check says. Worth a line in the `gametest` skill.
+- **The phone mod's `send` reports an error after it has sent.** `~/.claude/mods/phone/hooks/register.ts:474` returns `result: {sent, topic}`, an object, where the tool's result must be a string, a list or nothing. So the message goes out, and then the call fails with "does not match its output shape". Line 453 returns an object too. Dropping `result`, or making it a string, would fix it. Not changed: it is your mod.
+- **The decisions mod could warn about a page it won't watch.** It watches a page only if its code uses the `answers` collection and lists its questions in `const SECTIONS=[...]`. The first version of today's page copied the older Fabricator page (`picks`, `GROUPS`), and `/decisions` silently said there were no pages. A line on publish ("this page has `db` but no `answers` collection, so it isn't watched") would catch it.
+- **A decision-page template in one place,** such as a small skill under `.claude/skills/`. Sessions now copy whichever old page they find first.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4121,6 +4124,31 @@ Defaults taken alone during the 2026-11-06 stretch; each is easy to change:
 - **No change for the Station Core:** its `station.replicatorSpeed` (2) and `station.maxBlocks` (50,000) read as before.
 - **Tests:** `StationMathTest.aFractionalReplicatorSpeedIsSpreadOverTicks` and `StationListTest.theFastestStationWithinRangeSetsTheReplicatorSpeed` (unit). `StationCoreGameTests` still checks the bonus at a Station Core.
 - **Faults checked:** whole steps rounded from the speed (2, 2, 2, 2): caught. The slowest station in range instead of the fastest: caught.
+
+## Docs: the stretch's decisions on one page; fold the last two fixes
+- **Done:** the 12 decisions pending from the 2026-11-06 stretches (the Station Anchor's chest and bonuses, `HoloDisplay.Mode`, `basic_body`, the fourth Backup Core and the rest) are on the decisions page "Anchor and Datapack Calls", https://claude.ai/artifact/KhE3W9rsgJfqwopuTSvWNK, with options to tick for each. `python3 tools/progress_fold.py` folds the notes of `monolith-power-percent` and `siphon-full-no-drain`.
+- **Full CI** (`tools/ci-local.sh`) was green on 3da2a8c1, the `main` with both fixes, in 976 s.
+
+## The owner's answers: Anchor and Datapack Calls (2026-11-06)
+The 12 decisions pending from the 2026-11-06 stretches, answered on https://claude.ai/artifact/KhE3W9rsgJfqwopuTSvWNK. They settle those 12 entries in "Decisions pending".
+- **As built, kept:** a datapack chassis's `basic_body` is enough; a datapack's override body wins over the code's; the outcome enums share one "Fixed sets" entry; with an Anchor and a Core in range the faster sets the Replicator speed; an unreadable Replicator job is refunded at the front of the queue.
+- **Station bonuses at an Anchor:** all of them, scaled: the Replicator and Helper Drone charging at half a Core's bonus (the Replicator's 1.5 against 2 already is), the Uplink Seat's range and charge bonus at a quarter. To build.
+- **Unnamed stations:** an Anchor's station is "Anchor" with a random word before or after it, and an unnamed Core's station changes to match. To build.
+- **The Anchor's chest comes with A2.** Its storage starts small (1 to 5 slots) and grows with the station's size, up to about 128 slots. The Station Core gets storage too, starting bigger and with a bigger cap. Hoppers and Helper Drones can use both.
+- **Right-click:** shows status as built, and opens the Anchor's screen once A2 adds one.
+- **`HoloDisplay.Mode` becomes a registry** with a client renderer hook, so addons can add display modes. To build; it leaves "Fixed sets".
+- **The Electrolyzer's item gets a tooltip line per kept fluid.** To build.
+- **A fourth Backup Core:** the owner ticked both "it waits off the list" and "it takes the next free slot at once". Read as: it waits off the list, and joins the moment a slot frees, not at its next load. To build; confirm the reading.
+
+## Fix: a Data Monolith with a big buffer shows the right power
+- **Found** by the repository review of 2026-11-05 (its low batch for machines). The Monolith screen's power reading was `stored * 100 / capacity` in int maths, and `machine.monolithFeBuffer` allows 100,000,000 FE: above about 21,474,836 FE stored, the product passed an int and the screen showed a negative percent.
+- **Fix:** `MachineMath.percent(long stored, long capacity)`, in long maths and clamped to 0..100, used by `MonolithBlockEntity`'s menu data. The Probe Launcher and the Cargo Railgun do the same sum in int maths, but their buffers stop at 10,000,000 FE, which fits, so they are unchanged.
+- **Test:** `MachineMathTest.percentHoldsForTheLargestBuffers` (unit): half of 100,000,000 FE reads 50. The Monolith's screen reading at the default buffer stays covered by `MonolithGameTests.theScreenTakesTributesAndShowsTrust`.
+
+## Fix: a full Cloud Siphon draws no Forge Energy
+- **Found** by the repository review of 2026-11-05 (its low batch for machines). A Cloud Siphon whose nine output slots were full still took Forge Energy from its buffer every tick to run, then could place nothing: a full siphon on electricity emptied its buffer for no items.
+- **Fix:** `CloudSiphonBlockEntity.tick` draws energy only when one more of its item fits in the output (`hasRoom`), as the design already said a full output pauses it. A shaft-driven siphon is unchanged. Line in `docs/design/world-and-dust.md`.
+- **Test:** `CloudSiphonGameTests.aFullSiphonDrawsNoEnergy`: a full siphon at 0 RPM with 1,000 FE keeps all of it for 100 ticks, and draws again once ten items are taken out.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
