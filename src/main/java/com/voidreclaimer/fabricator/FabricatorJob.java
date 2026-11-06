@@ -75,6 +75,11 @@ public record FabricatorJob(ResourceLocation recipe, List<ItemStack> results, Li
         return results.isEmpty() ? unreadPaid : unreadResults;
     }
 
+    /** The same job without what can't be read: what the client is sent, which shows the queue and keeps nothing. */
+    public FabricatorJob withoutUnread() {
+        return unreadResults.isEmpty() && unreadPaid.isEmpty() ? this : new FabricatorJob(recipe, results, paid, owner, dust, progress, total);
+    }
+
     public boolean isDone() {
         return FabricatorRules.done(progress, total);
     }

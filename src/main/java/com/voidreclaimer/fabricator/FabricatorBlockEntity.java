@@ -63,11 +63,17 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         @Override
         protected void onContentsChanged(int slot) {
             roomChanged = true;
+            unreadRoom = true;
             setChanged();
         }
     };
     /** Whether the output has changed since a done job last found no room, so a waiting job looks again only then. */
     private boolean roomChanged = true;
+    /**
+     * Whether {@link #unreadOutput} should be looked at again on the server's next tick, for items that can be read again and now fit:
+     * after a load, and whenever the output changes. Never in the load itself, which the client runs too.
+     */
+    private boolean unreadRoom = true;
     /** Forge Energy stored: a tick's worth makes a tick of work {@code feSpeed} times as much (the owner's answer of 2026-11-04). */
     private int stored;
     /** Whether the last tick of work ran on power, for the screen and the goggles. */
@@ -248,6 +254,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, FabricatorBlockEntity fabricator) {
+        if (fabricator.unreadRoom) {
+            fabricator.unreadRoom = false;
+            fabricator.bringBackReadable(level.registryAccess());
+        }
         if (!fabricator.jobs.isEmpty()) {
             FabricatorJob head = fabricator.jobs.get(0);
             if (!head.isDone()) {
@@ -384,10 +394,16 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         MachineGoggles.energy(lines, stored, energyCapacity());
     }
 
-    /** The client gets the queue and the output, which is what its goggles and screen show. */
+    /**
+     * The client gets the queue and the output, which is what its goggles and screen show. Not what can't be read: that stays on the
+     * server, which keeps it and brings it back, so the client neither logs it at every update nor puts it into its own output.
+     */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.remove(UNREAD_OUTPUT);
+        tag.put(JOBS, savedJobs(registries, true));
+        return tag;
     }
 
     @Override
@@ -403,16 +419,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         CompoundTag laid = new CompoundTag();
         net.minecraft.world.ContainerHelper.saveAllItems(laid, pattern, registries);
         tag.put(PATTERN, laid);
-        // Each job on its own: one that can't be written is lost alone, and said, not the whole queue in silence.
-        var ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        ListTag saved = new ListTag();
-        for (FabricatorJob job : jobs) {
-            FabricatorJob.CODEC.encodeStart(ops, job)
-                    .resultOrPartial(error -> LOGGER.error("A Fabricator job at {} can't be saved and is lost: {}", worldPosition, error))
-                    .ifPresent(saved::add);
-        }
-        unreadJobs.forEach(job -> saved.add(job.copy()));
-        tag.put(JOBS, saved);
+        tag.put(JOBS, savedJobs(registries, false));
         if (!unreadOutput.isEmpty()) {
             ListTag kept = new ListTag();
             unreadOutput.forEach(item -> kept.add(item.copy()));
@@ -420,23 +427,34 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
     }
 
+    /** The queue as saved, with what can't be read after the rest; for the client ({@code shown}), the jobs alone, without it. */
+    private ListTag savedJobs(HolderLookup.Provider registries, boolean shown) {
+        // Each job on its own: one that can't be written is lost alone, and said, not the whole queue in silence.
+        var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        ListTag saved = new ListTag();
+        for (FabricatorJob job : jobs) {
+            FabricatorJob.CODEC.encodeStart(ops, shown ? job.withoutUnread() : job)
+                    .resultOrPartial(error -> LOGGER.error("A Fabricator job at {} can't be saved and is lost: {}", worldPosition, error))
+                    .ifPresent(saved::add);
+        }
+        if (!shown) {
+            unreadJobs.forEach(job -> saved.add(job.copy()));
+        }
+        return saved;
+    }
+
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         output.deserializeNBT(registries, tag.getCompound(OUTPUT));
         unreadOutput.clear();
-        unreadOutput.addAll(unreadableIn(tag.getCompound(OUTPUT), registries));
+        unreadOutput.addAll(unreadableInOutput(tag.getCompound(OUTPUT), registries));
         ListTag kept = tag.getList(UNREAD_OUTPUT, Tag.TAG_COMPOUND);
         for (int i = 0; i < kept.size(); i++) {
-            CompoundTag item = kept.getCompound(i);
-            ItemStack stack = ItemStack.parse(registries, item).orElse(ItemStack.EMPTY);
-            // Its mod is back: into the output when there is room, or kept as saved until there is.
-            if (!stack.isEmpty() && ItemHandlerHelper.insertItemStacked(output, stack.copy(), true).isEmpty()) {
-                ItemHandlerHelper.insertItemStacked(output, stack, false);
-            } else {
-                unreadOutput.add(item.copy());
-            }
+            // Kept as saved here; the server's next tick puts what can be read again into the output (bringBackReadable).
+            unreadOutput.add(kept.getCompound(i).copy());
         }
+        unreadRoom = true;
         stored = Math.max(0, tag.getInt(ENERGY));
         java.util.Collections.fill(pattern, ItemStack.EMPTY);
         net.minecraft.world.ContainerHelper.loadAllItems(tag.getCompound(PATTERN), pattern, registries);
@@ -451,18 +469,50 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
     }
 
-    /** The output's saved stacks that can't be read (their mod gone), which {@link ItemStackHandler} would drop, as saved. */
-    private static List<Tag> unreadableIn(CompoundTag saved, HolderLookup.Provider registries) {
+    /**
+     * The output's saved stacks that can't be read whole (their mod gone, or a component's), as saved, taken out of the output, where
+     * {@link ItemStackHandler} has dropped them or read them stripped of the component.
+     */
+    private List<Tag> unreadableInOutput(CompoundTag saved, HolderLookup.Provider registries) {
         List<Tag> unread = new ArrayList<>();
         ListTag items = saved.getList("Items", Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
             CompoundTag item = items.getCompound(i).copy();
-            if (ItemStack.parse(registries, item).isEmpty()) {
+            if (readWhole(registries, item).isEmpty()) {
+                int slot = item.getInt("Slot");
+                if (slot >= 0 && slot < OUTPUT_SLOTS) {
+                    output.setStackInSlot(slot, ItemStack.EMPTY);
+                }
                 item.remove("Slot");
                 unread.add(item);
             }
         }
         return unread;
+    }
+
+    /** Puts what it keeps unread that can be read again, whole, into the output while there is room; the rest stays as saved. */
+    private void bringBackReadable(HolderLookup.Provider registries) {
+        boolean back = false;
+        for (var it = unreadOutput.iterator(); it.hasNext(); ) {
+            ItemStack stack = readWhole(registries, it.next()).orElse(ItemStack.EMPTY);
+            if (!stack.isEmpty() && ItemHandlerHelper.insertItemStacked(output, stack.copy(), true).isEmpty()) {
+                ItemHandlerHelper.insertItemStacked(output, stack, false);
+                it.remove();
+                back = true;
+            }
+        }
+        if (back) {
+            setChanged();
+            tellClients();
+        }
+    }
+
+    /**
+     * A saved item read whole, or empty: one with a part that can't be read, such as a component whose mod has gone, is not read stripped
+     * of it, which would lose that part for good; it is kept as saved instead, the one rule {@link ModCodecs#keepingUnread} follows too.
+     */
+    private static java.util.Optional<ItemStack> readWhole(HolderLookup.Provider registries, Tag item) {
+        return ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), item).result();
     }
 
     private final class Energy implements net.neoforged.neoforge.energy.IEnergyStorage {

@@ -896,11 +896,16 @@ public class FabricatorGameTests {
             CompoundTag goneOut = goneItem("gone_mod:output");
             goneOut.putByte("Slot", (byte) 1);
             items.add(goneOut);
+            // A vanilla item with a component whose mod has gone: read leniently, it would come back stripped of it, for good.
+            CompoundTag pickaxe = goneComponent("minecraft:iron_pickaxe");
+            pickaxe.putByte("Slot", (byte) 2);
+            items.add(pickaxe);
             out.put("Items", items);
             out.putInt("Size", FabricatorBlockEntity.OUTPUT_SLOTS);
             ListTag kept = new ListTag();
             kept.add(new ItemStack(Items.APPLE).save(registries));
             kept.add(goneItem("gone_mod:kept"));
+            kept.add(goneComponent("minecraft:diamond"));
             CompoundTag tag = new CompoundTag();
             tag.put("jobs", jobs);
             tag.put("output", out);
@@ -910,27 +915,40 @@ public class FabricatorGameTests {
             FabricatorJob read = fabricator.jobs().isEmpty() ? null : fabricator.jobs().get(0);
             helper.assertTrue(fabricator.jobs().size() == 2 && read.unreadResults().size() == 1 && read.unreadPaid().size() == 1,
                     "the jobs read as " + describe(fabricator.jobs()));
-            helper.assertTrue(inOutput(fabricator, Items.STICK) == 1 && inOutput(fabricator, Items.APPLE) == 1,
-                    "the output didn't keep its stick, or a kept apple that can be read again didn't come back");
-            helper.assertTrue(fabricator.unreadHeld() == 5 && kept(fabricator, registries).equals(List.of("gone_mod:output", "gone_mod:kept")),
-                    "it holds " + fabricator.unreadHeld() + " unread, the output keeps " + kept(fabricator, registries));
-            ListTag saved = fabricator.saveCustomOnly(registries).getList("jobs", net.minecraft.nbt.Tag.TAG_COMPOUND);
-            helper.assertTrue(saved.size() == 3 && saved.getCompound(0).getList("paid", net.minecraft.nbt.Tag.TAG_COMPOUND).size() == 2
-                    && saved.getCompound(2).getString("recipe").equals("Not An Id!"), "the jobs weren't written back as saved: " + saved);
-
-            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 2
-                    && kept(fabricator, registries).contains("gone_mod:paid_a"), "a body's cancel left the unreadable item nowhere: " + kept(fabricator, registries));
-            helper.assertTrue(fabricator.cancelIntoOutput(0) && kept(fabricator, registries).contains("gone_mod:paid_b"),
-                    "a computer's cancel left the unreadable item nowhere: " + kept(fabricator, registries));
-            helper.assertTrue(fabricator.unreadHeld() == 5, "a cancel lost or doubled what was kept: " + fabricator.unreadHeld());
-
-            CompoundTag finishing = new CompoundTag();
-            ListTag one = new ListTag();
-            // Three ticks along, so it works two more (each a new job) before it finishes.
-            one.add(goneJob(registries, "d", 3));
-            finishing.put("jobs", one);
-            fabricator.loadCustomOnly(finishing, registries);
+            // The load itself, which the client runs too, puts nothing into the output: the server's next tick does.
+            helper.assertTrue(inOutput(fabricator, Items.STICK) == 1 && inOutput(fabricator, Items.APPLE) == 0 && inOutput(fabricator, Items.IRON_PICKAXE) == 0,
+                    "the output didn't keep its stick, put the kept apple in at the load, or kept the pickaxe stripped of its gone component");
+            CompoundTag shown = fabricator.getUpdateTag(registries);
+            ListTag shownJobs = shown.getList("jobs", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(!shown.contains("unread_output") && shownJobs.size() == 2
+                    && shownJobs.getCompound(0).getList("paid", net.minecraft.nbt.Tag.TAG_COMPOUND).size() == 1,
+                    "the client is sent what can't be read: " + shown);
             helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, Items.APPLE) == 1, "a kept apple that can be read again didn't come back"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(fabricator.unreadHeld() == 7 && kept(fabricator, registries).equals(
+                                List.of("gone_mod:output", "minecraft:iron_pickaxe", "gone_mod:kept", "minecraft:diamond")),
+                                "it holds " + fabricator.unreadHeld() + " unread, the output keeps " + kept(fabricator, registries));
+                        CompoundTag keptPickaxe = fabricator.saveCustomOnly(registries).getList("unread_output", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(1);
+                        helper.assertTrue(keptPickaxe.getCompound("components").contains("gone_mod:affix") && !keptPickaxe.contains("Slot"),
+                                "the pickaxe wasn't kept whole, as saved: " + keptPickaxe);
+                        ListTag saved = fabricator.saveCustomOnly(registries).getList("jobs", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                        helper.assertTrue(saved.size() == 3 && saved.getCompound(0).getList("paid", net.minecraft.nbt.Tag.TAG_COMPOUND).size() == 2
+                                && saved.getCompound(2).getString("recipe").equals("Not An Id!"), "the jobs weren't written back as saved: " + saved);
+
+                        helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 2
+                                && kept(fabricator, registries).contains("gone_mod:paid_a"), "a body's cancel left the unreadable item nowhere: " + kept(fabricator, registries));
+                        helper.assertTrue(fabricator.cancelIntoOutput(0) && kept(fabricator, registries).contains("gone_mod:paid_b"),
+                                "a computer's cancel left the unreadable item nowhere: " + kept(fabricator, registries));
+                        helper.assertTrue(fabricator.unreadHeld() == 7, "a cancel lost or doubled what was kept: " + fabricator.unreadHeld());
+
+                        CompoundTag finishing = new CompoundTag();
+                        ListTag one = new ListTag();
+                        // Three ticks along, so it works two more (each a new job) before it finishes.
+                        one.add(goneJob(registries, "d", 3));
+                        finishing.put("jobs", one);
+                        fabricator.loadCustomOnly(finishing, registries);
+                    })
                     .thenWaitUntil(() -> helper.assertTrue(fabricator.jobs().isEmpty(), "the job didn't finish: " + describe(fabricator.jobs())))
                     .thenExecute(() -> {
                         helper.assertTrue(inOutput(fabricator, Items.STICK) == 4 && kept(fabricator, registries).equals(List.of("gone_mod:made_d")),
@@ -955,6 +973,15 @@ public class FabricatorGameTests {
         job.putInt("progress", done);
         job.putInt("total", 5);
         return job;
+    }
+
+    /** One of {@code id}, a vanilla item, with a component from a mod that has gone. */
+    private static CompoundTag goneComponent(String id) {
+        CompoundTag item = goneItem(id);
+        CompoundTag components = new CompoundTag();
+        components.putInt("gone_mod:affix", 1);
+        item.put("components", components);
+        return item;
     }
 
     private static CompoundTag goneItem(String id) {
