@@ -272,6 +272,28 @@ public final class ShipKeeperGameTests {
     }
 
     /**
+     * A broken addon gives back a spin that isn't a number ({@code vr_test_bad_back}): the event refuses it, and the deck gets its own spin
+     * back, so in ten seconds it turns about the 0.5 radians of a plain keep, never a pose that isn't a number.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_keeper_bad")
+    public static void anAddonsBadSpinIsRefused(GameTestHelper helper) {
+        withDeck(helper, new BlockPos(4_700, 230, 0), TestEventListeners.BAD_BACK, deck -> {
+            RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(), new Vector3d(0, 0.05, 0));
+            Quaterniond start = new Quaterniond(deck.ship().logicalPose().orientation());
+            ticks(helper, 0, TICKS, tick -> {}, () -> {
+                double turned = Math.toRadians(HeldDecks.turnedSince(deck, start));
+                var spin = RigidBodyHandle.of(deck.ship()).getAngularVelocity(new Vector3d());
+                String facts = String.format(Locale.ROOT, "turned %.4f rad, spinning at %.5f, kept %d times", turned, spin.length(), kept(deck));
+                VoidReclaimer.LOGGER.info("KEEPER bad: {}", facts);
+                helper.assertTrue(Double.isFinite(turned) && Double.isFinite(spin.length()) && turned > 0.35 && kept(deck) > 0,
+                        "an addon's spin that isn't a number: " + facts);
+                deck.remove(space(helper));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * Another mod's lock that stops a ship dead every tick, without telling the keeper, starting just after the keeper set it going: what
      * stops it within two seconds of that isn't Sable's sleep, so the keeper doesn't fight the lock each step.
      */

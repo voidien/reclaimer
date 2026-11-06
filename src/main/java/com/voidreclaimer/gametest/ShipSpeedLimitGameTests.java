@@ -936,6 +936,34 @@ public final class ShipSpeedLimitGameTests {
         });
     }
 
+    /**
+     * An addon's handler of {@code ShipSpeedLimitEvent} throws for a ship (test listener on {@code vr_test_limit_throws}): the ship keeps
+     * the config's limit, and the step it was asked in goes on, so sent at 250 it is still cut back to the config's 200.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_speed_limit_throws")
+    public static void anAddonThatThrowsLeavesTheConfigLimit(GameTestHelper helper) {
+        sweepSetup();
+        ServerLevel space = space(helper);
+        BlockPos at = new BlockPos(4_600, 200, 40);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> {});
+            deck.ship().setName(TestEventListeners.LIMIT_THROWS);
+            helper.runAfterDelay(ShipSpeedLimit.ASK_TICKS + 5, () -> {
+                double limit = ShipSpeedLimit.limit(space, deck.ship());
+                double config = Config.SHIP_SPEED_LIMIT.get();
+                helper.assertTrue(limit == config, "a throwing addon's ship has the limit " + limit + ", not the config's " + config);
+                ShipSpeed.set(deck.ship(), new Vec3(0, config + 50.0, 0));
+                helper.runAfterDelay(2, () -> {
+                    double speed = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d()).length();
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT throws: limit {}, sent at {}, goes {}", limit, config + 50.0, speed);
+                    helper.assertTrue(Math.abs(speed - config) < 1.0E-3, "sent at " + (config + 50.0) + ", a throwing addon's ship goes " + speed);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     private static int asks(HeldDecks.Deck deck) {
         var count = TestEventListeners.LIMIT_ASKS.get(deck.ship().getUniqueId());
         return count == null ? 0 : count.get();

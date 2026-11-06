@@ -67,6 +67,9 @@ public final class TestEventListeners {
     /** A ship by this name gets half its spin back each time it is kept moving: a drag an addon adds. */
     public static final String HALF_BACK = "vr_test_half_back";
 
+    /** A ship by this name is given back a spin that isn't a number, by a broken addon: it must get its own back. */
+    public static final String BAD_BACK = "vr_test_bad_back";
+
     @SubscribeEvent
     static void letRest(com.voidreclaimer.api.event.ShipKeepMovingEvent event) {
         var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
@@ -75,6 +78,9 @@ public final class TestEventListeners {
         }
         if (ship != null && HALF_BACK.equals(ship.getName())) {
             event.setAngular(event.getAngular().scale(0.5));
+        }
+        if (ship != null && BAD_BACK.equals(ship.getName())) {
+            event.setAngular(new net.minecraft.world.phys.Vec3(Double.NaN, 0.0, 0.0));
         }
     }
 
@@ -140,10 +146,16 @@ public final class TestEventListeners {
     /** How often each ship with one of those names was asked its limit. */
     public static final java.util.Map<java.util.UUID, java.util.concurrent.atomic.AtomicInteger> LIMIT_ASKS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** A ship by this name has a broken addon's handler throw when asked its limit: it must keep the config's. */
+    public static final String LIMIT_THROWS = "vr_test_limit_throws";
+
     @SubscribeEvent
     static void onShipSpeedLimit(com.voidreclaimer.api.event.ShipSpeedLimitEvent event) {
         var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
         String name = ship == null ? null : ship.getName();
+        if (LIMIT_THROWS.equals(name)) {
+            throw new IllegalStateException("a broken addon's speed limit (test)");
+        }
         if (LIMIT_50.equals(name)) {
             event.setLimit(50.0);
         } else if (LIMIT_300.equals(name)) {
