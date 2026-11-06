@@ -69,6 +69,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int ACCENT = 0xFF7FD4FF;
     private static final int TEXT = 0xFFDDE6EE;
     private static final int DIM = 0xFF7A8794;
+    /** A queued job whose result could not be read back. */
+    private static final int UNREADABLE = 0xFFFF6060;
 
     /** Tabs: the registered recipe categories, then the log, then the body. Set in {@link #init()}. */
     private List<OrderedRegistry.Entry<ReplicatorCategory>> categories = List.of();
@@ -539,12 +541,18 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 graphics.fill(x - 2, lineY, x + width, lineY + 1, ACCENT);
             }
             Kit.slot(graphics, x - 1, y - 1, i == 0);
-            graphics.renderItem(job.result(), x, y);
-            graphics.renderItemDecorations(font, job.result(), x, y);
             int barX = x + 20;
             int barWidth = width - 32;
-            graphics.fill(barX, y + 6, barX + barWidth, y + 10, Kit.OUTLINE);
-            graphics.fill(barX, y + 6, barX + Math.round(barWidth * job.fraction()), y + 10, i == 0 ? Kit.CYAN : Kit.CYAN_DIM);
+            if (job.unreadable()) {
+                // Nothing it makes could be read back: it is given back when it reaches the front (Replicator).
+                graphics.drawString(font, "?", x + 5, y + 4, UNREADABLE, false);
+                graphics.drawString(font, Component.translatable("replicator.void_reclaimer.unreadable"), barX, y + 4, UNREADABLE, false);
+            } else {
+                graphics.renderItem(job.result(), x, y);
+                graphics.renderItemDecorations(font, job.result(), x, y);
+                graphics.fill(barX, y + 6, barX + barWidth, y + 10, Kit.OUTLINE);
+                graphics.fill(barX, y + 6, barX + Math.round(barWidth * job.fraction()), y + 10, i == 0 ? Kit.CYAN : Kit.CYAN_DIM);
+            }
             int cancelX = x + width - 10;
             boolean hover = inside(mouseX, mouseY, cancelX, y + 2, 10, 12);
             graphics.drawString(font, "x", cancelX + 2, y + 4, hover ? 0xFFFF6060 : DIM, false);
