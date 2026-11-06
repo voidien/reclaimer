@@ -18,7 +18,7 @@ public final class AtmosphericPortals {
             BlockPos start = clicked.relative(face);
             for (Direction.Axis axis : new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z}) {
                 Optional<PortalShape.Rect> rect = PortalShape.find(
-                        pos -> level.getBlockState(pos).is(ModBlocks.PORTAL_FRAME.get()),
+                        pos -> level.getBlockState(pos).is(ModBlocks.PORTAL_FRAMES),
                         pos -> {
                             BlockState state = level.getBlockState(pos);
                             return state.isAir() || state.is(ModBlocks.ATMOSPHERIC_PORTAL.get());
@@ -39,7 +39,7 @@ public final class AtmosphericPortals {
             return Optional.empty();
         }
         return PortalShape.find(
-                pos -> level.getBlockState(pos).is(ModBlocks.PORTAL_FRAME.get()),
+                pos -> level.getBlockState(pos).is(ModBlocks.PORTAL_FRAMES),
                 pos -> {
                     BlockState other = level.getBlockState(pos);
                     return other.isAir() || other.is(ModBlocks.ATMOSPHERIC_PORTAL.get());
