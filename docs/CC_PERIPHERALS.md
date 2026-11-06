@@ -82,7 +82,7 @@ print(("tier %d, shell %.0f%%"):format(s.tier, s.shellProgress * 100))
 | `getSector()` | this tower's sector: `column` and `row` (1 to 4 from the north-west) and `restored`; nil off the planet or in another dimension |
 | `getSectors()` | 16 booleans, row by row from the north-west: which sectors are restored, read from any dimension |
 | `getRestoredCount()` | how many sectors are restored, 0 to 16 |
-| `pulse()` | charges and fires the Genesis Pulse like a right-click or redstone pulse: `true` when the charge starts, or `false` and a reason: `"busy"`, `"wrong_world"` (only on ruined Earth), `"not_assembled"`, `"off_planet"`, `"sector_restored"`, `"no_profile"`, `"no_catalyst"`, `"no_water"`, `"no_slurry"`, `"no_rotation"` |
+| `pulse()` | charges and fires the Genesis Pulse like a right-click or redstone pulse: `true` when the charge starts, or `false` and a reason: `"busy"`, `"wrong_world"` (only on ruined Earth), `"not_assembled"`, `"off_planet"`, `"sector_restored"`, `"no_profile"` (also when its biome is missing), `"no_catalyst"`, `"no_water"`, `"no_slurry"`, `"no_rotation"` |
 
 ```lua
 local spire = peripheral.find("void_reclaimer:terraforming_spire")
