@@ -47,6 +47,7 @@ expect "a checked branch" 0 tools/land.sh checked "Checked work" ../body.md
 git --git-dir="$dir/forge.git" log -1 --format=%B main | grep -qx "Why it changed." || fail "the body is in the merge"
 git --git-dir="$dir/forge.git" rev-parse -q --verify refs/heads/checked >/dev/null && fail "the landed branch is still on origin"
 [ "$(git rev-parse HEAD)" = "$(main)" ] || fail "the primary checkout moved to the new main"
+[ "$(git rev-parse refs/heads/main)" = "$(main)" ] || fail "the local main moved forward to the new main"
 
 git checkout -q -b clash "$(git rev-list --max-parents=0 HEAD)"; echo four > code.txt; g commit -qam clash
 git checkout -q -b clash-main origin/main; echo five > code.txt; g commit -qam clash-main; git rev-parse HEAD >> "$list"
