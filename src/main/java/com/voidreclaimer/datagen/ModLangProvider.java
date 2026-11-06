@@ -892,6 +892,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
         add("replicator.void_reclaimer.select_hint", "Select a recipe to read what it does.");
         addReplicatorDescriptions();
+        add("message.void_reclaimer.replicator.unreadable", "A Replicator job (%s) could not be read back: what it took is given back.");
         add("message.void_reclaimer.replicator.done", "Replicated: %s");
         add("message.void_reclaimer.replicator.locked", "That design is still locked.");
         add("message.void_reclaimer.replicator.queue_full", "Replicator queue is full.");
