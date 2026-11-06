@@ -50,7 +50,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **Cloud Siphon block (2026-10-30, owner's choices)**
 - `cloud_siphon` (`machine/CloudSiphonBlockEntity`, a Create kinetic block with a shaft axis) sits in a **dense** dust cloud and condenses it into the cloud kind's raw item (`dust.RawItems`: Metallic Grains, Silicon Grit, Raw Ice Shards, Carbon Flakes). Items per second = density x power x `machines.siphonRate` (0.5), and nothing below `machines.siphonMinDensity` (0.4). Config also has `siphonStress` (4 SU per RPM) and the `cloudSiphon` toggle.
-- Power is rotation for now (1.0 at 64 RPM, proportional, 0 below `minRpm`), behind `CollectorPowerEvent` so an electricity addon can supply it. Density and power are sampled once a second.
+- Power is rotation for now (1.0 at 64 RPM, proportional, 0 below `minRpm`), behind `CollectorPowerEvent` so an electricity addon can supply it. Density and power are sampled once a second, where the siphon is in the world: aboard a ship, where the ship is, not at its block's place in the ship's plot (`Ships.worldCentre`).
 - Nine output slots; Create funnels, belts and hoppers can only take from them. A full output pauses it; nothing is lost, and it draws no Forge Energy while paused. Replicator Blocks tab (Diversified), 35/25/20/25 dust (placeholder). Named "Cloud Siphon" because "Cloud Collector" is the module's item.
 
 **Cloud Collector module (2026-10-30, owner's choices)**

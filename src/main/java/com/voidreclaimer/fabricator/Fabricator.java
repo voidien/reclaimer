@@ -443,6 +443,8 @@ public final class Fabricator {
         for (ItemStack paid : job.paid()) {
             player.getInventory().placeItemBackInInventory(paid.copy());
         }
+        // What it took that can't be read (its mod gone) can't go into a body: it waits with the output, as saved, for its mod.
+        fabricator.keepUnread(job.unreadPaid());
         if (!job.dust().isFree()) {
             // In full, past the body's capacity: it is the body's own dust, held a while, and a reserve that filled meanwhile mustn't eat it.
             player.setData(ModAttachments.DUST, job.dust().giveTo(player.getData(ModAttachments.DUST), Float.MAX_VALUE));
