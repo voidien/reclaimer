@@ -28,6 +28,19 @@ public final class StationMath {
     }
 
     /**
+     * A station perk of {@code multiplier} (1 = no bonus) given at {@code share} of its strength, 0 to 1: a Station Anchor gives a
+     * share of a Station Core's perks, so a 1.5 times range at a quarter share is 1.125 times.
+     */
+    public static double scaled(double multiplier, double share) {
+        return 1.0 + (multiplier - 1.0) * share(share);
+    }
+
+    /** {@code share} kept to 0 to 1; anything not a number is none. */
+    public static double share(double share) {
+        return Double.isFinite(share) ? Math.clamp(share, 0.0, 1.0) : 0.0;
+    }
+
+    /**
      * The nearest number of quarter turns about Y (0 to 3) that {@code orientation} (ship frame to world) amounts to,
      * in the sense of {@code Vec3.yRot}: the ship's own +Z turned by {@code quarterTurns * 90} degrees points where its
      * +Z points in the world.
