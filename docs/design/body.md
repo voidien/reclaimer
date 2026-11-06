@@ -19,7 +19,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - Old frame/part saves migrate on load; the body is kept on death. Body logic takes a `LivingEntity` where it can (entity-agnostic for helper drones later).
 - **Paint:** body default casing + accent, with optional per-section overrides.
 - **Wear:** light and repairable. Below 50% condition, efficiency drops up to 25%. Repair costs about 20% of the recipe dust. Never breaks; no wear in creative.
-- **Body Blueprint:** save the body, apply it from the inventory, queue Replicator jobs for missing parts.
+- **Body Blueprint:** save the body, apply it from the inventory, queue Replicator jobs for missing parts. Any item in `#void_reclaimer:body_blueprints` holds a design.
 - **Replicator recipes** may have several `results` and a `title`; a job waits until the buffer fits all of its items. Salvage prices single-item recipes first.
 
 **Test Starship (placeholder entity, 2026-10-29)**
