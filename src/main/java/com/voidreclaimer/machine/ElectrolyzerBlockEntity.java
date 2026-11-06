@@ -140,6 +140,29 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity implements Machi
         progress = tag.getFloat("progress");
     }
 
+    /** Broken, the Electrolyzer keeps its tanks on its item (the loot table copies this), water, oxygen and hydrogen in that order. */
+    @Override
+    protected void collectImplicitComponents(net.minecraft.core.component.DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (!water.isEmpty() || !oxygen.isEmpty() || !hydrogen.isEmpty()) {
+            components.set(com.voidreclaimer.registry.ModDataComponents.TANKS.get(),
+                    java.util.List.of(water.getFluid().copy(), oxygen.getFluid().copy(), hydrogen.getFluid().copy()));
+        }
+    }
+
+    /** Placed from an item that kept its tanks, it has them again. */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        java.util.List<net.neoforged.neoforge.fluids.FluidStack> tanks = input.get(com.voidreclaimer.registry.ModDataComponents.TANKS.get());
+        if (tanks != null) {
+            FluidTank[] mine = {water, oxygen, hydrogen};
+            for (int i = 0; i < Math.min(tanks.size(), mine.length); i++) {
+                mine[i].setFluid(tanks.get(i).copy());
+            }
+        }
+    }
+
     /** Tank 0 takes water only; tanks 1 and 2 give out gas only. */
     private final class Handler implements IFluidHandler {
         @Override
