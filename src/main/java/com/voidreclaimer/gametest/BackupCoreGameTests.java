@@ -11,6 +11,7 @@ import com.voidreclaimer.dust.DustFieldSeed;
 import com.voidreclaimer.dust.StarterNebula;
 import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.space.SpawnHandler;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -216,5 +218,59 @@ public final class BackupCoreGameTests {
             space.getServer().getGameRules().getRule(StarterNebula.RULE).set(rule, space.getServer());
         }
         helper.succeed();
+    }
+
+    /**
+     * A fourth core of the player's (as an old save can hold) waits off the full list. A listed core that only moves keeps its slot;
+     * once a listed core is broken, the fourth joins without loading again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFourthCoreWaitsAndJoinsWhenASlotFrees(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(57_000, 80, 300);
+        BlockPos fourth = origin.offset(0, 0, 3);
+        NaniteGameTests.inLoadedArea(helper, origin, 6, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            for (int i = 0; i < BackupCoreList.MAX_CORES; i++) {
+                helper.assertTrue(place(player, origin.offset(2 + i * 2, 0, 0)) == Nanites.Result.BUILT, "core " + i + " not placed");
+            }
+            space.setBlock(fourth, ModBlocks.BACKUP_CORE.get().defaultBlockState(), 3);
+            BackupCoreBlockEntity extra = core(space, fourth);
+            CompoundTag tag = extra.saveWithoutMetadata(space.registryAccess());
+            tag.putUUID("owner", player.getUUID());
+            tag.putString("name", "Spare");
+            extra.loadWithComponents(tag, space.registryAccess());
+            GlobalPos extraAt = GlobalPos.of(space.dimension(), fourth);
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        BackupCoreList list = BackupCores.list(player);
+                        helper.assertTrue(list.waiting().stream().anyMatch(entry -> entry.pos().equals(extraAt)), "the fourth core is not waiting: " + list);
+                        helper.assertTrue(list.get(extraAt).isEmpty() && list.cores().size() == BackupCoreList.MAX_CORES, "the fourth core is listed: " + list);
+                    })
+                    .thenExecute(() -> {
+                        // A listed core that only moves (its block goes, a new one with its id comes) keeps its slot.
+                        BackupCoreBlockEntity moving = core(space, origin.offset(2, 0, 0));
+                        CompoundTag moved = moving.saveWithoutMetadata(space.registryAccess());
+                        space.setBlock(origin.offset(2, 0, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        space.setBlock(origin.offset(2, 0, 2), ModBlocks.BACKUP_CORE.get().defaultBlockState(), 3);
+                        core(space, origin.offset(2, 0, 2)).loadWithComponents(moved, space.registryAccess());
+                    })
+                    .thenExecuteAfter(BackupCores.ADMIT_DELAY_TICKS + 5, () -> {
+                        BackupCoreList list = BackupCores.list(player);
+                        helper.assertTrue(list.get(GlobalPos.of(space.dimension(), origin.offset(2, 0, 2))).isPresent(), "the moved core lost its slot: " + list);
+                        helper.assertTrue(list.get(extraAt).isEmpty() && list.isWaiting(new BackupCoreList.Entry(extraAt, "", 0)), "the fourth core took a moving core's slot: " + list);
+                        space.destroyBlock(origin.offset(4, 0, 0), false);
+                    })
+                    .thenWaitUntil(() -> {
+                        BackupCoreList list = BackupCores.list(player);
+                        helper.assertTrue(list.get(extraAt).filter(entry -> entry.name().equals("Spare")).isPresent(), "the fourth core did not join: " + list);
+                    })
+                    .thenExecute(() -> {
+                        BackupCoreList list = BackupCores.list(player);
+                        helper.assertTrue(list.cores().size() == BackupCoreList.MAX_CORES && list.waiting().isEmpty(), "the list after it joined: " + list);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
     }
 }

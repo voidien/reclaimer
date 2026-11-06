@@ -619,7 +619,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.core.registered", "Backup Core registered.");
         add("message.void_reclaimer.core.full", "Core is fully charged.");
         add("message.void_reclaimer.core.unavailable", "Backup Core unavailable. Restoring at the deep space spawn.");
-        add("message.void_reclaimer.core.not_listed", "Backup Core %s is not on your list: you already have %s. Once one of them is gone, it joins the next time it loads.");
+        add("message.void_reclaimer.core.not_listed", "Backup Core %s is not on your list: you already have %s. It waits, and joins the moment one of them is gone.");
+        add("message.void_reclaimer.core.joined", "Backup Core %s joined your list.");
         add("screen.void_reclaimer.core.name", "Core name");
         add("screen.void_reclaimer.core.rename", "Rename");
         add("screen.void_reclaimer.core.charge", "Charge (M%s S%s)");
