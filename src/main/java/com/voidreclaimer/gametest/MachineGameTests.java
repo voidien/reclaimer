@@ -324,4 +324,38 @@ public final class MachineGameTests {
             helper.succeed();
         });
     }
+
+    /** A broken Electrolyzer keeps its tanks on its item, and placed again from it, has them back (the owner's yes of 2026-11-06). */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenElectrolyzerKeepsItsFluids(GameTestHelper helper) {
+        BlockPos pos = AREA.offset(7 * 20, 0, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 1, () -> {
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, com.voidreclaimer.registry.ModBlocks.ELECTROLYZER.get().defaultBlockState(), 3);
+            var machine = (com.voidreclaimer.machine.ElectrolyzerBlockEntity) level.getBlockEntity(pos);
+            machine.waterTank().setFluid(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 700));
+            machine.oxygenTank().setFluid(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.OXYGEN_GAS.source().get(), 300));
+            level.destroyBlock(pos, true);
+            net.minecraft.world.item.ItemStack dropped = net.minecraft.world.item.ItemStack.EMPTY;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4))) {
+                if (item.getItem().is(com.voidreclaimer.registry.ModItems.ELECTROLYZER.get())) {
+                    dropped = item.getItem().copy();
+                }
+                item.discard();
+            }
+            var tanks = dropped.get(com.voidreclaimer.registry.ModDataComponents.TANKS.get());
+            helper.assertTrue(!dropped.isEmpty(), "no Electrolyzer dropped");
+            helper.assertTrue(tanks != null && tanks.size() == 3 && tanks.get(0).getAmount() == 700 && tanks.get(1).getAmount() == 300,
+                    "the dropped Electrolyzer's tanks: " + tanks);
+            level.setBlock(pos, com.voidreclaimer.registry.ModBlocks.ELECTROLYZER.get().defaultBlockState(), 3);
+            var again = (com.voidreclaimer.machine.ElectrolyzerBlockEntity) level.getBlockEntity(pos);
+            again.applyComponentsFromItemStack(dropped);
+            int water = again.waterTank().getFluidAmount();
+            int oxygen = again.oxygenTank().getFluidAmount();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(water == 700 && oxygen == 300, "placed again it holds " + water + " water and " + oxygen + " oxygen");
+            helper.succeed();
+        });
+    }
 }

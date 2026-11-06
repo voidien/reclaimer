@@ -68,7 +68,13 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.TERRAFORMING_SPIRE.get());
         dropSelf(ModBlocks.TETHER_ANCHOR.get());
         dropSelf(ModBlocks.BACKUP_CORE.get());
-        dropSelf(ModBlocks.ELECTROLYZER.get());
+        // Its tanks go with it (machine/ElectrolyzerBlockEntity, the tanks component).
+        add(ModBlocks.ELECTROLYZER.get(), block -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(block,
+                net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
+                        .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(block)
+                                .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
+                                        net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                        .include(com.voidreclaimer.registry.ModDataComponents.TANKS.get()))))));
         dropSelf(ModBlocks.SPINNER.get());
         dropSelf(ModBlocks.CLOUD_SIPHON.get());
         dropSelf(ModBlocks.KINETIC_DRIVE_BASE.get());
