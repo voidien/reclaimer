@@ -12,3 +12,11 @@
 
 ## Ideas for the owner
 - **A Fabricator goggles or Jade line "N kept for a missing mod"**, from `unreadHeld()`, so a player sees why items seem gone before breaking it.
+
+## Review findings, not yet fixed (reviewer agent, 2026-11-06; fix before landing)
+1. **Strict and lenient reads disagree.** `keepingUnread` is strict, but `ItemStack.parse` (output scan, `unread_output` comeback) is lenient: an item with only a gone *component* reads as a partial, stripped. So such a paid item is now lost on a break (it used to drop stripped), comes back stripped one load after a cancel, the output's own stacks are kept only for unknown ids, and a job whose only result has a gone component refunds instead of delivering. Pick one rule (strict everywhere, clearing the handler slot when an entry is kept raw, or lenient everywhere); the Replicator (`keep-unread-jobs`) shares `keepingUnread` and likely has it too. The test uses only unknown ids, so it can't catch this.
+2. **A readable entry that finds the output full at load stays raw until the next load**, and a break then destroys it: retry when `roomChanged`, on the server.
+3. **The client runs the comeback path** (`getUpdateTag` = `saveCustomOnly`): ghost stacks in the client's output and goggles. Move the into-the-output step out of `loadAdditional`, server only (fixes 2 too).
+4. **The client logs every unread entry on every update**, about once a second while a job runs.
+5. Low: a readable output entry with a bad or duplicate `Slot` is lost. 6. Low: a whole unread job that comes back can overflow the queue (unreachable today); a whole unread job's dust and readable paid items are never owed on a break (older). 7. Low: `advanced()` deep-copies the unread lists every tick.
+- Ideas: a `fabricator unreadable <pos> [id|component]` debug command like `replicator unreadable`; `link census` counting Fabricators' unread; one project-wide rule for "can't be read" (strict or lenient), stated beside rule 9.
