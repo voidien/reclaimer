@@ -4195,6 +4195,38 @@ The 12 decisions pending from the 2026-11-06 stretches, answered on https://clau
 - **Tests:** `StationNamesTest` (unit: a station keeps its word and side, 400 stations reach every word and both sides, neighbouring ids spread, no words no pick) and `StationAnchorGameTests.anUnnamedStationTakesAWordFromThePool` (the test pack's list joins the pool with its blank word dropped, an unnamed Anchor and Core read their words round "Anchor" and "Station", a name beats the word). Fault checks: skipping the pool gave "an unnamed anchor is called Outpost"; always putting the word first gave "words go before and after ==> expected: <[true, false]> but was: <[true]>".
 - Docs: `extension-points.md` (new row), `ships-and-stations.md` (Station Core line).
 
+## Test: the Backup Core waiting line joins in order, and a gone core leaves it
+- **Done:** one of the tests the reviewer agent asked for after "A fourth Backup Core joins the moment a slot frees". `BackupCoreGameTests.theLineJoinsInOrderAndAGoneCoreLeavesIt`: a full list and a line of three set as an old save can leave it (a core that is gone, then "First" and "Second", both placed with the player as owner). Breaking one listed core lets "First" in, "Second" keeps waiting, and the gone core leaves the line.
+- **Fault checks:** keeping a gone core in line gave "the gone core is still in line"; taking the line from the back gave "the first in line did not join".
+- **Not covered yet:** a waiting core aboard an unloaded ship keeping its place (it needs a real Sable ship, so the Aeronautics suite), and a waiting fourth core in the `StationGameTests` core-in-station test to prove the 2-second wait covers a real assembly and set-down.
+
+## Debug: `core list <player>` shows a player's Backup Core list
+- **Done:** the reviewer agent's idea, taken as a default at the start of the 2026-11-06 7-hour stretch ("built as its own small PR after the Backup Core fix") and landed on the owner's word of the same day. `/void_reclaimer core list <player>` prints the list as the server keeps it: each listed core (name, position, dimension, charges and id, the selected one marked), the waiting line in order, and, when one is pending, the ticks until waiting cores are next offered a free slot (`BackupCores.ticksToAdmit`). The waiting line is server-only, so this is the one place it can be seen. Listed in `docs/debug-commands.md`.
+- **Test:** `BackupCoreGameTests.aFourthCoreWaitsAndJoinsWhenASlotFrees` runs the command once the fourth core waits and reads its lines: three listed cores, and "Spare" first in line.
+
+## Docs: the end of the 2026-11-06 briefing stretch
+- **The owner's word of 2026-11-06, after the stretch's report: "Go ahead and land everything, and then solo for 45 mins".** Read as: land the branches that waited for a client check (`helm-qe-drain`, `held-body-drawn`, `replicator-unreadable-mark`) without one, and the unbuilt `core list` command. All four landed (65381ebe, 8663ba00, 1dc3af38, d96e473d), then the reviewer agent's waiting-line test (251ea377). `client-check-combined` (a local merge in `reclaimer-w3` for trying the three together) is no longer needed.
+- `replicator-unreadable-mark` had never committed its generated lang line (`replicator.void_reclaimer.unreadable`): `verify.sh` caught it ("runData changed src/generated") and it landed with the line.
+
+## Known issues
+- **Three fixes landed without a look in the game client,** by the owner's word: rolling at the Helm with Q/E no longer drops the held item or opens the inventory (`helm-qe-drain`); a held player or shell is drawn in its ship's frame (`held-body-drawn`); the Replicator's queue marks an unreadable job with a red "?" (`replicator-unreadable-mark`, `/void_reclaimer replicator unreadable <player>` queues one). Each still wants a client check (the `client-test` skill); a wrong one gets a follow-up PR.
+
+## Fix: a held player or shell was not drawn in its ship's frame
+- **Found** going over the repository (the owner's ask of 2026-11-06). `HeldClient` moves a body held on a ship to its place as the ship is drawn, in `RenderLivingEvent.Pre`/`Post`. Our bodies are drawn by `BodyRenderer`, which no such event surrounds: a player's render is cancelled in `RenderPlayerEvent.Pre` (`BodyRenderEvents`) before the living event, and a shell's `BodyHostRenderer` is not a living renderer. So a held player or shell was drawn at its own position, a tick behind the ship and unturned.
+- **Fix:** `HeldClient.push(entity, partial, pose)`, the move itself, is called around `BodyRenderer.render` in both places (popped in a `finally`); the living events still do it for other entities.
+- **Client check:** not run (the `client-test` skill: a body held on a turning deck, drawn on it). Landed without one on the owner's word of 2026-11-06 ("land everything").
+
+## Fix: rolling at the Helm dropped the held item or opened the inventory
+- **Found** going over the repository (the owner's ask of 2026-11-06). Q and E roll at the Helm, and are also vanilla's drop and inventory keys, so rolling dropped what the pilot held or opened the inventory. The owner's answer of 2026-11-06: Q/E keep rolling; drain the vanilla clicks while piloting.
+- **Fix:** `ClientPilotController.onClientTick` (`ClientTickEvent.Pre`, before vanilla reads its keys): while piloting with no screen open, the clicks of `keyDrop` and `keyInventory` are drained when they share a key with a roll key. A player who moved roll elsewhere keeps Q and E as they were.
+- **Client check:** not run. Landed without one on the owner's word of 2026-11-06 ("land everything").
+
+## The Replicator's queue marks a job that can't be read back
+- **Why:** the owner's design call of 2026-11-06, "mark unreadable Replicator jobs in the queue". The server gives such a job back when it reaches the front (`docs/progress/replicator-unreadable-refund.md`); until then it sat in the queue as an empty slot with a progress bar.
+- **Done:** a red "?" in its slot and "Unreadable: given back" where its bar would be (`ReplicatorScreen`, lang `replicator.void_reclaimer.unreadable`).
+- **Debug:** `/void_reclaimer replicator unreadable <player>` queues such a job (taking nothing) behind what is queued, to see the mark and the give-back (`docs/debug-commands.md`).
+- **Client check:** not run. Landed without one on the owner's word of 2026-11-06 ("land everything").
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
