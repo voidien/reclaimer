@@ -315,4 +315,55 @@ public final class BackupCoreGameTests {
                     .thenSucceed();
         });
     }
+
+    /**
+     * The waiting line is taken in order when a slot frees: a waiting core that is gone leaves the line, the next one joins, and the
+     * one after it keeps waiting.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theLineJoinsInOrderAndAGoneCoreLeavesIt(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(57_000, 80, 600);
+        NaniteGameTests.inLoadedArea(helper, origin, 8, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ServerLevel space = player.serverLevel();
+            for (int i = 0; i < BackupCoreList.MAX_CORES; i++) {
+                helper.assertTrue(place(player, origin.offset(2 + i * 2, 0, 0)) == Nanites.Result.BUILT, "core " + i + " not placed");
+            }
+            GlobalPos gone = GlobalPos.of(space.dimension(), origin.offset(0, 0, 7));
+            GlobalPos first = GlobalPos.of(space.dimension(), origin.offset(0, 0, 3));
+            GlobalPos second = GlobalPos.of(space.dimension(), origin.offset(0, 0, 5));
+            // The line as an old save can leave it, set before either core's first tick: a core that is gone, then two that are there.
+            player.setData(ModAttachments.BACKUP_CORES, BackupCores.list(player)
+                    .waiting(new BackupCoreList.Entry(gone, "Gone", 0))
+                    .waiting(new BackupCoreList.Entry(first, "First", 0))
+                    .waiting(new BackupCoreList.Entry(second, "Second", 0)));
+            ownedCore(space, player, first.pos(), "First");
+            ownedCore(space, player, second.pos(), "Second");
+            helper.startSequence()
+                    .thenExecuteAfter(5, () -> {
+                        BackupCoreList list = BackupCores.list(player);
+                        helper.assertTrue(list.waiting().size() == 3 && list.cores().size() == BackupCoreList.MAX_CORES, "the line before a slot frees: " + list);
+                        space.destroyBlock(origin.offset(2, 0, 0), false);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(BackupCores.list(player).get(first).isPresent(),
+                            "the first in line did not join: " + BackupCores.list(player)))
+                    .thenExecute(() -> {
+                        BackupCoreList list = BackupCores.list(player);
+                        helper.assertTrue(list.get(second).isEmpty() && list.isWaiting(new BackupCoreList.Entry(second, "", 0)), "the second in line: " + list);
+                        helper.assertTrue(list.waiting().size() == 1, "the gone core is still in line: " + list);
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A Backup Core of the player's placed without the player, as an old save holds one. */
+    private static void ownedCore(ServerLevel space, ServerPlayer player, BlockPos pos, String name) {
+        space.setBlock(pos, ModBlocks.BACKUP_CORE.get().defaultBlockState(), 3);
+        BackupCoreBlockEntity core = core(space, pos);
+        CompoundTag tag = core.saveWithoutMetadata(space.registryAccess());
+        tag.putUUID("owner", player.getUUID());
+        tag.putString("name", name);
+        core.loadWithComponents(tag, space.registryAccess());
+    }
 }
