@@ -77,6 +77,15 @@ public final class ShipSweep {
         return low <= high ? (low + high) / 2.0 : Math.max(theirMin, Math.min(theirMax, ourMiddle));
     }
 
+    /**
+     * How fast two ships close along {@code way} where they touch, from how fast that point of one goes against the other's
+     * ({@code relative}) and how fast their middles do ({@code straight}): the slower, so a turn alone never kicks a ship off what it
+     * touches; 0 or less if they aren't closing.
+     */
+    public static double closing(Vector3dc relative, Vector3dc straight, Vector3dc way) {
+        return Math.min(relative.dot(way), straight.dot(way));
+    }
+
     /** How far {@code box} is already into the deepest of {@code obstacles}: it may stay that deep. */
     private static double deepest(BodyBoxes.Box box, AABB bounds, List<Obstacle> obstacles, @Nullable Set<Integer> skip) {
         double deepest = 0.0;
