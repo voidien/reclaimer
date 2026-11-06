@@ -1,0 +1,5 @@
+## Docs: CLAUDE.md and HANDOFF.md match the code again (review step 5, part 1)
+- The full mod review (2026-11-06) found `CLAUDE.md` and `HANDOFF.md` behind the code.
+- `CLAUDE.md`: the dependency list adds the required Create Crafts & Additions, Create Propulsion, TFMG and two small Create addons, and the optional CC: Tweaked and Jade, and points to the generated `neoforge.mods.toml` as the true list; `PROGRESS.md` is 670 KB and has several "Known issues" sections; core design 5 names the five size classes (Drone, Mech, Ship, Shuttle, Titan); core design 8 says Terraforming Spires restore Earth one 256-block sector at a time, one Spire per sector (the owner's answer of 2026-11-06).
+- `HANDOFF.md`, "Where things stand": the ship layer as landed (parts 5b to 7 and the fixes since), Station Anchor A1 as landed, and the review's progress and what is left; the Anchor's power answers move into "Next" with A2. "Small PRs" no longer says "never stacked", which contradicted "Stacks of branches": a branch is stacked only when it needs one that hasn't landed.
+- The area docs' sync is a second PR.
