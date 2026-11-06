@@ -6,7 +6,6 @@ import com.voidreclaimer.body.Blueprint;
 import com.voidreclaimer.body.Blueprints;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.registry.ModDataComponents;
-import com.voidreclaimer.registry.ModItems;
 import net.minecraft.world.item.ItemStack;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Cosmetics;
@@ -104,13 +103,14 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
         return TYPE;
     }
 
-    private static void blueprint(ServerPlayer player, BodyActionPayload payload) {
+    /** The server's half of Save, Apply and Queue missing, on the item in the payload's slot if it holds a design. */
+    public static void applyBlueprint(ServerPlayer player, BodyActionPayload payload) {
         int slot = payload.inventorySlot();
         if (slot < 0 || slot >= player.getInventory().items.size()) {
             return;
         }
         ItemStack stack = player.getInventory().items.get(slot);
-        if (!stack.is(ModItems.BODY_BLUEPRINT.get())) {
+        if (!Blueprints.isBlueprint(stack)) {
             return;
         }
         Blueprint blueprint = stack.get(ModDataComponents.BLUEPRINT.get());
@@ -143,7 +143,7 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
             case COSMETICS -> Bodies.setCosmetics(player, payload.cosmetics());
             case USE_TOOL -> Modules.use(player, payload.sneak());
             case REPAIR -> Bodies.repair(player, payload.socket());
-            case BLUEPRINT_SAVE, BLUEPRINT_APPLY, BLUEPRINT_QUEUE -> blueprint(player, payload);
+            case BLUEPRINT_SAVE, BLUEPRINT_APPLY, BLUEPRINT_QUEUE -> applyBlueprint(player, payload);
         }
     }
 }
