@@ -92,8 +92,8 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
             sample();
         }
         float running = power;
-        if (item != null && density >= Config.SIPHON_MIN_DENSITY.get()) {
-            // Only a siphon that is actually working draws energy.
+        if (item != null && density >= Config.SIPHON_MIN_DENSITY.get() && hasRoom(item)) {
+            // Only a siphon that is actually working draws energy: a full output pauses it, and its buffer waits.
             CloudSiphonMath.EnergyUse use = CloudSiphonMath.topUp(power, stored, Config.SIPHON_FE_PER_TICK.get());
             running = use.power();
             if (use.drained() > 0) {
@@ -118,6 +118,17 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
         // A full output pauses the siphon: it doesn't bank more than the one item it couldn't place.
         progress = Math.min(progress, 1f);
         setChanged();
+    }
+
+    /** Whether one more {@code item} fits in the output. */
+    private boolean hasRoom(Item item) {
+        ItemStack one = new ItemStack(item);
+        for (int slot = 0; slot < SLOTS; slot++) {
+            if (inventory.insertItem(slot, one, true).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void sample() {
