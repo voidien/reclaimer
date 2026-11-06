@@ -1,4 +1,0 @@
-## Tooling: RestartListedTest
-- A GameTest that spans a restart (`<name>BeforeRestart` and `<name>AfterRestart`) is skipped by every normal run (`GameTestFilter`), so one left off `.github/workflows/build.yml` would never run, not even in `tools/ci-local.sh`, which reads its list from there. The new unit test `RestartListedTest` reads the source and the workflow: every restart test is in the `restart:` matrix or on a `tools/restart-test.sh aero` step, every listed name has a test, and every test has both halves. A fourth check fails if the workflow's layout changes so the reader finds nothing. Today all 25 agree.
-- `build.gradle` declares the workflow a test input, so a change to it alone runs the test again.
-- The `gametest` skill listed the restart tests CI runs by hand and had already missed `aRelayListOutlivesARestart`; it now points at the workflow and the test instead.

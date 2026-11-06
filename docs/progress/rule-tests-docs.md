@@ -1,5 +1,0 @@
-## Tooling: docs-only branches run the rule tests
-- A docs-only branch skipped every check: `tools/verify.sh` built nothing when only `.md` files changed, and `tools/land.sh` landed docs and art unverified. But unit tests read docs: `ContextSizeTest` (the `CLAUDE.md` files, `HANDOFF.md`, the skills), `DebugCommandsListedTest`, `PonderCatalogTest` and `ExtensionPointsListedTest` (their lists). So a docs-only change could break `main`, and sessions ran `fastTest --rerun-tasks` by hand to avoid it.
-- `tools/rule-files.txt` holds those files as one regex. `tools/verify.sh` runs `fastTest` for a docs-only branch that touches one, and `tools/land.sh` won't land such a branch until `tools/verify.sh` has passed on it. Other docs and art still land unchecked.
-- `build.gradle` declares the instructions (`CLAUDE.md`, `HANDOFF.md`, `src/**/CLAUDE.md`) and `.claude/skills` as test inputs, so a change to one alone makes `fastTest` run again instead of being up to date.
-- `tools/test_land.sh` checks that a skill or a `CLAUDE.md` change is refused unverified, and that main stays put; `HANDOFF.md` and `docs/debug-commands.md` say so.
