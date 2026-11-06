@@ -71,7 +71,7 @@ public class AtmosphericPortalBlock extends Block implements Portal {
                                      BlockPos pos, BlockPos neighborPos) {
         Direction.Axis width = state.getValue(AXIS);
         boolean inPlane = direction.getAxis() == Direction.Axis.Y || direction.getAxis() == width;
-        if (inPlane && !neighborState.is(ModBlocks.PORTAL_FRAME.get())
+        if (inPlane && !neighborState.is(ModBlocks.PORTAL_FRAMES)
                 && !(neighborState.is(this) && neighborState.getValue(AXIS) == width)) {
             return Blocks.AIR.defaultBlockState();
         }
