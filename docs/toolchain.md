@@ -1,6 +1,10 @@
 # Toolchain and performance mods
 
-Moved from `CLAUDE.md` on 2026-11-06 (the owner's rule on where text goes). `CLAUDE.md` keeps where versions live, the Gradle commands and a pointer here.
+Moved from `CLAUDE.md` on 2026-11-06 (the owner's rule on where text goes). `CLAUDE.md` keeps the performance mods' rule and a pointer here; where versions live and the Gradle commands moved here later the same day.
+
+All versions live in `gradle.properties`. `neoforge.mods.toml` is generated from `src/main/templates/` via the `generateModMetadata` task.
+
+Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`, `./gradlew runClient`, `./gradlew runData` (writes to `src/generated/resources`).
 
 ## Toolchain (verified 2026-10-28)
 | Component | Version | Source |

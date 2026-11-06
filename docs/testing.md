@@ -8,3 +8,6 @@ The rules are in `CLAUDE.md`, "Testing". GameTests, their harness and their trap
 
 ## CI
 - **CI:** `.github/workflows/build.yml` is the full set for every code push to `main`: build + unit tests, GameTests, the restart tests and a datagen up-to-date check. The forge has no runner yet, so run it with `tools/ci-local.sh [--no-restart] [COMMIT]`, which reads its restart list from that file. `.github/workflows/chunk-delay.yml` ran both suites with slow chunks weekly; by hand that is `tools/gametest.sh --chunk-delay 40 main|aero`.
+
+## Fault checks (moved from `HANDOFF.md`, 2026-11-06)
+A fault check is its own step. Read that the test failed before you commit or write that it did. Three tests this run passed with the fault in place, for reasons nobody would have guessed: an engine with no shaft stood still whatever the rule said, a shell flown out of the loaded chunks read as broken, and a speed held down by an opposite engine hid an uncapped key.

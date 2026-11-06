@@ -4,8 +4,8 @@ You are an expert Java developer and Minecraft modder specializing in NeoForge f
 
 **New session?** Read only `HANDOFF.md`'s "Where things stand" and "The owner's standing rules". The rest when the task calls for it: `docs/progression.md` before changing unlocks or progression (the owner's decisions); `docs/debug-commands.md` (see "Debug tools"); `PROGRESS.md` never whole (520 KB): its "Ideas for the owner", "Decisions pending" and "Known issues" when they matter, grep for the rest; only the `docs/progress/*.md` the task touches; the design doc for the area (see "Design docs").
 
-## Vision & lore
-The player is a nameless AI consciousness. There are no enemies and no combat. The danger is the environment and your own flying, on top of time, resource management, and patience (`docs/design/plans.md`, "Danger"). The AI starts as a tiny, helpless drone and grows its body freeform, from Drone to Mech to Ship. It builds floating automated space stations and finally returns to the Overworld, which the villagers wrecked through a climate disaster, to terraform and heal it.
+## Vision
+The player is a nameless AI consciousness. There are no enemies and no combat: the danger is the environment and your own flying (`docs/design/plans.md`, "Danger"). The whole story: `docs/design/plans.md`, "Vision & lore".
 
 ## Core design
 1. **Spawn:** The player never spawns in the Overworld. New players and respawns always go to `void_reclaimer:deep_space`.
@@ -41,10 +41,8 @@ The player is a nameless AI consciousness. There are no enemies and no combat. T
 ## Where text goes (owner's rule, 2026-11-06)
 Keep a session's start light and lose nothing. This file: rules and the map, under 17,000 characters (`ContextSizeTest`). `HANDOFF.md`: current state and the standing rules; machine facts in `docs/machine.md`. Reference in `docs/` (`design/`, `testing.md`, `toolchain.md`, `debug-commands.md`). How-to in a skill under `.claude/skills/`, its description saying when to use it. An area's invariants, the ones reviews caught, in that area's own `CLAUDE.md` (under 3,000 characters; `ship/motion`, `link`, `railgun`, `space/hold`). A move takes every fact; only true duplicates go.
 
-## Toolchain
-All versions live in `gradle.properties`. `neoforge.mods.toml` is generated from `src/main/templates/` via the `generateModMetadata` task. Versions and sources: `docs/toolchain.md`.
-
-Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`, `./gradlew runClient`, `./gradlew runData` (writes to `src/generated/resources`).
+## Toolchain and performance mods
+Versions, the generated `neoforge.mods.toml` and the Gradle commands (`build`, `runGameTestServer`, `runClient`, `runData`): `docs/toolchain.md`. The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFast** (always in dev runs; Iris unsupported). Their rules are in `docs/toolchain.md`: read them before touching rendering, the HUD, screens, models, resource loading or block states.
 
 ## Testing
 - Unit tests: pure logic only. Keep simulation math in config-free functions (`FlightPhysics`, `EnergyTicker.simulate` with `EnergyRules`) so it can be tested here. **Before you write, run or read a GameTest, load the `gametest` skill.** Unit tests, `fastTest` and CI: `docs/testing.md`.
@@ -54,15 +52,7 @@ Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`
 - In-game client checks still happen for visuals, input, and HUD (the `client-test` skill).
 
 ## Debug tools
-**Every debug command, key and script is listed in `docs/debug-commands.md` (the owner's rule, 2026-11-01). Read it before you click through a screen, write a throwaway test or suggest a new tool: what you want may already exist.** A new one goes there in the same PR, and `DebugCommandsListedTest` fails otherwise. Whoever spawns an agent passes this on.
-
-Use these before guessing from pixels. If one is missing, say so (workflow rule 10). Fast client: `tools/client-test/quick.sh start`, then `swap` (an edit in the running game in about 3 s), `photo NAME`, `stop`; the rest in the `client-test` skill. How each tool works: `docs/debug-commands.md`, "How the tools work".
-
-## Branches
-- `main` is the stable line. Each phase (or pair of small phases) is developed on its own branch and merged by pull request.
-
-## Performance-mod compatibility
-The mod must work alongside **Sodium, ModernFix, FerriteCore, and ImmediatelyFast** (always in dev runs; Iris unsupported). Their rules are in `docs/toolchain.md`: read them before touching rendering, the HUD, screens, models, resource loading or block states.
+**Every debug command, key and script is listed in `docs/debug-commands.md` (the owner's rule, 2026-11-01). Read it before you click through a screen, write a throwaway test or suggest a new tool: what you want may already exist.** A new one goes there in the same PR, and `DebugCommandsListedTest` fails otherwise. Whoever spawns an agent passes this on. Use these before guessing from pixels. If one is missing, say so (workflow rule 10).
 
 ## Design docs
 **Read the file for the area you touch before you change it**, and keep it current in the same PR. A name in quotes in another doc, such as "Remote control", is a block in one of these files: grep `docs/design/` for it.
@@ -76,7 +66,7 @@ In `docs/design/` unless the path says otherwise, each with what to read it befo
 - `relics.md`: relic/, the archive, anything found in a wreck
 - `ships-and-stations.md`: ship/, station/, compat/, anything on Sable or a required addon
 - `plans.md`: choosing what to do next, remote control (link/), helper drones, holo-displays
-- `extension-points.md`: any registry, data component, tag or event; every new extension point goes here
+- `extension-points.md`: any registry, data component, tag, event or enum; every new extension point goes here, every enum in its "Fixed sets"
 - `structure.md`: adding a package
 - `art.md`: art, textures, models, the Retro Diffusion tools
 - `hit-boxes.md`: big-body collision, heading, anything that moves a big body
@@ -90,27 +80,16 @@ In `docs/design/` unless the path says otherwise, each with what to read it befo
 ## Extensibility (strict)
 Void Reclaimer is built to be extended by datapack makers, addon developers and KubeJS (through datapacks and events). Every change keeps it that way:
 1. **Data first.** Content and tuning that a datapack could reasonably change lives in data files (datapack registries, recipes, tags), not code.
-2. **Registries, not enums, for open sets.** An enum is allowed only for a set that is fixed by design, and is listed under "Fixed sets" below.
+2. **Registries, not enums, for open sets.** An enum is allowed only for a set that is fixed by design, and is listed under "Fixed sets" in `docs/design/extension-points.md`.
 3. **Behaviour through registered interfaces.** Game logic never checks for specific items (`stack.is(ModItems.X)`); it asks a component, a tag or a registered type.
 4. **Events at key moments.** Fire a NeoForge event (in `com.voidreclaimer.api.event`) wherever an addon could reasonably want to react or change the outcome.
 5. **Public API package.** Registry keys, registry element types, extension interfaces and events live in `com.voidreclaimer.api`. Keep it small and documented.
 6. **Tags for groups, config for numbers.**
 7. **A GameTest per extension point**, using the GameTest-only datapack (`resources/gametest_pack`, namespace `void_reclaimer_test`, loaded by `GameTestPack` only on the GameTest server) and test listeners (`TestEventListeners`, acting only on tagged test players).
-8. **This list is kept current:** every new extension point is added below in the same change.
+8. **This list is kept current:** every new extension point is added to `docs/design/extension-points.md` in the same change.
 9. **Saves and data stay loadable:** ids default to our namespace when bare (`ModCodecs.ID`), unknown ids are kept rather than dropped, and built-in values keep their meaning (e.g. dust kind order keeps cloud generation identical).
 
-The table of extension points is in `docs/design/extension-points.md`.
-
-### Fixed sets (enums by design)
-- `HostRole` (`link`): what a `BodyHost` is for (shell, wreck, mirror). Each is a rule of remote control, not content; an unknown saved role reads as a shell, so a body is never lost.
-- `ShellOrder` (`link`): what a shell nobody is in does (hold, follow, come back). Each is a rule of remote control, not content; an unknown saved order reads as a hold.
-- `GravityMode` (`space`): what a Gravity Generator's field pulls toward (itself, or the face it stands on). Each is a rule of the field's math, not content; an unknown saved mode reads as a plane.
-- `ShellLinkEvent.Reason` (`api.event`): why a link ended (left, signal lost, body lost). Each is a rule of remote control, not content.
-- `ShellPrices` (`link`): the settings of the `link.shellPrices` config choice. Each is a preset of recipes, and new prices come from datapack recipes.
-- `RelicScanner.Size` (`relic`): what a Relic Scanner tells apart, read from a design's length. Each is a word on the HUD, not content.
-- `Archives.State` (`relic`): what a Monolith's archive slot is doing, for its screen. Each is a line of text, not content.
-- `ArtifactStat` (`api.relic`): what an artifact's traits can change. Each needs its own rule where the game reads it; new traits come from datapacks.
-- `ModuleKind` (`api.body`): the mount kinds sections offer (core, thruster, storage, sensor, tool, cosmetic, utility). Each has its own rule in `BodyStats`; new behaviour comes from new modules of these kinds (tools: `ToolModuleType`). Sections themselves are open (socket types are free ids).
+The table of extension points, and the fixed sets (enums by design), are in `docs/design/extension-points.md`.
 
 ## Conventions
 - Use `VoidReclaimer.id(path)` for every `ResourceLocation` in our namespace.
