@@ -1,0 +1,185 @@
+package com.voidreclaimer.debug;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * One ship's last {@link #STEPS} physics steps in the sweep of fast ships ({@code ship/motion/ShipSweeper}), to judge it from: what each
+ * step met, whether it was slowed to end the step touching, stopped going deeper, or pushed by another ship, how many passes it took,
+ * and what it got back after. Pure, so it can be tested. {@code /void_reclaimer debug sweep} prints it.
+ */
+public final class SweepTrace {
+    /** How many steps are kept: two seconds at Sable's two steps a tick. */
+    public static final int STEPS = 40;
+
+    /** Something a step did to the ship. */
+    public sealed interface Event permits Slowed, Stopped, Pushed {
+        /** The pass of the step it came in, from 1. */
+        int pass();
+    }
+
+    /** It would meet {@code with} {@code time} through the step, so it goes only {@code share} of its step. */
+    public record Slowed(int pass, String with, double time, double share) implements Event {}
+
+    /** It touched {@code with} and was closing at {@code closing} blocks a second, of which it lost {@code taken}. */
+    public record Stopped(int pass, String with, double closing, double taken) implements Event {}
+
+    /** Another ship, {@code by}, stopped against it and gave it {@code given} blocks a second. */
+    public record Pushed(int pass, String by, double given) implements Event {}
+
+    /** One physics step. Filled in while the step is swept, and after it with what was given back. */
+    public static final class Step {
+        public final long tick;
+        /** Which of the tick's physics steps, from 0. */
+        public final int index;
+        /** Its speed before the sweep, in blocks a second. */
+        public final double speed;
+        /** Whether it was fast enough to be swept itself; a slow ship's step is kept only when a fast one pushed it. */
+        public boolean fast;
+        public int worldBoxes;
+        public int shipBoxes;
+        public int passes;
+        /** Meetings that changed nothing: moving apart, not gaining on it, or already slowed for it. */
+        public int unchanged;
+        public double share = 1.0;
+        public long micros;
+        public final List<Event> events = new ArrayList<>();
+        /** What was held back for the step, given back after it, and what a contact in the step took of it, in blocks a second. */
+        public double held;
+        public double given;
+        public double took;
+
+        public Step(long tick, int index, double speed) {
+            this.tick = tick;
+            this.index = index;
+            this.speed = speed;
+        }
+
+        /** Nothing met and nothing pushed: a sweep through open space. */
+        public boolean quiet() {
+            return events.isEmpty() && held == 0.0;
+        }
+    }
+
+    private final Deque<Step> steps = new ArrayDeque<>();
+
+    public void record(Step step) {
+        steps.addLast(step);
+        while (steps.size() > STEPS) {
+            steps.removeFirst();
+        }
+    }
+
+    public List<Step> steps() {
+        return List.copyOf(steps);
+    }
+
+    /** The whole trace as lines, for chat and the log: a run of quiet steps is one line. */
+    public List<String> lines(String name, int stepsPerTick) {
+        List<String> lines = new ArrayList<>();
+        if (steps.isEmpty()) {
+            lines.add("Sweep of " + name + ": no fast step kept, nor any push from a fast ship");
+            return lines;
+        }
+        Step first = steps.peekFirst();
+        Step last = steps.peekLast();
+        lines.add(String.format(Locale.ROOT, "Sweep of %s: %d steps kept, from %s to %s, Sable %d steps a tick", name, steps.size(), when(first),
+                when(last), stepsPerTick));
+        List<Step> quiet = new ArrayList<>();
+        for (Step step : steps) {
+            if (step.quiet()) {
+                quiet.add(step);
+                continue;
+            }
+            quietLine(quiet, lines);
+            lines.add(line(step));
+        }
+        quietLine(quiet, lines);
+        lines.add(totals());
+        return lines;
+    }
+
+    /** Counts over the kept steps. */
+    public String totals() {
+        int slowed = 0;
+        int stopped = 0;
+        int pushed = 0;
+        int unchanged = 0;
+        int passes = 0;
+        int fast = 0;
+        long micros = 0;
+        double least = 1.0;
+        double given = 0.0;
+        double took = 0.0;
+        for (Step step : steps) {
+            for (Event event : step.events) {
+                switch (event) {
+                    case Slowed s -> slowed++;
+                    case Stopped s -> stopped++;
+                    case Pushed p -> pushed++;
+                }
+            }
+            unchanged += step.unchanged;
+            passes = Math.max(passes, step.passes);
+            if (step.fast) {
+                fast++;
+                micros += step.micros;
+            }
+            least = Math.min(least, step.share);
+            given += step.given;
+            took += step.took;
+        }
+        return String.format(Locale.ROOT, "In all: %d fast, slowed %d (to %.3f of a step at least), stopped %d, pushed %d, %d met with no change, "
+                        + "passes up to %d, %.0f µs a fast step; given back %.1f b/s, a contact took %.1f", fast, slowed, least, stopped, pushed, unchanged,
+                passes, fast == 0 ? 0.0 : (double) micros / fast, given, took);
+    }
+
+    private static void quietLine(List<Step> quiet, List<String> lines) {
+        if (quiet.isEmpty()) {
+            return;
+        }
+        double low = Double.MAX_VALUE;
+        double high = 0.0;
+        int passes = 0;
+        for (Step step : quiet) {
+            low = Math.min(low, step.speed);
+            high = Math.max(high, step.speed);
+            passes = Math.max(passes, step.passes);
+        }
+        String speeds = high - low < 0.05 ? String.format(Locale.ROOT, "%.1f", high) : String.format(Locale.ROOT, "%.1f to %.1f", low, high);
+        lines.add(String.format(Locale.ROOT, "  %s%s: %d %s, nothing met, %s b/s, %d %s", when(quiet.get(0)),
+                quiet.size() == 1 ? "" : " to " + when(quiet.get(quiet.size() - 1)), quiet.size(), quiet.size() == 1 ? "step" : "steps", speeds,
+                passes, passes == 1 ? "pass" : "passes"));
+        quiet.clear();
+    }
+
+    private static String line(Step step) {
+        StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "  %s: %.1f b/s%s", when(step), step.speed, step.fast
+                ? String.format(Locale.ROOT, ", %d %s near (%d of ships)", step.worldBoxes + step.shipBoxes, step.worldBoxes + step.shipBoxes == 1 ? "box" : "boxes",
+                step.shipBoxes) : ", not fast"));
+        for (Event event : step.events) {
+            line.append("; ").append(switch (event) {
+                case Slowed s -> String.format(Locale.ROOT, "pass %d met %s %.2f through, goes %.3f of its step", s.pass(), s.with(), s.time(), s.share());
+                case Stopped s -> String.format(Locale.ROOT, "pass %d stopped against %s, closing %.1f, lost %.1f", s.pass(), s.with(), s.closing(), s.taken());
+                case Pushed p -> String.format(Locale.ROOT, "pass %d pushed by %s, %.1f", p.pass(), p.by(), p.given());
+            });
+        }
+        if (step.unchanged > 0) {
+            line.append("; ").append(step.unchanged).append(" met with no change");
+        }
+        if (step.fast) {
+            line.append(String.format(Locale.ROOT, "; %d %s, %d µs", step.passes, step.passes == 1 ? "pass" : "passes", step.micros));
+        }
+        if (step.held > 0.0) {
+            line.append(String.format(Locale.ROOT, "; after: %.1f held back, %.1f given back, a contact took %.1f", step.held, step.given, step.took));
+        }
+        return line.toString();
+    }
+
+    private static String when(Step step) {
+        return "tick " + step.tick + "." + step.index;
+    }
+}

@@ -311,6 +311,36 @@ public final class ModCommands {
         return 1;
     }
 
+    /** The sweep of fast ships' last steps for the ship named {@code name} in this level, or the nearest ship when it is null. */
+    private static int sweep(CommandSourceStack source, @javax.annotation.Nullable String name) {
+        var level = source.getLevel();
+        java.util.Optional<dev.ryanhcode.sable.sublevel.ServerSubLevel> ship = name == null
+                ? com.voidreclaimer.debug.ShipSpeed.nearest(level, source.getPosition())
+                : sweepShips(level).filter(each -> com.voidreclaimer.ship.motion.ShipSweeper.name(each).equals(name) || name.equals(each.getName())
+                        || each.getUniqueId().toString().startsWith(name)).findFirst();
+        if (ship.isEmpty()) {
+            source.sendFailure(Component.literal(name == null ? "No ship in this level" : "No ship called " + name + " in this level"));
+            return 0;
+        }
+        var trace = com.voidreclaimer.ship.motion.ShipSweeper.trace(ship.get());
+        String called = com.voidreclaimer.ship.motion.ShipSweeper.name(ship.get());
+        java.util.List<String> lines = trace == null ? java.util.List.of("Sweep of " + called + ": the sweep has done nothing with it"
+                + (com.voidreclaimer.Config.SHIP_SWEEP.get() ? "" : " (ships.sweepFastShips is off)"))
+                : trace.lines(called, com.voidreclaimer.ship.motion.ShipLayer.stepsPerTick(level));
+        for (String line : lines) {
+            source.sendSuccess(() -> Component.literal(line), false);
+            VoidReclaimer.LOGGER.info(line);
+        }
+        return 1;
+    }
+
+    private static java.util.stream.Stream<dev.ryanhcode.sable.sublevel.ServerSubLevel> sweepShips(net.minecraft.server.level.ServerLevel level) {
+        var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        return container == null ? java.util.stream.Stream.empty() : container.getAllSubLevels().stream()
+                .filter(sub -> sub instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship && !ship.isRemoved())
+                .map(sub -> (dev.ryanhcode.sable.sublevel.ServerSubLevel) sub);
+    }
+
     private static int chunks(CommandSourceStack source, net.minecraft.world.level.ChunkPos pos) {
         com.voidreclaimer.debug.ChunkReadout.of(source.getLevel(), pos).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
@@ -487,6 +517,12 @@ public final class ModCommands {
                                 .then(Commands.literal("off").executes(ctx -> holdBodies(ctx.getSource(), false))))
                         .then(Commands.literal("shipcost")
                                 .executes(ctx -> shipCost(ctx.getSource())))
+                        .then(Commands.literal("sweep")
+                                .executes(ctx -> sweep(ctx.getSource(), null))
+                                .then(Commands.argument("ship", StringArgumentType.greedyString())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))
+                                        .executes(ctx -> sweep(ctx.getSource(), StringArgumentType.getString(ctx, "ship")))))
                         .then(Commands.literal("chunks")
                                 .executes(ctx -> chunks(ctx.getSource(), new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition()))))
                                 .then(Commands.argument("where", net.minecraft.commands.arguments.coordinates.ColumnPosArgument.columnPos())

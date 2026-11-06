@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyBoxes;
 import com.voidreclaimer.body.BoxCollision;
+import com.voidreclaimer.debug.SweepTrace;
 import com.voidreclaimer.ship.ShipCrash;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -80,6 +81,8 @@ public final class ShipSweeper {
      */
     static final int PASSES = 8;
     private static final Vector3dc STILL = new Vector3d();
+    /** What the trace calls the world's blocks. */
+    private static final String WORLD = "the world";
 
     /** What the sweep has done with a ship, for the readout. */
     public static final class Sweeps {
@@ -106,11 +109,16 @@ public final class ShipSweeper {
         final Vector3d spin;
         final double mass;
         final Vec3 centre;
+        /** Its speed before the sweep, for the trace. */
+        final double speed;
+        /** This step in its trace, once the sweep has done anything with it. */
+        @Nullable SweepTrace.Step traced;
 
         Moving(ServerSubLevel ship, RigidBodyHandle handle) {
             this.ship = ship;
             this.handle = handle;
             this.velocity = handle.getLinearVelocity(new Vector3d());
+            this.speed = velocity.length();
             this.spin = handle.getAngularVelocity(new Vector3d());
             var tracker = ship.getMassTracker();
             this.mass = tracker == null || tracker.getMass() <= 0.0 ? ShipCrash.NO_MASS : tracker.getMass();
@@ -133,6 +141,14 @@ public final class ShipSweeper {
         List<BodyBoxes.Box> near = List.of();
         List<Moving> nearOwners = List.of();
 
+        /** This step in its trace, started now if the sweep had done nothing with it yet. */
+        SweepTrace.Step traced(ServerLevel level) {
+            if (traced == null) {
+                traced = new SweepTrace.Step(level.getGameTime(), ShipLayer.stepInTick(level), speed);
+            }
+            return traced;
+        }
+
         /** Adds {@code change} to its speed, here and in Sable. */
         void push(Vector3dc change) {
             handle.addLinearAndAngularVelocity(change, new Vector3d());
@@ -141,8 +157,11 @@ public final class ShipSweeper {
     }
 
     private static final Map<LevelAccessor, Map<UUID, Shape>> SHAPES = new ConcurrentHashMap<>();
-    /** What a ship slowed for a step gets back after it, and the speed it should have come out of the step with, to see what Sable did. */
-    private record Held(Vector3d back, Vector3d expected) {}
+    /**
+     * What a ship slowed for a step gets back after it, and the speed it should have come out of the step with, to see what Sable did; and
+     * the step in its trace.
+     */
+    private record Held(Vector3d back, Vector3d expected, SweepTrace.Step traced) {}
 
     /** What each ship slowed for a step gets back after it. */
     private static final Map<LevelAccessor, Map<UUID, Held>> GIVE_BACK = new ConcurrentHashMap<>();
@@ -151,6 +170,7 @@ public final class ShipSweeper {
     /** A slowing smaller than this share is rounding, not a change. */
     static final double NO_CHANGE = 1.0E-6;
     private static final Map<LevelAccessor, Map<UUID, Sweeps>> SWEEPS = new ConcurrentHashMap<>();
+    private static final Map<LevelAccessor, Map<UUID, SweepTrace>> TRACES = new ConcurrentHashMap<>();
 
     private ShipSweeper() {}
 
@@ -184,7 +204,7 @@ public final class ShipSweeper {
             boolean changed = false;
             for (Moving moving : movings.values()) {
                 if (fast(moving, seconds)) {
-                    changed |= sweep(level, container, moving, movings, seconds);
+                    changed |= sweep(level, container, moving, movings, seconds, pass);
                 }
             }
             if (!changed) {
@@ -192,11 +212,20 @@ public final class ShipSweeper {
             }
         }
         Map<UUID, Held> giveBack = GIVE_BACK.computeIfAbsent(level, key -> new ConcurrentHashMap<>());
+        Map<UUID, SweepTrace> traces = TRACES.computeIfAbsent(level, key -> new ConcurrentHashMap<>());
         for (Moving moving : movings.values()) {
+            SweepTrace.Step traced = moving.traced;
             if (moving.share < 1.0) {
                 Vector3d held = new Vector3d(moving.velocity).mul(1.0 - moving.share);
                 moving.handle.addLinearAndAngularVelocity(new Vector3d(held).negate(), new Vector3d());
-                giveBack.put(moving.ship.getUniqueId(), new Held(held, new Vector3d(moving.velocity).mul(moving.share)));
+                giveBack.put(moving.ship.getUniqueId(), new Held(held, new Vector3d(moving.velocity).mul(moving.share), traced));
+                if (traced != null) {
+                    traced.held = held.length();
+                }
+            }
+            if (traced != null) {
+                traced.share = moving.share;
+                traces.computeIfAbsent(moving.ship.getUniqueId(), id -> new SweepTrace()).record(traced);
             }
         }
     }
@@ -216,6 +245,10 @@ public final class ShipSweeper {
             back.sub(new Vector3d(along).mul(back.dot(along)));
         }
         handle.addLinearAndAngularVelocity(back, new Vector3d());
+        if (held.traced() != null) {
+            held.traced().given = back.length();
+            held.traced().took = new Vector3d(held.back()).sub(back).length();
+        }
     }
 
     /**
@@ -226,12 +259,16 @@ public final class ShipSweeper {
         return moving.velocity.length() * seconds > ShipSpeedLimit.SAFE_STEP;
     }
 
-    /** Sweeps one ship's step: whether its speed, its share of the step or another ship's speed changed. */
-    private static boolean sweep(ServerLevel level, SubLevelContainer container, Moving moving, Map<UUID, Moving> movings, double seconds) {
+    /** Sweeps one ship's step in pass {@code pass}, from 0: whether its speed, its share of the step or another ship's speed changed. */
+    private static boolean sweep(ServerLevel level, SubLevelContainer container, Moving moving, Map<UUID, Moving> movings, double seconds, int pass) {
         long start = System.nanoTime();
         Sweeps sweeps = SWEEPS.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).computeIfAbsent(moving.ship.getUniqueId(), id -> new Sweeps());
-        sweeps.fastSteps++;
+        SweepTrace.Step traced = moving.traced(level);
+        traced.fast = true;
+        traced.passes = pass + 1;
         if (moving.boxes == null) {
+            // Once a step, however many passes it takes.
+            sweeps.fastSteps++;
             Pose3dc pose = moving.ship.logicalPose();
             List<BodyBoxes.Box> boxes = new ArrayList<>();
             for (AABB part : shape(level, moving.ship, moving.mass)) {
@@ -245,6 +282,13 @@ public final class ShipSweeper {
             }
             moving.near = near;
             moving.nearOwners = nearOwners;
+            for (Moving owner : nearOwners) {
+                if (owner == null) {
+                    traced.worldBoxes++;
+                } else {
+                    traced.shipBoxes++;
+                }
+            }
         }
         List<BodyBoxes.Box> boxes = moving.boxes;
         boolean changed = false;
@@ -281,8 +325,10 @@ public final class ShipSweeper {
                     if (relative.dot(into) > 0.0 && closing > 0.0) {
                         double share = owner == null ? 1.0 : owner.mass / (moving.mass + owner.mass);
                         moving.push(new Vector3d(into).mul(-closing * share));
+                        traced.events.add(new SweepTrace.Stopped(pass + 1, owner == null ? WORLD : name(owner.ship), closing, closing * share));
                         if (owner != null) {
                             owner.push(new Vector3d(into).mul(closing * (1.0 - share)));
+                            owner.traced(level).events.add(new SweepTrace.Pushed(pass + 1, name(moving.ship), closing * (1.0 - share)));
                         }
                         sweeps.stopped++;
                         sweeps.lastTime = 0.0;
@@ -296,6 +342,7 @@ public final class ShipSweeper {
                 double ours = full.dot(into);
                 double theirs = obstacle.step().dot(into);
                 if (ours <= 1.0E-9 || moving.share * ours - theirs <= 0.0) {
+                    traced.unchanged++;
                     skip.add(hit.obstacle());
                     continue;
                 }
@@ -306,13 +353,17 @@ public final class ShipSweeper {
                     moving.share = share;
                     sweeps.swept++;
                     sweeps.lastTime = hit.time();
+                    traced.events.add(new SweepTrace.Slowed(pass + 1, owner == null ? WORLD : name(owner.ship), hit.time(), share));
                     changed = true;
+                } else {
+                    traced.unchanged++;
                 }
                 skip.add(hit.obstacle());
             }
         }
         sweeps.lastMicros = (System.nanoTime() - start) / 1000;
         sweeps.totalMicros += sweeps.lastMicros;
+        traced.micros += sweeps.lastMicros;
         return changed;
     }
 
@@ -448,8 +499,21 @@ public final class ShipSweeper {
         return sweeps == null ? null : sweeps.get(ship.getUniqueId());
     }
 
+    /** {@code ship}'s last steps in the sweep, or null if the sweep has done nothing with it. */
+    @Nullable
+    public static SweepTrace trace(ServerSubLevel ship) {
+        Map<UUID, SweepTrace> traces = TRACES.get(ship.getLevel());
+        return traces == null ? null : traces.get(ship.getUniqueId());
+    }
+
+    /** What the trace calls {@code ship}: its name and the start of its id, since ships can share a name, or the id alone. */
+    public static String name(ServerSubLevel ship) {
+        String id = ship.getUniqueId().toString().substring(0, 8);
+        return ship.getName() == null || ship.getName().isEmpty() ? id : ship.getName() + " (" + id + ")";
+    }
+
     static void keepOnly(ServerLevel level, Set<UUID> here) {
-        for (Map<LevelAccessor, ? extends Map<UUID, ?>> all : List.of(SHAPES, SWEEPS, GIVE_BACK)) {
+        for (Map<LevelAccessor, ? extends Map<UUID, ?>> all : List.of(SHAPES, SWEEPS, GIVE_BACK, TRACES)) {
             Map<UUID, ?> ships = all.get(level);
             if (ships != null) {
                 ships.keySet().retainAll(here);
@@ -462,5 +526,6 @@ public final class ShipSweeper {
         SHAPES.remove(event.getLevel());
         SWEEPS.remove(event.getLevel());
         GIVE_BACK.remove(event.getLevel());
+        TRACES.remove(event.getLevel());
     }
 }
