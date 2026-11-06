@@ -266,8 +266,9 @@ tasks.named('test', Test) {
 
 // Pure logic in about 5 s instead of 20: the game boots for neither. `test` stays the full run, in `build` and on CI. A new test
 // that fails here with NoClassDefFoundError needs the game: add it to this list.
-// DebugCommandsListedTest, PonderCatalogTest and ExtensionPointsListedTest read these, so a change to them must run them again.
+// DebugCommandsListedTest, PonderCatalogTest, ExtensionPointsListedTest and RestartListedTest read these, so a change to them must run them again.
 tasks.withType(Test).configureEach {
+    inputs.file('.github/workflows/build.yml').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file('docs/debug-commands.md').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file('docs/design/extension-points.md').withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file('docs/ponder-catalog.md').withPathSensitivity(PathSensitivity.RELATIVE)
@@ -297,6 +298,14 @@ tasks.register('oneStartThread') {
     }
 }
 tasks.matching { it.name in ['runData', 'runClient'] }.configureEach { dependsOn 'oneStartThread' }
+
+// The rule tests (ContextSizeTest, TestHooksStayInTestsTest) read the instructions every session loads: a change to one alone must run them
+// again, or a docs-only branch's fastTest is up to date and checks nothing.
+tasks.withType(Test).configureEach {
+    inputs.files('CLAUDE.md', 'HANDOFF.md').withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree('.claude/skills')).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree('src') { include '**/CLAUDE.md' }).withPathSensitivity(PathSensitivity.RELATIVE)
+}
 
 // Sable's physics steps a tick, written into both run folders before each run, so a world left at another number goes back. The ship
 // layer sweeps fast ships' paths (ship/motion/ShipSweeper), so Sable's default two are enough for 200 blocks a second.
