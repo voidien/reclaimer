@@ -519,6 +519,16 @@ public final class ModCommands {
                                 .executes(ctx -> shipCost(ctx.getSource())))
                         .then(Commands.literal("sweep")
                                 .executes(ctx -> sweep(ctx.getSource(), null))
+                                // At most this many passes a step, 0 for the usual: fewer forces the hold when they run out, to see it work.
+                                .then(Commands.literal("passes")
+                                        .then(Commands.argument("count", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 32))
+                                                .executes(ctx -> {
+                                                    com.voidreclaimer.ship.motion.ShipSweeper.setPasses(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "count"));
+                                                    int now = com.voidreclaimer.ship.motion.ShipSweeper.passes();
+                                                    ctx.getSource().sendSuccess(() -> Component.literal("The sweep of fast ships makes at most " + now
+                                                            + " passes a step" + (now == 8 ? " (the usual)" : ": past that, the ships still changing are held where they are for the step")), true);
+                                                    return now;
+                                                })))
                                 .then(Commands.argument("ship", StringArgumentType.greedyString())
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 sweepShips(ctx.getSource().getLevel()).map(com.voidreclaimer.ship.motion.ShipSweeper::name), builder))

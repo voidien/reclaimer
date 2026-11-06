@@ -86,6 +86,21 @@ public final class ShipSweeper {
      * its speed each time it meets the one it pushes, so it takes a few before it is slow enough for Sable's contact.
      */
     static final int PASSES = 8;
+    /**
+     * How many passes the sweep makes at most, {@link #PASSES} unless {@code debug sweep passes} says otherwise: fewer forces the hold when
+     * they run out, for testing it.
+     */
+    static volatile int passes = PASSES;
+
+    /** Sets how many passes the sweep makes at most, 1 to 32; {@link #PASSES} again with 0. For {@code debug sweep passes} and tests. */
+    public static void setPasses(int count) {
+        passes = count <= 0 ? PASSES : Math.max(1, Math.min(32, count));
+    }
+
+    /** How many passes the sweep makes at most now. */
+    public static int passes() {
+        return passes;
+    }
     private static final Vector3dc STILL = new Vector3d();
     /** What the trace calls the world's blocks. */
     private static final String WORLD = "the world";
@@ -229,12 +244,16 @@ public final class ShipSweeper {
             return;
         }
         Set<Moving> stopped = new HashSet<>();
-        for (int pass = 0; pass < PASSES; pass++) {
+        int most = passes;
+        Set<Moving> slowed = new HashSet<>();
+        for (int pass = 0; pass < most; pass++) {
             boolean changed = false;
             stopped.clear();
+            slowed.clear();
             for (Moving moving : movings.values()) {
-                if (fast(moving, seconds)) {
-                    changed |= sweep(level, container, moving, movings, seconds, pass, stopped);
+                if (fast(moving, seconds) && sweep(level, container, moving, movings, seconds, pass, stopped)) {
+                    changed = true;
+                    slowed.add(moving);
                 }
             }
             if (!changed) {
@@ -248,16 +267,16 @@ public final class ShipSweeper {
                     }
                 }
             }
-            if (pass == PASSES - 1) {
-                // Out of passes with something still changing (the stop rules are fuzzed never to come here, ShipStopsTest): every ship
-                // swept in the last pass is held where it is for this step, its speed given back after, so nothing can go into anything
-                // unswept. Counted for the readout.
-                for (Moving moving : movings.values()) {
-                    if (moving.traced != null && moving.traced.passes == PASSES) {
-                        moving.share = 0.0;
-                        moving.traced.ranOut = true;
-                        SWEEPS.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).computeIfAbsent(moving.ship.getUniqueId(), id -> new Sweeps()).ranOut++;
-                    }
+            if (pass == most - 1) {
+                // Out of passes with something still changing (the stop rules are fuzzed never to come here, ShipStopsTest; debug sweep
+                // passes can force it): every ship the last pass changed, its speed or its share of the step, swept or not, is held where it
+                // is for this step and given its speed back after, so nothing goes into anything unswept. The ships nothing touched go on as
+                // swept. Counted for the readout.
+                stopped.addAll(slowed);
+                for (Moving moving : stopped) {
+                    moving.share = 0.0;
+                    moving.traced(level).ranOut = true;
+                    SWEEPS.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).computeIfAbsent(moving.ship.getUniqueId(), id -> new Sweeps()).ranOut++;
                 }
             }
         }
@@ -288,12 +307,14 @@ public final class ShipSweeper {
         if (held == null) {
             return;
         }
-        // A contact in the step that took speed off against what was held back: that part is not given back, or the contact is undone.
+        // A contact in the step that took speed off against what was held back: that much is not given back, or the contact is undone. No
+        // more than it took: a ship braking or thrusting through a step it was held for still gets the rest back.
         Vector3d change = handle.getLinearVelocity(new Vector3d()).sub(held.expected());
         Vector3d back = new Vector3d(held.back());
         if (change.length() > CONTACT_CHANGE && change.dot(back) < 0.0) {
             Vector3d along = new Vector3d(change).normalize();
-            back.sub(new Vector3d(along).mul(back.dot(along)));
+            double against = -back.dot(along);
+            back.add(new Vector3d(along).mul(Math.min(against, change.length())));
         }
         handle.addLinearAndAngularVelocity(back, new Vector3d());
         if (held.traced() != null) {
@@ -369,7 +390,7 @@ public final class ShipSweeper {
                     Vector3d at = ShipSweep.touching(boxes.get(hit.box()), obstacle.box());
                     ShipStops.Closing closing = closingAt(at);
                     if (closing.along(moving, owner, into) > ShipStops.NOT_CLOSING) {
-                        changed |= stop(level, moving, owner, boxes.get(hit.box()), obstacle, at, into, closing, pass, stopped, movings.values(), seconds);
+                        changed |= stop(level, moving, owner, boxes.get(hit.box()), obstacle, at, into, closing, pass, stopped, seconds);
                         // Its speed has changed: the rest of this pass goes by the new one, and the next pass gathers again along it.
                         full.set(moving.velocity).mul(seconds);
                         sweeps.stopped++;
@@ -443,10 +464,16 @@ public final class ShipSweeper {
      * made fast enough to need sweeping.
      */
     private static boolean stop(ServerLevel level, Moving moving, @Nullable Moving owner, BodyBoxes.Box box, ShipSweep.Obstacle obstacle, Vector3dc at,
-                                Vector3dc into, ShipStops.Closing closing, int pass, Set<Moving> changed, java.util.Collection<Moving> all, double seconds) {
-        Map<Moving, Vector3d> before = new HashMap<>();
-        for (Moving any : all) {
-            before.put(any, new Vector3d(any.velocity));
+                                Vector3dc into, ShipStops.Closing closing, int pass, Set<Moving> changed, double seconds) {
+        // Only the two groups can change: the stop, a join of the two, and confining them.
+        Map<Moving, Vector3d> before = new java.util.IdentityHashMap<>();
+        for (ShipStops.Body member : moving.groupMembers()) {
+            before.put((Moving) member, new Vector3d(member.velocity));
+        }
+        if (owner != null) {
+            for (ShipStops.Body member : owner.groupMembers()) {
+                before.put((Moving) member, new Vector3d(member.velocity));
+            }
         }
         ShipStops.Stop stop = ShipStops.plan(moving, owner, into, closing);
         if (stop == null) {
@@ -466,7 +493,7 @@ public final class ShipSweeper {
         }
         ShipStops.apply(stop);
         boolean again = false;
-        for (Moving any : all) {
+        for (Moving any : before.keySet()) {
             Vector3d was = before.get(any);
             double change = any.velocity.distance(was);
             if (change > ShipStops.NOT_CLOSING) {

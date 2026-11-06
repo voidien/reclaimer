@@ -105,6 +105,20 @@ public final class ShipSpeedLimitGameTests {
         });
     }
 
+    /** The highest {@code deck}'s top got from game tick {@code since} on, from its kept history; for a deck that doesn't turn. */
+    static double highestTop(HeldDecks.Deck deck, long since) {
+        double above = deck.world(deck.top()).y - com.voidreclaimer.ship.motion.ShipHistory.centreOfMass(deck.ship()).y;
+        double highest = Double.NEGATIVE_INFINITY;
+        int kept = com.voidreclaimer.ship.motion.ShipHistory.size(deck.ship());
+        for (int ago = 0; ago < kept; ago++) {
+            var sample = com.voidreclaimer.ship.motion.ShipHistory.ago(deck.ship(), ago);
+            if (sample != null && sample.tick() > since) {
+                highest = Math.max(highest, sample.centreOfMass().y + above);
+            }
+        }
+        return highest;
+    }
+
     /**
      * The furthest {@code deck}'s centre of mass went in one tick from game tick {@code since} on, over its kept history ({@code ShipHistory},
      * sampled after every tick's physics): a test's own tasks can skip ticks when several reschedule themselves, so they can't measure this.
@@ -587,6 +601,12 @@ public final class ShipSpeedLimitGameTests {
      */
     static void pushIntoPlate(GameTestHelper helper, int z, int ramHalf, @javax.annotation.Nullable String ramName, int pushedHalf,
                               @javax.annotation.Nullable String pushedName, String what) {
+        pushIntoPlate(helper, z, ramHalf, ramName, pushedHalf, pushedName, false, what);
+    }
+
+    /** The same; with {@code mustRunOut}, the sweep's passes must have run out (forced by a cap), where otherwise they never may. */
+    static void pushIntoPlate(GameTestHelper helper, int z, int ramHalf, @javax.annotation.Nullable String ramName, int pushedHalf,
+                              @javax.annotation.Nullable String pushedName, boolean mustRunOut, String what) {
         ServerLevel space = space(helper);
         double[] above = {10.0, 10.6, 11.2, 11.8};
         int[] done = {0};
@@ -632,11 +652,18 @@ public final class ShipSpeedLimitGameTests {
                         // The furthest either went in one tick, from the ship history's exact samples: faster than the limit for a step shows
                         // as more than the limit's tick.
                         double furthest = Math.max(furthestInATick(ram, since), furthestInATick(pushed, since));
+                        // The test's own sampling can skip ticks: the highest the pushed deck's top got, from the ship history too.
+                        highestPushed[0] = Math.max(highestPushed[0], highestTop(pushed, since));
                         String facts = String.format(Locale.ROOT, "plate %.1f above: the pushed deck's top reached %.2f and ended at %.2f, the ram's ended at %.2f, the plate at %d,"
                                 + " passes ran out %d times, furthest in a tick %.2f (the limit's %.2f)", plateAbove, highestPushed[0], pushedTop, ramTop, plateY, ranOut,
                                 furthest, limit / 20.0);
                         VoidReclaimer.LOGGER.info("SPEEDLIMIT push ({}): {}", ramName == null ? 2 * ramHalf + 1 + " square" : ramName, facts);
-                        if (!(highestPushed[0] < plateY + 0.1 && ramTop < pushedTop && ranOut == 0 && furthest < limit / 20.0 * 1.1)) {
+                        // Pushed up to the plate, unless the passes were capped: then a stack can stay held a while, and only safety counts. Within
+                        // a physics step's travel: the history is sampled once a tick, after both steps, so a deck that bounces off the plate
+                        // mid-tick is seen up to a step short of it.
+                        boolean reached = mustRunOut || highestPushed[0] > plateY - limit / 40.0 - 1.0;
+                        if (!(highestPushed[0] < plateY + 0.1 && reached && ramTop < pushedTop && (mustRunOut ? ranOut > 0 : ranOut == 0)
+                                && furthest < limit / 20.0 * 1.1)) {
                             var ramTrace = com.voidreclaimer.ship.motion.ShipSweeper.trace(ram.ship());
                             var pushedTrace = com.voidreclaimer.ship.motion.ShipSweeper.trace(pushed.ship());
                             failures.add(facts);
@@ -706,6 +733,25 @@ public final class ShipSpeedLimitGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * The sweep held to two passes a step ({@code debug sweep passes 2}), so a push into a wall runs out of passes: the ships the last pass
+     * still changed are held in place for that step and given their speed back, so the push still reaches the plate and settles a step or
+     * two later, neither deck going through it nor faster than the limit. (At one pass a ship slowed for what it meets is held every step
+     * and never reaches it.)
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_passes")
+    public static void aPushThatRunsOutOfPassesIsHeldInPlace(GameTestHelper helper) {
+        sweepSetup();
+        com.voidreclaimer.ship.motion.ShipSweeper.setPasses(2);
+        pushIntoPlate(helper, 4_400, 2, null, 2, null, true, "a push that ran out of passes went through the wall or gained speed");
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_passes")
+    public static void afterPasses(ServerLevel level) {
+        com.voidreclaimer.ship.motion.ShipSweeper.setPasses(0);
+        sweepRestore();
     }
 
     @net.minecraft.gametest.framework.AfterBatch(batch = "ship_sweep_push")

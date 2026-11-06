@@ -30,6 +30,10 @@ class ShipStopsTest {
         final List<Contact> contacts = new ArrayList<>();
         final List<String> log = new ArrayList<>();
         boolean ranOut;
+        /** Shuffles what each body sees every round, when set: the game's order is by box and obstacle, not the world first. */
+        Random order;
+        /** Gives every stop an addon may share a random share, when set: energy can grow then, by the addon's choice. */
+        Random shares;
 
         ShipStops.Body body(double mass, double x, double y, double z) {
             ShipStops.Body body = new ShipStops.Body(mass, new Vector3d(x, y, z));
@@ -72,6 +76,9 @@ class ShipStopsTest {
                                 if (stop.bounceable()) {
                                     stop.bounce = bounces.nextInt(3) / 2.0;
                                 }
+                                if (shares != null && stop.shareable()) {
+                                    stop.share = shares.nextDouble();
+                                }
                                 log.add(String.format(Locale.ROOT, "pass %d body %d %s %s along %s closing %.1f%s bounce %.1f", pass, i,
                                         stop.fixed ? "fixed" : stop.sandwich ? "sandwich" : "shared", other < 0 ? "wall" : "body " + other, stop.way,
                                         stop.closing, stop.squeezed > 0 ? " squeezed " + stop.squeezed : "", stop.bounce));
@@ -113,6 +120,9 @@ class ShipStopsTest {
             List<Contact> seen = new ArrayList<>();
             contacts.stream().filter(contact -> contact.a() == i && contact.b() < 0).forEach(seen::add);
             contacts.stream().filter(contact -> contact.b() >= 0 && (contact.a() == i || contact.b() == i)).forEach(seen::add);
+            if (order != null) {
+                java.util.Collections.shuffle(seen, order);
+            }
             return seen;
         }
 
@@ -155,7 +165,7 @@ class ShipStopsTest {
         double before = world.energy();
         world.run(bounces);
         double after = world.energy();
-        if (after > before * (1.0 + 1.0E-9) + 1.0E-6) {
+        if (world.shares == null && after > before * (1.0 + 1.0E-9) + 1.0E-6) {
             fail(String.format(Locale.ROOT, "%s gained energy, %.1f to %.1f: %s", what, before, after, world.describe()));
         }
         if (world.ranOut || world.unsafeClosing() > ShipStops.NOT_CLOSING) {
@@ -265,12 +275,34 @@ class ShipStopsTest {
         }
     }
 
-    /** Two or three ships touching at random angles, against walls at random angles: corners, slides and turned faces. */
+    /**
+     * Two or three ships touching at random angles, against walls at random angles: corners, slides and turned faces; what each sees in any
+     * order, and a pair sometimes touching twice at turned angles, as a ship's merged boxes can.
+     */
     @Test
     void shipsAtAnglesAgainstWallsAtAnglesNeverGainEnergyAndAlwaysSettle() {
         Random random = new Random(51101L);
         for (int run = 0; run < 20_000; run++) {
+            World world = angled(random);
+            check(world, random, "angled " + run);
+        }
+    }
+
+    /** The same with every share an addon may set chosen at random, an armoured ram anywhere: energy can grow, but it always settles. */
+    @Test
+    void withAnyAddonShareEverythingStillSettles() {
+        Random random = new Random(424242L);
+        for (int run = 0; run < 20_000; run++) {
+            World world = angled(random);
+            world.shares = new Random(random.nextLong());
+            check(world, random, "shared " + run);
+        }
+    }
+
+    private static World angled(Random random) {
+        {
             World world = new World();
+            world.order = new Random(random.nextLong());
             int count = 2 + random.nextInt(2);
             for (int i = 0; i < count; i++) {
                 Vector3d v = randomUnit(random).mul(random.nextDouble() * 200);
@@ -283,7 +315,12 @@ class ShipStopsTest {
             for (int w = 0; w < walls; w++) {
                 world.touch(random.nextInt(count), -1, randomUnit(random));
             }
-            check(world, random, "angled " + run);
+            if (random.nextInt(3) == 0) {
+                // A pair touching twice, at turned angles.
+                Contact twice = world.contacts.get(random.nextInt(count - 1));
+                world.touch(twice.a(), twice.b(), new Vector3d(twice.into()).add(randomUnit(random).mul(0.4)));
+            }
+            return world;
         }
     }
 }

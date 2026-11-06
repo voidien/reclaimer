@@ -88,6 +88,11 @@ public final class ShipStops {
         public int groupSize() {
             return group().members.size();
         }
+
+        /** The ships it moves with this step, itself included. */
+        public java.util.List<Body> groupMembers() {
+            return java.util.Collections.unmodifiableList(group().members);
+        }
     }
 
     /** Adds {@code change} to the speed of every ship {@code body} moves with: they stay together. */
@@ -308,6 +313,11 @@ public final class ShipStops {
         if (stop.closes()) {
             take(stop);
         }
+        // A squeeze alone can send a ship into another wall it met: confined after every stop.
+        confine(stop.hitter);
+        if (stop.hit != null) {
+            confine(stop.hit);
+        }
         double most = stop.squeezed;
         for (int i = 0; i < touched.size(); i++) {
             most = Math.max(most, touched.get(i).velocity.distance(before.get(i)));
@@ -330,10 +340,6 @@ public final class ShipStops {
         if (stop.fixed) {
             // Against the world, or a ship held against its wall: the hitter's group may not go into that wall again this step.
             stop.hitter.group().walls.add(new Vector3d(stop.way));
-        }
-        confine(stop.hitter);
-        if (stop.hit != null) {
-            confine(stop.hit);
         }
         if (stop.hit != null) {
             stop.hitter.met.add(stop.hit);
