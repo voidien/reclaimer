@@ -7,6 +7,50 @@
     "void_reclaimer:metallic": 40.0,
     "void_reclaimer:silicate": 30.0
   },
+  "description": {
+    "translate": "replicator.void_reclaimer.description.helm",
+    "with": [
+      {
+        "keybind": "key.forward"
+      },
+      {
+        "keybind": "key.left"
+      },
+      {
+        "keybind": "key.back"
+      },
+      {
+        "keybind": "key.right"
+      },
+      {
+        "keybind": "key.jump"
+      },
+      {
+        "keybind": "key.sneak"
+      },
+      {
+        "keybind": "key.void_reclaimer.roll_left"
+      },
+      {
+        "keybind": "key.void_reclaimer.roll_right"
+      },
+      {
+        "keybind": "key.void_reclaimer.pitch_up"
+      },
+      {
+        "keybind": "key.void_reclaimer.pitch_down"
+      },
+      {
+        "keybind": "key.void_reclaimer.yaw_left"
+      },
+      {
+        "keybind": "key.void_reclaimer.yaw_right"
+      },
+      {
+        "keybind": "key.void_reclaimer.free_look"
+      }
+    ]
+  },
   "milestone": "void_reclaimer:starship",
   "result": {
     "count": 1,

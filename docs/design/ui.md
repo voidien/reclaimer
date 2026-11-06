@@ -1,0 +1,65 @@
+# The UI: HUD, screens, keys and the first hour
+
+Read before changing `client/hud/`, `client/screen/`, `client/input/`, `ClientConfig`, any text the player reads, a key binding, or the first hour of play. On 2026-11-06 the owner made Claude the owner of the mod's UI and UX: the HUD, screens, onboarding, keys, config and accessibility, in the voice of an AI whose systems come online one by one. The audit is https://claude.ai/artifact/TLEotZ9sZZRyh5oTTBjcXA and the plan https://claude.ai/artifact/Qtxj7RuR6F3T542ad9x7SY; both pages keep the owner's answers in their `answers` collection.
+
+## Decisions (the owner's answers, 2026-11-06)
+- **Order of work:** the first hour first (Phase 1), then the HUD framework and comfort (Phase 2), then the body growing (3), the AI's screens (4), piloting (5), tools in the world (6) and the naming pass (7).
+- **Hints:** a small kit-styled hint card above the hotbar, in the AI's voice, naming the bound key. It stays until the player does the thing or about 20 seconds pass, and is then kept in the Logs tab (later the Codex). Not the action bar: 76 kinds of message use it and would overwrite a hint.
+- **Keys:** a separate Leave Seat key on Backspace, shown while seated, so Shift is always heave-down at the Helm (Phase 5). Only the orbit camera moves off middle mouse, to O, as a toggle. RCS stays on X, and the map-mod keys B, Y, U, M and J stay.
+- **Names:** the Ship size class shows as **Frigate** (its id stays `ship`), and ships built from blocks are **vessels**. Display text only; ids, saves and datapacks are untouched.
+- **One tab bar:** Inventory, Replicator, Body and Codex on both of the AI's screens, with the recipe categories as chips inside the Replicator.
+- **The Codex** grows from the Logs tab, with no new dependency (no Patchouli, Modonomicon or GuideME).
+- **Advancements:** our own tab mirrors the milestones; vanilla's tabs stay.
+- **JEI:** locked Replicator recipes stay hidden until they unlock.
+- **Objectives:** the first one is pinned on the HUD, on by default, with a config switch.
+- **Locked recipes:** every locked row stays visible with its condition, as before ("Show all, as now" on the plan page; the chat briefing said "next milestone only", so this waits on the owner in `PROGRESS.md`).
+- **Comfort:** a ship-view roll switch (on by default), reduce flashing, and HUD scale with a switch per layer.
+- **The HUD grows with the body:** a shared base that grows by module, a layout and frame style per size class from its data file, and a "systems online" moment at each new frame or first sensor.
+- **Art:** build on kit 2 now; the brass kit swaps in later at the same sizes.
+- **First person:** the body's own claw; until the Drone and Mech pieces exist (`docs/design/body.md`), the Tool claw section model.
+- **Lore:** Claude writes the ten placeholder lines.
+
+## Keys in text
+Text names a key as the player has it bound, never a fixed one: a rebind or another keyboard layout would make "press R" wrong. `BoundKeysInTextTest` fails any lang line that names a bare key (a letter after "press" or "hold", WASD, Space/Shift, Q/E, Left Alt, arrow keys, middle mouse). "Shift-click" in a screen is the GUI's own modifier and stays; "right-click" and "sneak-use" name actions, as vanilla does.
+- **Data texts** (a milestone's `title`, `hint`, `log_title` or `log_text`, a Replicator recipe's `description`) give the key as a keybind component: `{"translate": "log.void_reclaimer.awakening.text", "with": [{"keybind": "key.void_reclaimer.replicator"}]}`. A datapack does the same. The same test fails a built-in text whose lang line has placeholders the data doesn't fill, and a keybind that names no key mapping.
+- **Code** passes `Component.keybind(name)`, or the `KeyMapping`'s `getTranslatedKeyMessage()` where the text must be changed (the falling warning shows it in capitals).
+- **Ponder** fills its text with `String.format`, so a scene passes the bound keys' names as strings (`MachineScenes.boundKeys`).
+- A debug tool's own fixed keys (photo mode) are listed in `docs/debug-commands.md`, not in a key's name.
+
+## Style guide
+Built on `docs/art/style.json` (its GUI rules: cyan for active, selected and energy; amber for warnings; red only for empty or broken) and the kit 2 sprites (`client/screen/Kit`, `textures/gui/sprites/kit/`).
+
+| Use | Colour | From |
+|---|---|---|
+| Panel | `#16181E` | space iron |
+| Inset | `#2C3039` | space iron |
+| Frame | `#5B6166` | andesite |
+| Corners | `#BF8B3A` | brass |
+| Accent | `#2FC0E0`, light `#8BE8F7` | AI cyan |
+| Text, dim text | `#F4F6F7`, `#959A9C` | andesite |
+| Caution ▲ | `#F2A33A` | status |
+| Critical ■ | `#C8363B` | status |
+| OK ✓ | `#5BD16A` | status |
+
+**Screens**
+- Every screen is a kit panel (72 px nine-slice, 24 px border) with 8 px inner margins and its title on a plate at the top left. The AI's screens share the one tab bar.
+- The primary action sits at the bottom left and the secondary at the bottom right, as in the Replicator.
+- One accent, AI cyan. Dust colours mean dust only, never a state. Purple is retired from the Monolith and Probe: it breaks "cyan is the AI's" and reads as Carbon dust.
+- Every icon and bar has a tooltip. Cut text ends in "…" and shows in full on hover.
+- Every string is in the lang file with 40% room to grow.
+- Every list row is a focusable widget with narration; Tab, Enter and Esc work everywhere.
+
+**HUD**
+- Slots, not coordinates: top left (reserves), top centre (one stack: alerts, then sensor, then weather), top right (link and maps), right of the hotbar (one stack), left of the hotbar (attitude), the screen edges (markers), the centre (prograde, docking).
+- A state shows in shape and word as well as colour: ✓ ok, ▲ caution, ■ critical. Critical gets a banner, a word and a sound.
+- Text has a shadow over space; sprites sit on the pixel grid, never scaled by a fraction.
+- F1 hides it and F3 covers it; every layer can be turned off by id; nothing is rebuilt every frame.
+- Motion only for meaning (the boot moment, a critical alarm), and both obey reduce flashing.
+- Hints name the bound key, never a fixed one.
+
+**Sounds:** 9 today, all subtitled. The plan needs a small UI set (tab, confirm, refuse, systems online, critical alarm), each with a subtitle: assets the owner supplies or picks; until then, quiet vanilla sounds.
+
+**Done means:** screenshots at GUI scales 1 to 4 and auto, at 1280x720, 1920x1080 and 2560x1080, with JEI on and off; F6 shows no overlap; the keyboard alone works; a HUD step is also shot in motion. The PR's progress note carries the test checklist.
+
+## The plan
+Each step is one small PR. Phase 1, the first hour: 1.1 text names the bound keys (done), 1.2 the milestone toast says what to do, 1.3 one-time hints from data, 1.4 objectives in order and one pinned, 1.5 new-unlock marks, 1.6 the Replicator says why it can't make something, with scroll bars, 1.7 every respawn card reachable. Phase 2, HUD framework and comfort: 2.0 a HUD sweep tool, 2.1 layout slots with an overlap test, 2.2 HUD and Comfort options, 2.3 a shape per marker kind, 2.4 one set of units and words, 2.5 HUD work done once a tick. Phases 3 to 7 are on the plan page. Out of this plan: build mode (with the Blueprints, `docs/design/plans.md`), the first cloud (the Review Calls card `first-cloud`), and late-game screens in survival (checked by command until the sunlight block exists).

@@ -47,8 +47,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "ion_thruster", ModItems.ION_THRUSTER.get(), 1, DustCost.of(50, 50, 40, 30), 40,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "helm", ModItems.HELM.get(), 1, DustCost.of(40, 30, 20, 50), 60,
-                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        replicatorNamingKeys(output, "helm", ModItems.HELM.get(), DustCost.of(40, 30, 20, 50), 60,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP, "key.forward", "key.left", "key.back", "key.right", "key.jump",
+                "key.sneak", "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.pitch_up",
+                "key.void_reclaimer.pitch_down", "key.void_reclaimer.yaw_left", "key.void_reclaimer.yaw_right", "key.void_reclaimer.free_look");
         replicator(output, "station_core", ModItems.STATION_CORE.get(), 1, DustCost.of(80, 60, 40, 100), 120,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), 60,
@@ -98,8 +100,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Placeholder price: the small starter station core, a fraction of the Station Core's.
         replicator(output, "station_anchor", ModItems.STATION_ANCHOR.get(), 1, DustCost.of(30, 20, 10, 20), 60,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
-        replicator(output, "tether_anchor", ModItems.TETHER_ANCHOR.get(), 1, DustCost.of(15, 5, 0, 0), 20,
-                ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicatorNamingKeys(output, "tether_anchor", ModItems.TETHER_ANCHOR.get(), DustCost.of(15, 5, 0, 0), 20,
+                ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE, "key.void_reclaimer.recall");
         // First Structure is a Backup Core on a platform, so the core opens before it.
         replicator(output, "backup_core", ModItems.BACKUP_CORE.get(), 1, DustCost.of(30, 20, 10, 10), 60,
                 ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
@@ -503,5 +505,18 @@ public final class ModRecipeProvider extends RecipeProvider {
                                    ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
         ReplicatorRecipe recipe = new ReplicatorRecipe(new ItemStack(result, count), cost, seconds * 20, category, milestone);
         output.accept(VoidReclaimer.id("replicator/" + name), recipe, null);
+    }
+
+    /**
+     * A recipe whose built-in description names keys: its {@code %s} are filled, in order, with these key mappings as the player
+     * has them bound (keybind components), never a fixed key. {@code BoundKeysInTextTest} checks every placeholder gets one.
+     */
+    private static void replicatorNamingKeys(RecipeOutput output, String name, ItemLike result, DustCost cost, int seconds,
+                                             ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone, String... keys) {
+        net.minecraft.resources.ResourceLocation id = VoidReclaimer.id("replicator/" + name);
+        Component description = Component.translatable(ReplicatorRecipe.descriptionKey(id), (Object[]) java.util.Arrays.stream(keys)
+                .map(Component::keybind).toArray(Component[]::new));
+        output.accept(id, new ReplicatorRecipe(List.of(new ItemStack(result)), cost, seconds * 20, category, milestone,
+                Optional.empty(), Optional.of(description), List.of()), null);
     }
 }

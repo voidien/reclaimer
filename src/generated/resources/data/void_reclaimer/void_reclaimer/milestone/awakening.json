@@ -2,5 +2,13 @@
   "criterion": {
     "type": "void_reclaimer:always"
   },
+  "log_text": {
+    "translate": "log.void_reclaimer.awakening.text",
+    "with": [
+      {
+        "keybind": "key.void_reclaimer.replicator"
+      }
+    ]
+  },
   "order": 0
 }

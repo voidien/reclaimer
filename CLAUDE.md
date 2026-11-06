@@ -70,6 +70,7 @@ In `docs/design/` unless the path says otherwise, each with what to read it befo
 - `structure.md`: adding a package
 - `art.md`: art, textures, models, the Retro Diffusion tools
 - `hit-boxes.md`: big-body collision, heading, anything that moves a big body
+- `ui.md`: client/hud/, client/screen/, client/input/, key bindings, client config, any text the player reads, the first hour
 - `docs/debug-commands.md`: any check in the game, any throwaway test, any new debug tool
 - `docs/ponder-catalog.md`: any Ponder scene, any Create rig for a test
 - `docs/progression.md`: any recipe, milestone or gate; `docs/recipes.md` and `docs/reachability.md` are generated beside it

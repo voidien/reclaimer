@@ -123,7 +123,7 @@ public final class PhotoModeScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Nothing else is drawn: the picture is the point. The controls are in the key binding's description.
+        // Nothing else is drawn: the picture is the point. The controls are listed in docs/debug-commands.md, "Keys".
         if (PhotoDebug.overlay()) {
             PhotoDebug.renderShapeTexts(graphics, minecraft, width, height);
         }

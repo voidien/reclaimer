@@ -21,7 +21,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.hover", "HOVER");
         add("hud.void_reclaimer.falling_fast", "FALLING");
-        add("hud.void_reclaimer.falling_engage", "FALLING: SPACE FOR THRUSTERS");
+        add("hud.void_reclaimer.falling_engage", "FALLING: %s FOR THRUSTERS");
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
@@ -62,7 +62,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.sensor_pulse", "Dust Sensor Pulse");
         add("key.void_reclaimer.orbit_camera", "Orbit Camera (hold, third person)");
         add("key.void_reclaimer.assembly", "Body Assembly");
-        add("key.void_reclaimer.photo_mode", "Photo Mode (drag look, WASD/Space/Shift move, scroll FOV, Q/E roll, G debug, L labels, K paint, O overlay, P freeze, period step, comma slow, T chat, Enter shot)");
+        add("key.void_reclaimer.photo_mode", "Photo Mode");
         add("screen.void_reclaimer.photo_mode", "Photo mode");
         add("key.void_reclaimer.cloud_scanner", "Toggle Cloud Scanner");
         add("key.void_reclaimer.signal_map", "Toggle Signal Map");
@@ -939,7 +939,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.awakening.text", "Consciousness restored. Chassis: one micro-drone, no memory of how I got here. "
                 + "Starlight on my cells, nothing within sensor range. The replicator core still answers. "
                 + "If I can find matter out here, I can build. I will start small. "
-                + "A little dust is still in my reserves: press R to open the replicator and build a Dust Sensor.");
+                + "A little dust is still in my reserves: press %s to open the replicator and build a Dust Sensor.");
         add("milestone.void_reclaimer.first_dust", "First Dust");
         add("milestone.void_reclaimer.first_dust.hint", "Collect any cosmic dust");
         add("log.void_reclaimer.first_dust.title", "Log 0002: Matter");
@@ -1040,9 +1040,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.station.text_6", "Power off, or sneak-use again, and it goes free as its own ship");
         add("void_reclaimer.ponder.helm.header", "Flying a Ship from the Helm");
         add("void_reclaimer.ponder.helm.text_1", "The Helm is a block ship's pilot's chair. Build it in facing the way the ship's nose should point");
-        add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the ship, WASD and Space/Shift move it, and Q/E roll");
+        add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the ship, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll");
         add("void_reclaimer.ponder.helm.text_3", "It flies through the ship's thrusters, and turns with its Gyroscopes and its jets off the centre of mass");
-        add("void_reclaimer.ponder.helm.text_4", "Hold Left Alt to look around without turning the ship");
+        add("void_reclaimer.ponder.helm.text_4", "Hold %s to look around without turning the ship");
         add("void_reclaimer.ponder.shield_pylon.header", "Charging a Shield Pylon");
         add("void_reclaimer.ponder.shield_pylon.text_1", "A Shield Pylon stands in one of the planet's corner sectors, once every sector is healed and a Data Monolith stands");
         add("void_reclaimer.ponder.shield_pylon.text_2", "Set down, it shows a ghost to fill with Pylon Stone. It narrows as it rises, 60 blocks in all: only its base is shown here");
@@ -1494,7 +1494,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.terraforming_spire", "The heart of a Spire tower. Build a 5 x 5 base of Scaffold or Portal Frame with this block in the middle of one side, with four corner pillars 9 tall, then sneak-use it. Feed it a Catalyst Core, Purified Water, Bio-Nutrient Slurry and rotation, and it restores one sector of ruined Earth.");
         add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a block ship. Build it into the ship with the nozzle pointing away from where you want to go, turn it with a shaft, pipe in Nebulite Propellant, and open the throttle with redstone.");
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a block ship on Forge Energy. Weaker than a Chemical Thruster, but it needs no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
-        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a block ship. Build it in and sit down: the mouse turns the ship, WASD and Space/Shift move it, Q/E roll, and the arrow keys pitch and yaw too. Hold Left Alt to look around. The ship's nose is the way the chair faces.");
+        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a block ship. Build it in and sit down: the mouse turns the ship, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The ship's nose is the way the chair faces.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to queue the Replicator jobs for any parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
@@ -1603,7 +1603,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 20 hearts and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");
-        add("replicator.void_reclaimer.description.tether_anchor", "A block you can clip onto. It keeps you from drifting far away, and holding G recalls you to it.");
+        add("replicator.void_reclaimer.description.tether_anchor", "A block you can clip onto. It keeps you from drifting far away, and holding %s recalls you to it.");
         add("replicator.void_reclaimer.description.thruster_mk1", "The basic thruster module. It gives your body thrust to fly.");
         add("replicator.void_reclaimer.description.thruster_mk2", "A stronger thruster module with more thrust.");
         add("replicator.void_reclaimer.description.titan_bay_door", "A Titan bay door with two storage mounts.");
