@@ -10,6 +10,8 @@ import net.minecraft.world.level.material.Fluid;
 /** Item and fluid tags other mods and datapacks can add to. Block tags live in {@link ModBlocks}. */
 public final class ModTags {
     /** Installed in a sensor slot, these items work as a Dust Sensor (cloud readout, pulse, hum, scanner). */
+    /** Blocks the Nanite Swarm builds with from the inventory when the offhand holds none: Scaffold by default. Only block items count. */
+    public static final TagKey<Item> NANITE_FILL = ItemTags.create(VoidReclaimer.id("nanite_fill"));
     /** Modules that give a body a seat of its own. */
     public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
     /** Every hull plating block, of every grade and shape ({@code hull/HullGrade}). */

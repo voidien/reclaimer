@@ -47,7 +47,7 @@ public final class ModDataComponents {
             builder -> builder.persistent(com.voidreclaimer.registry.ModCodecs.ID).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
     /** The chassis a Remote Shell item unfolds into; a default component, so a recipe can give another. */
     public static final Supplier<DataComponentType<net.minecraft.resources.ResourceLocation>> SHELL_BODY = COMPONENTS.registerComponentType("shell_body",
-            builder -> builder.persistent(net.minecraft.resources.ResourceLocation.CODEC).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
+            builder -> builder.persistent(ModCodecs.ID).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
 
     /** What a machine's tanks held, in its own order, kept on its item when it is broken and poured back when it is placed. */
     public static final Supplier<DataComponentType<java.util.List<net.neoforged.neoforge.fluids.FluidStack>>> TANKS = COMPONENTS.registerComponentType("tanks",
