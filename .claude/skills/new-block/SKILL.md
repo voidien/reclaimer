@@ -21,7 +21,11 @@ Every step below is a file a real block needed (see the Docking Clamp, commit 46
 
 **A screen** (follow `FabricatorMenu`): the block entity writes its own position in `writeClientSideData` and returns no menu for a spectator (a spectator's right-click skips the block's own code and sends no extra data, which crashes the client); the server menu keeps the block entity and `stillValid` checks it is that very one, in reach by `player.canInteractWithBlock`, which Sable patches for blocks on a ship (a plot's coordinates are millions of blocks off). `StationGameTests.ourScreensStayOpenAboardAStation` finds every screen aboard by itself.
 
-**Items:** a block that drops its items when broken is `Clearable`, or a Sable ship lifting it doubles them; add it to `StationGameTests.HOLDERS`.
+**Reach** (any server check that the player is near the block, not only a menu's): `player.canInteractWithBlock(pos, extra)`. Sable corrects `Entity.distanceToSqr(Vec3)` for a block on a ship, but not `Vec3.distanceTo` or `player.position()` against `pos.getCenter()`: those measure to the plot, millions of blocks off (a fault check found it, 2026-11-06).
+
+**Saved data:** never save under "id", "x", "y", "z", "components" or NeoForge's keys: a chunk's save writes them over a block entity's own data, so an id saved as "id" was a new one at every load (`ReservedTagKeysTest`). Name a key after what it is (`core_id`, `station_id`).
+
+**Items:** a block that drops its items when broken is `Clearable`, or a Sable ship lifting it doubles them; add it to `StationGameTests.HOLDERS`. A Create machine of ours does both through `machine/HoldsItems`.
 
 **CC: Tweaked** (standing rule): a block with state or actions gets a peripheral in the same PR: `compat/cc/<Name>Peripheral.java`, registered in `CCCompat.Sources.all()`, rows in `docs/CC_PERIPHERALS.md`, a test in `CCPeripheralGameTests`.
 
