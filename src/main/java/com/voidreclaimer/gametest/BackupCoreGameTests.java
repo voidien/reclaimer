@@ -14,6 +14,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.space.SpawnHandler;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -220,6 +221,37 @@ public final class BackupCoreGameTests {
         helper.succeed();
     }
 
+    /** Runs {@code core list} for the player and returns each line it sends. */
+    private static List<net.minecraft.network.chat.contents.TranslatableContents> coreList(ServerPlayer player) {
+        List<net.minecraft.network.chat.contents.TranslatableContents> lines = new java.util.ArrayList<>();
+        net.minecraft.commands.CommandSource capture = new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                if (message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents line) {
+                    lines.add(line);
+                }
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var source = player.createCommandSourceStack().withSource(capture).withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        player.getServer().getCommands().performPrefixedCommand(source, "void_reclaimer core list " + player.getScoreboardName());
+        return lines;
+    }
+
     /**
      * A fourth core of the player's (as an old save can hold) waits off the full list. A listed core that only moves keeps its slot;
      * once a listed core is broken, the fourth joins without loading again.
@@ -246,6 +278,16 @@ public final class BackupCoreGameTests {
                         BackupCoreList list = BackupCores.list(player);
                         helper.assertTrue(list.waiting().stream().anyMatch(entry -> entry.pos().equals(extraAt)), "the fourth core is not waiting: " + list);
                         helper.assertTrue(list.get(extraAt).isEmpty() && list.cores().size() == BackupCoreList.MAX_CORES, "the fourth core is listed: " + list);
+                    })
+                    .thenExecute(() -> {
+                        // The debug readout shows the line, which nothing else does.
+                        List<net.minecraft.network.chat.contents.TranslatableContents> lines = coreList(player);
+                        helper.assertTrue(lines.stream().filter(line -> line.getKey().endsWith(".core.list.entry")
+                                || line.getKey().endsWith(".core.list.selected")).count() == BackupCoreList.MAX_CORES, "core list lines: " + lines);
+                        helper.assertTrue(lines.stream().anyMatch(line -> line.getKey().endsWith(".core.list.waiting")
+                                && line.getArgs()[0].equals(1) && line.getArgs()[1] instanceof net.minecraft.network.chat.Component core
+                                && core.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents inner
+                                && "Spare".equals(inner.getArgs()[0])), "core list shows no waiting Spare: " + lines);
                     })
                     .thenExecute(() -> {
                         // A listed core that only moves (its block goes, a new one with its id comes) keeps its slot.

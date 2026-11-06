@@ -667,6 +667,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.milestone.granted", "Granted %s to %s");
         add("commands.void_reclaimer.milestone.revoked", "Revoked %s from %s");
         add("commands.void_reclaimer.core.charged", "Filled %s Backup Core(s) of %s");
+        add("commands.void_reclaimer.core.list", "%s: %s of %s Backup Cores listed, %s waiting");
+        add("commands.void_reclaimer.core.list.entry", "%s. %s");
+        add("commands.void_reclaimer.core.list.selected", "%s. %s (selected)");
+        add("commands.void_reclaimer.core.list.waiting", "Waiting %s: %s");
+        add("commands.void_reclaimer.core.list.core", "%s at %s in %s, %s charges, id %s");
+        add("commands.void_reclaimer.core.list.admit", "Waiting cores are offered a free slot in %s ticks");
         add("gamerule.voidReclaimerStarterNebula", "Void Reclaimer: starter nebula");
         add("gamerule.voidReclaimerStarterNebula.description",
                 "Places a small cloud of every dust kind near spawn. Only read when the world is created.");
