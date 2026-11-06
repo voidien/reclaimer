@@ -136,3 +136,15 @@ Every new extension point is added here in the same change.
 | `#void_reclaimer:spire/catalysts` | Item tag | What a Spire tower burns per pulse |
 | `#void_reclaimer:spire/water`, `#void_reclaimer:spire/slurry` | Fluid tags | What fills a Spire tower's two tanks |
 
+## Fixed sets (enums by design)
+
+An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rule 2). Moved from `CLAUDE.md` on 2026-11-06.
+- `HostRole` (`link`): what a `BodyHost` is for (shell, wreck, mirror). Each is a rule of remote control, not content; an unknown saved role reads as a shell, so a body is never lost.
+- `ShellOrder` (`link`): what a shell nobody is in does (hold, follow, come back). Each is a rule of remote control, not content; an unknown saved order reads as a hold.
+- `GravityMode` (`space`): what a Gravity Generator's field pulls toward (itself, or the face it stands on). Each is a rule of the field's math, not content; an unknown saved mode reads as a plane.
+- `ShellLinkEvent.Reason` (`api.event`): why a link ended (left, signal lost, body lost). Each is a rule of remote control, not content.
+- `ShellPrices` (`link`): the settings of the `link.shellPrices` config choice. Each is a preset of recipes, and new prices come from datapack recipes.
+- `RelicScanner.Size` (`relic`): what a Relic Scanner tells apart, read from a design's length. Each is a word on the HUD, not content.
+- `Archives.State` (`relic`): what a Monolith's archive slot is doing, for its screen. Each is a line of text, not content.
+- `ArtifactStat` (`api.relic`): what an artifact's traits can change. Each needs its own rule where the game reads it; new traits come from datapacks.
+- `ModuleKind` (`api.body`): the mount kinds sections offer (core, thruster, storage, sensor, tool, cosmetic, utility). Each has its own rule in `BodyStats`; new behaviour comes from new modules of these kinds (tools: `ToolModuleType`). Sections themselves are open (socket types are free ids).
