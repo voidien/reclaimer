@@ -162,9 +162,36 @@ public class DockingClampBlockEntity extends BlockEntity {
         if (!isDocked()) {
             return set(Status.EMPTY);
         }
+        List<BlockPos> held = List.copyOf(docked);
+        docked.clear();
+        dockedByPower = false;
+        setChanged();
+        return set(release(server, worldPosition, held, dockedName, dockedData));
+    }
+
+    /**
+     * The clamp is going (broken, or blown off by a crash): the ship it held goes free on the next tick, as its own ship again, rather
+     * than staying part of the station with nothing left to let it go. The next tick, so no ship is made in the middle of whatever
+     * is breaking the clamp.
+     */
+    void releaseAsItGoes(ServerLevel server) {
+        if (!isDocked()) {
+            return;
+        }
+        List<BlockPos> held = List.copyOf(docked);
+        String name = dockedName;
+        CompoundTag data = dockedData.copy();
+        BlockPos at = worldPosition;
+        docked.clear();
+        var game = server.getServer();
+        game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> release(server, at, held, name, data)));
+    }
+
+    /** Assembles {@code held}, the blocks of a ship a clamp at {@code clamp} docked, back into their own ship. */
+    private static Status release(ServerLevel server, BlockPos clamp, List<BlockPos> held, String dockedName, CompoundTag dockedData) {
         List<BlockPos> blocks = new ArrayList<>();
         BlockPos min = null, max = null;
-        for (BlockPos pos : docked) {
+        for (BlockPos pos : held) {
             if (server.getBlockState(pos).isAir()) {
                 continue;
             }
@@ -172,19 +199,16 @@ public class DockingClampBlockEntity extends BlockEntity {
             min = min == null ? pos : new BlockPos(Math.min(min.getX(), pos.getX()), Math.min(min.getY(), pos.getY()), Math.min(min.getZ(), pos.getZ()));
             max = max == null ? pos : new BlockPos(Math.max(max.getX(), pos.getX()), Math.max(max.getY(), pos.getY()), Math.max(max.getZ(), pos.getZ()));
         }
-        docked.clear();
-        dockedByPower = false;
-        setChanged();
         if (blocks.isEmpty()) {
-            return set(Status.EMPTY);
+            return Status.EMPTY;
         }
-        ServerSubLevel station = Ships.shipAt(server, worldPosition);
+        ServerSubLevel station = Ships.shipAt(server, clamp);
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
         Map<HelmSeat, Vec3> places = new HashMap<>();
         seats.forEach((helm, seat) -> places.put(seat, station == null ? Vec3.atCenterOf(helm) : station.logicalPose().transformPosition(Vec3.atCenterOf(helm))));
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(server, blocks.get(0), blocks, new BoundingBox3i(min, max));
         if (ship == null) {
-            return set(Status.FAILED);
+            return Status.FAILED;
         }
         places.forEach((seat, place) -> {
             HelmBlockEntity helm = Ships.helmNearest(server, ship, place);
@@ -198,7 +222,7 @@ public class DockingClampBlockEntity extends BlockEntity {
         if (!dockedData.isEmpty()) {
             ship.setUserDataTag(dockedData.copy());
         }
-        return set(Status.RELEASED);
+        return Status.RELEASED;
     }
 
     private Status set(Status status) {

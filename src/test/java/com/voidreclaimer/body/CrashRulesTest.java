@@ -69,4 +69,21 @@ class CrashRulesTest {
         assertEquals(42, CrashRules.mostForShip(200.0, 32, 150.0), "200 breaks a third more");
         assertEquals(85, CrashRules.mostForShip(400.0, 32, 150.0), "a head-on hit closing at 400");
     }
+    @Test
+    void aShipThatStopsOrBouncesOffABlockHitIt() {
+        assertEquals(12.0, CrashRules.stopSpeed(12.0, 0.0), 1e-9, "a dead stop");
+        assertEquals(200.0, CrashRules.stopSpeed(200.0, -200.0), 1e-9, "a full bounce counts as the dead stop");
+        assertEquals(17.0, CrashRules.stopSpeed(20.0, 3.0), 1e-9, "about zero is a stop");
+    }
+
+    @Test
+    void aShipThatGoesOnTowardABlockOrNeverClosedHitNothing() {
+        assertEquals(0.0, CrashRules.stopSpeed(0.0, -30.0), "thrust away from a pad beside it");
+        assertEquals(0.0, CrashRules.stopSpeed(11.0, 5.5), "braking short of a wall");
+        assertEquals(0.0, CrashRules.stopSpeed(130.0, 124.8), "dust drag at 4% a tick");
+        assertEquals(0.0, CrashRules.stopSpeed(10.0, 14.0), "speeding up toward it");
+        assertEquals(0.0, CrashRules.stopSpeed(-10.0, -12.0), "going away all along");
+        assertEquals(0.0, CrashRules.stopSpeed(Double.NaN, 0.0), "no speed on record");
+        assertEquals(0.0, CrashRules.stopSpeed(10.0, Double.NaN), "no speed now");
+    }
 }
