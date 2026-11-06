@@ -18,13 +18,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
  * Listeners standing in for an addon's. They only touch test players that carry one of the tags below, so other
  * tests see the mod's normal behaviour.
+ *
+ * <p>On the GameTest server only: {@link GameTestPack} registers them there. Many key on a height, a position, a count or a ship's
+ * name rather than a tag, so in a real world they would refuse a crate arriving at one height, a shell joining at another or a
+ * railgun shot of 13 stacks, throw at a probe landing at y 313, and keep every crate, probe, collision and weather event in their
+ * lists for as long as the game runs.
  */
-@EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class TestEventListeners {
     /** A probe aimed straight up by this much is refused. */
     public static final int REFUSED_PROBE_RISE = 77;
@@ -129,6 +132,26 @@ public final class TestEventListeners {
         if (event.getEntity() instanceof com.voidreclaimer.link.BodyHost && (int) event.getEntity().getY() == REFUSED_SHELL_Y) {
             event.setCanceled(true);
         }
+    }
+
+    /** A ship by this name is held to 50 blocks a second, and one by the other may go 300: an addon's hauler and racer. */
+    public static final String LIMIT_50 = "vr_test_limit_50";
+    public static final String LIMIT_300 = "vr_test_limit_300";
+    /** How often each ship with one of those names was asked its limit. */
+    public static final java.util.Map<java.util.UUID, java.util.concurrent.atomic.AtomicInteger> LIMIT_ASKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onShipSpeedLimit(com.voidreclaimer.api.event.ShipSpeedLimitEvent event) {
+        var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
+        String name = ship == null ? null : ship.getName();
+        if (LIMIT_50.equals(name)) {
+            event.setLimit(50.0);
+        } else if (LIMIT_300.equals(name)) {
+            event.setLimit(300.0);
+        } else {
+            return;
+        }
+        LIMIT_ASKS.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.atomic.AtomicInteger()).incrementAndGet();
     }
 
     @SubscribeEvent
