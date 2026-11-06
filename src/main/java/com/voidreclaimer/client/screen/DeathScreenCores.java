@@ -5,6 +5,7 @@ import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.network.RespawnChoicePayload;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -120,10 +122,12 @@ public final class DeathScreenCores {
         for (BackupCoreList.Entry entry : cores) {
             y += CARD_HEIGHT + GAP;
             Component detail = Component.literal(RespawnCards.pips(entry.charges(), CoreCharging.MAX_CHARGES) + "  ");
-            if (entry.pos().dimension().equals(mc.player.level().dimension())) {
-                var p = entry.pos().pos();
+            // A core aboard a ship or station sits in its plot, far from where the ship is: measure to the ship's place in the world, and
+            // say nothing when this client can't see that ship.
+            Vec3 at = entry.pos().dimension().equals(mc.player.level().dimension()) ? Ships.worldCentre(mc.player.level(), entry.pos().pos()) : null;
+            if (at != null) {
                 detail = detail.copy().append(Component.translatable("screen.void_reclaimer.respawn.distance",
-                        RespawnCards.blocks(p.getX() + 0.5 - mc.player.getX(), p.getY() + 0.5 - mc.player.getY(), p.getZ() + 0.5 - mc.player.getZ())));
+                        RespawnCards.blocks(at.x - mc.player.getX(), at.y - mc.player.getY(), at.z - mc.player.getZ())));
             }
             add(event, new Choice(Optional.of(entry.pos()), Optional.empty()), Component.literal(entry.name()), detail, y);
         }
