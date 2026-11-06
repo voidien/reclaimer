@@ -36,6 +36,7 @@ Every new extension point is added here in the same change.
 | Probe Launcher | tags `void_reclaimer:probe_payloads`, `probe_casings`, `launcher_coils`; config section `probe` | What it fires, what a shot uses and what extends it. |
 | `void_reclaimer:shield_raised` | Milestone criterion | The Climate Shield is up |
 | `void_reclaimer:house_design` | Datapack registry, server only (`api.monolith.HouseDesign`) | `palette`, `layers` (text, a row at a time), `door`. Villagers pick one at random. An unknown letter leaves that block alone |
+| `void_reclaimer:station_name_words` | Datapack registry, server only (`api.station.StationNameWords`) | `words`: single words for unnamed stations. Every list is pooled in id order and a station takes one by its id (`station/StationNames`), before or after "Anchor" or "Station" (lang `station.void_reclaimer.name.<anchor|station>.<before|after>`). Changing the pool can rename unnamed stations, never a named one; an empty pool falls back to "Outpost" and "Station". Built in: `stars`, `greek_letters` |
 | `void_reclaimer:tribute/village`, `tribute/trusted` | Loot tables | What a village gives: the first once a share, the second once a tribute when trust is high |
 | `VillageTributeEvent` | Event (`api.event`, cancellable) | A tribute is ready: change its items, or stop it |
 | `#void_reclaimer:spire/slurry_feed` | Item tag | What a Basin turns into Bio-Nutrient Slurry with purified water |
