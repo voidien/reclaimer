@@ -140,7 +140,11 @@ public final class StationGameTests {
             new Holder("cargo railgun", com.voidreclaimer.registry.ModBlocks.CARGO_RAILGUN::get, new BlockPos(0, 1, 1),
                     be -> new net.neoforged.neoforge.items.wrapper.InvWrapper(((com.voidreclaimer.railgun.RailgunEnd) be).crate())),
             new Holder("railgun catcher", com.voidreclaimer.registry.ModBlocks.RAILGUN_CATCHER::get, new BlockPos(0, 1, 2),
-                    be -> new net.neoforged.neoforge.items.wrapper.InvWrapper(((com.voidreclaimer.railgun.RailgunEnd) be).crate())));
+                    be -> new net.neoforged.neoforge.items.wrapper.InvWrapper(((com.voidreclaimer.railgun.RailgunEnd) be).crate())),
+            new Holder("spinner", com.voidreclaimer.registry.ModBlocks.SPINNER::get, new BlockPos(1, 0, 4),
+                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
+            new Holder("cloud siphon", com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON::get, new BlockPos(-1, 0, 4),
+                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()));
 
     /**
      * Every block of ours that drops its items when broken keeps them once, aboard a station and set down again: Sable copies a block and
