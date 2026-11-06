@@ -159,8 +159,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
   - **Each ship its own limit** (`ShipSpeedLimitEvent`, the owner's answer of 2026-11-05): an addon can give one ship a higher or lower limit, asked once a second, not every step. The overlay's motion line shows each ship's own.
 - **To come, in order:**
-  - ship events for addons (the owner's answers of 2026-11-05: a hit, built; came to rest; a per-ship speed limit; a public read of ship history; anchored and let go with the Anchor);
-  - dust clouds slow ships and fragments as they slow a body (the owner's pick);
+  - the last ship events for addons, anchored and let go, come with the Anchor (the hit, came to rest, a per-ship speed limit and the public read of ship history are built);
   - the Station Anchor: a small station core that holds its station exactly still, up to 2,000 blocks, Replicator speed 1.5. The owner's answers of 2026-11-05: it holds with energy, so a hit is met from an energy reserve and past what that can hold it gives way (then holds again where it ends up, or its switch goes to drift); a station over 2,000 blocks drains the reserve faster the further over it is;
   - then the extras the owner chose:
     - a Helm switch for dampeners on empty ships;
