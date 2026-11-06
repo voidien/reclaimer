@@ -2,6 +2,7 @@ package com.voidreclaimer.body;
 
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModRecipeTypes;
+import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.replicator.ReplicatorLogic;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
@@ -23,6 +24,11 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 /** Saving a body to a Blueprint, building it from the inventory, and queueing what's missing in the Replicator. */
 public final class Blueprints {
     private Blueprints() {}
+
+    /** Whether the item holds a body's design ({@code #void_reclaimer:body_blueprints}). */
+    public static boolean isBlueprint(ItemStack stack) {
+        return stack.is(ModTags.BODY_BLUEPRINTS);
+    }
 
     /** Saves the current body onto the blueprint item. */
     public static void save(ServerPlayer player, ItemStack blueprint) {
