@@ -52,9 +52,14 @@ public final class FreezingFanType implements FanProcessingType {
         }
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack result : recipe.get().value().results()) {
-            ItemStack scaled = result.copy();
-            scaled.setCount(result.getCount() * stack.getCount());
-            out.add(scaled);
+            // One result per item frozen, in stacks no bigger than the result's own: 64 items making 2 Snowballs each are 8 stacks of 16.
+            long left = (long) result.getCount() * stack.getCount();
+            int most = Math.max(1, result.getMaxStackSize());
+            while (left > 0) {
+                int count = (int) Math.min(most, left);
+                out.add(result.copyWithCount(count));
+                left -= count;
+            }
         }
         return out;
     }

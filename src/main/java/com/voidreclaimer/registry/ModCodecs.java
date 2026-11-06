@@ -8,6 +8,7 @@ import com.mojang.serialization.DynamicOps;
 import com.voidreclaimer.VoidReclaimer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +27,18 @@ public final class ModCodecs {
             ResourceLocation::toString);
 
     private ModCodecs() {}
+
+    /**
+     * An entry of a code registry, read by its id with {@link #ID}: {@code "dust_collected"} names {@code void_reclaimer:dust_collected}.
+     * Written with its full id. An id the registry lacks is an error, as with {@link Registry#byNameCodec()}.
+     */
+    public static <T> Codec<T> byName(Registry<T> registry) {
+        return ID.flatXmap(
+                id -> registry.getOptional(id).map(DataResult::success)
+                        .orElseGet(() -> DataResult.error(() -> "Unknown " + registry.key().location() + " entry: " + id)),
+                value -> Optional.ofNullable(registry.getKey(value)).map(DataResult::success)
+                        .orElseGet(() -> DataResult.error(() -> "Unregistered " + registry.key().location() + " entry: " + value)));
+    }
 
     /** A registry entry key read with {@link #ID}. */
     public static <T> Codec<ResourceKey<T>> key(ResourceKey<? extends Registry<T>> registry) {

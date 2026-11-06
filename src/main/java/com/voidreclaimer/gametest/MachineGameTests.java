@@ -241,6 +241,19 @@ public final class MachineGameTests {
         });
     }
 
+    /** A frozen stack's results come in stacks no bigger than each result's own: the test pack's recipe makes 2 Snowballs of a Clay Ball. */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void frozenResultsComeInWholeStacks(GameTestHelper helper) {
+        List<ItemStack> out = MachineSetup.FREEZING.get().process(new ItemStack(Items.CLAY_BALL, 64), helper.getLevel());
+        helper.assertTrue(out != null && !out.isEmpty(), "the test pack's freezing recipe did not load");
+        int total = out.stream().mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(total == 128, "64 Clay Balls froze to " + total + " Snowballs, not 128: " + out);
+        helper.assertTrue(out.stream().allMatch(stack -> stack.is(Items.SNOWBALL) && stack.getCount() <= stack.getMaxStackSize()),
+                "a result is over its stack size: " + out);
+        helper.assertTrue(out.size() == 8, "128 Snowballs came in " + out.size() + " stacks, not 8: " + out);
+        helper.succeed();
+    }
+
     // ---- Spout casting -----------------------------------------------------------------------------------
 
     @GameTest(template = "empty", timeoutTicks = 80)
