@@ -299,6 +299,14 @@ tasks.register('oneStartThread') {
 }
 tasks.matching { it.name in ['runData', 'runClient'] }.configureEach { dependsOn 'oneStartThread' }
 
+// The rule tests (ContextSizeTest, TestHooksStayInTestsTest) read the instructions every session loads: a change to one alone must run them
+// again, or a docs-only branch's fastTest is up to date and checks nothing.
+tasks.withType(Test).configureEach {
+    inputs.files('CLAUDE.md', 'HANDOFF.md').withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree('.claude/skills')).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree('src') { include '**/CLAUDE.md' }).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // Sable's physics steps a tick, written into both run folders before each run, so a world left at another number goes back. The ship
 // layer sweeps fast ships' paths (ship/motion/ShipSweeper), so Sable's default two are enough for 200 blocks a second.
 // VR_SABLE_STEPS=10 tools/gametest.sh main shipSpeedLimitBench measures at another number.

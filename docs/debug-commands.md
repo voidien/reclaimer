@@ -217,8 +217,9 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | `tools/test-slots.sh` | How many GameTest servers this machine runs at once (`VR_GAMETEST_SLOTS` overrides it) |
 | `tools/verified.sh` | Records and reads which commits passed |
 | `tools/test_verified.sh` | Tests that record |
-| `tools/land.sh BRANCH ["title" [body.md]]` | Merges a verified branch into `main` on the forge, with no checkout and no force, and moves the primary checkout to it. The title and body go in the merge commit |
+| `tools/land.sh BRANCH ["title" [body.md]]` | Merges a verified branch into `main` on the forge, with no checkout and no force, and moves the primary checkout to it, and the local `main` branch forward (never back, nor while a worktree has it checked out). The title and body go in the merge commit |
 | `tools/test_land.sh` | Tests `land.sh` against a local bare repository |
+| `tools/rule-files.txt` | The files the unit tests read (the `CLAUDE.md` files, `HANDOFF.md`, the skills, the lists), as one regex: `tools/verify.sh` runs `fastTest` for a docs-only branch that touches one, and `tools/land.sh` won't land it unchecked |
 | `tools/test_ship.sh` | Tests that `ship.sh` hands over to main's newer copy of itself after merging main |
 | `tools/ci-local.sh [--no-restart] [COMMIT]` | What CI ran on `main`, here, in the `reclaimer-ci` worktree with no run folders: build, tool tests, both suites with real saves, datagen up to date, and every restart test from `build.yml` (about an hour; `--no-restart` skips them) |
 | `tools/timed.sh SECONDS PATTERN command...` | Runs a command with a time limit and a thread dump on a hang |

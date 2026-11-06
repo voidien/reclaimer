@@ -75,6 +75,11 @@ public class FabricatorBlock extends BaseEntityBlock {
                     DustOwed.owe(level.getServer(), job.owner().get(), job.dust());
                 }
             }
+            if (fabricator.unreadHeld() > 0) {
+                // Saved things from a mod that has gone can't drop as items: a break loses them, and says so.
+                com.mojang.logging.LogUtils.getLogger().warn("A Fabricator broken at {} loses {} saved things that can't be read (their mod gone)",
+                        pos, fabricator.unreadHeld());
+            }
         }
         super.onRemove(state, level, pos, replacement, moved);
     }

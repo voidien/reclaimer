@@ -95,7 +95,7 @@ public final class Replicator {
 
     /** Ends the jobs of {@link #leftBy}, once what they took is safe. */
     public static void settle(ServerPlayer player, ReplicatorLogic.Lost lost) {
-        if (!lost.items().isEmpty()) {
+        if (lost.ended()) {
             store(player, lost.data());
             player.setData(ModAttachments.DUST, lost.dust());
             player.syncData(ModAttachments.DUST);

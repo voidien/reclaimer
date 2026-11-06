@@ -41,6 +41,10 @@ code=$(grep -Ev '^(docs/|art/|.*\.md$)' <<< "$changed" || true)
 if [ "${1:-}" = "all" ] || [ -n "$code" ]; then
     run build ./gradlew build
 fi
+# A docs-only branch skips the build, but the unit tests read these: the instructions, the skills, and the lists tests hold the code to.
+if [ "${1:-}" != "all" ] && [ -z "$code" ] && touches "$(cat tools/rule-files.txt)"; then
+    run rules ./gradlew fastTest
+fi
 run recipes python3 tools/progression.py --check
 if [ "${1:-}" = "all" ] || [ -n "$server" ]; then
     if [ "$(tools/test-slots.sh)" -gt 1 ]; then
