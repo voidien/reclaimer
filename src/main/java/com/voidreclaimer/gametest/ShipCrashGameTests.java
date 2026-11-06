@@ -26,6 +26,7 @@ public final class ShipCrashGameTests {
     private static volatile Integer mostBefore;
     private static volatile Double pastBefore;
     private static volatile Double safeBefore;
+    private static volatile Boolean breaksBefore;
 
     private ShipCrashGameTests() {}
 
@@ -36,6 +37,7 @@ public final class ShipCrashGameTests {
             mostBefore = Config.CRASH_MOST_BLOCKS.get();
             pastBefore = Config.CRASH_MORE_PAST.get();
             safeBefore = Config.CRASH_SAFE_SPEED.get();
+            breaksBefore = Config.CRASH_BREAKS_BLOCKS.get();
         }
         Config.CRASH_BREAKS_BLOCKS.set(true);
         Config.CRASH_MOST_BLOCKS.set(32);
@@ -49,6 +51,7 @@ public final class ShipCrashGameTests {
             Config.CRASH_MOST_BLOCKS.set(mostBefore);
             Config.CRASH_MORE_PAST.set(pastBefore);
             Config.CRASH_SAFE_SPEED.set(safeBefore);
+            Config.CRASH_BREAKS_BLOCKS.set(breaksBefore);
         }
         ShipSpeedLimitGameTests.sweepRestore();
     }
@@ -65,6 +68,56 @@ public final class ShipCrashGameTests {
     public static void aBounceBreaksNoMoreThanADeadStop(GameTestHelper helper) {
         setup();
         crash(helper, new BlockPos(5_000, 200, 4_800), TestEventListeners.BOUNCE, "a full bounce at 200");
+    }
+
+    /**
+     * Crashes switched off and on again: a ship that stopped meanwhile is not taken for one that has just hit something, at the speed it
+     * had before they went off. A deck flies at 60, crashes go off, it stops beside a glass wall, crashes come back on: nothing breaks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aSpeedFromBeforeCrashesWentOffIsNotAHit(GameTestHelper helper) {
+        setup();
+        BlockPos pos = new BlockPos(5_000, 200, 5_000);
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(40, 8, 8))) {
+                if (!space.getBlockState(at).isAir()) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(10, () -> {
+                ShipSpeed.set(deck.ship(), new Vec3(60, 0, 0));
+                helper.runAfterDelay(5, () -> {
+                    Config.CRASH_BREAKS_BLOCKS.set(false);
+                    helper.runAfterDelay(2, () -> {
+                        ShipSpeed.set(deck.ship(), Vec3.ZERO);
+                        helper.runAfterDelay(2, () -> {
+                            // A glass wall along the deck's leading edge, where a hit at its old speed would look.
+                            Vec3 middle = deck.world(deck.local(0, -0.5, 0));
+                            java.util.List<BlockPos> wall = new java.util.ArrayList<>();
+                            for (int dz = -4; dz <= 4; dz++) {
+                                BlockPos at = BlockPos.containing(middle.add(5.0, 0, dz));
+                                space.setBlock(at, Blocks.GLASS.defaultBlockState(), 2);
+                                wall.add(at);
+                            }
+                            Config.CRASH_BREAKS_BLOCKS.set(true);
+                            helper.runAfterDelay(5, () -> {
+                                long broken = wall.stream().filter(at -> !space.getBlockState(at).is(Blocks.GLASS)).count();
+                                String facts = String.format(Locale.ROOT, "%d of 9 glass broke, the deck going %.2f", broken,
+                                        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getLinearVelocity(new org.joml.Vector3d()).length());
+                                VoidReclaimer.LOGGER.info("SHIPCRASH crashes back on: {}", facts);
+                                if (!deck.ship().isRemoved()) {
+                                    deck.remove(space);
+                                }
+                                helper.assertTrue(broken == 0, "a speed from before crashes went off was taken for a hit: " + facts);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
     }
 
     private static void crash(GameTestHelper helper, BlockPos pos, @javax.annotation.Nullable String name, String what) {
