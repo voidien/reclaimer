@@ -25,9 +25,14 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
 
     @Nullable
     private UUID owner;
+    /** The core's own id, kept wherever it goes: built into a station, set down again or carried through the portal. */
+    private UUID id = UUID.randomUUID();
     private String name = "";
     private int charges;
     private int sunProgress;
+    /** Whether this block entity, in its place, has made sure its owner's list has it; a core that moved is a new one, so this starts false. */
+    private boolean listed;
+    private int relistIn;
 
     public BackupCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BACKUP_CORE.get(), pos, state);
@@ -36,6 +41,10 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
     @Nullable
     public UUID owner() {
         return owner;
+    }
+
+    public UUID id() {
+        return id;
     }
 
     public boolean isOwnedBy(UUID player) {
@@ -103,6 +112,11 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, BackupCoreBlockEntity core) {
+        // Nothing lists a core again when it moves (its block is new, wherever it went), so the core does it: once its owner is online.
+        if (!core.listed && core.owner != null && --core.relistIn <= 0 && level instanceof ServerLevel serverLevel) {
+            core.relistIn = SUN_UPDATE_TICKS;
+            core.listed = BackupCores.relist(serverLevel, core);
+        }
         if (level.getGameTime() % SUN_UPDATE_TICKS != 0 || core.charges >= CoreCharging.MAX_CHARGES) {
             return;
         }
@@ -133,6 +147,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         if (owner != null) {
             tag.putUUID("owner", owner);
         }
+        tag.putUUID("core_id", id);
         tag.putString("name", name);
         tag.putInt("charges", charges);
         tag.putInt("sun_progress", sunProgress);
@@ -142,6 +157,9 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        if (tag.hasUUID("core_id")) {
+            id = tag.getUUID("core_id");
+        }
         name = tag.getString("name");
         charges = Math.max(0, Math.min(CoreCharging.MAX_CHARGES, tag.getInt("charges")));
         sunProgress = Math.max(0, tag.getInt("sun_progress"));
