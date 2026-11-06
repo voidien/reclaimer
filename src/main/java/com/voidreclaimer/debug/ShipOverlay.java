@@ -170,6 +170,11 @@ public final class ShipOverlay {
         if (keep != null) {
             corrected += "; keeper: " + keep.facts(ship.getLevel().getGameTime()) + (keep.kept > 0 ? ", kept moving " + keep.kept + " times" : "");
         }
+        double dust = com.voidreclaimer.ship.motion.ShipDustDrag.density(ship);
+        if (dust > 0.0) {
+            corrected += String.format(Locale.ROOT, "; in a dust cloud, density %.2f: keeps %.4f of its speed a tick", dust,
+                    com.voidreclaimer.ship.motion.ShipDustDrag.keep(com.voidreclaimer.Config.CLOUD_DRAG.get() * com.voidreclaimer.Config.SHIP_CLOUD_DRAG.get(), dust, 0.05));
+        }
         return String.format(Locale.ROOT, "motion: %.0f blocks out, rounding step %.6f; %.3f blocks/s, spin %.3f rad/s, accel %.3f blocks/s²%s%s", out,
                 com.voidreclaimer.ship.motion.ShipKinematics.roundingStep(at), sample.linear().length(), sample.angular().length(), accel.length(),
                 sample.still() ? ", asleep" : "", corrected);

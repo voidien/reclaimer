@@ -104,7 +104,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **The ship layer (`ship/motion`, the owner's go of 2026-11-05):**
 - Our own code on top of Sable, through its public API only. It stays clear of Sable's own code, under its authors' no-AI policy, and keeps airships and stock Sable working.
-- **Built:** `ShipHistory`, each ship's exact place, turn, centre of mass and speeds every tick on the server, after the tick's physics, with a point's speed and the ship's acceleration. The overlay's ship facts show its distance from the origin, the rounding step there, speed, spin, acceleration, and whether Sable has put it to sleep.
+- **Built:** `ShipHistory`, each ship's exact place, turn, centre of mass and speeds every tick on the server, after the tick's physics, with a point's speed and the ship's acceleration. Addons read it by the ship's id through `api.ship.ShipMotion` (the owner's answer of 2026-11-05: a public read instead of a moved event). The overlay's ship facts show its distance from the origin, the rounding step there, speed, spin, acceleration, and whether Sable has put it to sleep.
 - **Built: the precision corrector** (`ShipPrecision`, config `ships.precisionCorrection`, on by default).
   - After each physics step, on the server thread (`ForgeSablePostPhysicsTickEvent`), each ship's centre of mass is carried on in double precision from the speed Sable gives it, as Sable's own integrator does, and the ship is teleported there with its turn as it is.
   - Contacts and pushes reach Sable's speed, so a ship still stops at a wall.
@@ -122,6 +122,10 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - `ShipKeepMovingEvent` (`api.event`, cancellable) lets an addon let a ship rest, or change the speeds it gets back (a drag).
   - `ShipRestedEvent` (`api.event`) tells addons when a moving ship goes exactly still and isn't set going again: once each time, followed with keeping off too.
   - The layer walks a copy of Sable's ship list, so a handler may assemble or remove ships.
+- **Built: dust clouds slow ships** (`ShipDustDrag`, config `ships.cloudDrag`, 1: the owner's answer of 2026-11-05, "dust clouds slow ships and fragments, as they slow you").
+  - After each physics step, a ship whose centre of mass is in a cloud loses what a body would there: `dust.drag` (0.04) of its speed a tick at full density, and as much of its spin.
+  - So a fragment drifting into a cloud slows and comes to rest (its speeds aren't steady, so the keeper lets Sable's sleep stand), and one outside drifts on forever.
+  - Measured at the centre of mass: a big ship half in a cloud is slowed by the density there. The overlay's motion line says when a ship is in a cloud, its density and what it keeps a tick.
 - **Built: the speed limit and the sweep of fast ships** (`ShipSpeedLimit`, config `ships.speedLimit`, 200; `ShipSweeper`, config `ships.sweepFastShips`, on).
   - **The problem.** Sable checks for contacts once a physics step. A ship that moves more than about a block in a step can pass straight through a one-block wall: overlapping it isn't enough, because once it is more than halfway in, the push out sends it out the far side. The worst case is a one-block ship flat into a one-block plate (`shipSpeedLimitBench`). At Sable's default two steps a tick, 75 to 200 blocks a second got through in 2–3 of 4 tries.
   - **The owner's choice of 2026-11-05:** our own sweep, since it is cheapest per tick, then 200 at Sable's two steps. Raising Sable's steps would have cost the heaviest scene 2.93 ms a tick at six steps, against 1.65 at two.
