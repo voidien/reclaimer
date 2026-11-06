@@ -1,3 +1,0 @@
-## A machine's item shows the fluids it kept
-- **Done:** the owner's answer of 2026-11-06: an item with the `void_reclaimer:tanks` component (a broken Electrolyzer today) shows a tooltip line per fluid it holds, such as "700 mB Water", in the machine's own order, with empty tanks left out. `machine/TankLines` makes the lines from the component, so an addon machine that keeps its tanks the same way gets them too; `client/TankTooltips` adds them under the item's name (`ItemTooltipEvent`). Lang key `tooltip.void_reclaimer.tank`.
-- **Test:** `MachineGameTests.keptTanksShowOnTheItem`: nothing kept shows no lines; water 700, an empty tank and oxygen 300 show two lines, in order, with their amounts and fluid names.
