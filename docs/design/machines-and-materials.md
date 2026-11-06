@@ -1,6 +1,6 @@
 # Machines, materials, the Dyson Sphere
 
-Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR as the change.
+Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR as the change. The phase sections are kept as written, with what came later marked; the Launch Complex is in `docs/design/plans.md` ("Launch complex") and the Cargo Railgun in `docs/design/ships-and-stations.md` ("The Cargo Railgun").
 
 **Design doc "Nebulae to Planetary Genesis" (decided 2026-10-29)**
 - The doc extends this plan; it is an idea framework, not a bible. The repo's systems stay (Replicator from the start, body, energy, dust). Where they disagree, ask before changing anything.
@@ -16,7 +16,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - `dyson.Dyson.launchSatellites/launchTrusses/set` is the one entry point for launchers (the Mass Driver later). A tier change re-checks milestones for every player.
 - Milestones `dyson_tier_1..4` (criterion `dyson_tier`, order 100-103) write the AI log entries. Their texts are placeholders.
 - `/void_reclaimer dyson get|set satellites|trusses <n>` for testing.
-- Sky: `client/render/DysonSky` draws the swarm and shell in the sun's frame, and tints/dims the sun. Power beams to the Quantum Receiver Dish wait for that block. The sun's dimming is visual only: solar charging does not use `DysonTiers.sunlight` yet, because a dark star would also cut off the AI's power before the Dyson power beam exists.
+- Sky: `client/render/DysonSky` draws the swarm and shell in the sun's frame, and tints/dims the sun. Power beams to the Quantum Receivers are drawn (Phase 9, "Power beams"). The sun's dimming is visual only: solar charging does not use `DysonTiers.sunlight` yet, because a dark star would also cut off the AI's power before the Dyson power beam exists.
 
 **Asteroids (Phase 6, 2026-10-29)**
 - **Generation:** `deep_space.json` uses the custom generator `void_reclaimer:asteroids` (`AsteroidChunkGenerator`, a `FlatLevelSource` subclass) instead of `minecraft:flat`. It is not a structure: structures only reach about 128 blocks from their start chunk, and giants are up to about 300 blocks wide. It captures the world seed in `createState`, then each chunk asks `AsteroidField` about its own cell.
@@ -31,7 +31,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Mining:** asteroid rock cannot be broken by hand or by other tools (break speed 0, and the break is cancelled server-side). The **Mechanical Drill** (tool module type `drill`, Replicator, Tools tab) breaks it fast, drops nothing and refunds `asteroids.drillDustYield` dust of the block's kind. The **Matter Harvester** (`harvester`) is slower and lets the block drop as an item. Both cost `asteroids.drillEnergy` per block and go offline in low power mode. Creative breaks anything. Drilling only reads the active tool, so the sneak-flag fix for flight is not involved.
 - **Existing worlds:** the generator is saved with the world, so a world made before this phase keeps its flat deep space (and chunks already generated stay empty). New worlds get asteroids.
 - **Measured:** about 65 ms per chunk column through the middle of a 195-wide giant (synchronous, in a GameTest). Giants are rare, so this is accepted; the interior could be filled faster if it becomes a problem.
-- Not in this phase: the Ship frame stays locked (the Starship upgrade order is open in the design doc); no ores or veins inside asteroids; no rotation of bodies.
+- Not in this phase: the Ship frame stays locked (the Starship upgrade order is open in the design doc); no ores or veins inside asteroids (veins came later: "Veins" above); no rotation of bodies.
 
 **Machines, part 1: nebula materials and Create chains (Phase 7, 2026-10-29)**
 - Phase 7 builds on Create's own machines (belts, funnels, arms already do the item transport). Part 1 adds the materials, six fluids and the recipes of the design doc's Act I tables that need no new machine code. Part 2 adds the custom machines the doc says need code (Electrolyzer, Spinner, Encased Fan freezing, Spout casting onto a Depot).
@@ -40,7 +40,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Recipes** are written by `ModCreateRecipeProvider` as plain JSON (20 recipes under `data/void_reclaimer/recipe/create/`): crushing, milling, mixing (basin, heated, superheated), pressing, splashing (fan washing), vanilla blasting (fan blasting), deploying, and the solar sail's Sequenced Assembly. The Replicator turns 8 dust of a kind into 4 raw items of that kind (tab "Raw").
 - **Toggles** (config `materials`): `replicatorRawItems`, `iceChain`, `carbonChain`, `siliconChain`, `metallicChain`, `solarSail`. Recipes carry the condition `void_reclaimer:config` (`machine.ConfigCondition`, key = toggle name), checked when recipes load, so a change needs a restart or `/reload`. New features should get a toggle the same way (`Config.toggle`).
 - **Assumptions the doc left open (all placeholders; change them in the provider):** fluid amounts (250 mB steps, 2:1 hydrogen to oxygen) and times; "Packed Ice Block" is vanilla Packed Ice; "Electron Tube" and "Precision Mechanism" are Create's items (`create:electron_tube`, `create:precision_mechanism`); "high pressure" pressing is a normal press (Create has one pressure); Silicon-Carbide Slurry is an item (it feeds a press); fan blasting uses vanilla `minecraft:blasting`, so a blast furnace also makes nodules.
-- **Blocked on open questions in the doc** (not implemented): the Data Monolith (Act III; its frame step is now known, the rest of its design is not built), and "standard Create crafting" of shafts and gears from Micro-Alloy Sheet (which recipes?). Collector part (b) for raw items from a cloud is also not built.
+- **Blocked on open questions in the doc** (not implemented): "standard Create crafting" of shafts and gears from Micro-Alloy Sheet (which recipes?). Built since: the Data Monolith (`earth/Monoliths`, `docs/design/earth.md`) and the Cloud Collector, part (b).
 
 **Machines, part 2: the custom Create machines (Phase 7, 2026-10-29)**
 - Built on Create 6's addon API (checked against the jar, not memory): `RotatedPillarKineticBlock` + `IBE` for blocks, `KineticBlockEntity` for block entities, `BlockStressValues.IMPACTS` for stress, `FanProcessingType` in `CreateBuiltInRegistries.FAN_PROCESSING_TYPE`, `BlockSpoutingBehaviour.BY_BLOCK`. Registration is plain NeoForge `DeferredRegister`s (no Registrate); `machine/MachineSetup` does the hooks that need Create's registries.
@@ -62,7 +62,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Act II setting:** the planet is `ruined_earth`; the Overworld, Nether and End stay locked. The Dyson Sphere work stays in `deep_space`.
 - **Sectors:** each of the 16 cells of the 4x4 grid is one Spire's area: 256x256 centered on its 128-block pulse, so 16 Spires cover the planet.
 - **Silicon-Carbide Coating:** Silicon-Carbide Slurry + Carbon Composite Plate in a Basin, then a Press (Create basin compacting) makes 2 coatings (`carbonChain` toggle).
-- **Answered later the same day:** the Zero-G Precision Frame steps (Graphite, sheet, press; 2 loops), the truss counts (tier 3 at 50, tier 4 at 2000), the Catalyst Core order (sensor base, wafer, propellant, press), and the Starship: one milestone from the nebula chains (the Ship frame unlocks when the AI has made one item from each of the four chains: Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell, Micro-Alloy Sheet). Not yet built: the Starship milestone (Phase 10).
+- **Answered later the same day:** the Zero-G Precision Frame steps (Graphite, sheet, press; 2 loops), the truss counts (tier 3 at 50, tier 4 at 2000), the Catalyst Core order (sensor base, wafer, propellant, press), and the Starship: one milestone from the nebula chains (the Ship frame unlocks when the AI has made one item from each of the four chains: Coolant Frame Plate, Carbon Composite Plate, High-Efficiency Solar Cell, Micro-Alloy Sheet). Built since: the Starship milestone (`Milestones.STARSHIP`).
 
 **Phase 8: Zero-G Frame, payloads and machinery recipes (2026-10-29)**
 - Six items (`ModMaterials`, names as in the doc) with a transitional `incomplete_<id>` twin each, all made by Create Sequenced Assembly recipes that `ModCreateRecipeProvider.assembly(...)` writes. Spouts are 250 mB (placeholder).
@@ -79,6 +79,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 
 **Phase 9: Kinetic Mass Driver, Quantum Receiver, power beams (2026-10-29, defaults; all numbers are placeholders with config)**
+- **Replaced since:** the Launch Complex (`launch/`, `docs/design/plans.md`, "Launch complex") took the Mass Driver's place. The three Mass Driver blocks have no recipe and stay only as inert items; the `massDriver` toggle now covers the Launch Complex and its Launch Controller, a Replicator recipe at Starship. The Quantum Receiver and the power beams below stand.
 - **Mass Driver** (`machine/MassDriver*`): a vertical stack Kinetic Drive Base (`kinetic_drive_base`, shaft through two opposite faces, the controller), Payload Chamber (`payload_chamber`) and Magnetic Barrel Nozzle (`magnetic_barrel_nozzle`). The base checks the stack above it each tick. Stress 32 SU per RPM (`massDriverStress`).
   - The chamber has 2 slots of up to 16, takes payload items only (tags `dyson/satellite_payloads`, `dyson/truss_payloads`) from belts, funnels, arms, hoppers or a right-click, and gives nothing back to automation; it drops its items when broken.
   - Wind-up runs only while a payload is loaded. `MassDriverMath.launchTicks`: nothing below 64 RPM, 400 ticks (20 s) at 64 RPM falling linearly to 60 ticks (3 s) at 256 RPM (`massDriverMinRpm`, `massDriverFastRpm`, `massDriverSlowTicks`, `massDriverFastTicks`).
@@ -87,7 +88,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Sky streak:** `LaunchStreakPayload` (server to client) makes the deep space sky draw a blue streak from a direction hashed from the launch position towards the star (`DysonSky.drawStreaks`, 120 ticks; wider for trusses).
 - **Sub-Light Quantum Receiver** (`quantum_receiver`, `QuantumReceiverBlockEntity extends GeneratingKineticBlockEntity`): turns at `receiverRpm` (128) once any truss is launched, with output proportional to trusses launched, `receiverMaxStress` (262,144 SU) at `shellTotal`. The server refreshes it once a second. It reads the global `DysonSphereData`, so a Receiver on a ship or on Ruined Earth draws on the same sphere. Made only by Sequenced Assembly (toggle `quantumReceiver`): Micro-Alloy Sheet base, Deploy High-Efficiency Solar Cell, Deploy Carbon Composite Plate, Deploy Create's Precision Mechanism, Spout 250 mB Coolant Fluid; one loop, no press (the doc ends at the coolant).
 - **Power beams (sky Layer C):** additive beams from the star to the direction of every loaded, turning Receiver (`QuantumReceiverBlockEntity.CLIENT_RECEIVERS`), brighter with the trusses launched, pulses travelling along them. They are drawn in deep space only (the only dimension with the Dyson sky).
-- **Replicator:** the three Mass Driver blocks (Blocks tab, Diversified milestone, toggle `massDriver`) at placeholder prices; the doc names none.
+- **Replicator (as built then; replaced, see above):** the three Mass Driver blocks (Blocks tab, Diversified milestone, toggle `massDriver`) at placeholder prices; the doc names none.
 - **Toggles** (config `dysonMachines`): `massDriver`, `quantumReceiver`; the numbers above are in the same section.
 - **Not here:** rotation animation, Ponder; the Receiver does not require sky exposure. Its goggles show Create's stress capacity for the shell as it stands, worked out on the client from the trusses the server sends, and the shell's trusses under it.
 
