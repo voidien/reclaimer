@@ -56,4 +56,39 @@ class CoreChargingTest {
         assertTrue(selected.without(b).selected().isEmpty(), "removing the selected core clears the choice");
         assertTrue(list.with(new BackupCoreList.Entry(unknown, "Gamma", 0)).isFull());
     }
+
+    @Test
+    void aCoreThatMovedReplacesWhereItWasAndTheChoiceFollowsIt() {
+        GlobalPos world = GlobalPos.of(Level.OVERWORLD, new BlockPos(1, 2, 3));
+        GlobalPos aboard = GlobalPos.of(Level.OVERWORLD, new BlockPos(20_000_000, 2, 20_000_000));
+        GlobalPos other = GlobalPos.of(Level.OVERWORLD, new BlockPos(4, 5, 6));
+        java.util.UUID id = new java.util.UUID(1, 2);
+        BackupCoreList list = BackupCoreList.EMPTY
+                .with(new BackupCoreList.Entry(world, "Alpha", 3, Optional.of(id)))
+                .with(new BackupCoreList.Entry(other, "Beta", 0, Optional.of(new java.util.UUID(3, 4))))
+                .withSelected(Optional.of(world));
+        BackupCoreList moved = list.with(new BackupCoreList.Entry(aboard, "Alpha", 3, Optional.of(id)));
+        assertEquals(2, moved.cores().size(), "the core is listed once, where it is now");
+        assertTrue(moved.get(world).isEmpty(), "where it was is gone");
+        assertEquals(3, moved.get(aboard).orElseThrow().charges());
+        assertEquals(Optional.of(aboard), moved.selected(), "the choice for the next respawn follows the core");
+        assertTrue(moved.has(new BackupCoreList.Entry(GlobalPos.of(Level.NETHER, BlockPos.ZERO), "", 0, Optional.of(id))), "known by its id anywhere");
+        assertFalse(moved.has(new BackupCoreList.Entry(world, "", 0, Optional.of(new java.util.UUID(5, 6)))), "a new core is not an old one");
+        BackupCoreList old = BackupCoreList.EMPTY.with(new BackupCoreList.Entry(world, "Old", 1)).withSelected(Optional.of(world));
+        assertEquals(Optional.of(world), old.with(new BackupCoreList.Entry(world, "Old", 2, Optional.of(id))).selected(),
+                "an entry saved before cores had an id is the same core at the same place");
+    }
+
+    @Test
+    void aListSavedBeforeCoresHadAnIdStillReadsAndAnIdIsKept() {
+        com.google.gson.JsonElement saved = com.google.gson.JsonParser.parseString(
+                "{\"cores\":[{\"pos\":{\"dimension\":\"minecraft:overworld\",\"pos\":[1,2,3]},\"name\":\"Old\",\"charges\":2}],"
+                        + "\"selected\":{\"dimension\":\"minecraft:overworld\",\"pos\":[1,2,3]}}");
+        GlobalPos world = GlobalPos.of(Level.OVERWORLD, new BlockPos(1, 2, 3));
+        BackupCoreList old = BackupCoreList.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow();
+        assertEquals(new BackupCoreList(java.util.List.of(new BackupCoreList.Entry(world, "Old", 2)), Optional.of(world)), old);
+        BackupCoreList withId = old.with(new BackupCoreList.Entry(world, "Old", 2, Optional.of(new java.util.UUID(7, 8))));
+        var json = BackupCoreList.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, withId).getOrThrow();
+        assertEquals(withId, BackupCoreList.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow(), "the id is saved");
+    }
 }

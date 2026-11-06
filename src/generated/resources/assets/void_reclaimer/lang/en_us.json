@@ -860,6 +860,7 @@
   "message.void_reclaimer.clamp.released": "Released.",
   "message.void_reclaimer.core.full": "Core is fully charged.",
   "message.void_reclaimer.core.limit": "Core limit reached (%s). Salvage one first.",
+  "message.void_reclaimer.core.not_listed": "Backup Core %s is not on your list: you already have %s. Once one of them is gone, it joins the next time it loads.",
   "message.void_reclaimer.core.not_owner": "This core belongs to another consciousness.",
   "message.void_reclaimer.core.registered": "Backup Core registered.",
   "message.void_reclaimer.core.unavailable": "Backup Core unavailable. Restoring at the deep space spawn.",
