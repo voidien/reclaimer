@@ -101,6 +101,8 @@ public final class ShipSweeper {
         public long lastMicros;
         /** All its sweeps together, in microseconds. */
         public long totalMicros;
+        /** Steps whose passes ran out while a stop still changed something: what was left went unswept. */
+        public long ranOut;
     }
 
     private record Shape(long tick, double mass, List<AABB> plot) {}
@@ -119,6 +121,11 @@ public final class ShipSweeper {
         final double speed;
         /** This step in its trace, once the sweep has done anything with it. */
         @Nullable SweepTrace.Step traced;
+        /**
+         * Held against the world's blocks this step: stopped against them, or against a ship that was. Until the step ends it counts as
+         * the world, so what hits it takes the whole stop.
+         */
+        boolean held;
 
         Moving(ServerSubLevel ship, RigidBodyHandle handle) {
             this.ship = ship;
@@ -142,9 +149,13 @@ public final class ShipSweeper {
             return new Vector3d(velocity).mul(seconds * share);
         }
 
-        /** Its boxes in the world now, and what they could meet at full speed, gathered once a step: nothing moves between passes. */
+        /** Its boxes in the world now, read once a step: nothing moves between passes. */
         @Nullable List<BodyBoxes.Box> boxes;
-        List<BodyBoxes.Box> near = List.of();
+        /**
+         * What its boxes could meet at full speed, and whose each is (null for the world's): gathered at its first pass, and again after any
+         * stop changed a speed, since a ship sent another way, or faster, can meet what was never gathered.
+         */
+        @Nullable List<BodyBoxes.Box> near;
         List<Moving> nearOwners = List.of();
 
         /** This step in its trace, started now if the sweep had done nothing with it yet. */
@@ -217,15 +228,31 @@ public final class ShipSweeper {
         if (!anyFast) {
             return;
         }
+        boolean[] stopped = {false};
         for (int pass = 0; pass < PASSES; pass++) {
             boolean changed = false;
+            stopped[0] = false;
             for (Moving moving : movings.values()) {
                 if (fast(moving, seconds)) {
-                    changed |= sweep(level, container, moving, movings, seconds, pass);
+                    changed |= sweep(level, container, moving, movings, seconds, pass, stopped);
                 }
             }
             if (!changed) {
                 break;
+            }
+            if (stopped[0]) {
+                for (Moving moving : movings.values()) {
+                    moving.near = null;
+                }
+            }
+            if (pass == PASSES - 1) {
+                // Out of passes with something still changing: whatever is still closing goes into Sable's step unswept. Counted for the readout.
+                for (Moving moving : movings.values()) {
+                    if (moving.traced != null && moving.traced.passes == PASSES) {
+                        moving.traced.ranOut = true;
+                        SWEEPS.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).computeIfAbsent(moving.ship.getUniqueId(), id -> new Sweeps()).ranOut++;
+                    }
+                }
             }
         }
         Map<UUID, Held> giveBack = GIVE_BACK.computeIfAbsent(level, key -> new ConcurrentHashMap<>());
@@ -276,8 +303,12 @@ public final class ShipSweeper {
         return moving.velocity.length() * seconds > ShipSpeedLimit.SAFE_STEP;
     }
 
-    /** Sweeps one ship's step in pass {@code pass}, from 0: whether its speed, its share of the step or another ship's speed changed. */
-    private static boolean sweep(ServerLevel level, SubLevelContainer container, Moving moving, Map<UUID, Moving> movings, double seconds, int pass) {
+    /**
+     * Sweeps one ship's step in pass {@code pass}, from 0: whether its speed, its share of the step or another ship's speed changed. A stop
+     * sets {@code stopped}, so every ship gathers again before the next pass.
+     */
+    private static boolean sweep(ServerLevel level, SubLevelContainer container, Moving moving, Map<UUID, Moving> movings, double seconds, int pass,
+                                 boolean[] stopped) {
         long start = System.nanoTime();
         Sweeps sweeps = SWEEPS.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).computeIfAbsent(moving.ship.getUniqueId(), id -> new Sweeps());
         SweepTrace.Step traced = moving.traced(level);
@@ -292,25 +323,23 @@ public final class ShipSweeper {
                 boxes.add(BoxCollision.onShip(pose, part));
             }
             moving.boxes = boxes;
+        }
+        if (moving.near == null) {
+            // At its first pass, and after any stop: along its speed as it is now.
             List<BodyBoxes.Box> near = new ArrayList<>();
             List<Moving> nearOwners = new ArrayList<>();
-            if (!boxes.isEmpty()) {
-                gather(level, container, moving, boxes, new Vector3d(moving.velocity).mul(seconds), movings, seconds, near, nearOwners);
+            if (!moving.boxes.isEmpty()) {
+                gather(level, container, moving, moving.boxes, new Vector3d(moving.velocity).mul(seconds), movings, seconds, near, nearOwners);
             }
             moving.near = near;
             moving.nearOwners = nearOwners;
-            for (Moving owner : nearOwners) {
-                if (owner == null) {
-                    traced.worldBoxes++;
-                } else {
-                    traced.shipBoxes++;
-                }
-            }
+            traced.worldBoxes = (int) nearOwners.stream().filter(owner -> owner == null).count();
+            traced.shipBoxes = nearOwners.size() - traced.worldBoxes;
         }
         List<BodyBoxes.Box> boxes = moving.boxes;
         boolean changed = false;
         if (!boxes.isEmpty()) {
-            // Gathered once at full speed; each pass sees the others' steps as they now are.
+            // Gathered at full speed; each pass sees the others' steps as they now are.
             List<ShipSweep.Obstacle> obstacles = new ArrayList<>(moving.near.size());
             for (int i = 0; i < moving.near.size(); i++) {
                 Moving owner = moving.nearOwners.get(i);
@@ -340,23 +369,10 @@ public final class ShipSweeper {
                     // Never more than they close in a straight line: a turn alone must not kick a ship off what it touches.
                     double closing = Math.min(relative.dot(into), straight.dot(into));
                     if (relative.dot(into) > 0.0 && closing > 0.0) {
-                        // Shared by their masses, as a dead stop, unless an addon changes either.
-                        ShipHitEvent event = NeoForge.EVENT_BUS.post(new ShipHitEvent(level, moving.ship.getUniqueId(),
-                                owner == null ? null : owner.ship.getUniqueId(), vec(at), vec(into), closing, moving.mass,
-                                owner == null ? Double.POSITIVE_INFINITY : owner.mass, owner == null ? 1.0 : owner.mass / (moving.mass + owner.mass)));
-                        double share = event.getShare();
-                        double bounce = event.getBounce();
-                        // Whatever the share, they stop closing, and part at the bounce's share of how fast they closed.
-                        double taken = closing * (1.0 + bounce);
-                        moving.push(new Vector3d(into).mul(-taken * share));
-                        traced.events.add(new SweepTrace.Stopped(pass + 1, owner == null ? WORLD : name(owner.ship), closing, taken * share));
-                        sight(level, moving, boxes.get(hit.box()), 0.0, new Vector3d(), obstacle, at, into, String.format(Locale.ROOT,
-                                "stopped against %s, closing %.1f", owner == null ? WORLD : name(owner.ship), closing)
-                                + (bounce > 0.0 ? String.format(Locale.ROOT, ", bounce %.2f", bounce) : ""));
-                        if (owner != null) {
-                            owner.push(new Vector3d(into).mul(taken * (1.0 - share)));
-                            owner.traced(level).events.add(new SweepTrace.Pushed(pass + 1, name(moving.ship), taken * (1.0 - share)));
-                        }
+                        stop(level, moving, owner, boxes.get(hit.box()), obstacle, at, into, closing, pass);
+                        // Its speed has changed: the rest of this pass goes by the new one, and the next pass gathers again along it.
+                        full.set(moving.velocity).mul(seconds);
+                        stopped[0] = true;
                         sweeps.stopped++;
                         sweeps.lastTime = 0.0;
                         changed = true;
@@ -396,6 +412,67 @@ public final class ShipSweeper {
         sweeps.totalMicros += sweeps.lastMicros;
         traced.micros += sweeps.lastMicros;
         return changed;
+    }
+
+    /**
+     * Stops {@code moving}, touching {@code owner} (null for the world's blocks) at {@code at} and closing at {@code closing} along
+     * {@code into}: what drives them together there is taken off, shared by their masses unless an addon says otherwise
+     * ({@link ShipHitEvent}). A ship held against the world this step counts as the world: what hits it takes the whole stop, so a ship
+     * pushed into a wall stays stopped there and the one pushing it stops too, in two passes whatever the masses, bounce or share. A held
+     * ship driving into a free one is the free one hitting it. A ship stopped against the world, or a held ship, is held from then on.
+     */
+    private static void stop(ServerLevel level, Moving moving, @Nullable Moving owner, BodyBoxes.Box box, ShipSweep.Obstacle obstacle, Vector3dc at,
+                             Vector3dc into, double closing, int pass) {
+        Moving hitter = moving;
+        Moving hit = owner;
+        Vector3d way = new Vector3d(into);
+        if (owner != null && moving.held && !owner.held) {
+            hitter = owner;
+            hit = moving;
+            way.negate();
+        }
+        boolean fixed = hit == null || hit.held && !hitter.held;
+        double share = fixed ? 1.0 : hit.mass / (hitter.mass + hit.mass);
+        double bounce = 0.0;
+        if (closing >= ShipHitEvent.LEAST_CLOSING) {
+            ShipHitEvent event = ask(new ShipHitEvent(level, hitter.ship.getUniqueId(), hit == null ? null : hit.ship.getUniqueId(), vec(at), vec(way),
+                    closing, hitter.mass, fixed ? Double.POSITIVE_INFINITY : hit.mass, share));
+            if (event != null) {
+                share = event.getShare();
+                bounce = event.getBounce();
+            }
+        }
+        // Whatever the share, they stop closing along the way in, and part at the bounce's share of how fast they closed.
+        double taken = closing * (1.0 + bounce);
+        hitter.push(new Vector3d(way).mul(-taken * share));
+        String against = hit == null ? WORLD : name(hit.ship) + (fixed ? " (held)" : "");
+        hitter.traced(level).events.add(new SweepTrace.Stopped(pass + 1, against, closing, taken * share));
+        if (hit != null && share < 1.0) {
+            hit.push(new Vector3d(way).mul(taken * (1.0 - share)));
+            hit.traced(level).events.add(new SweepTrace.Pushed(pass + 1, name(hitter.ship), taken * (1.0 - share)));
+        }
+        if (hit == null || hit.held) {
+            hitter.held = true;
+        }
+        String label = (hitter == moving ? "stopped against " + against : "held, and stopped " + name(hitter.ship))
+                + String.format(Locale.ROOT, ", closing %.1f", closing) + (bounce > 0.0 ? String.format(Locale.ROOT, ", bounce %.2f", bounce) : "");
+        sight(level, moving, box, 0.0, new Vector3d(), obstacle, at, into, label);
+    }
+
+    /** Names of the handlers' exceptions already logged, so one that throws at every hit is logged once. */
+    private static final Set<String> THROWN = ConcurrentHashMap.newKeySet();
+
+    /** Asks the addons about a hit; null if a handler threw, and the hit stays a dead stop shared by mass. */
+    @Nullable
+    private static ShipHitEvent ask(ShipHitEvent event) {
+        try {
+            return NeoForge.EVENT_BUS.post(event);
+        } catch (RuntimeException thrown) {
+            if (THROWN.add(thrown.getClass().getName() + ": " + thrown.getMessage())) {
+                VoidReclaimer.LOGGER.error("A handler of ShipHitEvent threw; the hit stays a dead stop shared by mass", thrown);
+            }
+            return null;
+        }
     }
 
     /** Keeps a meeting of {@code moving}'s {@code box}, {@code time} through its {@code step}, for the ship overlay. */
@@ -438,8 +515,13 @@ public final class ShipSweeper {
             obstacles.add(BodyBoxes.Box.of(part));
             owners.add(null);
         }
-        // Another ship coming the other way can be up to a step of the limit outside the path now.
-        double further = ShipSpeedLimit.limit(level) * seconds;
+        // Another ship coming the other way can be up to a step of the limit outside the path now, or of the fastest ship, if a stop sent
+        // one faster.
+        double fastest = ShipSpeedLimit.limit(level);
+        for (Moving any : movings.values()) {
+            fastest = Math.max(fastest, any.velocity.length());
+        }
+        double further = fastest * seconds;
         for (SubLevelAccess near : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(all.inflate(further)))) {
             if (!(near instanceof ServerSubLevel other) || other == moving.ship || other.isRemoved()) {
                 continue;

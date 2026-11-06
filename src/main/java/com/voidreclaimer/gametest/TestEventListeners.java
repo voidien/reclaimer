@@ -75,10 +75,15 @@ public final class TestEventListeners {
         }
     }
 
-    /** A ship by this name, hit or hitting, parts from what it hit as fast as they closed: a full bounce. */
+    /**
+     * A ship by this name, hit or hitting, parts from what it hit as fast as they closed: a full bounce. Against the world it also tries to
+     * take none of the stop, which the event must refuse.
+     */
     public static final String BOUNCE = "vr_test_bounce";
-    /** A ship by this name, hitting another, loses nothing: the other ship takes the whole stop, an armoured ram. */
+    /** A ship by this name loses nothing in a hit, on either side of the event: the other ship takes the whole stop, an armoured ram. */
     public static final String UNSTOPPABLE = "vr_test_unstoppable";
+    /** A ship by this name is only watched: its hits are kept for a test, and nothing is changed. */
+    public static final String WATCH_HIT = "vr_test_watch_hit";
     /** The hits of ships with the test names above, in order, for the tests to read. */
     public static final java.util.List<com.voidreclaimer.api.event.ShipHitEvent> SHIP_HITS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
@@ -87,15 +92,20 @@ public final class TestEventListeners {
         var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel());
         var ship = container.getSubLevel(event.getShip());
         var other = event.getOther() == null ? null : container.getSubLevel(event.getOther());
-        String name = ship == null ? null : ship.getName();
-        String otherName = other == null ? null : other.getName();
-        if (BOUNCE.equals(name) || BOUNCE.equals(otherName)) {
+        java.util.List<String> names = java.util.Arrays.asList(ship == null ? null : ship.getName(), other == null ? null : other.getName());
+        if (names.contains(BOUNCE)) {
             event.setBounce(1.0);
+            if (event.getOther() == null) {
+                event.setShare(0.0);
+            }
         }
-        if (UNSTOPPABLE.equals(name)) {
+        // As an addon would: its ship may be either side.
+        if (UNSTOPPABLE.equals(names.get(0))) {
             event.setShare(0.0);
+        } else if (UNSTOPPABLE.equals(names.get(1))) {
+            event.setShare(1.0);
         }
-        if (BOUNCE.equals(name) || BOUNCE.equals(otherName) || UNSTOPPABLE.equals(name) || UNSTOPPABLE.equals(otherName)) {
+        if (names.contains(BOUNCE) || names.contains(UNSTOPPABLE) || names.contains(WATCH_HIT)) {
             SHIP_HITS.add(event);
         }
     }

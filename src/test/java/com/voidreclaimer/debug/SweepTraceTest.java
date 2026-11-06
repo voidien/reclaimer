@@ -69,6 +69,19 @@ class SweepTraceTest {
     }
 
     @Test
+    void passesRunningOutAreNeverAQuietStep() {
+        SweepTrace trace = new SweepTrace();
+        SweepTrace.Step out = open(60, 0);
+        out.passes = 8;
+        out.ranOut = true;
+        trace.record(out);
+        List<String> lines = trace.lines("deck", 2);
+        String text = String.join("\n", lines);
+        assertTrue(lines.get(1).contains("tick 60.0: 200.0 b/s") && lines.get(1).contains("8 passes") && lines.get(1).contains("RAN OUT of passes still changing"), text);
+        assertTrue(lines.get(2).contains("RAN OUT of passes in 1 steps"), text);
+    }
+
+    @Test
     void anEmptyTraceSaysSo() {
         assertTrue(new SweepTrace().lines("deck", 2).get(0).contains("no fast step kept"));
     }

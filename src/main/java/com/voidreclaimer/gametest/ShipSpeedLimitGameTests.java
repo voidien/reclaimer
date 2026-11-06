@@ -547,22 +547,45 @@ public final class ShipSpeedLimitGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_push")
     public static void aShipPushingAnotherIntoAWallStopsWithIt(GameTestHelper helper) {
         sweepSetup();
+        pushIntoPlate(helper, 1_400, 2, null, "a ship pushed into a wall, or the one pushing it, went through");
+    }
+
+    /**
+     * A deck 13 blocks square rams one 5 square, nearly seven times lighter, and pushes it into a plate, at four distances. Shared by mass,
+     * the heavy one lost an eighth of its speed at each pass and still drove the light one into the plate when the passes ran out; the light
+     * one held against the plate counts as the plate, so the heavy one stops at it in two passes.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_sweep_push")
+    public static void aHeavyShipPushingALightOneIntoAWallStopsWithIt(GameTestHelper helper) {
+        sweepSetup();
+        pushIntoPlate(helper, 2_000, 6, null, "a light ship pushed into a wall by a heavy one, or the heavy one, went through");
+    }
+
+    /**
+     * A deck {@code 2 * ramHalf + 1} blocks square (named {@code ramName}, if not null) at the limit rams a deck 5 square, at four
+     * distances, and pushes it into a one-block plate above: neither goes through, the one pushed gets no more than 0.1 into the plate, and
+     * the sweep's passes never ran out with something still changing.
+     */
+    static void pushIntoPlate(GameTestHelper helper, int z, int ramHalf, @javax.annotation.Nullable String ramName, String what) {
         ServerLevel space = space(helper);
         double[] above = {10.0, 10.6, 11.2, 11.8};
         int[] done = {0};
         java.util.List<String> failures = new java.util.ArrayList<>();
         for (int i = 0; i < above.length; i++) {
-            BlockPos low = new BlockPos(5_000 + 100 * i, 200, 1_400);
+            BlockPos low = new BlockPos(5_000 + 100 * i, 200, z);
             BlockPos high = low.above(12);
             double plateAbove = above[i];
             NaniteGameTests.inEntityTickingArea(helper, space, low, 2, () -> {
-                for (BlockPos at : BlockPos.betweenClosed(low.offset(-6, -6, -6), high.offset(6, 20, 6))) {
+                for (BlockPos at : BlockPos.betweenClosed(low.offset(-ramHalf - 4, -6, -ramHalf - 4), high.offset(ramHalf + 4, 20, ramHalf + 4))) {
                     if (!space.getBlockState(at).isAir()) {
                         space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
                     }
                 }
-                HeldDecks.Deck ram = HeldDecks.build(space, low, 2, new Quaterniond(), (level, top) -> {});
+                HeldDecks.Deck ram = HeldDecks.build(space, low, ramHalf, new Quaterniond(), (level, top) -> {});
                 HeldDecks.Deck pushed = HeldDecks.build(space, high, 2, new Quaterniond(), (level, top) -> {});
+                if (ramName != null) {
+                    ram.ship().setName(ramName);
+                }
                 helper.runAfterDelay(20, () -> {
                     // The pushed deck is set so its top is plateAbove below the plate, which is on whole blocks.
                     int plateY = high.getY() + 12;
@@ -578,16 +601,19 @@ public final class ShipSpeedLimitGameTests {
                     watch(helper, ram, 20, highestRam, () -> {
                         double pushedTop = pushed.world(pushed.top()).y;
                         double ramTop = ram.world(ram.top()).y;
-                        String facts = String.format(Locale.ROOT, "plate %.1f above: the pushed deck's top reached %.2f and ended at %.2f, the ram's ended at %.2f, the plate at %d",
-                                plateAbove, highestPushed[0], pushedTop, ramTop, plateY);
-                        VoidReclaimer.LOGGER.info("SPEEDLIMIT push: {}", facts);
-                        if (!(highestPushed[0] < plateY + 0.1 && ramTop < pushedTop)) {
+                        var ramSweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(ram.ship());
+                        var pushedSweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(pushed.ship());
+                        long ranOut = (ramSweeps == null ? 0 : ramSweeps.ranOut) + (pushedSweeps == null ? 0 : pushedSweeps.ranOut);
+                        String facts = String.format(Locale.ROOT, "plate %.1f above: the pushed deck's top reached %.2f and ended at %.2f, the ram's ended at %.2f, the plate at %d,"
+                                + " passes ran out %d times", plateAbove, highestPushed[0], pushedTop, ramTop, plateY, ranOut);
+                        VoidReclaimer.LOGGER.info("SPEEDLIMIT push ({}): {}", ramName == null ? 2 * ramHalf + 1 + " square" : ramName, facts);
+                        if (!(highestPushed[0] < plateY + 0.1 && ramTop < pushedTop && ranOut == 0)) {
                             failures.add(facts);
                         }
                         ram.remove(space);
                         pushed.remove(space);
                         if (++done[0] == above.length) {
-                            helper.assertTrue(failures.isEmpty(), "a ship pushed into a wall, or the one pushing it, went through: " + failures);
+                            helper.assertTrue(failures.isEmpty(), what + ": " + failures);
                             helper.succeed();
                         }
                     });

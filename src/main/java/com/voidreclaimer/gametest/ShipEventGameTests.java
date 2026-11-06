@@ -128,10 +128,144 @@ public final class ShipEventGameTests {
                     VoidReclaimer.LOGGER.info("SHIPEVENT share: {}", facts);
                     helper.assertTrue(Math.abs(ramSpeed - limit) < 0.15 * limit && Math.abs(hitSpeed - limit) < 0.15 * limit,
                             "a rammer that loses nothing, and the one it hit taking it all: " + facts);
-                    helper.assertTrue(hits.stream().anyMatch(event -> event.getShip().equals(ram.ship().getUniqueId())
+                    helper.assertTrue(hits.size() == 1 && hits.stream().allMatch(event -> event.getShip().equals(ram.ship().getUniqueId())
                             && hit.ship().getUniqueId().equals(event.getOther()) && Math.abs(event.getClosing() - limit) < 0.15 * limit
                             && Double.isFinite(event.getOtherMass()) && event.getShare() == 0.0),
-                            "the event tells of the rammer hitting the other deck, closing at the limit: " + facts);
+                            "the event tells once of the rammer hitting the other deck, closing at the limit: " + facts);
+                    ram.remove(space);
+                    hit.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Two equal decks part as fast as they closed when an addon gives the hit a full bounce ({@code ShipHitEvent}, ships named
+     * {@link TestEventListeners#BOUNCE}): a deck at the limit rams a still one, stops dead and the other goes on at the limit, where a dead
+     * stop leaves both at half. Asked once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_hit_event")
+    public static void twoShipsCanBounceOffEachOther(GameTestHelper helper) {
+        ram(helper, new BlockPos(5_000, 200, 3_000), 2, TestEventListeners.BOUNCE, (ram, hit, limit) -> {
+            double ramSpeed = RigidBodyHandle.of(ram.ship()).getLinearVelocity(new Vector3d()).y;
+            double hitSpeed = RigidBodyHandle.of(hit.ship()).getLinearVelocity(new Vector3d()).y;
+            List<ShipHitEvent> hits = hitsOf(ram.ship().getUniqueId());
+            String facts = String.format(Locale.ROOT, "rammed at %.1f with a full bounce: the rammer goes %.2f, the one hit %.2f; hits %s", limit, ramSpeed,
+                    hitSpeed, describe(hits));
+            VoidReclaimer.LOGGER.info("SHIPEVENT two bounce: {}", facts);
+            helper.assertTrue(Math.abs(ramSpeed) < 0.15 * limit && Math.abs(hitSpeed - limit) < 0.15 * limit,
+                    "equal decks with a full bounce swap their speeds: " + facts);
+            helper.assertTrue(hits.size() == 1 && hits.get(0).getBounce() == 1.0, "the hit is asked once: " + facts);
+        });
+    }
+
+    /**
+     * With no addon, a stop is shared by mass ({@code ShipHitEvent}'s default, ships named {@link TestEventListeners#WATCH_HIT} only
+     * watched): a deck 7 square at the limit rams a still one 5 square, and the two go on together at the limit times the heavy one's mass
+     * over both. The heavy one's share is the light one's mass over both.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_hit_event")
+    public static void aHitIsSharedByMassByDefault(GameTestHelper helper) {
+        ram(helper, new BlockPos(5_000, 200, 3_200), 3, TestEventListeners.WATCH_HIT, (ram, hit, limit) -> {
+            double heavy = ram.ship().getMassTracker().getMass();
+            double light = hit.ship().getMassTracker().getMass();
+            double together = limit * heavy / (heavy + light);
+            double ramSpeed = RigidBodyHandle.of(ram.ship()).getLinearVelocity(new Vector3d()).y;
+            double hitSpeed = RigidBodyHandle.of(hit.ship()).getLinearVelocity(new Vector3d()).y;
+            List<ShipHitEvent> hits = hitsOf(ram.ship().getUniqueId());
+            String facts = String.format(Locale.ROOT, "masses %.1f and %.1f rammed at %.1f: the rammer goes %.2f, the one hit %.2f, together should be %.2f; hits %s",
+                    heavy, light, limit, ramSpeed, hitSpeed, together, describe(hits));
+            VoidReclaimer.LOGGER.info("SHIPEVENT by mass: {}", facts);
+            helper.assertTrue(heavy > 1.5 * light, "the rammer is not much the heavier: " + facts);
+            helper.assertTrue(Math.abs(ramSpeed - together) < 0.1 * limit && Math.abs(hitSpeed - together) < 0.1 * limit,
+                    "a dead stop shared by mass leaves both at the heavy one's share: " + facts);
+            helper.assertTrue(hits.size() == 1 && Math.abs(hits.get(0).getShare() - light / (heavy + light)) < 1.0E-6,
+                    "the event's share is the other's mass over both: " + facts);
+        });
+    }
+
+    /**
+     * An armoured ram ({@link TestEventListeners#UNSTOPPABLE}, which loses nothing on either side of the event) pushes a deck into a
+     * plate: the deck held against the plate counts as the plate, so the ram stops at it, and neither goes through.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_hit_event")
+    public static void anArmouredRamPushingIntoAWallStillStops(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ShipSpeedLimitGameTests.pushIntoPlate(helper, 2_800, 2, TestEventListeners.UNSTOPPABLE, "an armoured ram, or the deck it pushed, went through the wall");
+    }
+
+    /**
+     * A deck with a full bounce ({@link TestEventListeners#BOUNCE}) between two plates two blocks above and below it: at the limit it bounces
+     * off the top one, and on its way back meets the bottom one within the same step, which its first gather never looked at. It is swept
+     * again after the bounce, so it never goes through, and goes on bouncing between them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_hit_event")
+    public static void aBounceIsSweptOnItsWayBack(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        BlockPos pos = new BlockPos(5_000, 200, 3_400);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            clear(space, pos.offset(-6, -40, -6), pos.offset(6, 40, 6));
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {});
+            deck.ship().setName(TestEventListeners.BOUNCE);
+            helper.runAfterDelay(20, () -> {
+                // The deck fills y 200 to 201: one plate from 203 to 204, one from 199 to 200, after it is assembled so it isn't taken in.
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, 3, -4), pos.offset(4, 3, 4))) {
+                    space.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
+                }
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, -1, 4))) {
+                    space.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
+                }
+                double limit = ShipSpeedLimit.limit(space);
+                ShipSpeed.set(deck.ship(), new Vec3(0, limit, 0));
+                double[] lowest = {Double.POSITIVE_INFINITY};
+                double[] highest = {Double.NEGATIVE_INFINITY};
+                watch(helper, 10, () -> {
+                    if (!deck.ship().isRemoved()) {
+                        double top = deck.world(deck.top()).y;
+                        lowest[0] = Math.min(lowest[0], top);
+                        highest[0] = Math.max(highest[0], top);
+                    }
+                }, () -> {
+                    List<ShipHitEvent> hits = hitsOf(deck.ship().getUniqueId());
+                    var sweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(deck.ship());
+                    String facts = String.format(Locale.ROOT, "between plates at 200 and 203: the deck's top went from %.2f to %.2f, %d hits, passes ran out %d times",
+                            lowest[0], highest[0], hits.size(), sweeps == null ? 0 : sweeps.ranOut);
+                    VoidReclaimer.LOGGER.info("SHIPEVENT swept back: {}", facts);
+                    helper.assertTrue(lowest[0] > pos.getY() + 0.9 && highest[0] < pos.getY() + 3.1, "a bouncing deck went through a plate: " + facts);
+                    helper.assertTrue(hits.size() >= 2, "the deck bounced off both plates: " + facts);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** What a ram test checks, once the rammer has had three ticks after being sent at the limit. */
+    @FunctionalInterface
+    private interface RamCheck {
+        void check(HeldDecks.Deck ram, HeldDecks.Deck hit, double limit);
+    }
+
+    /**
+     * A deck {@code 2 * half + 1} blocks square named {@code name} rams a still deck 5 square, 12 blocks above, at the limit; three ticks
+     * later {@code check} runs, and the test ends.
+     */
+    private static void ram(GameTestHelper helper, BlockPos low, int half, String name, RamCheck check) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        BlockPos high = low.above(12);
+        NaniteGameTests.inEntityTickingArea(helper, space, low, 2, () -> {
+            clear(space, low.offset(-half - 4, -6, -half - 4), high.offset(half + 4, 6, half + 4));
+            HeldDecks.Deck ram = HeldDecks.build(space, low, half, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck hit = HeldDecks.build(space, high, 2, new Quaterniond(), (level, top) -> {});
+            ram.ship().setName(name);
+            helper.runAfterDelay(20, () -> {
+                double limit = ShipSpeedLimit.limit(space);
+                ShipSpeed.set(ram.ship(), new Vec3(0, limit, 0));
+                helper.runAfterDelay(3, () -> {
+                    check.check(ram, hit, limit);
                     ram.remove(space);
                     hit.remove(space);
                     helper.succeed();

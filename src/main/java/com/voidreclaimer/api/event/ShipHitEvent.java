@@ -8,18 +8,25 @@ import net.neoforged.bus.api.Event;
 
 /**
  * A fast ship is about to be stopped against the world's blocks or another ship, on the game bus and the server side, just before one of
- * Sable's physics steps: the sweep of fast ships ({@code ships.sweepFastShips}) found it touching what it hit and still closing on it. By
- * default it is a dead stop, with what drives the two together shared by their masses.
+ * Sable's physics steps: the sweep of fast ships ({@code ships.sweepFastShips}) found it touching what it hit and still closing on it, at
+ * {@link #LEAST_CLOSING} or more. By default it is a dead stop, with what drives the two together shared by their masses.
  *
  * <p>Not cancellable: a ship that is not stopped here passes through what it hit. Change the stop instead: {@link #setBounce} makes the two
- * part again, and between two ships {@link #setShare} changes which of them loses the speed. The physics step runs right after, so only set
- * numbers here: adding or removing ships or blocks in a handler is not safe (queue that with the server's {@code execute}). A ship's speed
- * changed all at once by the stop also breaks blocks a tick later ({@link ShipCrashEvent}).
+ * part again, and between two ships {@link #setShare} changes which of them loses the speed. Call only this event's setters: the physics
+ * step runs right after, and a handler that changes a ship's speed itself, adds or removes ships or blocks, breaks the sweep's plan for the
+ * step (queue anything else with the server's {@code execute}; a sound or particles are fine). A handler that throws is logged and the hit
+ * stays a dead stop. The speed a stop takes off, bounce included, also breaks blocks a tick later ({@link ShipCrashEvent}).
  *
- * <p>Between two ships it comes once a meeting, for whichever ship was swept first; a ship pushing another into a wall can be stopped
- * against it more than once in one step.
+ * <p>Which ship is {@link #getShip} depends on the order the sweep takes them: an addon that cares for one ship looks for it on either side.
+ * A ship held against the world's blocks this step (stopped against them, or against a ship that was) counts as the world until the step
+ * ends: what hits it takes the whole stop, {@link #getOtherMass} is infinite and the share stays 1, so a ship pushed into a wall stays
+ * there and the one pushing it stops too. Usually once a meeting, but a ship pushed into a wall, or turning as it meets, can be asked more
+ * than once in one step.
  */
 public final class ShipHitEvent extends Event {
+    /** The slowest closing speed that is asked about, in blocks a second: slower, a fast ship scraping along a wall is stopped without an event. */
+    public static final double LEAST_CLOSING = 1.0;
+
     private final ServerLevel level;
     private final UUID ship;
     @Nullable private final UUID other;
@@ -41,7 +48,12 @@ public final class ShipHitEvent extends Event {
         this.closing = closing;
         this.mass = mass;
         this.otherMass = otherMass;
-        this.share = other == null ? 1.0 : share;
+        this.share = fixed() ? 1.0 : share;
+    }
+
+    /** Whether what it hit can't take any of the stop: the world's blocks, or a ship held against them this step. */
+    private boolean fixed() {
+        return other == null || Double.isInfinite(otherMass);
     }
 
     public ServerLevel getLevel() {
@@ -64,12 +76,12 @@ public final class ShipHitEvent extends Event {
         return at;
     }
 
-    /** The way the ship was driving into what it hit, a unit vector along the world's axes. */
+    /** The way the ship was driving into what it hit, across the faces they touch: a unit vector in the world, not always along an axis. */
     public Vec3 getInto() {
         return into;
     }
 
-    /** How fast they were closing where they touch, in blocks a second. */
+    /** How fast they were closing along {@link #getInto}, in blocks a second: where they touch, or as their middles go if that is slower. */
     public double getClosing() {
         return closing;
     }
@@ -79,12 +91,12 @@ public final class ShipHitEvent extends Event {
         return mass;
     }
 
-    /** The other ship's mass, as Sable counts it; infinite for the world's blocks, which never move. */
+    /** The other ship's mass, as Sable counts it; infinite for the world's blocks, and for a ship held against them this step. */
     public double getOtherMass() {
         return otherMass;
     }
 
-    /** How much of the closing speed they part with, 0 (a dead stop, the default) to 1 (they part as fast as they closed). */
+    /** How much of the closing speed they part with along {@link #getInto}, 0 (a dead stop, the default) to 1 (they part as fast as they closed). */
     public double getBounce() {
         return bounce;
     }
@@ -98,19 +110,19 @@ public final class ShipHitEvent extends Event {
 
     /**
      * The share of the stop this ship takes, 0 to 1; the other ship takes the rest. By default the other's mass over both, so the heavier
-     * ship loses less; against the world always 1.
+     * ship loses less; against the world, or a ship held against it, always 1.
      */
     public double getShare() {
         return share;
     }
 
     /**
-     * Sets this ship's share of the stop, held to 0 to 1: at 0 it loses nothing and the other ship takes it all (an armoured ram), at 1 it
-     * takes it all and the other is not moved. Whatever the share, they stop closing. Against the world's blocks it stays 1, since the world
-     * can't take any.
+     * Sets this ship's share of the stop, held to 0 to 1: at 0 it loses nothing and the other ship takes it all (an armoured ram, whose addon
+     * sets 1 when the ram is the other), at 1 it takes it all and the other is not moved. Whatever the share, they stop closing along
+     * {@link #getInto}. Against the world's blocks, or a ship held against them, it stays 1, since they can't take any.
      */
     public void setShare(double share) {
-        if (other != null && !Double.isNaN(share)) {
+        if (!fixed() && !Double.isNaN(share)) {
             this.share = Math.max(0.0, Math.min(1.0, share));
         }
     }
