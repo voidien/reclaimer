@@ -427,6 +427,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A ship that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own ship.");
         add("container.void_reclaimer.station", "Station");
         add("container.void_reclaimer.station_anchor", "Outpost");
+        add("station.void_reclaimer.name.anchor.before", "%s Anchor");
+        add("station.void_reclaimer.name.anchor.after", "Anchor %s");
+        add("station.void_reclaimer.name.station.before", "%s Station");
+        add("station.void_reclaimer.name.station.after", "Station %s");
         add("message.void_reclaimer.station_anchor.status_unassembled", "Station Anchor of %s: sits in the world. Sneak-use to make the blocks connected to it a station, up to %s blocks.");
         add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %s: assembled (up to %s blocks). Sneak-use to set it down.");
         add("hud.void_reclaimer.station_marker", "%s %sm");
