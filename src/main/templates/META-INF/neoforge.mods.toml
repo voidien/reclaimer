@@ -15,6 +15,11 @@ logoBlur = false
 [[mixins]]
 config = "${mod_id}.mixins.json"
 
+# Patches of other mods that may change under us (CogScript's holo module): not required, so an update that moves what they
+# patch costs that feature, not the game its start.
+[[mixins]]
+config = "${mod_id}.compat.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
