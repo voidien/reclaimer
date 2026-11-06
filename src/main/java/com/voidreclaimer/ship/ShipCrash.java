@@ -55,11 +55,21 @@ public final class ShipCrash {
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
         if (!Config.CRASH_BREAKS_BLOCKS.get()) {
+            // Turned on again later, a speed kept from before would read as a sudden stop.
+            LAST_SPEED.clear();
             return;
         }
         Set<UUID> here = new HashSet<>();
         for (ServerLevel level : event.getServer().getAllLevels()) {
-            for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            SubLevelContainer container = SubLevelContainer.getContainer(level);
+            if (container == null) {
+                continue;
+            }
+            // A copy: breaking a hull's blocks can change the ships there.
+            for (ServerSubLevel ship : new ArrayList<>(container.getAllSubLevels())) {
+                if (ship.isRemoved()) {
+                    continue;
+                }
                 here.add(ship.getUniqueId());
                 look(level, ship);
             }
@@ -137,7 +147,9 @@ public final class ShipCrash {
         }
         for (ServerSubLevel ship : ships) {
             BlockPos plot = BlockPos.containing(ship.logicalPose().transformPositionInverse(at));
-            if (!level.getBlockState(plot).isAir()) {
+            // Only that ship's own block: past the edge of its plot the point can land in another ship's plot, far from here.
+            ServerSubLevel owner = Ships.shipAt(level, plot);
+            if (owner != null && owner.getUniqueId().equals(ship.getUniqueId()) && !level.getBlockState(plot).isAir()) {
                 return plot;
             }
         }
