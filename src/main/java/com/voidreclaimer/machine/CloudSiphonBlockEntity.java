@@ -133,7 +133,9 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
 
     private void sample() {
         DustField field = DustField.of(level);
-        DustField.Sample sample = field == null ? DustField.Sample.NONE : field.sample(Vec3.atCenterOf(worldPosition));
+        // Where it is in the world: aboard a ship its block is in the ship's plot, far from where the ship flies (null: a plot with no ship).
+        Vec3 at = com.voidreclaimer.ship.Ships.worldCentre(level, worldPosition);
+        DustField.Sample sample = field == null || at == null ? DustField.Sample.NONE : field.sample(at);
         density = sample.inCloud() ? sample.density() : 0.0;
         item = sample.inCloud() ? RawItems.forKind(sample.cloud().kind()) : null;
         CollectorPowerEvent event = new CollectorPowerEvent(this, MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get()));
