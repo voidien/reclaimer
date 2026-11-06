@@ -25,19 +25,22 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class Stations {
     /** Ticks between refreshes of the station lists. */
     public static final int REFRESH_TICKS = 20;
-    private static final Set<StationCoreBlockEntity> CORES = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final Set<StationHeart> CORES = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private Stations() {}
 
     /** Server thread only; a removed core is forgotten at the next refresh. */
-    static void track(StationCoreBlockEntity core) {
+    static void track(StationHeart core) {
         CORES.add(core);
     }
 
-    /** How many Replicator ticks of progress the player makes per game tick: more within range of a station. */
+    /**
+     * How many Replicator ticks of progress the player makes this game tick: the fastest station within range sets the
+     * speed, and a fraction of one (an Anchor's 1.5) is spread over ticks by the level's game time.
+     */
     public static int replicatorSteps(ServerPlayer player) {
         StationList list = player.serverLevel().getData(ModAttachments.STATIONS);
-        return list.nearest(player.position(), Config.STATION_RANGE.get()).isPresent() ? Config.STATION_REPLICATOR_SPEED.get() : 1;
+        return StationMath.stepsAt(list.fastest(player.position(), Config.STATION_RANGE.get()), player.serverLevel().getGameTime());
     }
 
     @SubscribeEvent
@@ -47,8 +50,8 @@ public final class Stations {
         }
         for (ServerLevel level : event.getServer().getAllLevels()) {
             List<StationList.Entry> entries = new ArrayList<>();
-            for (Iterator<StationCoreBlockEntity> it = CORES.iterator(); it.hasNext();) {
-                StationCoreBlockEntity core = it.next();
+            for (Iterator<StationHeart> it = CORES.iterator(); it.hasNext();) {
+                StationHeart core = it.next();
                 if (core.isRemoved()) {
                     it.remove();
                     continue;
@@ -56,7 +59,7 @@ public final class Stations {
                 if (core.getLevel() != level) {
                     continue;
                 }
-                entries.add(new StationList.Entry(core.stationName(), core.id(), core.worldSpot(), core.ship() != null));
+                entries.add(new StationList.Entry(core.stationName(), core.id(), core.worldSpot(), core.ship() != null, core.replicatorSpeed()));
             }
             StationList fresh = new StationList(entries);
             if (!fresh.equals(level.getData(ModAttachments.STATIONS))) {
