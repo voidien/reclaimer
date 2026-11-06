@@ -104,7 +104,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **The ship layer (`ship/motion`, the owner's go of 2026-11-05):**
 - Our own code on top of Sable, through its public API only. It stays clear of Sable's own code, under its authors' no-AI policy, and keeps airships and stock Sable working.
-- **Built:** `ShipHistory`, each ship's exact place, turn, centre of mass and speeds every tick on the server, after the tick's physics, with a point's speed and the ship's acceleration. The overlay's ship facts show its distance from the origin, the rounding step there, speed, spin, acceleration, and whether Sable has put it to sleep.
+- **Built:** `ShipHistory`, each ship's exact place, turn, centre of mass and speeds every tick on the server, after the tick's physics, with a point's speed and the ship's acceleration. Addons read it by the ship's id through `api.ship.ShipMotion` (the owner's answer of 2026-11-05: a public read instead of a moved event). The overlay's ship facts show its distance from the origin, the rounding step there, speed, spin, acceleration, and whether Sable has put it to sleep.
 - **Built: the precision corrector** (`ShipPrecision`, config `ships.precisionCorrection`, on by default).
   - After each physics step, on the server thread (`ForgeSablePostPhysicsTickEvent`), each ship's centre of mass is carried on in double precision from the speed Sable gives it, as Sable's own integrator does, and the ship is teleported there with its turn as it is.
   - Contacts and pushes reach Sable's speed, so a ship still stops at a wall.
