@@ -349,4 +349,54 @@ public final class ShipKeeperGameTests {
             });
         });
     }
+
+    /** What the test listener heard of {@code deck} coming to rest since it had heard {@code from} of any ship. */
+    private static java.util.List<com.voidreclaimer.api.event.ShipRestedEvent> restsOf(HeldDecks.Deck deck, int from) {
+        var all = TestEventListeners.SHIP_RESTS;
+        return all.subList(Math.min(from, all.size()), all.size()).stream().filter(rest -> rest.getShip().equals(deck.ship().getUniqueId())).toList();
+    }
+
+    private static String describe(java.util.List<com.voidreclaimer.api.event.ShipRestedEvent> rests) {
+        return rests.stream().map(rest -> String.format(Locale.ROOT, "[drift %s, spin %s]", rest.getLinear(), rest.getAngular())).toList().toString();
+    }
+
+    /**
+     * A slow spin an addon lets rest ({@code ShipKeepMovingEvent} cancelled) comes to rest when Sable puts it to sleep, and the addons are
+     * told once ({@code ShipRestedEvent}), with the spin it had.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_keeper_rested")
+    public static void aShipLetRestIsToldItCameToRest(GameTestHelper helper) {
+        withDeck(helper, new BlockPos(4_400, 230, 0), TestEventListeners.LET_REST, deck -> {
+            // Only what comes after it is set spinning: a deck just built may settle first.
+            int from = TestEventListeners.SHIP_RESTS.size();
+            RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(), new Vector3d(0, 0.05, 0));
+            ticks(helper, 0, TICKS, tick -> {}, () -> {
+                var rests = restsOf(deck, from);
+                String facts = String.format(Locale.ROOT, "came to rest %d times %s, kept %d times", rests.size(), describe(rests), kept(deck));
+                VoidReclaimer.LOGGER.info("KEEPER rested: {}", facts);
+                helper.assertTrue(rests.size() == 1 && Math.abs(rests.get(0).getAngular().y - 0.05) < 0.005 && rests.get(0).getLinear().length() < 1.0E-3,
+                        "a ship let rest comes to rest once, told the spin it had: " + facts);
+                deck.remove(space(helper));
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A slow spin kept moving by the keeper never comes to rest, though Sable puts it to sleep again and again. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_keeper_rested")
+    public static void aShipKeptMovingNeverComesToRest(GameTestHelper helper) {
+        withDeck(helper, new BlockPos(4_500, 230, 0), TestEventListeners.WATCH_REST, deck -> {
+            // Only what comes after it is set spinning: a deck just built may settle first.
+            int from = TestEventListeners.SHIP_RESTS.size();
+            RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(), new Vector3d(0, 0.05, 0));
+            ticks(helper, 0, TICKS, tick -> {}, () -> {
+                var rests = restsOf(deck, from);
+                String facts = String.format(Locale.ROOT, "came to rest %d times %s, kept %d times", rests.size(), describe(rests), kept(deck));
+                VoidReclaimer.LOGGER.info("KEEPER never rested: {}", facts);
+                helper.assertTrue(rests.isEmpty() && kept(deck) > 0, "a ship kept moving came to rest: " + facts);
+                deck.remove(space(helper));
+                helper.succeed();
+            });
+        });
+    }
 }

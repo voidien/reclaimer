@@ -2,6 +2,8 @@
 
 Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR as the change.
 
+**Vision & lore (moved from `CLAUDE.md` on 2026-11-06; `CLAUDE.md` keeps its first two sentences):** The player is a nameless AI consciousness. There are no enemies and no combat. The danger is the environment and your own flying, on top of time, resource management, and patience (`docs/design/plans.md`, "Danger"). The AI starts as a tiny, helpless drone and grows its body freeform, from Drone to Mech to Ship. It builds floating automated space stations and finally returns to the Overworld, which the villagers wrecked through a climate disaster, to terraform and heal it.
+
 **Phase order (decided after 4b, revised 2026-10-29):** 5a Body data → extensibility + body sections → **Foundations (Aeronautics + Dyson Sphere counters and sky)** → 6 Asteroids → 7 Machines → 7b Aeronautics ships (Space Thruster, Helm; Aeronautics is required now) → 5b Body rendering → 8 → 9 → 10. Gameplay comes before the GeckoLib rendering phase.
 
 **Interview decisions (2026-10-29, owner's answers; later work follows these)**

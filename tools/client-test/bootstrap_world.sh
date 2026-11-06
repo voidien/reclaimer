@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the headless client's test world "vrtest" (creative, commands on) by clicking through the menus, once.
-# Run it after `xstart` and a client launched with `-PquickPlay=vrtest` (see HANDOFF.md "In-game client checks") has
+# Run it after `xstart` and a client launched with `-PquickPlay=vrtest` (see the client-test skill, "In-game client checks") has
 # reached the "Failed to Quick Play" screen because the world does not exist yet. Coordinates are for the 1280x720 Xvfb
 # screen with the game's 853x480 window centred in it, so launch without `-PclientSize` for this one run.
 #
