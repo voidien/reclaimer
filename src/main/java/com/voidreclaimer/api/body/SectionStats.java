@@ -34,7 +34,7 @@ public record SectionStats(ResourceLocation socketType, int tier, float mass, fl
                            float dustIntake, int baseRows, float stability, float turnRate, float wearResistance,
                            Map<ModuleKind, Integer> mounts, Optional<ResourceKey<Chassis>> chassis) {
     public static final Codec<SectionStats> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("socket_type").forGetter(SectionStats::socketType),
+            ModCodecs.ID.fieldOf("socket_type").forGetter(SectionStats::socketType),
             Codec.INT.optionalFieldOf("tier", 1).forGetter(SectionStats::tier),
             Codec.FLOAT.optionalFieldOf("mass", 0f).forGetter(SectionStats::mass),
             Codec.FLOAT.optionalFieldOf("mass_budget", 0f).forGetter(SectionStats::massBudget),
