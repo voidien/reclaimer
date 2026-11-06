@@ -17,3 +17,10 @@
 - A debug command `core list <player>`: each entry's id, stored place, place in the world, whether its ship is unloaded or gone, and owned cores in loaded chunks missing from the list.
 - Decide what a fourth core means (old saves can have more than 3): tell the player when one can't be listed, or count physical cores instead of list entries.
 - Store each core's last known place in the world in its entry at `refresh`, so the death screen shows real distances for station cores.
+
+## Decisions pending (for the owner)
+Asked at the start of the 2026-11-06 7-hour stretch; the owner had gone, so these are the defaults taken (each easy to change):
+- **Order of work:** land `ship-dust-drag`, `ship-crash-fast` and the three written fixes (Backup Core reworked after its review, railgun double catch, Tether Anchor on a ship); then the medium review fixes (ShipCrash, docked set-down, Replicator refund, machine drops, Spire crash, CogScript mixin, Remote Shell, Q/E, J key, held-body drawing); then Station Anchor A1/A2. Low batches and docs only if time is left.
+- **A fourth Backup Core** (old saves can hold more than 3): it waits off the list and its owner gets a chat line saying it isn't listed; it joins when a slot frees and it next loads. (Other choices: take the next free slot at once; count physical cores and refuse placing while 3 exist.)
+- **`core list <player>` debug command** (the reviewer's idea): built as its own small PR after the Backup Core fix, listed in `docs/debug-commands.md`.
+- **Station Anchor:** A1, then A2 with the reviewer agent and the ship-layer fuzz; each lands once verified and reviewed.
