@@ -1,0 +1,4 @@
+## Fix: a ship turned back at the portal leaves Earth's way home alone
+- The mod review (2026-11-06) found that a ship crossing to Earth wrote Earth's way home (`PortalLinks.exit`, where the next crossing back comes out) before its last checks: a ship then turned back with something docked, or with its landing blocked, still moved everyone's way home to its portal. `ShipPortalTravel` now holds the new exit and writes it only once the ship is sure to cross, just before it is taken apart.
+- Earth's gate (`PortalTravel.ensureGate`) is still made before those checks, since the landing check needs it. It is the same gate a walker would make, so a ship turned back leaves only that.
+- GameTest: `ShipPortalGameTests.aShipWithSomethingDockedStaysBehind` (Aeronautics suite) now also checks that Earth's exit isn't at its frame afterwards. Fault-checked: writing the exit before the checks again fails it.
