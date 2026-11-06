@@ -21,5 +21,10 @@
       "Bash(git show:*)",
       "Bash(git fetch:*)"
     ]
+  },
+  "enabledPlugins": {
+    "jdtls-lsp@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true
   }
 }
