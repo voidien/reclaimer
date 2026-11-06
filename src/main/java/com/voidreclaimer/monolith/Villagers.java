@@ -9,6 +9,7 @@ import com.voidreclaimer.earth.AcidDrizzle;
 import com.voidreclaimer.earth.EarthAtmosphere;
 import com.voidreclaimer.earth.SectorMap;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -33,6 +34,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 public final class Villagers {
     /** On every villager a Monolith has called. */
     public static final String TAG = "void_reclaimer.survivor";
+    /**
+     * Before the spot of the Monolith that called a villager, in a second tag ({@link #ownerTag}): two villages within reach of each other
+     * count only their own. A survivor from before it has none, and counts for every Monolith within reach, as it did.
+     */
+    public static final String OWNER_TAG = "void_reclaimer.survivor_of.";
     /** How far from its Monolith a villager still counts as part of the village. */
     private static final double VILLAGE_REACH = 96.0;
     private static final float DRIZZLE_DAMAGE = 1f;
@@ -43,7 +49,23 @@ public final class Villagers {
 
     /** The survivors around {@code monolith}. Only those in loaded chunks: {@link #allThere} says whether that is all of them. */
     public static List<Villager> around(ServerLevel level, MonolithBlockEntity monolith) {
-        return level.getEntitiesOfClass(Villager.class, new AABB(monolith.getBlockPos()).inflate(VILLAGE_REACH), villager -> villager.getTags().contains(TAG));
+        return around(level, monolith.getBlockPos());
+    }
+
+    /** The survivors of the Monolith at {@code monolith}, as {@link #around(ServerLevel, MonolithBlockEntity)}. */
+    public static List<Villager> around(ServerLevel level, BlockPos monolith) {
+        return level.getEntitiesOfClass(Villager.class, new AABB(monolith).inflate(VILLAGE_REACH), villager -> belongsTo(villager, monolith));
+    }
+
+    /** The tag on a villager the Monolith at {@code monolith} called: a word, so {@code /tag} takes it too. */
+    public static String ownerTag(BlockPos monolith) {
+        return OWNER_TAG + monolith.getX() + "." + monolith.getY() + "." + monolith.getZ();
+    }
+
+    /** Whether {@code villager} is a survivor of the Monolith at {@code monolith}: called by it, or by no Monolith in particular. */
+    public static boolean belongsTo(Villager villager, BlockPos monolith) {
+        Set<String> tags = villager.getTags();
+        return tags.contains(TAG) && (tags.contains(ownerTag(monolith)) || tags.stream().noneMatch(tag -> tag.startsWith(OWNER_TAG)));
     }
 
     /** One second of the village at game time {@code now}. {@code powered} says whether anyone new can come. */
@@ -102,6 +124,7 @@ public final class Villagers {
             return false;
         }
         villager.addTag(TAG);
+        villager.addTag(ownerTag(monolith.getBlockPos()));
         villager.setPersistenceRequired();
         NeoForge.EVENT_BUS.post(new VillagerArrivedEvent(level, monolith.getBlockPos(), villager));
         return true;

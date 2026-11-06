@@ -6,6 +6,9 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.station.StationList;
 import com.voidreclaimer.station.Stations;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,6 +45,38 @@ public final class StationCoreGameTests {
                     helper.assertTrue(gone, "a broken core is still listed");
                     helper.succeed();
                 });
+            });
+        });
+    }
+
+    /**
+     * A station whose chunk has unloaded stays listed where it was last seen, so its HUD marker stays; a listed station in a loaded chunk
+     * with no heart of its id (broken, or its ship gone) goes. A drone looking for somewhere to charge passes over the one out of sight.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aStationOutOfSightStaysListed(GameTestHelper helper) {
+        BlockPos near = new BlockPos(66_100, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, near, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            Vec3 far = new Vec3(9_000_000.5, 80.5, 9_000_000.5);
+            helper.assertTrue(!Stations.loaded(space, far), "the far spot is loaded");
+            helper.assertTrue(Stations.loaded(space, Vec3.atCenterOf(near)), "the near spot is not loaded");
+            StationList.Entry outOfSight = new StationList.Entry("Out of sight", UUID.randomUUID(), far, true, 1.5, StationList.Shares.FULL);
+            StationList.Entry gone = new StationList.Entry("Gone", UUID.randomUUID(), Vec3.atCenterOf(near), false, 1.0, StationList.Shares.FULL);
+            List<StationList.Entry> listed = new ArrayList<>(space.getData(ModAttachments.STATIONS).stations());
+            listed.add(outOfSight);
+            listed.add(gone);
+            space.setData(ModAttachments.STATIONS, new StationList(listed));
+            helper.runAfterDelay(Stations.REFRESH_TICKS + 2, () -> {
+                StationList list = space.getData(ModAttachments.STATIONS);
+                helper.assertTrue(list.stations().contains(outOfSight), "the station out of sight was dropped: " + list);
+                helper.assertTrue(list.stations().stream().noneMatch(e -> e.id().equals(gone.id())), "the station with no heart is still listed: " + list);
+                helper.assertTrue(list.nearest(far, 1.0).isPresent(), "nearest misses the station out of sight");
+                helper.assertTrue(list.nearest(far, 1.0, e -> Stations.loaded(space, e.position())).isEmpty(),
+                        "a drone would fly to the station out of sight");
+                // The test world is kept: take it off the list again, for good, as no heart will claim it.
+                space.setData(ModAttachments.STATIONS, new StationList(list.stations().stream().filter(e -> !e.equals(outOfSight)).toList()));
+                helper.succeed();
             });
         });
     }
