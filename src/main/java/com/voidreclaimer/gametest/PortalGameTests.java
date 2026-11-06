@@ -39,12 +39,16 @@ public final class PortalGameTests {
 
     /** A ring of frame blocks around a WIDTH x HEIGHT interior whose bottom-left block is {@code origin}, width along X. */
     private static void buildFrame(ServerLevel level, BlockPos origin) {
+        buildFrame(level, origin, ModBlocks.PORTAL_FRAME.get());
+    }
+
+    private static void buildFrame(ServerLevel level, BlockPos origin, net.minecraft.world.level.block.Block block) {
         for (int across = -1; across <= WIDTH; across++) {
             for (int up = -1; up <= HEIGHT; up++) {
                 boolean interior = across >= 0 && across < WIDTH && up >= 0 && up < HEIGHT;
                 boolean corner = (across == -1 || across == WIDTH) && (up == -1 || up == HEIGHT);
                 if (!interior && !corner) {
-                    level.setBlock(origin.east(across).above(up), ModBlocks.PORTAL_FRAME.get().defaultBlockState(), 3);
+                    level.setBlock(origin.east(across).above(up), block.defaultBlockState(), 3);
                 }
             }
         }
@@ -86,6 +90,32 @@ public final class PortalGameTests {
                 helper.assertTrue(space.getBlockState(origin).getValue(AtmosphericPortalBlock.AXIS) == Direction.Axis.X, "wrong axis");
 
                 // Breaking any frame block takes the whole portal with it.
+                space.setBlock(origin.above(HEIGHT).east(4), Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(panes(space, origin) == 0, "panes left after the frame broke: " + panes(space, origin));
+                helper.succeed();
+            } finally {
+                clear(space, origin);
+                space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, false);
+                space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, false);
+            }
+        });
+    }
+
+    /** Any block in {@code #void_reclaimer:portal_frame} makes a frame: the test pack adds Obsidian and Crying Obsidian to it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anyBlockInThePortalFrameTagMakesAFrame(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos origin = new BlockPos(13_000, 64, 1_200);
+        space.setChunkForced(origin.getX() >> 4, origin.getZ() >> 4, true);
+        space.setChunkForced((origin.getX() + WIDTH) >> 4, origin.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            try {
+                clear(space, origin);
+                buildFrame(space, origin, Blocks.OBSIDIAN);
+                helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "a frame of a block in the tag did not light");
+                helper.assertTrue(panes(space, origin) == WIDTH * HEIGHT, "wrong pane count: " + panes(space, origin));
+                space.setBlock(origin.above(HEIGHT).east(2), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+                helper.assertTrue(panes(space, origin) == WIDTH * HEIGHT, "swapping a frame block for another in the tag put the portal out");
                 space.setBlock(origin.above(HEIGHT).east(4), Blocks.AIR.defaultBlockState(), 3);
                 helper.assertTrue(panes(space, origin) == 0, "panes left after the frame broke: " + panes(space, origin));
                 helper.succeed();

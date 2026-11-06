@@ -1,0 +1,12 @@
+{
+  "type": "void_reclaimer:freezing",
+  "ingredient": {
+    "item": "minecraft:clay_ball"
+  },
+  "results": [
+    {
+      "count": 2,
+      "id": "minecraft:snowball"
+    }
+  ]
+}

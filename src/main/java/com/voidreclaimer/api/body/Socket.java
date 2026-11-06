@@ -24,7 +24,7 @@ public record Socket(String id, List<ResourceLocation> accepts, boolean required
                      String area, boolean mirror, List<HitBox> boxes) {
     public static final Codec<Socket> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("id").forGetter(Socket::id),
-            ResourceLocation.CODEC.listOf().fieldOf("accepts").forGetter(Socket::accepts),
+            com.voidreclaimer.registry.ModCodecs.ID.listOf().fieldOf("accepts").forGetter(Socket::accepts),
             Codec.BOOL.optionalFieldOf("required", false).forGetter(Socket::required),
             Codec.STRING.optionalFieldOf("parent").forGetter(Socket::parent),
             Vec3.CODEC.optionalFieldOf("pivot", Vec3.ZERO).forGetter(Socket::pivot),

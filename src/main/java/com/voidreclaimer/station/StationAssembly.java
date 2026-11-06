@@ -1,6 +1,5 @@
 package com.voidreclaimer.station;
 
-import com.voidreclaimer.Config;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
@@ -20,7 +19,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Turns the blocks round a Station Core into a station (a Sable ship) and sets a station down again as blocks.
+ * Turns the blocks round a station's heart (a Station Core or Station Anchor) into a station (a Sable ship) and sets a station down again as blocks.
  *
  * <p>Assembly is Sable's own: a flood fill over the 18 face-and-edge neighbours from the core
  * ({@code SubLevelAssemblyHelper.gatherConnectedBlocks}), then {@code assembleBlocks}, which moves blocks, block
@@ -30,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class StationAssembly {
     /** What a call did, for messages and the peripheral. */
-    public enum Result { ASSEMBLED, DISASSEMBLED, ALREADY_ASSEMBLED, NOT_ASSEMBLED, NOTHING, TOO_BIG, NOT_LEVEL, BLOCKED, FAILED }
+    public enum Result { ASSEMBLED, DISASSEMBLED, ALREADY_ASSEMBLED, NOT_ASSEMBLED, NOTHING, TOO_BIG, NOT_LEVEL, BLOCKED, DOCKED, OUTSIDE_WORLD, FAILED }
 
     /** The station's mark in Sable's per-ship user data. */
     static final String STATION_TAG = "void_reclaimer_station";
@@ -38,13 +37,13 @@ public final class StationAssembly {
     private StationAssembly() {}
 
     /** Sneak-use at the core: assemble if the core sits in the world, set down if it is a station. Tells the player. */
-    public static void toggle(StationCoreBlockEntity core, Player player) {
+    public static void toggle(StationHeart core, Player player) {
         Result result = core.ship() == null ? assemble(core) : disassemble(core);
         player.displayClientMessage(message(core, result), true);
     }
 
     /** Everything connected to the core becomes one station named after it. */
-    public static Result assemble(StationCoreBlockEntity core) {
+    public static Result assemble(StationHeart core) {
         if (!(core.getLevel() instanceof ServerLevel level)) {
             return Result.FAILED;
         }
@@ -52,7 +51,7 @@ public final class StationAssembly {
             return Result.ALREADY_ASSEMBLED;
         }
         BlockPos pos = core.getBlockPos();
-        SubLevelAssemblyHelper.GatherResult gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, Config.STATION_MAX_BLOCKS.get(), null);
+        SubLevelAssemblyHelper.GatherResult gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, core.maxBlocks(), null);
         switch (gathered.assemblyState()) {
             case NO_BLOCKS -> { return Result.NOTHING; }
             case TOO_MANY_BLOCKS -> { return Result.TOO_BIG; }
@@ -75,7 +74,7 @@ public final class StationAssembly {
     }
 
     /** The station's blocks go back into the world where the station is, turned to the nearest quarter turn. */
-    public static Result disassemble(StationCoreBlockEntity core) {
+    public static Result disassemble(StationHeart core) {
         if (!(core.getLevel() instanceof ServerLevel level)) {
             return Result.FAILED;
         }
@@ -94,9 +93,19 @@ public final class StationAssembly {
         if (blocks.isEmpty()) {
             return Result.NOTHING;
         }
+        // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the world cannot honour (as at the portal).
+        for (BlockPos block : blocks) {
+            if (level.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                return Result.DOCKED;
+            }
+        }
         SubLevelAssemblyHelper.AssemblyTransform transform = new SubLevelAssemblyHelper.AssemblyTransform(anchor, target, turns, rotation, level);
         for (BlockPos block : blocks) {
             BlockPos where = transform.apply(block);
+            // Past the top or bottom of the world every block reads as air, and one set there is lost.
+            if (level.isOutsideBuildHeight(where)) {
+                return Result.OUTSIDE_WORLD;
+            }
             BlockState there = level.getBlockState(where);
             if (!there.isAir() && !there.canBeReplaced()) {
                 return Result.BLOCKED;
@@ -133,13 +142,13 @@ public final class StationAssembly {
     }
 
     /** The player's message for {@code result}. */
-    public static Component message(StationCoreBlockEntity core, Result result) {
+    public static Component message(StationHeart core, Result result) {
         String key = "message.void_reclaimer.station." + result.name().toLowerCase(Locale.ROOT);
         ChatFormatting colour = result == Result.ASSEMBLED || result == Result.DISASSEMBLED ? ChatFormatting.AQUA : ChatFormatting.RED;
         return switch (result) {
             case ASSEMBLED -> Component.translatable(key, core.stationName()).withStyle(colour);
             case DISASSEMBLED -> Component.translatable(key, core.stationName()).withStyle(colour);
-            case TOO_BIG -> Component.translatable(key, Config.STATION_MAX_BLOCKS.get()).withStyle(colour);
+            case TOO_BIG -> Component.translatable(key, core.maxBlocks()).withStyle(colour);
             default -> Component.translatable(key).withStyle(colour);
         };
     }

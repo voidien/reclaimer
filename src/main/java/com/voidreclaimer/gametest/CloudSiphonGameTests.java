@@ -251,4 +251,22 @@ public final class CloudSiphonGameTests {
             helper.succeed();
         });
     }
+
+    /** A full output pauses the siphon, so a siphon on electricity keeps its buffer until there is room again. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aFullSiphonDrawsNoEnergy(GameTestHelper helper) {
+        inCloud(helper, 6, (level, pos, raw) -> {
+            CloudSiphonBlockEntity siphon = place(level, pos);
+            for (int slot = 0; slot < CloudSiphonBlockEntity.SLOTS; slot++) {
+                siphon.inventory().setStackInSlot(slot, new ItemStack(raw, raw.getDefaultMaxStackSize()));
+            }
+            int filled = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, null).receiveEnergy(1000, false);
+            tick(siphon, 0f, 100);
+            helper.assertTrue(siphon.storedEnergy() == filled, "a full siphon drew energy: " + siphon.storedEnergy() + " of " + filled);
+            siphon.inventory().extractItem(0, 10, false);
+            tick(siphon, 0f, 20);
+            helper.assertTrue(siphon.storedEnergy() < filled, "it drew no energy once there was room");
+            helper.succeed();
+        });
+    }
 }

@@ -411,4 +411,25 @@ public final class BodyGameTests {
             TestPlayers.remove(player);
         }
     }
+
+    /** Save on the Body tab works on any item in {@code #void_reclaimer:body_blueprints}: the test pack adds Paper; a Stick is refused. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void anyItemInTheBlueprintTagHoldsADesign(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 94_700.5, 80, 0.5);
+        try {
+            Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+            player.getInventory().clearContent();
+            player.getInventory().setItem(3, new ItemStack(Items.PAPER));
+            player.getInventory().setItem(4, new ItemStack(Items.STICK));
+            var save = com.voidreclaimer.network.BodyActionPayload.Action.BLUEPRINT_SAVE;
+            com.voidreclaimer.network.BodyActionPayload.applyBlueprint(player, com.voidreclaimer.network.BodyActionPayload.blueprint(save, 3));
+            com.voidreclaimer.network.BodyActionPayload.applyBlueprint(player, com.voidreclaimer.network.BodyActionPayload.blueprint(save, 4));
+            var blueprint = com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get();
+            helper.assertTrue(player.getInventory().getItem(3).has(blueprint), "Paper is in the tag but held no design");
+            helper.assertFalse(player.getInventory().getItem(4).has(blueprint), "a Stick is not in the tag but took a design");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
 }

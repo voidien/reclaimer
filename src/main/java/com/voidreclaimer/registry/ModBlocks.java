@@ -53,6 +53,8 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).noCollission().noOcclusion().strength(-1.0f)
                     .sound(SoundType.GLASS).lightLevel(state -> 11).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).noLootTable());
 
+    /** Blocks that may form an Atmospheric Portal's frame: the Portal Frame by default. */
+    public static final TagKey<Block> PORTAL_FRAMES = BlockTags.create(VoidReclaimer.id("portal_frame"));
     /** Blocks that may form a Spire tower's frame. */
     public static final TagKey<Block> SPIRE_FRAME = BlockTags.create(VoidReclaimer.id("spire_frame"));
     /** Rotation sources that can charge a Shield Pylon: the Quantum Receiver (the owner's answer of 2026-11-02). A pack can add others. */
@@ -102,6 +104,11 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.station.StationCoreBlock> STATION_CORE = BLOCKS.registerBlock("station_core",
             com.voidreclaimer.station.StationCoreBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.0f, 8.0f).sound(SoundType.COPPER).lightLevel(state -> 6));
+
+    /** The small starter station core: assembles a small station of up to 2,000 blocks round it. */
+    public static final DeferredBlock<com.voidreclaimer.station.StationAnchorBlock> STATION_ANCHOR = BLOCKS.registerBlock("station_anchor",
+            com.voidreclaimer.station.StationAnchorBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER).lightLevel(state -> 4));
 
     /** Holds a visiting ship against a station: docks what touches its face while powered. */
     public static final DeferredBlock<com.voidreclaimer.station.DockingClampBlock> DOCKING_CLAMP = BLOCKS.registerBlock("docking_clamp",

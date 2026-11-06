@@ -573,7 +573,7 @@ public final class Holds {
     /**
      * On the server: a held player's move in its frame ({@link com.voidreclaimer.network.HeldMovePayload}). The body's box is swept from
      * where the server has its feet to where the player says they are, among the ship's blocks, so a claim into a wall stops at it; a claim
-     * for another frame, or further than {@link #MOST_MOVE}, is not taken. Falls hurt and steps sound here, on the server. A move taken short
+     * for another frame, further than {@link #MOST_MOVE}, or with a number that is not finite, is not taken. Falls hurt and steps sound here, on the server. A move taken short
      * is sent back.
      */
     public static void acceptMove(net.minecraft.server.level.ServerPlayer player, com.voidreclaimer.network.HeldMovePayload payload) {
@@ -585,6 +585,11 @@ public final class Holds {
         SubLevel ship = ship(player.level(), hold.ship);
         if (ship == null) {
             release(player);
+            return;
+        }
+        if (!Double.isFinite(payload.feet().lengthSqr()) || !Double.isFinite(payload.velocity().lengthSqr())) {
+            // NaN passes every "longer than" check below, and would leave the bank and the feet NaN, so every later claim would pass too.
+            correct(player, hold);
             return;
         }
         Vec3 claimed = payload.feet().subtract(hold.feet);

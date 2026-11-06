@@ -241,6 +241,19 @@ public final class MachineGameTests {
         });
     }
 
+    /** A frozen stack's results come in stacks no bigger than each result's own: the test pack's recipe makes 2 Snowballs of a Clay Ball. */
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void frozenResultsComeInWholeStacks(GameTestHelper helper) {
+        List<ItemStack> out = MachineSetup.FREEZING.get().process(new ItemStack(Items.CLAY_BALL, 64), helper.getLevel());
+        helper.assertTrue(out != null && !out.isEmpty(), "the test pack's freezing recipe did not load");
+        int total = out.stream().mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(total == 128, "64 Clay Balls froze to " + total + " Snowballs, not 128: " + out);
+        helper.assertTrue(out.stream().allMatch(stack -> stack.is(Items.SNOWBALL) && stack.getCount() <= stack.getMaxStackSize()),
+                "a result is over its stack size: " + out);
+        helper.assertTrue(out.size() == 8, "128 Snowballs came in " + out.size() + " stacks, not 8: " + out);
+        helper.succeed();
+    }
+
     // ---- Spout casting -----------------------------------------------------------------------------------
 
     @GameTest(template = "empty", timeoutTicks = 80)
@@ -289,5 +302,93 @@ public final class MachineGameTests {
         static boolean is(net.minecraft.world.item.crafting.RecipeType<?> type) {
             return net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE.getKey(type).equals(VoidReclaimer.id("freezing"));
         }
+    }
+
+    /** A Spinner and a Cloud Siphon broken drop what they hold, as the Payload Chamber does, rather than losing it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void machinesThatHoldItemsDropThemWhenBroken(GameTestHelper helper) {
+        BlockPos pos = AREA.offset(6 * 20, 0, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 1, () -> {
+            BlockPos spinner = pos;
+            BlockPos siphon = pos.east(3);
+            level.setBlock(spinner, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(siphon, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(spinner, com.voidreclaimer.registry.ModBlocks.SPINNER.get().defaultBlockState(), 3);
+            level.setBlock(siphon, com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3);
+            ((com.voidreclaimer.machine.HoldsItems) level.getBlockEntity(spinner)).inventory()
+                    .setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 5));
+            ((com.voidreclaimer.machine.HoldsItems) level.getBlockEntity(siphon)).inventory()
+                    .setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 7));
+            level.destroyBlock(spinner, false);
+            level.destroyBlock(siphon, false);
+            var box = new net.minecraft.world.phys.AABB(pos).inflate(6);
+            int iron = 0, gold = 0;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+                if (item.getItem().is(net.minecraft.world.item.Items.IRON_NUGGET)) {
+                    iron += item.getItem().getCount();
+                } else if (item.getItem().is(net.minecraft.world.item.Items.GOLD_NUGGET)) {
+                    gold += item.getItem().getCount();
+                }
+                item.discard();
+            }
+            helper.assertTrue(iron == 5, "the Spinner dropped " + iron + " of its 5 iron nuggets");
+            helper.assertTrue(gold == 7, "the Cloud Siphon dropped " + gold + " of its 7 gold nuggets");
+            helper.succeed();
+        });
+    }
+
+    /** A broken Electrolyzer keeps its tanks on its item, and placed again from it, has them back (the owner's yes of 2026-11-06). */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenElectrolyzerKeepsItsFluids(GameTestHelper helper) {
+        BlockPos pos = AREA.offset(7 * 20, 0, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 1, () -> {
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, com.voidreclaimer.registry.ModBlocks.ELECTROLYZER.get().defaultBlockState(), 3);
+            var machine = (com.voidreclaimer.machine.ElectrolyzerBlockEntity) level.getBlockEntity(pos);
+            machine.waterTank().setFluid(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 700));
+            machine.oxygenTank().setFluid(new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.OXYGEN_GAS.source().get(), 300));
+            level.destroyBlock(pos, true);
+            net.minecraft.world.item.ItemStack dropped = net.minecraft.world.item.ItemStack.EMPTY;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4))) {
+                if (item.getItem().is(com.voidreclaimer.registry.ModItems.ELECTROLYZER.get())) {
+                    dropped = item.getItem().copy();
+                }
+                item.discard();
+            }
+            var tanks = dropped.get(com.voidreclaimer.registry.ModDataComponents.TANKS.get());
+            helper.assertTrue(!dropped.isEmpty(), "no Electrolyzer dropped");
+            helper.assertTrue(tanks != null && tanks.size() == 3 && tanks.get(0).getAmount() == 700 && tanks.get(1).getAmount() == 300,
+                    "the dropped Electrolyzer's tanks: " + tanks);
+            level.setBlock(pos, com.voidreclaimer.registry.ModBlocks.ELECTROLYZER.get().defaultBlockState(), 3);
+            var again = (com.voidreclaimer.machine.ElectrolyzerBlockEntity) level.getBlockEntity(pos);
+            again.applyComponentsFromItemStack(dropped);
+            int water = again.waterTank().getFluidAmount();
+            int oxygen = again.oxygenTank().getFluidAmount();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(water == 700 && oxygen == 300, "placed again it holds " + water + " water and " + oxygen + " oxygen");
+            helper.succeed();
+        });
+    }
+
+    /** An item that kept a machine's tanks shows a line per fluid it holds, in the machine's order, and none for an empty tank. */
+    @GameTest(template = "empty")
+    public static void keptTanksShowOnTheItem(GameTestHelper helper) {
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.ELECTROLYZER.get());
+        helper.assertTrue(com.voidreclaimer.machine.TankLines.of(stack).isEmpty(), "an Electrolyzer that kept nothing shows tank lines");
+        net.neoforged.neoforge.fluids.FluidStack water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 700);
+        net.neoforged.neoforge.fluids.FluidStack oxygen = new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.OXYGEN_GAS.source().get(), 300);
+        stack.set(com.voidreclaimer.registry.ModDataComponents.TANKS.get(), java.util.List.of(water, net.neoforged.neoforge.fluids.FluidStack.EMPTY, oxygen));
+        java.util.List<net.minecraft.network.chat.Component> lines = com.voidreclaimer.machine.TankLines.of(stack);
+        helper.assertTrue(lines.size() == 2, "lines for two kept fluids: " + lines);
+        helper.assertTrue(lines.get(0).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents first
+                        && first.getKey().equals(com.voidreclaimer.machine.TankLines.KEY)
+                        && first.getArgs()[0].equals(700) && first.getArgs()[1].equals(water.getHoverName()),
+                "the water line: " + lines.get(0));
+        helper.assertTrue(lines.get(1).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents second
+                        && second.getArgs()[0].equals(300) && second.getArgs()[1].equals(oxygen.getHoverName()),
+                "the oxygen line: " + lines.get(1));
+        helper.succeed();
     }
 }

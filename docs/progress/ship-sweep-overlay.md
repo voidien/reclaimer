@@ -1,4 +1,0 @@
-## The ship layer: the sweep in the ship overlay
-- **Why:** a debug tool raised after the sweep landed (debug tools have a standing yes). The trace (`debug sweep`) says what each step met in numbers; this shows where.
-- **Done:** `ShipSweeper` keeps each ship's last 4 meetings that changed something, for 5 seconds (`Sight`: the box that met where it set out and where it met, the box it met moved as far as it had gone, the point and the way in, and a label). `ShipOverlay` draws them (O in photo mode, or `/vrphoto overlay true`): the ship's box dim yellow where it set out and yellow where it met, joined by a line, what it met in red, a white cross at the meeting with a red arrow the way in, and a label; each is a facts line too.
-- **Tests:** `aFastShipRammingAStillOneSharesItsSpeed` now asks the overlay for both of the rammer's meetings (met the other deck, then stopped against it) and their drawn boxes.
