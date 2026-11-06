@@ -42,6 +42,9 @@ Socket names and module kinds tab-complete.
 |---|---|
 | `milestone grant <player> <milestone>`, `milestone revoke <player> <milestone>` | A revoked milestone whose condition still holds comes back at the next check |
 | `milestone why <player> <milestone>` | Each part of a milestone and how far the player has come, as the next check sees it: "dust gathered, the most of one kind: 143/200", "items made: 3/4, missing [...]", "milestone void_reclaimer:expansion not reached yet" (`replicator/MilestoneWhy`) |
+| `hint list <player>` | The card on show and its seconds left, then every hint in its order: seen or unseen, `when`, `until`, `after`; ids seen that no hint has any more are listed as kept (`hint/Hints`, docs/design/ui.md, "Hints") |
+| `hint show <player> <hint>` | Shows that hint now, whatever its conditions and whether it was seen; a bare name is ours |
+| `hint reset <player> [<hint>]` | Forgets one hint, or every hint, and ends the card on show: due hints come again at the next check (about a second) |
 | `dyson get`, `dyson set satellites <count>`, `dyson set trusses <count>` | Dyson Sphere counters and tier |
 | `sky era get`, `sky era set <era>` | Ruined Earth's sky: ruined, healing or restored |
 | `sky sectors`, `sky sectors <count>` | Reads restored sectors, or marks the first `<count>` restored; the ground does not change |

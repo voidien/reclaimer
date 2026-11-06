@@ -654,6 +654,23 @@ public final class ModCommands {
                                                         Milestones.all(ctx.getSource().registryAccess()).stream().map(e -> e.key().location()), builder))
                                                 .executes(ctx -> whyMilestone(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         ResourceLocationArgument.getId(ctx, "milestone")))))))
+                .then(Commands.literal("hint")
+                        .then(Commands.literal("list")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> listHints(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("show")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("hint", ResourceLocationArgument.id())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(hintIds(ctx.getSource()), builder))
+                                                .executes(ctx -> showHint(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        ResourceLocationArgument.getId(ctx, "hint"))))))
+                        .then(Commands.literal("reset")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> resetHints(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), null))
+                                        .then(Commands.argument("hint", ResourceLocationArgument.id())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(hintIds(ctx.getSource()), builder))
+                                                .executes(ctx -> resetHints(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                        ResourceLocationArgument.getId(ctx, "hint")))))))
                 .then(Commands.literal("body")
                         .then(Commands.literal("reset")
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -847,6 +864,63 @@ public final class ModCommands {
         for (String line : com.voidreclaimer.replicator.MilestoneWhy.explain(milestone.criterion(), com.voidreclaimer.replicator.Replicator.context(player, data))) {
             source.sendSuccess(() -> Component.literal(line), false);
         }
+        return 1;
+    }
+
+    private static java.util.stream.Stream<ResourceLocation> hintIds(CommandSourceStack source) {
+        return source.registryAccess().registryOrThrow(VoidReclaimerRegistries.HINT).keySet().stream();
+    }
+
+    /** A hint by id; "flight" parses as minecraft:flight, so a bare name falls back to ours. Null for none. */
+    @javax.annotation.Nullable
+    private static ResourceLocation hintId(CommandSourceStack source, ResourceLocation id) {
+        net.minecraft.core.Registry<com.voidreclaimer.api.hint.Hint> hints = source.registryAccess().registryOrThrow(VoidReclaimerRegistries.HINT);
+        if (hints.containsKey(id)) {
+            return id;
+        }
+        ResourceLocation ours = VoidReclaimer.id(id.getPath());
+        return id.getNamespace().equals("minecraft") && hints.containsKey(ours) ? ours : null;
+    }
+
+    private static int listHints(CommandSourceStack source, ServerPlayer player) {
+        com.voidreclaimer.hint.HintData data = com.voidreclaimer.hint.Hints.data(player);
+        com.voidreclaimer.hint.Hints.Showing showing = com.voidreclaimer.hint.Hints.showing(player);
+        long left = Math.max(0L, showing.endsAt() - player.server.getTickCount());
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ", on show: "
+                + (showing.id() == null ? "none" : showing.id() + " (" + left / 20 + " s left)")), false);
+        net.minecraft.core.Registry<com.voidreclaimer.api.hint.Hint> hints = source.registryAccess().registryOrThrow(VoidReclaimerRegistries.HINT);
+        for (var entry : com.voidreclaimer.hint.Hints.ordered(hints)) {
+            ResourceLocation id = entry.getKey().location();
+            com.voidreclaimer.api.hint.Hint hint = entry.getValue();
+            String line = (data.has(id) ? "seen  " : "unseen  ") + id + ", order " + hint.order() + ", when " + hint.when()
+                    + hint.until().map(until -> ", until " + until).orElse("")
+                    + hint.after().map(after -> ", after " + after.location()).orElse("");
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        for (ResourceLocation id : data.seen()) {
+            if (!hints.containsKey(id)) {
+                source.sendSuccess(() -> Component.literal("seen  " + id + " (no such hint now; kept)"), false);
+            }
+        }
+        return data.seen().size();
+    }
+
+    private static int showHint(CommandSourceStack source, ServerPlayer player, ResourceLocation id) {
+        ResourceLocation hint = hintId(source, id);
+        if (hint == null || !com.voidreclaimer.hint.Hints.force(player, hint)) {
+            source.sendFailure(Component.literal("No hint " + id));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Showing " + hint + " to " + player.getScoreboardName()), true);
+        return 1;
+    }
+
+    private static int resetHints(CommandSourceStack source, ServerPlayer player, @javax.annotation.Nullable ResourceLocation id) {
+        // An id no hint has any more can still be forgotten, so it isn't looked up when it isn't found.
+        ResourceLocation hint = id == null ? null : java.util.Objects.requireNonNullElse(hintId(source, id), id);
+        com.voidreclaimer.hint.Hints.reset(player, hint);
+        source.sendSuccess(() -> Component.literal((hint == null ? "Forgot every hint" : "Forgot " + hint) + " for "
+                + player.getScoreboardName() + "; due hints come again at the next check"), true);
         return 1;
     }
 

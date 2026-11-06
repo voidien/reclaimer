@@ -1,0 +1,134 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.hint.HintData;
+import com.voidreclaimer.hint.Hints;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.replicator.Milestones;
+import com.voidreclaimer.replicator.Replicator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * One-time hints (docs/design/ui.md, "Hints"; {@code hint/Hints}), with the GameTest pack's own hints: {@code after_boot} (after the
+ * boot), {@code done_by_power} (until low power) and {@code unknown_condition} (a condition no mod registers). Each test marks every
+ * other hint seen, so only the one it is about can come up, and runs the server's check by hand, as test players don't tick.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class HintGameTests {
+    private static final ResourceLocation AFTER_BOOT = ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "after_boot");
+    private static final ResourceLocation DONE_BY_POWER = ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "done_by_power");
+    private static final ResourceLocation UNKNOWN_CONDITION = ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "unknown_condition");
+
+    private HintGameTests() {}
+
+    /** A hint waits for its milestone, then shows once, is remembered, and never comes again. */
+    @GameTest(template = "empty")
+    public static void aHintShowsOnceAfterItsMilestone(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 196_000.5, 80, 0.5);
+        TestPlayers.notYetAwake(player);
+        onlyLeave(player, AFTER_BOOT);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "shown before the boot");
+        Replicator.grant(player, Milestones.AWAKENING);
+        Hints.check(player);
+        helper.assertTrue(AFTER_BOOT.equals(Hints.showing(player).id()), "not shown after the boot: " + Hints.showing(player));
+        helper.assertTrue(Hints.data(player).has(AFTER_BOOT), "not remembered");
+        player.setData(ModAttachments.HINT_SHOWING, Hints.Showing.NONE);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "a remembered hint came again");
+        helper.succeed();
+    }
+
+    /** A hint already done when it would come up is never shown; one on show ends once it is done, or when its time is up. */
+    @GameTest(template = "empty")
+    public static void aHintEndsWhenItIsDone(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 197_000.5, 80, 0.5);
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        onlyLeave(player, DONE_BY_POWER);
+        Energy.update(player, new EnergyData(0f, energy.capacity(), true), true);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "shown though already done");
+        helper.assertTrue(Hints.data(player).has(DONE_BY_POWER), "a hint already done is still waiting");
+
+        onlyLeave(player, DONE_BY_POWER);
+        Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+        Hints.check(player);
+        helper.assertTrue(DONE_BY_POWER.equals(Hints.showing(player).id()), "not shown: " + Hints.showing(player));
+        Hints.check(player);
+        helper.assertTrue(DONE_BY_POWER.equals(Hints.showing(player).id()), "ended before it was done");
+        Energy.update(player, new EnergyData(0f, energy.capacity(), true), true);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "still on show once done");
+
+        player.setData(ModAttachments.HINT_SHOWING, new Hints.Showing(DONE_BY_POWER, player.server.getTickCount() - 1L));
+        Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "still on show after its time");
+        helper.succeed();
+    }
+
+    /** A hint naming a condition no mod registers never shows and stays unseen, for when one does; nothing else breaks. */
+    @GameTest(template = "empty")
+    public static void aHintWithAnUnknownConditionWaits(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 198_000.5, 80, 0.5);
+        onlyLeave(player, UNKNOWN_CONDITION);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "shown with no condition");
+        helper.assertTrue(!Hints.data(player).has(UNKNOWN_CONDITION), "marked seen");
+        helper.succeed();
+    }
+
+    /** An addon cancels {@code HintShownEvent}: the hint isn't shown and counts as seen (the test listener, on tagged players). */
+    @GameTest(template = "empty")
+    public static void anAddonCanCancelAHint(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 199_000.5, 80, 0.5);
+        TestPlayers.notYetAwake(player);
+        player.addTag(TestEventListeners.REFUSE_HINTS);
+        onlyLeave(player, AFTER_BOOT);
+        Replicator.grant(player, Milestones.AWAKENING);
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "shown though refused");
+        helper.assertTrue(Hints.data(player).has(AFTER_BOOT), "a refused hint would be asked again every second");
+        helper.succeed();
+    }
+
+    /** The built-in hints wait for their own conditions: a new body sees none but the boot's flight hint, and that only after the boot. */
+    @GameTest(template = "empty")
+    public static void theBuiltInHintsWaitForTheirConditions(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 192_000.5, 80, 0.5);
+        TestPlayers.notYetAwake(player);
+        onlyLeave(player, builtIn(player).toArray(ResourceLocation[]::new));
+        Hints.check(player);
+        helper.assertTrue(Hints.showing(player).id() == null, "shown before the boot: " + Hints.showing(player));
+        Replicator.grant(player, Milestones.AWAKENING);
+        Hints.check(player);
+        helper.assertTrue(VoidReclaimer.id("flight").equals(Hints.showing(player).id()), "the flight hint: " + Hints.showing(player));
+        helper.succeed();
+    }
+
+    /** Marks every hint seen but {@code ids}, and ends any card on show. */
+    private static void onlyLeave(ServerPlayer player, ResourceLocation... ids) {
+        Set<ResourceLocation> seen = new LinkedHashSet<>();
+        player.registryAccess().registryOrThrow(VoidReclaimerRegistries.HINT).keySet().forEach(seen::add);
+        List.of(ids).forEach(seen::remove);
+        player.setData(ModAttachments.HINTS, new HintData(seen));
+        player.setData(ModAttachments.HINT_SHOWING, Hints.Showing.NONE);
+    }
+
+    private static List<ResourceLocation> builtIn(ServerPlayer player) {
+        return player.registryAccess().registryOrThrow(VoidReclaimerRegistries.HINT).keySet().stream()
+                .filter(id -> id.getNamespace().equals(VoidReclaimer.MOD_ID)).toList();
+    }
+}
