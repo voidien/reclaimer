@@ -244,6 +244,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ION_THRUSTER = ITEMS.registerSimpleBlockItem(ModBlocks.ION_THRUSTER);
     public static final DeferredItem<BlockItem> HELM = ITEMS.registerSimpleBlockItem(ModBlocks.HELM);
     public static final DeferredItem<BlockItem> STATION_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.STATION_CORE);
+    public static final DeferredItem<BlockItem> STATION_ANCHOR = ITEMS.registerSimpleBlockItem(ModBlocks.STATION_ANCHOR);
     public static final DeferredItem<BlockItem> HOLO_PROJECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.HOLO_PROJECTOR);
     public static final DeferredItem<BlockItem> DOCKING_CLAMP = ITEMS.registerSimpleBlockItem(ModBlocks.DOCKING_CLAMP);
     public static final DeferredItem<BlockItem> UPLINK_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.UPLINK_SEAT);

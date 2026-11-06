@@ -6,5 +6,22 @@
     {"id": "leg_1", "accepts": ["void_reclaimer:rotor_arm"], "parent": "body", "pivot": [2, 0, 0], "area": "legs"},
     {"id": "leg_2", "accepts": ["void_reclaimer:rotor_arm"], "parent": "body", "pivot": [-1, 0, 2], "area": "legs"},
     {"id": "leg_3", "accepts": ["void_reclaimer:rotor_arm"], "parent": "body", "pivot": [-1, 0, -2], "area": "legs"}
-  ]
+  ],
+  "basic_body": {
+    "sections": {
+      "body": {
+        "id": "minecraft:iron_block",
+        "components": {
+          "void_reclaimer:section": {
+            "socket_type": "void_reclaimer_test:tripod_body",
+            "mass": 0.3, "mass_budget": 2, "max_health": 6, "dust_intake": 1, "base_rows": 1,
+            "mounts": {"core": 1},
+            "chassis": "void_reclaimer_test:tripod"
+          }
+        }
+      },
+      "leg_1": {"id": "void_reclaimer:rotor_arm"},
+      "leg_2": {"id": "void_reclaimer:rotor_arm"}
+    }
+  }
 }

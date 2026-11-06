@@ -47,7 +47,7 @@ public final class Nanites {
         return NaniteTargeting.target(player.getEyePosition(), player.getLookAngle(), range);
     }
 
-    /** The block stack the swarm would use: the offhand block, otherwise the first Scaffold in the inventory. */
+    /** The block stack the swarm would use: the offhand block, otherwise the first block in {@code #void_reclaimer:nanite_fill} (Scaffold) in the inventory. */
     @Nullable
     public static Source source(Player player) {
         ItemStack offhand = player.getOffhandItem();
@@ -57,7 +57,7 @@ public final class Nanites {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            if (stack.is(ModItems.SCAFFOLD.get())) {
+            if (stack.is(com.voidreclaimer.registry.ModTags.NANITE_FILL) && stack.getItem() instanceof BlockItem) {
                 return new Source(stack, InteractionHand.MAIN_HAND);
             }
         }

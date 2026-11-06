@@ -193,8 +193,10 @@ public final class ProbeFlights {
             level.removeBlock(spot, false);
         }
         BlockPos at = clear ? spot : landingSpot(level, spot);
-        if (payload.has(ModDataComponents.SHELL_BODY.get())) {
-            BodyHost shell = BodyHost.shellAt(level, Vec3.atBottomCenterOf(at), RemoteShellItem.bodyOf(payload), flight.owner().orElse(null), flight.id());
+        // A shell of a chassis with no basic body lands as its item, as anything else that can't be set down does.
+        com.voidreclaimer.body.BodyData shellBody = payload.has(ModDataComponents.SHELL_BODY.get()) ? RemoteShellItem.bodyOf(payload, level.registryAccess()) : null;
+        if (shellBody != null) {
+            BodyHost shell = BodyHost.shellAt(level, Vec3.atBottomCenterOf(at), shellBody, flight.owner().orElse(null), flight.id());
             if (!shell.isAddedToLevel()) {
                 return false;
             }

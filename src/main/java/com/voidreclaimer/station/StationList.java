@@ -7,26 +7,33 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The stations of a level, as the server last saw them: a Station Core's name, id and where it is in the world right
- * now (a core built into a moving ship moves with it). A level attachment synced to every player in the level, refreshed
+ * The stations of a level, as the server last saw them: a station heart's name, id, Replicator speed, shares of a Station
+ * Core's other perks and where it is in the world right now (a heart built into a moving ship moves with it). A level attachment synced to every player in the level, refreshed
  * once a second by {@link Stations}; the HUD markers and the Replicator's station bonus read it.
  */
 public record StationList(List<Entry> stations) {
     public static final StationList EMPTY = new StationList(List.of());
 
-    /** One station: {@code assembled} is false for a core still sitting in the world as plain blocks. */
-    public record Entry(String name, UUID id, Vec3 position, boolean assembled) {
+    /**
+     * One station: {@code assembled} is false for a heart still sitting in the world as plain blocks;
+     * {@code replicatorSpeed} is its heart's Replicator progress per tick nearby (1 = no bonus); {@code shares} how much of a
+     * Station Core's other perks it gives.
+     */
+    public record Entry(String name, UUID id, Vec3 position, boolean assembled, double replicatorSpeed, Shares shares) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("name").forGetter(Entry::name),
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Entry::id),
                 Vec3.CODEC.fieldOf("position").forGetter(Entry::position),
-                Codec.BOOL.optionalFieldOf("assembled", false).forGetter(Entry::assembled)
+                Codec.BOOL.optionalFieldOf("assembled", false).forGetter(Entry::assembled),
+                Codec.DOUBLE.optionalFieldOf("replicator_speed", 1.0).forGetter(Entry::replicatorSpeed),
+                Shares.CODEC.optionalFieldOf("shares", Shares.FULL).forGetter(Entry::shares)
         ).apply(instance, Entry::new));
         private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
                 ByteBufCodecs.DOUBLE, v -> v.x, ByteBufCodecs.DOUBLE, v -> v.y, ByteBufCodecs.DOUBLE, v -> v.z, Vec3::new);
@@ -35,7 +42,36 @@ public record StationList(List<Entry> stations) {
                 UUIDUtil.STREAM_CODEC, Entry::id,
                 VEC3, Entry::position,
                 ByteBufCodecs.BOOL, Entry::assembled,
+                ByteBufCodecs.DOUBLE, Entry::replicatorSpeed,
+                Shares.STREAM_CODEC, Entry::shares,
                 Entry::new);
+    }
+
+    /**
+     * How much of a Station Core's perks, other than the Replicator's speed, a station gives, each 0 to 1 (1 = all of it):
+     * {@code droneCharge} of its Helper Drone charging, {@code seat} of its Uplink Seat perks. A list saved before these were
+     * kept reads as a Core's, and the next refresh puts the real ones back.
+     */
+    public record Shares(double droneCharge, double seat) {
+        public static final Shares FULL = new Shares(1.0, 1.0);
+        public static final Codec<Shares> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.DOUBLE.optionalFieldOf("drone_charge", 1.0).forGetter(Shares::droneCharge),
+                Codec.DOUBLE.optionalFieldOf("seat", 1.0).forGetter(Shares::seat)
+        ).apply(instance, Shares::new));
+        public static final StreamCodec<ByteBuf, Shares> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.DOUBLE, Shares::droneCharge,
+                ByteBufCodecs.DOUBLE, Shares::seat,
+                Shares::new);
+
+        public Shares {
+            droneCharge = StationMath.share(droneCharge);
+            seat = StationMath.share(seat);
+        }
+
+        /** The shares {@code heart} gives. */
+        public static Shares of(StationHeart heart) {
+            return new Shares(heart.droneChargeShare(), heart.seatShare());
+        }
     }
 
     public static final Codec<StationList> CODEC = Entry.CODEC.listOf().xmap(StationList::new, StationList::stations);
@@ -51,6 +87,29 @@ public record StationList(List<Entry> stations) {
         return stations.stream()
                 .filter(entry -> entry.position().distanceToSqr(from) <= range * range)
                 .min(Comparator.comparingDouble(entry -> entry.position().distanceToSqr(from)));
+    }
+
+    /** The fastest Replicator speed among the stations within {@code range} blocks of {@code from}; 1 with none. */
+    public double fastest(Vec3 from, double range) {
+        return best(from, range, Entry::replicatorSpeed, 1.0);
+    }
+
+    /** The largest share of Helper Drone charging among the stations within {@code range} blocks of {@code from}; 0 with none. */
+    public double droneChargeShare(Vec3 from, double range) {
+        return best(from, range, entry -> entry.shares().droneCharge(), 0.0);
+    }
+
+    /** The largest share of the Uplink Seat perks among the stations within {@code range} blocks of {@code from}; 0 with none. */
+    public double seatShare(Vec3 from, double range) {
+        return best(from, range, entry -> entry.shares().seat(), 0.0);
+    }
+
+    /** The largest {@code value} among the stations within {@code range} blocks of {@code from}, and never less than {@code none}. */
+    private double best(Vec3 from, double range, ToDoubleFunction<Entry> value, double none) {
+        return stations.stream()
+                .filter(entry -> entry.position().distanceToSqr(from) <= range * range)
+                .mapToDouble(value)
+                .reduce(none, Math::max);
     }
 
     /** The stations farther than {@code atLeast} blocks from {@code from}, nearest first, at most {@code count}. */

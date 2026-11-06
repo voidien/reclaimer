@@ -241,6 +241,45 @@ public final class HeldPlayerGameTests {
         });
     }
 
+    /**
+     * A held player's claim with NaN or infinity in it is not taken: the body stays put, its speed stays finite, and the bank still runs dry
+     * where it should (NaN passes every "longer than" check, so a spoiled bank would take every claim after it).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_finite")
+    public static void aHeldPlayersClaimThatIsNotFiniteIsRefused(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(314_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 0.0, 0.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                Hold hold = Holds.of(player);
+                Vec3 before = hold.feet;
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, new Vec3(Double.NaN, before.y, before.z), Vec3.ZERO));
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, before.add(0, 0, 0.5),
+                        new Vec3(0, 0, Double.POSITIVE_INFINITY)));
+                String facts = "feet " + hold.feet + " (were " + before + "), speed " + hold.velocity;
+                helper.assertTrue(hold.feet.equals(before), "a claim that is not finite moved the body: " + facts);
+                helper.assertTrue(Double.isFinite(hold.velocity.lengthSqr()), "a claim that is not finite set the speed: " + facts);
+                double step = Holds.MOST_MOVE - 0.1;
+                int taken = 0;
+                for (int i = 1; i <= 6; i++) {
+                    Vec3 claim = hold.feet.add(0, 0, step);
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, claim, Vec3.ZERO));
+                    if (hold.feet.distanceTo(claim) <= 1.0E-6) {
+                        taken++;
+                    }
+                }
+                helper.assertTrue(taken == (int) (Holds.MOST_BANKED / step), taken + " of 6 long claims taken in one tick after the refused ones");
+                Holds.release(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.succeed();
+            });
+        });
+    }
+
     /** A held player falling ten blocks along a wall's down, as its client claims tick by tick, is hurt on the server when it lands. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_player_fall")
     public static void aHeldPlayersFallHurtsWhenTheServerTakesItsLanding(GameTestHelper helper) {

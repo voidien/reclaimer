@@ -45,10 +45,12 @@ class HelperBatteryTest {
 
     @Test
     void gainAddsSunlightAndTheCore() {
-        assertEquals(0f, HelperBattery.gain(0f, false, 1.2f, 4f), 1e-6, "dark, no core");
-        assertEquals(0.8f, HelperBattery.gain(2f / 3f, false, 1.2f, 4f), 1e-5, "deep space's dim sun");
-        assertEquals(4f, HelperBattery.gain(0f, true, 1.2f, 4f), 1e-6, "a core in the dark");
-        assertEquals(4.8f, HelperBattery.gain(2f / 3f, true, 1.2f, 4f), 1e-5, "both");
+        assertEquals(0f, HelperBattery.gain(0f, 0f, 1.2f, 4f), 1e-6, "dark, no core");
+        assertEquals(0.8f, HelperBattery.gain(2f / 3f, 0f, 1.2f, 4f), 1e-5, "deep space's dim sun");
+        assertEquals(4f, HelperBattery.gain(0f, 1f, 1.2f, 4f), 1e-6, "a core in the dark");
+        assertEquals(4.8f, HelperBattery.gain(2f / 3f, 1f, 1.2f, 4f), 1e-5, "both");
+        assertEquals(2f, HelperBattery.gain(0f, 0.5f, 1.2f, 4f), 1e-6, "an anchor gives half a core's charging");
+        assertEquals(4f, HelperBattery.gain(0f, 3f, 1.2f, 4f), 1e-6, "never more than a core's");
     }
 
     @Test

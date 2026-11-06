@@ -188,8 +188,14 @@ public final class RailgunFlights {
         return true;
     }
 
-    /** Delivers {@code flight}, and says whether it could. */
+    /**
+     * Delivers {@code flight}, and says whether it could. A crate of its id already in the level means it came down before and was read back
+     * from the disk as on its way (a save in its settling time): it is delivered, and a Catcher able to take it now must not take it too.
+     */
     private static boolean arrive(ServerLevel level, RailgunFlight flight) {
+        if (level.getEntity(flight.id()) instanceof CargoCrate) {
+            return true;
+        }
         BlockPos block = flight.link().catcher().pos();
         RailgunCatcherBlockEntity catcher = level.isLoaded(block) && level.getBlockEntity(block) instanceof RailgunCatcherBlockEntity found ? found : null;
         List<ItemStack> stacks = readable(level, flight);

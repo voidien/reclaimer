@@ -1,5 +1,0 @@
-## The ship layer, part 5b: a ship came to rest (`api.event.ShipRestedEvent`)
-- **Why:** the owner's answers on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp): "Came to rest: Sable put a ship to sleep and nothing set it going again". The answers themselves are in `docs/progress/ship-hit-event.md`.
-- **Done:** `ShipKeeper` posts `ShipRestedEvent` when a ship that moved the step before is exactly still and isn't kept moving: Sable slept it after it slowed or was let rest (a Helm's holds, an addon cancelling `ShipKeepMovingEvent`), or something stopped it dead. Once each time, with its speeds the step before. The keeper now follows ships with `ships.keepMoving` off too, so a ship still comes to rest then.
-- **Tests:** `ShipKeeperGameTests.aShipLetRestIsToldItCameToRest` (a 0.05 rad/s spin let rest: told once, spin 0.0500) and `aShipKeptMovingNeverComesToRest` (kept 4 times, told 0 times).
-- **Faults checked, each in its own run:** told on every still step (the first test saw 320) and told before the keeper keeps it (the second saw 4). Both caught.

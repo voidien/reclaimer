@@ -19,9 +19,12 @@ public final class HelperBattery {
         return flat + (1f - flat) * Math.max(0f, share) / low;
     }
 
-    /** What the battery takes in per tick: {@code sun} is 0 to 1 sunlight, {@code atCore} whether a Station Core is in range. */
-    public static float gain(float sun, boolean atCore, float sunCharge, float coreCharge) {
-        return sun * sunCharge + (atCore ? coreCharge : 0f);
+    /**
+     * What the battery takes in per tick: {@code sun} is 0 to 1 sunlight, {@code coreShare} the share of a Station Core's charging the
+     * best station in range gives, 0 to 1 (0 with none in range; a Station Anchor gives half).
+     */
+    public static float gain(float sun, float coreShare, float sunCharge, float coreCharge) {
+        return sun * sunCharge + Mth.clamp(coreShare, 0f, 1f) * coreCharge;
     }
 
     /** The share after one tick. */

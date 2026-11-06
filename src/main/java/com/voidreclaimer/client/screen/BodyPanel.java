@@ -584,7 +584,7 @@ final class BodyPanel {
         var items = player.getInventory().items;
         int slot = -1;
         for (int i = 0; i < items.size(); i++) {
-            if (items.get(i).is(com.voidreclaimer.registry.ModItems.BODY_BLUEPRINT.get())) {
+            if (com.voidreclaimer.body.Blueprints.isBlueprint(items.get(i))) {
                 slot = i;
                 break;
             }

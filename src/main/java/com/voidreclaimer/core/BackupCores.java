@@ -6,7 +6,9 @@ import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.tether.Tether;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -23,6 +25,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Server side of Backup Cores: registering, renaming and charging cores, keeping each owner's
@@ -35,6 +39,15 @@ public final class BackupCores {
      * work for a core built into a station: its plot is far off. The screen closes past the same reach.
      */
     public static final double REACH = 4.0;
+
+    /**
+     * How long after a listed core's block goes before a waiting core takes its slot. A core that only moved (built into a station, set
+     * down again) is a new block that lists itself on its first tick, so it keeps its slot.
+     */
+    public static final int ADMIT_DELAY_TICKS = 40;
+
+    /** Players whose list may have a free slot, by the server tick to fill it on. Cleared when the server stops. */
+    private static final Map<UUID, Integer> ADMIT_AT = new HashMap<>();
 
     private BackupCores() {}
 
@@ -69,7 +82,8 @@ public final class BackupCores {
         if (owner != null) {
             BackupCoreList list = list(owner);
             BackupCoreList.Entry entry = entry(level, core);
-            if (list.has(entry) || !list.isFull()) {
+            // A waiting core that changes (a sun charge) keeps its place in line: admit lets it in, in turn.
+            if (list.has(entry) || !list.isFull() && !list.isWaiting(entry)) {
                 store(owner, list.with(entry));
             }
         }
@@ -78,8 +92,9 @@ public final class BackupCores {
     /**
      * Makes sure the owner's list has {@code core} where it is now, replacing where it was: a core built into a station, set down again
      * or carried through the portal is a new block, and its old place was unlisted or is gone. A core missing from a full list (an old
-     * save can hold more than three) stays off it, and its owner is told; it is tried again when it next loads. Returns false while the
-     * owner is offline, so it is tried again.
+     * save can hold more than three) waits in line off it, and its owner is told; it joins once a slot frees ({@link #admit}),
+     * {@link #ADMIT_DELAY_TICKS} after a listed core's block goes.
+     * Returns false while the owner is offline, so it is tried again.
      */
     static boolean relist(ServerLevel level, BackupCoreBlockEntity core) {
         ServerPlayer owner = online(level.getServer(), core.owner());
@@ -92,6 +107,7 @@ public final class BackupCores {
         if (list.has(entry) || !list.isFull()) {
             store(owner, list.with(entry));
         } else {
+            store(owner, list.waiting(entry));
             owner.displayClientMessage(Component.translatable("message.void_reclaimer.core.not_listed", core.name(), BackupCoreList.MAX_CORES)
                     .withStyle(ChatFormatting.GRAY), false);
         }
@@ -102,7 +118,57 @@ public final class BackupCores {
         ServerPlayer owner = online(level.getServer(), ownerId);
         if (owner != null) {
             store(owner, list(owner).without(at(level, pos)));
+            if (!list(owner).waiting().isEmpty()) {
+                ADMIT_AT.merge(owner.getUUID(), level.getServer().getTickCount() + ADMIT_DELAY_TICKS, Math::max);
+            }
         }
+    }
+
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Post event) {
+        if (ADMIT_AT.isEmpty()) {
+            return;
+        }
+        int now = event.getServer().getTickCount();
+        List<UUID> due = ADMIT_AT.entrySet().stream().filter(entry -> entry.getValue() <= now).map(Map.Entry::getKey).toList();
+        due.forEach(ADMIT_AT::remove);
+        for (UUID id : due) {
+            ServerPlayer player = event.getServer().getPlayerList().getPlayer(id);
+            if (player != null) {
+                store(player, admit(player, list(player)));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        ADMIT_AT.clear();
+    }
+
+    /**
+     * Fills free slots from the waiting line, first come first: a waiting core still there and still the player's joins at once,
+     * loading its chunk if it must, and its owner is told; one that is gone leaves the line. One aboard an unloaded ship keeps its
+     * place, as a listed one does.
+     */
+    static BackupCoreList admit(ServerPlayer player, BackupCoreList list) {
+        BackupCoreList next = list;
+        for (BackupCoreList.Entry waiting : list.waiting()) {
+            if (next.isFull()) {
+                break;
+            }
+            ServerLevel level = player.server.getLevel(waiting.pos().dimension());
+            if (level != null && onUnloadedShip(level, waiting.pos().pos())) {
+                continue;
+            }
+            BackupCoreBlockEntity core = level == null ? null : core(player, waiting.pos());
+            if (core == null) {
+                next = next.without(waiting.pos());
+            } else {
+                next = next.with(entry(level, core));
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.core.joined", core.name()).withStyle(ChatFormatting.AQUA), false);
+            }
+        }
+        return next;
     }
 
     @Nullable
@@ -138,7 +204,7 @@ public final class BackupCores {
             BackupCoreBlockEntity core = core(player, entry.pos());
             updated = core == null ? updated.without(entry.pos()) : updated.with(entry(level, core));
         }
-        store(player, updated);
+        store(player, admit(player, updated));
     }
 
     public static boolean rename(ServerPlayer player, BlockPos pos, String name) {

@@ -6,6 +6,9 @@ import com.simibubi.create.foundation.block.IBE;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,6 +35,21 @@ public class MachineBlock<T extends KineticBlockEntity> extends RotatedPillarKin
     @Override
     public Direction.Axis getRotationAxis(BlockState state) {
         return state.getValue(AXIS);
+    }
+
+    /** A machine that holds items ({@link HoldsItems}) drops them when it is broken, as the Payload Chamber does. */
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof HoldsItems machine) {
+            for (int slot = 0; slot < machine.inventory().getSlots(); slot++) {
+                ItemStack stack = machine.inventory().getStackInSlot(slot);
+                if (!stack.isEmpty()) {
+                    level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack.copy()));
+                }
+            }
+            machine.clearContent();
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override
