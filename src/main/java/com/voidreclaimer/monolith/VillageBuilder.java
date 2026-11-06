@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.event.VillageHouseBuiltEvent;
 import com.voidreclaimer.api.monolith.HouseDesign;
+import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -16,12 +17,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Villagers building around a Data Monolith, a house at a time: a block at a time while someone is near enough to watch, and the rest at once when
  * nobody is, so a player who comes back finds what went up while they were away. A house that has lost blocks goes back to being built.
+ * Villagers set blocks only where a spot is empty or holds Earth's own ground: a new house goes where nothing is in the way, and
+ * anything a player puts in or by a house later, they build round.
  */
 public final class VillageBuilder {
     /** Blocks are set with no neighbour updates: half a door or a bed would otherwise fall apart before its other half arrives. */
@@ -58,7 +62,8 @@ public final class VillageBuilder {
         while (placed < cells.size()) {
             HouseDesign.Cell cell = cells.get(placed++);
             BlockPos pos = corner.offset(cell.at());
-            if (!level.getBlockState(pos).is(cell.state().getBlock())) {
+            BlockState there = level.getBlockState(pos);
+            if (!there.is(cell.state().getBlock()) && clears(there)) {
                 level.setBlock(pos, cell.state(), FLAGS);
                 if (watched) {
                     level.playSound(null, pos, cell.state().getSoundType(level, pos, null).getPlaceSound(), SoundSource.BLOCKS, 0.7f, 1f);
@@ -98,6 +103,9 @@ public final class VillageBuilder {
                     return;
                 }
                 BlockPos corner = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + design.width() / 2, z + design.depth() / 2), z);
+                if (!roomFor(level, corner, design)) {
+                    continue;
+                }
                 foundation(level, corner, design);
                 monolith.setVillage(village.with(new Village.House(corner, id, 0, false)));
                 return;
@@ -132,8 +140,30 @@ public final class VillageBuilder {
         return false;
     }
 
-    /** By block alone: a door a villager has opened hasn't been damaged. */
+    /**
+     * By block alone: a door a villager has opened hasn't been damaged. Only a block they could set again counts as lost: what a player
+     * put in its place stays, and the house stands round it.
+     */
     static boolean damaged(ServerLevel level, Village.House house, HouseDesign design) {
-        return design.cells().stream().anyMatch(cell -> !level.getBlockState(house.corner().offset(cell.at())).is(cell.state().getBlock()));
+        return design.cells().stream().anyMatch(cell -> {
+            BlockState there = level.getBlockState(house.corner().offset(cell.at()));
+            return !there.is(cell.state().getBlock()) && clears(there);
+        });
+    }
+
+    /**
+     * Whether villagers may set a house's block where {@code state} stands: an empty spot, or Earth's own ground
+     * ({@code #void_reclaimer:village_clears}). Never a block that holds anything, never a player's work.
+     */
+    public static boolean clears(BlockState state) {
+        return !state.hasBlockEntity() && (state.canBeReplaced() || state.is(ModBlocks.VILLAGE_CLEARS));
+    }
+
+    /** Whether a house fits at {@code corner} without building round anything: every block it sets goes where villagers may set one. */
+    private static boolean roomFor(ServerLevel level, BlockPos corner, HouseDesign design) {
+        return design.cells().stream().allMatch(cell -> {
+            BlockState there = level.getBlockState(corner.offset(cell.at()));
+            return there.is(cell.state().getBlock()) || clears(there);
+        });
     }
 }
