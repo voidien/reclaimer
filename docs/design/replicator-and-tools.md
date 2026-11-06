@@ -14,6 +14,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Leash: clip on with right-click; you drift up to 16 blocks, then get pulled back gently. Client physics in `ThrusterFlight`.
   - Recall (hold G): within 256 blocks a 1 s hold starts a pull at 2× top speed for 3 energy/s, stopped by releasing G. Farther away, a 3 s hold teleports you for 25 energy with a 60 s cooldown. Same dimension only.
   - HUD: text only, "TETHER x/16m".
+  - Built into a ship, the anchor is where the ship has it (`Tether.anchorPoint` through `Ships.worldCentre`, on both sides), so the leash, the pull, the HUD and the recall teleport follow the ship; while that ship is unloaded there is no anchor point.
 - **Backup Core**:
   - Up to 3 per player, each with 0–3 charges. A charge costs Metallic 10 + Silicate 10, or sunlight refills it slowly.
   - The core UI renames it. On death the death screen lists charged cores; picking one spends a charge on respawn, with the deep space spawn as the free default.

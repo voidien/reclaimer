@@ -7,6 +7,7 @@ import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -81,14 +82,17 @@ public final class Tether {
         }
     }
 
-    /** The anchor's center if it is in the player's current dimension. */
+    /**
+     * The anchor's center in the world if it is in the player's current dimension: through its ship's pose when it is built into one (its
+     * place is in the ship's own coordinates, far off in the ship's plot), and null while that ship is unloaded.
+     */
     @Nullable
     public static Vec3 anchorPoint(Player player) {
         Optional<GlobalPos> anchor = data(player).anchor();
         if (anchor.isEmpty() || anchor.get().dimension() != player.level().dimension()) {
             return null;
         }
-        return Vec3.atCenterOf(anchor.get().pos());
+        return Ships.worldCentre(player.level(), anchor.get().pos());
     }
 
     public static boolean isRecalling(Player player) {
@@ -184,12 +188,14 @@ public final class Tether {
             return;
         }
         BlockPos spot = freeSpotNear(player.level(), anchorPos);
-        if (spot == null) {
+        // A spot beside an anchor built into a ship is in the ship's own coordinates: this is where the ship has carried it.
+        Vec3 feet = spot == null ? null : Ships.inWorld(player.level(), spot, Vec3.atBottomCenterOf(spot));
+        if (feet == null) {
             message(player, "message.void_reclaimer.tether.blocked", ChatFormatting.GRAY);
             return;
         }
         Energy.consume(player, cost);
-        player.teleportTo(player.serverLevel(), spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, player.getYRot(), player.getXRot());
+        player.teleportTo(player.serverLevel(), feet.x, feet.y, feet.z, player.getYRot(), player.getXRot());
         player.setDeltaMovement(Vec3.ZERO);
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
         player.getData(ModAttachments.FLIGHT_TRACKER).clear();
