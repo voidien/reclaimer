@@ -19,15 +19,18 @@ import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -171,6 +174,17 @@ public final class ShipSweeper {
     static final double NO_CHANGE = 1.0E-6;
     private static final Map<LevelAccessor, Map<UUID, Sweeps>> SWEEPS = new ConcurrentHashMap<>();
     private static final Map<LevelAccessor, Map<UUID, SweepTrace>> TRACES = new ConcurrentHashMap<>();
+    /** How long a meeting stays drawn in the ship overlay, in ticks: long enough to turn and look, or to freeze time in photo mode. */
+    static final int SIGHT_TICKS = 100;
+    /** How many meetings of one ship stay drawn. */
+    static final int SIGHTS_KEPT = 4;
+    private static final Map<LevelAccessor, Map<UUID, Deque<Sight>>> SIGHTS = new ConcurrentHashMap<>();
+
+    /**
+     * A meeting that changed something, for the ship overlay to draw: the ship's box that met where it set out and where it met, the box it
+     * met (moved as far as it went by then), the point where they met and the way in, all in the world.
+     */
+    public record Sight(long tick, List<Vec3> from, List<Vec3> met, List<Vec3> obstacle, Vec3 at, Vec3 into, String label) {}
 
     private ShipSweeper() {}
 
@@ -326,6 +340,8 @@ public final class ShipSweeper {
                         double share = owner == null ? 1.0 : owner.mass / (moving.mass + owner.mass);
                         moving.push(new Vector3d(into).mul(-closing * share));
                         traced.events.add(new SweepTrace.Stopped(pass + 1, owner == null ? WORLD : name(owner.ship), closing, closing * share));
+                        sight(level, moving, boxes.get(hit.box()), 0.0, new Vector3d(), obstacle, at, into, String.format(Locale.ROOT,
+                                "stopped against %s, closing %.1f", owner == null ? WORLD : name(owner.ship), closing));
                         if (owner != null) {
                             owner.push(new Vector3d(into).mul(closing * (1.0 - share)));
                             owner.traced(level).events.add(new SweepTrace.Pushed(pass + 1, name(moving.ship), closing * (1.0 - share)));
@@ -354,6 +370,10 @@ public final class ShipSweeper {
                     sweeps.swept++;
                     sweeps.lastTime = hit.time();
                     traced.events.add(new SweepTrace.Slowed(pass + 1, owner == null ? WORLD : name(owner.ship), hit.time(), share));
+                    BodyBoxes.Box metBox = boxes.get(hit.box()).moved(vec(step.mul(hit.time(), new Vector3d())));
+                    Vector3d at = ShipSweep.touching(metBox, obstacle.box().moved(vec(new Vector3d(obstacle.step()).mul(hit.time()))));
+                    sight(level, moving, boxes.get(hit.box()), hit.time(), step, obstacle, at, into, String.format(Locale.ROOT,
+                            "met %s %.2f through, goes %.3f", owner == null ? WORLD : name(owner.ship), hit.time(), share));
                     changed = true;
                 } else {
                     traced.unchanged++;
@@ -365,6 +385,22 @@ public final class ShipSweeper {
         sweeps.totalMicros += sweeps.lastMicros;
         traced.micros += sweeps.lastMicros;
         return changed;
+    }
+
+    /** Keeps a meeting of {@code moving}'s {@code box}, {@code time} through its {@code step}, for the ship overlay. */
+    private static void sight(ServerLevel level, Moving moving, BodyBoxes.Box box, double time, Vector3dc step, ShipSweep.Obstacle obstacle, Vector3dc at,
+                              Vector3dc into, String label) {
+        Deque<Sight> sights = SIGHTS.computeIfAbsent(level, key -> new ConcurrentHashMap<>())
+                .computeIfAbsent(moving.ship.getUniqueId(), id -> new ConcurrentLinkedDeque<>());
+        sights.addLast(new Sight(level.getGameTime(), BodyBoxes.corners(box), BodyBoxes.corners(box.moved(vec(new Vector3d(step).mul(time)))),
+                BodyBoxes.corners(obstacle.box().moved(vec(new Vector3d(obstacle.step()).mul(time)))), vec(at), vec(into), label));
+        while (sights.size() > SIGHTS_KEPT) {
+            sights.pollFirst();
+        }
+    }
+
+    private static Vec3 vec(Vector3dc v) {
+        return new Vec3(v.x(), v.y(), v.z());
     }
 
     /**
@@ -506,6 +542,17 @@ public final class ShipSweeper {
         return traces == null ? null : traces.get(ship.getUniqueId());
     }
 
+    /** {@code ship}'s meetings in the last {@link #SIGHT_TICKS} ticks, oldest first, for the ship overlay. */
+    public static List<Sight> sights(ServerSubLevel ship) {
+        Map<UUID, Deque<Sight>> sights = SIGHTS.get(ship.getLevel());
+        Deque<Sight> kept = sights == null ? null : sights.get(ship.getUniqueId());
+        if (kept == null) {
+            return List.of();
+        }
+        long now = ship.getLevel().getGameTime();
+        return kept.stream().filter(sight -> now - sight.tick() <= SIGHT_TICKS).toList();
+    }
+
     /** What the trace calls {@code ship}: its name and the start of its id, since ships can share a name, or the id alone. */
     public static String name(ServerSubLevel ship) {
         String id = ship.getUniqueId().toString().substring(0, 8);
@@ -513,7 +560,7 @@ public final class ShipSweeper {
     }
 
     static void keepOnly(ServerLevel level, Set<UUID> here) {
-        for (Map<LevelAccessor, ? extends Map<UUID, ?>> all : List.of(SHAPES, SWEEPS, GIVE_BACK, TRACES)) {
+        for (Map<LevelAccessor, ? extends Map<UUID, ?>> all : List.of(SHAPES, SWEEPS, GIVE_BACK, TRACES, SIGHTS)) {
             Map<UUID, ?> ships = all.get(level);
             if (ships != null) {
                 ships.keySet().retainAll(here);
@@ -527,5 +574,6 @@ public final class ShipSweeper {
         SWEEPS.remove(event.getLevel());
         GIVE_BACK.remove(event.getLevel());
         TRACES.remove(event.getLevel());
+        SIGHTS.remove(event.getLevel());
     }
 }
