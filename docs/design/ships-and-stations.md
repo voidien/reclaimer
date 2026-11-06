@@ -152,6 +152,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - **Gathered again after a stop:** a stop can send a ship another way or faster (a bounce, a push), so after a stop the ships it changed, and every ship that had gathered them, gather what they could meet again, along its speed as it now is, and other ships are looked for as far as the fastest one goes in a step. The trace and readout count steps whose passes ran out with something still changing (`RAN OUT` in `debug sweep`), and each step's speed once the sweep is done, what Sable moves the ship by ("set out at").
   - **Its trace:** `debug sweep [ship]` prints a ship's last 40 steps in the sweep (`debug/SweepTrace`): what each met, slowed, stopped or pushed, passes, µs, and what was given back.
   - The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
+  - **Each ship its own limit** (`ShipSpeedLimitEvent`, the owner's answer of 2026-11-05): an addon can give one ship a higher or lower limit, asked once a second, not every step. The overlay's motion line shows each ship's own.
 - **To come, in order:**
   - ship events for addons (the owner's answers of 2026-11-05: a hit, built; came to rest; a per-ship speed limit; a public read of ship history; anchored and let go with the Anchor);
   - the owner's two picks on crashes and fragments: a hit over 150 blocks a second breaks more than 32 blocks, and dust clouds slow ships and fragments as they slow a body;

@@ -72,6 +72,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:modules/relic_scanner` | Item tag | Sensors that ping far wrecks |
 | `void_reclaimer:modules/ore_prospector` | Item tag | Sensors that mark the nearest block of each ore |
 | `void_reclaimer:uplink_modules` | Item tag | Modules that give a body a seat of its own |
+| `ShipSpeedLimitEvent` | Event (`api.event`) | One ship's speed limit, asked when the ship layer first needs it and then once a second (`ship/motion/ShipSpeedLimit`, `ASK_TICKS`): config `ships.speedLimit` by default; `setLimit` gives that ship its own, a racer's or a hauler's (at least 0). With the sweep of fast ships off, never above what Sable's steps keep safe (`ShipSpeedLimitGameTests.anAddonCanGiveAShipItsOwnLimit`; the test listener acts only on ships named `vr_test_limit_50` and `vr_test_limit_300`) |
 | `ShipPushedEvent` | NeoForge event, cancellable | A big body is about to push a ship it ran into; cancel and the ship stays as it was |
 | `BodySeparationEvent` (`Apart`, `Together`) | NeoForge event, cancellable | A body coming apart or going back together; cancel and nothing changes |
 | `half_of` on a chassis | Datapack field | Marks a chassis as the part that can fly apart from the body named: its core socket is that part's root, and the art is that body's rig |
