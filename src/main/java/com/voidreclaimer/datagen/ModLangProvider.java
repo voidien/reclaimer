@@ -919,7 +919,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.replicator.not_enough_items", "You're missing the items this needs.");
         add("message.void_reclaimer.replicator.other_body", "Only the body that paid for this job can cancel it.");
         add("message.void_reclaimer.replicator.unknown_recipe", "Unknown design.");
-        add("toast.void_reclaimer.log", "New log entry");
+        add("toast.void_reclaimer.designs", "+%1$s new designs. Press %2$s to open the Replicator.");
+        add("toast.void_reclaimer.design", "A new design. Press %s to open the Replicator.");
+        add("toast.void_reclaimer.read", "Press %s to read it in the Logs.");
         add("jei.void_reclaimer.time", "%s s");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");

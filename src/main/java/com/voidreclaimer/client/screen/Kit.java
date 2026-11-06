@@ -64,6 +64,14 @@ public final class Kit {
         graphics.renderOutline(x0, y0, x1 - x0, y1 - y0, RIM);
     }
 
+    /** A card for a toast or a hint: the kit's plum in a steel rim and a dark outline, with a cyan bar down its left. Text starts at x + 8. */
+    public static void card(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x, y, x + width, y + height, OUTLINE);
+        graphics.renderOutline(x + 1, y + 1, width - 2, height - 2, RIM);
+        graphics.fill(x + 2, y + 2, x + width - 2, y + height - 2, INSET);
+        graphics.fill(x + 2, y + 2, x + 4, y + height - 2, CYAN);
+    }
+
     /** An 18x18 item slot: its item goes at x + 1, y + 1. Lit for a chosen one. */
     public static void slot(GuiGraphics graphics, int x, int y, boolean lit) {
         sprite(graphics, lit ? SLOT_LIT : SLOT, x, y, 18, 18);
