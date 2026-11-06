@@ -802,6 +802,25 @@ public final class CCPeripheralGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theStationAnchorIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(68_000, 80, 600);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
+            var anchor = place(level, pos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition");
+            lua.setName(anchor, "Waystone");
+            helper.assertTrue("Waystone".equals(lua.getName(anchor)) && !lua.isAssembled(anchor), "a fresh anchor reads wrongly");
+            helper.assertTrue(lua.getMaxBlocks(anchor) == com.voidreclaimer.Config.ANCHOR_MAX_BLOCKS.get(), "max blocks " + lua.getMaxBlocks(anchor));
+            helper.assertTrue(lua.getPosition(anchor).get("x") == pos.getX() + 0.5, "position " + lua.getPosition(anchor));
+            helper.assertTrue("nothing".equals(lua.assemble(anchor)), "assembling a lone anchor: " + lua.assemble(anchor));
+            helper.assertTrue("not_assembled".equals(lua.disassemble(anchor)), "disassembling an anchor in the world: " + lua.disassemble(anchor));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHoloProjectorIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_900, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {

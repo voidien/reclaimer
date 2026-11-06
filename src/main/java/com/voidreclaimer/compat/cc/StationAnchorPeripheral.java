@@ -1,0 +1,65 @@
+package com.voidreclaimer.compat.cc;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
+import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.GenericPeripheral;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/** Lua functions of the Station Anchor (CC: Tweaked generic peripheral): what a player can do at the anchor by hand. */
+public final class StationAnchorPeripheral implements GenericPeripheral {
+    @Override
+    public String id() {
+        return VoidReclaimer.id("station_anchor").toString();
+    }
+
+    /** The station's name. */
+    @LuaFunction(mainThread = true)
+    public final String getName(StationAnchorBlockEntity anchor) {
+        return anchor.stationName();
+    }
+
+    /** Renames the station (an empty name restores the default). */
+    @LuaFunction(mainThread = true)
+    public final void setName(StationAnchorBlockEntity anchor, String name) {
+        anchor.setStationName(name.length() > 32 ? name.substring(0, 32) : name);
+    }
+
+    /** Whether the anchor is built into an assembled station (a Sable ship) rather than sitting in the world. */
+    @LuaFunction(mainThread = true)
+    public final boolean isAssembled(StationAnchorBlockEntity anchor) {
+        return anchor.ship() != null;
+    }
+
+    /** Assembles the blocks connected to the anchor into a station, as sneak-use does. Returns what happened. */
+    @LuaFunction(mainThread = true)
+    public final String assemble(StationAnchorBlockEntity anchor) {
+        return StationAssembly.assemble(anchor).name().toLowerCase(Locale.ROOT);
+    }
+
+    /** Sets the station down as blocks, as sneak-use does. Returns what happened. */
+    @LuaFunction(mainThread = true)
+    public final String disassemble(StationAnchorBlockEntity anchor) {
+        return StationAssembly.disassemble(anchor).name().toLowerCase(Locale.ROOT);
+    }
+
+    /** The most blocks the anchor assembles into one station. */
+    @LuaFunction(mainThread = true)
+    public final int getMaxBlocks(StationAnchorBlockEntity anchor) {
+        return anchor.maxBlocks();
+    }
+
+    /** Where the anchor is in the world right now (a station moves). */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Double> getPosition(StationAnchorBlockEntity anchor) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        var at = anchor.worldSpot();
+        out.put("x", at.x);
+        out.put("y", at.y);
+        out.put("z", at.z);
+        return out;
+    }
+}
