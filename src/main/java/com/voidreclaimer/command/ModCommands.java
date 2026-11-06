@@ -701,6 +701,10 @@ public final class ModCommands {
                         .then(Commands.literal("get")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> getBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
+                .then(Commands.literal("replicator")
+                        .then(Commands.literal("unreadable")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> queueUnreadable(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("core")
                         .then(Commands.literal("charge")
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -971,6 +975,21 @@ public final class ModCommands {
                 format(stats.mass()), format(stats.massBudget()), stats.inventorySlots(),
                 format((float) (stats.flight().maxSpeed() * 20))), false);
         return stats.inventorySlots();
+    }
+
+    /** Queues a job whose result can't be read back, which took nothing, behind what is queued: to see the queue's mark and the give-back. */
+    private static int queueUnreadable(CommandSourceStack source, ServerPlayer player) {
+        ReplicatorData data = Replicator.data(player);
+        if (data.jobs().size() >= ReplicatorData.MAX_JOBS) {
+            source.sendFailure(Component.literal("The Replicator's queue is full"));
+            return 0;
+        }
+        java.util.List<com.voidreclaimer.replicator.ReplicatorJob> jobs = new java.util.ArrayList<>(data.jobs());
+        jobs.add(new com.voidreclaimer.replicator.ReplicatorJob(VoidReclaimer.id("replicator/unreadable"), java.util.List.of(),
+                com.voidreclaimer.replicator.DustCost.NONE, java.util.List.of(), Optional.empty(), 0, 200));
+        Replicator.store(player, data.withJobs(jobs));
+        source.sendSuccess(() -> Component.literal("Queued a job that can't be read back for " + player.getScoreboardName()), true);
+        return 1;
     }
 
     private static int chargeCores(CommandSourceStack source, ServerPlayer player) {

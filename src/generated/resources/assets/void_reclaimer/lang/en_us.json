@@ -1405,6 +1405,7 @@
   "replicator.void_reclaimer.tab.replicator": "Replicator",
   "replicator.void_reclaimer.tab.tools": "Tools",
   "replicator.void_reclaimer.title": "Replicator",
+  "replicator.void_reclaimer.unreadable": "Unreadable: given back",
   "screen.void_reclaimer.core.charge": "Charge (M%s S%s)",
   "screen.void_reclaimer.core.charges": "Charges",
   "screen.void_reclaimer.core.name": "Core name",
