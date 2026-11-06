@@ -115,7 +115,10 @@ public final class ShipPortalGameTests {
         });
     }
 
-    /** A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. */
+    /**
+     * A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. Earth's way home
+     * stays as it was.
+     */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aShipWithSomethingDockedStaysBehind(GameTestHelper helper) {
         BlockPos origin = new BlockPos(113_000, 200, 3_000);
@@ -151,6 +154,10 @@ public final class ShipPortalGameTests {
                         command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
                     }
                     helper.assertTrue(left != null && arrived == null, "a ship with something docked crossed: left=" + (left != null) + " arrived=" + (arrived != null));
+                    // Turned back, it leaves Earth's way home as it was (the mod review, 2026-11-06): not through this frame.
+                    var exit = earth.getData(com.voidreclaimer.registry.ModAttachments.PORTAL_LINKS).exit();
+                    helper.assertFalse(exit.isPresent() && exit.get().base().distanceTo(Vec3.atCenterOf(origin)) < 32,
+                            "a ship turned back moved Earth's way home to its portal: " + exit);
                     helper.succeed();
                 });
             });

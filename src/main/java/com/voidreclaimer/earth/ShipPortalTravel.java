@@ -176,6 +176,8 @@ public final class ShipPortalTravel {
         Direction arriving;
         Vec3 gateBase;
         PortalShape.Rect gate;
+        // The way home from Earth, written only once the ship is sure to cross: a ship turned back leaves the old one.
+        PortalLinks.Exit way = null;
         if (RuinedEarth.is(from)) {
             Optional<PortalLinks.Exit> exit = from.getData(ModAttachments.PORTAL_LINKS).exit();
             to = exit.map(PortalLinks.Exit::dimension).map(server::getLevel).orElse(server.getLevel(ModDimensions.DEEP_SPACE));
@@ -200,8 +202,7 @@ public final class ShipPortalTravel {
             int width = Math.min(PortalShape.MAX_SIZE, Math.max(PortalTravel.MIN_GATE_WIDTH, rect.width()));
             int height = Math.min(PortalShape.MAX_SIZE, Math.max(PortalTravel.MIN_GATE_HEIGHT, rect.height()));
             gate = PortalTravel.ensureGate(to, width, height);
-            to.setData(ModAttachments.PORTAL_LINKS, to.getData(ModAttachments.PORTAL_LINKS).withExit(
-                    new PortalLinks.Exit(from.dimension(), rect.centerBottom(), leaving)));
+            way = new PortalLinks.Exit(from.dimension(), rect.centerBottom(), leaving);
             arriving = Direction.SOUTH;
             gateBase = gate.centerBottom();
         }
@@ -246,6 +247,9 @@ public final class ShipPortalTravel {
                 return;
             }
             landing.add(where);
+        }
+        if (way != null) {
+            to.setData(ModAttachments.PORTAL_LINKS, to.getData(ModAttachments.PORTAL_LINKS).withExit(way));
         }
         // Remember the ship, then take it apart here and build it there.
         List<BlockState> states = new ArrayList<>(blocks.size());
