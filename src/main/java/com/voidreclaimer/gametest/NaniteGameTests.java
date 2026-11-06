@@ -104,6 +104,27 @@ public final class NaniteGameTests {
         });
     }
 
+    /** The swarm builds from the inventory with any block in {@code #void_reclaimer:nanite_fill}: the test pack adds Sponge to it. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void theSwarmBuildsWithAnyBlockInItsFillTag(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(52_000, 80, 0);
+        inLoadedArea(helper, origin, 8, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                player.getInventory().clearContent();
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.NANITE_SWARM.get()));
+                player.getInventory().setItem(5, new ItemStack(Items.SPONGE, 1));
+                BlockPos target = Nanites.target(player, 3);
+                helper.assertTrue(Nanites.build(player, 3) == Nanites.Result.BUILT, "it did not build with a block from its tag");
+                helper.assertTrue(player.serverLevel().getBlockState(target).is(Blocks.SPONGE), "it built " + player.serverLevel().getBlockState(target));
+                player.serverLevel().setBlock(target, Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void prefersOffhandAndNeedsMaterialAndPower(GameTestHelper helper) {
         BlockPos origin = new BlockPos(51_000, 80, 0);
