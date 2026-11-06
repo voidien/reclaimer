@@ -396,9 +396,28 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         }
     }
 
+    /** Biomes a profile named that this world lacks, each logged once. */
+    private static final java.util.Set<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> WARNED =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The restored profile, when there is one whose biome this world has: otherwise no pulse starts, and a running one stops. */
     private static Optional<TerraformProfile> profile(Level level) {
         return level.registryAccess().registry(VoidReclaimerRegistries.TERRAFORM_PROFILE)
-                .flatMap(registry -> Optional.ofNullable(registry.get(TerraformProfiles.RESTORED)));
+                .flatMap(registry -> Optional.ofNullable(registry.get(TerraformProfiles.RESTORED)))
+                .filter(profile -> knowsBiome(level, profile));
+    }
+
+    /**
+     * Whether this world has {@code profile}'s biome. A datapack can name one that isn't there (a mod removed, a typo), and the pulse's
+     * end rewrote every column to it: the server crashed there, and again at each load while the pulse was saved as running.
+     */
+    public static boolean knowsBiome(Level level, TerraformProfile profile) {
+        boolean known = level.registryAccess().registryOrThrow(Registries.BIOME).containsKey(profile.biome());
+        if (!known && WARNED.add(profile.biome())) {
+            com.voidreclaimer.VoidReclaimer.LOGGER.warn("The terraform profile {} names the biome {}, which this world does not have: no Spire will pulse",
+                    TerraformProfiles.RESTORED.location(), profile.biome().location());
+        }
+        return known;
     }
 
     @Override
@@ -463,7 +482,13 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     }
 
     private void finish(ServerLevel level, TerraformProfile profile) {
-        var biome = level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(profile.biome());
+        var found = level.registryAccess().registryOrThrow(Registries.BIOME).getHolder(profile.biome());
+        if (found.isEmpty()) {
+            elapsed = -1;
+            setChanged();
+            return;
+        }
+        var biome = found.get();
         int minX = pulseCentre.getX() - radius;
         int maxX = pulseCentre.getX() + radius;
         int minZ = pulseCentre.getZ() - radius;

@@ -68,7 +68,7 @@ public final class BackupCoreScreen extends Screen {
     @Override
     public void tick() {
         BackupCoreBlockEntity core = core();
-        if (core == null || minecraft.player == null || minecraft.player.distanceToSqr(pos.getCenter()) > 64.0) {
+        if (core == null || minecraft.player == null || !minecraft.player.canInteractWithBlock(pos, com.voidreclaimer.core.BackupCores.REACH)) {
             onClose();
             return;
         }

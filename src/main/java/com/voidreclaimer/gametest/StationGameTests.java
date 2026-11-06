@@ -140,7 +140,11 @@ public final class StationGameTests {
             new Holder("cargo railgun", com.voidreclaimer.registry.ModBlocks.CARGO_RAILGUN::get, new BlockPos(0, 1, 1),
                     be -> new net.neoforged.neoforge.items.wrapper.InvWrapper(((com.voidreclaimer.railgun.RailgunEnd) be).crate())),
             new Holder("railgun catcher", com.voidreclaimer.registry.ModBlocks.RAILGUN_CATCHER::get, new BlockPos(0, 1, 2),
-                    be -> new net.neoforged.neoforge.items.wrapper.InvWrapper(((com.voidreclaimer.railgun.RailgunEnd) be).crate())));
+                    be -> new net.neoforged.neoforge.items.wrapper.InvWrapper(((com.voidreclaimer.railgun.RailgunEnd) be).crate())),
+            new Holder("spinner", com.voidreclaimer.registry.ModBlocks.SPINNER::get, new BlockPos(1, 0, 4),
+                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
+            new Holder("cloud siphon", com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON::get, new BlockPos(-1, 0, 4),
+                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()));
 
     /**
      * Every block of ours that drops its items when broken keeps them once, aboard a station and set down again: Sable copies a block and
@@ -373,7 +377,7 @@ public final class StationGameTests {
         });
     }
 
-    /** A station cannot be set down into blocks that are in the way. */
+    /** A station cannot be set down into blocks that are in the way, nor past the top of the world, where every block reads as air. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aStationWillNotSetDownOntoBlocks(GameTestHelper helper) {
         BlockPos pos = new BlockPos(102_000, 200, 3_000);
@@ -393,10 +397,23 @@ public final class StationGameTests {
                 space.setBlock(pos.south(2), Blocks.OBSIDIAN.defaultBlockState(), 3);
                 StationAssembly.Result result = StationAssembly.disassemble(aboard);
                 boolean stillAStation = aboard.ship() != null && !aboard.isRemoved();
-                command(server, space, pos, "sable remove @e[name=Blocked,limit=1]");
+                space.setBlock(pos.south(2), Blocks.AIR.defaultBlockState(), 3);
                 helper.assertTrue(result == StationAssembly.Result.BLOCKED, "setting down onto obsidian: " + result);
                 helper.assertTrue(stillAStation, "the station was taken apart anyway");
-                helper.succeed();
+                // Moved up past the top of the world.
+                var ship = aboard.ship();
+                var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                Vector3d high = new Vector3d(ship.logicalPose().position().x(), space.getMaxBuildHeight() + 8, ship.logicalPose().position().z());
+                body.teleport(high, new Quaterniond(ship.logicalPose().orientation()));
+                helper.runAfterDelay(5, () -> {
+                    StationCoreBlockEntity up = coreOf(space, "Blocked");
+                    StationAssembly.Result outside = up == null ? null : StationAssembly.disassemble(up);
+                    boolean stillUp = up != null && up.ship() != null && !up.isRemoved();
+                    command(server, space, pos, "sable remove @e[name=Blocked,limit=1]");
+                    helper.assertTrue(outside == StationAssembly.Result.OUTSIDE_WORLD, "setting down past the top of the world: " + outside);
+                    helper.assertTrue(stillUp, "the station was set down past the top of the world");
+                    helper.succeed();
+                });
             });
         });
     }
@@ -448,6 +465,9 @@ public final class StationGameTests {
                             helper.assertTrue(visitorGone, "the visiting ship still exists on its own");
                             helper.assertTrue(joined, "the visitor's block did not join the station in front of the clamp");
                             helper.assertTrue(("vr_test_" + pos.getX()).equals(afterDock.dockedName()), "docked name " + afterDock.dockedName());
+                            // Set down with a ship docked, the clamp's hold on the visitor's blocks would be lost: refused.
+                            StationAssembly.Result setDown = StationAssembly.disassemble(coreOf(space, "Dock"));
+                            helper.assertTrue(setDown == StationAssembly.Result.DOCKED, "setting down with a ship docked: " + setDown);
                             space.setBlock(afterDock.getBlockPos().east(), Blocks.AIR.defaultBlockState(), 3);
                             helper.runAfterDelay(15, () -> {
                                 var afterRelease = clampOf(space, "Dock");
@@ -827,6 +847,63 @@ public final class StationGameTests {
                         helper.assertTrue(respawn.pos().distanceTo(Vec3.atCenterOf(pos)) < 16.0, "respawned away from the ship: " + respawn.pos());
                         helper.succeed();
                     });
+                });
+            });
+        });
+    }
+
+    /**
+     * A Backup Core built into a station stays on its owner's list: its block moves into the ship, where nothing listed it before, so a
+     * full core (one the sun no longer charges) dropped off the death screen for good. And its owner can still rename and charge it from
+     * beside it, measured where it is in the world rather than in the ship's plot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBackupCoreBuiltIntoAStationStaysListed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(111_000, 200, 3_000);
+        String name = "vr_test_" + pos.getX();
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;
+        space.setChunkForced(chunkX, chunkZ, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            command(server, space, pos, "fill " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + pos.getX() + " " + pos.getY() + " " + (pos.getZ() + 2) + " minecraft:stone");
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 2.5, pos.getY() + 1, pos.getZ() + 1.5);
+            BlockPos corePos = pos.above();
+            var state = ModBlocks.BACKUP_CORE.get().defaultBlockState();
+            space.setBlock(corePos, state, 3);
+            state.getBlock().setPlacedBy(space, corePos, state, player, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.BACKUP_CORE.get()));
+            var placed = (com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(corePos);
+            placed.setCharges(com.voidreclaimer.core.CoreCharging.MAX_CHARGES);
+            java.util.UUID id = placed.id();
+            command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south());
+                var ship = shipNamed(space, name);
+                helper.assertTrue(ship != null, "the ship was not built");
+                BlockPos aboard = null;
+                for (BlockPos block : StationAssembly.blocksOf(space, ship)) {
+                    if (space.getBlockEntity(block) instanceof com.voidreclaimer.core.BackupCoreBlockEntity) {
+                        aboard = block.immutable();
+                    }
+                }
+                helper.assertTrue(aboard != null, "the core is not aboard the ship");
+                BlockPos onShip = aboard;
+                // Past a whole second, so a core that lists itself again once a second has had its turn.
+                helper.runAfterDelay(30, () -> {
+                    var list = com.voidreclaimer.core.BackupCores.list(player);
+                    var where = net.minecraft.core.GlobalPos.of(space.dimension(), onShip);
+                    var core = (com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(onShip);
+                    boolean renamed = com.voidreclaimer.core.BackupCores.rename(player, onShip, "Aboard");
+                    String facts = list + ", the core aboard at " + onShip;
+                    TestPlayers.remove(player);
+                    remove(server, space, pos, name);
+                    helper.assertTrue(core != null && core.id().equals(id), "the core aboard is not the one placed: " + facts);
+                    helper.assertTrue(list.cores().size() == 1, "the core is not listed once: " + facts);
+                    helper.assertTrue(list.get(where).filter(entry -> entry.charges() == com.voidreclaimer.core.CoreCharging.MAX_CHARGES).isPresent(),
+                            "the core is not listed where it is now, aboard the ship: " + facts);
+                    helper.assertTrue(renamed && core.name().equals("Aboard"), "its owner beside it could not rename it: " + facts);
+                    helper.succeed();
                 });
             });
         });
