@@ -103,6 +103,11 @@ public final class ModBlocks {
             com.voidreclaimer.station.StationCoreBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(3.0f, 8.0f).sound(SoundType.COPPER).lightLevel(state -> 6));
 
+    /** The small starter station core: assembles a small station of up to 2,000 blocks round it. */
+    public static final DeferredBlock<com.voidreclaimer.station.StationAnchorBlock> STATION_ANCHOR = BLOCKS.registerBlock("station_anchor",
+            com.voidreclaimer.station.StationAnchorBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER).lightLevel(state -> 4));
+
     /** Holds a visiting ship against a station: docks what touches its face while powered. */
     public static final DeferredBlock<com.voidreclaimer.station.DockingClampBlock> DOCKING_CLAMP = BLOCKS.registerBlock("docking_clamp",
             com.voidreclaimer.station.DockingClampBlock::new,
