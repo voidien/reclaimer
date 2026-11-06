@@ -329,11 +329,11 @@ public class HelperDrone extends Entity implements GeoEntity {
         return true;
     }
 
-    /** What sunlight, a Station Core and a Charging Pad give here, after any addon has had its say. */
+    /** What sunlight, a station (all of a Station Core's charging, half of it at an Anchor) and a Charging Pad give here, after any addon has had its say. */
     private float chargePerTick(ServerLevel server) {
         float sun = EnergyTicker.sunExposure(this, position());
-        boolean atCore = server.getData(ModAttachments.STATIONS).nearest(position(), Config.HELPER_CORE_RANGE.get()).isPresent();
-        float gain = HelperBattery.gain(sun, atCore, Config.HELPER_SUN_CHARGE.get().floatValue(), Config.HELPER_CORE_CHARGE.get().floatValue());
+        float coreShare = (float) server.getData(ModAttachments.STATIONS).droneChargeShare(position(), Config.HELPER_CORE_RANGE.get());
+        float gain = HelperBattery.gain(sun, coreShare, Config.HELPER_SUN_CHARGE.get().floatValue(), Config.HELPER_CORE_CHARGE.get().floatValue());
         gain += server.getGameTime() < padUntil ? padCharge : 0f;
         return NeoForge.EVENT_BUS.post(new HelperChargeEvent(this, gain)).getCharge();
     }

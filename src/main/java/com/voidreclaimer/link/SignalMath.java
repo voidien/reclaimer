@@ -1,13 +1,15 @@
 package com.voidreclaimer.link;
 
 import com.voidreclaimer.Config;
+import com.voidreclaimer.station.StationMath;
 import java.util.List;
 
 /**
  * How far a link reaches and how clean it is there, decoupled from the config so it can be unit tested.
  *
  * <p>A node covers a sphere of its range. Each Dyson tier reached adds its own amount to every node. A seat at a station is a
- * hub: its range is multiplied and static starts later across its network. Static fills the outer {@code staticBand} of a range:
+ * hub: its range is multiplied and static starts later across its network, in full at a Station Core and by a share at
+ * a Station Anchor. Static fills the outer {@code staticBand} of a range:
  * signal strength is 1 inside it and falls in a straight line to 0 at the edge.
  *
  * @param seatRange        blocks a seat reaches with no Dyson tier
@@ -46,10 +48,9 @@ public record SignalMath(double seatRange, double relayRange, List<Double> dyson
         return bonus;
     }
 
-    /** A seat's range at {@code dysonTier}; {@code atStation} is the hub perk. */
-    public double seatRange(int dysonTier, boolean atStation) {
-        double range = seatRange + dysonBonus(dysonTier);
-        return atStation ? range * stationRange : range;
+    /** A seat's range at {@code dysonTier}; {@code stationShare} is how much of the hub perk its station gives, 0 to 1 (0 with none). */
+    public double seatRange(int dysonTier, double stationShare) {
+        return (seatRange + dysonBonus(dysonTier)) * StationMath.scaled(stationRange, stationShare);
     }
 
     /** {@code strength} once a storm has taken {@code loss} of it. A strong link gets through thinner, and a weak one is lost. */
@@ -67,9 +68,9 @@ public record SignalMath(double seatRange, double relayRange, List<Double> dyson
         return relayRange + dysonBonus(dysonTier);
     }
 
-    /** The share of every range in this seat's network that carries static. */
-    public double staticBand(boolean atStation) {
-        return atStation ? stationStaticBand : staticBand;
+    /** The share of every range in this seat's network that carries static; {@code stationShare} as in {@link #seatRange}. */
+    public double staticBand(double stationShare) {
+        return staticBand + (stationStaticBand - staticBand) * StationMath.share(stationShare);
     }
 
     /** Signal strength, 0 to 1, at {@code distance} from a node of {@code range}; 0 at the edge and beyond, unless there is no band. */

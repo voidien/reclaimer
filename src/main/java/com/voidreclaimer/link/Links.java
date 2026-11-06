@@ -22,6 +22,7 @@ import com.voidreclaimer.network.DeathShellsPayload;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.station.StationMath;
 import com.voidreclaimer.tether.TetherData;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.energy.Energy;
@@ -567,14 +568,14 @@ public final class Links {
         if (link.seat().isEmpty()) {
             return home;
         }
-        double perSecond = Config.LINK_SEAT_CHARGE.get() * (atStation(player.server, link.from()) ? Config.LINK_STATION_CHARGE.get() : 1.0);
+        double perSecond = Config.LINK_SEAT_CHARGE.get() * StationMath.scaled(Config.LINK_STATION_CHARGE.get(), stationShare(player.server, link.from()));
         return home.withEnergy(SeatCharge.after(home.energy(), player.server.overworld().getGameTime() - link.since(), perSecond));
     }
 
-    /** Whether a seat at {@code place} has a station's perks. */
-    static boolean atStation(MinecraftServer server, LinkState.Place place) {
+    /** How much of a station's seat perks a seat at {@code place} has, 0 to 1: all at a Station Core, a share at an Anchor, none away from one. */
+    static double stationShare(MinecraftServer server, LinkState.Place place) {
         ServerLevel level = server.getLevel(place.dimension());
-        return level != null && level.getData(ModAttachments.STATIONS).nearest(place.position(), Config.STATION_RANGE.get()).isPresent();
+        return level == null ? 0.0 : level.getData(ModAttachments.STATIONS).seatShare(place.position(), Config.STATION_RANGE.get());
     }
 
     private static boolean reachable(ServerPlayer player, LinkState.Place place) {

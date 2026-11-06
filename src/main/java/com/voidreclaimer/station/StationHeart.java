@@ -12,7 +12,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A block entity that makes the hull it is built into a station: the Station Core, and the smaller Station Anchor.
  * {@link StationAssembly} assembles and sets down round it, and {@link Stations} lists it for the HUD markers and the
- * Replicator's bonus. Each heart has its own limits: how many blocks it assembles and how fast a Replicator works near it.
+ * station perks. Each heart has its own limits: how many blocks it assembles, how fast a Replicator works near it, and how
+ * much of a Station Core's other perks it gives.
  * The {@code BlockEntity} methods named here are the block entity's own.
  */
 public interface StationHeart {
@@ -27,6 +28,16 @@ public interface StationHeart {
 
     /** Replicator progress per tick near this station, 1 or more (1 = no bonus); a fraction is spread over ticks. */
     double replicatorSpeed();
+
+    /** The share of a Station Core's Helper Drone charging this heart gives drones nearby, 0 to 1. */
+    default double droneChargeShare() {
+        return 1.0;
+    }
+
+    /** The share of a Station Core's Uplink Seat perks (range, static and charge) a seat near this heart gets, 0 to 1. */
+    default double seatShare() {
+        return 1.0;
+    }
 
     @Nullable
     Level getLevel();
