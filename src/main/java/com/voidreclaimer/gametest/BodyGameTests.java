@@ -250,6 +250,19 @@ public final class BodyGameTests {
         Tag again = BodyData.CODEC.encodeStart(ops, body).getOrThrow();
         helper.assertTrue(again.equals(saved), "not written back as saved:\n" + again + "\n" + saved);
         helper.assertTrue(body.withActiveTool(0).unread().equals(unread), "a change of tool lost the kept entries");
+        // Handing out what waits does this every tick a player has something waiting.
+        helper.assertTrue(body.withPending(List.of()).unread().equals(unread), "handing out what was waiting lost the kept entries");
+        var view = Bodies.preview(body, access);
+        String core = view.chassis().coreSocket();
+        helper.assertTrue(BodyRules.installSection(view, core, body.section(core).copy()).body().unread().equals(unread),
+                "fitting a core again lost the kept entries");
+        BodySplit.Parts parts = BodySplit.split(body, view.chassis());
+        helper.assertTrue(parts.rest().unread().equals(unread), "the body the player stays in lost the kept entries in a split");
+        helper.assertTrue(parts.half().unread().equals(BodyData.Unread.NONE), "the half that left took the kept entries too: " + parts.half().unread());
+        var snapshot = new com.voidreclaimer.link.BodySnapshot(body, com.voidreclaimer.energy.EnergyData.createDefault(),
+                com.voidreclaimer.tether.TetherData.NONE, new ListTag(), 0, 20f, new ListTag());
+        helper.assertTrue(com.voidreclaimer.link.BodySnapshot.load(snapshot.save(access), access).orElseThrow().body().unread().equals(unread),
+                "a body moved by a link lost the kept entries");
         helper.assertTrue(BodyRules.normalize(body, Bodies.preview(body, access).chassis()).body().unread().equals(unread),
                 "normalizing lost the kept entries");
         BodyData half = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of(), unread);

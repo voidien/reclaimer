@@ -315,6 +315,11 @@ public final class BodyData {
         return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, value, unread);
     }
 
+    /** With {@code value} as the entries kept as saved, as when a wreck takes them into its loot. */
+    public BodyData withUnread(Unread value) {
+        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, pending, value);
+    }
+
     public BodyData plusPending(List<ItemStack> more) {
         List<ItemStack> all = new ArrayList<>(pending);
         all.addAll(more);
