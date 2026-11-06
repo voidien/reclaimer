@@ -53,6 +53,8 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).noCollission().noOcclusion().strength(-1.0f)
                     .sound(SoundType.GLASS).lightLevel(state -> 11).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).noLootTable());
 
+    /** Blocks that may form an Atmospheric Portal's frame: the Portal Frame by default. */
+    public static final TagKey<Block> PORTAL_FRAMES = BlockTags.create(VoidReclaimer.id("portal_frame"));
     /** Blocks that may form a Spire tower's frame. */
     public static final TagKey<Block> SPIRE_FRAME = BlockTags.create(VoidReclaimer.id("spire_frame"));
     /** Rotation sources that can charge a Shield Pylon: the Quantum Receiver (the owner's answer of 2026-11-02). A pack can add others. */

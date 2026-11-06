@@ -134,6 +134,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:planet_sectors` | Data component (Integer) | One bit per restored sector; any item carrying it is kept up to date only by `PlanetaryGridItem`, and the map layer shows it in either hand |
 | `#void_reclaimer:dyson/satellite_payloads` | Item tag | Items the Mass Driver launches as one Dyson Swarm Satellite each |
 | `#void_reclaimer:dyson/truss_payloads` | Item tag | Items the Mass Driver launches as one Dyson Shell Truss Module each |
+| `#void_reclaimer:portal_frame` | Block tag | Blocks that may form an Atmospheric Portal's frame, light with a Portal Igniter and hold its panes (the Portal Frame by default; `PortalGameTests.anyBlockInThePortalFrameTagMakesAFrame`) |
 | `#void_reclaimer:launch_frame` | Block tag | Blocks that may form the Launch Complex's ring (Scaffold, Portal Frame, Create's industrial iron block and andesite casing) |
 | `#void_reclaimer:spire_frame` | Block tag | Blocks that may form a Spire tower's frame; by default it includes `#void_reclaimer:launch_frame` |
 | `#void_reclaimer:pylon_drivers` | Block tag | Rotation sources that charge a Shield Pylon when they drive its network: the Quantum Receiver. Another source turns a pylon and charges nothing |

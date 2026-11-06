@@ -67,6 +67,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "andesite_casing"));
         // A Spire tower's frame: the same blocks by default, its own tag so a pack can tell them apart.
         tag(ModBlocks.SPIRE_FRAME).addTag(ModBlocks.LAUNCH_FRAME);
+        tag(ModBlocks.PORTAL_FRAMES).add(ModBlocks.PORTAL_FRAME.get());
         tag(ModBlocks.ASTEROID_ORES).add(ModBlocks.ASTEROID_IRON_ORE.get(), ModBlocks.ASTEROID_COPPER_ORE.get(), ModBlocks.ASTEROID_ZINC_ORE.get(), ModBlocks.ASTEROID_GOLD_ORE.get(), ModBlocks.ASTEROID_COAL_ORE.get(), ModBlocks.ASTEROID_LEAD_ORE.get(), ModBlocks.ASTEROID_NICKEL_ORE.get(), ModBlocks.ASTEROID_LITHIUM_ORE.get(), ModBlocks.ASTEROID_VOID_ALLOY_ORE.get(), ModBlocks.ASTEROID_REDSTONE_ORE.get(), ModBlocks.ASTEROID_QUARTZ_ORE.get(), ModBlocks.ASTEROID_PLATINUM_ORE.get());
         tag(ModBlocks.RICH_ROCK).add(ModBlocks.RICH_ASTEROID_SILICATE.get(), ModBlocks.RICH_ASTEROID_ICE.get(), ModBlocks.RICH_ASTEROID_CARBON.get(), ModBlocks.RICH_ASTEROID_METALLIC.get());
         tag(ModBlocks.PROSPECTED).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
