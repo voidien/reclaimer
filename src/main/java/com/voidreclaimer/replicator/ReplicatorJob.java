@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -24,21 +25,29 @@ import net.minecraft.world.item.ItemStack;
  * @param paidBy   the shell that paid, or empty for the main body: only that body can cancel a job that took items
  * @param progress ticks of work done
  * @param total    ticks of work needed
+ * @param unreadResults results that can't be read (an item's mod gone), as saved: written back, and sent to the output's unread
+ *                 list when the job finishes, so they come back with their mod (extensibility rule 9)
+ * @param unreadItems items it took that can't be read, as saved: written back, and sent to the output's unread list when the job
+ *                 is cancelled or its body has gone; used up when it finishes, as the readable ones are
  */
-public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, DustCost paid, List<ItemStack> items, Optional<UUID> paidBy, int progress, int total) {
+public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, DustCost paid, List<ItemStack> items, Optional<UUID> paidBy, int progress, int total,
+                            List<Tag> unreadResults, List<Tag> unreadItems) {
     public static final Codec<ReplicatorJob> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("recipe").forGetter(ReplicatorJob::recipe),
             // Jobs saved before multi-output recipes have a single "result".
             ItemStack.CODEC.lenientOptionalFieldOf("result").forGetter(job -> Optional.empty()),
             // A job with a result that has gone stays in the queue, so a cancel can still give back what it took.
-            ModCodecs.eachOnItsOwn(ItemStack.CODEC, "a Replicator job's result").optionalFieldOf("results", List.of()).forGetter(ReplicatorJob::results),
+            ModCodecs.keepingUnread(ItemStack.CODEC, "a Replicator job's result").optionalFieldOf("results", ModCodecs.Kept.none())
+                    .forGetter(job -> new ModCodecs.Kept<>(job.results, job.unreadResults)),
             DustCost.CODEC.optionalFieldOf("paid", DustCost.NONE).forGetter(ReplicatorJob::paid),
-            ModCodecs.eachOnItsOwn(ItemStack.CODEC, "an item a Replicator job took").optionalFieldOf("items", List.of()).forGetter(ReplicatorJob::items),
+            ModCodecs.keepingUnread(ItemStack.CODEC, "an item a Replicator job took").optionalFieldOf("items", ModCodecs.Kept.none())
+                    .forGetter(job -> new ModCodecs.Kept<>(job.items, job.unreadItems)),
             UUIDUtil.CODEC.optionalFieldOf("paid_by").forGetter(ReplicatorJob::paidBy),
             Codec.INT.optionalFieldOf("progress", 0).forGetter(ReplicatorJob::progress),
             Codec.INT.optionalFieldOf("total", 1).forGetter(ReplicatorJob::total)
     ).apply(instance, (recipe, single, results, paid, items, paidBy, progress, total) -> new ReplicatorJob(recipe,
-            results.isEmpty() ? single.map(List::of).orElse(List.of()) : results, paid, items, paidBy, progress, total)));
+            results.read().isEmpty() && results.unread().isEmpty() ? single.map(List::of).orElse(List.of()) : results.read(), paid, items.read(), paidBy,
+            progress, total, results.unread(), items.unread())));
 
     private static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> STACKS = ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list());
     private static final StreamCodec<io.netty.buffer.ByteBuf, Optional<UUID>> BODY = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
@@ -57,9 +66,16 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
             buf -> new ReplicatorJob(ResourceLocation.STREAM_CODEC.decode(buf), STACKS.decode(buf), DustCost.STREAM_CODEC.decode(buf), STACKS.decode(buf),
                     BODY.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
 
+    /** A job with nothing kept unread: every new one, and every one the client is sent. */
+    public ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, DustCost paid, List<ItemStack> items, Optional<UUID> paidBy, int progress, int total) {
+        this(recipe, results, paid, items, paidBy, progress, total, List.of(), List.of());
+    }
+
     public ReplicatorJob {
         results = results.stream().map(ItemStack::copy).toList();
         items = items.stream().map(ItemStack::copy).toList();
+        unreadResults = unreadResults.stream().map(Tag::copy).toList();
+        unreadItems = unreadItems.stream().map(Tag::copy).toList();
     }
 
     /** The first result (the one shown), or empty. */
@@ -80,7 +96,7 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
     }
 
     ReplicatorJob advanced(int steps) {
-        return new ReplicatorJob(recipe, results, paid, items, paidBy, Math.min(total, progress + steps), total);
+        return new ReplicatorJob(recipe, results, paid, items, paidBy, Math.min(total, progress + steps), total, unreadResults, unreadItems);
     }
 
     /** Whether nothing this job makes could be read back (an item's mod gone, say): it can only give back what it took. */

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
  * Immutable; every change produces a new instance.
  */
 public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, List<ResourceKey<Milestone>> unlocked, int blocksPlaced,
-                             List<ResourceLocation> itemsMade, List<ResourceLocation> dimensionsVisited) {
+                             List<ResourceLocation> itemsMade, List<ResourceLocation> dimensionsVisited, List<Tag> unreadJobs, List<Tag> unreadItems) {
     public static final int MAX_JOBS = 5;
     public static final int BUFFER_SLOTS = 9;
 
@@ -32,13 +33,17 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
     public static final Codec<ReplicatorData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             // Lenient: a field that no longer parses (e.g. an item from a removed mod) resets instead of failing the load. Jobs and the
             // buffer hold the player's own things, so one bad entry costs that entry and not the list.
-            ModCodecs.eachOnItsOwn(ReplicatorJob.CODEC, "a Replicator job").lenientOptionalFieldOf("jobs", List.of()).forGetter(ReplicatorData::jobs),
-            ModCodecs.eachOnItsOwn(ItemStack.CODEC, "an item in the Replicator's output").lenientOptionalFieldOf("buffer", List.of()).forGetter(ReplicatorData::buffer),
+            // A job or an output item that can't be read (its mod gone) is kept as saved, after the rest, so it comes back with its mod.
+            ModCodecs.keepingUnread(ReplicatorJob.CODEC, "a Replicator job").lenientOptionalFieldOf("jobs", ModCodecs.Kept.none())
+                    .forGetter(data -> new ModCodecs.Kept<>(data.jobs, data.unreadJobs)),
+            ModCodecs.keepingUnread(ItemStack.CODEC, "an item in the Replicator's output").lenientOptionalFieldOf("buffer", ModCodecs.Kept.none())
+                    .forGetter(data -> new ModCodecs.Kept<>(data.buffer, data.unreadItems)),
             ModCodecs.key(VoidReclaimerRegistries.MILESTONE).listOf().lenientOptionalFieldOf("unlocked", List.of()).forGetter(ReplicatorData::unlocked),
             Codec.INT.lenientOptionalFieldOf("blocks_placed", 0).forGetter(ReplicatorData::blocksPlaced),
             ModCodecs.ID.listOf().lenientOptionalFieldOf("items_made", List.of()).forGetter(ReplicatorData::itemsMade),
             ModCodecs.ID.listOf().lenientOptionalFieldOf("dimensions_visited", List.of()).forGetter(ReplicatorData::dimensionsVisited)
-    ).apply(instance, ReplicatorData::new));
+    ).apply(instance, (jobs, buffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited) -> new ReplicatorData(jobs.read(), buffer.read(), unlocked,
+            blocksPlaced, itemsMade, dimensionsVisited, jobs.unread(), buffer.unread())));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ReplicatorData> STREAM_CODEC = StreamCodec.composite(
             ReplicatorJob.STREAM_CODEC.apply(ByteBufCodecs.list()), ReplicatorData::jobs,
@@ -55,9 +60,17 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
      */
     public static volatile BiConsumer<ReplicatorData, ReplicatorData> clientSyncListener = (previous, current) -> {};
 
+    /** Data with nothing kept unread: a new player's, and what the client is sent (only the server keeps and saves the rest). */
+    public ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, List<ResourceKey<Milestone>> unlocked, int blocksPlaced,
+                          List<ResourceLocation> itemsMade, List<ResourceLocation> dimensionsVisited) {
+        this(jobs, buffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited, List.of(), List.of());
+    }
+
     public ReplicatorData {
         jobs = List.copyOf(jobs);
         buffer = List.copyOf(buffer);
+        unreadJobs = unreadJobs.stream().map(Tag::copy).toList();
+        unreadItems = unreadItems.stream().map(Tag::copy).toList();
         unlocked = List.copyOf(unlocked);
         itemsMade = List.copyOf(itemsMade);
         dimensionsVisited = List.copyOf(dimensionsVisited);
@@ -77,11 +90,11 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
     }
 
     public ReplicatorData withJobs(List<ReplicatorJob> newJobs) {
-        return new ReplicatorData(newJobs, buffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited);
+        return new ReplicatorData(newJobs, buffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited, unreadJobs, unreadItems);
     }
 
     public ReplicatorData withBuffer(List<ItemStack> newBuffer) {
-        return new ReplicatorData(jobs, newBuffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited);
+        return new ReplicatorData(jobs, newBuffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited, unreadJobs, unreadItems);
     }
 
     public ReplicatorData withUnlocked(ResourceKey<Milestone> milestone) {
@@ -90,7 +103,7 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
         }
         List<ResourceKey<Milestone>> list = new ArrayList<>(unlocked);
         list.add(milestone);
-        return new ReplicatorData(jobs, buffer, list, blocksPlaced, itemsMade, dimensionsVisited);
+        return new ReplicatorData(jobs, buffer, list, blocksPlaced, itemsMade, dimensionsVisited, unreadJobs, unreadItems);
     }
 
     public ReplicatorData withoutUnlocked(ResourceKey<Milestone> milestone) {
@@ -99,11 +112,21 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
         }
         List<ResourceKey<Milestone>> list = new ArrayList<>(unlocked);
         list.remove(milestone);
-        return new ReplicatorData(jobs, buffer, list, blocksPlaced, itemsMade, dimensionsVisited);
+        return new ReplicatorData(jobs, buffer, list, blocksPlaced, itemsMade, dimensionsVisited, unreadJobs, unreadItems);
+    }
+
+    /** Adds items that can't be read, as saved, to the output's unread list: a cancelled, finished or lost job's. */
+    public ReplicatorData withUnreadItems(List<Tag> more) {
+        if (more.isEmpty()) {
+            return this;
+        }
+        List<Tag> all = new ArrayList<>(unreadItems);
+        all.addAll(more);
+        return new ReplicatorData(jobs, buffer, unlocked, blocksPlaced, itemsMade, dimensionsVisited, unreadJobs, all);
     }
 
     public ReplicatorData withBlocksPlaced(int count) {
-        return new ReplicatorData(jobs, buffer, unlocked, count, itemsMade, dimensionsVisited);
+        return new ReplicatorData(jobs, buffer, unlocked, count, itemsMade, dimensionsVisited, unreadJobs, unreadItems);
     }
 
     /** Remembers that the player has had the item {@code id}; a no-op when already recorded. */
@@ -113,7 +136,7 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
         }
         List<ResourceLocation> list = new ArrayList<>(dimensionsVisited);
         list.add(id);
-        return new ReplicatorData(jobs, buffer, unlocked, blocksPlaced, itemsMade, list);
+        return new ReplicatorData(jobs, buffer, unlocked, blocksPlaced, itemsMade, list, unreadJobs, unreadItems);
     }
 
     public ReplicatorData withItemMade(ResourceLocation id) {
@@ -122,7 +145,7 @@ public record ReplicatorData(List<ReplicatorJob> jobs, List<ItemStack> buffer, L
         }
         List<ResourceLocation> list = new ArrayList<>(itemsMade);
         list.add(id);
-        return new ReplicatorData(jobs, buffer, unlocked, blocksPlaced, list, dimensionsVisited);
+        return new ReplicatorData(jobs, buffer, unlocked, blocksPlaced, list, dimensionsVisited, unreadJobs, unreadItems);
     }
 
     /** Milestones present in {@code current} but not in {@code previous}, in unlock order. */

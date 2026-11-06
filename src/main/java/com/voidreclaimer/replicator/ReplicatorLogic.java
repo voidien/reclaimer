@@ -41,16 +41,19 @@ public final class ReplicatorLogic {
     public static Lost loseBody(ReplicatorData data, DustData dust, Optional<UUID> body, float capacity) {
         List<ReplicatorJob> kept = new ArrayList<>();
         List<ItemStack> items = new ArrayList<>();
+        List<net.minecraft.nbt.Tag> unread = new ArrayList<>();
         DustData left = dust;
         for (ReplicatorJob job : data.jobs()) {
             if (!job.items().isEmpty() && job.paidBy().equals(body)) {
                 items.addAll(job.items());
+                // Unreadable items can't go into a wreck as stacks: they wait in the output's unread list, in the same save as the job's end.
+                unread.addAll(job.unreadItems());
                 left = job.paid().giveTo(left, capacity);
             } else {
                 kept.add(job);
             }
         }
-        return new Lost(items.isEmpty() ? data : data.withJobs(kept), left, items);
+        return new Lost(items.isEmpty() ? data : data.withJobs(kept).withUnreadItems(unread), left, items);
     }
 
     /** Outcome of queueing: the result code and, when queued, the new data and dust. */
@@ -91,7 +94,8 @@ public final class ReplicatorLogic {
         }
         List<ReplicatorJob> jobs = new ArrayList<>(data.jobs());
         ReplicatorJob removed = jobs.remove(index);
-        return new Queued(QueueResult.QUEUED, data.withJobs(jobs), removed.paid().giveTo(dust, capacity));
+        // What it took that can't be read waits in the output's unread list, as saved, for its mod.
+        return new Queued(QueueResult.QUEUED, data.withJobs(jobs).withUnreadItems(removed.unreadItems()), removed.paid().giveTo(dust, capacity));
     }
 
     /**
@@ -144,7 +148,7 @@ public final class ReplicatorLogic {
             }
             List<ReplicatorJob> jobs = new ArrayList<>(data.jobs());
             jobs.remove(0);
-            return new Tick(data.withJobs(jobs), job.results(), false);
+            return new Tick(data.withJobs(jobs).withUnreadItems(job.unreadResults()), job.results(), false);
         }
         List<ReplicatorJob> jobs = new ArrayList<>(data.jobs());
         ReplicatorJob advanced = job.advanced(Math.max(1, steps));
@@ -152,7 +156,8 @@ public final class ReplicatorLogic {
         ReplicatorData updated = data.withJobs(jobs);
         if (advanced.isDone() && hasRoom(updated, advanced)) {
             jobs.remove(0);
-            return new Tick(updated.withJobs(jobs), advanced.results(), true);
+            // Results that can't be read wait in the output's unread list, as saved, for their mod.
+            return new Tick(updated.withJobs(jobs).withUnreadItems(advanced.unreadResults()), advanced.results(), true);
         }
         return new Tick(updated, List.of(), true);
     }
