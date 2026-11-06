@@ -535,4 +535,83 @@ public final class ReplicatorGameTests {
         TestPlayers.remove(player);
         helper.succeed();
     }
+
+    /**
+     * Extensibility rule 9: a job's items and results, a whole job, and an output item that can't be read (their mod gone) are kept as
+     * saved and written back; a cancel, a finish or a body gone sends a job's unread items to the output's unread list, never nowhere.
+     */
+    @GameTest(template = "empty")
+    public static void aGoneModsItemsWaitInTheReplicator(GameTestHelper helper) {
+        var ops = net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, helper.getLevel().registryAccess());
+        ReplicatorJob job = new ReplicatorJob(VoidReclaimer.id("replicator/scaffold"), List.of(new ItemStack(Items.IRON_INGOT)), DustCost.of(4, 0, 0, 0),
+                List.of(new ItemStack(Items.COBBLESTONE, 2)), java.util.Optional.empty(), 0, 2);
+        ReplicatorData plain = ReplicatorData.EMPTY.withJobs(List.of(job)).withBuffer(List.of(new ItemStack(Items.STICK)));
+        net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) ReplicatorData.CODEC.encodeStart(ops, plain).getOrThrow();
+        net.minecraft.nbt.ListTag jobs = saved.getList("jobs", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        net.minecraft.nbt.CompoundTag jobTag = jobs.getCompound(0);
+        jobTag.getList("items", net.minecraft.nbt.Tag.TAG_COMPOUND).add(gone("gone_mod:paid"));
+        jobTag.getList("results", net.minecraft.nbt.Tag.TAG_COMPOUND).add(gone("gone_mod:made"));
+        net.minecraft.nbt.CompoundTag badJob = jobTag.copy();
+        badJob.putString("recipe", "Not An Id!");
+        jobs.add(badJob);
+        saved.getList("buffer", net.minecraft.nbt.Tag.TAG_COMPOUND).add(gone("gone_mod:output"));
+
+        ReplicatorData data = ReplicatorData.CODEC.parse(ops, saved).getOrThrow();
+        ReplicatorJob read = data.jobs().isEmpty() ? null : data.jobs().get(0);
+        helper.assertTrue(data.jobs().size() == 1 && data.unreadJobs().size() == 1, "jobs read as " + data.jobs() + ", kept " + data.unreadJobs());
+        helper.assertTrue(read != null && read.items().size() == 1 && read.results().size() == 1 && read.unreadItems().size() == 1
+                && read.unreadResults().size() == 1, "the job read as " + read);
+        helper.assertTrue(data.buffer().size() == 1 && data.unreadItems().size() == 1, "the output read as " + data.buffer() + ", kept " + data.unreadItems());
+        helper.assertTrue(ReplicatorData.CODEC.encodeStart(ops, data).getOrThrow().equals(saved), "not written back as saved");
+        var milestone = net.minecraft.resources.ResourceKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.MILESTONE, VoidReclaimer.id("kept_test"));
+        ReplicatorData changed = data.withBuffer(List.of()).withBlocksPlaced(3).withJobs(data.jobs()).withUnlocked(milestone).withoutUnlocked(milestone)
+                .withDimensionVisited(VoidReclaimer.id("kept_test")).withItemMade(VoidReclaimer.id("kept_test")).withUnreadItems(List.of());
+        helper.assertTrue(changed.unreadItems().equals(data.unreadItems()) && changed.unreadJobs().equals(data.unreadJobs()),
+                "a change to the data lost what was kept");
+        ReplicatorData worked = ReplicatorLogic.tick(data, true).data();
+        helper.assertTrue(worked.jobs().size() == 1 && worked.jobs().get(0).unreadItems().equals(read.unreadItems()), "a tick of work lost the job's kept items");
+
+        ReplicatorData cancelled = ReplicatorLogic.cancel(data, DustData.EMPTY, 0, 1000f).data();
+        helper.assertTrue(cancelled.unreadItems().size() == 2 && cancelled.unreadItems().contains(gone("gone_mod:paid")),
+                "a cancel left the job's unreadable item nowhere: " + cancelled.unreadItems());
+        ReplicatorData finished = ReplicatorLogic.tick(data, true, 5).data();
+        helper.assertTrue(finished.jobs().isEmpty() && finished.unreadItems().contains(gone("gone_mod:made")) && !finished.unreadItems().contains(gone("gone_mod:paid")),
+                "a finish didn't hand on the unreadable result, or gave back what it used: " + finished.unreadItems());
+        // A job that was done but waited for room finishes on a later tick, by another path.
+        ReplicatorJob done = new ReplicatorJob(read.recipe(), read.results(), read.paid(), read.items(), read.paidBy(), read.total(), read.total(),
+                read.unreadResults(), read.unreadItems());
+        ReplicatorData waited = ReplicatorLogic.tick(data.withJobs(List.of(done)), true).data();
+        helper.assertTrue(waited.jobs().isEmpty() && waited.unreadItems().contains(gone("gone_mod:made")),
+                "a job that waited for room didn't hand on the unreadable result: " + waited.unreadItems());
+        ReplicatorLogic.Lost lost = ReplicatorLogic.loseBody(data, DustData.EMPTY, java.util.Optional.empty(), 1000f);
+        helper.assertTrue(lost.data().jobs().isEmpty() && lost.data().unreadItems().contains(gone("gone_mod:paid")),
+                "a body gone left the job's unreadable item nowhere: " + lost.data().unreadItems());
+        // A job that took only what can't be read still took items: only its body cancels it, and that body's loss ends it.
+        java.util.UUID shell = java.util.UUID.randomUUID();
+        ReplicatorJob onlyGone = new ReplicatorJob(read.recipe(), read.results(), read.paid(), List.of(), java.util.Optional.of(shell), 0, 2,
+                List.of(), read.unreadItems());
+        helper.assertTrue(!ReplicatorLogic.canCancel(onlyGone, java.util.Optional.empty(), id -> false), "another body could cancel a job that took a gone mod's item");
+        ReplicatorLogic.Lost shellLost = ReplicatorLogic.loseBody(data.withJobs(List.of(onlyGone)), DustData.EMPTY, java.util.Optional.of(shell), 1000f);
+        helper.assertTrue(shellLost.ended() && shellLost.data().jobs().isEmpty() && shellLost.data().unreadItems().contains(gone("gone_mod:paid")),
+                "a body's loss didn't end its job that took only a gone mod's item: " + shellLost.data().jobs());
+        // A job saved before multi-output recipes, with a single result from a gone mod, keeps it.
+        net.minecraft.nbt.CompoundTag legacy = (net.minecraft.nbt.CompoundTag) ReplicatorJob.CODEC.encodeStart(ops, job).getOrThrow();
+        legacy.remove("results");
+        legacy.put("result", gone("gone_mod:old"));
+        ReplicatorJob old = ReplicatorJob.CODEC.parse(ops, legacy).getOrThrow();
+        helper.assertTrue(old.results().isEmpty() && old.unreadResults().equals(List.of(gone("gone_mod:old"))), "an old job's gone result read as " + old);
+        legacy.put("result", new ItemStack(Items.IRON_INGOT).save(helper.getLevel().registryAccess()));
+        helper.assertTrue(ReplicatorJob.CODEC.parse(ops, legacy).getOrThrow().result().is(Items.IRON_INGOT), "an old job's result didn't read");
+
+        ReplicatorData again = ReplicatorData.CODEC.parse(ops, ReplicatorData.CODEC.encodeStart(ops, cancelled).getOrThrow()).getOrThrow();
+        helper.assertTrue(again.unreadItems().equals(cancelled.unreadItems()), "the output's kept items didn't survive a save");
+        helper.succeed();
+    }
+
+    private static net.minecraft.nbt.CompoundTag gone(String id) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", id);
+        tag.putInt("count", 1);
+        return tag;
+    }
 }
