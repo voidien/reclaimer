@@ -546,7 +546,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             if (job.unreadable()) {
                 // Nothing it makes could be read back: it is given back when it reaches the front (Replicator).
                 graphics.drawString(font, "?", x + 5, y + 4, UNREADABLE, false);
-                graphics.drawString(font, Component.translatable("replicator.void_reclaimer.unreadable"), barX, y + 4, UNREADABLE, false);
+                // Kept clear of the cancel "x": on two lines when it is too wide for one, cut only past that.
+                List<FormattedCharSequence> lines = font.split(Component.translatable("replicator.void_reclaimer.unreadable"), barWidth - 2);
+                if (lines.size() == 1) {
+                    graphics.drawString(font, lines.get(0), barX, y + 4, UNREADABLE, false);
+                } else {
+                    graphics.drawString(font, lines.get(0), barX, y, UNREADABLE, false);
+                    graphics.drawString(font, lines.get(1), barX, y + 9, UNREADABLE, false);
+                }
             } else {
                 graphics.renderItem(job.result(), x, y);
                 graphics.renderItemDecorations(font, job.result(), x, y);
@@ -561,7 +568,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (dragFrom >= 0 && dragFrom < data.jobs().size()) {
             graphics.renderItem(data.jobs().get(dragFrom).result(), mouseX - 8, mouseY - 8);
         } else if (data.jobs().size() > 2) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.drag_hint"), x + 62, top + 42, DIM, false);
+            // Under the last job: beside the title it ran out of the panel. Five jobs still leave a line above the output.
+            graphics.drawString(font, cut(Component.translatable("replicator.void_reclaimer.drag_hint").getString(), width), x, y + 1, DIM, false);
         }
         int bufferY = top + HEIGHT - 28 - 46;
         graphics.drawString(font, Component.translatable("replicator.void_reclaimer.output"), x, bufferY, ACCENT, false);
