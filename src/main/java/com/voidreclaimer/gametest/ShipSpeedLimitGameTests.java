@@ -139,14 +139,20 @@ public final class ShipSpeedLimitGameTests {
 
     /** Keeps the highest the deck's top reaches over {@code ticks}, while it lasts, then runs {@code done}. */
     private static void watch(GameTestHelper helper, HeldDecks.Deck deck, int ticks, double[] highest, Runnable done) {
+        watch(helper, deck, ticks, highest, () -> {}, done);
+    }
+
+    /** The same, running {@code each} at every watch too. */
+    private static void watch(GameTestHelper helper, HeldDecks.Deck deck, int ticks, double[] highest, Runnable each, Runnable done) {
         if (!deck.ship().isRemoved()) {
             highest[0] = Math.max(highest[0], deck.world(deck.top()).y);
         }
+        each.run();
         if (ticks == 0) {
             done.run();
             return;
         }
-        helper.runAfterDelay(1, () -> watch(helper, deck, ticks - 1, highest, done));
+        helper.runAfterDelay(1, () -> watch(helper, deck, ticks - 1, highest, each, done));
     }
 
     private static final double[] BENCH_SPEEDS = {200, 150, 100, 75, 50};
@@ -642,18 +648,26 @@ public final class ShipSpeedLimitGameTests {
                     long since = space.getGameTime();
                     double[] highestPushed = {Double.NEGATIVE_INFINITY};
                     double[] highestRam = {Double.NEGATIVE_INFINITY};
-                    watch(helper, pushed, 20, highestPushed, () -> {});
-                    watch(helper, ram, 20, highestRam, () -> {
+                    double[] furthestSeen = {0.0};
+                    // The test's own sampling can skip ticks: the highest the pushed deck's top got, and the furthest either went in one tick
+                    // (faster than the limit for a step shows as more than the limit's tick), from the ship history's exact samples. Read at
+                    // every watch, not once at the end: the history keeps ShipHistory.KEPT ticks, and 20 watches have taken over 40 ticks when
+                    // the server lagged, so a peak early in the push had dropped out by the end (a deck that reached the plate read as 10 short).
+                    Runnable fromHistory = () -> {
+                        if (!pushed.ship().isRemoved() && !ram.ship().isRemoved()) {
+                            highestPushed[0] = Math.max(highestPushed[0], highestTop(pushed, since));
+                            furthestSeen[0] = Math.max(furthestSeen[0], Math.max(furthestInATick(ram, since), furthestInATick(pushed, since)));
+                        }
+                    };
+                    watch(helper, pushed, 20, highestPushed, fromHistory, () -> {});
+                    watch(helper, ram, 20, highestRam, fromHistory, () -> {
+                        fromHistory.run();
                         double pushedTop = pushed.world(pushed.top()).y;
                         double ramTop = ram.world(ram.top()).y;
                         var ramSweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(ram.ship());
                         var pushedSweeps = com.voidreclaimer.ship.motion.ShipSweeper.sweeps(pushed.ship());
                         long ranOut = (ramSweeps == null ? 0 : ramSweeps.ranOut) + (pushedSweeps == null ? 0 : pushedSweeps.ranOut);
-                        // The furthest either went in one tick, from the ship history's exact samples: faster than the limit for a step shows
-                        // as more than the limit's tick.
-                        double furthest = Math.max(furthestInATick(ram, since), furthestInATick(pushed, since));
-                        // The test's own sampling can skip ticks: the highest the pushed deck's top got, from the ship history too.
-                        highestPushed[0] = Math.max(highestPushed[0], highestTop(pushed, since));
+                        double furthest = furthestSeen[0];
                         String facts = String.format(Locale.ROOT, "plate %.1f above: the pushed deck's top reached %.2f and ended at %.2f, the ram's ended at %.2f, the plate at %d,"
                                 + " passes ran out %d times, furthest in a tick %.2f (the limit's %.2f)", plateAbove, highestPushed[0], pushedTop, ramTop, plateY, ranOut,
                                 furthest, limit / 20.0);
