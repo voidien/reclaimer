@@ -1006,6 +1006,7 @@
   "message.void_reclaimer.separate.separated": "Separated. The drive half holds here until it is linked.",
   "message.void_reclaimer.shell.not_yours": "This shell belongs to someone else",
   "message.void_reclaimer.shell.scrapped": "Shell scrapped. Its contents stay in the wreck.",
+  "message.void_reclaimer.shell.unknown_chassis": "This shell's chassis (%s) has no body to unfold into.",
   "message.void_reclaimer.ship_light.energy": ", %s / %s FE, %s FE/t",
   "message.void_reclaimer.ship_portal.blocked": "The far side of the portal is not clear for the ship.",
   "message.void_reclaimer.ship_portal.crossed": "The ship came through the portal.",
