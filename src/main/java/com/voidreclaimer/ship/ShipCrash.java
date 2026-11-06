@@ -33,7 +33,9 @@ import org.joml.Vector3d;
 /**
  * Ships breaking things. Each tick the server compares a ship's speed with the last tick's: a ship whose speed changed a lot all at once has
  * hit something, or been hit, so a light ship rammed by a heavy one counts as well as the heavy one that stopped. Only then does it look at
- * what: the hull's blocks that ran into the world's or another ship's, the weakest first, by the same rule as a body's crash. Nothing here
+ * what: the hull's blocks that ran into the world's or another ship's, the weakest first, by the same rule as a body's crash, and past
+ * {@code crash.morePast} more of them in step with the speed. A ship the sweep of fast ships stopped goes by how fast it closed, so a bounce
+ * breaks no more than a dead stop. Nothing here
  * touches Sable's collision callbacks: one on every block turns off its collider culling, and changing a block inside the physics step can
  * hang the server.
  */
@@ -75,21 +77,31 @@ public final class ShipCrash {
         if (before != null) {
             // Towards what it hit: where it was going for a ship that stopped, and back the way it came from for one that was hit.
             Vec3 change = new Vec3(before.x - now.x, before.y - now.y, before.z - now.z);
-            if (change.length() > Config.CRASH_SAFE_SPEED.get()) {
-                hit(level, ship, change.normalize(), change.length());
+            // Stopped by the sweep of fast ships this tick: how fast it closed, so a bounce, a bigger change of speed, breaks no more than a
+            // dead stop would.
+            double speed = change.length();
+            double reach = REACH;
+            double closed = com.voidreclaimer.ship.motion.ShipSweeper.closedThisTick(ship);
+            if (!Double.isNaN(closed)) {
+                speed = Math.min(speed, closed);
+                // A ship that bounced has gone on since, as far as a tick at its speed now: look that much further for what it hit.
+                reach += now.length() / 20.0;
+            }
+            if (speed > Config.CRASH_SAFE_SPEED.get()) {
+                hit(level, ship, change.normalize(), speed, reach);
             }
         }
     }
 
-    private static void hit(ServerLevel level, ServerSubLevel ship, Vec3 way, double speed) {
+    private static void hit(ServerLevel level, ServerSubLevel ship, Vec3 way, double speed, double reach) {
         double mass = ship.getMassTracker() == null ? NO_MASS : ship.getMassTracker().getMass();
         double hardest = CrashRules.hardness(speed, mass, Config.CRASH_SAFE_SPEED.get());
         Set<BlockPos> seen = new HashSet<>();
         List<Target> targets = new ArrayList<>();
-        List<ServerSubLevel> others = others(level, ship);
+        List<ServerSubLevel> others = others(level, ship, reach);
         for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
             Vec3 at = ship.logicalPose().transformPosition(Vec3.atCenterOf(block));
-            for (double ahead = 0.5; ahead <= REACH; ahead += 0.5) {
+            for (double ahead = 0.5; ahead <= reach; ahead += 0.5) {
                 BlockPos met = solidAt(level, others, at.add(way.scale(ahead)));
                 if (met != null) {
                     add(targets, seen, level, met, hardest);
@@ -98,14 +110,15 @@ public final class ShipCrash {
                 }
             }
         }
-        targets.stream().sorted(Comparator.comparingDouble(Target::hardness)).limit(CrashRules.blocks(speed, mass, Config.CRASH_SAFE_SPEED.get(), Config.CRASH_MOST_BLOCKS.get()))
+        int most = CrashRules.mostForShip(speed, Config.CRASH_MOST_BLOCKS.get(), Config.CRASH_MORE_PAST.get());
+        targets.stream().sorted(Comparator.comparingDouble(Target::hardness)).limit(CrashRules.blocks(speed, mass, Config.CRASH_SAFE_SPEED.get(), most))
                 .forEach(target -> breakBlock(level, target.pos(), speed));
     }
 
     /** The ships close enough to {@code ship} to have been what it hit. */
-    private static List<ServerSubLevel> others(ServerLevel level, ServerSubLevel ship) {
+    private static List<ServerSubLevel> others(ServerLevel level, ServerSubLevel ship, double reach) {
         BoundingBox3d near = new BoundingBox3d(ship.boundingBox());
-        near.expand(REACH, near);
+        near.expand(reach, near);
         List<ServerSubLevel> others = new ArrayList<>();
         for (SubLevelAccess other : SableCompanion.INSTANCE.getAllIntersecting(level, near)) {
             if (other != ship && other instanceof ServerSubLevel found) {
