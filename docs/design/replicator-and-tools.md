@@ -18,6 +18,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Up to 3 per player, each with 0–3 charges. A charge costs Metallic 10 + Silicate 10, or sunlight refills it slowly.
   - The core UI renames it. On death the death screen lists charged cores; picking one spends a charge on respawn, with the deep space spawn as the free default.
   - Items drop and float at the death spot; the HUD death marker points there.
+  - A core has its own id (`BackupCoreBlockEntity.id`), kept wherever it goes. Built into a station, set down again or carried through the portal, its block is new, so the core lists itself again with its owner once they are online, replacing where it was, and the choice for the next respawn follows it. Aboard a station it is listed by the ship's own coordinates, and its owner's reach to rename or charge it is measured where it is in the world.
 - Logic for nanites and the tether lives in plain classes (`Nanites`, `Tether`) so Phase 5a can run them from body modules.
 - **Milestones:** First Dust opens the Backup Core; First Structure (a first base: a Backup Core made and 10 blocks placed) unlocks the Tether Anchor; Diversified is 2 dust kinds gathered; Expansion is 200 gathered of one kind; Starship needs Expansion first.
 - **Starter nebula:** an opt-in `voidReclaimerStarterNebula` game rule (off by default), locked when the world is created; its center reaches the client through `DustFieldSeed`.

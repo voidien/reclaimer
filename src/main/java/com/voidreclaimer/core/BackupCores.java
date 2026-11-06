@@ -51,7 +51,7 @@ public final class BackupCores {
     }
 
     private static BackupCoreList.Entry entry(ServerLevel level, BackupCoreBlockEntity core) {
-        return new BackupCoreList.Entry(at(level, core.getBlockPos()), core.name(), core.charges());
+        return new BackupCoreList.Entry(at(level, core.getBlockPos()), core.name(), core.charges(), Optional.of(core.id()));
     }
 
     static void register(ServerPlayer player, BackupCoreBlockEntity core) {
@@ -66,6 +66,25 @@ public final class BackupCores {
         if (owner != null) {
             store(owner, list(owner).with(entry(level, core)));
         }
+    }
+
+    /**
+     * Makes sure the owner's list has {@code core} where it is now, replacing where it was: a core built into a station, set down again
+     * or carried through the portal is a new block, and its old place was unlisted or is gone. A core missing from a full list stays
+     * off it. Returns false while the owner is offline, so it is tried again.
+     */
+    static boolean relist(ServerLevel level, BackupCoreBlockEntity core) {
+        ServerPlayer owner = online(level.getServer(), core.owner());
+        if (owner == null) {
+            return false;
+        }
+        core.setChanged();
+        BackupCoreList list = list(owner);
+        BackupCoreList.Entry entry = entry(level, core);
+        if (list.has(entry) || !list.isFull()) {
+            store(owner, list.with(entry));
+        }
+        return true;
     }
 
     static void onCoreRemoved(ServerLevel level, BlockPos pos, @Nullable UUID ownerId) {
@@ -106,8 +125,7 @@ public final class BackupCores {
                 continue;
             }
             BackupCoreBlockEntity core = core(player, entry.pos());
-            updated = core == null ? updated.without(entry.pos())
-                    : updated.with(new BackupCoreList.Entry(entry.pos(), core.name(), core.charges()));
+            updated = core == null ? updated.without(entry.pos()) : updated.with(entry(level, core));
         }
         store(player, updated);
     }
@@ -159,11 +177,13 @@ public final class BackupCores {
         return count;
     }
 
+    /** The owner's core at {@code pos} within reach: measured where it is in the world, through its ship's pose when it is built into one. */
     @Nullable
     private static BackupCoreBlockEntity usable(ServerPlayer player, BlockPos pos) {
-        if (player.level().getBlockEntity(pos) instanceof BackupCoreBlockEntity core
+        Vec3 where = com.voidreclaimer.ship.Ships.worldCentre(player.serverLevel(), pos);
+        if (where != null && player.level().getBlockEntity(pos) instanceof BackupCoreBlockEntity core
                 && core.isOwnedBy(player.getUUID())
-                && player.position().distanceTo(Vec3.atCenterOf(pos)) <= USE_DISTANCE) {
+                && player.position().distanceTo(where) <= USE_DISTANCE) {
             return core;
         }
         return null;
