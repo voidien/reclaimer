@@ -1,0 +1,4 @@
+## Fix: a held player or shell was not drawn in its ship's frame
+- **Found** going over the repository (the owner's ask of 2026-11-06). `HeldClient` moves a body held on a ship to its place as the ship is drawn, in `RenderLivingEvent.Pre`/`Post`. Our bodies are drawn by `BodyRenderer`, which no such event surrounds: a player's render is cancelled in `RenderPlayerEvent.Pre` (`BodyRenderEvents`) before the living event, and a shell's `BodyHostRenderer` is not a living renderer. So a held player or shell was drawn at its own position, a tick behind the ship and unturned.
+- **Fix:** `HeldClient.push(entity, partial, pose)`, the move itself, is called around `BodyRenderer.render` in both places (popped in a `finally`); the living events still do it for other entities.
+- **Client check:** not yet run (the `client-test` skill: a body held on a turning deck, drawn on it).
