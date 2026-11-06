@@ -502,6 +502,14 @@ public final class ShipSpeedLimitGameTests {
                     helper.assertTrue(rammed != null && rammed.steps().stream().anyMatch(step -> step.events.stream().anyMatch(event ->
                             event instanceof com.voidreclaimer.debug.SweepTrace.Pushed push && push.by().equals(by) && push.given() > limit * 0.3)),
                             "the rammed deck's trace has no push from " + by + ": " + rammedLines);
+                    // And the ship overlay draws the meetings: where the rammer met the other and where it stopped against it.
+                    var shapes = new com.voidreclaimer.debug.DebugShapes();
+                    var shown = new java.util.ArrayList<String>();
+                    com.voidreclaimer.debug.ShipOverlay.add(space, ram.world(ram.top()), 32, shapes, shown);
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT ram overlay: {}", String.join(" | ", shown));
+                    long met = shapes.lines().stream().filter(line -> line.colour() == com.voidreclaimer.debug.ShipOverlay.SWEEP_MET).count();
+                    helper.assertTrue(shown.stream().anyMatch(line -> line.contains("sweep: met " + other)) && shown.stream().anyMatch(line -> line.contains("sweep: stopped against " + other))
+                            && met >= 2 * 13, "the overlay draws " + met + " sweep lines, with facts " + shown);
                     ram.remove(space);
                     hit.remove(space);
                     helper.succeed();

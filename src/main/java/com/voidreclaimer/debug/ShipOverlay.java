@@ -24,6 +24,11 @@ public final class ShipOverlay {
     public static final int VELOCITY = 0xFF40C0FF;
     public static final int FORCE_NOW = 0xFFFF9020;
     public static final int FORCE_MAX = 0xFF808080;
+    /** The sweep of fast ships: the box that met where it set out, where it met, what it met, and where and which way. */
+    public static final int SWEEP_FROM = 0xFF8A7A30;
+    public static final int SWEEP_MET = 0xFFFFE040;
+    public static final int SWEEP_OBSTACLE = 0xFFFF5050;
+    public static final int SWEEP_POINT = 0xFFFFFFFF;
     /** The longest thruster arrow, in blocks; the strongest thruster on the ship draws this long. */
     private static final double ARROW = 3.0;
 
@@ -102,6 +107,38 @@ public final class ShipOverlay {
         shapes.text(centre.add(0, 1, 0), line, BOX);
         facts.add("Ship " + line + String.format(java.util.Locale.ROOT, ", at %.1f %.1f %.1f", ship.logicalPose().position().x(), ship.logicalPose().position().y(), ship.logicalPose().position().z()));
         facts.add("  " + motion(ship));
+        sweepSights(ship, shapes, facts);
+    }
+
+    /**
+     * The sweep's meetings of the last few seconds ({@code ship/motion/ShipSweeper}): each as the ship's box where it set out (dim) and
+     * where it met (yellow), joined by a line, the box it met in red, and a white cross where they met with a red arrow the way in.
+     */
+    static void sweepSights(ServerSubLevel ship, DebugShapes shapes, List<String> facts) {
+        long now = ship.getLevel().getGameTime();
+        for (var sight : com.voidreclaimer.ship.motion.ShipSweeper.sights(ship)) {
+            shapes.box(sight.from(), SWEEP_FROM);
+            shapes.box(sight.met(), SWEEP_MET);
+            shapes.line(middle(sight.from()), middle(sight.met()), SWEEP_MET);
+            shapes.box(sight.obstacle(), SWEEP_OBSTACLE);
+            Vec3 at = sight.at();
+            shapes.line(at.add(-0.3, 0, 0), at.add(0.3, 0, 0), SWEEP_POINT);
+            shapes.line(at.add(0, -0.3, 0), at.add(0, 0.3, 0), SWEEP_POINT);
+            shapes.line(at.add(0, 0, -0.3), at.add(0, 0, 0.3), SWEEP_POINT);
+            shapes.arrow(at, sight.into(), SWEEP_OBSTACLE);
+            String line = "sweep: " + sight.label() + ", " + (now - sight.tick()) + " ticks ago";
+            shapes.text(at.add(0, 0.6, 0), line, SWEEP_MET);
+            facts.add(String.format(Locale.ROOT, "  %s, at %.2f %.2f %.2f, in along %.2f %.2f %.2f", line, at.x, at.y, at.z, sight.into().x, sight.into().y,
+                    sight.into().z));
+        }
+    }
+
+    private static Vec3 middle(List<Vec3> corners) {
+        Vec3 sum = Vec3.ZERO;
+        for (Vec3 corner : corners) {
+            sum = sum.add(corner);
+        }
+        return sum.scale(1.0 / corners.size());
     }
 
     /**
