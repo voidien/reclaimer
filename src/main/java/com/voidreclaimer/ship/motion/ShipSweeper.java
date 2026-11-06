@@ -2,6 +2,7 @@ package com.voidreclaimer.ship.motion;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.event.ShipHitEvent;
 import com.voidreclaimer.body.BodyBoxes;
 import com.voidreclaimer.body.BoxCollision;
 import com.voidreclaimer.debug.SweepTrace;
@@ -45,6 +46,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -59,7 +61,8 @@ import org.joml.Vector3dc;
  * <p>A ship that would meet something partway through the step is slowed for that step only, so it ends the step just touching it, a
  * little way in, and is given its speed back after: Sable's contact sees a ship only once it touches (measured: put even 0.02 short, it
  * passed through). At the next step's start it is touching and still closing, a meeting at once, and what drives the two together at the
- * point they meet is taken off, shared by their masses: a crash with no bounce. Sable only slows a hit on an edge (from 200 to 110 blocks
+ * point they meet is taken off, shared by their masses: a crash with no bounce, unless an addon gives it one or shares it otherwise
+ * ({@link ShipHitEvent}). Sable only slows a hit on an edge (from 200 to 110 blocks
  * a second, and on through the wall), so the sweep makes the stop itself. A ship already in something may stay as deep as it is: sliding
  * along a wall is swept like open space, and going deeper is a meeting at once. No ship is moved, only slowed, so every ship stays at the
  * same moment of the step; every fast ship is swept again while anything changed, each against the others' speeds as they now are, so a
@@ -337,14 +340,22 @@ public final class ShipSweeper {
                     // Never more than they close in a straight line: a turn alone must not kick a ship off what it touches.
                     double closing = Math.min(relative.dot(into), straight.dot(into));
                     if (relative.dot(into) > 0.0 && closing > 0.0) {
-                        double share = owner == null ? 1.0 : owner.mass / (moving.mass + owner.mass);
-                        moving.push(new Vector3d(into).mul(-closing * share));
-                        traced.events.add(new SweepTrace.Stopped(pass + 1, owner == null ? WORLD : name(owner.ship), closing, closing * share));
+                        // Shared by their masses, as a dead stop, unless an addon changes either.
+                        ShipHitEvent event = NeoForge.EVENT_BUS.post(new ShipHitEvent(level, moving.ship.getUniqueId(),
+                                owner == null ? null : owner.ship.getUniqueId(), vec(at), vec(into), closing, moving.mass,
+                                owner == null ? Double.POSITIVE_INFINITY : owner.mass, owner == null ? 1.0 : owner.mass / (moving.mass + owner.mass)));
+                        double share = event.getShare();
+                        double bounce = event.getBounce();
+                        // Whatever the share, they stop closing, and part at the bounce's share of how fast they closed.
+                        double taken = closing * (1.0 + bounce);
+                        moving.push(new Vector3d(into).mul(-taken * share));
+                        traced.events.add(new SweepTrace.Stopped(pass + 1, owner == null ? WORLD : name(owner.ship), closing, taken * share));
                         sight(level, moving, boxes.get(hit.box()), 0.0, new Vector3d(), obstacle, at, into, String.format(Locale.ROOT,
-                                "stopped against %s, closing %.1f", owner == null ? WORLD : name(owner.ship), closing));
+                                "stopped against %s, closing %.1f", owner == null ? WORLD : name(owner.ship), closing)
+                                + (bounce > 0.0 ? String.format(Locale.ROOT, ", bounce %.2f", bounce) : ""));
                         if (owner != null) {
-                            owner.push(new Vector3d(into).mul(closing * (1.0 - share)));
-                            owner.traced(level).events.add(new SweepTrace.Pushed(pass + 1, name(moving.ship), closing * (1.0 - share)));
+                            owner.push(new Vector3d(into).mul(taken * (1.0 - share)));
+                            owner.traced(level).events.add(new SweepTrace.Pushed(pass + 1, name(moving.ship), taken * (1.0 - share)));
                         }
                         sweeps.stopped++;
                         sweeps.lastTime = 0.0;

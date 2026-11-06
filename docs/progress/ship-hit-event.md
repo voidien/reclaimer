@@ -1,0 +1,17 @@
+## The ship layer, part 5a: a ship's hit for addons (`api.event.ShipHitEvent`)
+- **Why:** the owner's go on 2026-11-05 ("Build 1-7") for ship events, and their answers on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp, answered the same day):
+  - **Events:** a hit; came to rest; a per-ship speed limit; a public read of a ship's exact recent positions and speeds (instead of a moved event); anchored and let go, with the Station Anchor. Not chosen: woke, moved every tick.
+  - **What a hit event may change:** a bounce from 0 (a dead stop, as now) to 1, and how the stop is shared between two ships. Not chosen: only told, cancel.
+  - **Crashes at 200:** keep (faster means more broken), and a hit over 150 breaks more than 32 blocks.
+  - **Fragments:** keep drifting forever, and dust clouds slow ships and fragments as they slow a body.
+  - **An anchored station rammed:** "It can hold up to a certain amount of energy is used trying to nullify the crash": it gives way past a big enough hit, then holds again where it ends up; and it gives way with its switch going to drift.
+  - **An anchored station over 2,000 blocks:** "it starts using up the energy reserves more and more the more it's over the limit".
+- **Done:**
+  - `ShipHitEvent` (`api.event`, not cancellable): posted by `ShipSweeper` at each stop, a fast ship touching what it hit and still closing, before any speed is taken off. It gives the ship and the other (null for the world), where they touch, the way in, the closing speed and both masses (infinite for the world).
+  - `setBounce` (0 to 1) makes the stop take off the closing speed times one plus the bounce. `setShare` (between two ships, default the other's mass over both) says which ship loses it. Whatever the share, the two stop closing; against the world the share stays 1.
+  - The ship overlay's label for a stop adds the bounce when there is one, and the trace's stop and push show what was really taken.
+- **Tests:** `ShipEventGameTests` (new, for the ship events), with test listeners on ships named `vr_test_bounce` and `vr_test_unstoppable`:
+  - `anAddonCanMakeAShipBounceOffAWall`: a deck at 200 into a stone plate comes back at -200.0. The event says the world, at the plate (y 212.005), closing 200.0.
+  - `anAddonCanChangeHowAHitIsShared`: a deck at 200 that loses nothing rams an equal still one, and both go on at 200.00. The event names the other deck.
+  - Faults checked in one run, each caught by its own test: the bounce ignored (the deck stopped dead: slowest -0.0) and the share ignored (the ram split 100.00 and 100.00).
+- **Known:** a handler runs just before a physics step, so it must only set numbers. A ship pushing another into a wall can be stopped against it, and so asked, more than once in a step.

@@ -146,11 +146,13 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
     A deck ramming an equal still one leaves both at exactly half its speed. The tilted bench (`shipSweepTurnedBench`) got 0 of 4 through at every speed, at two and six steps; raw it was up to 4 of 4.
   - **Cost:** 6 µs a sweep for a 25-block deck in open space, 30 µs beside a wall; eight decks at 200 beside walls take 0.5 ms a tick. Slow ships pay a speed check only. The whole ship layer on the heaviest scene: 0.08 ms a tick.
   - With the sweep off, the limit falls back to Sable's steps: 5/6 of a block a step, 16.7 blocks a second per step a tick, with a log warning.
+  - **A hit for addons** (`ShipHitEvent`): each stop of the sweep asks the event first, so an addon can give it a bounce (0 to 1) or, between two ships, share it otherwise than by mass. Whatever the share, the two stop closing. Not cancellable: a ship let through would pass through what it hit.
   - **Its trace:** `debug sweep [ship]` prints a ship's last 40 steps in the sweep (`debug/SweepTrace`): what each met, slowed, stopped or pushed, passes, µs, and what was given back.
   - The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
 - **To come, in order:**
-  - ship events for addons;
-  - the Station Anchor: a small station core that holds its station exactly still, up to 2,000 blocks, Replicator speed 1.5;
+  - ship events for addons (the owner's answers of 2026-11-05: a hit, built; came to rest; a per-ship speed limit; a public read of ship history; anchored and let go with the Anchor);
+  - the owner's two picks on crashes and fragments: a hit over 150 blocks a second breaks more than 32 blocks, and dust clouds slow ships and fragments as they slow a body;
+  - the Station Anchor: a small station core that holds its station exactly still, up to 2,000 blocks, Replicator speed 1.5. The owner's answers of 2026-11-05: it holds with energy, so a hit is met from an energy reserve and past what that can hold it gives way (then holds again where it ends up, or its switch goes to drift); a station over 2,000 blocks drains the reserve faster the further over it is;
   - then the extras the owner chose:
     - a Helm switch for dampeners on empty ships;
     - the Mag Clamp lock: rock, ships and wrecks, pulled gently together;

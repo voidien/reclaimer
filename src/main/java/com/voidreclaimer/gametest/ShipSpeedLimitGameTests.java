@@ -28,7 +28,7 @@ import org.joml.Vector3d;
 public final class ShipSpeedLimitGameTests {
     private ShipSpeedLimitGameTests() {}
 
-    private static ServerLevel space(GameTestHelper helper) {
+    static ServerLevel space(GameTestHelper helper) {
         return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
     }
 
@@ -139,7 +139,7 @@ public final class ShipSpeedLimitGameTests {
      * Each sweep test's setup: the owner's 200, whatever an older config file says, and crashes breaking nothing, so a deck can't break up
      * on its way through and a deck above the plate went through it.
      */
-    private static void sweepSetup() {
+    static void sweepSetup() {
         if (limitBefore == null) {
             limitBefore = Config.SHIP_SPEED_LIMIT.get();
             breaksBefore = Config.CRASH_BREAKS_BLOCKS.get();
@@ -149,7 +149,7 @@ public final class ShipSpeedLimitGameTests {
     }
 
     /** After each sweep batch, so a test that fails can't leave its settings for the rest of the run. */
-    private static void sweepRestore() {
+    static void sweepRestore() {
         if (limitBefore != null) {
             Config.SHIP_SPEED_LIMIT.set(limitBefore);
             Config.CRASH_BREAKS_BLOCKS.set(breaksBefore);

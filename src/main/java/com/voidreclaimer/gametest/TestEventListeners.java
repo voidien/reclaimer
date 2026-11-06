@@ -75,6 +75,31 @@ public final class TestEventListeners {
         }
     }
 
+    /** A ship by this name, hit or hitting, parts from what it hit as fast as they closed: a full bounce. */
+    public static final String BOUNCE = "vr_test_bounce";
+    /** A ship by this name, hitting another, loses nothing: the other ship takes the whole stop, an armoured ram. */
+    public static final String UNSTOPPABLE = "vr_test_unstoppable";
+    /** The hits of ships with the test names above, in order, for the tests to read. */
+    public static final java.util.List<com.voidreclaimer.api.event.ShipHitEvent> SHIP_HITS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onShipHit(com.voidreclaimer.api.event.ShipHitEvent event) {
+        var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel());
+        var ship = container.getSubLevel(event.getShip());
+        var other = event.getOther() == null ? null : container.getSubLevel(event.getOther());
+        String name = ship == null ? null : ship.getName();
+        String otherName = other == null ? null : other.getName();
+        if (BOUNCE.equals(name) || BOUNCE.equals(otherName)) {
+            event.setBounce(1.0);
+        }
+        if (UNSTOPPABLE.equals(name)) {
+            event.setShare(0.0);
+        }
+        if (BOUNCE.equals(name) || BOUNCE.equals(otherName) || UNSTOPPABLE.equals(name) || UNSTOPPABLE.equals(otherName)) {
+            SHIP_HITS.add(event);
+        }
+    }
+
     @SubscribeEvent
     static void refuseHold(com.voidreclaimer.api.event.BodyHoldEvent.Enter event) {
         if (event.getEntity().getTags().contains(REFUSE_HOLD)) {
