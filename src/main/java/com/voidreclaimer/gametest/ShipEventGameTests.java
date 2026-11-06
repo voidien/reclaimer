@@ -192,7 +192,77 @@ public final class ShipEventGameTests {
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_hit_event")
     public static void anArmouredRamPushingIntoAWallStillStops(GameTestHelper helper) {
         ShipSpeedLimitGameTests.sweepSetup();
-        ShipSpeedLimitGameTests.pushIntoPlate(helper, 2_800, 2, TestEventListeners.UNSTOPPABLE, "an armoured ram, or the deck it pushed, went through the wall");
+        ShipSpeedLimitGameTests.pushIntoPlate(helper, 2_800, 2, TestEventListeners.UNSTOPPABLE, 2, null, "an armoured ram, or the deck it pushed, went through the wall");
+    }
+
+    /**
+     * Every hit a full bounce ({@link TestEventListeners#BOUNCE} on both decks): a deck at the limit pushes another into a plate. The one
+     * pushed bounces off the plate, back into the ram, and the two swap speeds again: the ram goes back at the limit and the other stops.
+     * Neither ever goes faster than the limit, as one bounced off the wall and still counted as the wall once flung the ram back at twice it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_hit_event")
+    public static void aBouncingPushIntoAWallGainsNoSpeed(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ShipSpeedLimitGameTests.pushIntoPlate(helper, 3_600, 2, TestEventListeners.BOUNCE, 2, TestEventListeners.BOUNCE, "a bouncing push into a wall gained speed or went through");
+    }
+
+    /**
+     * Every hit a full bounce: a deck 13 square pushes a single block, 169 times lighter, into a plate, as a big ship rams a rock fragment
+     * into an asteroid. Bounced off the plate into the heavy deck still pressing it, the block is squeezed still and the deck bounces back.
+     * Let bounce, the block would rattle between them faster each time until the sweep's passes ran out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_hit_event")
+    public static void aHeavyBouncingPushIntoAWallGainsNoSpeed(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ShipSpeedLimitGameTests.pushIntoPlate(helper, 4_000, 6, TestEventListeners.BOUNCE, 0, TestEventListeners.BOUNCE,
+                "a heavy bouncing push into a wall gained speed or went through");
+    }
+
+    /**
+     * Every hit a full bounce, set up so all three touch at once: a single block 0.005 into a plate above it, and a deck 13 square 0.005 into
+     * the block from below, going up at the limit. In one step the deck throws the block at the plate, the block bounces back into the deck
+     * still pressing it, and is squeezed still: the deck bounces back at the limit and the block stops. Unsqueezed, the block's bounce
+     * counted twice and flung the deck back at about five times the limit for a step.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_hit_event")
+    public static void aShipSqueezedBetweenARamAndAWallLosesItsBounce(GameTestHelper helper) {
+        ShipSpeedLimitGameTests.sweepSetup();
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        BlockPos low = new BlockPos(5_000, 200, 4_200);
+        BlockPos high = low.above(12);
+        NaniteGameTests.inEntityTickingArea(helper, space, low, 2, () -> {
+            clear(space, low.offset(-10, -6, -10), high.offset(10, 20, 10));
+            HeldDecks.Deck ram = HeldDecks.build(space, low, 6, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck block = HeldDecks.build(space, high, 0, new Quaterniond(), (level, top) -> {});
+            ram.ship().setName(TestEventListeners.BOUNCE);
+            block.ship().setName(TestEventListeners.BOUNCE);
+            helper.runAfterDelay(20, () -> {
+                // The plate's bottom is at high + 12: the block's top 0.005 into it, the ram's top 0.005 into the block's bottom.
+                for (BlockPos at : BlockPos.betweenClosed(high.offset(-4, 12, -4), high.offset(4, 12, 4))) {
+                    space.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
+                }
+                var blockPose = block.ship().logicalPose();
+                RigidBodyHandle.of(block.ship()).teleport(new Vector3d(blockPose.position()).add(0, 11.005, 0), new Quaterniond(blockPose.orientation()));
+                var ramPose = ram.ship().logicalPose();
+                RigidBodyHandle.of(ram.ship()).teleport(new Vector3d(ramPose.position()).add(0, 22.010, 0), new Quaterniond(ramPose.orientation()));
+                double limit = ShipSpeedLimit.limit(space);
+                ShipSpeed.set(ram.ship(), new Vec3(0, limit, 0));
+                helper.runAfterDelay(3, () -> {
+                    double ramSpeed = RigidBodyHandle.of(ram.ship()).getLinearVelocity(new Vector3d()).y;
+                    double blockSpeed = RigidBodyHandle.of(block.ship()).getLinearVelocity(new Vector3d()).y;
+                    double furthest = Math.max(ShipSpeedLimitGameTests.furthestInATick(ram), ShipSpeedLimitGameTests.furthestInATick(block));
+                    var trace = com.voidreclaimer.ship.motion.ShipSweeper.trace(block.ship());
+                    String facts = String.format(Locale.ROOT, "the ram goes %.2f, the block %.2f, furthest in a tick %.2f (the limit's %.2f); the block's trace %s", ramSpeed,
+                            blockSpeed, furthest, limit / 20.0, trace == null ? "none" : String.join(" | ", trace.lines("block", 2)));
+                    VoidReclaimer.LOGGER.info("SHIPEVENT squeezed: {}", facts);
+                    helper.assertTrue(ramSpeed < -0.85 * limit && Math.abs(blockSpeed) < 0.1 * limit && furthest < limit / 20.0 * 1.1,
+                            "a ship squeezed between a ram and a wall loses its bounce, and the ram bounces back no faster than it came: " + facts);
+                    ram.remove(space);
+                    block.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
     }
 
     /**

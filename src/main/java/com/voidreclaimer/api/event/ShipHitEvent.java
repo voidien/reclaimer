@@ -18,10 +18,11 @@ import net.neoforged.bus.api.Event;
  * stays a dead stop. The speed a stop takes off, bounce included, also breaks blocks a tick later ({@link ShipCrashEvent}).
  *
  * <p>Which ship is {@link #getShip} depends on the order the sweep takes them: an addon that cares for one ship looks for it on either side.
- * A ship held against the world's blocks this step (stopped against them, or against a ship that was) counts as the world until the step
- * ends: what hits it takes the whole stop, {@link #getOtherMass} is infinite and the share stays 1, so a ship pushed into a wall stays
- * there and the one pushing it stops too. Usually once a meeting, but a ship pushed into a wall, or turning as it meets, can be asked more
- * than once in one step.
+ * A ship stopped against the world's blocks is held against them until the step ends: a ship pressing it toward that wall meets it as
+ * the wall ({@link #getOtherMass} infinite, the share stays 1), and it loses any bounce it had, squeezed, so a ship pushed into a wall stays
+ * there and the one pushing it stops too, and nothing gains speed between them. Then the pressing ship is {@link #getShip}, whichever was
+ * moving. Met side-on, or by a ship going away from its wall, a held ship is like any other. Usually once a meeting, but a ship pushed
+ * into a wall, or turning as it meets, can be asked more than once in one step.
  */
 public final class ShipHitEvent extends Event {
     /** The slowest closing speed that is asked about, in blocks a second: slower, a fast ship scraping along a wall is stopped without an event. */
@@ -51,7 +52,7 @@ public final class ShipHitEvent extends Event {
         this.share = fixed() ? 1.0 : share;
     }
 
-    /** Whether what it hit can't take any of the stop: the world's blocks, or a ship held against them this step. */
+    /** Whether what it hit can't take any of the stop: the world's blocks, or a ship pressed into the wall it is held against. */
     private boolean fixed() {
         return other == null || Double.isInfinite(otherMass);
     }
@@ -91,7 +92,7 @@ public final class ShipHitEvent extends Event {
         return mass;
     }
 
-    /** The other ship's mass, as Sable counts it; infinite for the world's blocks, and for a ship held against them this step. */
+    /** The other ship's mass, as Sable counts it; infinite for the world's blocks, and for a ship this one presses into the wall it is held against. */
     public double getOtherMass() {
         return otherMass;
     }
@@ -110,7 +111,7 @@ public final class ShipHitEvent extends Event {
 
     /**
      * The share of the stop this ship takes, 0 to 1; the other ship takes the rest. By default the other's mass over both, so the heavier
-     * ship loses less; against the world, or a ship held against it, always 1.
+     * ship loses less; against the world, or a ship pressed into the wall it is held against, always 1.
      */
     public double getShare() {
         return share;
@@ -119,7 +120,7 @@ public final class ShipHitEvent extends Event {
     /**
      * Sets this ship's share of the stop, held to 0 to 1: at 0 it loses nothing and the other ship takes it all (an armoured ram, whose addon
      * sets 1 when the ram is the other), at 1 it takes it all and the other is not moved. Whatever the share, they stop closing along
-     * {@link #getInto}. Against the world's blocks, or a ship held against them, it stays 1, since they can't take any.
+     * {@link #getInto}. Against the world's blocks, or a ship pressed into the wall it is held against, it stays 1, since they can't take any.
      */
     public void setShare(double share) {
         if (!fixed() && !Double.isNaN(share)) {
