@@ -106,16 +106,17 @@ public final class ShipSpeedLimitGameTests {
     }
 
     /**
-     * The furthest {@code deck}'s centre of mass went in one tick over its kept history ({@code ShipHistory}, sampled after every tick's
-     * physics): a test's own tasks can skip ticks when several reschedule themselves, so they can't measure this.
+     * The furthest {@code deck}'s centre of mass went in one tick from game tick {@code since} on, over its kept history ({@code ShipHistory},
+     * sampled after every tick's physics): a test's own tasks can skip ticks when several reschedule themselves, so they can't measure this.
+     * From after the test's own teleports.
      */
-    static double furthestInATick(HeldDecks.Deck deck) {
+    static double furthestInATick(HeldDecks.Deck deck, long since) {
         double furthest = 0.0;
         int kept = com.voidreclaimer.ship.motion.ShipHistory.size(deck.ship());
         for (int ago = 0; ago + 1 < kept; ago++) {
             var now = com.voidreclaimer.ship.motion.ShipHistory.ago(deck.ship(), ago);
             var before = com.voidreclaimer.ship.motion.ShipHistory.ago(deck.ship(), ago + 1);
-            if (now != null && before != null && now.tick() - before.tick() == 1) {
+            if (now != null && before != null && before.tick() >= since && now.tick() - before.tick() == 1) {
                 furthest = Math.max(furthest, now.centreOfMass().distanceTo(before.centreOfMass()));
             }
         }
@@ -618,6 +619,7 @@ public final class ShipSpeedLimitGameTests {
                     }
                     double limit = ShipSpeedLimit.limit(space);
                     ShipSpeed.set(ram.ship(), new Vec3(0, limit, 0));
+                    long since = space.getGameTime();
                     double[] highestPushed = {Double.NEGATIVE_INFINITY};
                     double[] highestRam = {Double.NEGATIVE_INFINITY};
                     watch(helper, pushed, 20, highestPushed, () -> {});
@@ -629,7 +631,7 @@ public final class ShipSpeedLimitGameTests {
                         long ranOut = (ramSweeps == null ? 0 : ramSweeps.ranOut) + (pushedSweeps == null ? 0 : pushedSweeps.ranOut);
                         // The furthest either went in one tick, from the ship history's exact samples: faster than the limit for a step shows
                         // as more than the limit's tick.
-                        double furthest = Math.max(furthestInATick(ram), furthestInATick(pushed));
+                        double furthest = Math.max(furthestInATick(ram, since), furthestInATick(pushed, since));
                         String facts = String.format(Locale.ROOT, "plate %.1f above: the pushed deck's top reached %.2f and ended at %.2f, the ram's ended at %.2f, the plate at %d,"
                                 + " passes ran out %d times, furthest in a tick %.2f (the limit's %.2f)", plateAbove, highestPushed[0], pushedTop, ramTop, plateY, ranOut,
                                 furthest, limit / 20.0);

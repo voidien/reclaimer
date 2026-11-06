@@ -37,6 +37,8 @@ public final class SweepTrace {
         public final int index;
         /** Its speed before the sweep, in blocks a second. */
         public final double speed;
+        /** Its speed once the sweep was done, what the step moves it by (times its share), in blocks a second; NaN until then. */
+        public double after = Double.NaN;
         /** Whether it was fast enough to be swept itself; a slow ship's step is kept only when a fast one pushed it. */
         public boolean fast;
         public int worldBoxes;
@@ -179,6 +181,9 @@ public final class SweepTrace {
         }
         if (step.ranOut) {
             line.append("; RAN OUT of passes still changing");
+        }
+        if (!Double.isNaN(step.after) && Math.abs(step.after - step.speed) > 1.0E-3) {
+            line.append(String.format(Locale.ROOT, "; set out at %.1f", step.after));
         }
         if (step.held > 0.0) {
             line.append(String.format(Locale.ROOT, "; after: %.1f held back, %.1f given back, a contact took %.1f", step.held, step.given, step.took));

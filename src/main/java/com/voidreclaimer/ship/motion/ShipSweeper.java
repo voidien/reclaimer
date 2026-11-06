@@ -272,6 +272,7 @@ public final class ShipSweeper {
             }
             if (traced != null) {
                 traced.share = moving.share;
+                traced.after = moving.velocity.length();
                 traces.computeIfAbsent(moving.ship.getUniqueId(), id -> new SweepTrace()).record(traced);
             }
         }

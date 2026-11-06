@@ -222,7 +222,7 @@ public final class ShipEventGameTests {
      * Every hit a full bounce, set up so all three touch at once: a single block 0.005 into a plate above it, and a deck 13 square 0.005 into
      * the block from below, going up at the limit. In one step the deck throws the block at the plate, the block bounces back into the deck
      * still pressing it, and is squeezed still: the deck bounces back at the limit and the block stops. Unsqueezed, the block's bounce
-     * counted twice and flung the deck back at about five times the limit for a step.
+     * counted twice and flung the deck back at about five times the limit for a step, which the trace's "set out at" shows.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_hit_event")
     public static void aShipSqueezedBetweenARamAndAWallLosesItsBounce(GameTestHelper helper) {
@@ -250,12 +250,15 @@ public final class ShipEventGameTests {
                 helper.runAfterDelay(3, () -> {
                     double ramSpeed = RigidBodyHandle.of(ram.ship()).getLinearVelocity(new Vector3d()).y;
                     double blockSpeed = RigidBodyHandle.of(block.ship()).getLinearVelocity(new Vector3d()).y;
-                    double furthest = Math.max(ShipSpeedLimitGameTests.furthestInATick(ram), ShipSpeedLimitGameTests.furthestInATick(block));
+                    // The fastest either set out on a step once the sweep was done: the speed Sable moved it by, before the limit cut it back.
                     var trace = com.voidreclaimer.ship.motion.ShipSweeper.trace(block.ship());
-                    String facts = String.format(Locale.ROOT, "the ram goes %.2f, the block %.2f, furthest in a tick %.2f (the limit's %.2f); the block's trace %s", ramSpeed,
-                            blockSpeed, furthest, limit / 20.0, trace == null ? "none" : String.join(" | ", trace.lines("block", 2)));
+                    var ramTrace = com.voidreclaimer.ship.motion.ShipSweeper.trace(ram.ship());
+                    double fastest = java.util.stream.Stream.of(trace, ramTrace).filter(java.util.Objects::nonNull).flatMap(kept -> kept.steps().stream())
+                            .mapToDouble(step -> Double.isNaN(step.after) ? 0.0 : step.after).max().orElse(0.0);
+                    String facts = String.format(Locale.ROOT, "the ram goes %.2f, the block %.2f, the fastest either set out on a step %.2f; the block's trace %s", ramSpeed,
+                            blockSpeed, fastest, trace == null ? "none" : String.join(" | ", trace.lines("block", 2)));
                     VoidReclaimer.LOGGER.info("SHIPEVENT squeezed: {}", facts);
-                    helper.assertTrue(ramSpeed < -0.85 * limit && Math.abs(blockSpeed) < 0.1 * limit && furthest < limit / 20.0 * 1.1,
+                    helper.assertTrue(ramSpeed < -0.85 * limit && Math.abs(blockSpeed) < 0.1 * limit && fastest < limit * 1.05,
                             "a ship squeezed between a ram and a wall loses its bounce, and the ram bounces back no faster than it came: " + facts);
                     ram.remove(space);
                     block.remove(space);

@@ -43,6 +43,7 @@ class SweepTraceTest {
         trace.record(met);
         SweepTrace.Step stop = open(103, 1);
         stop.events.add(new SweepTrace.Stopped(1, "the world", 199.6, 199.6));
+        stop.after = 0.4;
         trace.record(stop);
         trace.record(open(104, 0));
         List<String> lines = trace.lines("deck", 2);
@@ -52,7 +53,7 @@ class SweepTraceTest {
         assertTrue(lines.get(1).contains("tick 100.0 to tick 102.1: 6 steps, nothing met, 200.0 b/s, 1 pass"), text);
         assertTrue(lines.get(2).contains("pass 1 met the world 0.43 through, goes 0.440 of its step; 1 met with no change; 2 passes"), text);
         assertTrue(lines.get(2).contains("after: 112.0 held back, 112.0 given back, a contact took 0.0"), text);
-        assertTrue(lines.get(3).contains("pass 1 stopped against the world, closing 199.6, lost 199.6"), text);
+        assertTrue(lines.get(3).contains("pass 1 stopped against the world, closing 199.6, lost 199.6") && lines.get(3).contains("set out at 0.4"), text);
         assertTrue(lines.get(4).contains("tick 104.0: 1 step, nothing met"), text);
         assertTrue(lines.get(5).contains("9 fast, slowed 1 (to 0.440 of a step at least), stopped 1, pushed 0, 1 met with no change, passes up to 2"), text);
     }
