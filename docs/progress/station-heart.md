@@ -1,6 +1,0 @@
-## Station hearts: any block can make a hull a station (before the Station Anchor)
-- **Why:** the Station Anchor (the owner's answers of 2026-11-05 and 2026-11-06) is a second, smaller station core: up to 2,000 blocks and a Replicator speed of 1.5 near it. Assembly, the station list, the HUD markers and the Replicator's bonus only knew the Station Core and an integer speed.
-- **Change:** `station/StationHeart`, an interface the Station Core implements: id, name, `maxBlocks` and `replicatorSpeed`, with `ship()` and `worldSpot()` shared. `StationAssembly` and `Stations` take any heart. `StationList.Entry` gains `replicatorSpeed` (synced, never saved: the list is rebuilt on load). `StationList.fastest` gives the fastest station within range, and `StationMath.stepsAt(speed, gameTime)` spreads a fraction over ticks, so 1.5 makes 1, 2, 1, 2.
-- **No change for the Station Core:** its `station.replicatorSpeed` (2) and `station.maxBlocks` (50,000) read as before.
-- **Tests:** `StationMathTest.aFractionalReplicatorSpeedIsSpreadOverTicks` and `StationListTest.theFastestStationWithinRangeSetsTheReplicatorSpeed` (unit). `StationCoreGameTests` still checks the bonus at a Station Core.
-- **Faults checked:** whole steps rounded from the speed (2, 2, 2, 2): caught. The slowest station in range instead of the fastest: caught.
