@@ -922,6 +922,19 @@ public final class ModLangProvider extends LanguageProvider {
         add("toast.void_reclaimer.designs", "+%1$s new designs. Press %2$s to open the Replicator.");
         add("toast.void_reclaimer.design", "A new design. Press %s to open the Replicator.");
         add("toast.void_reclaimer.read", "Press %s to read it in the Logs.");
+        // One-time hint cards (BuiltinHints): what came online, then what to do with the bound key.
+        add("hint.void_reclaimer.flight.title", "Thrusters online");
+        add("hint.void_reclaimer.flight.text", "%1$s %2$s %3$s %4$s thrust along my view, %5$s and %6$s up and down. "
+                + "Let go and the dampener stops me; %7$s switches it off.");
+        add("hint.void_reclaimer.dust_sensor.title", "Dust Sensor online");
+        add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is.");
+        add("hint.void_reclaimer.tool.title", "Tool mount live");
+        add("hint.void_reclaimer.tool.text", "A tool works from an empty hand. Hold %s to choose which tool is active.");
+        add("hint.void_reclaimer.tether.title", "Tether clipped");
+        add("hint.void_reclaimer.tether.text", "I can drift a little way before the line pulls me back. Far from it, hold %s to be reeled home.");
+        add("hint.void_reclaimer.low_power.title", "Power exhausted");
+        add("hint.void_reclaimer.low_power.text", "Thrusters, tools and the Replicator are offline until I recover. Sunlight recharges me; "
+                + "in the dark a trickle still does.");
         add("jei.void_reclaimer.time", "%s s");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");

@@ -83,6 +83,12 @@ class BoundKeysInTextTest {
             check(lang, "log.void_reclaimer." + name + ".title", milestone.get("log_title"), "milestone " + name, problems);
             check(lang, "log.void_reclaimer." + name + ".text", milestone.get("log_text"), "milestone " + name, problems);
         }
+        for (Path file : files("/data/void_reclaimer/void_reclaimer/hint")) {
+            String name = file.getFileName().toString().replace(".json", "");
+            JsonObject hint = read(file);
+            check(lang, "hint.void_reclaimer." + name + ".title", hint.get("title"), "hint " + name, problems);
+            check(lang, "hint.void_reclaimer." + name + ".text", hint.get("text"), "hint " + name, problems);
+        }
         assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 

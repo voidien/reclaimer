@@ -1,0 +1,41 @@
+package com.voidreclaimer.hint;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.api.hint.HintCondition;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.dust.DustSensor;
+import com.voidreclaimer.registry.ModAttachments;
+import java.util.List;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** The mod's own hint conditions, in the code registry {@code void_reclaimer:hint_condition}. */
+public final class HintConditions {
+    public static final DeferredRegister<HintCondition> CONDITIONS = DeferredRegister.create(VoidReclaimerRegistries.HINT_CONDITION, VoidReclaimer.MOD_ID);
+
+    public static final String ALWAYS = "always";
+    /** A thrust key is held: the input the client last sent. */
+    public static final String THRUSTING = "thrusting";
+    /** A Dust Sensor is in a sensor mount (carried ones do nothing). */
+    public static final String DUST_SENSOR_FITTED = "dust_sensor_fitted";
+    /** Any tool module is in a tool mount. */
+    public static final String TOOL_FITTED = "tool_fitted";
+    /** Clipped to a Tether Anchor right now. */
+    public static final String TETHERED = "tethered";
+    /** In low power mode: energy hit zero and hasn't yet recovered. */
+    public static final String LOW_POWER = "low_power";
+    /** Every built-in name, for tests that check the built-in hints name only these. */
+    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER);
+
+    static {
+        CONDITIONS.register(ALWAYS, () -> player -> true);
+        CONDITIONS.register(THRUSTING, () -> player -> player.getData(ModAttachments.FLIGHT_INPUT).isThrusting());
+        CONDITIONS.register(DUST_SENSOR_FITTED, () -> DustSensor::has);
+        CONDITIONS.register(TOOL_FITTED, () -> player -> Bodies.data(player).hasInstalled(ModuleKind.TOOL, stack -> !stack.isEmpty()));
+        CONDITIONS.register(TETHERED, () -> player -> player.getData(ModAttachments.TETHER).clipped());
+        CONDITIONS.register(LOW_POWER, () -> player -> player.getData(ModAttachments.ENERGY).lowPower());
+    }
+
+    private HintConditions() {}
+}

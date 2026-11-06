@@ -1,0 +1,12 @@
+{
+  "order": 10,
+  "text": {
+    "translate": "hint.void_reclaimer.dust_sensor.text",
+    "with": [
+      {
+        "keybind": "key.void_reclaimer.sensor_pulse"
+      }
+    ]
+  },
+  "when": "void_reclaimer:dust_sensor_fitted"
+}

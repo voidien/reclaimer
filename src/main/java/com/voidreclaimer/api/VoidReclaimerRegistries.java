@@ -52,6 +52,10 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.monolith.MonolithShape>> MONOLITH_SHAPE = key("monolith_shape");
     /** Synced datapack registry: kinds of bad weather. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.weather.SpaceWeather>> SPACE_WEATHER = key("space_weather");
+    /** Synced datapack registry: one-time hint cards, each shown to a player once. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.hint.Hint>> HINT = key("hint");
+    /** Code registry: what brings a hint up, and what means it is done. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.hint.HintCondition>> HINT_CONDITION = key("hint_condition");
     /** Code registry: what shelters a body from weather. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.weather.WeatherExposureType>> WEATHER_EXPOSURE_TYPE = key("weather_exposure_type");
     /** Code registry: what weather does to a body. */

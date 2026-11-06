@@ -1,0 +1,12 @@
+{
+  "order": 30,
+  "text": {
+    "translate": "hint.void_reclaimer.tether.text",
+    "with": [
+      {
+        "keybind": "key.void_reclaimer.recall"
+      }
+    ]
+  },
+  "when": "void_reclaimer:tethered"
+}
