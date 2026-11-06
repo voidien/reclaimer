@@ -17,6 +17,8 @@ set -u
 ship() {
     cd "$(dirname "$0")/.." || exit 2
     [ $# -eq 3 ] && [ -f "$3" ] || { echo 'usage: tools/ship.sh "commit subject" "merge title" body.md' >&2; exit 2; }
+    # git add -A below would commit a tools/fault.py fault that a kill left in.
+    [ ! -e .fault-backup.json ] || { echo "a tools/fault.py fault may still be in this checkout: run python3 tools/fault.py --restore" >&2; exit 2; }
     local subject=$1 title=$2 body=$3 branch trailer before
     branch=$(git branch --show-current)
     [ -n "$branch" ] && [ "$branch" != "main" ] || { echo "not on a branch, or on main: branch first" >&2; exit 2; }
