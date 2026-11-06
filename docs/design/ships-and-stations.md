@@ -148,6 +148,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - With the sweep off, the limit falls back to Sable's steps: 5/6 of a block a step, 16.7 blocks a second per step a tick, with a log warning.
   - **Its trace:** `debug sweep [ship]` prints a ship's last 40 steps in the sweep (`debug/SweepTrace`): what each met, slowed, stopped or pushed, passes, µs, and what was given back.
   - The Helm's own cap (`ship.helmSpeedCap`, 100) stays.
+  - **Each ship its own limit** (`ShipSpeedLimitEvent`, the owner's answer of 2026-11-05): an addon can give one ship a higher or lower limit, asked once a second, not every step. The overlay's motion line shows each ship's own.
 - **To come, in order:**
   - ship events for addons;
   - the Station Anchor: a small station core that holds its station exactly still, up to 2,000 blocks, Replicator speed 1.5;

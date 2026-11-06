@@ -733,4 +733,58 @@ public final class ShipSpeedLimitGameTests {
             });
         });
     }
+
+    /**
+     * An addon gives two ships their own limits ({@code ShipSpeedLimitEvent}, test listeners on ships named {@code vr_test_limit_50} and
+     * {@code vr_test_limit_300}): sent at 150 the first is cut back to 50, and sent at 280 the second keeps it, over the config's 200. Each
+     * is asked once a second, not every step.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_speed_limit_own")
+    public static void anAddonCanGiveAShipItsOwnLimit(GameTestHelper helper) {
+        sweepSetup();
+        ServerLevel space = space(helper);
+        BlockPos slowAt = new BlockPos(4_600, 200, 0);
+        BlockPos fastAt = new BlockPos(4_600, 200, 20);
+        NaniteGameTests.inEntityTickingArea(helper, space, slowAt, 2, () -> {
+            HeldDecks.Deck slow = HeldDecks.build(space, slowAt, 2, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck fast = HeldDecks.build(space, fastAt, 2, new Quaterniond(), (level, top) -> {});
+            slow.ship().setName(TestEventListeners.LIMIT_50);
+            fast.ship().setName(TestEventListeners.LIMIT_300);
+            helper.runAfterDelay(20, () -> {
+                ShipSpeed.set(slow.ship(), new Vec3(0, 150, 0));
+                ShipSpeed.set(fast.ship(), new Vec3(0, 280, 0));
+                helper.runAfterDelay(2, () -> {
+                    double slowSpeed = RigidBodyHandle.of(slow.ship()).getLinearVelocity(new Vector3d()).length();
+                    double fastSpeed = RigidBodyHandle.of(fast.ship()).getLinearVelocity(new Vector3d()).length();
+                    String speeds = String.format(Locale.ROOT, "the one held to 50 goes %.3f, the one let go 300 goes %.3f, the config's limit %.1f", slowSpeed, fastSpeed,
+                            Config.SHIP_SPEED_LIMIT.get());
+                    VoidReclaimer.LOGGER.info("SPEEDLIMIT own: {}", speeds);
+                    helper.assertTrue(Math.abs(slowSpeed - 50.0) < 1.0E-3 && Math.abs(fastSpeed - 280.0) < 1.0, "ships with their own limits: " + speeds);
+                    // Stopped, then asked again over two seconds: once when first needed, and about once a second.
+                    ShipSpeed.set(slow.ship(), Vec3.ZERO);
+                    ShipSpeed.set(fast.ship(), Vec3.ZERO);
+                    int before = asks(slow) + asks(fast);
+                    helper.runAfterDelay(40, () -> {
+                        int asked = asks(slow) + asks(fast) - before;
+                        String facts = speeds + String.format(Locale.ROOT, "; asked %d times in 40 ticks for the two (%d before)", asked, before);
+                        VoidReclaimer.LOGGER.info("SPEEDLIMIT own asks: {}", facts);
+                        helper.assertTrue(asked >= 2 && asked <= 6, "each ship's limit is asked about once a second: " + facts);
+                        slow.remove(space);
+                        fast.remove(space);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    private static int asks(HeldDecks.Deck deck) {
+        var count = TestEventListeners.LIMIT_ASKS.get(deck.ship().getUniqueId());
+        return count == null ? 0 : count.get();
+    }
+
+    @net.minecraft.gametest.framework.AfterBatch(batch = "ship_speed_limit_own")
+    public static void afterOwn(ServerLevel level) {
+        sweepRestore();
+    }
 }

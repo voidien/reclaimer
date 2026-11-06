@@ -1,0 +1,6 @@
+## The ship layer, part 5c: each ship its own speed limit (`api.event.ShipSpeedLimitEvent`)
+- **Why:** the owner's answers on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp): "Speed limit: an addon gives one ship its own limit (a racer, a heavy hauler)". The answers are in `docs/progress/ship-hit-event.md`.
+- **Done:** `ShipSpeedLimit.limit(level, ship)` asks `ShipSpeedLimitEvent` when a ship's limit is first needed and then every `ASK_TICKS` (20), and keeps the answer; with the sweep off it stays under Sable's safe speed. Each physics step cuts a ship back to its own limit. `known(ship)` reads it without asking, for the overlay's motion line.
+- **Tests:** `ShipSpeedLimitGameTests.anAddonCanGiveAShipItsOwnLimit`: decks named `vr_test_limit_50` and `vr_test_limit_300`, sent at 150 and 280, go 50.000 and 280.000; the two were asked 4 times in 40 ticks.
+- **Faults checked, each in its own run (both hit the same test):** the answer ignored (150.000 and 200.000) and asked every step (the count blew up). Both caught.
+- **Known:** a limit above the config's is swept like any other, but the sweep looks further for each, so it costs more. The sweep's reach for other ships goes by the fastest ship in the step (the hit event's PR), so a racer is still seen in time.
