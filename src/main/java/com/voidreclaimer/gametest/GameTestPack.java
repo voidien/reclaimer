@@ -17,6 +17,8 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.gametest.GameTestHooks;
 
@@ -60,6 +62,14 @@ public final class GameTestPack {
             }));
             event.register(VoidReclaimerRegistries.HOLO_READOUT, helper -> helper.register(GAUGE,
                     new com.voidreclaimer.api.holo.HoloReadout<>((level, pos) -> GAUGE_READINGS.getOrDefault(pos, 0), reading -> java.util.List.of("gauge " + reading))));
+        }
+    }
+
+    /** The stand-in addon's listeners ({@link TestEventListeners}) go on the game bus on the GameTest server only. */
+    @SubscribeEvent
+    static void onCommonSetup(FMLCommonSetupEvent event) {
+        if (GameTestHooks.isGametestServer()) {
+            NeoForge.EVENT_BUS.register(TestEventListeners.class);
         }
     }
 
