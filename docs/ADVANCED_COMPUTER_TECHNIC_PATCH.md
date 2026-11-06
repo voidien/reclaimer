@@ -26,7 +26,7 @@ So the patch targets Advanced Electricity, despite this file's name, which the p
 | `script.ScriptCallable$Args` | `string(i)`, `number(i)`, `integer(i)`, `list(i)`, `get(i)`, `has(i)`, `error(message)` |
 
 ## The patch
-`mixin/CogScriptHoloMixin` injects at the `TAIL` of `installApi` and calls `compat/act/HoloScript.install`. `TAIL` because `runProgram` calls `installApi` once for each new interpreter, before `run`, so every program gets the module, and because the last define cannot be overwritten by the addon's own. The inject has `require = 0`: if an addon update renames the method, the game still starts and programs get "holo is not defined", and `theCogScriptMixinInstallsTheModule` fails in CI on the update.
+`mixin/CogScriptHoloMixin` injects at the `TAIL` of `installApi` and calls `compat/act/HoloScript.install`. `TAIL` because `runProgram` calls `installApi` once for each new interpreter, before `run`, so every program gets the module, and because the last define cannot be overwritten by the addon's own. The mixin is in its own config, `void_reclaimer.compat.mixins.json`, which is not required, and the inject has `require = 0`: if an addon update renames the method, or a field or method it shadows (`computer`, `onMainCall`), the game still starts and programs get "holo is not defined", and `theCogScriptMixinInstallsTheModule` fails in CI on the update.
 
 Advanced Electricity is `compileOnly` for this; at run time it was already a required mod.
 

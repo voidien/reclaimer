@@ -102,6 +102,31 @@ public final class ReplicatorGameTests {
         }
     }
 
+    /**
+     * A job whose result can't be read back (its item's mod gone, say) gives back the dust and items it took, as a cancel does, rather
+     * than finishing and making nothing.
+     */
+    @GameTest(template = "empty")
+    public static void anUnreadableJobGivesBackWhatItTook(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 42_000.5, 80, 600.5);
+        try {
+            player.setData(ModAttachments.DUST, DustData.of(1, 1, 0, 0));
+            ReplicatorJob unreadable = new ReplicatorJob(VoidReclaimer.id("replicator/gone"), java.util.List.of(), DustCost.of(4, 3, 0, 0),
+                    java.util.List.of(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 3)), java.util.Optional.empty(), 10, 20);
+            Replicator.store(player, Replicator.data(player).withJobs(java.util.List.of(unreadable)));
+            player.doTick();
+            DustData dust = player.getData(ModAttachments.DUST);
+            String facts = "queue " + Replicator.data(player).jobs() + ", dust " + dust + ", iron " + countOf(player, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+            helper.assertTrue(Replicator.data(player).jobs().isEmpty(), "the unreadable job is still queued: " + facts);
+            helper.assertTrue(Math.abs(dust.get(DustKinds.METALLIC) - 5f) < 1e-4 && Math.abs(dust.get(DustKinds.SILICATE) - 4f) < 1e-4,
+                    "its dust was not given back: " + facts);
+            helper.assertTrue(countOf(player, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT)) == 3, "its items were not given back: " + facts);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty")
     public static void replicatingScaffoldTakesDustTimeAndDelivers(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 42_000.5, 80, 0.5);
