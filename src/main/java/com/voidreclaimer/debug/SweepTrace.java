@@ -37,6 +37,8 @@ public final class SweepTrace {
         public final int index;
         /** Its speed before the sweep, in blocks a second. */
         public final double speed;
+        /** Its speed once the sweep was done, what the step moves it by (times its share), in blocks a second; NaN until then. */
+        public double after = Double.NaN;
         /** Whether it was fast enough to be swept itself; a slow ship's step is kept only when a fast one pushed it. */
         public boolean fast;
         public int worldBoxes;
@@ -51,6 +53,8 @@ public final class SweepTrace {
         public double held;
         public double given;
         public double took;
+        /** Its passes ran out while a stop still changed something: what was left went into Sable's step unswept. */
+        public boolean ranOut;
 
         public Step(long tick, int index, double speed) {
             this.tick = tick;
@@ -60,7 +64,7 @@ public final class SweepTrace {
 
         /** Nothing met and nothing pushed: a sweep through open space. */
         public boolean quiet() {
-            return events.isEmpty() && held == 0.0;
+            return events.isEmpty() && held == 0.0 && !ranOut;
         }
     }
 
@@ -114,7 +118,9 @@ public final class SweepTrace {
         double least = 1.0;
         double given = 0.0;
         double took = 0.0;
+        int ranOut = 0;
         for (Step step : steps) {
+            ranOut += step.ranOut ? 1 : 0;
             for (Event event : step.events) {
                 switch (event) {
                     case Slowed s -> slowed++;
@@ -134,7 +140,7 @@ public final class SweepTrace {
         }
         return String.format(Locale.ROOT, "In all: %d fast, slowed %d (to %.3f of a step at least), stopped %d, pushed %d, %d met with no change, "
                         + "passes up to %d, %.0f µs a fast step; given back %.1f b/s, a contact took %.1f", fast, slowed, least, stopped, pushed, unchanged,
-                passes, fast == 0 ? 0.0 : (double) micros / fast, given, took);
+                passes, fast == 0 ? 0.0 : (double) micros / fast, given, took) + (ranOut > 0 ? "; RAN OUT of passes in " + ranOut + " steps" : "");
     }
 
     private static void quietLine(List<Step> quiet, List<String> lines) {
@@ -172,6 +178,12 @@ public final class SweepTrace {
         }
         if (step.fast) {
             line.append(String.format(Locale.ROOT, "; %d %s, %d µs", step.passes, step.passes == 1 ? "pass" : "passes", step.micros));
+        }
+        if (step.ranOut) {
+            line.append("; RAN OUT of passes still changing");
+        }
+        if (!Double.isNaN(step.after) && Math.abs(step.after - step.speed) > 1.0E-3) {
+            line.append(String.format(Locale.ROOT, "; set out at %.1f", step.after));
         }
         if (step.held > 0.0) {
             line.append(String.format(Locale.ROOT, "; after: %.1f held back, %.1f given back, a contact took %.1f", step.held, step.given, step.took));
