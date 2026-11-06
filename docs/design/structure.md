@@ -6,7 +6,8 @@ Base package `com.voidreclaimer`. Packages are created only when a phase needs t
 src/main/java/com/voidreclaimer/
 ├── VoidReclaimer.java            @Mod entry; wires registries to the mod bus
 ├── VoidReclaimerClient.java      @Mod(dist = CLIENT) entry; client-only setup
-├── Config.java                   ModConfigSpec (common/client)
+├── Config.java                   ModConfigSpec, the common config (game rules and numbers)
+├── ClientConfig.java             ModConfigSpec, the client config (motion effects, sounds); registered from VoidReclaimerClient
 ├── registry/                     DeferredRegisters: ModBlocks, ModItems, ModBlockEntities,
 │                                 ModEntities, ModAttachments, ModDataComponents, ModMenus,
 │                                 ModRecipeTypes, ModRecipeSerializers, ModCreativeTabs
@@ -27,6 +28,8 @@ src/main/java/com/voidreclaimer/
 ├── core/                         Phase 4: Backup Cores, respawn choice, death marker
 ├── weather/                      Space weather: the clock, the runner, the built-in exposures and effects
 ├── api/                          public API: registry keys, registry element types, extension interfaces, events
+│                                 (event/ for every event; one subpackage per area: asteroid, body, dust, holo,
+│                                 milestone, monolith, relic, replicator, ship, station, terraform, weather)
 ├── body/                         Phase 5: BodyData attachment (sections per socket, modules per mount), BodyView,
 │   │                             BodyStats, BodyRules, BodyMigration, BuiltinBodies, Bodies (server),
 │   │                             ToolModules, Modules, InventoryLock, Cosmetics
@@ -36,6 +39,8 @@ src/main/java/com/voidreclaimer/
 ├── display/                      Holo Projector: HoloDisplay, block and block entity, Readouts, ReadoutKinds
 ├── asteroid/                     Phase 6: AsteroidField/AsteroidBody (pure), AsteroidChunkGenerator, AsteroidBlock, Drilling
 ├── machine/                      Phase 7: machine blocks, block entities, menus, transport
+├── dyson/                        the Dyson Sphere: tiers, the saved satellites and trusses (DysonSphereData), launches
+├── launch/                       the Launch Complex: the pad (LaunchPad, pure), the Launch Controller, the launch animation
 ├── fabricator/                   the Fabricator: crafting recipes from the body's items and energy, a timed queue, its output
 ├── hull/                         ship and station blocks: HullGrade (the plating grades and their numbers)
 ├── station/                      Phase 8: multiblock validation & controllers
@@ -52,7 +57,13 @@ src/main/java/com/voidreclaimer/
 │   ├── hud/                      dust meter, Dust Sensor overlay
 │   ├── screen/                   replicator, assembly, machine screens
 │   ├── hold/                     bodies held in a ship's frame as the client has them: their state from the server, drawn turned
+│   ├── camera/                   first-person cockpit, the orbit camera, photo mode and its debug tools
+│   ├── sound/                    flight and thruster sounds
+│   ├── ponder/                   the Ponder plugin and its scenes (docs/ponder-catalog.md)
+│   ├── debug/                    client debug tools: the GUI readout, particle census, command files
 │   └── render/                   GeckoLib body/part/drone renderers, player model replacement
+│       ├── body/                 the body renderer, its looks and poses, bone probes
+│       └── holo/                 the Holo Projector's renderers
 ├── link/                         remote control: BodyHost (a body nobody is in), HostRole
 ├── ship/                         7b: block ship thrusters (Sable actors), ThrusterMath, the Helm (seat, PilotInput, ThrustAllocator, Ships)
 │   └── motion/                   the ship layer on Sable's public API: each ship's exact motion (ShipHistory), and the fixes built on it
@@ -60,6 +71,7 @@ src/main/java/com/voidreclaimer/
 ├── compat/cc/                    CC: Tweaked generic peripherals (only loaded when CC present)
 ├── compat/create/                Create hooks that are not machines: the Holo Projector as a Display Link target
 ├── compat/act/                   the `holo` module for CogScript (docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md)
+├── compat/jade/                  Jade tooltips: machine lines, hidden finds (only loaded when Jade present)
 ├── gametest/                     GameTests (./gradlew runGameTestServer) + TestPlayers helper
 └── datagen/                      GatherDataEvent providers (recipes, loot, tags, lang, models)
 

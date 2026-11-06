@@ -58,6 +58,14 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:module` | Data component (`api.body.ModuleStats`) | On module items: `kind` (fixed `ModuleKind`), tier, mass, `min_size`, core/thruster/storage specs (a thruster's `side_brake` adds to the dampener on drift off the nose, and `side_thrust` to the side and vertical keys). A core's `dyson_solar` adds that share of its `solar_rate` for each Dyson tier |
 | `void_reclaimer:tanks` | Data component (a list of fluid stacks) | On a machine's item: what its tanks held, in the machine's own order (the Electrolyzer: water, oxygen, hydrogen), copied from the block entity by its loot table and poured back when it is placed. Any item with it shows a tooltip line per fluid it holds ("700 mB Water", `machine/TankLines`) |
 | `void_reclaimer:light_pattern` | Data component (`api.body.LightPattern`) | On a cosmetic module: `name`, `steps` (brightness 0 to 1, looping) and `step_seconds` set the body's accent glow blinking. Running Lights have it as a default, and any fitted module with it does the same |
+| `void_reclaimer:condition` | Data component (Float, 0 to 1) | A body section's condition, 1 new to 0 worn out; absent means new (`body/Wear`) |
+| `void_reclaimer:nanite_range` | Data component (Integer) | How far a Nanite Swarm builds, in blocks (`nanite/Nanites`) |
+| `void_reclaimer:shell_body` | Data component (id) | The chassis a Remote Shell item unfolds into; a default component, so a recipe can give another (`link/RemoteShellItem`) |
+| `void_reclaimer:artifact` | Data component (`relic.Artifact`) | What makes a part from a wreck one of a kind: its tier and traits (`void_reclaimer:artifact_trait`), rolled by the `roll_artifact` loot function |
+| `void_reclaimer:schematic` | Data component (id) | The milestone a schematic gives when used (`taught` criterion; rolled by `roll_schematic`) |
+| `void_reclaimer:relic_kind` | Data component (id) | Which kind of logs a Data Core or Data Shard holds, an open id (`relic/RelicDesign`); nothing shows it until a log is decoded |
+| `void_reclaimer:helper_links` | Data component (`helper.HelperLinks`) | A Helper Drone item's source and destination |
+| `void_reclaimer:helper_battery` | Data component (Float, 0 to 1) | A Helper Drone item's battery as a share of full; absent means full (`helper/HelperBattery`) |
 | `void_reclaimer:module` `collector` spec | Part of the module data component (`api.body.ModuleStats.Collector`) | On module items: `yield` (items per dust gathered), `energy_per_second`, `outputs` (dust kind id → item id). Run by `dust.Collectors` from `DustTicker` |
 | `void_reclaimer:module` `plating` spec | Part of the module data component (`api.body.ModuleStats.Plating`) | On module items: `health` adds to the body's health and fades with the wear of the section holding it |
 | `void_reclaimer:modules/signal_mapper` | Item tag | Sensors that show coverage on a map on the HUD |
@@ -108,6 +116,8 @@ Every new extension point is added here in the same change.
 | `#void_reclaimer:ion_shield_upgrades` | Item tag | What a Relay or an Uplink Seat takes as an Ion Shield Upgrade; the block keeps the item and drops it |
 | `#void_reclaimer:air_filters` | Item tag | What a Toxic Air Filter burns |
 | `#void_reclaimer:salvageable` | Block tag | Blocks the Salvage Tool refunds |
+| `#void_reclaimer:hull_plating` | Block tag | Every hull plating block, of every grade and shape (`hull/HullGrade`) |
+| `#void_reclaimer:hull/<grade>`, `#void_reclaimer:hull/<grade>_slab`, `#void_reclaimer:hull/painted`, `#void_reclaimer:hull/painted_slab` | Block tags (18, generated per grade) | Each grade's full blocks and stairs, and its slabs, for Sable's mass by grade (`data/void_reclaimer/physics_block_properties`, `sable:mass`, a double slab twice a slab); a pack retunes a grade's mass there |
 | `DustGainEvent` | Event, modifiable + cancellable | Before cloud dust is added |
 | `MilestoneReachedEvent` | Event | After a milestone is reached in play |
 | `ReplicatorJobFinishedEvent` | Event, mutable outputs | Before a finished job's items are delivered |
@@ -132,11 +142,12 @@ Every new extension point is added here in the same change.
 | `BodyCollisionEvent` | Event | A body hit something in flight: a big body by its hit boxes, or a smaller one against a big body. One crash is one event, with the speed it had, the speed it kept and the part lost. Fires on the client that flies the body |
 | `ShellLinkEvent.Pre` | Event, cancellable | Before a link changes anything; cancelled, the link ends `CANCELLED`. A listener that throws counts as a refusal |
 | `ShellLinkEvent.Started`, `.Ended` | Event | After a link is made, or ended with its `Reason`, and saved. An end cannot be stopped |
+| `void_reclaimer:terraform_profile` | Datapack registry, server only (`api.terraform.TerraformProfile`) | What a Spire pulse turns ruined ground into: `swaps` (`from` block, `to` state, optional `surface` state where air lies above; the first match wins) and the `biome` each column is rewritten to. The pulse reads only `void_reclaimer:restored`, which a pack may replace; other entries are read by nothing yet |
 | `PlanetRestoredEvent` | Event | Once, when the last sector of ruined Earth is restored, right after its `SectorRestoredEvent`. The debug command that sets the map does not fire it (`api.event`) |
 | `SectorRestoredEvent` | Event | After a sector of ruined Earth first counts as restored, with its number and the new count |
 | `void_reclaimer:planet_sectors` | Data component (Integer) | One bit per restored sector; any item carrying it is kept up to date only by `PlanetaryGridItem`, and the map layer shows it in either hand |
-| `#void_reclaimer:dyson/satellite_payloads` | Item tag | Items the Mass Driver launches as one Dyson Swarm Satellite each |
-| `#void_reclaimer:dyson/truss_payloads` | Item tag | Items the Mass Driver launches as one Dyson Shell Truss Module each |
+| `#void_reclaimer:dyson/satellite_payloads` | Item tag | Items the Launch Complex launches as one Dyson Swarm Satellite each (`MassDriver.isSatellite`, kept from the old Mass Driver) |
+| `#void_reclaimer:dyson/truss_payloads` | Item tag | Items the Launch Complex launches as one Dyson Shell Truss Module each (`MassDriver.isTruss`) |
 | `#void_reclaimer:portal_frame` | Block tag | Blocks that may form an Atmospheric Portal's frame, light with a Portal Igniter and hold its panes (the Portal Frame by default; `PortalGameTests.anyBlockInThePortalFrameTagMakesAFrame`) |
 | `#void_reclaimer:launch_frame` | Block tag | Blocks that may form the Launch Complex's ring (Scaffold, Portal Frame, Create's industrial iron block and andesite casing) |
 | `#void_reclaimer:spire_frame` | Block tag | Blocks that may form a Spire tower's frame; by default it includes `#void_reclaimer:launch_frame` |
@@ -161,5 +172,7 @@ An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rul
 - A helper drone job's steps (`Collecting.Phase` and `.Action`, `Ferry.Phase` and `.Action`, `Mining.Phase` and `.Action`, in `helper`): each is a state of that job's own steering, not content; new kinds of work are new jobs.
 - `SensorPulse.Strength` (`dust`): how near a Dust Sensor's pulse found a cloud, a word on the HUD. `AsteroidBody.Size` (`asteroid`): the three size classes the field generator places, each with its own numbers in `AsteroidField`; new rock comes from asteroid kinds, which are data.
 - `SkyEra` (`earth`): the three looks of ruined Earth's sky (ruined, healing, restored), set by how much is restored. Saved by name.
-- `HoloDisplay.Mode` (`display`): what a Holo Projector shows (text, readout, model, body, globe, ship, map). Each needs its own renderer. Saved by name, so new modes keep old saves readable. Listed as fixed unattended on 2026-11-06; whether addons should add modes through a registry is a decision pending for the owner.
+- `HoloDisplay.Mode` (`display`): what a Holo Projector shows (text, readout, model, body, globe, ship, map). Each needs its own renderer. Saved by name, so new modes keep old saves readable. Listed as fixed unattended on 2026-11-06. **The owner's answer of 2026-11-06 ("Anchor and Datapack Calls"): it becomes a registry with a client renderer hook, so addons add modes.** Not built yet (`HANDOFF.md`, "Next"); it leaves this list when it is.
+- Client views (`BoneProbe.Kind`, `BodyLook.Pose`, in `client.render.body`; `ReplicatorScreen.Start`, in `client.screen`): which bone a probe marks, which pose a preview stands in, which tab a screen opens on. Each is a choice of view, never saved.
+- Debug and showcase tools (`PhotoDebug.Paint` and `.Time`, in `client.camera`; `GateTimer.Kind`, `TestScenes.Scene`, `HeavyShips.Case`, in `debug`; `Wing`, `BlockCategories.Gallery`, `Pedestals.Kind`, `EarthGround.Layer`, in `debug.showcase`): a debug command's fixed choices or a showcase's layout, not content.
 - Jade providers (`VoidReclaimerJadePlugin.MachineLines`, `.HiddenFinds`, in `compat.jade`): single-instance enums, the usual Java singleton, not sets.
