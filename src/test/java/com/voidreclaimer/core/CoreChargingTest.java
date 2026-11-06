@@ -78,4 +78,17 @@ class CoreChargingTest {
         assertEquals(Optional.of(world), old.with(new BackupCoreList.Entry(world, "Old", 2, Optional.of(id))).selected(),
                 "an entry saved before cores had an id is the same core at the same place");
     }
+
+    @Test
+    void aListSavedBeforeCoresHadAnIdStillReadsAndAnIdIsKept() {
+        com.google.gson.JsonElement saved = com.google.gson.JsonParser.parseString(
+                "{\"cores\":[{\"pos\":{\"dimension\":\"minecraft:overworld\",\"pos\":[1,2,3]},\"name\":\"Old\",\"charges\":2}],"
+                        + "\"selected\":{\"dimension\":\"minecraft:overworld\",\"pos\":[1,2,3]}}");
+        GlobalPos world = GlobalPos.of(Level.OVERWORLD, new BlockPos(1, 2, 3));
+        BackupCoreList old = BackupCoreList.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow();
+        assertEquals(new BackupCoreList(java.util.List.of(new BackupCoreList.Entry(world, "Old", 2)), Optional.of(world)), old);
+        BackupCoreList withId = old.with(new BackupCoreList.Entry(world, "Old", 2, Optional.of(new java.util.UUID(7, 8))));
+        var json = BackupCoreList.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, withId).getOrThrow();
+        assertEquals(withId, BackupCoreList.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow(), "the id is saved");
+    }
 }

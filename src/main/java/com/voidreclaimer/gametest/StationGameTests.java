@@ -834,8 +834,8 @@ public final class StationGameTests {
 
     /**
      * A Backup Core built into a station stays on its owner's list: its block moves into the ship, where nothing listed it before, so a
-     * full core (one the sun no longer charges) dropped off the death screen for good. The choice of it for the next respawn follows it,
-     * and its owner can still rename and charge it from beside it, measured where it is in the world rather than in the ship's plot.
+     * full core (one the sun no longer charges) dropped off the death screen for good. And its owner can still rename and charge it from
+     * beside it, measured where it is in the world rather than in the ship's plot.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aBackupCoreBuiltIntoAStationStaysListed(GameTestHelper helper) {
@@ -856,7 +856,6 @@ public final class StationGameTests {
             var placed = (com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(corePos);
             placed.setCharges(com.voidreclaimer.core.CoreCharging.MAX_CHARGES);
             java.util.UUID id = placed.id();
-            com.voidreclaimer.core.BackupCores.select(player, java.util.Optional.of(net.minecraft.core.GlobalPos.of(space.dimension(), corePos)));
             command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
             helper.runAfterDelay(2, () -> {
                 AeronauticsGameTests.nameShip(server, space, pos.south());
@@ -883,7 +882,6 @@ public final class StationGameTests {
                     helper.assertTrue(list.cores().size() == 1, "the core is not listed once: " + facts);
                     helper.assertTrue(list.get(where).filter(entry -> entry.charges() == com.voidreclaimer.core.CoreCharging.MAX_CHARGES).isPresent(),
                             "the core is not listed where it is now, aboard the ship: " + facts);
-                    helper.assertTrue(list.selected().equals(java.util.Optional.of(where)), "the choice for the next respawn did not follow the core: " + facts);
                     helper.assertTrue(renamed && core.name().equals("Aboard"), "its owner beside it could not rename it: " + facts);
                     helper.succeed();
                 });

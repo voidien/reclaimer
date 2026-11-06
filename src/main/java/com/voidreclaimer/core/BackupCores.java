@@ -30,8 +30,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BackupCores {
-    /** How close the owner must be to rename or charge a core. */
-    private static final double USE_DISTANCE = 8.0;
+    /**
+     * How far past their own reach the owner may be to rename or charge a core, by {@code Player.canInteractWithBlock}, which Sable makes
+     * work for a core built into a station: its plot is far off. The screen closes past the same reach.
+     */
+    public static final double REACH = 4.0;
 
     private BackupCores() {}
 
@@ -64,14 +67,19 @@ public final class BackupCores {
     static void onCoreChanged(ServerLevel level, BackupCoreBlockEntity core) {
         ServerPlayer owner = online(level.getServer(), core.owner());
         if (owner != null) {
-            store(owner, list(owner).with(entry(level, core)));
+            BackupCoreList list = list(owner);
+            BackupCoreList.Entry entry = entry(level, core);
+            if (list.has(entry) || !list.isFull()) {
+                store(owner, list.with(entry));
+            }
         }
     }
 
     /**
      * Makes sure the owner's list has {@code core} where it is now, replacing where it was: a core built into a station, set down again
-     * or carried through the portal is a new block, and its old place was unlisted or is gone. A core missing from a full list stays
-     * off it. Returns false while the owner is offline, so it is tried again.
+     * or carried through the portal is a new block, and its old place was unlisted or is gone. A core missing from a full list (an old
+     * save can hold more than three) stays off it, and its owner is told; it is tried again when it next loads. Returns false while the
+     * owner is offline, so it is tried again.
      */
     static boolean relist(ServerLevel level, BackupCoreBlockEntity core) {
         ServerPlayer owner = online(level.getServer(), core.owner());
@@ -83,6 +91,9 @@ public final class BackupCores {
         BackupCoreList.Entry entry = entry(level, core);
         if (list.has(entry) || !list.isFull()) {
             store(owner, list.with(entry));
+        } else {
+            owner.displayClientMessage(Component.translatable("message.void_reclaimer.core.not_listed", core.name(), BackupCoreList.MAX_CORES)
+                    .withStyle(ChatFormatting.GRAY), false);
         }
         return true;
     }
@@ -177,13 +188,11 @@ public final class BackupCores {
         return count;
     }
 
-    /** The owner's core at {@code pos} within reach: measured where it is in the world, through its ship's pose when it is built into one. */
+    /** The owner's core at {@code pos} within reach: where it is in the world, through its ship's pose when it is built into one. */
     @Nullable
     private static BackupCoreBlockEntity usable(ServerPlayer player, BlockPos pos) {
-        Vec3 where = com.voidreclaimer.ship.Ships.worldCentre(player.serverLevel(), pos);
-        if (where != null && player.level().getBlockEntity(pos) instanceof BackupCoreBlockEntity core
-                && core.isOwnedBy(player.getUUID())
-                && player.position().distanceTo(where) <= USE_DISTANCE) {
+        if (player.canInteractWithBlock(pos, REACH) && player.level().getBlockEntity(pos) instanceof BackupCoreBlockEntity core
+                && core.isOwnedBy(player.getUUID())) {
             return core;
         }
         return null;
