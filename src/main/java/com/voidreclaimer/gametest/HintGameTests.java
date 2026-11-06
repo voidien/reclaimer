@@ -6,6 +6,7 @@ import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.hint.HintData;
 import com.voidreclaimer.hint.Hints;
+import com.voidreclaimer.network.HintPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -115,6 +117,34 @@ public final class HintGameTests {
         Replicator.grant(player, Milestones.AWAKENING);
         Hints.check(player);
         helper.assertTrue(VoidReclaimer.id("flight").equals(Hints.showing(player).id()), "the flight hint: " + Hints.showing(player));
+        helper.succeed();
+    }
+
+    /**
+     * The client is told to show the card, and to take it down once the player has done what it teaches; a card whose time is up isn't
+     * taken down by the server, as the client times it (longer for a longer Notification Time).
+     */
+    @GameTest(template = "empty")
+    public static void theClientIsToldWhenToShowAndWhenItIsDone(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 191_000.5, 80, 0.5);
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        onlyLeave(player, DONE_BY_POWER);
+        List<CustomPacketPayload> sent = TestPlayers.record(player, HintPayload.TYPE);
+        Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+        Hints.check(player);
+        helper.assertTrue(sent.equals(List.of(new HintPayload(DONE_BY_POWER, true))), "not told to show it: " + sent);
+        Energy.update(player, new EnergyData(0f, energy.capacity(), true), true);
+        Hints.check(player);
+        helper.assertTrue(sent.equals(List.of(new HintPayload(DONE_BY_POWER, true), new HintPayload(DONE_BY_POWER, false))),
+                "not told it is done: " + sent);
+
+        sent.clear();
+        Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+        Hints.force(player, DONE_BY_POWER);
+        player.setData(ModAttachments.HINT_SHOWING, new Hints.Showing(DONE_BY_POWER, player.server.getTickCount() - 1L));
+        Hints.check(player);
+        helper.assertTrue(sent.equals(List.of(new HintPayload(DONE_BY_POWER, true))), "told to take down a card whose time was up: " + sent);
+        TestPlayers.stopRecording(player);
         helper.succeed();
     }
 
