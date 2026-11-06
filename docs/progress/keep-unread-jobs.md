@@ -7,6 +7,7 @@
 - Fault checks (`tools/fault.py`), all 7 caught, each by its own assertion: the job's unread items dropped at read; `withUnreadItems` dropped from the cancel, from each finish path and from `loseBody`; `withBuffer` passing `List.of()`; `advanced` dropping a job's unread lists.
 - Review fixes (reviewer agent, 2026-11-06): **a job that took only items that can't be read still took items** (`ReplicatorJob.tookItems`): only its body cancels it, and that body's loss ends it and gives its dust back (`ReplicatorLogic.Lost.ended`, which `Replicator.settle` now reads, as nothing goes into `items` then). **A job saved before multi-output recipes keeps a gone single `result`** (read as `Codec.either(ItemStack, CompoundTag)`). The test now runs every wither. Faults: `canCancel` and `loseBody` looking only at readable items, the old result dropped, and `withItemMade` dropping the lists: all 4 caught, each by its own assertion.
 - The design doc (`replicator-and-tools.md`) says unreadable job items are the one way items travel between bodies (the shared output list).
+- **One rule for "can't be read": strict.** Every read here goes through `keepingUnread` (and the legacy `result` through `Codec.either` with a raw tag), so an item whose one component's mod has gone is kept whole as saved, never read stripped of the component (the old `eachOnItsOwn` read such an item stripped, and lost the component for good). The Fabricator's own reads were lenient; part 2 makes them strict too.
 - The Fabricator is part 2 (`keep-unread-fabricator`).
 
 ## Known issues
