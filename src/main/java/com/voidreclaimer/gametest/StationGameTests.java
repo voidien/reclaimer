@@ -63,6 +63,47 @@ public final class StationGameTests {
     }
 
     /**
+     * A Station Anchor assembles its platform as a Station Core does, but no more blocks than its own limit
+     * ({@code station.anchorMaxBlocks}, set to 3 here for a 4-block platform), and the station is listed with the anchor's speed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aStationAnchorAssemblesItsPlatformUpToItsSize(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(115_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_anchor[facing=north]");
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 1) + " " + x + " " + y + " " + (z + 3) + " minecraft:stone");
+            var anchor = (com.voidreclaimer.station.StationAnchorBlockEntity) space.getBlockEntity(pos);
+            anchor.setStationName("Waystone 2");
+            int limit = com.voidreclaimer.Config.ANCHOR_MAX_BLOCKS.get();
+            StationAssembly.Result tooBig;
+            try {
+                com.voidreclaimer.Config.ANCHOR_MAX_BLOCKS.set(3);
+                tooBig = StationAssembly.assemble(anchor);
+            } finally {
+                com.voidreclaimer.Config.ANCHOR_MAX_BLOCKS.set(limit);
+            }
+            helper.assertTrue(tooBig == StationAssembly.Result.TOO_BIG, "4 blocks past a limit of 3: " + tooBig);
+            helper.assertTrue(!space.getBlockState(pos).isAir(), "a platform too big was assembled");
+            StationAssembly.Result result = StationAssembly.assemble(anchor);
+            helper.assertTrue(result == StationAssembly.Result.ASSEMBLED, "assembly: " + result);
+            helper.assertTrue(space.getBlockState(pos).isAir(), "the anchor is still in the world");
+            helper.runAfterDelay(Stations.REFRESH_TICKS + 2, () -> {
+                StationList list = space.getData(ModAttachments.STATIONS);
+                StationList.Entry entry = list.stations().stream().filter(e -> e.name().equals("Waystone 2")).findFirst().orElse(null);
+                helper.assertTrue(entry != null && entry.assembled(), "the station list does not show the station: " + list);
+                helper.assertTrue(entry.replicatorSpeed() == com.voidreclaimer.Config.ANCHOR_REPLICATOR_SPEED.get(), "listed with speed " + entry.replicatorSpeed());
+                command(server, space, pos, "sable remove @e[name=Waystone 2,limit=1]");
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A busy Fabricator lifted into a station and set down again keeps its queue and output, and drops nothing. Sable copies a block, then
      * removes the old one: a block that drops its items when removed would make them twice ({@code FabricatorBlockEntity}, Clearable).
      * What it holds is counted as two per plank its jobs took and one per stick in its output, which a stick job finishing leaves the same.

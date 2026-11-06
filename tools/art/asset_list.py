@@ -231,6 +231,12 @@ block('backup_core', 'block/backup_core.png', 'brass machine casing with a glowi
       tile='no', notes='All six faces use this one texture now (cube_all).')
 block('tether_anchor', 'block/tether_anchor.png', 'heavy andesite anchor block with a brass ring in the middle',
       tile='no', notes='All six faces use this one texture now.')
+block('station_anchor_side', 'block/station_anchor_side.png', 'small brass station core casing, a warmer cousin of the Station Core', tile='no',
+      notes='Placeholder: the Station Core side with its colours swapped toward brass.')
+block('station_anchor_top', 'block/station_anchor_top.png', 'top of the small brass station core', tile='no',
+      notes='Placeholder: the Station Core top with its colours swapped toward brass.')
+block('station_anchor_bottom', 'block/station_anchor_bottom.png', 'bottom of the small brass station core', tile='no',
+      notes='Placeholder: the Station Core bottom with its colours swapped toward brass.')
 block('reaction_wheel_gyroscope_side', 'block/reaction_wheel_gyroscope_side.png', 'andesite casing with a brass band round its middle', tile='no')
 block('reaction_wheel_gyroscope_end', 'block/reaction_wheel_gyroscope_end.png', 'andesite casing with a brass wheel and a cyan hub', tile='no')
 block('airship_envelope', 'block/airship_envelope.png', 'pale patched canvas with a stitched seam')
