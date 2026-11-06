@@ -702,6 +702,9 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> getBody(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("core")
+                        .then(Commands.literal("list")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> listCores(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("charge")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> chargeCores(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))));
@@ -971,6 +974,37 @@ public final class ModCommands {
                 format(stats.mass()), format(stats.massBudget()), stats.inventorySlots(),
                 format((float) (stats.flight().maxSpeed() * 20))), false);
         return stats.inventorySlots();
+    }
+
+    /** The player's Backup Core list as the server keeps it: listed cores, the waiting line and any admit pending. Returns the listed count. */
+    private static int listCores(CommandSourceStack source, ServerPlayer player) {
+        com.voidreclaimer.core.BackupCoreList list = BackupCores.list(player);
+        source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.core.list", player.getDisplayName(),
+                list.cores().size(), com.voidreclaimer.core.BackupCoreList.MAX_CORES, list.waiting().size()), false);
+        int index = 0;
+        for (com.voidreclaimer.core.BackupCoreList.Entry entry : list.cores()) {
+            int number = ++index;
+            boolean selected = list.selected().filter(entry.pos()::equals).isPresent();
+            source.sendSuccess(() -> Component.translatable(selected ? "commands.void_reclaimer.core.list.selected"
+                    : "commands.void_reclaimer.core.list.entry", number, coreLine(entry)), false);
+        }
+        index = 0;
+        for (com.voidreclaimer.core.BackupCoreList.Entry entry : list.waiting()) {
+            int place = ++index;
+            source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.core.list.waiting", place, coreLine(entry)), false);
+        }
+        int ticks = BackupCores.ticksToAdmit(player);
+        if (ticks >= 0) {
+            source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.core.list.admit", ticks), false);
+        }
+        return list.cores().size();
+    }
+
+    private static Component coreLine(com.voidreclaimer.core.BackupCoreList.Entry entry) {
+        net.minecraft.core.BlockPos pos = entry.pos().pos();
+        return Component.translatable("commands.void_reclaimer.core.list.core", entry.name(),
+                pos.getX() + " " + pos.getY() + " " + pos.getZ(), entry.pos().dimension().location().toString(), entry.charges(),
+                entry.core().map(java.util.UUID::toString).orElse("-"));
     }
 
     private static int chargeCores(CommandSourceStack source, ServerPlayer player) {

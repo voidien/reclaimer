@@ -33,6 +33,7 @@ Socket names and module kinds tab-complete.
 |---|---|
 | `energy get <player>`, `energy set <player> <amount>` | Reads or sets energy |
 | `dust get <player>`, `dust set <player> <kind> <amount>` | Reads or sets dust of one kind |
+| `core list <player>` | The player's Backup Core list as the server keeps it: each listed core (name, position, dimension, charges, id, the selected one marked), the waiting line in order, and the ticks until waiting cores are next offered a slot |
 | `core charge <player>` | Fills every Backup Core the player owns |
 
 ### Move progress

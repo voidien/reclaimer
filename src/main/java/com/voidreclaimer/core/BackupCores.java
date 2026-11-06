@@ -124,6 +124,12 @@ public final class BackupCores {
         }
     }
 
+    /** Ticks until the player's waiting cores are next offered a free slot, or -1 with no admit pending. For the debug readout. */
+    public static int ticksToAdmit(ServerPlayer player) {
+        Integer at = ADMIT_AT.get(player.getUUID());
+        return at == null ? -1 : Math.max(0, at - player.getServer().getTickCount());
+    }
+
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
         if (ADMIT_AT.isEmpty()) {
