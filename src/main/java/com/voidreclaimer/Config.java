@@ -25,6 +25,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue CRASH_AT_TOP_SPEED;
     public static final ModConfigSpec.BooleanValue CRASH_BREAKS_BLOCKS;
     public static final ModConfigSpec.IntValue CRASH_MOST_BLOCKS;
+    public static final ModConfigSpec.DoubleValue CRASH_MORE_PAST;
     public static final ModConfigSpec.DoubleValue BODY_TURN_FACTOR;
     public static final ModConfigSpec.DoubleValue BODY_TURN_SLOWEST;
     public static final ModConfigSpec.DoubleValue BODY_TURN_FASTEST;
@@ -483,6 +484,8 @@ public final class Config {
                 .defineInRange("atTopSpeed", 1.0, 0.0, 100.0);
         CRASH_BREAKS_BLOCKS = BUILDER.comment("Whether a big body breaks the blocks it hits, the weak ones first.").define("breaksBlocks", true);
         CRASH_MOST_BLOCKS = BUILDER.comment("The most blocks one hit can break.").defineInRange("mostBlocks", 32, 0, 1024);
+        CRASH_MORE_PAST = BUILDER.comment("Past this speed, in blocks a second, a ship's hit breaks more than mostBlocks, in step with its speed: twice as fast, twice as many. The owner's 150.")
+                .defineInRange("morePast", 150.0, 1.0, 10_000.0);
         BUILDER.pop();
 
         BUILDER.comment("Ships.").push("ship");
