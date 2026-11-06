@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Merges a branch that has passed tools/verify.sh into main on the forge (origin), then moves the primary checkout to the new main.
+# Merges a branch that has passed tools/verify.sh into main on the forge (origin), then moves the primary checkout and the local main
+# branch to the new main.
 # The forge has no CI runner yet: run tools/ci-local.sh on main after merging code. Usage:
 #
 #   tools/land.sh BRANCH ["title" [body.md]]
@@ -19,8 +20,10 @@ git fetch -q origin || { echo "could not fetch origin, so nothing was merged: ru
 base=$(git merge-base origin/main "$head") || { echo "$branch shares no history with main" >&2; exit 2; }
 files=$(git diff --name-only "$base" "$head")
 [ -n "$files" ] || { echo "$branch has nothing that main lacks" >&2; exit 2; }
-# Only docs and art can skip the check.
-if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)" ] && ! tools/verified.sh "$head"; then
+# Only docs and art can skip the check, but not the files the unit tests read (tools/rule-files.txt).
+rules=$(cat tools/rule-files.txt 2>/dev/null || echo '^$')
+if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)$(printf '%s\n' "$files" | grep -E "$rules" || true)" ] \
+        && ! tools/verified.sh "$head"; then
     echo "$branch has not passed tools/verify.sh here: run it on this branch, or on a stack above it" >&2
     exit 3
 fi
@@ -48,6 +51,15 @@ fi
 
 git fetch -q origin || { echo "merged $branch as $(git rev-parse --short "$merge"), but the fetch after it failed: the primary checkout was not moved" >&2; exit 5; }
 [ "$(git rev-parse origin/main)" = "$merge" ] || { echo "merged $branch, but origin/main is not that merge: look before going on" >&2; exit 5; }
+# A local main left behind misleads whoever branches from it (it once fell 513 commits back): moved forward only, never back or
+# aside, and not while a worktree has it checked out (git refuses that). Neither case changes the exit status.
+if git rev-parse -q --verify refs/heads/main >/dev/null; then
+    if ! git merge-base --is-ancestor main origin/main; then
+        echo "local main has commits origin/main lacks, left where it is" >&2
+    elif ! git branch -f main origin/main >/dev/null 2>&1; then
+        echo "local main is checked out in a worktree, left where it is" >&2
+    fi
+fi
 # Claude Code starts in the first worktree and loads its CLAUDE.md: a stale one means old rules.
 primary=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 if git -C "$primary" diff --quiet HEAD; then

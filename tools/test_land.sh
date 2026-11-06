@@ -10,7 +10,7 @@ git init -q --bare -b main "$dir/forge.git"
 git clone -q "$dir/forge.git" "$dir/work" 2>/dev/null
 cd "$dir/work"
 mkdir tools
-cp "$here/land.sh" "$here/verified.sh" tools/
+cp "$here/land.sh" "$here/verified.sh" "$here/rule-files.txt" tools/
 echo one > code.txt
 g add -A && g commit -q -m root && git push -q origin HEAD:main
 list=.git/void-reclaimer-verified
@@ -33,6 +33,13 @@ expect "docs need no check" 0 tools/land.sh notes "Some notes"
 [ "$(git --git-dir="$dir/forge.git" log -1 --format=%s main)" = "Merge notes: Some notes" ] || fail "the merge title"
 [ "$(git --git-dir="$dir/forge.git" rev-list --parents -1 main | wc -w)" = 3 ] || fail "the merge has two parents"
 
+git checkout -q -b rules origin/main; mkdir -p .claude/skills/verify; echo hi > .claude/skills/verify/SKILL.md; g add -A; g commit -qm rules
+before=$(main)
+expect "a skill the unit tests read needs the check" 3 tools/land.sh rules
+git checkout -q -b instructions origin/main; echo hi > CLAUDE.md; g add -A; g commit -qm instructions
+expect "CLAUDE.md needs the check" 3 tools/land.sh instructions
+[ "$(main)" = "$before" ] || fail "a refused docs branch changed main"
+
 git checkout -q -b checked origin/main; echo three > more.txt; g add -A; g commit -qm checked; git push -q origin checked
 git rev-parse HEAD >> "$list"
 printf 'Why it changed.\n' > ../body.md
@@ -40,6 +47,7 @@ expect "a checked branch" 0 tools/land.sh checked "Checked work" ../body.md
 git --git-dir="$dir/forge.git" log -1 --format=%B main | grep -qx "Why it changed." || fail "the body is in the merge"
 git --git-dir="$dir/forge.git" rev-parse -q --verify refs/heads/checked >/dev/null && fail "the landed branch is still on origin"
 [ "$(git rev-parse HEAD)" = "$(main)" ] || fail "the primary checkout moved to the new main"
+[ "$(git rev-parse refs/heads/main)" = "$(main)" ] || fail "the local main moved forward to the new main"
 
 git checkout -q -b clash "$(git rev-list --max-parents=0 HEAD)"; echo four > code.txt; g commit -qam clash
 git checkout -q -b clash-main origin/main; echo five > code.txt; g commit -qam clash-main; git rev-parse HEAD >> "$list"
