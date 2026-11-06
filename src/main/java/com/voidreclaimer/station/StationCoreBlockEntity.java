@@ -148,7 +148,10 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity {
         super.loadAdditional(tag, registries);
         items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
-        if (tag.hasUUID("id")) {
+        // Saved under "id" before, which a chunk's save overwrites with the block entity's type: read it only where it survived.
+        if (tag.hasUUID("station_id")) {
+            id = tag.getUUID("station_id");
+        } else if (tag.hasUUID("id")) {
             id = tag.getUUID("id");
         }
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
@@ -159,7 +162,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ContainerHelper.saveAllItems(tag, items, registries);
-        tag.putUUID("id", id);
+        tag.putUUID("station_id", id);
         if (owner != null) {
             tag.putUUID("owner", owner);
         }
