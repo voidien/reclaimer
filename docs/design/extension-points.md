@@ -1,6 +1,6 @@
 # Extension points
 
-Every new extension point is added here in the same change.
+Every new extension point is added here in the same change. `ExtensionPointsListedTest` (unit) fails when a registry, a data component or an event is missing, or an enum isn't under "Fixed sets".
 
 **Global packs.** Open Loader and Paxi load a datapack from a folder into every world, and need nothing from us: every data entry below works from one, milestones and recipes included. The GameTest pack is loaded the same way, from outside the world (`GameTestPack`), and `ExtensionGameTests.aGlobalPackAddsAMilestoneAndARecipe` checks that it does. As with any pack, a datapack registry entry such as a milestone needs a world restart, not `/reload`.
 
