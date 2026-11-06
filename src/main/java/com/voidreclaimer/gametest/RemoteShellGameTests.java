@@ -64,6 +64,31 @@ public final class RemoteShellGameTests {
         });
     }
 
+    /**
+     * A shell whose chassis has no basic body (a datapack's, whose layout comes from its core section) does not unfold, and stays in the
+     * hand: it unfolded as a Drone before.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aShellOfAChassisWithNoBasicBodyStaysFolded(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(149_800, 80, 400);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                ItemStack shell = new ItemStack(ModItems.DRONE_SHELL.get());
+                shell.set(com.voidreclaimer.registry.ModDataComponents.SHELL_BODY.get(),
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod"));
+                player.setItemInHand(InteractionHand.MAIN_HAND, shell);
+                shell.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(shells(player).isEmpty(), "it unfolded into " + shells(player).size() + " shells");
+                helper.assertTrue(player.getMainHandItem().is(ModItems.DRONE_SHELL.get()), "the shell was used up");
+                helper.succeed();
+            } finally {
+                shells(player).forEach(Entity::discard);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
     /** One tick: the recipes are what make remote control reachable in survival. */
     @GameTest(template = "empty")
     public static void theSeatAndTheShellsCanBeMade(GameTestHelper helper) {

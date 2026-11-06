@@ -837,6 +837,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.leave_confirm", "Press again to leave the shell");
         add("message.void_reclaimer.uplink.taken", "This seat is in use");
         add("message.void_reclaimer.uplink.failed", "The link failed: %s");
+        add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");
         add("message.void_reclaimer.shell.not_yours", "This shell belongs to someone else");
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
         add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");

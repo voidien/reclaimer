@@ -1,0 +1,4 @@
+## Fix: a Remote Shell of a datapack chassis unfolded as a Drone
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. `RemoteShellItem.bodyOf` built the body with `Bodies.preset`, which knows only the built-in chassis and falls back to the Drone: a shell item naming a datapack's chassis (through its `shell_body` component) unfolded as a Drone, silently.
+- **Fix:** `bodyOf` gives null for a chassis with no basic body of its own; a datapack chassis takes its layout from its core section, which a shell does not carry. Such a shell doesn't unfold and stays in the hand, with a line (`message.void_reclaimer.shell.unknown_chassis`), and a probe carrying one lands it as its item. Building a datapack chassis's shell (a basic body declared in the chassis's data, say) would be a new extension point: an owner's call if wanted.
+- **Test:** `RemoteShellGameTests.aShellOfAChassisWithNoBasicBodyStaysFolded` (the test pack's `tripod`).
