@@ -82,4 +82,9 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
     ReplicatorJob advanced(int steps) {
         return new ReplicatorJob(recipe, results, paid, items, paidBy, Math.min(total, progress + steps), total);
     }
+
+    /** Whether nothing this job makes could be read back (an item's mod gone, say): it can only give back what it took. */
+    public boolean unreadable() {
+        return results.isEmpty();
+    }
 }
