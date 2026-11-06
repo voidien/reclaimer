@@ -66,7 +66,9 @@ public final class FlightHudLayer {
         if (!ThrusterFlight.isActive(player)) {
             // A Mech walks until Space fires its thrusters: off a ledge there is nothing else to say so.
             if (ThrusterFlight.canEngage(player) && !player.onGround() && FlightPhysics.falling(player.getDeltaMovement().y)) {
-                Component warning = Component.translatable("hud.void_reclaimer.falling_engage");
+                // The jump key as bound, in capitals like the rest of the line.
+                Component warning = Component.translatable("hud.void_reclaimer.falling_engage",
+                        mc.options.keyJump.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT));
                 graphics.drawString(mc.font, warning, (graphics.guiWidth() - mc.font.width(warning)) / 2, graphics.guiHeight() - FALLING_ABOVE, COLOR_WARNING);
             }
             return;

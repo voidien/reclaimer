@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import com.voidreclaimer.client.input.ModKeyMappings;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.scene.Selection;
@@ -10,6 +11,22 @@ import net.minecraft.core.Direction;
 /** How our machines are used, as Ponder scenes. Amounts and speeds are config values, so the words say what happens and not how much. */
 final class MachineScenes {
     private MachineScenes() {}
+
+    private static net.minecraft.client.Minecraft mc() {
+        return net.minecraft.client.Minecraft.getInstance();
+    }
+
+    /**
+     * The keys' names as the player has them bound, for a text's {@code %s}: Ponder fills them with {@code String.format}, so they
+     * are plain strings, read when the scene is built (docs/design/ui.md, "Keys in text").
+     */
+    private static Object[] boundKeys(net.minecraft.client.KeyMapping... keys) {
+        Object[] names = new Object[keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            names[i] = keys[i].getTranslatedKeyMessage().getString();
+        }
+        return names;
+    }
 
     /** Structure {@code ponder/electrolyzer.nbt}: a motor and shaft from the west, a tank to the south for water, one to the north for gas. */
     static void electrolyzer(SceneBuilder builder, SceneBuildingUtil util) {
@@ -758,7 +775,9 @@ final class MachineScenes {
         scene.idle(90);
 
         scene.overlay().showControls(util.vector().topOf(helm), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
-        scene.overlay().showText(90).text("Right-click to sit. The mouse turns the ship, WASD and Space/Shift move it, and Q/E roll").attachKeyFrame()
+        scene.overlay().showText(90).text("Right-click to sit. The mouse turns the ship, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll",
+                        boundKeys(mc().options.keyUp, mc().options.keyLeft, mc().options.keyDown, mc().options.keyRight,
+                                mc().options.keyJump, mc().options.keyShift, ModKeyMappings.ROLL_LEFT, ModKeyMappings.ROLL_RIGHT)).attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(helm, Direction.WEST));
         scene.idle(100);
 
@@ -766,7 +785,7 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 1, 4), Direction.SOUTH));
         scene.idle(100);
 
-        scene.overlay().showText(70).text("Hold Left Alt to look around without turning the ship").attachKeyFrame()
+        scene.overlay().showText(70).text("Hold %s to look around without turning the ship", boundKeys(ModKeyMappings.FREE_LOOK)).attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(helm));
         scene.idle(80);
     }

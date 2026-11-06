@@ -169,7 +169,9 @@ public final class Milestones {
 
     private static Map<ResourceKey<Milestone>, Milestone> builtin() {
         Map<ResourceKey<Milestone>, Milestone> map = new LinkedHashMap<>();
-        map.put(AWAKENING, new Milestone(MilestoneCriteria.Always.INSTANCE, 0));
+        // The boot log names the Replicator's key as bound, not a fixed "R": a keybind component, which a datapack can use too.
+        map.put(AWAKENING, new Milestone(MilestoneCriteria.Always.INSTANCE, 0, Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.of(Component.translatable("log.void_reclaimer.awakening.text", Component.keybind("key.void_reclaimer.replicator")))));
         map.put(FIRST_DUST, new Milestone(new MilestoneCriteria.DustKindsHeld(1), 1));
         map.put(FIRST_STRUCTURE, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.ItemsMade(List.of(VoidReclaimer.id("backup_core"))),
