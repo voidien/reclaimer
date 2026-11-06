@@ -3,6 +3,7 @@ package com.voidreclaimer.ship.motion;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.ShipKeepMovingEvent;
+import com.voidreclaimer.api.event.ShipRestedEvent;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.math.Pose3d;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -27,7 +28,8 @@ import org.joml.Vector3d;
  * block or a radian a second for two seconds: a gently spinning ring or a drifting rock stops dead. A ship that was going steadily, slowly,
  * and is suddenly still was put to sleep, so it gets its speed back; one that slowed down first, or was stopped by a hit, stays stopped.
  * Sable can't be asked whether a ship sleeps, so code that stops a ship on purpose says so ({@link #letRest}): a Helm holding its ship
- * still, the debug speed command. An addon can let a ship rest too ({@link ShipKeepMovingEvent}).
+ * still, the debug speed command. An addon can let a ship rest too ({@link ShipKeepMovingEvent}). A moving ship that goes exactly still and
+ * isn't set going again has come to rest ({@link ShipRestedEvent}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipKeeper {
@@ -72,17 +74,15 @@ public final class ShipKeeper {
      */
     static void keep(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
         Map<UUID, Keep> keeps = LEVELS.computeIfAbsent(level, key -> new ConcurrentHashMap<>());
-        if (!Config.SHIP_KEEP_MOVING.get()) {
-            keeps.clear();
-            return;
-        }
+        // Followed with keeping off too, so a ship still comes to rest.
+        boolean keeping = Config.SHIP_KEEP_MOVING.get();
         Keep keep = keeps.computeIfAbsent(ship.getUniqueId(), id -> new Keep());
         var l = handle.getLinearVelocity();
         var a = handle.getAngularVelocity();
         Vec3 linear = new Vec3(l.x(), l.y(), l.z());
         Vec3 angular = new Vec3(a.x(), a.y(), a.z());
         boolean still = linear.lengthSqr() == 0.0 && angular.lengthSqr() == 0.0;
-        if (still && keep.steadySeconds >= STEADY_SECONDS && keep.linear.length() < SLOW_LINEAR && keep.angular.length() < SLOW_ANGULAR) {
+        if (keeping && still && keep.steadySeconds >= STEADY_SECONDS && keep.linear.length() < SLOW_LINEAR && keep.angular.length() < SLOW_ANGULAR) {
             long now = level.getGameTime();
             Vec3 backLinear = resting(keep.restLinear, now) ? Vec3.ZERO : keep.linear;
             Vec3 backAngular = resting(keep.restAngular, now) ? Vec3.ZERO : keep.angular;
@@ -99,6 +99,10 @@ public final class ShipKeeper {
                 keep.steadySeconds = 0.0;
                 return;
             }
+        }
+        // Moving the step before, exactly still now, and not set going again: it has come to rest, once until it moves again.
+        if (still && (keep.linear.lengthSqr() > 0.0 || keep.angular.lengthSqr() > 0.0)) {
+            NeoForge.EVENT_BUS.post(new ShipRestedEvent(level, ship.getUniqueId(), keep.linear, keep.angular));
         }
         boolean steady = close(linear, keep.linear, LEAST_LINEAR, seconds) && close(angular, keep.angular, LEAST_ANGULAR, seconds);
         keep.steadySeconds = steady ? keep.steadySeconds + seconds : 0.0;
