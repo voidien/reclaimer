@@ -61,7 +61,7 @@ public final class ShipCrash {
         }
         Set<UUID> here = new HashSet<>();
         for (ServerLevel level : event.getServer().getAllLevels()) {
-            SubLevelContainer container = SubLevelContainer.getContainer(level);
+            var container = SubLevelContainer.getContainer(level);
             if (container == null) {
                 continue;
             }
