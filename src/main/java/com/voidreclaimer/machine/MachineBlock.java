@@ -39,7 +39,7 @@ public class MachineBlock<T extends KineticBlockEntity> extends RotatedPillarKin
 
     /** A machine that holds items ({@link HoldsItems}) drops them when it is broken, as the Payload Chamber does. */
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof HoldsItems machine) {
             for (int slot = 0; slot < machine.inventory().getSlots(); slot++) {
                 ItemStack stack = machine.inventory().getStackInSlot(slot);
