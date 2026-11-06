@@ -19,14 +19,17 @@ import net.minecraft.network.codec.StreamCodec;
  *
  * @param cores    owned cores, at most {@link #MAX_CORES}
  * @param selected core chosen on the death screen for the next respawn; empty for the free deep space spawn
+ * @param waiting  cores turned away while the list was full (an old save can hold more than three), first come first; the first
+ *                 still there joins the moment a slot frees. Server only: not sent to the client
  */
-public record BackupCoreList(List<Entry> cores, Optional<GlobalPos> selected) {
+public record BackupCoreList(List<Entry> cores, Optional<GlobalPos> selected, List<Entry> waiting) {
     public static final int MAX_CORES = 3;
-    public static final BackupCoreList EMPTY = new BackupCoreList(List.of(), Optional.empty());
+    public static final BackupCoreList EMPTY = new BackupCoreList(List.of(), Optional.empty(), List.of());
 
     public static final Codec<BackupCoreList> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Entry.CODEC.listOf().lenientOptionalFieldOf("cores", List.of()).forGetter(BackupCoreList::cores),
-            GlobalPos.CODEC.lenientOptionalFieldOf("selected").forGetter(BackupCoreList::selected)
+            GlobalPos.CODEC.lenientOptionalFieldOf("selected").forGetter(BackupCoreList::selected),
+            Entry.CODEC.listOf().lenientOptionalFieldOf("waiting", List.of()).forGetter(BackupCoreList::waiting)
     ).apply(instance, BackupCoreList::new));
 
     public static final StreamCodec<ByteBuf, BackupCoreList> STREAM_CODEC = StreamCodec.composite(
@@ -36,6 +39,12 @@ public record BackupCoreList(List<Entry> cores, Optional<GlobalPos> selected) {
 
     public BackupCoreList {
         cores = List.copyOf(cores);
+        waiting = List.copyOf(waiting);
+    }
+
+    /** As the client gets it: no waiting cores. */
+    public BackupCoreList(List<Entry> cores, Optional<GlobalPos> selected) {
+        this(cores, selected, List.of());
     }
 
     public boolean isFull() {
@@ -65,17 +74,48 @@ public record BackupCoreList(List<Entry> cores, Optional<GlobalPos> selected) {
         }
         list.removeIf(entry::sameCore);
         list.add(entry);
-        return new BackupCoreList(list, choice);
+        List<Entry> stillWaiting = new ArrayList<>(waiting);
+        stillWaiting.removeIf(entry::sameCore);
+        return new BackupCoreList(list, choice, stillWaiting);
+    }
+
+    /** Puts a core that found the list full in line, or updates its place in line; a listed core is not put in line. */
+    public BackupCoreList waiting(Entry entry) {
+        if (has(entry)) {
+            return this;
+        }
+        List<Entry> line = new ArrayList<>(waiting);
+        int at = -1;
+        for (int i = 0; i < line.size(); i++) {
+            if (entry.sameCore(line.get(i))) {
+                at = i;
+                break;
+            }
+        }
+        if (at >= 0) {
+            line.set(at, entry);
+            line.removeIf(other -> other != entry && entry.sameCore(other));
+        } else {
+            line.add(entry);
+        }
+        return new BackupCoreList(cores, selected, line);
+    }
+
+    /** Whether {@code entry}'s core waits for a slot. */
+    public boolean isWaiting(Entry entry) {
+        return waiting.stream().anyMatch(entry::sameCore);
     }
 
     public BackupCoreList without(GlobalPos pos) {
         List<Entry> list = new ArrayList<>(cores);
         list.removeIf(e -> e.pos().equals(pos));
-        return new BackupCoreList(list, selected.filter(s -> !s.equals(pos)));
+        List<Entry> line = new ArrayList<>(waiting);
+        line.removeIf(e -> e.pos().equals(pos));
+        return new BackupCoreList(list, selected.filter(s -> !s.equals(pos)), line);
     }
 
     public BackupCoreList withSelected(Optional<GlobalPos> pos) {
-        return new BackupCoreList(cores, pos.filter(p -> get(p).isPresent()));
+        return new BackupCoreList(cores, pos.filter(p -> get(p).isPresent()), waiting);
     }
 
     /**
