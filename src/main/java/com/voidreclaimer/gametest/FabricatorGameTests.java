@@ -872,6 +872,108 @@ public class FabricatorGameTests {
         });
     }
 
+    /**
+     * Extensibility rule 9: a job's items that can't be read (their mod gone), a whole job that can't be, and the output's, are kept as
+     * saved and written back. A cancel (by a body or a computer) and a finish hand a job's unreadable items to the Fabricator's unread
+     * list, never nowhere; one that can be read again goes back into the output.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aGoneModsItemsWaitInTheFabricator(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(275_600, 80, 0);
+        withFabricator(helper, pos, List.of(), (level, fabricator, player) -> {
+            var registries = level.registryAccess();
+            ListTag jobs = new ListTag();
+            jobs.add(goneJob(registries, "a", 0));
+            jobs.add(goneJob(registries, "b", 0));
+            CompoundTag broken = goneJob(registries, "c", 0);
+            broken.putString("recipe", "Not An Id!");
+            jobs.add(broken);
+            CompoundTag out = new CompoundTag();
+            ListTag items = new ListTag();
+            CompoundTag stick = (CompoundTag) new ItemStack(Items.STICK).save(registries);
+            stick.putByte("Slot", (byte) 0);
+            items.add(stick);
+            CompoundTag goneOut = goneItem("gone_mod:output");
+            goneOut.putByte("Slot", (byte) 1);
+            items.add(goneOut);
+            out.put("Items", items);
+            out.putInt("Size", FabricatorBlockEntity.OUTPUT_SLOTS);
+            ListTag kept = new ListTag();
+            kept.add(new ItemStack(Items.APPLE).save(registries));
+            kept.add(goneItem("gone_mod:kept"));
+            CompoundTag tag = new CompoundTag();
+            tag.put("jobs", jobs);
+            tag.put("output", out);
+            tag.put("unread_output", kept);
+            fabricator.loadCustomOnly(tag, registries);
+
+            FabricatorJob read = fabricator.jobs().isEmpty() ? null : fabricator.jobs().get(0);
+            helper.assertTrue(fabricator.jobs().size() == 2 && read.unreadResults().size() == 1 && read.unreadPaid().size() == 1,
+                    "the jobs read as " + describe(fabricator.jobs()));
+            helper.assertTrue(inOutput(fabricator, Items.STICK) == 1 && inOutput(fabricator, Items.APPLE) == 1,
+                    "the output didn't keep its stick, or a kept apple that can be read again didn't come back");
+            helper.assertTrue(fabricator.unreadHeld() == 5 && kept(fabricator, registries).equals(List.of("gone_mod:output", "gone_mod:kept")),
+                    "it holds " + fabricator.unreadHeld() + " unread, the output keeps " + kept(fabricator, registries));
+            ListTag saved = fabricator.saveCustomOnly(registries).getList("jobs", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(saved.size() == 3 && saved.getCompound(0).getList("paid", net.minecraft.nbt.Tag.TAG_COMPOUND).size() == 2
+                    && saved.getCompound(2).getString("recipe").equals("Not An Id!"), "the jobs weren't written back as saved: " + saved);
+
+            helper.assertTrue(Fabricator.cancel(player, fabricator, 0) && carried(player, Items.OAK_PLANKS) == 2
+                    && kept(fabricator, registries).contains("gone_mod:paid_a"), "a body's cancel left the unreadable item nowhere: " + kept(fabricator, registries));
+            helper.assertTrue(fabricator.cancelIntoOutput(0) && kept(fabricator, registries).contains("gone_mod:paid_b"),
+                    "a computer's cancel left the unreadable item nowhere: " + kept(fabricator, registries));
+            helper.assertTrue(fabricator.unreadHeld() == 5, "a cancel lost or doubled what was kept: " + fabricator.unreadHeld());
+
+            CompoundTag finishing = new CompoundTag();
+            ListTag one = new ListTag();
+            // Three ticks along, so it works two more (each a new job) before it finishes.
+            one.add(goneJob(registries, "d", 3));
+            finishing.put("jobs", one);
+            fabricator.loadCustomOnly(finishing, registries);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(fabricator.jobs().isEmpty(), "the job didn't finish: " + describe(fabricator.jobs())))
+                    .thenExecute(() -> {
+                        helper.assertTrue(inOutput(fabricator, Items.STICK) == 4 && kept(fabricator, registries).equals(List.of("gone_mod:made_d")),
+                                "a finish didn't hand on the unreadable result alone: " + kept(fabricator, registries));
+                        done(helper, level, pos, player);
+                    });
+        });
+    }
+
+    /** A job for four sticks that also makes and took something from a mod that has gone, {@code done} ticks of 5 along. */
+    private static CompoundTag goneJob(net.minecraft.core.HolderLookup.Provider registries, String name, int done) {
+        CompoundTag job = new CompoundTag();
+        job.putString("recipe", "minecraft:stick");
+        ListTag results = new ListTag();
+        results.add(new ItemStack(Items.STICK, 4).save(registries));
+        results.add(goneItem("gone_mod:made_" + name));
+        job.put("results", results);
+        ListTag paid = new ListTag();
+        paid.add(new ItemStack(Items.OAK_PLANKS, 2).save(registries));
+        paid.add(goneItem("gone_mod:paid_" + name));
+        job.put("paid", paid);
+        job.putInt("progress", done);
+        job.putInt("total", 5);
+        return job;
+    }
+
+    private static CompoundTag goneItem(String id) {
+        CompoundTag item = new CompoundTag();
+        item.putString("id", id);
+        item.putInt("count", 1);
+        return item;
+    }
+
+    /** The ids of what the Fabricator keeps unread for its output, as it saves them. */
+    private static List<String> kept(FabricatorBlockEntity fabricator, net.minecraft.core.HolderLookup.Provider registries) {
+        ListTag kept = fabricator.saveCustomOnly(registries).getList("unread_output", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < kept.size(); i++) {
+            ids.add(kept.getCompound(i).getString("id"));
+        }
+        return ids;
+    }
+
     private static List<String> describe(List<FabricatorJob> jobs) {
         List<String> out = new ArrayList<>();
         for (FabricatorJob job : jobs) {
