@@ -201,6 +201,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
+    public static final ModConfigSpec.DoubleValue SHIP_CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue SHIP_SPEED_LIMIT;
     public static final ModConfigSpec.BooleanValue SHIP_SWEEP;
     public static final ModConfigSpec.IntValue FABRICATOR_FE_SPEED;
@@ -662,6 +663,8 @@ public final class Config {
                 .define("precisionCorrection", true);
         SHIP_KEEP_MOVING = BUILDER.comment("Whether a slow ship keeps moving. Sable stops a ship slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.")
                 .define("keepMoving", true);
+        SHIP_CLOUD_DRAG = BUILDER.comment("How much dust clouds slow ships and asteroid fragments, as a share of how they slow a body (dust.drag): 1 the same, 0 not at all. A ship is slowed by the density at its centre of mass.")
+                .defineInRange("cloudDrag", 1.0, 0.0, 10.0);
         SHIP_SPEED_LIMIT = BUILDER.comment("The fastest any ship goes, in blocks a second, flown or not (the owner's 200). Faster, it is cut back after each physics step, its direction and spin kept. With sweepFastShips off, lower in practice: a ship is then held to 5/6 of a block a physics step, so a thin ship can't pass through a thin wall (the log says so).")
                 .defineInRange("speedLimit", 200.0, 1.0, 10_000.0);
         SHIP_SWEEP = BUILDER.comment("Whether fast ships' paths are swept before each physics step. Sable checks for contacts once a step, so a ship going more than about a block a step can pass straight through a thin wall; with this on, one that would meet something is put there and Sable's own contact stops it. Off, the speed limit follows Sable's steps a tick instead.")
