@@ -4453,6 +4453,15 @@ The 12 decisions pending from the 2026-11-06 stretches, answered on https://clau
 - A survivor from before the tag still counts for every Monolith within reach until it dies, so an old save with two villages near each other keeps the old miscount for those villagers.
 - A Monolith broken and built again somewhere else leaves its survivors tagged with the old spot: they count for no Monolith and stay as plain wanderers, and the new Monolith calls new ones. One built again on the same spot keeps them.
 
+## Death screen: a ship's core shows its real distance (2026-11-06)
+- Review bug: the "Restore at" card of a Backup Core aboard a ship or station measured the distance to the core's plot position, far from where the ship is. `client/screen/DeathScreenCores` now measures to `Ships.worldCentre` (either side), and shows no distance when the client can't see that ship. A core in the plain world measures as before.
+- Checked by build and `fastTest` only; not checked in the game client (dying with a core aboard a ship needs a ship scene). Known issue: a core on a ship beyond the client's view distance shows its pips without a distance.
+
+## Helper miners load no chunk (2026-11-06)
+- Review bug: a miner whose mine point lay in an unloaded chunk read the 17³ blocks round it on every scan (`HelperDrone.findRock`/`isRock`), which loaded, and in new space generated, that chunk every `helper.pause` ticks, against the `helper/` rule that a drone never loads a chunk. `isRock` now checks `level.isLoaded` first; such a miner finds no rock and waits, as with no rock in reach.
+- Test: `HelperMiningGameTests.aMinerWithItsMinePointUnloadedLoadsNoChunk` (mine point at 90,600 / 48,000; the chunk stays unloaded for 40 ticks). Fault-checked: without the guard it fails.
+- Known issue: a miner whose mine point is beyond the loaded chunks now waits until the player comes near. Before, it loaded the chunk, found rock and flew off, only to stop where entities stop ticking.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

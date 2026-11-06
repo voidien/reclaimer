@@ -1,3 +1,0 @@
-## Death screen: a ship's core shows its real distance (2026-11-06)
-- Review bug: the "Restore at" card of a Backup Core aboard a ship or station measured the distance to the core's plot position, far from where the ship is. `client/screen/DeathScreenCores` now measures to `Ships.worldCentre` (either side), and shows no distance when the client can't see that ship. A core in the plain world measures as before.
-- Checked by build and `fastTest` only; not checked in the game client (dying with a core aboard a ship needs a ship scene). Known issue: a core on a ship beyond the client's view distance shows its pips without a distance.
