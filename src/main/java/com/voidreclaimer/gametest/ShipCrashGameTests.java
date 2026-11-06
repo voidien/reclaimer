@@ -4,6 +4,8 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.ship.motion.ShipSpeedLimit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -118,6 +120,162 @@ public final class ShipCrashGameTests {
                 });
             });
         });
+    }
+
+    /**
+     * The owner's rule of 2026-11-06, "real stop only": a deck at rest against a glass wall thrusts away from it at 30. Its speed changed by
+     * 30 all at once, back toward the wall, but it never closed on the wall: nothing breaks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aShipSpeedingAwayFromABlockBreaksNothing(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 5_200), new Quaterniond(), 0, (space, deck, wall) -> {
+            ShipSpeed.set(deck.ship(), new Vec3(-30, 0, 0));
+            helper.runAfterDelay(5, () -> end(helper, space, deck, wall, "speeding away at 30", false));
+        });
+    }
+
+    /**
+     * "Real stop only": a deck brakes hard, a tick at a time, from 24 to 7, 2.5 and 0, and stops short of a glass wall two blocks off. The
+     * change from 24 to 7 comes under a block from the wall, but the deck goes on toward it: nothing breaks. The last steps are under the
+     * safe speed. Each step must come a tick after the last, or the deck flies further than planned and the test says so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aShipBrakingShortOfAWallBreaksNothing(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 5_400), new Quaterniond(), 2,
+                (space, deck, wall) -> brake(helper, space, deck, wall, new double[] {24, 7, 2.5, 0}, 0, space.getGameTime()));
+    }
+
+    /** Sets the deck going at {@code speeds[step]}, the next a tick later, a new task each time; then waits and looks. */
+    private static void brake(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall, double[] speeds, int step,
+            long start) {
+        VoidReclaimer.LOGGER.info(String.format(Locale.ROOT, "SHIPCRASH braking, step %d: going %.2f, %.3f short of the wall", step,
+                speed(deck), gap(deck, wall)));
+        helper.assertTrue(space.getGameTime() == start + step, "the braking skipped a tick: step " + step + " came at tick "
+                + (space.getGameTime() - start) + ", so the deck flew further than planned");
+        if (step == speeds.length) {
+            helper.runAfterDelay(5, () -> end(helper, space, deck, wall, "braking short of a wall", false));
+            return;
+        }
+        ShipSpeed.set(deck.ship(), new Vec3(speeds[step], 0, 0));
+        helper.runAfterDelay(1, () -> brake(helper, space, deck, wall, speeds, step + 1, start));
+    }
+
+    /** "Real stop only" still counts a slow crash: a deck flown at 12 into a glass wall a block off breaks some of it. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aSlowRealCrashStillBreaks(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 5_600), new Quaterniond(), 1, (space, deck, wall) -> {
+            ShipSpeed.set(deck.ship(), new Vec3(12, 0, 0));
+            helper.runAfterDelay(20, () -> end(helper, space, deck, wall, "a crash at 12", true));
+        });
+    }
+
+    /**
+     * A deck turned 10 degrees hits the wall corner first at 12: its centre keeps much of its speed and turns, but the corner stopped, so
+     * it still breaks some of the wall.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aSlowCrashOffTheCentreStillBreaks(GameTestHelper helper) {
+        setup();
+        byAWall(helper, new BlockPos(5_000, 200, 5_800), new Quaterniond().rotateY(Math.toRadians(10)), 1, (space, deck, wall) -> {
+            ShipSpeed.set(deck.ship(), new Vec3(12, 0, 0));
+            helper.runAfterDelay(20, () -> end(helper, space, deck, wall, "a corner-first crash at 12", true));
+        });
+    }
+
+    /** A deck at rest set spinning at 180 degrees a second sweeps its edge into a glass post beside it: its centre never moved, but it hit. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
+    public static void aSpinningShipsEdgeStillBreaks(GameTestHelper helper) {
+        setup();
+        BlockPos pos = new BlockPos(5_000, 200, 6_000);
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            clear(space, pos);
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(10, () -> {
+                // A post three blocks long, a block off the deck's +x edge, which its corners sweep through.
+                List<BlockPos> post = new ArrayList<>();
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos at = new BlockPos(pos.getX() + 6, pos.getY(), pos.getZ() + dz);
+                    space.setBlock(at, Blocks.GLASS.defaultBlockState(), 2);
+                    post.add(at);
+                }
+                ShipSpeed.spin(deck.ship(), new Vec3(0, 180, 0));
+                helper.runAfterDelay(30, () -> end(helper, space, deck, post, "an edge spinning at 180 degrees a second", true));
+            });
+        });
+    }
+
+    private interface ByAWall {
+        void run(ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall);
+    }
+
+    /**
+     * A 9 by 9 deck at rest at {@code pos}, turned by {@code turn}, and a glass wall 13 blocks long across its +x side, {@code gap} blocks
+     * past the first whole block clear of it; then {@code then}.
+     */
+    private static void byAWall(GameTestHelper helper, BlockPos pos, Quaterniond turn, int gap, ByAWall then) {
+        ServerLevel space = ShipSpeedLimitGameTests.space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            clear(space, pos);
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, turn, (level, top) -> {});
+            helper.runAfterDelay(10, () -> {
+                int x = (int) Math.ceil(edge(deck) - 1.0E-6) + gap;
+                List<BlockPos> wall = new ArrayList<>();
+                for (int dz = -6; dz <= 6; dz++) {
+                    BlockPos at = new BlockPos(x, pos.getY(), pos.getZ() + dz);
+                    space.setBlock(at, Blocks.GLASS.defaultBlockState(), 2);
+                    wall.add(at);
+                }
+                VoidReclaimer.LOGGER.info(String.format(Locale.ROOT, "SHIPCRASH a wall %.3f off a deck of mass %.1f", gap(deck, wall),
+                        deck.ship().getMassTracker().getMass()));
+                then.run(space, deck, wall);
+            });
+        });
+    }
+
+    private static void clear(ServerLevel space, BlockPos pos) {
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(16, 8, 8))) {
+            if (!space.getBlockState(at).isAir()) {
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    /** Counts the glass broken, takes the deck away, and checks some broke ({@code breaks}) or none did. */
+    private static void end(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, List<BlockPos> wall, String what, boolean breaks) {
+        long broken = wall.stream().filter(at -> !space.getBlockState(at).is(Blocks.GLASS)).count();
+        String facts = String.format(Locale.ROOT, "%s: %d of %d glass broke, the deck going %.2f, %.3f short of the wall", what, broken,
+                wall.size(), speed(deck), gap(deck, wall));
+        VoidReclaimer.LOGGER.info("SHIPCRASH {}", facts);
+        if (!deck.ship().isRemoved()) {
+            deck.remove(space);
+        }
+        helper.assertTrue(breaks ? broken > 0 : broken == 0, (breaks ? "a real crash broke nothing: " : "not a real stop, but a hit: ") + facts);
+        helper.succeed();
+    }
+
+    /** The deck's speed along x. */
+    private static double speed(HeldDecks.Deck deck) {
+        return dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getLinearVelocity(new org.joml.Vector3d()).x;
+    }
+
+    /** How far the deck reaches along +x: the furthest corner of its middle layer. */
+    private static double edge(HeldDecks.Deck deck) {
+        double most = Double.NEGATIVE_INFINITY;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sz = -1; sz <= 1; sz += 2) {
+                most = Math.max(most, deck.world(deck.local(4.5 * sx, -0.5, 4.5 * sz)).x);
+            }
+        }
+        return most;
+    }
+
+    /** From the deck's furthest +x corner to the wall's face. */
+    private static double gap(HeldDecks.Deck deck, List<BlockPos> wall) {
+        return wall.get(0).getX() - edge(deck);
     }
 
     private static void crash(GameTestHelper helper, BlockPos pos, @javax.annotation.Nullable String name, String what) {
