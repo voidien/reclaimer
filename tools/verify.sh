@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 exec 8>build/verify.lock
 flock -n 8 || { echo "another tools/verify.sh is running in this checkout" >&2; exit 2; }
+[ ! -e .fault-backup.json ] || { echo "a tools/fault.py fault may still be in this checkout: run python3 tools/fault.py --restore" >&2; exit 2; }
 git fetch -q origin 2>/dev/null
 base=$(git merge-base origin/main HEAD)
 changed=$( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u)

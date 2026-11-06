@@ -229,6 +229,18 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `ship_shell_parts` | Remote Shell: Ship | tools | 950 / 700 / 380 / 585 | 780 s |  |  |  |
 | `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 490 / 365 / 200 / 280 | 390 s |  |  |  |
 
+### Dyson Tier 2 (locked in survival)
+
+Raise the Dyson Sphere to sky tier 2
+
+| Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
+|---|---|---|---|---|---|---|---|
+| `portal_frame` | Atmospheric Portal Frame x8 | blocks | 40 / 32 / 24 / 16 | 20 s |  |  |  |
+| `cargo_railgun` | Cargo Railgun | blocks | 160 / 80 / 40 / 80 | 150 s |  |  |  |
+| `railgun_catcher` | Railgun Catcher | blocks | 120 / 60 / 30 / 60 | 120 s |  |  |  |
+| `solar_core_mk3` | Solar Core Mk III | parts | 180 / 130 / 80 / 100 | 240 s |  | 3 |  |
+| `portal_igniter` | Portal Igniter | tools | 12 / 10 / 8 / 12 | 15 s |  |  |  |
+
 ### Earthfall (locked in survival)
 
 Step through the Atmospheric Portal onto ruined Earth
