@@ -6,6 +6,7 @@ import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.event.HintShownEvent;
 import com.voidreclaimer.api.hint.Hint;
 import com.voidreclaimer.api.hint.HintCondition;
+import com.voidreclaimer.network.HintPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModRegistries;
 import com.voidreclaimer.replicator.Replicator;
@@ -24,6 +25,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
 /**
@@ -70,10 +72,12 @@ public final class Hints {
         Showing showing = showing(player);
         if (showing.id() != null) {
             Hint hint = hints.get(showing.id());
-            if (hint != null && now < showing.endsAt() && !done(player, showing.id(), hint)) {
+            boolean over = hint == null || done(player, showing.id(), hint);
+            if (!over && now < showing.endsAt()) {
                 return;
             }
-            end(player);
+            // A card whose time is up goes by itself on the client, which times it by the player's Notification Time.
+            end(player, over);
         }
         HintData data = data(player);
         for (Map.Entry<ResourceKey<Hint>, Hint> entry : ordered(hints)) {
@@ -105,7 +109,7 @@ public final class Hints {
     /** Forgets that the player saw hint {@code id}, or every hint when null, and ends the card on show, so they come again. */
     public static void reset(ServerPlayer player, @Nullable ResourceLocation id) {
         store(player, id == null ? HintData.EMPTY : data(player).without(id));
-        end(player);
+        end(player, true);
     }
 
     public static HintData data(ServerPlayer player) {
@@ -148,10 +152,16 @@ public final class Hints {
     private static void show(ServerPlayer player, ResourceLocation id, Hint hint, long now) {
         see(player, id);
         player.setData(ModAttachments.HINT_SHOWING, new Showing(id, now + hint.seconds() * 20L));
+        PacketDistributor.sendToPlayer(player, new HintPayload(id, true));
     }
 
-    private static void end(ServerPlayer player) {
+    /** Ends the card on show; {@code tell} takes it down on the client too, for one that is done rather than out of time. */
+    private static void end(ServerPlayer player, boolean tell) {
+        ResourceLocation id = showing(player).id();
         player.setData(ModAttachments.HINT_SHOWING, Showing.NONE);
+        if (tell && id != null) {
+            PacketDistributor.sendToPlayer(player, new HintPayload(id, false));
+        }
     }
 
     private static void see(ServerPlayer player, ResourceLocation id) {

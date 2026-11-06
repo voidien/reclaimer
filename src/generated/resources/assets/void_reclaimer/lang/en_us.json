@@ -1406,6 +1406,7 @@
   "replicator.void_reclaimer.description.wreck_finder": "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.",
   "replicator.void_reclaimer.drag_hint": "drag to reorder",
   "replicator.void_reclaimer.empty_tab": "No designs in this category yet.",
+  "replicator.void_reclaimer.hint_log": "Hint: %s",
   "replicator.void_reclaimer.no_logs": "No log entries.",
   "replicator.void_reclaimer.no_objectives": "No objective now: you have reached every milestone in reach.",
   "replicator.void_reclaimer.output": "Output",

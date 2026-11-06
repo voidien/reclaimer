@@ -482,37 +482,62 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("...")) + "...";
     }
 
-    /** The logs reached so far, in the lower box, and the chosen one's text in the right column. */
+    /** A row of the Logs list: a milestone's log, or a hint the player has seen, kept to read again (docs/design/ui.md, "Hints"). */
+    private record LogRow(Component title, Component text) {}
+
+    /** The milestones' logs in the order they were reached, then the hints seen, in the order they came. */
+    private List<LogRow> logRows(ReplicatorData data) {
+        var access = minecraft.level.registryAccess();
+        List<LogRow> rows = new ArrayList<>();
+        for (ResourceKey<Milestone> log : data.unlocked()) {
+            rows.add(new LogRow(Milestones.logTitle(access, log), Milestones.logText(access, log)));
+        }
+        var hints = access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.HINT).orElse(null);
+        if (hints != null && minecraft.player != null) {
+            for (ResourceLocation id : minecraft.player.getData(ModAttachments.HINTS).seen()) {
+                com.voidreclaimer.api.hint.Hint hint = hints.get(id);
+                if (hint != null) {
+                    rows.add(new LogRow(Component.translatable("replicator.void_reclaimer.hint_log", hint.title(id)), hint.text(id)));
+                }
+            }
+        }
+        return rows;
+    }
+
+    /** The logs reached so far and the hints seen, in the lower box, and the chosen one's text in the right column. */
     private void renderLogs(GuiGraphics graphics, ReplicatorData data) {
         int x = left + 6;
         int y = top + LOG_TOP;
-        List<ResourceKey<Milestone>> logs = data.unlocked();
-        var access = minecraft.level.registryAccess();
+        List<LogRow> logs = logRows(data);
         if (logs.isEmpty()) {
             graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_logs"), x + 6, y + 3, DIM, false);
             return;
         }
         int furthest = Math.max(0, logs.size() - LOG_ROWS);
         if (selectedLog < 0) {
-            selectedLog = logs.size() - 1;
-            logScroll = furthest;
+            // The newest milestone's log, which a toast sends the player to read; the hints seen are below it.
+            selectedLog = data.unlocked().isEmpty() ? logs.size() - 1 : data.unlocked().size() - 1;
+            logScroll = selectedLog - LOG_ROWS + 1;
         }
         selectedLog = Mth.clamp(selectedLog, 0, logs.size() - 1);
         logScroll = Mth.clamp(logScroll, 0, furthest);
         for (int i = logScroll; i < Math.min(logs.size(), logScroll + LOG_ROWS); i++) {
             int rowY = y + (i - logScroll) * LOG_ROW;
-            graphics.drawString(font, Milestones.logTitle(access, logs.get(i)), x + 4, rowY + 2, i == selectedLog ? ACCENT : TEXT, false);
+            graphics.drawString(font, cut(logs.get(i).title().getString(), LIST_WIDTH - 8), x + 4, rowY + 2, i == selectedLog ? ACCENT : TEXT, false);
         }
         if (logs.size() > LOG_ROWS) {
             Kit.label(graphics, font, Component.literal((logScroll + 1) + "-" + Math.min(logs.size(), logScroll + LOG_ROWS) + "/" + logs.size()), left + 104, top + HEIGHT - 19, DIM);
         }
-        ResourceKey<Milestone> log = logs.get(selectedLog);
+        LogRow log = logs.get(selectedLog);
         int textX = left + LIST_WIDTH + 18;
         int textY = top + 42;
         int textWidth = WIDTH - LIST_WIDTH - 28;
-        graphics.drawString(font, Milestones.logTitle(access, log), textX, textY, ACCENT, false);
-        textY += 13;
-        for (FormattedCharSequence line : font.split(Milestones.logText(access, log), textWidth)) {
+        for (FormattedCharSequence line : font.split(log.title(), textWidth)) {
+            graphics.drawString(font, line, textX, textY, ACCENT, false);
+            textY += 10;
+        }
+        textY += 3;
+        for (FormattedCharSequence line : font.split(log.text(), textWidth)) {
             if (textY > top + HEIGHT - 38) {
                 break;
             }
@@ -616,7 +641,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 }
             }
         } else {
-            for (int i = logScroll; i < Math.min(data.unlocked().size(), logScroll + LOG_ROWS); i++) {
+            for (int i = logScroll; i < Math.min(logRows(data).size(), logScroll + LOG_ROWS); i++) {
                 if (inside(mouseX, mouseY, x, top + LOG_TOP + (i - logScroll) * LOG_ROW, LIST_WIDTH, LOG_ROW)) {
                     selectedLog = i;
                     return true;
@@ -685,7 +710,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return true;
         }
         if (player != null && tab == logsTab) {
-            int max = Math.max(0, player.getData(ModAttachments.REPLICATOR).unlocked().size() - LOG_ROWS);
+            int max = Math.max(0, logRows(player.getData(ModAttachments.REPLICATOR)).size() - LOG_ROWS);
             logScroll = Mth.clamp(logScroll - (int) Math.signum(scrollY), 0, max);
             return true;
         }

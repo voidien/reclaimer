@@ -1,0 +1,88 @@
+package com.voidreclaimer.client.hud;
+
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.hint.Hint;
+import com.voidreclaimer.client.screen.Kit;
+import com.voidreclaimer.network.HintPayload;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.Util;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+
+/**
+ * The hint card (docs/design/ui.md, "Hints"): a kit card centred above the hotbar with the hint's title and text, which names the bound
+ * keys. The server says when to show it and when the player has done what it teaches; it goes by itself after the hint's seconds times
+ * the player's Notification Time. One at a time: a new hint replaces the card on show.
+ */
+public final class HintCardLayer {
+    private static final int TEXT = 0xFFF4F6F7;
+
+    @Nullable
+    private static ResourceLocation showing;
+    /** The connection it came on: a card from another world never shows in this one. */
+    @Nullable
+    private static ClientPacketListener connection;
+    private static long shownAt;
+    private static List<FormattedCharSequence> title = List.of();
+    private static List<FormattedCharSequence> text = List.of();
+    /** The card width the lines were split for, or -1 to split them again. */
+    private static int splitFor = -1;
+
+    private HintCardLayer() {}
+
+    /** Installed as {@link HintPayload#clientHandler}. */
+    public static void onHint(HintPayload payload) {
+        if (payload.show()) {
+            showing = payload.id();
+            connection = Minecraft.getInstance().getConnection();
+            shownAt = Util.getMillis();
+            splitFor = -1;
+        } else if (payload.id().equals(showing)) {
+            showing = null;
+        }
+    }
+
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        if (showing == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        Hint hint = mc.level == null || mc.getConnection() != connection ? null
+                : mc.level.registryAccess().registry(VoidReclaimerRegistries.HINT).map(hints -> hints.get(showing)).orElse(null);
+        if (hint == null || Util.getMillis() - shownAt >= HintCardLayout.lastsMs(hint.seconds(), mc.options.notificationDisplayTime().get())) {
+            showing = null;
+            return;
+        }
+        if (mc.options.hideGui) {
+            return;
+        }
+        Font font = mc.font;
+        int width = HintCardLayout.width(graphics.guiWidth());
+        if (width != splitFor) {
+            int textWidth = HintCardLayout.textWidth(width);
+            title = font.split(hint.title(showing), textWidth);
+            text = font.split(hint.text(showing), textWidth);
+            splitFor = width;
+        }
+        int height = HintCardLayout.height(title.size(), text.size());
+        int x = (graphics.guiWidth() - width) / 2;
+        int y = HintCardLayout.y(graphics.guiHeight(), height);
+        Kit.card(graphics, x, y, width, height);
+        int lineY = y + HintCardLayout.TOP;
+        for (FormattedCharSequence line : title) {
+            graphics.drawString(font, line, x + HintCardLayout.TEXT_X, lineY, Kit.CYAN, false);
+            lineY += HintCardLayout.LINE;
+        }
+        lineY += 2;
+        for (FormattedCharSequence line : text) {
+            graphics.drawString(font, line, x + HintCardLayout.TEXT_X, lineY, TEXT, false);
+            lineY += HintCardLayout.LINE;
+        }
+    }
+}
