@@ -1,0 +1,4 @@
+## Test: the Backup Core waiting line joins in order, and a gone core leaves it
+- **Done:** one of the tests the reviewer agent asked for after "A fourth Backup Core joins the moment a slot frees". `BackupCoreGameTests.theLineJoinsInOrderAndAGoneCoreLeavesIt`: a full list and a line of three set as an old save can leave it (a core that is gone, then "First" and "Second", both placed with the player as owner). Breaking one listed core lets "First" in, "Second" keeps waiting, and the gone core leaves the line.
+- **Fault checks:** keeping a gone core in line gave "the gone core is still in line"; taking the line from the back gave "the first in line did not join".
+- **Not covered yet:** a waiting core aboard an unloaded ship keeping its place (it needs a real Sable ship, so the Aeronautics suite), and a waiting fourth core in the `StationGameTests` core-in-station test to prove the 2-second wait covers a real assembly and set-down.
