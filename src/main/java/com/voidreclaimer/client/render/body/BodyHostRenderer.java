@@ -16,7 +16,15 @@ public final class BodyHostRenderer extends EntityRenderer<BodyHost> {
 
     @Override
     public void render(BodyHost host, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        BodyRenderer.get().render(host, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        // Not a living renderer, so no RenderLivingEvent: a shell held on a ship is moved to its place here.
+        boolean held = com.voidreclaimer.client.hold.HeldClient.push(host, partialTick, poseStack);
+        try {
+            BodyRenderer.get().render(host, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+        } finally {
+            if (held) {
+                poseStack.popPose();
+            }
+        }
     }
 
     /** Never read: {@link BodyRenderer} picks the textures. */
