@@ -8,6 +8,7 @@ import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.link.RelayPower;
 import com.voidreclaimer.monolith.MonolithBlock;
+import com.voidreclaimer.monolith.HouseSites;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.api.monolith.HouseDesign;
 import com.voidreclaimer.monolith.Monoliths;
@@ -18,6 +19,7 @@ import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -358,6 +360,65 @@ public final class MonolithGameTests {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    /**
+     * What a player puts down near a Monolith stays: a house goes where nothing is in the way, a chest put into a finished house's
+     * wall isn't counted as damage, and a house being mended builds round it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void villagersBuildRoundWhatAPlayerPutDown(GameTestHelper helper) {
+        villageAt(helper, 10, (earth, monolith) -> {
+            long now = earth.getGameTime();
+            // A chest on the ground beside the middle of the first site, where any house would set its floor.
+            BlockPos site = monolith.getBlockPos().offset(HouseSites.offset(0));
+            int ground = earth.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, site.getX(), site.getZ());
+            BlockPos inTheWay = new BlockPos(site.getX() + 1, ground, site.getZ());
+            earth.setBlock(inTheWay, Blocks.AIR.defaultBlockState(), 3);
+            earth.setBlock(inTheWay, Blocks.CHEST.defaultBlockState(), 3);
+            monolith.setVillage(monolith.village().nextAt(now));
+            VillageBuilder.tick(earth, monolith, now);
+            VillageBuilder.tick(earth, monolith, now);
+            Village.House house = monolith.village().houses().get(0);
+            HouseDesign design = designOf(earth, house);
+            helper.assertTrue(house.finished(), "the house never went up: " + house);
+            helper.assertTrue(design.cells().stream().noneMatch(cell -> house.corner().offset(cell.at()).equals(inTheWay)),
+                    "a house was begun over the chest at " + inTheWay.toShortString() + ", corner " + house.corner().toShortString());
+            helper.assertTrue(earth.getBlockState(inTheWay).is(Blocks.CHEST), "the chest in the way is gone");
+
+            // A chest in the finished house's wall: no damage, so the house stays finished.
+            List<HouseDesign.Cell> walls = design.cells().stream().filter(cell -> !cell.state().isAir() && cell.at().getY() > 0).toList();
+            BlockPos inWall = house.corner().offset(walls.get(0).at());
+            earth.setBlock(inWall, Blocks.AIR.defaultBlockState(), 3);
+            earth.setBlock(inWall, Blocks.CHEST.defaultBlockState(), 3);
+            VillageBuilder.tick(earth, monolith, now);
+            helper.assertTrue(monolith.village().houses().get(0).finished(), "a chest in the wall sent the house back to building");
+
+            // A real hole beside it: mended, and the chest stays.
+            BlockPos hole = house.corner().offset(walls.get(walls.size() - 1).at());
+            earth.setBlock(hole, Blocks.AIR.defaultBlockState(), 3);
+            VillageBuilder.tick(earth, monolith, now);
+            helper.assertTrue(!monolith.village().houses().get(0).finished(), "the hole went unnoticed");
+            for (int i = 0; i < design.cells().size() + 2 && !monolith.village().houses().get(0).finished(); i++) {
+                VillageBuilder.tick(earth, monolith, now);
+            }
+            helper.assertTrue(monolith.village().houses().get(0).finished(), "the mending never finished");
+            helper.assertTrue(earth.getBlockState(hole).is(walls.get(walls.size() - 1).state().getBlock()), "the hole wasn't mended");
+            helper.assertTrue(earth.getBlockState(inWall).is(Blocks.CHEST), "the mending built over the chest in the wall");
+            clearHouse(earth, house, design);
+            earth.setBlock(inTheWay, Blocks.AIR.defaultBlockState(), 3);
+        });
+    }
+
+    /** {@code #void_reclaimer:village_clears} is data: the GameTest pack adds hay bales, and villagers would dig them away. */
+    @GameTest(template = "empty")
+    public static void aDatapackSaysWhatVillagersDig(GameTestHelper helper) {
+        helper.assertTrue(VillageBuilder.clears(Blocks.HAY_BLOCK.defaultBlockState()), "the pack's hay bale isn't ground to villagers");
+        helper.assertTrue(VillageBuilder.clears(ModBlocks.ASHEN_SLAG.get().defaultBlockState()), "Earth's slag isn't ground to villagers");
+        helper.assertTrue(VillageBuilder.clears(Blocks.SHORT_GRASS.defaultBlockState()), "grass is in a house's way");
+        helper.assertTrue(!VillageBuilder.clears(Blocks.OAK_PLANKS.defaultBlockState()), "villagers would dig away planks");
+        helper.assertTrue(!VillageBuilder.clears(Blocks.CHEST.defaultBlockState()), "villagers would dig away a chest");
+        helper.succeed();
     }
 
     /** One to each finished house, at its door. One who dies isn't replaced until a day has gone by. */
