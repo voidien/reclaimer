@@ -371,4 +371,24 @@ public final class MachineGameTests {
             helper.succeed();
         });
     }
+
+    /** An item that kept a machine's tanks shows a line per fluid it holds, in the machine's order, and none for an empty tank. */
+    @GameTest(template = "empty")
+    public static void keptTanksShowOnTheItem(GameTestHelper helper) {
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.ELECTROLYZER.get());
+        helper.assertTrue(com.voidreclaimer.machine.TankLines.of(stack).isEmpty(), "an Electrolyzer that kept nothing shows tank lines");
+        net.neoforged.neoforge.fluids.FluidStack water = new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 700);
+        net.neoforged.neoforge.fluids.FluidStack oxygen = new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.OXYGEN_GAS.source().get(), 300);
+        stack.set(com.voidreclaimer.registry.ModDataComponents.TANKS.get(), java.util.List.of(water, net.neoforged.neoforge.fluids.FluidStack.EMPTY, oxygen));
+        java.util.List<net.minecraft.network.chat.Component> lines = com.voidreclaimer.machine.TankLines.of(stack);
+        helper.assertTrue(lines.size() == 2, "lines for two kept fluids: " + lines);
+        helper.assertTrue(lines.get(0).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents first
+                        && first.getKey().equals(com.voidreclaimer.machine.TankLines.KEY)
+                        && first.getArgs()[0].equals(700) && first.getArgs()[1].equals(water.getHoverName()),
+                "the water line: " + lines.get(0));
+        helper.assertTrue(lines.get(1).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents second
+                        && second.getArgs()[0].equals(300) && second.getArgs()[1].equals(oxygen.getHoverName()),
+                "the oxygen line: " + lines.get(1));
+        helper.succeed();
+    }
 }

@@ -1562,6 +1562,7 @@
   "tooltip.void_reclaimer.section.wear": "wear resistance %s",
   "tooltip.void_reclaimer.sensor_card.empty": "Use it on a Railgun Catcher, then on a Cargo Railgun",
   "tooltip.void_reclaimer.sensor_card.read": "Holds the Catcher at %s, %s, %s",
+  "tooltip.void_reclaimer.tank": "%s mB %s",
   "void_reclaimer.ponder.assembly.header": "Making Parts by Sequenced Assembly",
   "void_reclaimer.ponder.assembly.text_1": "Some of our parts, such as the Zero-G Precision Frame, are made by Create's Sequenced Assembly",
   "void_reclaimer.ponder.assembly.text_2": "The part rides the belt under a Deployer, a Mechanical Press and a Spout, which each do their step in the order its recipe says",
