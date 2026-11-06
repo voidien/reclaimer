@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless client helpers for in-game checks (see HANDOFF.md). Source this file: `source tools/client-test/client.sh`.
+# Headless client helpers for in-game checks (see the client-test skill, .claude/skills/client-test/SKILL.md). Source this file: `source tools/client-test/client.sh`.
 # Needs Xvfb, ImageMagick `import`, libX11 and libXtst.
 XT="python3 -I $(dirname "${BASH_SOURCE[0]}")/xt.py"
 

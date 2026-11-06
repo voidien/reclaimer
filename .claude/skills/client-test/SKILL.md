@@ -1,0 +1,53 @@
+---
+name: client-test
+description: Run and drive Void Reclaimer's headless test client to see a change in the game (tools/client-test/quick.sh, photo mode, xt.py, JEI recipe screenshots). Use for anything a player sees: visuals, HUD, screens, input, models.
+---
+
+Read `docs/debug-commands.md` first: the tool you want may already exist. Tests see the server; some faults only show in a client.
+
+## In-game client checks (headless)
+**Use `tools/client-test/quick.sh`: start the client once and swap code into it.** Measured: 40 to 50 s from nothing to a settled world, 3 s from a saved edit to seeing it in the running game.
+```
+tools/client-test/quick.sh start        # Xvfb, client, world vrtest; returns when the world is on screen
+tools/client-test/quick.sh window       # your own game in a real window: a method-body edit reaches it with `swap`, no restart
+tools/client-test/quick.sh swap         # compile and replace the changed classes in the running game
+tools/client-test/quick.sh reload       # copy changed assets and lang in and reload them; GeckoLib models included
+tools/client-test/quick.sh shot NAME    # build/client-shots/NAME.png
+tools/client-test/quick.sh cmd "/gamemode survival"
+tools/client-test/quick.sh photo NAME   # four views joined into build/client-shots/NAME.png, with the facts
+tools/client-test/quick.sh compare A B  # what changed between two shots: pixels, where, and a marked picture
+tools/client-test/quick.sh gui          # with a screen open: its buttons, click regions and overlaps as text; F6 outlines them on screen
+tools/client-test/quick.sh test NAME    # run a GameTest in the live client, to watch it; only when a log is not enough, it is the slow way
+tools/client-test/quick.sh gclick 160 12   # GUI coordinates (window 1280x720, GUI scale 3); also ghover, gdrag, key, scroll
+tools/client-test/quick.sh stop
+```
+- `swap` changes what methods do. A new, removed or renamed method or field, or a mixin change, needs `stop` and `start`: it says so. Classes the game has not loaded yet need nothing. Assets and lang need a restart.
+- So while tuning, keep helper methods and fields added in the first version, and iterate on method bodies.
+- The Gradle properties behind it replace editing `build.gradle`: `-PquickPlay=<world>`, `-PclientSize=<w>x<h>`, `-PhotSwap` (debug port 5005). Do not edit `build.gradle` for a client run any more.
+
+Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). With a real display, `./gradlew runClient` opens the game with the four performance mods and the playtest checklist (`docs/PLAYTEST.md`) can be played directly.
+1. **Launch:** see above.
+2. **First load:** without the `vrtest` world, quick play fails; run `tools/client-test/bootstrap_world.sh` once to create it through the menus (creative, commands on). An "Experimental Settings" screen may show: click "I know what I'm doing" at (878, 464).
+3. **Set up the player** with `run "/command"`: `/void_reclaimer dust set @s void_reclaimer:metallic 200`, `/void_reclaimer milestone grant @s void_reclaimer:expansion`, `/void_reclaimer body reset @s`, `/gamemode survival`.
+4. **Screen coordinates** (1280 x 720, GUI scale 3): the Replicator (key R) panel spans (160, 61) to (1120, 661); tabs at y 137: Tools 250, Modules 400, Parts 553, Blocks 706, Logs 860, Body 1013; recipe rows start at y about 205, 66 px apart; Replicate at (311, 613). Scroll with `xt scroll -N` while hovering the list.
+5. **JEI:** open the inventory (E), hover an item with `xt hover X Y`, then press R for its recipes.
+6. **Screenshots:** `shot file.png`, then view the PNG. **Stopping:** `kill $(clientpid)`. There is no sound in the headless client.
+- **Seeing a body:** `/void_reclaimer scene arena`, then `/void_reclaimer body preset @s mech full` (or `drone`, `ship`, `shuttle`, `titan`) and `quick.sh photo NAME`. Wait about 45 s after "joined the game" before typing commands. Zoom screenshots with ImageMagick `convert shot.png -crop WxH+X+Y -filter point -resize 300% out.png`.
+
+- **Some faults only show in a client:** a seat's position, a block entity's animation and anything else drawn from what a client was sent. A GameTest sees the server, where those were right all along. Fly it.
+- `/void_reclaimer scene ship`, then `debug sit`, gives a flying ship in two commands. A shot's text file has `Client:` lines for where the client has the player and each ship, to set against the server's.
+- `gclick` takes GUI pixels: a real pixel divided by 3.
+- `tp ... facing` aims from the feet. To aim from the eyes: `/execute anchored eyes run tp @s X Y Z facing A B C`.
+- `/data merge` on a creative motor changes its number and not its speed. Place it with the NBT: `/setblock ... create:creative_motor[facing=south]{ScrollValue:64}`.
+- `/sable remove @e` removes every ship in the level, which is fine in a test world.
+- Don't drive a body at a ship you mean to sit in: a body pushes ships now.
+
+## Test client helper commands
+`tools/client-test/xt.py` has `chord ctrl+f` (modifiers plus a key), `type "text" 0.3` (a gap between keys, for boxes that refilter on every key) and `mdrag DX DY [steps [shot.png]]` (hold the middle mouse button and move; the optional PNG is taken while the button is held, which is how the orbit camera was checked).
+
+## Photo mode as a diagnostic
+F8 (photo mode), then G: exact facts about whatever the camera looks at, read from the server. Enter saves `run/screenshots/photo_<time>.png` and a `.txt` beside it with the full facts: read the text file instead of guessing from pixels.
+`tools/client-test/quick.sh photo NAME [distance]` shoots four views of the body in about 5 s and prints the facts; `/vrphoto focus x y z` first to look at something else. `/vrphoto labels true` names every socket and mount and lists their positions in the text file. `/vrphoto debug true` shows the hit box, which is the fastest way to compare a model with its real size. For a clean background and a scale to read, build the arena first: `/void_reclaimer scene arena`. Other scenes: `launch`, `drones`, `station`. Give the world a few seconds after joining before the first command: commands typed straight away can be lost.
+
+## JEI recipe screenshots
+`python3 tools/client-test/jei_shots.py [--out build/jei-shots] [--only item,item]` screenshots JEI's recipe view for every item our machine recipes make and writes `index.html` beside the PNGs. It needs the headless client at **1920x1080 on a 1920x1080 Xvfb** (at 1280 wide JEI shrinks its list): start `Xvfb :99 -screen 0 1920x1080x24`, run `DISPLAY=:99 ./gradlew runClient -PquickPlay='New World' -PclientSize=1920x1080`, wait for "joined the game", then run the script. JEI drops keys typed too fast, the `r` key typed into a focused search box instead of showing recipes (click the result), and a recipe with several pages shows only its first.

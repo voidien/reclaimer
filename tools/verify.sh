@@ -25,7 +25,7 @@ run() { # name command...
     else
         echo "FAIL  $name $((SECONDS - at))s, see build/verify-$name.log"
         grep -aE "failed at|error:|What went wrong" "build/verify-$name.log" | grep -v "DEBUG\|WARN" | cut -c1-200 | head -5
-        if grep -aq "exit value 134\|fatal error has been detected" "build/verify-$name.log"; then echo "      the JVM crashed, not a test: run it again (HANDOFF.md, \"JVM crash\")"; fi
+        if grep -aq "exit value 134\|fatal error has been detected" "build/verify-$name.log"; then echo "      the JVM crashed, not a test: run it again (docs/machine.md, \"JVM crash\")"; fi
         failed=1
         return 1
     fi
