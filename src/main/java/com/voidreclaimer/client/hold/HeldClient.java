@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -44,8 +45,11 @@ public final class HeldClient {
         }
     }
 
-    /** Draws a held body at its place on the ship as the ship is drawn, turned so its up is the frame's. */
-    @SubscribeEvent
+    /**
+     * Draws a held body at its place on the ship as the ship is drawn, turned so its up is the frame's. Last, and not for a render
+     * another mod cancelled: a cancelled render has no {@code Post} to put the pose back.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     static void beforeRender(RenderLivingEvent.Pre<?, ?> event) {
         if (push(event.getEntity(), event.getPartialTick(), event.getPoseStack())) {
             TURNED.add(event.getEntity().getId());
@@ -60,7 +64,8 @@ public final class HeldClient {
      */
     public static boolean push(net.minecraft.world.entity.Entity entity, float partial, PoseStack pose) {
         Hold hold = Holds.of(entity);
-        if (hold == null || !(Holds.ship(entity.level(), hold.ship) instanceof ClientSubLevel ship)) {
+        // A screen posing the body (the inventory, the Body tab) draws it as the screen says, not in the ship's frame.
+        if (hold == null || com.voidreclaimer.client.render.body.BodyRenderer.posed() || !(Holds.ship(entity.level(), hold.ship) instanceof ClientSubLevel ship)) {
             return false;
         }
         var drawn = ship.renderPose(partial);

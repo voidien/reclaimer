@@ -213,6 +213,11 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         posed = on;
     }
 
+    /** Whether a screen is posing the body now ({@link #setPosed}). */
+    public static boolean posed() {
+        return posed;
+    }
+
     public static void setExplode(float amount) {
         explode = amount;
     }

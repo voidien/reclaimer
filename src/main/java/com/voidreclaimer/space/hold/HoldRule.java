@@ -67,4 +67,14 @@ public final class HoldRule {
     }
 
     private record Key(UUID ship, Direction up) {}
+
+    /**
+     * How to turn a held body as it is drawn on a ship turned by {@code orientation}, held with {@code up} as its up in the ship's
+     * coordinates: the least turn that takes the world's up to the frame's up. Only the tilt: the renderer turns the body to its own yaw
+     * after this, and that yaw is the world's (where the player looks), so the ship's yaw here would turn it twice.
+     */
+    public static org.joml.Quaterniond drawnTilt(org.joml.Quaterniondc orientation, Direction up) {
+        org.joml.Vector3d worldUp = orientation.transform(new org.joml.Vector3d(up.getStepX(), up.getStepY(), up.getStepZ()));
+        return new org.joml.Quaterniond().rotationTo(0, 1, 0, worldUp.x, worldUp.y, worldUp.z);
+    }
 }

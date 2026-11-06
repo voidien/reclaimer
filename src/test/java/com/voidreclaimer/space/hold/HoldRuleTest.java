@@ -59,4 +59,29 @@ class HoldRuleTest {
         assertEquals(one.up(), two.up());
         assertEquals(Direction.DOWN, one.up(), "by direction order: a ceiling's field before a wall's");
     }
+    @Test
+    void aShipsYawDoesNotTurnABodyItHolds() {
+        // The renderer turns the body to the player's own yaw, which is the world's: the ship's yaw on top turned it twice.
+        org.joml.Quaterniond yawed = new org.joml.Quaterniond().rotateY(Math.toRadians(51));
+        org.joml.Vector3d forward = HoldRule.drawnTilt(yawed, Direction.UP).transform(new org.joml.Vector3d(0, 0, 1));
+        assertEquals(0.0, forward.x, EPS);
+        assertEquals(1.0, forward.z, EPS);
+    }
+
+    @Test
+    void aTiltedDeckTiltsABodyToItsUp() {
+        org.joml.Quaterniond tilted = new org.joml.Quaterniond().rotateX(Math.toRadians(45)).rotateY(Math.toRadians(30));
+        org.joml.Vector3d up = HoldRule.drawnTilt(tilted, Direction.UP).transform(new org.joml.Vector3d(0, 1, 0));
+        org.joml.Vector3d deckUp = tilted.transform(new org.joml.Vector3d(0, 1, 0));
+        assertEquals(deckUp.x, up.x, EPS);
+        assertEquals(deckUp.y, up.y, EPS);
+        assertEquals(deckUp.z, up.z, EPS);
+    }
+
+    @Test
+    void aWallFieldTiltsABodyToTheWall() {
+        org.joml.Vector3d up = HoldRule.drawnTilt(new org.joml.Quaterniond(), Direction.EAST).transform(new org.joml.Vector3d(0, 1, 0));
+        assertEquals(1.0, up.x, EPS);
+        assertEquals(0.0, up.y, EPS);
+    }
 }

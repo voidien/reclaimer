@@ -187,15 +187,11 @@ public final class Holds {
         }
     }
 
-    /** Where to draw a held body this frame, and how to turn it: by the pose the ship is drawn with, which can lag its latest. */
+    /** How to turn a held body this frame ({@link HoldRule#drawnTilt}), by the pose the ship is drawn with, which can lag its latest. */
     @Nullable
     public static org.joml.Quaterniond drawnTurn(Entity entity, dev.ryanhcode.sable.companion.math.Pose3dc drawn) {
         Hold hold = of(entity);
-        if (hold == null) {
-            return null;
-        }
-        Vec3 up = hold.upVector();
-        return new org.joml.Quaterniond(drawn.orientation()).mul(new org.joml.Quaterniond().rotationTo(0, 1, 0, up.x, up.y, up.z));
+        return hold == null ? null : HoldRule.drawnTilt(drawn.orientation(), hold.up);
     }
 
     /** The most a body is lifted to get its world-upright box clear of the ship when it is let go. */
