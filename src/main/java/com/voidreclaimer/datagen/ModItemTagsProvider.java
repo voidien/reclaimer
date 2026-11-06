@@ -44,6 +44,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.DUST_SENSOR_MODULES).add(ModItems.DUST_SENSOR.get());
         tag(ModTags.UPLINK_MODULES).add(ModItems.UPLINK_MODULE.get());
         tag(ModTags.NANITE_FILL).add(ModItems.SCAFFOLD.get());
+        tag(ModTags.BODY_BLUEPRINTS).add(ModItems.BODY_BLUEPRINT.get());
         tag(ModTags.DYSON_SATELLITE_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SWARM_SATELLITE_PAYLOAD.get());
         tag(ModTags.DYSON_TRUSS_PAYLOADS).add(com.voidreclaimer.registry.ModMaterials.DYSON_SHELL_TRUSS_MODULE.get());
         tag(ModTags.SPIRE_CATALYSTS).add(com.voidreclaimer.registry.ModMaterials.ATMOSPHERIC_CATALYST_CORE.get());

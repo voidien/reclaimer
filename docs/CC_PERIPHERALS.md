@@ -153,6 +153,19 @@ What a player can do at the core by hand.
 | `getFilledSlots()` | how many of the station chest's 27 slots hold something |
 | `getDronesCharging()` | how many Helper Drones are close enough to charge from this core |
 
+## Station Anchor (`StationAnchorPeripheral`)
+What a player can do at the anchor by hand.
+
+| Function | Returns |
+|---|---|
+| `getName()` | the station's name |
+| `setName(name)` | renames the station (empty restores the default; 32 characters at most) |
+| `isAssembled()` | whether the anchor is built into an assembled station (a Sable ship) |
+| `assemble()` | assembles the connected blocks into a station, as at a Station Core: `assembled`, `already_assembled`, `nothing`, `too_big` or `failed` |
+| `disassemble()` | sets the station down as blocks, as at a Station Core: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked`, `outside_world`, `nothing` or `failed` |
+| `getMaxBlocks()` | the most blocks it assembles into one station (`station.anchorMaxBlocks`, 2,000) |
+| `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
+
 ## Docking Clamp (`DockingClampPeripheral`)
 What sneak-use and redstone do.
 

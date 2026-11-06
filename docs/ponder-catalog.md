@@ -52,6 +52,7 @@ Blocks with a block entity. The first group would teach most, because how they w
 | Block | Why a scene would help |
 |---|---|
 | `launch_controller` | The 15 x 15 ring, sneak-use to assemble, the 64 RPM minimum |
+| `station_anchor` | Building a first platform round it and sneak-use to assemble, as at a Station Core; a scene once it holds its station still on its charge |
 | `data_monolith` | The ghost, printing it, power and the slots |
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `airship_propeller` | Rotation and thin air |
