@@ -97,4 +97,13 @@ class ShipSweepTest {
         assertEquals(4.0, at.y, 1e-9);
         assertEquals(0.0, at.z, 1e-9);
     }
+
+    /** A deck held against a wall above it, along +y. */
+    private static final Vector3d UP = new Vector3d(0, 1, 0);
+
+    @Test
+    void theClosingIsTheSlowerOfThePointAndTheMiddles() {
+        assertEquals(20.0, ShipSweep.closing(new Vector3d(0, 100, 0), new Vector3d(0, 20, 0), UP), 1e-9, "a turn alone doesn't add to the closing");
+        assertEquals(-5.0, ShipSweep.closing(new Vector3d(0, 100, 0), new Vector3d(0, -5, 0), UP), 1e-9, "middles parting: not closing");
+    }
 }
