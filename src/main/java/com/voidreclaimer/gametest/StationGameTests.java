@@ -529,6 +529,56 @@ public final class StationGameTests {
         });
     }
 
+    /** A clamp broken while it holds a ship lets the ship go, by its name, instead of leaving it part of the station. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void breakingAClampLetsItsShipGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(116_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("ClampBreak");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                helper.runAfterDelay(5, () -> {
+                    String name = "vr_test_" + pos.getX();
+                    var visitor = shipNamed(space, name);
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, "ClampBreak");
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        var docked = clamp.dock();
+                        helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+                        helper.runAfterDelay(5, () -> {
+                            helper.assertTrue(shipNamed(space, name) == null, "the visitor is still its own ship after docking");
+                            space.destroyBlock(clamp.getBlockPos(), true);
+                            helper.runAfterDelay(5, () -> {
+                                var freed = shipNamed(space, name);
+                                remove(server, space, pos, "ClampBreak");
+                                if (freed != null) {
+                                    remove(server, space, pos, name);
+                                }
+                                helper.assertTrue(freed != null, "breaking the clamp left its ship part of the station");
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /** A pilot stays in the chair when their ship docks and when it is let go: the Helm moves between plots, and the seat goes with it. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aPilotStaysInTheChairThroughDockingAndRelease(GameTestHelper helper) {

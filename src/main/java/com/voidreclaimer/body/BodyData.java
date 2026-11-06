@@ -3,6 +3,7 @@ package com.voidreclaimer.body;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -46,8 +48,8 @@ public final class BodyData {
     private record SectionEntry(String socket, ItemStack item) {
         static final Codec<SectionEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("socket").forGetter(SectionEntry::socket),
-                // Lenient per entry: an item from a removed mod empties its socket instead of failing the body.
-                ItemStack.OPTIONAL_CODEC.lenientOptionalFieldOf("item", ItemStack.EMPTY).forGetter(SectionEntry::item)
+                // Strict: an entry whose item can't be read, such as one from a removed mod, is kept as saved (BodyData.Unread).
+                ItemStack.OPTIONAL_CODEC.optionalFieldOf("item", ItemStack.EMPTY).forGetter(SectionEntry::item)
         ).apply(instance, SectionEntry::new));
         static final StreamCodec<RegistryFriendlyByteBuf, SectionEntry> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, SectionEntry::socket,
@@ -58,7 +60,7 @@ public final class BodyData {
     private record ModuleEntry(Mount mount, ItemStack item) {
         static final Codec<ModuleEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Mount.CODEC.fieldOf("mount").forGetter(ModuleEntry::mount),
-                ItemStack.OPTIONAL_CODEC.lenientOptionalFieldOf("item", ItemStack.EMPTY).forGetter(ModuleEntry::item)
+                ItemStack.OPTIONAL_CODEC.optionalFieldOf("item", ItemStack.EMPTY).forGetter(ModuleEntry::item)
         ).apply(instance, ModuleEntry::new));
         static final StreamCodec<RegistryFriendlyByteBuf, ModuleEntry> STREAM_CODEC = StreamCodec.composite(
                 Mount.STREAM_CODEC, ModuleEntry::mount,
@@ -68,11 +70,14 @@ public final class BodyData {
 
     public static final Codec<BodyData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.optionalFieldOf("core_socket", "").forGetter(BodyData::coreSocket),
-            SectionEntry.CODEC.listOf().lenientOptionalFieldOf("sections", List.of()).forGetter(BodyData::sectionEntries),
-            ModuleEntry.CODEC.listOf().lenientOptionalFieldOf("modules", List.of()).forGetter(BodyData::moduleEntries),
+            ModCodecs.keepingUnread(SectionEntry.CODEC, "a body's section").lenientOptionalFieldOf("sections", ModCodecs.Kept.none())
+                    .forGetter(data -> new ModCodecs.Kept<>(data.sectionEntries(), data.unread.sections())),
+            ModCodecs.keepingUnread(ModuleEntry.CODEC, "a body's module").lenientOptionalFieldOf("modules", ModCodecs.Kept.none())
+                    .forGetter(data -> new ModCodecs.Kept<>(data.moduleEntries(), data.unread.modules())),
             Codec.INT.optionalFieldOf("active_tool", 0).forGetter(BodyData::activeTool),
             Cosmetics.CODEC.lenientOptionalFieldOf("cosmetics", Cosmetics.DEFAULT).forGetter(BodyData::cosmetics),
-            ItemStack.OPTIONAL_CODEC.listOf().lenientOptionalFieldOf("pending", List.of()).forGetter(BodyData::pending),
+            ModCodecs.keepingUnread(ItemStack.OPTIONAL_CODEC, "an item a body was handing back").lenientOptionalFieldOf("pending", ModCodecs.Kept.none())
+                    .forGetter(data -> new ModCodecs.Kept<>(data.pending, data.unread.pending())),
             // Pre-section saves. Never written (defaults are omitted).
             ItemStack.OPTIONAL_CODEC.lenientOptionalFieldOf("frame", ItemStack.EMPTY).forGetter(data -> ItemStack.EMPTY),
             Codec.unboundedMap(ModuleKind.CODEC, ItemStack.OPTIONAL_CODEC.listOf()).lenientOptionalFieldOf("parts", Map.of())
@@ -90,18 +95,51 @@ public final class BodyData {
 
     public static final BodyData EMPTY = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of());
 
+    /**
+     * Saved entries that couldn't be read, such as parts from a mod that has gone, each as it was saved: kept and written back, so they
+     * come back when their mod does (extensibility rule 9). Nothing in the game sees them, and the client never gets them.
+     */
+    public record Unread(List<Tag> sections, List<Tag> modules, List<Tag> pending) {
+        public static final Unread NONE = new Unread(List.of(), List.of(), List.of());
+
+        public Unread {
+            sections = sections.stream().map(Tag::copy).toList();
+            modules = modules.stream().map(Tag::copy).toList();
+            pending = pending.stream().map(Tag::copy).toList();
+        }
+
+        /** Both bodies' unread entries, as when a body's halves join again. */
+        public Unread plus(Unread other) {
+            return new Unread(both(sections, other.sections), both(modules, other.modules), both(pending, other.pending));
+        }
+
+        private static List<Tag> both(List<Tag> a, List<Tag> b) {
+            List<Tag> all = new ArrayList<>(a);
+            all.addAll(b);
+            return all;
+        }
+    }
+
     private final String coreSocket;
     private final Map<String, ItemStack> sections;
     private final Map<Mount, ItemStack> modules;
     private final int activeTool;
     private final Cosmetics cosmetics;
     private final List<ItemStack> pending;
+    private final Unread unread;
     @Nullable
     private volatile BodyStats stats;
 
     public BodyData(String coreSocket, Map<String, ItemStack> sections, Map<Mount, ItemStack> modules, int activeTool,
                     Cosmetics cosmetics, List<ItemStack> pending) {
+        this(coreSocket, sections, modules, activeTool, cosmetics, pending, Unread.NONE);
+    }
+
+    /** With {@code unread}, entries kept as saved: whatever makes a body from another body passes them on, or they go. */
+    public BodyData(String coreSocket, Map<String, ItemStack> sections, Map<Mount, ItemStack> modules, int activeTool,
+                    Cosmetics cosmetics, List<ItemStack> pending, Unread unread) {
         this.coreSocket = coreSocket;
+        this.unread = unread;
         Map<String, ItemStack> s = new LinkedHashMap<>();
         sections.forEach((socket, stack) -> {
             if (!stack.isEmpty()) {
@@ -121,13 +159,33 @@ public final class BodyData {
         this.pending = pending.stream().filter(stack -> !stack.isEmpty()).map(ItemStack::copy).toList();
     }
 
-    private static BodyData decode(String coreSocket, List<SectionEntry> sections, List<ModuleEntry> modules, int activeTool,
-                                   Cosmetics cosmetics, List<ItemStack> pending, ItemStack legacyFrame,
+    private static BodyData decode(String coreSocket, ModCodecs.Kept<SectionEntry> sections, ModCodecs.Kept<ModuleEntry> modules,
+                                   int activeTool, Cosmetics cosmetics, ModCodecs.Kept<ItemStack> pending, ItemStack legacyFrame,
                                    Map<ModuleKind, List<ItemStack>> legacyParts) {
-        if (sections.isEmpty() && !legacyFrame.isEmpty()) {
+        if (sections.read().isEmpty() && sections.unread().isEmpty() && !legacyFrame.isEmpty()) {
             return BodyMigration.fromFrame(legacyFrame, legacyParts, activeTool, cosmetics);
         }
-        return new BodyData(coreSocket, toSectionMap(sections), toModuleMap(modules), activeTool, cosmetics, pending);
+        // Two entries for one socket or mount: a part kept as saved while its mod was gone, read again now, where another part went
+        // meanwhile. The first keeps its place and the other is handed back, never lost.
+        List<ItemStack> handBack = new ArrayList<>(pending.read());
+        Map<String, ItemStack> sectionMap = new LinkedHashMap<>();
+        sections.read().forEach(e -> {
+            if (!e.item().isEmpty() && sectionMap.containsKey(e.socket())) {
+                handBack.add(e.item());
+            } else if (!e.item().isEmpty()) {
+                sectionMap.put(e.socket(), e.item());
+            }
+        });
+        Map<Mount, ItemStack> moduleMap = new LinkedHashMap<>();
+        modules.read().forEach(e -> {
+            if (!e.item().isEmpty() && moduleMap.containsKey(e.mount())) {
+                handBack.add(e.item());
+            } else if (!e.item().isEmpty()) {
+                moduleMap.put(e.mount(), e.item());
+            }
+        });
+        return new BodyData(coreSocket, sectionMap, moduleMap, activeTool, cosmetics, handBack,
+                new Unread(sections.unread(), modules.unread(), pending.unread()));
     }
 
     private static Map<String, ItemStack> toSectionMap(List<SectionEntry> entries) {
@@ -140,6 +198,11 @@ public final class BodyData {
         Map<Mount, ItemStack> map = new LinkedHashMap<>();
         entries.forEach(e -> map.put(e.mount(), e.item()));
         return map;
+    }
+
+    /** Saved entries that couldn't be read, kept as saved. */
+    public Unread unread() {
+        return unread;
     }
 
     private List<SectionEntry> sectionEntries() {
@@ -227,29 +290,34 @@ public final class BodyData {
     public BodyData withSection(String socket, ItemStack stack) {
         Map<String, ItemStack> copy = new LinkedHashMap<>(sections);
         copy.put(socket, com.voidreclaimer.relic.Artifact.seen(stack));
-        return new BodyData(coreSocket, copy, modules, activeTool, cosmetics, pending);
+        return new BodyData(coreSocket, copy, modules, activeTool, cosmetics, pending, unread);
     }
 
     public BodyData withCoreSocket(String socket) {
-        return new BodyData(socket, sections, modules, activeTool, cosmetics, pending);
+        return new BodyData(socket, sections, modules, activeTool, cosmetics, pending, unread);
     }
 
     public BodyData withModule(Mount mount, ItemStack stack) {
         Map<Mount, ItemStack> copy = new LinkedHashMap<>(modules);
         copy.put(mount, com.voidreclaimer.relic.Artifact.seen(stack));
-        return new BodyData(coreSocket, sections, copy, activeTool, cosmetics, pending);
+        return new BodyData(coreSocket, sections, copy, activeTool, cosmetics, pending, unread);
     }
 
     public BodyData withActiveTool(int index) {
-        return new BodyData(coreSocket, sections, modules, index, cosmetics, pending);
+        return new BodyData(coreSocket, sections, modules, index, cosmetics, pending, unread);
     }
 
     public BodyData withCosmetics(Cosmetics value) {
-        return new BodyData(coreSocket, sections, modules, activeTool, value, pending);
+        return new BodyData(coreSocket, sections, modules, activeTool, value, pending, unread);
     }
 
     public BodyData withPending(List<ItemStack> value) {
-        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, value);
+        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, value, unread);
+    }
+
+    /** With {@code value} as the entries kept as saved, as when a wreck takes them into its loot. */
+    public BodyData withUnread(Unread value) {
+        return new BodyData(coreSocket, sections, modules, activeTool, cosmetics, pending, value);
     }
 
     public BodyData plusPending(List<ItemStack> more) {
@@ -269,7 +337,7 @@ public final class BodyData {
         }
         return coreSocket.equals(other.coreSocket) && activeTool == other.activeTool && cosmetics.equals(other.cosmetics)
                 && sameStacks(sections, other.sections) && sameStacks(modules, other.modules)
-                && ItemStack.listMatches(pending, other.pending);
+                && ItemStack.listMatches(pending, other.pending) && unread.equals(other.unread);
     }
 
     private static <K> boolean sameStacks(Map<K, ItemStack> a, Map<K, ItemStack> b) {

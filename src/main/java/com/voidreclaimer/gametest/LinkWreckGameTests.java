@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.core.BackupCoreList;
 import com.voidreclaimer.debug.ItemCensus;
@@ -11,11 +12,14 @@ import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -93,6 +97,41 @@ public final class LinkWreckGameTests {
             helper.assertTrue(shell.items().size() == before, "items left the wreck with nowhere to go: " + shell.items().size() + " of " + before);
             finish(helper, player, shell);
         });
+    }
+
+    /** Parts and an item from a mod that has gone, kept as saved on the shell's body, go into its wreck's loot and stay there. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aWreckKeepsAGoneModsParts(GameTestHelper helper) {
+        beside(helper, new BlockPos(81_600, 80, 0), (player, shell) -> {
+            CompoundTag section = new CompoundTag();
+            section.putString("socket", "gone_socket");
+            section.put("item", goneItem());
+            CompoundTag module = new CompoundTag();
+            module.put("item", goneItem());
+            BodyData.Unread unread = new BodyData.Unread(List.of(section), List.of(module), List.of(goneItem()));
+            shell.setData(ModAttachments.BODY, shell.getData(ModAttachments.BODY).withUnread(unread));
+            shell.kill();
+            helper.assertTrue(shell.role() == HostRole.WRECK, "the shell is a " + shell.role());
+            helper.assertTrue(gone(shell) == 3, gone(shell) + " of the 3 gone mod's things are in the wreck's loot");
+            helper.assertTrue(shell.getData(ModAttachments.BODY).unread().equals(BodyData.Unread.NONE),
+                    "the wreck's look still keeps them too, so they would be two when the mod is back");
+            shell.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertFalse(shell.isRemoved(), "the wreck went with the gone mod's things in it");
+            helper.assertTrue(gone(shell) == 3 && shell.items().size() == 3, "salvage left " + shell.items());
+            finish(helper, player, shell);
+        });
+    }
+
+    private static CompoundTag goneItem() {
+        CompoundTag item = new CompoundTag();
+        item.putString("id", "gone_mod:part");
+        item.putInt("count", 1);
+        return item;
+    }
+
+    private static long gone(BodyHost wreck) {
+        ListTag items = wreck.items();
+        return java.util.stream.IntStream.range(0, items.size()).filter(i -> items.getCompound(i).getString("id").equals("gone_mod:part")).count();
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)

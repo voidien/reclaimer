@@ -120,6 +120,7 @@ Every new extension point is added here in the same change.
 | `void_reclaimer:config_choice` | Recipe condition (`machine.ConfigChoiceCondition`) | `key`, `value`: the recipe loads only at that setting of a config choice (`shellPrices`) |
 | `BodyCrashEvent` | Event | A body flew into something, on the server, before any harm. Cancel it, change the damage, or say whether blocks break |
 | `void_reclaimer:crash_proof` | Block tag | Blocks no crash breaks |
+| `void_reclaimer:village_clears` | Block tag | Ground a Monolith's villagers dig away to build a house (Earth's own: dirt, stone, sand, gravel, Ashen Slag); anything else in the way they build round |
 | `void_reclaimer:space_weather` | Synced datapack registry | A kind of bad weather: where, how often, how long, what shelters a body and what it does |
 | `void_reclaimer:weather_exposure_type` | Code registry | What shelters a body: `everywhere`, `open_sky`, `sun_line` built in |
 | `void_reclaimer:weather_effect_type` | Code registry | What weather does each second: `wear`, `damage`, `energy`, `rocks` built in |

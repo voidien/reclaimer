@@ -5,7 +5,9 @@ import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
+import com.voidreclaimer.body.BodySplit;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.dust.DustData;
@@ -16,6 +18,8 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -206,6 +210,80 @@ public final class BodyGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * A part from a mod that has gone is kept as saved, in a socket, on a mount or waiting to be handed back, and written back unchanged,
+     * so it comes back when its mod does: into its place, or handed back if another part took the place meanwhile.
+     */
+    @GameTest(template = "empty")
+    public static void aGoneModsPartsAreKeptAsSaved(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, access);
+        BodyData starter = Bodies.starter();
+        CompoundTag saved = (CompoundTag) BodyData.CODEC.encodeStart(ops, starter).getOrThrow();
+        ListTag sections = saved.getList("sections", Tag.TAG_COMPOUND);
+        ListTag modules = saved.getList("modules", Tag.TAG_COMPOUND);
+        helper.assertTrue(!sections.isEmpty() && !modules.isEmpty() && !saved.contains("pending"), "the starter saved oddly: " + saved);
+        // A gone section on a socket a part fills now, a gone thruster on a free mount, and a gone item waiting to be handed back.
+        CompoundTag goneSection = sections.getCompound(0).copy();
+        String takenSocket = goneSection.getString("socket");
+        goneSection.put("item", item("gone_mod:part"));
+        sections.add(goneSection);
+        CompoundTag goneModule = modules.getCompound(0).copy();
+        BodyData.Mount freeMount = new BodyData.Mount("rotor_front_right", ModuleKind.THRUSTER, 0);
+        goneModule.put("mount", BodyData.Mount.CODEC.encodeStart(ops, freeMount).getOrThrow());
+        goneModule.put("item", item("gone_mod:part"));
+        modules.add(goneModule);
+        saved.put("pending", list(item("gone_mod:part")));
+
+        BodyData body = BodyData.CODEC.parse(ops, saved).getOrThrow();
+        helper.assertTrue(body.sections().size() == starter.sections().size() && ItemStack.matches(body.section(takenSocket), starter.section(takenSocket)),
+                "the readable sections changed: " + body.sections());
+        helper.assertTrue(body.modules().size() == starter.modules().size() && body.module(freeMount).isEmpty(),
+                "the readable modules changed: " + body.modules());
+        helper.assertTrue(body.pending().isEmpty(), "something unreadable was handed back: " + body.pending());
+        BodyData.Unread unread = body.unread();
+        helper.assertTrue(unread.sections().size() == 1 && unread.modules().size() == 1 && unread.pending().size() == 1,
+                "not kept as saved: " + unread);
+
+        Tag again = BodyData.CODEC.encodeStart(ops, body).getOrThrow();
+        helper.assertTrue(again.equals(saved), "not written back as saved:\n" + again + "\n" + saved);
+        helper.assertTrue(body.withActiveTool(0).unread().equals(unread), "a change of tool lost the kept entries");
+        // Handing out what waits does this every tick a player has something waiting.
+        helper.assertTrue(body.withPending(List.of()).unread().equals(unread), "handing out what was waiting lost the kept entries");
+        var view = Bodies.preview(body, access);
+        String core = view.chassis().coreSocket();
+        helper.assertTrue(BodyRules.installSection(view, core, body.section(core).copy()).body().unread().equals(unread),
+                "fitting a core again lost the kept entries");
+        BodySplit.Parts parts = BodySplit.split(body, view.chassis());
+        helper.assertTrue(parts.rest().unread().equals(unread), "the body the player stays in lost the kept entries in a split");
+        helper.assertTrue(parts.half().unread().equals(BodyData.Unread.NONE), "the half that left took the kept entries too: " + parts.half().unread());
+        var snapshot = new com.voidreclaimer.link.BodySnapshot(body, com.voidreclaimer.energy.EnergyData.createDefault(),
+                com.voidreclaimer.tether.TetherData.NONE, new ListTag(), 0, 20f, new ListTag());
+        helper.assertTrue(com.voidreclaimer.link.BodySnapshot.load(snapshot.save(access), access).orElseThrow().body().unread().equals(unread),
+                "a body moved by a link lost the kept entries");
+        helper.assertTrue(BodyRules.normalize(body, Bodies.preview(body, access).chassis()).body().unread().equals(unread),
+                "normalizing lost the kept entries");
+        BodyData half = new BodyData("", Map.of(), Map.of(), 0, Cosmetics.DEFAULT, List.of(), unread);
+        BodyData.Unread joined = BodySplit.join(body, half).unread();
+        helper.assertTrue(joined.sections().size() == 2 && joined.modules().size() == 2 && joined.pending().size() == 2,
+                "joining two halves lost kept entries: " + joined);
+
+        // The mod is back (stone stands in for its part).
+        CompoundTag back = (CompoundTag) again.copy();
+        for (String key : List.of("sections", "modules", "pending")) {
+            ListTag entries = back.getList(key, Tag.TAG_COMPOUND);
+            CompoundTag last = entries.getCompound(entries.size() - 1);
+            (key.equals("pending") ? last : last.getCompound("item")).putString("id", "minecraft:stone");
+        }
+        BodyData returned = BodyData.CODEC.parse(ops, back).getOrThrow();
+        helper.assertTrue(returned.unread().equals(BodyData.Unread.NONE), "still kept as saved: " + returned.unread());
+        helper.assertTrue(ItemStack.matches(returned.section(takenSocket), starter.section(takenSocket)), "the part in the socket was pushed out");
+        helper.assertTrue(returned.module(freeMount).is(Items.STONE), "the thruster didn't come back to its mount");
+        helper.assertTrue(returned.pending().size() == 2 && returned.pending().stream().allMatch(stack -> stack.is(Items.STONE)),
+                "the section whose socket was taken, and the item waiting, aren't both handed back: " + returned.pending());
+        helper.succeed();
     }
 
     private static CompoundTag item(String id) {

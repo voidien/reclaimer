@@ -24,7 +24,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - Logic for nanites and the tether lives in plain classes (`Nanites`, `Tether`) so Phase 5a can run them from body modules.
 - **Milestones:** First Dust opens the Backup Core; First Structure (a first base: a Backup Core made and 10 blocks placed) unlocks the Tether Anchor; Diversified is 2 dust kinds gathered; Expansion is 200 gathered of one kind; Starship needs Expansion first.
 - **Starter nebula:** an opt-in `voidReclaimerStarterNebula` game rule (off by default), locked when the world is created; its center reaches the client through `DustFieldSeed`.
-- **Saved data:** attachment codecs always give defaults (`optionalFieldOf`), and use `lenientOptionalFieldOf` for lists and complex values, so old or partly broken saves load.
+- **Saved data:** attachment codecs always give defaults (`optionalFieldOf`), and use `lenientOptionalFieldOf` for lists and complex values, so old or partly broken saves load. A list of items reads through `ModCodecs.keepingUnread`, so an entry that can't be read (a gone mod's item) is kept as saved and written back rather than dropped.
 
 **Replicator screen (2026-10-30, owner's choices)**
 - **Descriptions:** every built-in Replicator recipe has a one- or two-line gameplay hint, translation key `replicator.<namespace>.description.<name>` (recipe id `<namespace>:replicator/<name>`); a recipe may carry its own `description` text, which overrides it (datapack field, synced). The screen shows it in a box under the list for the selected recipe and as a tooltip on every unlocked row. `RecipeDescriptionTest` fails when a built-in recipe has none, so new recipes need a line in `ModLangProvider.addReplicatorDescriptions`.
