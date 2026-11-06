@@ -27,15 +27,20 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3d;
 
 /**
- * Ships breaking things. Each tick the server compares a ship's speed with the last tick's: a ship whose speed changed a lot all at once has
- * hit something, or been hit, so a light ship rammed by a heavy one counts as well as the heavy one that stopped. Only then does it look at
- * what: the hull's blocks that ran into the world's or another ship's, the weakest first, by the same rule as a body's crash, and past
- * {@code crash.morePast} more of them in step with the speed. A ship the sweep of fast ships stopped goes by how fast it closed, so a bounce
- * breaks no more than a dead stop. Nothing here
+ * Ships breaking things. Each tick the server compares each ship's speed and spin with the last tick's: a ship whose blocks' speeds may
+ * have changed a lot all at once may have hit something, or been hit. Only then does it look at what: each hull block whose own speed,
+ * spin counted, changed past {@code crash.safeSpeed} looks along that change for a block, the world's or another ship's. That block counts
+ * only by the owner's rule of 2026-11-06, "real stop only" ({@link CrashRules#stopSpeed}): the hull block was closing on it and its speed
+ * toward it dropped to about zero or reversed, relative to the block's own speed when that is on a ship, so a light ship rammed by a heavy
+ * one counts as well as the heavy one that stopped, and a ship that hits off its centre or with a spinning end counts too. Thrust away from
+ * a block, dust drag and braking short of a wall break nothing. What it hit breaks by the speed its own block lost, the weakest first, by
+ * the same rule as a body's crash, and past {@code crash.morePast} more of them in step with the speed. A ship the sweep of fast ships
+ * stopped goes by how fast it closed, so a bounce breaks no more than a dead stop. Nothing here
  * touches Sable's collision callbacks: one on every block turns off its collider culling, and changing a block inside the physics step can
  * hang the server.
  */
@@ -45,10 +50,26 @@ public final class ShipCrash {
     private static final double REACH = 1.5;
     /** A ship with no mass on record counts as this. */
     public static final double NO_MASS = 10.0;
-    private static final Map<UUID, Vector3d> LAST_SPEED = new HashMap<>();
+    /** Each ship's motion at the last tick. */
+    private static final Map<UUID, Motion> LAST = new HashMap<>();
 
     /** One block a hit could break. */
     private record Target(BlockPos pos, float hardness) {}
+
+    /** A block met: where it is, in the world's own place or in a ship's plot, its centre in the world, and its ship, if on one. */
+    private record Met(BlockPos pos, Vec3 centre, @Nullable UUID ship) {}
+
+    /** A hull block that really stopped against a block it met, and how fast. */
+    private record Contact(BlockPos met, BlockPos own, double speed) {}
+
+    /** A ship's speed and spin, about the world's axes in radians a second, as Sable reports them, and its centre of mass in the world. */
+    private record Motion(Vector3d speed, Vector3d spin, Vec3 centre) {
+        /** How fast the point {@code at} goes, at this motion's speed and spin, turning about {@code centre}. */
+        Vec3 at(Vec3 at, Vec3 centre) {
+            Vector3d turn = new Vector3d(spin).cross(at.x - centre.x, at.y - centre.y, at.z - centre.z);
+            return new Vec3(speed.x + turn.x, speed.y + turn.y, speed.z + turn.z);
+        }
+    }
 
     private ShipCrash() {}
 
@@ -56,10 +77,13 @@ public final class ShipCrash {
     static void onServerTick(ServerTickEvent.Post event) {
         if (!Config.CRASH_BREAKS_BLOCKS.get()) {
             // Turned on again later, a speed kept from before would read as a sudden stop.
-            LAST_SPEED.clear();
+            LAST.clear();
             return;
         }
-        Set<UUID> here = new HashSet<>();
+        // Every ship's motion first: a hit on another ship goes by the two ships' speeds relative to each other, the other's from this
+        // tick too, whichever is looked at first.
+        Map<UUID, Motion> motions = new HashMap<>();
+        List<Map.Entry<ServerLevel, ServerSubLevel>> ships = new ArrayList<>();
         for (ServerLevel level : event.getServer().getAllLevels()) {
             var container = SubLevelContainer.getContainer(level);
             if (container == null) {
@@ -67,62 +91,139 @@ public final class ShipCrash {
             }
             // A copy: breaking a hull's blocks can change the ships there.
             for (ServerSubLevel ship : new ArrayList<>(container.getAllSubLevels())) {
-                if (ship.isRemoved()) {
-                    continue;
+                RigidBodyHandle body = RigidBodyHandle.of(ship);
+                if (!ship.isRemoved() && body != null && body.isValid()) {
+                    motions.put(ship.getUniqueId(), new Motion(body.getLinearVelocity(new Vector3d()), body.getAngularVelocity(new Vector3d()),
+                            centre(ship)));
+                    ships.add(Map.entry(level, ship));
                 }
-                here.add(ship.getUniqueId());
-                look(level, ship);
             }
         }
-        LAST_SPEED.keySet().retainAll(here);
+        for (Map.Entry<ServerLevel, ServerSubLevel> entry : ships) {
+            if (!entry.getValue().isRemoved()) {
+                look(entry.getKey(), entry.getValue(), motions);
+            }
+        }
+        LAST.clear();
+        LAST.putAll(motions);
     }
 
-    private static void look(ServerLevel level, ServerSubLevel ship) {
-        RigidBodyHandle body = RigidBodyHandle.of(ship);
-        if (body == null || !body.isValid()) {
+    /** A world opened next in the same game must not take this one's speeds for its ships' last. */
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        LAST.clear();
+    }
+
+    private static void look(ServerLevel level, ServerSubLevel ship, Map<UUID, Motion> motions) {
+        Motion now = motions.get(ship.getUniqueId());
+        Motion before = LAST.get(ship.getUniqueId());
+        if (before == null) {
             return;
         }
-        Vector3d now = body.getLinearVelocity(new Vector3d());
-        Vector3d before = LAST_SPEED.put(ship.getUniqueId(), now);
-        if (before != null) {
-            // Towards what it hit: where it was going for a ship that stopped, and back the way it came from for one that was hit.
-            Vec3 change = new Vec3(before.x - now.x, before.y - now.y, before.z - now.z);
-            // Stopped by the sweep of fast ships this tick: how fast it closed, so a bounce, a bigger change of speed, breaks no more than a
-            // dead stop would.
-            double speed = change.length();
-            double reach = REACH;
-            double closed = com.voidreclaimer.ship.motion.ShipSweeper.closedThisTick(ship);
-            if (!Double.isNaN(closed)) {
-                speed = Math.min(speed, closed);
-                // A ship that bounced has gone on since, as far as a tick at its speed now: look that much further for what it hit.
-                reach += now.length() / 20.0;
-            }
-            if (speed > Config.CRASH_SAFE_SPEED.get()) {
-                hit(level, ship, change.normalize(), speed, reach);
-            }
+        // The most any of its blocks' speed can have changed: the centre's change, and the spin's at the far side of its box.
+        double across = across(ship);
+        double speed = new Vector3d(before.speed()).sub(now.speed()).length() + new Vector3d(before.spin()).sub(now.spin()).length() * across;
+        double reach = REACH;
+        // Stopped by the sweep of fast ships this tick: how fast it closed, so a bounce, a bigger change of speed, breaks no more than a dead
+        // stop would.
+        double closed = com.voidreclaimer.ship.motion.ShipSweeper.closedThisTick(ship);
+        if (!Double.isNaN(closed)) {
+            speed = Math.min(speed, closed);
+            // A ship that bounced has gone on since, as far as a tick at its speed now: look that much further for what it hit.
+            reach += (now.speed().length() + now.spin().length() * across) / 20.0;
+        }
+        if (speed > Config.CRASH_SAFE_SPEED.get()) {
+            hit(level, ship, before, now, closed, reach, motions);
         }
     }
 
-    private static void hit(ServerLevel level, ServerSubLevel ship, Vec3 way, double speed, double reach) {
-        double mass = ship.getMassTracker() == null ? NO_MASS : ship.getMassTracker().getMass();
-        double hardest = CrashRules.hardness(speed, mass, Config.CRASH_SAFE_SPEED.get());
-        Set<BlockPos> seen = new HashSet<>();
-        List<Target> targets = new ArrayList<>();
+    /**
+     * Each hull block goes by its own speed, spin counted, so a ship that hits off its centre, or a spinning one's far end, counts: what it
+     * meets along its own change of speed, where it was going for a ship that stopped and back the way it came for one that was hit.
+     */
+    private static void hit(ServerLevel level, ServerSubLevel ship, Motion before, Motion now, double closed, double reach,
+            Map<UUID, Motion> motions) {
+        double safe = Config.CRASH_SAFE_SPEED.get();
+        List<Contact> contacts = new ArrayList<>();
+        double speed = 0.0;
         List<ServerSubLevel> others = others(level, ship, reach);
         for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
             Vec3 at = ship.logicalPose().transformPosition(Vec3.atCenterOf(block));
+            Vec3 was = before.at(at, now.centre());
+            Vec3 is = now.at(at, now.centre());
+            Vec3 change = was.subtract(is);
+            double lost = change.length();
+            if (lost <= safe) {
+                continue;
+            }
+            Vec3 way = change.scale(1.0 / lost);
             for (double ahead = 0.5; ahead <= reach; ahead += 0.5) {
-                BlockPos met = solidAt(level, others, at.add(way.scale(ahead)));
+                Met met = solidAt(level, others, at.add(way.scale(ahead)));
                 if (met != null) {
-                    add(targets, seen, level, met, hardest);
-                    add(targets, seen, level, block.immutable(), hardest);
+                    // A real stop against it, and then no more than this block's own speed lost: two ships closing at 400 each break
+                    // what their own 200 would.
+                    double stop = Math.min(lost, stopAgainst(met, way, was, is, motions));
+                    // Stopped by the sweep: how fast it closed, as above.
+                    stop = Double.isNaN(closed) ? stop : Math.min(stop, closed);
+                    if (stop > safe) {
+                        contacts.add(new Contact(met.pos(), block.immutable(), stop));
+                        speed = Math.max(speed, stop);
+                    }
                     break;
                 }
             }
         }
+        if (contacts.isEmpty()) {
+            return;
+        }
+        double mass = ship.getMassTracker() == null ? NO_MASS : ship.getMassTracker().getMass();
+        double hardest = CrashRules.hardness(speed, mass, safe);
+        Set<BlockPos> seen = new HashSet<>();
+        List<Target> targets = new ArrayList<>();
+        for (Contact contact : contacts) {
+            add(targets, seen, level, contact.met(), hardest);
+            add(targets, seen, level, contact.own(), hardest);
+        }
+        double hitSpeed = speed;
         int most = CrashRules.mostForShip(speed, Config.CRASH_MOST_BLOCKS.get(), Config.CRASH_MORE_PAST.get());
-        targets.stream().sorted(Comparator.comparingDouble(Target::hardness)).limit(CrashRules.blocks(speed, mass, Config.CRASH_SAFE_SPEED.get(), most))
-                .forEach(target -> breakBlock(level, target.pos(), speed));
+        targets.stream().sorted(Comparator.comparingDouble(Target::hardness)).limit(CrashRules.blocks(speed, mass, safe, most))
+                .forEach(target -> breakBlock(level, target.pos(), hitSpeed));
+    }
+
+    /**
+     * What a hull block going {@code was} last tick and {@code is} now lost against {@code met}, by {@link CrashRules#stopSpeed}: its speed
+     * along {@code way}, its own change of speed, relative to the met block's own speed when that is on a ship. A ship that came this tick
+     * has no motion on record, so its motion now stands for its last.
+     */
+    private static double stopAgainst(Met met, Vec3 way, Vec3 was, Vec3 is, Map<UUID, Motion> motions) {
+        Vec3 otherWas = Vec3.ZERO;
+        Vec3 otherIs = Vec3.ZERO;
+        Motion otherNow = met.ship() == null ? null : motions.get(met.ship());
+        if (otherNow != null) {
+            otherIs = otherNow.at(met.centre(), otherNow.centre());
+            otherWas = LAST.getOrDefault(met.ship(), otherNow).at(met.centre(), otherNow.centre());
+        }
+        return CrashRules.stopSpeed(was.subtract(otherWas).dot(way), is.subtract(otherIs).dot(way));
+    }
+
+    /** A ship's centre of mass in the world, or its pose's place if it has none on record. */
+    private static Vec3 centre(ServerSubLevel ship) {
+        var mass = ship.getMassTracker();
+        if (mass != null && mass.getCenterOfMass() != null) {
+            var local = mass.getCenterOfMass();
+            return ship.logicalPose().transformPosition(new Vec3(local.x(), local.y(), local.z()));
+        }
+        var place = ship.logicalPose().position();
+        return new Vec3(place.x(), place.y(), place.z());
+    }
+
+    /** The diagonal of a ship's box in the world: no block is further than this from its centre of mass. */
+    private static double across(ServerSubLevel ship) {
+        var box = ship.boundingBox();
+        double x = box.maxX() - box.minX();
+        double y = box.maxY() - box.minY();
+        double z = box.maxZ() - box.minZ();
+        return Math.sqrt(x * x + y * y + z * z);
     }
 
     /** The ships close enough to {@code ship} to have been what it hit. */
@@ -140,17 +241,17 @@ public final class ShipCrash {
 
     /** The block at {@code at} in the world, in the world's own place or on one of {@code ships}, in its plot; null if there's only air. */
     @Nullable
-    private static BlockPos solidAt(ServerLevel level, List<ServerSubLevel> ships, Vec3 at) {
+    private static Met solidAt(ServerLevel level, List<ServerSubLevel> ships, Vec3 at) {
         BlockPos world = BlockPos.containing(at);
         if (!level.getBlockState(world).isAir() && !Ships.inPlots(level, world)) {
-            return world;
+            return new Met(world, Vec3.atCenterOf(world), null);
         }
         for (ServerSubLevel ship : ships) {
             BlockPos plot = BlockPos.containing(ship.logicalPose().transformPositionInverse(at));
             // Only that ship's own block: past the edge of its plot the point can land in another ship's plot, far from here.
             ServerSubLevel owner = Ships.shipAt(level, plot);
             if (owner != null && owner.getUniqueId().equals(ship.getUniqueId()) && !level.getBlockState(plot).isAir()) {
-                return plot;
+                return new Met(plot, ship.logicalPose().transformPosition(Vec3.atCenterOf(plot)), ship.getUniqueId());
             }
         }
         return null;
