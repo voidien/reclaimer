@@ -1,0 +1,4 @@
+## Helper miners load no chunk (2026-11-06)
+- Review bug: a miner whose mine point lay in an unloaded chunk read the 17³ blocks round it on every scan (`HelperDrone.findRock`/`isRock`), which loaded, and in new space generated, that chunk every `helper.pause` ticks, against the `helper/` rule that a drone never loads a chunk. `isRock` now checks `level.isLoaded` first; such a miner finds no rock and waits, as with no rock in reach.
+- Test: `HelperMiningGameTests.aMinerWithItsMinePointUnloadedLoadsNoChunk` (mine point at 90,600 / 48,000; the chunk stays unloaded for 40 ticks). Fault-checked: without the guard it fails.
+- Known issue: a miner whose mine point is beyond the loaded chunks now waits until the player comes near. Before, it loaded the chunk, found rock and flew off, only to stop where entities stop ticking.
