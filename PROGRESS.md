@@ -124,6 +124,11 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
 - **A tooltip on a machine item that kept its tanks** ("700 mB Water, 300 mB Oxygen"): a picked-up Electrolyzer looks empty today. Small, client-only.
 - **Show datapack makers how to make a shell of their chassis:** a Replicator recipe can give a Remote Shell with a `shell_body` component, but nothing documents or tests it. One line in `docs/design/extension-points.md` and one test-pack recipe would.
 - **A `Chassis` codec test for `basic_body`:** the codec refuses a section for an unknown socket and a basic body with nothing in its core socket, but only a GameTest can read item stacks, so that check has no test yet.
+- **A `/void_reclaimer debug stations` readout** (from the end of the 2026-11-06 stretch): each station heart (Core or Anchor), its name, blocks against its maximum, its Replicator speed and the distance to you. A2 and the "fastest station sets the speed" rule are checked by hand today.
+- **Guard `ShipKeeper`'s event posts** (`ShipKeepMovingEvent`, line ~90; `ShipRestedEvent`, line ~105) the way `ShipSweeper.ask` guards the hit event: an addon listener that throws would stop the keeper's tick for every ship. Skipped on 2026-11-06 because `ship/motion` changes need the fuzz and a review.
+- **A test that our own registries never use `byNameCodec()` in data codecs:** it reads a bare id as `minecraft:`, which is how the milestone criterion type broke. `ModCodecs.byName` (landed with `milestone-type-id`) reads a bare id as ours.
+- **A unit test that every enum is listed under "Fixed sets"**, like `DebugCommandsListedTest` for debug tools: 30 enums were found unlisted on 2026-11-06 and listed by hand in `docs/design/extension-points.md`.
+- **Test a neighbour rule by swapping in another block, not by breaking one:** the portal's `updateShape` fault was not caught at first, because breaking a frame block takes every pane whatever the check says. Worth a line in the `gametest` skill.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -204,6 +209,12 @@ From the second half of the 2026-11-06 stretch; each is the default taken alone 
 - **A datapack chassis's basic body** (`basic_body`) names its sections as item stacks and, optionally, its core module; every thruster and storage mount gets a Mk I module, as the built-in shells do. A datapack can't choose tools, sensors or better thrusters for it. Enough?
 - **A built-in chassis a datapack overrides** with a `basic_body` unfolds into that declared body rather than the one in code: the data wins, as everywhere else.
 - **The Electrolyzer's kept fluids** show nowhere on its item: no tooltip line until wanted.
+- **The Station Anchor has no chest. This differs from your answer of 2026-11-06** ("a 9-slot chest, plus the hold", under "The owner's answers for the repo review"): A1 landed without one, and the plan is for the Anchor's screen to show its charge in A2. Say if the 9-slot chest should come back; adding it later keeps saves loadable.
+- **Every station bonus counts at a Station Anchor:** Helper Drones charge near it and an Uplink Seat gets its range and charge rate, as at a Core. Only the Replicator speed and the size differ ("Station Anchor A1, PR 2").
+- **The fastest station in range sets the Replicator's speed** when an Anchor and a Core are both near.
+- **An unnamed Anchor's station is called "Outpost"** (a Core's is "Station"), so the two read apart on the HUD.
+- **A plain right-click on an Anchor shows a status line**; only sneak-use assembles, as at a Core.
+- **`HoloDisplay.Mode` is listed as a fixed set** (text, readout, model, body, globe, ship, map). Each mode needs its own renderer, so a registry would need a client-side renderer hook too. The other choice is a registry so addons can add display modes.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -4050,6 +4061,66 @@ The owner approved the hybrid plan: Sable keeps the ships, and bodies held in a 
 - **Fix:** `Tether.anchorPoint` goes through the ship's pose (`Ships.worldCentre`, now on either side, so the client's leash and HUD do too), null while the ship is unloaded; the recall teleport's free spot is carried to the world the same way (`Ships.inWorld`).
 - **Test:** `ShipTetherGameTests.aTetherAnchorAboardAShipRecallsToTheShip` (aero): an anchor placed aboard a ship; its point is where the ship has it, and a far recall teleports the player beside it.
 - **Faults checked:** `anchorPoint` back to the plot place: caught (the point 20 million blocks off, in the plot). The teleport's spot not carried to the world: caught (the player put in the plot, 28 million blocks from the anchor). The line in `docs/design/replicator-and-tools.md` (Tether Anchor) is in.
+
+## The Body Blueprint is a tag
+- **Why:** a rule break the repository review found (extensibility rule 3: game logic asks a tag, not a specific item). `BodyActionPayload` and the Body tab (`BodyPanel`) looked for the Body Blueprint by item.
+- **Done:** item tag `#void_reclaimer:body_blueprints` (`ModTags.BODY_BLUEPRINTS`, the Body Blueprint by datagen), asked through `Blueprints.isBlueprint`. The payload's server half is public as `BodyActionPayload.applyBlueprint`, as other payloads' `apply` are, so a GameTest can call it. Rows in `docs/design/extension-points.md` and `docs/design/body.md`.
+- **Test:** `BodyGameTests.anyItemInTheBlueprintTagHoldsADesign`: the GameTest pack adds Paper to the tag; Save writes a design onto Paper and not onto a Stick.
+- **Fault checked:** `Blueprints.isBlueprint` back to the Body Blueprint by item: caught ("Paper is in the tag but held no design").
+
+## Docs: the last unlisted enums are fixed sets
+- **Why:** the repository review of 2026-11-06 found enums missing from "Fixed sets" in `docs/design/extension-points.md` (`CLAUDE.md`, "Extensibility", rule 2). The outcome enums were listed earlier that day; this lists the rest.
+- **Done:** four more outcomes on the outcomes line (`ShellRecovery.Result`, `BodyRules.Check`, `ReplicatorLogic.QueueResult`, `SpireBlockEntity.Start`), and lines for the screens' requests to the server (four payload enums), the helper drone jobs' steps (six), `SensorPulse.Strength` and `AsteroidBody.Size`, `SkyEra`, `HoloDisplay.Mode` (a decision pending) and the two Jade provider singletons.
+
+## Frozen results come in whole stacks
+- **Why:** a low finding of the repository review. `FreezingFanType.process` gave one stack per result of its count times the items frozen, so a datapack recipe making 2 Snowballs of each of 64 items gave one stack of 128, over the Snowball's 16. The built-in recipe never showed it, as Water Buckets come one at a time.
+- **Done:** each result is split into stacks no bigger than its own stack size. Line in `docs/design/machines-and-materials.md`.
+- **Test:** `MachineGameTests.frozenResultsComeInWholeStacks`: the GameTest pack's recipe `void_reclaimer_test:freezing/snowballs_from_clay` freezes 64 Clay Balls to 8 stacks of 16 Snowballs.
+- **Fault checked:** no split (`most = Integer.MAX_VALUE`): caught ("a result is over its stack size: [128 minecraft:snowball]").
+
+## A held player's move claim must be finite
+- **Why:** a low finding of the repository review. `Holds.acceptMove` checked a claim's length against 5 blocks and the bank with "longer than", which NaN always passes: a claim with NaN in it was taken, left the bank NaN, and every later claim then passed the bank's check. An infinite speed became a NaN speed through `normalize`.
+- **Done:** a claim whose feet or speed is not finite is not taken and is corrected, as one for another frame is. The rule is in `space/hold/CLAUDE.md`.
+- **Test:** `HeldPlayerGameTests.aHeldPlayersClaimThatIsNotFiniteIsRefused`: a NaN claim and an infinite speed leave the body and its speed as they were, and the bank still runs dry after 4 claims of 4.9 blocks in one tick.
+- **Fault checked:** the guard off (`if (false)`): caught ("a claim that is not finite moved the body: feet (NaN, ...)").
+
+## A milestone criterion's bare type is ours
+- **Why:** a rule break the repository review found (extensibility rule 9: ids default to our namespace when bare). `MilestoneCriterion.CODEC` read its `type` with the registry's own codec, so a datapack milestone with `"type": "dust_collected"` looked for `minecraft:dust_collected` and failed to load.
+- **Done:** `ModCodecs.byName(registry)`, a code registry's entry read by id with `ModCodecs.ID` and written with its full id; `MilestoneCriterion.CODEC` dispatches on it. Full ids read as before, and generated milestones are unchanged. Row in `docs/design/extension-points.md`.
+- **Test:** `ExtensionGameTests.aBareCriterionTypeIsOurs`: `dust_collected` reads, is written back as `void_reclaimer:dust_collected`, and an unknown type is refused.
+- **Fault checked:** `MilestoneCriterion.CODEC` back on the registry's own `byNameCodec()`: caught ("a bare type was refused: Unknown registry key ... minecraft:dust_collected").
+
+## The Atmospheric Portal's frame is a tag
+- **Why:** a rule break the repository review found (extensibility rule 3: game logic asks a tag, not a specific block). The portal's frame search, its panes' check of their neighbours and the Portal Igniter looked for the Portal Frame by block.
+- **Done:** block tag `#void_reclaimer:portal_frame` (`ModBlocks.PORTAL_FRAMES`, the Portal Frame by datagen), asked by `AtmosphericPortals.findFrame` and `rectAround`, `AtmosphericPortalBlock.updateShape` and `PortalIgniterItem`. The frame the return gate builds on Earth (`PortalTravel`) is still the Portal Frame. Row in `docs/design/extension-points.md`.
+- **Test:** `PortalGameTests.anyBlockInThePortalFrameTagMakesAFrame`: the GameTest pack adds Obsidian and Crying Obsidian to the tag; an Obsidian frame lights, swapping one of its blocks for Crying Obsidian keeps it lit, and breaking one block takes every pane.
+- **Fault checked, each caught:** the frame search (`findFrame`) back to the Portal Frame by block ("a frame of a block in the tag did not light"); the panes' neighbour check (`updateShape`) back to the Portal Frame by block ("swapping a frame block for another in the tag put the portal out"). Before the swap step, the second fault passed: breaking a block takes every pane whatever that check says.
+
+## Station Anchor A1, PR 2: the Station Anchor block
+- **What:** `station/StationAnchorBlock` and `StationAnchorBlockEntity`, a second station heart (`StationHeart`, PR 1): the small starter station core of First Structure (the owner's answers of 2026-11-05 and 2026-11-06). Sneak-use assembles the blocks connected to it into a station, or sets the station down, through `StationAssembly`, as at a Station Core. A plain right-click says its name, whether it is assembled and the most blocks it takes. It is listed and marked on the HUD like any station, with its own Replicator speed nearby.
+- **Config (placeholders):** `station.anchorMaxBlocks` 2,000 and `station.anchorReplicatorSpeed` 1.5.
+- **Recipe:** Replicator at First Structure, `DustCost.of(30, 20, 10, 20)`, 60 s (the Station Core is `DustCost.of(80, 60, 40, 100)`, 120 s). Placeholder price.
+- **CC:** `compat/cc/StationAnchorPeripheral` (getName, setName, isAssembled, assemble, disassemble, getMaxBlocks, getPosition), rows in `docs/CC_PERIPHERALS.md`.
+- **Art:** placeholder textures `station_anchor_side/top/bottom`: the Station Core's with red and blue swapped, toward brass (`docs/art/ASSETS.md`).
+- **Saved:** `station_id`, `owner`, `station_name` (no reserved key).
+- **Not in this PR (A2):** holding the station exactly still on Forge Energy, the reserve that meets hits, the drift switch, the warnings, and the anchored and let-go events. A2 goes to the reviewer agent and gets the ship-layer fuzz.
+- **Tests:** `StationAnchorGameTests.anAnchorIsAStationWithItsOwnReplicatorSpeed` and `anAnchorKeepsItsStationThroughASave` (main); `CCPeripheralGameTests.theStationAnchorIsAPeripheral` (main); `StationGameTests.aStationAnchorAssemblesItsPlatformUpToItsSize` (aero).
+- **Fault checked (`tools/fault.py`), each caught:** the Anchor's speed back to 1.0 ("listed with speed 1.0"); `station_id` not saved ("the anchor did not come back from its save"); the Anchor sized as a Station Core ("4 blocks past a limit of 3: ASSEMBLED"); its peripheral left out of `CCCompat` ("CC offers no peripheral for the Station Anchor").
+
+### Decisions pending (for the owner)
+Defaults taken alone during the 2026-11-06 stretch; each is easy to change:
+- **No chest on the Anchor.** The Station Core's 27-slot chest stays the Core's; the Anchor's screen will be its charge (A2).
+- **Every station bonus counts at an Anchor:** Helper Drones charge near it and an Uplink Seat gets its station range and charge rate, as at a Core (they read the station list). Only the Replicator speed and the size differ.
+- **The fastest station in range sets the Replicator's speed** when an Anchor and a Core are both near.
+- **An unnamed Anchor's station is called "Outpost"** (a Core's is "Station"), so the two read apart on the HUD.
+- **Plain right-click shows a status line**; only sneak-use assembles, as at a Core.
+
+## Station hearts: any block can make a hull a station (before the Station Anchor)
+- **Why:** the Station Anchor (the owner's answers of 2026-11-05 and 2026-11-06) is a second, smaller station core: up to 2,000 blocks and a Replicator speed of 1.5 near it. Assembly, the station list, the HUD markers and the Replicator's bonus only knew the Station Core and an integer speed.
+- **Change:** `station/StationHeart`, an interface the Station Core implements: id, name, `maxBlocks` and `replicatorSpeed`, with `ship()` and `worldSpot()` shared. `StationAssembly` and `Stations` take any heart. `StationList.Entry` gains `replicatorSpeed` (synced, never saved: the list is rebuilt on load). `StationList.fastest` gives the fastest station within range, and `StationMath.stepsAt(speed, gameTime)` spreads a fraction over ticks, so 1.5 makes 1, 2, 1, 2.
+- **No change for the Station Core:** its `station.replicatorSpeed` (2) and `station.maxBlocks` (50,000) read as before.
+- **Tests:** `StationMathTest.aFractionalReplicatorSpeedIsSpreadOverTicks` and `StationListTest.theFastestStationWithinRangeSetsTheReplicatorSpeed` (unit). `StationCoreGameTests` still checks the bonus at a Station Core.
+- **Faults checked:** whole steps rounded from the speed (2, 2, 2, 2): caught. The slowest station in range instead of the fastest: caught.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
