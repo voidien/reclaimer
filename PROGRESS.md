@@ -132,6 +132,10 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
 - **The phone mod's `send` reports an error after it has sent.** `~/.claude/mods/phone/hooks/register.ts:474` returns `result: {sent, topic}`, an object, where the tool's result must be a string, a list or nothing. So the message goes out, and then the call fails with "does not match its output shape". Line 453 returns an object too. Dropping `result`, or making it a string, would fix it. Not changed: it is your mod.
 - **The decisions mod could warn about a page it won't watch.** It watches a page only if its code uses the `answers` collection and lists its questions in `const SECTIONS=[...]`. The first version of today's page copied the older Fabricator page (`picks`, `GROUPS`), and `/decisions` silently said there were no pages. A line on publish ("this page has `db` but no `answers` collection, so it isn't watched") would catch it.
 - **A decision-page template in one place,** such as a small skill under `.claude/skills/`. Sessions now copy whichever old page they find first.
+- **A debug command that prints an item's tooltip as text,** such as `/vrclient tooltip` for the held item. Checking the tank tooltip took a client start, a death in survival, a respawn and a screenshot. A text dump would make tooltip checks one command, and work in the headless client without aiming the mouse.
+- **`quick.sh start` could put the player somewhere safe.** A copy of the `vrtest` world from another worktree killed the player within seconds of `/gamemode survival`. Starting in creative at the arena, or a `quick.sh safe` step, would stop a check from being lost to the world's state.
+- **A GameTest for drone charging at an Anchor.** Unit tests cover the half share (`HelperBatteryTest`, `StationListTest`), and a GameTest covers the seat at an Anchor, but no GameTest flies a drone near an Anchor and reads its battery.
+- **Handoffs should take the commit footer from `HANDOFF.md`,** not from the harness's attribution reminder. The handoff for this session copied the model line in, and I followed it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -218,6 +222,7 @@ From the second half of the 2026-11-06 stretch; each is the default taken alone 
 - **An unnamed Anchor's station is called "Outpost"** (a Core's is "Station"), so the two read apart on the HUD.
 - **A plain right-click on an Anchor shows a status line**; only sneak-use assembles, as at a Core.
 - **`HoloDisplay.Mode` is listed as a fixed set** (text, readout, model, body, globe, ship, map). Each mode needs its own renderer, so a registry would need a client-side renderer hook too. The other choice is a registry so addons can add display modes.
+- **The Anchor's quarter Seat bonus includes the static band.** Your answer was "Seat bonus at 1/4". A seat at a station gets three perks: 1.5 times range, a narrower static band (0.1 against 0.25) and double charge. I gave the Anchor a quarter of all three, so its seat has 1.125 times range, a band of 0.2125 and 1.25 times charge (`station.anchorSeatShare`, one number for all three). The other way would be range and charge only, leaving the band as it is away from a station.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -4149,6 +4154,19 @@ The 12 decisions pending from the 2026-11-06 stretches, answered on https://clau
 - **Found** by the repository review of 2026-11-05 (its low batch for machines). A Cloud Siphon whose nine output slots were full still took Forge Energy from its buffer every tick to run, then could place nothing: a full siphon on electricity emptied its buffer for no items.
 - **Fix:** `CloudSiphonBlockEntity.tick` draws energy only when one more of its item fits in the output (`hasRoom`), as the design already said a full output pauses it. A shaft-driven siphon is unchanged. Line in `docs/design/world-and-dust.md`.
 - **Test:** `CloudSiphonGameTests.aFullSiphonDrawsNoEnergy`: a full siphon at 0 RPM with 1,000 FE keeps all of it for 100 ticks, and draws again once ten items are taken out.
+
+## Station Anchor: a share of a Station Core's other perks
+- **Done:** the owner's answer of 2026-11-06 ("All bonuses. Half replicator and drone charging. Seat bonus at 1/4"). A station heart now gives a share, 0 to 1, of a Station Core's other perks: `StationHeart.droneChargeShare()` and `seatShare()`, both 1 by default, carried in each `StationList` entry as `shares` (saved as `{drone_charge, seat}`; a list saved before reads as a Core's until the next refresh a second later). The Station Anchor gives half a Core's Helper Drone charging (`station.anchorDroneChargeShare`, 0.5) and a quarter of the Uplink Seat's range, static band and charge bonus (`station.anchorSeatShare`, 0.25). A share scales what a perk adds (`StationMath.scaled`): a quarter of 1.5 times range is 1.125 times, a quarter of the doubled charge is 1.25 times. Where stations overlap, the largest share wins, as the fastest sets the Replicator speed. The Replicator's half was already built (1.5 against 2).
+- `HelperBattery.gain` takes the station share in place of a yes or no, and `SignalMath.seatRange` and `staticBand` take the seat share; `Links.atStation` became `Links.stationShare`.
+- Tests: `StationListTest` (largest share in range, none with no station, shares clamped, an old save reads full, the codec round trip), `StationMathTest.aShareOfAPerkScalesWhatItAddsNotTheWhole`, `HelperBatteryTest`, `SignalMathTest.anAnchorsQuarterShareGivesAQuarterOfEachSeatPerk`, and the GameTest `UplinkSeatGameTests.aSeatAtAnAnchorGetsItsShareOfTheBonus`.
+
+## Docs: the end of the 2026-11-06 stretch
+- **Done:** two of the owner's answers built and landed: the Station Anchor's scaled bonuses (`anchor-bonus-shares`) and the tank tooltip (`tanks-tooltip`). `python3 tools/progress_fold.py` folds their notes.
+- **Commit footer slip:** the docs fold fe32211c carries a `Co-Authored-By` line naming the model, against `HANDOFF.md`'s "No model names in commits". The handoff for this session listed it as the commit footer. It can't be rewritten without a force push; later commits carry only the `Claude-Session` link.
+
+## A machine's item shows the fluids it kept
+- **Done:** the owner's answer of 2026-11-06: an item with the `void_reclaimer:tanks` component (a broken Electrolyzer today) shows a tooltip line per fluid it holds, such as "700 mB Water", in the machine's own order, with empty tanks left out. `machine/TankLines` makes the lines from the component, so an addon machine that keeps its tanks the same way gets them too; `client/TankTooltips` adds them under the item's name (`ItemTooltipEvent`). Lang key `tooltip.void_reclaimer.tank`.
+- **Test:** `MachineGameTests.keptTanksShowOnTheItem`: nothing kept shows no lines; water 700, an empty tank and oxygen 300 show two lines, in order, with their amounts and fluid names.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
