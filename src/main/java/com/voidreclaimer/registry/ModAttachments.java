@@ -272,6 +272,18 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, TetherData.STREAM_CODEC)
                     .build());
 
+    /** Per-player hints seen (docs/design/ui.md, "Hints"). Persisted, kept on death, synced to the owner for the Logs. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.hint.HintData>> HINTS = ATTACHMENT_TYPES.register("hints",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.hint.HintData.EMPTY)
+                    .serialize(com.voidreclaimer.hint.HintData.CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> holder == to, com.voidreclaimer.hint.HintData.STREAM_CODEC)
+                    .build());
+
+    /** Server-only, transient: the hint card on show, so one shows at a time; a card lost to a logout isn't shown again. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.hint.Hints.Showing>> HINT_SHOWING = ATTACHMENT_TYPES.register("hint_showing",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.hint.Hints.Showing.NONE).build());
+
     /** Server-only, transient: recall key hold. */
     public static final Supplier<AttachmentType<RecallState>> RECALL_STATE = ATTACHMENT_TYPES.register("recall_state",
             () -> AttachmentType.builder(RecallState::new).build());

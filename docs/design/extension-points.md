@@ -122,6 +122,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `#void_reclaimer:hull/<grade>`, `#void_reclaimer:hull/<grade>_slab`, `#void_reclaimer:hull/painted`, `#void_reclaimer:hull/painted_slab` | Block tags (18, generated per grade) | Each grade's full blocks and stairs, and its slabs, for Sable's mass by grade (`data/void_reclaimer/physics_block_properties`, `sable:mass`, a double slab twice a slab); a pack retunes a grade's mass there |
 | `DustGainEvent` | Event, modifiable + cancellable | Before cloud dust is added |
 | `MilestoneReachedEvent` | Event | After a milestone is reached in play |
+| `HintShownEvent` | Event, cancellable | A hint is about to be shown to a player for the first time, on the server. Cancel it and it isn't shown but counts as seen, for a pack that teaches the same thing its own way (`hint/Hints`) |
 | `ReplicatorJobFinishedEvent` | Event, mutable outputs | Before a finished job's items are delivered |
 | `FabricatorJobQueuedEvent` | Event, cancellable, mutable results | When a player queues a Fabricator job, every check passed and nothing paid yet: cancel to take nothing; change what it makes (it must fit the nine output slots) |
 | `FabricatorJobFinishedEvent` | Event | When a Fabricator job puts what it made into the output; read-only, with the job's owner (who may be offline) |

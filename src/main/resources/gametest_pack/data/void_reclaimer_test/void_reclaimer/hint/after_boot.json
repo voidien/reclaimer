@@ -1,0 +1,5 @@
+{
+  "when": "always",
+  "after": "void_reclaimer:awakening",
+  "order": -100
+}

@@ -1,0 +1,5 @@
+{
+  "when": "always",
+  "until": "low_power",
+  "order": -100
+}

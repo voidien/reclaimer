@@ -209,6 +209,14 @@ public final class TestEventListeners {
         event.setCanceled(event.getPlayer().getTags().contains(REFUSE_SEPARATION));
     }
 
+    /** Hints are refused for this player: the extension test of {@code HintShownEvent}. */
+    public static final String REFUSE_HINTS = "vr_test_refuse_hints";
+
+    @SubscribeEvent
+    static void onHintShown(com.voidreclaimer.api.event.HintShownEvent event) {
+        event.setCanceled(event.getPlayer().getTags().contains(REFUSE_HINTS));
+    }
+
     /** This player's body can't push a ship. */
     public static final String NO_SHIP_PUSH = "vr_test_no_ship_push";
 
