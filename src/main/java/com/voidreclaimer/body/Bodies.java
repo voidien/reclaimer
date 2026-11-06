@@ -94,6 +94,32 @@ public final class Bodies {
         if (chassisKey.equals(BuiltinBodies.MECH)) {
             sections.put("back", new ItemStack(ModItems.ROTOR_ARM.get())); // the jetpack: a Drone rotor arm
         }
+        return withModules(chassis, sections, new ItemStack(presetCore(chassisKey, full)), full);
+    }
+
+    /**
+     * The basic body {@code chassis} declares in its data ({@link Chassis.BasicBody}), with a Mk I thruster and storage pod on every
+     * mount that takes one, as {@link #preset(ResourceKey)} gives a built-in chassis; null if it declares none.
+     */
+    @javax.annotation.Nullable
+    public static BodyData basic(Chassis chassis) {
+        if (chassis.basicBody().isEmpty()) {
+            return null;
+        }
+        Chassis.BasicBody basic = chassis.basicBody().get();
+        Map<String, ItemStack> sections = new java.util.LinkedHashMap<>();
+        for (Socket socket : chassis.sockets()) {
+            ItemStack section = basic.sections().get(socket.id());
+            if (section != null) {
+                sections.put(socket.id(), section.copyWithCount(1));
+            }
+        }
+        ItemStack core = basic.core().map(stack -> stack.copyWithCount(1)).orElseGet(() -> new ItemStack(ModItems.CORE_MK1.get()));
+        return withModules(chassis, sections, core, false);
+    }
+
+    /** {@code sections} on {@code chassis} with {@code core} on its core mounts and Mk I thrusters and storage pods (with {@code full}, the rest too). */
+    private static BodyData withModules(Chassis chassis, Map<String, ItemStack> sections, ItemStack core, boolean full) {
         List<Supplier<? extends net.minecraft.world.item.Item>> tools = List.of(ModItems.MECHANICAL_DRILL, ModItems.MATTER_HARVESTER,
                 ModItems.SALVAGE_TOOL, ModItems.NANITE_SWARM);
         int storage = 0;
@@ -105,7 +131,7 @@ public final class Bodies {
                 continue;
             }
             for (int i = 0; i < section.mounts(ModuleKind.CORE); i++) {
-                modules.put(new BodyData.Mount(socket.id(), ModuleKind.CORE, i), new ItemStack(presetCore(chassisKey, full)));
+                modules.put(new BodyData.Mount(socket.id(), ModuleKind.CORE, i), core.copy());
             }
             for (int i = 0; i < section.mounts(ModuleKind.THRUSTER); i++) {
                 modules.put(new BodyData.Mount(socket.id(), ModuleKind.THRUSTER, i), new ItemStack(ModItems.THRUSTER_MK1.get()));

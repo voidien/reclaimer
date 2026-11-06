@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.machine.ConfigChoiceCondition;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
@@ -65,12 +66,40 @@ public final class RemoteShellGameTests {
     }
 
     /**
-     * A shell whose chassis has no basic body (a datapack's, whose layout comes from its core section) does not unfold, and stays in the
-     * hand: it unfolded as a Drone before.
+     * A shell whose chassis is unknown, or declares no basic body, does not unfold and stays in the hand: it unfolded as a Drone before.
      */
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", timeoutTicks = 900)
     public static void aShellOfAChassisWithNoBasicBodyStaysFolded(GameTestHelper helper) {
         BlockPos origin = new BlockPos(149_800, 80, 400);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            try {
+                ItemStack shell = new ItemStack(ModItems.DRONE_SHELL.get());
+                shell.set(com.voidreclaimer.registry.ModDataComponents.SHELL_BODY.get(),
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "no_such_chassis"));
+                player.setItemInHand(InteractionHand.MAIN_HAND, shell);
+                shell.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(shells(player).isEmpty(), "it unfolded into " + shells(player).size() + " shells");
+                helper.assertTrue(player.getMainHandItem().is(ModItems.DRONE_SHELL.get()), "the shell was used up");
+                Chassis tripod = tripod(player);
+                Chassis bare = new Chassis(tripod.sizeClass(), tripod.coreSocket(), tripod.sockets(), tripod.name(), tripod.cockpit(),
+                        tripod.walks(), tripod.halfOf(), tripod.trim(), java.util.Optional.empty());
+                helper.assertTrue(Bodies.basic(bare) == null, "a chassis that declares no basic body still has one");
+                helper.succeed();
+            } finally {
+                shells(player).forEach(Entity::discard);
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * A shell of a datapack's chassis unfolds into the basic body its data declares (the test pack's tripod: its core section, two of
+     * its three legs), with a Mk I core and a Mk I thruster on every mount that takes one (the owner's yes of 2026-11-06).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aShellOfADatapackChassisUnfoldsIntoItsBasicBody(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(149_800, 80, 800);
         NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             try {
@@ -79,14 +108,31 @@ public final class RemoteShellGameTests {
                         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod"));
                 player.setItemInHand(InteractionHand.MAIN_HAND, shell);
                 shell.getItem().use(player.level(), player, InteractionHand.MAIN_HAND);
-                helper.assertTrue(shells(player).isEmpty(), "it unfolded into " + shells(player).size() + " shells");
-                helper.assertTrue(player.getMainHandItem().is(ModItems.DRONE_SHELL.get()), "the shell was used up");
+                List<BodyHost> found = shells(player);
+                helper.assertTrue(found.size() == 1, "it unfolded into " + found.size() + " shells");
+                helper.assertTrue(player.getMainHandItem().isEmpty(), "the item was not used up");
+                com.voidreclaimer.body.BodyData body = Bodies.data(found.get(0));
+                Chassis worn = Bodies.chassis(player.registryAccess(), body);
+                helper.assertTrue(worn.equals(tripod(player)), "it wears a body with core socket " + worn.coreSocket());
+                helper.assertTrue(!body.section("body").isEmpty() && body.section("leg_1").is(ModItems.ROTOR_ARM.get())
+                        && body.section("leg_2").is(ModItems.ROTOR_ARM.get()) && body.section("leg_3").isEmpty(), "its sections: " + body.sections());
+                var modules = body.modules();
+                helper.assertTrue(modules.size() == 3, "its modules: " + modules);
+                helper.assertTrue(modules.getOrDefault(new com.voidreclaimer.body.BodyData.Mount("body", com.voidreclaimer.api.body.ModuleKind.CORE, 0),
+                        ItemStack.EMPTY).is(ModItems.CORE_MK1.get()), "no Mk I core: " + modules);
+                helper.assertTrue(modules.getOrDefault(new com.voidreclaimer.body.BodyData.Mount("leg_2", com.voidreclaimer.api.body.ModuleKind.THRUSTER, 0),
+                        ItemStack.EMPTY).is(ModItems.THRUSTER_MK1.get()), "no thruster on the second leg: " + modules);
                 helper.succeed();
             } finally {
                 shells(player).forEach(Entity::discard);
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    private static Chassis tripod(ServerPlayer player) {
+        return player.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS)
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod"));
     }
 
     /** One tick: the recipes are what make remote control reachable in survival. */
