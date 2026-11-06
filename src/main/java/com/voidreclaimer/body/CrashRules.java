@@ -35,6 +35,25 @@ public final class CrashRules {
         return Math.max(0.0, before - kept);
     }
 
+    /**
+     * At most this share of its closing speed may be left toward what a ship met for the meeting to be a stop: "about zero" in the owner's
+     * rule (2026-11-06). A ship slowing by more than this in a tick only by its own braking is rare, and then only at low speeds.
+     */
+    public static final double STOP_SHARE = 0.25;
+
+    /**
+     * The speed a ship lost against a block it met, if that was a real stop, and 0 if it wasn't: the owner's rule of 2026-11-06, "real stop
+     * only". It counts only when the ship was closing on the block, {@code closingBefore} &gt; 0, and its speed toward it dropped to about
+     * zero or reversed. Both are speeds toward the block, relative to it when it is on another ship. Thrust away from a block, dust drag and
+     * braking short of a wall leave the ship going on toward it, or never closing on it, and break nothing. A bounce counts as a dead stop.
+     */
+    public static double stopSpeed(double closingBefore, double closingNow) {
+        if (!(closingBefore > 0.0) || !(closingNow <= STOP_SHARE * closingBefore)) {
+            return 0.0;
+        }
+        return closingBefore - Math.max(0.0, closingNow);
+    }
+
     /** Blocks of the {@code simulated} mod that hold a constraint between ships, in {@code void_reclaimer:crash_proof}. */
     public static final java.util.List<String> HOLDS_A_CONSTRAINT = java.util.List.of("docking_connector", "paired_docking_connector", "merging_glue",
             "physics_assembler", "rope_connector", "rope_winch", "swivel_bearing", "swivel_bearing_link_block");
