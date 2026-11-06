@@ -26,7 +26,10 @@ public final class Milestones {
      * Unlocks the Tether Anchor and Brass Trim. The core opens at First Dust, so this comes once its four dusts are gathered.
      */
     public static final ResourceKey<Milestone> FIRST_STRUCTURE = key("first_structure");
-    /** Dust of two different kinds gathered (the owner's answer of 2026-11-02: three took too long at the start). Unlocks the Backup Core. */
+    /**
+     * Dust of two different kinds gathered (the owner's answer of 2026-11-02: three took too long at the start). Unlocks the Solar Core,
+     * Electrolyzer, Spinner and Cloud Siphon.
+     */
     public static final ResourceKey<Milestone> DIVERSIFIED = key("diversified");
     /** {@link #EXPANSION_DUST} of any one kind gathered over the game. Unlocks Mk II parts and the Mech frame. */
     public static final ResourceKey<Milestone> EXPANSION = key("expansion");
