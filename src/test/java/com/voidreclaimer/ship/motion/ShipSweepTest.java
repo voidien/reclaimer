@@ -102,21 +102,6 @@ class ShipSweepTest {
     private static final Vector3d UP = new Vector3d(0, 1, 0);
 
     @Test
-    void onlyAShipGoingTowardTheWallPressesAHeldOne() {
-        assertTrue(ShipSweep.pressing(UP, UP, new Vector3d(0, 200, 0)), "a ram from below, going up, presses the held deck into its wall");
-        assertTrue(!ShipSweep.pressing(UP, UP, new Vector3d(0, -50, 0)), "one going away from the wall, met from below, doesn't");
-        assertTrue(!ShipSweep.pressing(new Vector3d(1, 0, 0), UP, new Vector3d(200, 5, 0)), "a ship side-on along the wall doesn't, though drifting toward it");
-        assertTrue(ShipSweep.pressing(new Vector3d(1, 1, 0).normalize(), UP, new Vector3d(100, 100, 0)), "at 45 degrees it does");
-        assertTrue(!ShipSweep.pressing(new Vector3d(3, 1, 0).normalize(), UP, new Vector3d(300, 100, 0)), "past 60 degrees from the wall's way it doesn't");
-    }
-
-    @Test
-    void aHeldShipLeavesItsWallOnlyWhenGoingAwayFromIt() {
-        assertEquals(200.0, ShipSweep.leaving(new Vector3d(30, -200, 0), UP), 1e-9, "what took it away from its wall: its bounce");
-        assertEquals(0.0, ShipSweep.leaving(new Vector3d(30, 5, 0), UP), 1e-9, "going into its wall, or along it, it isn't leaving");
-    }
-
-    @Test
     void theClosingIsTheSlowerOfThePointAndTheMiddles() {
         assertEquals(20.0, ShipSweep.closing(new Vector3d(0, 100, 0), new Vector3d(0, 20, 0), UP), 1e-9, "a turn alone doesn't add to the closing");
         assertEquals(-5.0, ShipSweep.closing(new Vector3d(0, 100, 0), new Vector3d(0, -5, 0), UP), 1e-9, "middles parting: not closing");

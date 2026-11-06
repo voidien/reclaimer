@@ -18,11 +18,13 @@ import net.neoforged.bus.api.Event;
  * stays a dead stop. The speed a stop takes off, bounce included, also breaks blocks a tick later ({@link ShipCrashEvent}).
  *
  * <p>Which ship is {@link #getShip} depends on the order the sweep takes them: an addon that cares for one ship looks for it on either side.
- * A ship stopped against the world's blocks is held against them until the step ends: a ship pressing it toward that wall meets it as
- * the wall ({@link #getOtherMass} infinite, the share stays 1), and it loses any bounce it had, squeezed, so a ship pushed into a wall stays
- * there and the one pushing it stops too, and nothing gains speed between them. Then the pressing ship is {@link #getShip}, whichever was
- * moving. Met side-on, or by a ship going away from its wall, a held ship is like any other. Usually once a meeting, but a ship pushed
- * into a wall, or turning as it meets, can be asked more than once in one step.
+ * The sweep's stop rules ({@code ship.motion.ShipStops}) decide what is asked. A ship stopped against the world's blocks is held against
+ * them until the step ends: a ship pressing it toward that wall meets it as the wall, along the wall's way only ({@link #getOtherMass}
+ * infinite, the share stays 1), and it loses any bounce it had, squeezed; then the pressing ship is {@link #getShip}, whichever was moving.
+ * Met side-on, or by a ship going away from its wall, a held ship is like any other. Not asked, as dead stops that are part of a hit already
+ * asked: a ship meeting a wall or a ship it already met this step, and two held ships squeezed between their walls. Ships squeezed together
+ * move together for the rest of the step, so a mass is the ship's with any it moves with. Fuzzed: energy never grows unless an addon's share
+ * says so, and the sweep always settles.
  */
 public final class ShipHitEvent extends Event {
     /** The slowest closing speed that is asked about, in blocks a second: slower, a fast ship scraping along a wall is stopped without an event. */
@@ -87,12 +89,12 @@ public final class ShipHitEvent extends Event {
         return closing;
     }
 
-    /** The ship's mass, as Sable counts it. */
+    /** The ship's mass, as Sable counts it, with any ship it moves together with this step. */
     public double getMass() {
         return mass;
     }
 
-    /** The other ship's mass, as Sable counts it; infinite for the world's blocks, and for a ship this one presses into the wall it is held against. */
+    /** The other ship's mass, as {@link #getMass}; infinite for the world's blocks, and for a ship this one presses into the wall it is held against. */
     public double getOtherMass() {
         return otherMass;
     }

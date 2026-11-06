@@ -78,25 +78,6 @@ public final class ShipSweep {
     }
 
     /**
-     * How near the way a ship presses another must be to the way that one is held against a wall, as the cosine between them, for the
-     * wall to take the press: a ship hit side-on along a wall it is held against is shoved along it.
-     */
-    public static final double PRESSING = 0.5;
-
-    /**
-     * Whether a ship going {@code velocity}, meeting another along {@code way}, presses that other toward the wall it is held against along
-     * {@code heldInto}: the meeting is toward the wall, and so is the ship itself.
-     */
-    public static boolean pressing(Vector3dc way, Vector3dc heldInto, Vector3dc velocity) {
-        return way.dot(heldInto) >= PRESSING && velocity.dot(heldInto) > 0.0;
-    }
-
-    /** How fast a ship going {@code velocity} leaves the wall it is held against along {@code heldInto}; 0 if it isn't leaving it. */
-    public static double leaving(Vector3dc velocity, Vector3dc heldInto) {
-        return Math.max(0.0, -velocity.dot(heldInto));
-    }
-
-    /**
      * How fast two ships close along {@code way} where they touch, from how fast that point of one goes against the other's
      * ({@code relative}) and how fast their middles do ({@code straight}): the slower, so a turn alone never kicks a ship off what it
      * touches; 0 or less if they aren't closing.
