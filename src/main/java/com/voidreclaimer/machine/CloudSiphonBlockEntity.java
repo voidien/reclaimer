@@ -23,7 +23,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * output slots. Output scales with the local density (nothing below the configured minimum) and with {@link #power()}, which
  * the shaft sets and addons can change through {@link CollectorPowerEvent}. Hoppers, funnels and belts take items out.
  */
-public class CloudSiphonBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout {
+public class CloudSiphonBlockEntity extends KineticBlockEntity implements MachineGoggles.Readout, HoldsItems {
     /** What the goggles said when a client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
     public static final int SLOTS = 9;
@@ -66,6 +66,7 @@ public class CloudSiphonBlockEntity extends KineticBlockEntity implements Machin
     }
 
     /** The raw inventory, for tests and drops. */
+    @Override
     public ItemStackHandler inventory() {
         return inventory;
     }

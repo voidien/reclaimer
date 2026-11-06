@@ -61,4 +61,12 @@ class CrashRulesTest {
     void aHitNeverBreaksMoreThanTheLimit() {
         assertEquals(32, CrashRules.blocks(500.0, 40.0, SAFE, 32));
     }
+
+    @Test
+    void aShipHitPast150BreaksMoreInStepWithItsSpeed() {
+        assertEquals(32, CrashRules.mostForShip(100.0, 32, 150.0), "up to 150, as before");
+        assertEquals(32, CrashRules.mostForShip(150.0, 32, 150.0));
+        assertEquals(42, CrashRules.mostForShip(200.0, 32, 150.0), "200 breaks a third more");
+        assertEquals(85, CrashRules.mostForShip(400.0, 32, 150.0), "a head-on hit closing at 400");
+    }
 }

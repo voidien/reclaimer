@@ -203,6 +203,8 @@ public final class ShipSweeper {
     static final double NO_CHANGE = 1.0E-6;
     private static final Map<LevelAccessor, Map<UUID, Sweeps>> SWEEPS = new ConcurrentHashMap<>();
     private static final Map<LevelAccessor, Map<UUID, SweepTrace>> TRACES = new ConcurrentHashMap<>();
+    /** The fastest each ship closed on what it was stopped against, and the tick: for {@code ShipCrash}, so a bounce breaks no more. */
+    private static final Map<LevelAccessor, Map<UUID, double[]>> CLOSED = new ConcurrentHashMap<>();
     /** How long a meeting stays drawn in the ship overlay, in ticks: long enough to turn and look, or to freeze time in photo mode. */
     static final int SIGHT_TICKS = 100;
     /** How many meetings of one ship stay drawn. */
@@ -492,6 +494,12 @@ public final class ShipSweeper {
             }
         }
         ShipStops.apply(stop);
+        if (stop.closes()) {
+            closed(level, hitter, stop.closing);
+            if (hit != null) {
+                closed(level, hit, stop.closing);
+            }
+        }
         boolean again = false;
         for (Moving any : before.keySet()) {
             Vector3d was = before.get(any);
@@ -513,6 +521,27 @@ public final class ShipSweeper {
                 + (hitter.groupSize() > 1 ? ", moving with " + (hitter.groupSize() - 1) + " more" : "");
         sight(level, moving, box, 0.0, new Vector3d(), obstacle, at, into, label);
         return again;
+    }
+
+    /** Keeps the fastest {@code moving} closed on what it was stopped against this tick. */
+    private static void closed(ServerLevel level, Moving moving, double closing) {
+        long now = level.getGameTime();
+        double[] kept = CLOSED.computeIfAbsent(level, key -> new ConcurrentHashMap<>()).computeIfAbsent(moving.ship.getUniqueId(), id -> new double[] {now, 0.0});
+        if (kept[0] != now) {
+            kept[0] = now;
+            kept[1] = 0.0;
+        }
+        kept[1] = Math.max(kept[1], closing);
+    }
+
+    /**
+     * How fast {@code ship} closed on what the sweep stopped it against this tick or the last, in blocks a second, or NaN if it stopped none.
+     * A crash goes by this rather than the change of speed: a bounce changes it by more, but the hit was no harder.
+     */
+    public static double closedThisTick(ServerSubLevel ship) {
+        Map<UUID, double[]> ships = CLOSED.get(ship.getLevel());
+        double[] kept = ships == null ? null : ships.get(ship.getUniqueId());
+        return kept == null || ship.getLevel().getGameTime() - (long) kept[0] > 1 ? Double.NaN : kept[1];
     }
 
     /** Where the handlers' exceptions already logged were thrown, so one that throws at every hit is logged once. */
@@ -710,7 +739,7 @@ public final class ShipSweeper {
     }
 
     static void keepOnly(ServerLevel level, Set<UUID> here) {
-        for (Map<LevelAccessor, ? extends Map<UUID, ?>> all : List.of(SHAPES, SWEEPS, GIVE_BACK, TRACES, SIGHTS)) {
+        for (Map<LevelAccessor, ? extends Map<UUID, ?>> all : List.of(SHAPES, SWEEPS, GIVE_BACK, TRACES, SIGHTS, CLOSED)) {
             Map<UUID, ?> ships = all.get(level);
             if (ships != null) {
                 ships.keySet().retainAll(here);
@@ -725,5 +754,6 @@ public final class ShipSweeper {
         GIVE_BACK.remove(event.getLevel());
         TRACES.remove(event.getLevel());
         SIGHTS.remove(event.getLevel());
+        CLOSED.remove(event.getLevel());
     }
 }

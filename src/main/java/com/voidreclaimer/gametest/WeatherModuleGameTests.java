@@ -204,4 +204,20 @@ public final class WeatherModuleGameTests {
             helper.succeed();
         });
     }
+
+    /** The seconds left in a burning air filter are kept on death, as the body that burns it is. */
+    @GameTest(template = "empty")
+    public static void aBurningFilterOutlivesADeath(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 12_000.5, 80, 600.5);
+        ServerPlayer respawned = null;
+        try {
+            player.setData(ModAttachments.AIR_FILTER_SECONDS, 37);
+            respawned = player.server.getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            int left = respawned.getData(ModAttachments.AIR_FILTER_SECONDS);
+            helper.assertTrue(left == 37, "the filter had 37 seconds left, and " + left + " after the respawn");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(respawned != null ? respawned : player);
+        }
+    }
 }

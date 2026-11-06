@@ -23,9 +23,9 @@ public final class ModKeyMappings {
     public static final KeyMapping RECALL = new KeyMapping("key.void_reclaimer.recall",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
 
-    /** Takes a body apart, or joins it to its half. */
+    /** Takes a body apart, or joins it to its half. Y: J was the Relic Scan's as well, and Y is bound by nothing else in the pack. */
     public static final KeyMapping SEPARATE = new KeyMapping("key.void_reclaimer.separate",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
     /** Opens the picker for the seat a body carries. */
     public static final KeyMapping OPEN_UPLINK = new KeyMapping("key.void_reclaimer.open_uplink",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);

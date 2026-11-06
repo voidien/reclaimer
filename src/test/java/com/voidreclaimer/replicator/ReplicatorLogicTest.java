@@ -111,6 +111,19 @@ class ReplicatorLogicTest {
     }
 
     @Test
+    void anUnreadableJobMakesNothingAndSpendsNoWork() {
+        ReplicatorJob unreadable = new ReplicatorJob(ID, List.of(), DustCost.of(2, 2, 0, 0), List.of(new ItemStack(Items.IRON_INGOT, 3)),
+                Optional.empty(), 9, 10);
+        assertTrue(unreadable.unreadable());
+        ReplicatorData data = UNLOCKED.withJobs(List.of(unreadable));
+        ReplicatorLogic.Tick tick = ReplicatorLogic.tick(data, true, 5);
+        assertFalse(tick.worked(), "no work, no energy");
+        assertTrue(tick.finished().isEmpty(), "nothing made");
+        assertEquals(data, tick.data(), "it waits at the head to give back what it took");
+        assertFalse(ReplicatorLogic.queue(UNLOCKED, RICH, ID, RECIPE).data().current().unreadable(), "a job that makes something is readable");
+    }
+
+    @Test
     void aStationsBonusMakesSeveralTicksOfProgressAtOnce() {
         ReplicatorData data = ReplicatorLogic.queue(UNLOCKED, RICH, ID, RECIPE).data();
         ReplicatorLogic.Tick boosted = ReplicatorLogic.tick(data, true, 2);

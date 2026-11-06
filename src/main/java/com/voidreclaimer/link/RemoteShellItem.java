@@ -22,17 +22,28 @@ public class RemoteShellItem extends Item {
         super(properties);
     }
 
-    /** The body {@code stack} unfolds into. */
+    /**
+     * The body {@code stack} unfolds into, or null for a chassis with no basic body of its own: a datapack's chassis takes its layout from
+     * its core section, which a shell does not carry. It unfolded as a Drone before, silently.
+     */
+    @javax.annotation.Nullable
     public static com.voidreclaimer.body.BodyData bodyOf(ItemStack stack) {
         ResourceLocation chassis = stack.getOrDefault(ModDataComponents.SHELL_BODY.get(), BuiltinBodies.DRONE.location());
-        return Bodies.preset(ResourceKey.create(BuiltinBodies.DRONE.registryKey(), chassis));
+        ResourceKey<com.voidreclaimer.api.body.Chassis> key = ResourceKey.create(BuiltinBodies.DRONE.registryKey(), chassis);
+        return BuiltinBodies.CHASSIS.containsKey(key) ? Bodies.preset(key) : null;
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
-            BodyHost.shellAhead(server, bodyOf(stack));
+            com.voidreclaimer.body.BodyData body = bodyOf(stack);
+            if (body == null) {
+                server.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.shell.unknown_chassis",
+                        String.valueOf(stack.get(ModDataComponents.SHELL_BODY.get()))).withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                return InteractionResultHolder.fail(stack);
+            }
+            BodyHost.shellAhead(server, body);
             stack.consume(1, player);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

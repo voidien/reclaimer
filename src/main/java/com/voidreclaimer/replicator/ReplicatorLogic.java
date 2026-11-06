@@ -134,7 +134,8 @@ public final class ReplicatorLogic {
     /** As {@link #tick(ReplicatorData, boolean)}, making {@code steps} ticks of progress at once (a station's bonus). */
     public static Tick tick(ReplicatorData data, boolean powered, int steps) {
         ReplicatorJob job = data.current();
-        if (job == null || !powered) {
+        // An unreadable job makes nothing: it waits to give back what it took (Replicator), and no work is spent on it.
+        if (job == null || !powered || job.unreadable()) {
             return new Tick(data, List.of(), false);
         }
         if (job.isDone()) {

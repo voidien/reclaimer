@@ -290,4 +290,38 @@ public final class MachineGameTests {
             return net.minecraft.core.registries.BuiltInRegistries.RECIPE_TYPE.getKey(type).equals(VoidReclaimer.id("freezing"));
         }
     }
+
+    /** A Spinner and a Cloud Siphon broken drop what they hold, as the Payload Chamber does, rather than losing it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void machinesThatHoldItemsDropThemWhenBroken(GameTestHelper helper) {
+        BlockPos pos = AREA.offset(6 * 20, 0, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, level, pos, 1, () -> {
+            BlockPos spinner = pos;
+            BlockPos siphon = pos.east(3);
+            level.setBlock(spinner, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(siphon, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(spinner, com.voidreclaimer.registry.ModBlocks.SPINNER.get().defaultBlockState(), 3);
+            level.setBlock(siphon, com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON.get().defaultBlockState(), 3);
+            ((com.voidreclaimer.machine.HoldsItems) level.getBlockEntity(spinner)).inventory()
+                    .setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_NUGGET, 5));
+            ((com.voidreclaimer.machine.HoldsItems) level.getBlockEntity(siphon)).inventory()
+                    .setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET, 7));
+            level.destroyBlock(spinner, false);
+            level.destroyBlock(siphon, false);
+            var box = new net.minecraft.world.phys.AABB(pos).inflate(6);
+            int iron = 0, gold = 0;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)) {
+                if (item.getItem().is(net.minecraft.world.item.Items.IRON_NUGGET)) {
+                    iron += item.getItem().getCount();
+                } else if (item.getItem().is(net.minecraft.world.item.Items.GOLD_NUGGET)) {
+                    gold += item.getItem().getCount();
+                }
+                item.discard();
+            }
+            helper.assertTrue(iron == 5, "the Spinner dropped " + iron + " of its 5 iron nuggets");
+            helper.assertTrue(gold == 7, "the Cloud Siphon dropped " + gold + " of its 7 gold nuggets");
+            helper.succeed();
+        });
+    }
 }

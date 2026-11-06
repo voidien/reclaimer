@@ -448,6 +448,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station.nothing", "Nothing is connected to the core.");
         add("message.void_reclaimer.station.not_level", "The station must be level to set it down.");
         add("message.void_reclaimer.station.blocked", "The station cannot be set down here: something is in the way.");
+        add("message.void_reclaimer.station.docked", "Release what is docked before setting the station down.");
+        add("message.void_reclaimer.station.outside_world", "The station cannot be set down here: part of it would be outside the world.");
         add("message.void_reclaimer.station.failed", "The station could not be assembled here.");
         add("message.void_reclaimer.launch.assembled", "Launch complex assembled.");
         add("message.void_reclaimer.launch.disassembled", "Launch complex set down.");
@@ -607,6 +609,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.core.registered", "Backup Core registered.");
         add("message.void_reclaimer.core.full", "Core is fully charged.");
         add("message.void_reclaimer.core.unavailable", "Backup Core unavailable. Restoring at the deep space spawn.");
+        add("message.void_reclaimer.core.not_listed", "Backup Core %s is not on your list: you already have %s. Once one of them is gone, it joins the next time it loads.");
         add("screen.void_reclaimer.core.name", "Core name");
         add("screen.void_reclaimer.core.rename", "Rename");
         add("screen.void_reclaimer.core.charge", "Charge (M%s S%s)");
@@ -836,6 +839,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.leave_confirm", "Press again to leave the shell");
         add("message.void_reclaimer.uplink.taken", "This seat is in use");
         add("message.void_reclaimer.uplink.failed", "The link failed: %s");
+        add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");
         add("message.void_reclaimer.shell.not_yours", "This shell belongs to someone else");
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
         add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");
@@ -889,6 +893,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
         add("replicator.void_reclaimer.select_hint", "Select a recipe to read what it does.");
         addReplicatorDescriptions();
+        add("message.void_reclaimer.replicator.unreadable", "A Replicator job (%s) could not be read back: what it took is given back.");
         add("message.void_reclaimer.replicator.done", "Replicated: %s");
         add("message.void_reclaimer.replicator.locked", "That design is still locked.");
         add("message.void_reclaimer.replicator.queue_full", "Replicator queue is full.");

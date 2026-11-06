@@ -35,6 +35,7 @@ public final class RestartGameTests {
     private static final BlockPos CATCH_SPOT = new BlockPos(213_000, 300, 8);
     private static final BlockPos ONCE_SPOT = new BlockPos(213_400, 300, 8);
     private static final BlockPos SPILL_SPOT = new BlockPos(213_800, 300, 8);
+    private static final BlockPos DOWN_SPOT = new BlockPos(213_600, 300, 8);
     private static final BlockPos RAILGUN_SPOT = new BlockPos(212_600, 300, 8);
     private static final BlockPos RAILGUN_TARGET = RAILGUN_SPOT.south(100);
     private static final BlockPos SHOT_SPOT = new BlockPos(211_400, 300, 8);
@@ -496,6 +497,51 @@ public final class RestartGameTests {
                     var catcher = (com.voidreclaimer.railgun.RailgunCatcherBlockEntity) space.getChunk(ONCE_SPOT).getBlockEntity(ONCE_SPOT);
                     helper.assertTrue(catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND) == 9, "it holds " + catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND) + " diamonds");
                     space.setChunkForced(chunk.x, chunk.z, false);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A crate that came down with no Catcher to take it arrives again after a save within its settling time, as every flight read back from the
+     * disk does. A Catcher placed or powered since must not take it as well: the crate is there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateThatCameDownIsNotCaughtAgainBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, DOWN_SPOT, 1, () -> {
+            space.setBlock(DOWN_SPOT, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            sendCrate(space, DOWN_SPOT);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(flightTo(space, DOWN_SPOT) != null && flightTo(space, DOWN_SPOT).done(), "it hasn't come down"))
+                    .thenExecute(() -> {
+                        var crates = space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(DOWN_SPOT).inflate(4.0));
+                        helper.assertTrue(crates.size() == 1, "it came down as " + crates.size() + " crates");
+                        // A powered Catcher there now, then everything on the disk: the flight's row reads back as on its way, so it arrives again.
+                        charged(space, DOWN_SPOT);
+                        space.save(null, true, false);
+                        com.voidreclaimer.link.Links.saveLevelDataNow(space);
+                        RestartTests.crash();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aCrateThatCameDownIsNotCaughtAgainAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        var chunk = new net.minecraft.world.level.ChunkPos(DOWN_SPOT);
+        space.setChunkForced(chunk.x, chunk.z, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(flightTo(space, DOWN_SPOT) != null && flightTo(space, DOWN_SPOT).done(), "it hasn't arrived again"))
+                .thenExecute(() -> {
+                    var catcher = (com.voidreclaimer.railgun.RailgunCatcherBlockEntity) space.getChunk(DOWN_SPOT).getBlockEntity(DOWN_SPOT);
+                    var crates = space.getEntitiesOfClass(com.voidreclaimer.railgun.CargoCrate.class, new net.minecraft.world.phys.AABB(DOWN_SPOT).inflate(4.0));
+                    int caught = catcher == null ? -1 : catcher.crate().countItem(net.minecraft.world.item.Items.DIAMOND);
+                    crates.forEach(com.voidreclaimer.railgun.CargoCrate::discard);
+                    space.setChunkForced(chunk.x, chunk.z, false);
+                    helper.assertTrue(catcher != null, "the Catcher didn't come back");
+                    helper.assertTrue(crates.size() == 1 && crates.get(0).load() == 1, "after the crash there are " + crates.size() + " crates");
+                    helper.assertTrue(caught == 0, "the Catcher took it as well: " + caught + " diamonds");
                 })
                 .thenSucceed();
     }

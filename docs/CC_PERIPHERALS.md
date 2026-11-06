@@ -82,7 +82,7 @@ print(("tier %d, shell %.0f%%"):format(s.tier, s.shellProgress * 100))
 | `getSector()` | this tower's sector: `column` and `row` (1 to 4 from the north-west) and `restored`; nil off the planet or in another dimension |
 | `getSectors()` | 16 booleans, row by row from the north-west: which sectors are restored, read from any dimension |
 | `getRestoredCount()` | how many sectors are restored, 0 to 16 |
-| `pulse()` | charges and fires the Genesis Pulse like a right-click or redstone pulse: `true` when the charge starts, or `false` and a reason: `"busy"`, `"wrong_world"` (only on ruined Earth), `"not_assembled"`, `"off_planet"`, `"sector_restored"`, `"no_profile"`, `"no_catalyst"`, `"no_water"`, `"no_slurry"`, `"no_rotation"` |
+| `pulse()` | charges and fires the Genesis Pulse like a right-click or redstone pulse: `true` when the charge starts, or `false` and a reason: `"busy"`, `"wrong_world"` (only on ruined Earth), `"not_assembled"`, `"off_planet"`, `"sector_restored"`, `"no_profile"` (also when its biome is missing), `"no_catalyst"`, `"no_water"`, `"no_slurry"`, `"no_rotation"` |
 
 ```lua
 local spire = peripheral.find("void_reclaimer:terraforming_spire")
@@ -148,7 +148,7 @@ What a player can do at the core by hand.
 | `setName(name)` | renames the station (empty restores the default; 32 characters at most) |
 | `isAssembled()` | whether the core is built into an assembled station (a Sable ship) |
 | `assemble()` | assembles the connected blocks into a station: `assembled`, `already_assembled`, `nothing`, `too_big` or `failed` |
-| `disassemble()` | sets the station down as blocks: `disassembled`, `not_assembled`, `not_level`, `blocked`, `nothing` or `failed` |
+| `disassemble()` | sets the station down as blocks: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked` (a clamp holds a ship), `outside_world`, `nothing` or `failed` |
 | `getPosition()` | `{ x, y, z }` where the core is in the world right now |
 | `getFilledSlots()` | how many of the station chest's 27 slots hold something |
 | `getDronesCharging()` | how many Helper Drones are close enough to charge from this core |

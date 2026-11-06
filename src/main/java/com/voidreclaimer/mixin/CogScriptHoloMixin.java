@@ -16,8 +16,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Gives every CogScript program the {@code holo} module. CogScript has no extension point, so this is a patch: see
- * {@code docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md}. {@code require = 0} so an addon update that moves the method costs
- * programs the module, not the game its start; {@code theCogScriptMixinInstallsTheModule} is what notices.
+ * {@code docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md}. It is in its own mixin config,
+ * {@code void_reclaimer.compat.mixins.json}, which is not required, and its inject has {@code require = 0}: an addon update that moves
+ * the method or a field it shadows costs programs the module, not the game its start; {@code theCogScriptMixinInstallsTheModule} is
+ * what notices.
  */
 @Mixin(value = ComputerOS.class, remap = false)
 public abstract class CogScriptHoloMixin {

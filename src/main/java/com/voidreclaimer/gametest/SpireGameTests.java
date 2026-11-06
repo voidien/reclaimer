@@ -235,4 +235,19 @@ public final class SpireGameTests {
             }
         });
     }
+
+    /**
+     * A terraform profile that names a biome this world doesn't have is not used: the pulse's end rewrote every column to it, and the
+     * server crashed there, and again at each load while the pulse was saved as running.
+     */
+    @GameTest(template = "empty")
+    public static void aProfileWithABiomeTheWorldLacksIsNotUsed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var known = new com.voidreclaimer.api.terraform.TerraformProfile(java.util.List.of(), net.minecraft.world.level.biome.Biomes.PLAINS);
+        var unknown = new com.voidreclaimer.api.terraform.TerraformProfile(java.util.List.of(),
+                net.minecraft.resources.ResourceKey.create(Registries.BIOME, VoidReclaimer.id("no_such_biome")));
+        helper.assertTrue(SpireBlockEntity.knowsBiome(level, known), "plains is not known");
+        helper.assertFalse(SpireBlockEntity.knowsBiome(level, unknown), "a biome the world lacks was taken for one it has");
+        helper.succeed();
+    }
 }
