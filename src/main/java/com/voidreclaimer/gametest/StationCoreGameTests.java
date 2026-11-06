@@ -46,6 +46,27 @@ public final class StationCoreGameTests {
         });
     }
 
+    /**
+     * A core keeps its station's id through a save, as a chunk saves it (with its type under "id"): the id was once saved under "id" too,
+     * so the type overwrote it and every load made a new one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCoreKeepsItsStationIdThroughASave(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(67_000, 80, 300);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            net.minecraft.nbt.CompoundTag saved = core.saveWithFullMetadata(space.registryAccess());
+            var loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, core.getBlockState(), saved, space.registryAccess());
+            space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.assertTrue(loaded instanceof StationCoreBlockEntity again && again.id().equals(core.id()),
+                    "the station's id did not come back from its save: " + saved);
+            helper.succeed();
+        });
+    }
+
     /** Within range of a station the Replicator makes the configured steps of progress per tick; away from it, one. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theReplicatorIsFasterAtAStation(GameTestHelper helper) {
