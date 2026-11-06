@@ -19,8 +19,10 @@ git fetch -q origin || { echo "could not fetch origin, so nothing was merged: ru
 base=$(git merge-base origin/main "$head") || { echo "$branch shares no history with main" >&2; exit 2; }
 files=$(git diff --name-only "$base" "$head")
 [ -n "$files" ] || { echo "$branch has nothing that main lacks" >&2; exit 2; }
-# Only docs and art can skip the check.
-if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)" ] && ! tools/verified.sh "$head"; then
+# Only docs and art can skip the check, but not the files the unit tests read (tools/rule-files.txt).
+rules=$(cat tools/rule-files.txt 2>/dev/null || echo '^$')
+if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)$(printf '%s\n' "$files" | grep -E "$rules" || true)" ] \
+        && ! tools/verified.sh "$head"; then
     echo "$branch has not passed tools/verify.sh here: run it on this branch, or on a stack above it" >&2
     exit 3
 fi
