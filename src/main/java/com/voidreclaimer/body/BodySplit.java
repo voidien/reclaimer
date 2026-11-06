@@ -42,7 +42,7 @@ public final class BodySplit {
         Map<BodyData.Mount, ItemStack> restModules = new LinkedHashMap<>();
         Map<BodyData.Mount, ItemStack> halfModules = new LinkedHashMap<>();
         body.modules().forEach((mount, stack) -> (leaving.contains(mount.socket()) ? halfModules : restModules).put(mount, stack));
-        return new Parts(new BodyData(body.coreSocket(), restSections, restModules, 0, body.cosmetics(), body.pending()),
+        return new Parts(new BodyData(body.coreSocket(), restSections, restModules, 0, body.cosmetics(), body.pending(), body.unread()),
                 new BodyData(half.coreSocket(), halfSections, halfModules, 0, body.cosmetics(), List.of()));
     }
 
@@ -54,6 +54,6 @@ public final class BodySplit {
         modules.putAll(half.modules());
         List<ItemStack> pending = new ArrayList<>(rest.pending());
         pending.addAll(half.pending());
-        return new BodyData(rest.coreSocket(), sections, modules, rest.activeTool(), rest.cosmetics(), pending);
+        return new BodyData(rest.coreSocket(), sections, modules, rest.activeTool(), rest.cosmetics(), pending, rest.unread().plus(half.unread()));
     }
 }

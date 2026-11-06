@@ -3,7 +3,9 @@ package com.voidreclaimer.link;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,6 +30,15 @@ public final class Wrecks {
         body.sections().values().forEach(stack -> add(contents, stack, registries));
         body.modules().values().forEach(stack -> add(contents, stack, registries));
         body.pending().forEach(stack -> add(contents, stack, registries));
+        // Parts and items from a mod that has gone go in as saved, and salvage leaves them until the mod comes back. The wreck's body
+        // is only its look, so it lets them go: kept in both, they would be two once the mod is back.
+        BodyData.Unread unread = body.unread();
+        unread.sections().forEach(entry -> keep(contents, entry, true));
+        unread.modules().forEach(entry -> keep(contents, entry, true));
+        unread.pending().forEach(entry -> keep(contents, entry, false));
+        if (!unread.equals(BodyData.Unread.NONE)) {
+            shell.setData(ModAttachments.BODY, body.withUnread(BodyData.Unread.NONE));
+        }
         shell.setItems(contents);
         shell.setEffects(new ListTag());
         shell.removeAllEffects();
@@ -53,6 +64,16 @@ public final class Wrecks {
         make(shell);
         player.displayClientMessage(Component.translatable("message.void_reclaimer.shell.scrapped"), true);
         Links.saveNow(player.getServer());
+    }
+
+    /** A kept entry's item as saved: a section's or module's under its {@code item}, a waiting item as it is. */
+    private static void keep(ListTag contents, Tag entry, boolean inEntry) {
+        if (entry instanceof CompoundTag compound) {
+            CompoundTag item = inEntry ? compound.getCompound("item") : compound;
+            if (!item.isEmpty()) {
+                contents.add(item.copy());
+            }
+        }
     }
 
     private static void add(ListTag contents, ItemStack stack, HolderLookup.Provider registries) {

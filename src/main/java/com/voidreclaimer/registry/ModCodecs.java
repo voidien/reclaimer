@@ -5,11 +5,14 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.ListBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Registry;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -68,5 +71,51 @@ public final class ModCodecs {
                 return whole.encode(input, ops, prefix);
             }
         };
+    }
+
+    /**
+     * A list read entry by entry, where an entry that can't be read, such as an item from a mod that has gone, is kept as it was saved
+     * ({@link Kept#unread}) and written back after the rest, so it comes back when its mod does (extensibility rule 9).
+     */
+    public static <T> Codec<Kept<T>> keepingUnread(Codec<T> entry, String what) {
+        return new Codec<>() {
+            @Override
+            public <O> DataResult<Pair<Kept<T>, O>> decode(DynamicOps<O> ops, O input) {
+                return ops.getStream(input).map(items -> {
+                    List<T> read = new ArrayList<>();
+                    List<Tag> unread = new ArrayList<>();
+                    items.forEach(item -> {
+                        DataResult<T> result = entry.parse(ops, item);
+                        if (result.result().isPresent()) {
+                            read.add(result.result().get());
+                        } else {
+                            LOGGER.warn("{} cannot be read and is kept as saved: {}", what, result.error().map(e -> e.message()).orElse(""));
+                            unread.add(ops.convertTo(NbtOps.INSTANCE, item));
+                        }
+                    });
+                    return Pair.of(new Kept<>(List.copyOf(read), List.copyOf(unread)), ops.empty());
+                });
+            }
+
+            @Override
+            public <O> DataResult<O> encode(Kept<T> input, DynamicOps<O> ops, O prefix) {
+                ListBuilder<O> list = ops.listBuilder();
+                input.read().forEach(value -> list.add(entry.encodeStart(ops, value)));
+                input.unread().forEach(raw -> list.add(NbtOps.INSTANCE.convertTo(ops, raw)));
+                return list.build(prefix);
+            }
+        };
+    }
+
+    /** What {@link #keepingUnread} read: the entries it could, and the rest as they were saved, which nothing but saving touches. */
+    public record Kept<T>(List<T> read, List<Tag> unread) {
+        public Kept {
+            read = List.copyOf(read);
+            unread = unread.stream().map(Tag::copy).toList();
+        }
+
+        public static <T> Kept<T> none() {
+            return new Kept<>(List.of(), List.of());
+        }
     }
 }
