@@ -1,4 +1,4 @@
-# Drives the headless test client on Xvfb display :99 through XTest (see HANDOFF.md).
+# Drives the headless test client on Xvfb display :99 through XTest (see the client-test skill, .claude/skills/client-test/SKILL.md).
 # Usage: xt.py click X Y | sclick X Y | rclick | hover X Y | scroll N | type "text" | key KEYSYM [hold_seconds] | chord ctrl+f | mdrag DX DY [steps [shot.png]] | drag X Y DX DY [steps] | move DX DY
 import ctypes, sys, time
 X = ctypes.cdll.LoadLibrary('libX11.so.6'); T = ctypes.cdll.LoadLibrary('libXtst.so.6')
