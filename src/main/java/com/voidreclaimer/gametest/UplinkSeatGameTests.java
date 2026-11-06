@@ -16,8 +16,10 @@ import com.voidreclaimer.link.UplinkSeatBlockEntity;
 import com.voidreclaimer.network.PickShellPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.station.StationMath;
 import java.util.List;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,6 +27,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -180,13 +183,13 @@ public final class UplinkSeatGameTests {
     }
 
     /** Runs a link from a seat for a while with the main body low, and checks what the wake gives it. */
-    private static void chargeTest(GameTestHelper helper, BlockPos pos, boolean fromSeat, boolean atStation, double rate) {
+    private static void chargeTest(GameTestHelper helper, BlockPos pos, boolean fromSeat, @Nullable Block station, double rate) {
         NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
             ServerPlayer player = player(helper, pos);
             ServerLevel level = player.serverLevel();
             BlockPos core = pos.east(2);
-            if (atStation) {
-                level.setBlock(core, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            if (station != null) {
+                level.setBlock(core, station.defaultBlockState(), 3);
             }
             UplinkSeatBlockEntity seat = seat(level, pos);
             float capacity = player.getData(ModAttachments.ENERGY).capacity();
@@ -218,17 +221,25 @@ public final class UplinkSeatGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSeatChargesTheMainBody(GameTestHelper helper) {
-        chargeTest(helper, new BlockPos(147_000, 80, 200), true, false, Config.LINK_SEAT_CHARGE.get());
+        chargeTest(helper, new BlockPos(147_000, 80, 200), true, null, Config.LINK_SEAT_CHARGE.get());
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSeatAtAStationChargesFaster(GameTestHelper helper) {
-        chargeTest(helper, new BlockPos(147_200, 80, 200), true, true, Config.LINK_SEAT_CHARGE.get() * Config.LINK_STATION_CHARGE.get());
+        chargeTest(helper, new BlockPos(147_200, 80, 200), true, ModBlocks.STATION_CORE.get(), Config.LINK_SEAT_CHARGE.get() * Config.LINK_STATION_CHARGE.get());
+    }
+
+    /** A Station Anchor gives a quarter of a Core's seat perks (the owner's answer of 2026-11-06): with the defaults, 1.25 times the charge. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aSeatAtAnAnchorGetsItsShareOfTheBonus(GameTestHelper helper) {
+        double rate = Config.LINK_SEAT_CHARGE.get() * StationMath.scaled(Config.LINK_STATION_CHARGE.get(), Config.ANCHOR_SEAT_SHARE.get());
+        helper.assertTrue(rate < Config.LINK_SEAT_CHARGE.get() * Config.LINK_STATION_CHARGE.get(), "the Anchor's share is all of the Core's bonus");
+        chargeTest(helper, new BlockPos(147_600, 80, 200), true, ModBlocks.STATION_ANCHOR.get(), rate);
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aLinkWithNoSeatChargesNothing(GameTestHelper helper) {
-        chargeTest(helper, new BlockPos(147_400, 80, 200), false, false, 0.0);
+        chargeTest(helper, new BlockPos(147_400, 80, 200), false, null, 0.0);
     }
 
     @GameTest(template = "empty", timeoutTicks = 900)

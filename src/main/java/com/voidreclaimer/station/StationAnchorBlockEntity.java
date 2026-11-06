@@ -16,7 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * The Station Anchor: the small starter station core of First Structure. Sneak-use assembles the blocks connected to it
  * (up to {@code station.anchorMaxBlocks}) into a station, which is listed and marked on the HUD like any other, with a
- * Replicator speed of {@code station.anchorReplicatorSpeed} nearby. It has no chest; holding its station still on its
+ * Replicator speed of {@code station.anchorReplicatorSpeed} nearby, and a share of a Station Core's other perks: half its
+ * Helper Drone charging and a quarter of its Uplink Seat perks (the owner's answer of 2026-11-06). It has no chest; holding its station still on its
  * charge comes next (the owner's answers of 2026-11-05).
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart {
@@ -65,6 +66,16 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     @Override
     public double replicatorSpeed() {
         return Config.ANCHOR_REPLICATOR_SPEED.get();
+    }
+
+    @Override
+    public double droneChargeShare() {
+        return Config.ANCHOR_DRONE_CHARGE_SHARE.get();
+    }
+
+    @Override
+    public double seatShare() {
+        return Config.ANCHOR_SEAT_SHARE.get();
     }
 
     @Override

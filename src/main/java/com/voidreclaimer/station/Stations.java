@@ -59,7 +59,8 @@ public final class Stations {
                 if (core.getLevel() != level) {
                     continue;
                 }
-                entries.add(new StationList.Entry(core.stationName(), core.id(), core.worldSpot(), core.ship() != null, core.replicatorSpeed()));
+                entries.add(new StationList.Entry(core.stationName(), core.id(), core.worldSpot(), core.ship() != null, core.replicatorSpeed(),
+                        StationList.Shares.of(core)));
             }
             StationList fresh = new StationList(entries);
             if (!fresh.equals(level.getData(ModAttachments.STATIONS))) {
