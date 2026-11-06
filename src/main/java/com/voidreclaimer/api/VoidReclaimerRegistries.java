@@ -40,6 +40,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.terraform.TerraformProfile>> TERRAFORM_PROFILE = key("terraform_profile");
     /** Datapack registry (server only): the small houses villagers build. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.monolith.HouseDesign>> HOUSE_DESIGN = key("house_design");
+    /** Words for unnamed stations: a server-only datapack registry. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.station.StationNameWords>> STATION_NAME_WORDS = key("station_name_words");
     /** Kinds of wreck: a server-only datapack registry. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.relic.RelicDesign>> RELIC = key("relic");
     /** What an artifact can have: a server-only datapack registry. */

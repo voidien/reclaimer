@@ -22,4 +22,10 @@ public final class MachineMath {
         float perTick = progressPerTick(rpm, minRpm);
         return perTick <= 0f ? -1 : (int) Math.ceil(baseTicks / perTick);
     }
+
+    /** {@code stored} as a whole percent of {@code capacity}, 0 to 100. In long maths: a buffer the config allows (100,000,000 FE)
+     *  times 100 is past an int. */
+    public static int percent(long stored, long capacity) {
+        return Math.clamp(stored * 100 / Math.max(capacity, 1), 0, 100);
+    }
 }

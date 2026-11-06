@@ -47,21 +47,30 @@ public final class HeldClient {
     /** Draws a held body at its place on the ship as the ship is drawn, turned so its up is the frame's. */
     @SubscribeEvent
     static void beforeRender(RenderLivingEvent.Pre<?, ?> event) {
-        var entity = event.getEntity();
+        if (push(event.getEntity(), event.getPartialTick(), event.getPoseStack())) {
+            TURNED.add(event.getEntity().getId());
+        }
+    }
+
+    /**
+     * Moves {@code pose} so {@code entity}, if it is held on a ship, is drawn at its place as the ship is drawn, turned so its up is the
+     * frame's; true if it pushed, and the caller pops once it has drawn. Our bodies are drawn by {@code BodyRenderer}, which no
+     * {@code RenderLivingEvent} surrounds (a player's render is cancelled for it, and a shell's renderer is not a living one), so they
+     * call this themselves.
+     */
+    public static boolean push(net.minecraft.world.entity.Entity entity, float partial, PoseStack pose) {
         Hold hold = Holds.of(entity);
         if (hold == null || !(Holds.ship(entity.level(), hold.ship) instanceof ClientSubLevel ship)) {
-            return;
+            return false;
         }
-        float partial = event.getPartialTick();
         var drawn = ship.renderPose(partial);
         Quaternionf turn = new Quaternionf(Holds.drawnTurn(entity, drawn));
         Vec3 there = drawn.transformPosition(hold.feet);
         Vec3 here = entity.getPosition(partial);
-        PoseStack pose = event.getPoseStack();
         pose.pushPose();
         pose.translate(there.x - here.x, there.y - here.y, there.z - here.z);
         pose.mulPose(turn);
-        TURNED.add(entity.getId());
+        return true;
     }
 
     @SubscribeEvent

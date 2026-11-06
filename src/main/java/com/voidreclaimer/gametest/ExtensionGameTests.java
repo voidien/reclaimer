@@ -56,6 +56,20 @@ public final class ExtensionGameTests {
 
     private ExtensionGameTests() {}
 
+    /** A milestone criterion's type may be a bare name, read in our namespace and written back in full; an unknown type is refused. */
+    @GameTest(template = "empty")
+    public static void aBareCriterionTypeIsOurs(GameTestHelper helper) {
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        var codec = com.voidreclaimer.api.milestone.MilestoneCriterion.CODEC;
+        var parsed = codec.parse(ops, com.google.gson.JsonParser.parseString("{\"type\": \"dust_collected\", \"amount\": 5}"));
+        helper.assertTrue(parsed.isSuccess(), "a bare type was refused: " + parsed.error().map(e -> e.message()).orElse(""));
+        String written = codec.encodeStart(ops, parsed.getOrThrow()).getOrThrow().getAsJsonObject().get("type").getAsString();
+        helper.assertTrue(written.equals("void_reclaimer:dust_collected"), "written back as " + written);
+        var unknown = codec.parse(ops, com.google.gson.JsonParser.parseString("{\"type\": \"no_such_criterion\", \"amount\": 5}"));
+        helper.assertTrue(unknown.isError(), "an unknown type was read");
+        helper.succeed();
+    }
+
     /** A datapack casing that requires a milestone can only be picked once it is reached; unknown ids are refused. */
     @GameTest(template = "empty")
     public static void datapackCasingIsLockedBehindItsMilestone(GameTestHelper helper) {

@@ -85,6 +85,26 @@ public final class ClientPilotController {
         PacketDistributor.sendToServer(new PilotMousePayload((float) (dx * degrees), up));
     }
 
+    /**
+     * Q and E roll at the Helm, and are also vanilla's drop and inventory keys: while piloting, a click of either vanilla key that shares
+     * its key with a roll key is drained before vanilla reads it (the owner's answer of 2026-11-06), so rolling neither drops the held item
+     * nor opens the inventory. A player who moved roll to other keys keeps Q and E as they were.
+     */
+    @SubscribeEvent
+    static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null || !isPiloting(mc.player)) {
+            return;
+        }
+        for (net.minecraft.client.KeyMapping vanilla : java.util.List.of(mc.options.keyDrop, mc.options.keyInventory)) {
+            if (vanilla.same(ModKeyMappings.ROLL_LEFT) || vanilla.same(ModKeyMappings.ROLL_RIGHT)) {
+                while (vanilla.consumeClick()) {
+                    // drained: this press was a roll
+                }
+            }
+        }
+    }
+
     @SubscribeEvent
     static void onMovementInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) {

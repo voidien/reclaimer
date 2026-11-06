@@ -6,6 +6,6 @@ Read the held-bodies notes in `docs/design/ships-and-stations.md` and the plan `
 - **`HeldEntityMixin` sends every `move` of a held body here**, so neither vanilla's nor Sable's collision runs for it. Hook vanilla methods only: Sable's code is off limits (its no-AI policy), signatures only.
 - **Let go of a standing body only after lifting it clear.** Its world-upright box would be in the deck, and vanilla and Sable would kick it out.
 - **No world position ever crosses the network for a held body.** The server sends its feet and speed in the ship's coordinates (`HeldStatePayload`, `HeldMovePayload`). Each side places it by its own copy of the ship's pose.
-- **The server sweeps a held player's move claim among the ship's blocks** (`Holds.acceptMove`), and refuses one for another frame or longer than 5 blocks.
+- **The server sweeps a held player's move claim among the ship's blocks** (`Holds.acceptMove`), and refuses one for another frame, longer than 5 blocks, or with NaN or infinity in it (NaN passes every "longer than" check).
 - **Physics runs before entities tick,** so placing a held body by the pose in its own tick is exact.
 - **Turned boxes are allowed here only.** It is the one exception to `CLAUDE.md`'s hit-box rule, by the owner's answer of 2026-11-05.

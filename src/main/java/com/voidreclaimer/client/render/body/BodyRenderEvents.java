@@ -24,8 +24,16 @@ public final class BodyRenderEvents {
         @SubscribeEvent
         static void onRenderPlayer(RenderPlayerEvent.Pre event) {
             event.setCanceled(true);
-            BodyRenderer.get().render(event.getEntity(), event.getEntity().getYRot(), event.getPartialTick(), event.getPoseStack(),
-                    event.getMultiBufferSource(), event.getPackedLight());
+            // Cancelled here, the player's RenderLivingEvent never fires: a body held on a ship is moved to its place here instead.
+            boolean held = com.voidreclaimer.client.hold.HeldClient.push(event.getEntity(), event.getPartialTick(), event.getPoseStack());
+            try {
+                BodyRenderer.get().render(event.getEntity(), event.getEntity().getYRot(), event.getPartialTick(), event.getPoseStack(),
+                        event.getMultiBufferSource(), event.getPackedLight());
+            } finally {
+                if (held) {
+                    event.getPoseStack().popPose();
+                }
+            }
         }
     }
 

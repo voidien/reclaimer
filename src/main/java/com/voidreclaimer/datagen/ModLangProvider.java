@@ -122,6 +122,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("entity.void_reclaimer.helm_seat", "Helm Seat");
         add("entity.void_reclaimer.debris_rock", "Debris Rock");
         add(ModItems.STATION_CORE.get(), "Station Core");
+        add(ModItems.STATION_ANCHOR.get(), "Station Anchor");
         add(ModItems.HOLO_PROJECTOR.get(), "Holo Projector");
         add(ModItems.DOCKING_CLAMP.get(), "Docking Clamp");
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
@@ -178,6 +179,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
         add("tooltip.void_reclaimer.sensor_card.empty", "Use it on a Railgun Catcher, then on a Cargo Railgun");
         add("tooltip.void_reclaimer.sensor_card.read", "Holds the Catcher at %s, %s, %s");
+        add(com.voidreclaimer.machine.TankLines.KEY, "%s mB %s");
         add("replicator.void_reclaimer.description.cargo_railgun", "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.");
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");
         add("replicator.void_reclaimer.description.sensor_card", "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.");
@@ -424,6 +426,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.clamp.idle", "The clamp is idle.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A ship that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own ship.");
         add("container.void_reclaimer.station", "Station");
+        add("container.void_reclaimer.station_anchor", "Outpost");
+        add("station.void_reclaimer.name.anchor.before", "%s Anchor");
+        add("station.void_reclaimer.name.anchor.after", "Anchor %s");
+        add("station.void_reclaimer.name.station.before", "%s Station");
+        add("station.void_reclaimer.name.station.after", "Station %s");
+        add("message.void_reclaimer.station_anchor.status_unassembled", "Station Anchor of %s: sits in the world. Sneak-use to make the blocks connected to it a station, up to %s blocks.");
+        add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %s: assembled (up to %s blocks). Sneak-use to set it down.");
         add("hud.void_reclaimer.station_marker", "%s %sm");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
@@ -458,6 +467,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.launch.ring_incomplete", "The ring is incomplete: 15 x 15 of frame blocks, with the controller in the middle of one side.");
         add("message.void_reclaimer.launch.blocked", "Something is on the pad.");
         add("message.void_reclaimer.launch.failed", "The launch complex could not be assembled.");
+        add("replicator.void_reclaimer.description.station_anchor", "A small starter station core. Build it into a platform and sneak-use it: up to 2,000 connected blocks become one floating station, named after the anchor. The Replicator works a little faster nearby. The full Station Core comes later.");
         add("replicator.void_reclaimer.description.station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station, named after the core. Right-click opens the station's chest. The Replicator works faster nearby, and a Backup Core aboard respawns you wherever the station has moved to.");
         add("key.void_reclaimer.toggle_rcs_lock", "Toggle RCS Lock (ship)");
         add("key.void_reclaimer.toggle_aim_steering", "Switch Helm Steering (mouse or aim)");
@@ -609,7 +619,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.core.registered", "Backup Core registered.");
         add("message.void_reclaimer.core.full", "Core is fully charged.");
         add("message.void_reclaimer.core.unavailable", "Backup Core unavailable. Restoring at the deep space spawn.");
-        add("message.void_reclaimer.core.not_listed", "Backup Core %s is not on your list: you already have %s. Once one of them is gone, it joins the next time it loads.");
+        add("message.void_reclaimer.core.not_listed", "Backup Core %s is not on your list: you already have %s. It waits, and joins the moment one of them is gone.");
+        add("message.void_reclaimer.core.joined", "Backup Core %s joined your list.");
         add("screen.void_reclaimer.core.name", "Core name");
         add("screen.void_reclaimer.core.rename", "Rename");
         add("screen.void_reclaimer.core.charge", "Charge (M%s S%s)");
@@ -839,6 +850,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.link.leave_confirm", "Press again to leave the shell");
         add("message.void_reclaimer.uplink.taken", "This seat is in use");
         add("message.void_reclaimer.uplink.failed", "The link failed: %s");
+        add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");
         add("message.void_reclaimer.shell.not_yours", "This shell belongs to someone else");
         add("message.void_reclaimer.shell.scrapped", "Shell scrapped. Its contents stay in the wreck.");
         add("message.void_reclaimer.wreck.owner_away", "Its owner is away: this wreck can't be salvaged until they're back.");

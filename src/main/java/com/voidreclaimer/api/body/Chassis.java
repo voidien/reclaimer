@@ -7,6 +7,7 @@ import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -14,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * A body layout: which sockets a body has and how they hang together. The chassis's core section (Drone hull, Mech
@@ -29,9 +31,11 @@ import net.minecraft.resources.ResourceLocation;
  *                   their thrusters only when asked (Space); every other body flies on thrusters all the time
  * @param halfOf     set on a part of a bigger body that can fly apart from it, naming the art rig it is drawn with: a body on this layout
  *                   is the sections it has, with no core section to name it, so it goes by the section in {@code coreSocket}
+ * @param basicBody  the body a Remote Shell of this chassis unfolds into. The built-in chassis have theirs in code; one a datapack adds
+ *                   declares it here, or its shells stay folded
  */
 public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
-                      Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf, boolean trim) {
+                      Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf, boolean trim, Optional<BasicBody> basicBody) {
     /**
      * First-person camera offset from the eyes, in blocks at scale 1 (multiplied by the body's scale): {@code forward} along the view,
      * {@code up} and {@code right} across it. A chassis with a cockpit also hides the first-person hand.
@@ -44,6 +48,46 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
         ).apply(instance, Cockpit::new));
     }
 
+    /**
+     * A chassis's basic body: what a Remote Shell of it unfolds into. Every module mount the sections offer gets a Mk I thruster or
+     * storage pod, as on a built-in chassis's shell, and the core mounts get {@code core}.
+     *
+     * @param sections a section for each socket that has one, as item stacks: a datapack's section is an item with a
+     *                 {@code void_reclaimer:section} component. The one in the core socket must name this chassis
+     * @param core     the core module, a Mk I core if none is given
+     */
+    public record BasicBody(Map<String, ItemStack> sections, Optional<ItemStack> core) {
+        /** Lazy, so that loading a chassis's class does not load item stacks, which need the game's registries (unit tests have none). */
+        public static final Codec<BasicBody> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.create(instance -> instance.group(
+                Codec.unboundedMap(Codec.STRING, ItemStack.SINGLE_ITEM_CODEC).fieldOf("sections").forGetter(BasicBody::sections),
+                ItemStack.SINGLE_ITEM_CODEC.optionalFieldOf("core").forGetter(BasicBody::core)
+        ).apply(instance, BasicBody::new)));
+
+        public BasicBody {
+            sections = Map.copyOf(sections);
+        }
+
+        /** Item stacks have no equals of their own, and a chassis is compared (two bodies on one layout). */
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof BasicBody that) || !sections.keySet().equals(that.sections.keySet())
+                    || core.isPresent() != that.core.isPresent() || core.isPresent() && !ItemStack.matches(core.get(), that.core.get())) {
+                return false;
+            }
+            for (Map.Entry<String, ItemStack> entry : sections.entrySet()) {
+                if (!ItemStack.matches(entry.getValue(), that.sections.get(entry.getKey()))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public int hashCode() {
+            return sections.keySet().hashCode();
+        }
+    }
+
     public static final Codec<Chassis> CODEC = RecordCodecBuilder.<Chassis>create(instance -> instance.group(
             ModCodecs.key(VoidReclaimerRegistries.SIZE_CLASS).fieldOf("size_class").forGetter(Chassis::sizeClass),
             Codec.STRING.fieldOf("core_socket").forGetter(Chassis::coreSocket),
@@ -52,8 +96,15 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
             Cockpit.CODEC.optionalFieldOf("cockpit").forGetter(Chassis::cockpit),
             Codec.BOOL.optionalFieldOf("walks", false).forGetter(Chassis::walks),
             Codec.STRING.optionalFieldOf("half_of").forGetter(Chassis::halfOf),
-            Codec.BOOL.optionalFieldOf("trim", true).forGetter(Chassis::trim)
+            Codec.BOOL.optionalFieldOf("trim", true).forGetter(Chassis::trim),
+            BasicBody.CODEC.optionalFieldOf("basic_body").forGetter(Chassis::basicBody)
     ).apply(instance, Chassis::new)).validate(Chassis::validate);
+
+    /** A chassis with no basic body declared; the constructor addons have used since {@code trim}. */
+    public Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
+                   Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf, boolean trim) {
+        this(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, trim, Optional.empty());
+    }
 
     /** A whole body. */
     public Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
@@ -63,12 +114,12 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
 
     /** The same layout as a part of a body drawn with the rig {@code rig}. */
     public Chassis asHalfOf(String rig) {
-        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, Optional.of(rig), trim);
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, Optional.of(rig), trim, basicBody);
     }
 
     /** The same chassis with nowhere to show trim: a body drawn as one whole model has no part of its own to put it on. */
     public Chassis withoutTrim() {
-        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, false);
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, false, basicBody);
     }
 
     /** A chassis that flies on thrusters all the time (the form before {@code walks} existed). */
@@ -79,7 +130,7 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
 
     /** The same chassis with legs. */
     public Chassis withWalks(boolean value) {
-        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, value);
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, value, halfOf, trim, basicBody);
     }
 
     public Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets) {
@@ -117,6 +168,17 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
         for (Socket socket : chassis.sockets) {
             if (socket.parent().isPresent() && !ids.contains(socket.parent().get())) {
                 return DataResult.error(() -> "socket " + socket.id() + " has unknown parent " + socket.parent().get());
+            }
+        }
+        if (chassis.basicBody.isPresent()) {
+            Map<String, ItemStack> sections = chassis.basicBody.get().sections();
+            for (String socket : sections.keySet()) {
+                if (!ids.contains(socket)) {
+                    return DataResult.error(() -> "basic body has a section for unknown socket " + socket);
+                }
+            }
+            if (!sections.containsKey(chassis.coreSocket)) {
+                return DataResult.error(() -> "basic body has no section in the core socket " + chassis.coreSocket);
             }
         }
         return DataResult.success(chassis);

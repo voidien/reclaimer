@@ -1,8 +1,6 @@
 package com.voidreclaimer.station;
 
 import com.voidreclaimer.registry.ModBlockEntities;
-import com.voidreclaimer.ship.Ships;
-import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -10,7 +8,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,7 +15,6 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * The heart of a station: a name (the item's custom name when placed, or set through CC), a shared chest of
@@ -26,9 +22,11 @@ import net.minecraft.world.phys.Vec3;
  * and disassembled from here (see {@link StationAssembly}), listed and marked on the HUD ({@link Stations}), a faster
  * Replicator nearby, and a respawn point that moves with it when a Backup Core is aboard.
  */
-public class StationCoreBlockEntity extends BaseContainerBlockEntity {
+public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart {
     public static final int SLOTS = 27;
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station";
+    /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
+    public static final String WORD_NAME_KEY = "station.void_reclaimer.name.station";
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private UUID id = UUID.randomUUID();
@@ -41,7 +39,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity {
         super(ModBlockEntities.STATION_CORE.get(), pos, state);
     }
 
-    /** A stable id for the station list and the HUD, kept across assembly and disassembly. */
+    @Override
     public UUID id() {
         return id;
     }
@@ -56,9 +54,9 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity {
         setChanged();
     }
 
-    /** The station's name as shown in lists and on the HUD. */
+    @Override
     public String stationName() {
-        return stationName.isBlank() ? Component.translatable(DEFAULT_NAME_KEY).getString() : stationName;
+        return stationName.isBlank() ? StationNames.unnamed(level, id, WORD_NAME_KEY, DEFAULT_NAME_KEY) : stationName;
     }
 
     public void setStationName(String name) {
@@ -66,17 +64,14 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity {
         setChanged();
     }
 
-    /** The ship this core is built into, or null while it sits in the world as plain blocks. */
-    @Nullable
-    public ServerSubLevel ship() {
-        return level instanceof ServerLevel server ? Ships.shipAt(server, worldPosition) : null;
+    @Override
+    public int maxBlocks() {
+        return com.voidreclaimer.Config.STATION_MAX_BLOCKS.get();
     }
 
-    /** Where the core is in the world right now: its block, or its block carried by its ship. */
-    public Vec3 worldSpot() {
-        Vec3 centre = Vec3.atCenterOf(worldPosition);
-        ServerSubLevel ship = ship();
-        return ship == null ? centre : ship.logicalPose().transformPosition(centre);
+    @Override
+    public double replicatorSpeed() {
+        return com.voidreclaimer.Config.STATION_REPLICATOR_SPEED.get();
     }
 
     /** Non-empty slots, for the peripheral. */
@@ -101,7 +96,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity {
     /** The chest's title is the station's name (the container's own custom name is not used). */
     @Override
     protected Component getDefaultName() {
-        return stationName.isBlank() ? Component.translatable(DEFAULT_NAME_KEY) : Component.literal(stationName);
+        return Component.literal(stationName());
     }
 
     /** A Station Core item renamed in an anvil names the station it becomes. */

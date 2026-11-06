@@ -69,9 +69,9 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, com.voidreclaimer.flight.AfterburnerState.STREAM_CODEC)
                     .build());
 
-    /** Seconds left in the air filter a body is burning. Persisted, so a filter part used is not lost. */
+    /** Seconds left in the air filter a body is burning. Persisted and kept on death, as the body is, so a filter part used is not lost. */
     public static final Supplier<AttachmentType<Integer>> AIR_FILTER_SECONDS = ATTACHMENT_TYPES.register("air_filter_seconds",
-            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).build());
+            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath().build());
 
     /** Transient, and each side's own: the ship a body flies relative to, worked out every tick. */
     public static final Supplier<AttachmentType<com.voidreclaimer.flight.ShipFrame>> SHIP_FRAME = ATTACHMENT_TYPES.register("ship_frame",

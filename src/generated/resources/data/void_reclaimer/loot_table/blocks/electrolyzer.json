@@ -11,6 +11,15 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "include": [
+                "void_reclaimer:tanks"
+              ],
+              "source": "block_entity"
+            }
+          ],
           "name": "void_reclaimer:electrolyzer"
         }
       ],

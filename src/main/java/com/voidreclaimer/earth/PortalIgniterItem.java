@@ -17,7 +17,7 @@ public class PortalIgniterItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
-        if (!level.getBlockState(context.getClickedPos()).is(ModBlocks.PORTAL_FRAME.get())) {
+        if (!level.getBlockState(context.getClickedPos()).is(ModBlocks.PORTAL_FRAMES)) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide()) {

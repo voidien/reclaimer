@@ -16,6 +16,16 @@ class StationMathTest {
     }
 
     @Test
+    void aShareOfAPerkScalesWhatItAddsNotTheWhole() {
+        assertEquals(1.125, StationMath.scaled(1.5, 0.25), 1e-12, "a quarter of a 1.5 times range");
+        assertEquals(1.5, StationMath.scaled(2.0, 0.5), 1e-12, "half of a doubled charge");
+        assertEquals(2.0, StationMath.scaled(2.0, 1.0), 1e-12, "all of it");
+        assertEquals(1.0, StationMath.scaled(2.0, 0.0), 1e-12, "none of it is no bonus");
+        assertEquals(2.0, StationMath.scaled(2.0, 7.0), 1e-12, "a share past all is all");
+        assertEquals(1.0, StationMath.scaled(2.0, Double.NaN), 1e-12, "not a number is none");
+    }
+
+    @Test
     void theNearestQuarterTurnIsFound() {
         assertEquals(0, StationMath.quarterTurns(new Quaterniond()));
         assertEquals(1, StationMath.quarterTurns(yaw(90)));
@@ -63,5 +73,20 @@ class StationMathTest {
         assertEquals(3, StationMath.yawResidualDegrees(yaw(-3)), 1e-6);
         assertEquals(44, StationMath.yawResidualDegrees(yaw(44)), 1e-6);
         assertEquals(10, StationMath.yawResidualDegrees(yaw(190)), 1e-6);
+    }
+
+    @Test
+    void aFractionalReplicatorSpeedIsSpreadOverTicks() {
+        assertEquals(java.util.List.of(1, 2, 1, 2), java.util.stream.LongStream.range(0, 4).mapToObj(t -> StationMath.stepsAt(1.5, t)).toList());
+        long start = 123_456_789L;
+        int total = 0;
+        for (long t = start; t < start + 1000; t++) {
+            total += StationMath.stepsAt(1.5, t);
+        }
+        assertEquals(1500, total, "1.5 a tick over a thousand ticks, late in a long world too");
+        assertEquals(2, StationMath.stepsAt(2.0, 77), "a whole speed is that many steps every tick");
+        assertEquals(1, StationMath.stepsAt(1.0, 5));
+        assertEquals(1, StationMath.stepsAt(0.25, 9), "never slower than no bonus");
+        assertEquals(1, StationMath.stepsAt(Double.NaN, 9));
     }
 }

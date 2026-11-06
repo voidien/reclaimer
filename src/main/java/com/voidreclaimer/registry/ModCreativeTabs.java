@@ -98,6 +98,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ION_THRUSTER.get());
                 output.accept(ModItems.HELM.get());
                 output.accept(ModItems.STATION_CORE.get());
+                output.accept(ModItems.STATION_ANCHOR.get());
                 output.accept(ModItems.DOCKING_CLAMP.get());
                 output.accept(ModItems.GRAVITY_GENERATOR.get());
                 output.accept(ModItems.UPLINK_SEAT.get());

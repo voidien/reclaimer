@@ -31,7 +31,7 @@ public final class Signal {
 
     /** How far a seat at {@code seat} reaches now, in blocks. */
     public static double range(MinecraftServer server, LinkState.Place seat) {
-        return SignalMath.fromConfig().seatRange(DysonSphereData.of(server).tier(), Links.atStation(server, seat));
+        return SignalMath.fromConfig().seatRange(DysonSphereData.of(server).tier(), Links.stationShare(server, seat));
     }
 
     /**
@@ -52,7 +52,7 @@ public final class Signal {
     /** The same, with what {@code shielding} keeps off. */
     public static RelayGraph.Reading read(MinecraftServer server, LinkState.Place seat, LinkState.Place target, Shielding shielding) {
         RelayGraph.Node node = new RelayGraph.Node(new RelayGraph.Place(seat.dimension(), seat.position()), range(server, seat));
-        double band = SignalMath.fromConfig().staticBand(Links.atStation(server, seat));
+        double band = SignalMath.fromConfig().staticBand(Links.stationShare(server, seat));
         RelayGraph.Place far = new RelayGraph.Place(target.dimension(), target.position());
         RelayGraph.Reading reading = new RelayGraph(relays(server, false), List.of()).signal(node, far, band);
         ServerLevel level = server.getLevel(target.dimension());

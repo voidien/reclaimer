@@ -103,6 +103,10 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue HELPER_FLAT_POWER;
     public static final ModConfigSpec.IntValue STATION_REPLICATOR_SPEED;
     public static final ModConfigSpec.IntValue STATION_MAX_BLOCKS;
+    public static final ModConfigSpec.IntValue ANCHOR_MAX_BLOCKS;
+    public static final ModConfigSpec.DoubleValue ANCHOR_REPLICATOR_SPEED;
+    public static final ModConfigSpec.DoubleValue ANCHOR_DRONE_CHARGE_SHARE;
+    public static final ModConfigSpec.DoubleValue ANCHOR_SEAT_SHARE;
     public static final ModConfigSpec.DoubleValue CLOUD_SPEED_PENALTY;
     public static final ModConfigSpec.DoubleValue PULSE_ENERGY_COST;
     public static final ModConfigSpec.IntValue PULSE_COOLDOWN_SECONDS;
@@ -501,6 +505,14 @@ public final class Config {
                 .defineInRange("replicatorSpeed", 2, 1, 10);
         STATION_MAX_BLOCKS = BUILDER.comment("Most blocks a Station Core will assemble into one station.")
                 .defineInRange("maxBlocks", 50_000, 2, 1_000_000);
+        ANCHOR_MAX_BLOCKS = BUILDER.comment("Most blocks a Station Anchor, the small starter station core, will assemble into one station. Placeholder.")
+                .defineInRange("anchorMaxBlocks", 2_000, 2, 1_000_000);
+        ANCHOR_REPLICATOR_SPEED = BUILDER.comment("Replicator progress per tick near a Station Anchor (1 = no bonus; a fraction is spread over ticks). Placeholder.")
+                .defineInRange("anchorReplicatorSpeed", 1.5, 1.0, 10.0);
+        ANCHOR_DRONE_CHARGE_SHARE = BUILDER.comment("The share of a Station Core's Helper Drone charging (helper.coreCharge) a Station Anchor gives, 0 to 1.")
+                .defineInRange("anchorDroneChargeShare", 0.5, 0.0, 1.0);
+        ANCHOR_SEAT_SHARE = BUILDER.comment("The share of a Station Core's Uplink Seat perks (link.stationRange, stationStaticBand, stationCharge) a Station Anchor gives, 0 to 1.")
+                .defineInRange("anchorSeatShare", 0.25, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");

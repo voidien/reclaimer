@@ -35,22 +35,29 @@ class SignalMathTest {
 
     @Test
     void seatsAndRelaysStartFromTheirOwnRangeAndBothGainTheBonus() {
-        assertEquals(1000, RULES.seatRange(0, false), EXACT);
-        assertEquals(1210, RULES.seatRange(2, false), EXACT);
+        assertEquals(1000, RULES.seatRange(0, 0.0), EXACT);
+        assertEquals(1210, RULES.seatRange(2, 0.0), EXACT);
         assertEquals(2000, RULES.relayRange(0), EXACT);
         assertEquals(2210, RULES.relayRange(2), EXACT);
     }
 
     @Test
     void aStationSeatMultipliesItsWholeRangeBonusIncluded() {
-        assertEquals(1500, RULES.seatRange(0, true), EXACT);
-        assertEquals(1815, RULES.seatRange(2, true), EXACT);
+        assertEquals(1500, RULES.seatRange(0, 1.0), EXACT);
+        assertEquals(1815, RULES.seatRange(2, 1.0), EXACT);
     }
 
     @Test
     void aStationSeatStartsStaticLater() {
-        assertEquals(0.25, RULES.staticBand(false), EXACT);
-        assertEquals(0.1, RULES.staticBand(true), EXACT);
+        assertEquals(0.25, RULES.staticBand(0.0), EXACT);
+        assertEquals(0.1, RULES.staticBand(1.0), EXACT);
+    }
+
+    @Test
+    void anAnchorsQuarterShareGivesAQuarterOfEachSeatPerk() {
+        assertEquals(1125, RULES.seatRange(0, 0.25), 1e-9, "a quarter of the 1.5 times range");
+        assertEquals(0.2125, RULES.staticBand(0.25), 1e-12, "a quarter of the way to the station's band");
+        assertEquals(1500, RULES.seatRange(0, 4.0), 1e-9, "a share past all is all");
     }
 
     @Test

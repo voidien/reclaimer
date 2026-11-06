@@ -27,7 +27,6 @@
     "ServerChunkCacheInvoker",
     "LevelPlotMixin",
     "SablePressureMixin",
-    "CogScriptHoloMixin",
     "HeldEntityMixin",
     "HeldTeleportMixin",
     "HeldLivingEntityMixin",
