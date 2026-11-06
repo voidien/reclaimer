@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs one heavy job at a time on this machine, across every checkout, worktree and session: a Gradle build, a GameTest run, the
 # client, tools/verify.sh, tools/land.sh or tools/ci-local.sh. Two side by side ran the machine out of memory on 2026-11-02
-# (HANDOFF.md). It also waits for the Android build in the other session, which doesn't take this lock.
+# (docs/machine.md). It also waits for the Android build in the other session, which doesn't take this lock.
 #
 #   tools/heavy.sh tools/verify.sh
 #   tools/heavy.sh ./gradlew compileJava

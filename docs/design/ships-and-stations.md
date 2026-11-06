@@ -120,6 +120,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
   - Sable can't be asked whether a ship sleeps, so code that stops a ship on purpose says so with `ShipKeeper.letRest(ship, drift, spin)`. A Helm does every tick while its dampener (drift) or RCS lock or aim steering (spin) holds and the pilot holds no key on it; so do the debug speed and spin commands, and so will the Station Anchor. Addons use the event instead.
   - With the corrector on, a drifting ship is never put to sleep (its moves keep it awake), so the keeper mostly keeps spins; it keeps drifts too with the corrector off.
   - `ShipKeepMovingEvent` (`api.event`, cancellable) lets an addon let a ship rest, or change the speeds it gets back (a drag).
+  - `ShipRestedEvent` (`api.event`) tells addons when a moving ship goes exactly still and isn't set going again: once each time, followed with keeping off too.
   - The layer walks a copy of Sable's ship list, so a handler may assemble or remove ships.
 - **Built: dust clouds slow ships** (`ShipDustDrag`, config `ships.cloudDrag`, 1: the owner's answer of 2026-11-05, "dust clouds slow ships and fragments, as they slow you").
   - After each physics step, a ship whose centre of mass is in a cloud loses what a body would there: `dust.drag` (0.04) of its speed a tick at full density, and as much of its spin.
