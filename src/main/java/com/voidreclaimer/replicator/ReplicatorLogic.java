@@ -24,13 +24,18 @@ public final class ReplicatorLogic {
      * @param bodyGone  whether a shell has gone for good
      */
     public static boolean canCancel(ReplicatorJob job, Optional<UUID> body, Predicate<UUID> bodyGone) {
-        return job.items().isEmpty() || job.paidBy().equals(body) || job.paidBy().filter(bodyGone).isPresent();
+        return !job.tookItems() || job.paidBy().equals(body) || job.paidBy().filter(bodyGone).isPresent();
     }
 
-    /** What a body that has gone leaves: the queue and dust without its jobs, and the items those jobs took. */
-    public record Lost(ReplicatorData data, DustData dust, List<ItemStack> items) {
+    /**
+     * What a body that has gone leaves: the queue and dust without its jobs, and the items those jobs took.
+     *
+     * @param ended whether any job ended, so the data and dust are new: a job may have taken only items that can't be read, which go to
+     *              the output's unread list in {@code data}, not into {@code items}
+     */
+    public record Lost(ReplicatorData data, DustData dust, List<ItemStack> items, boolean ended) {
         public static Lost nothing(ReplicatorData data, DustData dust) {
-            return new Lost(data, dust, List.of());
+            return new Lost(data, dust, List.of(), false);
         }
     }
 
@@ -44,7 +49,7 @@ public final class ReplicatorLogic {
         List<net.minecraft.nbt.Tag> unread = new ArrayList<>();
         DustData left = dust;
         for (ReplicatorJob job : data.jobs()) {
-            if (!job.items().isEmpty() && job.paidBy().equals(body)) {
+            if (job.tookItems() && job.paidBy().equals(body)) {
                 items.addAll(job.items());
                 // Unreadable items can't go into a wreck as stacks: they wait in the output's unread list, in the same save as the job's end.
                 unread.addAll(job.unreadItems());
@@ -53,7 +58,8 @@ public final class ReplicatorLogic {
                 kept.add(job);
             }
         }
-        return new Lost(items.isEmpty() ? data : data.withJobs(kept).withUnreadItems(unread), left, items);
+        boolean ended = kept.size() < data.jobs().size();
+        return new Lost(ended ? data.withJobs(kept).withUnreadItems(unread) : data, left, items, ended);
     }
 
     /** Outcome of queueing: the result code and, when queued, the new data and dust. */

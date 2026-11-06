@@ -34,8 +34,9 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
                             List<Tag> unreadResults, List<Tag> unreadItems) {
     public static final Codec<ReplicatorJob> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("recipe").forGetter(ReplicatorJob::recipe),
-            // Jobs saved before multi-output recipes have a single "result".
-            ItemStack.CODEC.lenientOptionalFieldOf("result").forGetter(job -> Optional.empty()),
+            // Jobs saved before multi-output recipes have a single "result": kept as saved, as the rest, when it can't be read.
+            Codec.either(ItemStack.CODEC, net.minecraft.nbt.CompoundTag.CODEC).lenientOptionalFieldOf("result")
+                    .forGetter(job -> Optional.empty()),
             // A job with a result that has gone stays in the queue, so a cancel can still give back what it took.
             ModCodecs.keepingUnread(ItemStack.CODEC, "a Replicator job's result").optionalFieldOf("results", ModCodecs.Kept.none())
                     .forGetter(job -> new ModCodecs.Kept<>(job.results, job.unreadResults)),
@@ -46,8 +47,14 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
             Codec.INT.optionalFieldOf("progress", 0).forGetter(ReplicatorJob::progress),
             Codec.INT.optionalFieldOf("total", 1).forGetter(ReplicatorJob::total)
     ).apply(instance, (recipe, single, results, paid, items, paidBy, progress, total) -> new ReplicatorJob(recipe,
-            results.read().isEmpty() && results.unread().isEmpty() ? single.map(List::of).orElse(List.of()) : results.read(), paid, items.read(), paidBy,
-            progress, total, results.unread(), items.unread())));
+            legacy(results, single) ? single.flatMap(either -> either.left()).map(List::of).orElse(List.of()) : results.read(), paid, items.read(),
+            paidBy, progress, total, legacy(results, single) ? single.flatMap(either -> either.right()).<List<Tag>>map(List::of).orElse(List.of())
+                    : results.unread(), items.unread())));
+
+    /** Whether a saved job has only the single "result" of before multi-output recipes. */
+    private static boolean legacy(ModCodecs.Kept<ItemStack> results, Optional<?> single) {
+        return results.read().isEmpty() && results.unread().isEmpty() && single.isPresent();
+    }
 
     private static final StreamCodec<RegistryFriendlyByteBuf, List<ItemStack>> STACKS = ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list());
     private static final StreamCodec<io.netty.buffer.ByteBuf, Optional<UUID>> BODY = ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC);
@@ -93,6 +100,11 @@ public record ReplicatorJob(ResourceLocation recipe, List<ItemStack> results, Du
 
     ReplicatorJob advanced() {
         return advanced(1);
+    }
+
+    /** Whether it took any items, readable or not: then it gives them back only to the body that paid (see {@link ReplicatorLogic#canCancel}). */
+    public boolean tookItems() {
+        return !items.isEmpty() || !unreadItems.isEmpty();
     }
 
     ReplicatorJob advanced(int steps) {
