@@ -34,6 +34,7 @@ Socket names and module kinds tab-complete.
 | `energy get <player>`, `energy set <player> <amount>` | Reads or sets energy |
 | `dust get <player>`, `dust set <player> <kind> <amount>` | Reads or sets dust of one kind |
 | `core charge <player>` | Fills every Backup Core the player owns |
+| `replicator unreadable <player>` | Queues a job whose result can't be read back and that took nothing, behind what is queued: the queue marks it, and it is given back when it reaches the front |
 
 ### Move progress
 | Command | What it does |
