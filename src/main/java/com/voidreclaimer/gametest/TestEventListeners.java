@@ -418,4 +418,17 @@ public final class TestEventListeners {
             event.getServer().getPlayerList().setSimulationDistance(3);
         }
     }
+
+    /** A ship by this name is only watched: its comings to rest are kept for a test, and nothing is changed. */
+    public static final String WATCH_REST = "vr_test_watch_rest";
+    /** The comings to rest of ships named {@link #WATCH_REST} or {@link #LET_REST}, in order, for the tests to read. */
+    public static final java.util.List<com.voidreclaimer.api.event.ShipRestedEvent> SHIP_RESTS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onShipRested(com.voidreclaimer.api.event.ShipRestedEvent event) {
+        var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
+        if (ship != null && (WATCH_REST.equals(ship.getName()) || LET_REST.equals(ship.getName()))) {
+            SHIP_RESTS.add(event);
+        }
+    }
 }
