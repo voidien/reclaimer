@@ -5,8 +5,11 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
+import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.station.StationList;
+import com.voidreclaimer.station.StationNames;
 import com.voidreclaimer.station.Stations;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -78,5 +81,39 @@ public final class StationAnchorGameTests {
                     && "Waystone".equals(again.stationName()) && anchor.owner().equals(again.owner()), "the anchor did not come back from its save: " + saved);
             helper.succeed();
         });
+    }
+
+    /**
+     * An unnamed Anchor and an unnamed Core each take a word from the pool by their id, round "Anchor" and "Station"; the
+     * test pack's list joins the pool, its blank word dropped, and a name beats the word.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anUnnamedStationTakesAWordFromThePool(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(68_000, 80, 900);
+        BlockPos corePos = pos.east(3);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            space.setBlock(pos, ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            space.setBlock(corePos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            try {
+                StationAnchorBlockEntity anchor = (StationAnchorBlockEntity) space.getBlockEntity(pos);
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(corePos);
+                List<String> words = StationNames.words(space);
+                helper.assertTrue(words.contains("Testwort") && words.contains("Vega") && words.contains("Theta") && !words.contains(""), "the pool is " + words);
+                helper.assertTrue(named(anchor.id(), words, "Anchor").equals(anchor.stationName()), "an unnamed anchor is called " + anchor.stationName());
+                helper.assertTrue(named(core.id(), words, "Station").equals(core.stationName()), "an unnamed core is called " + core.stationName());
+                anchor.setStationName("Waystone");
+                helper.assertTrue("Waystone".equals(anchor.stationName()), "a name did not beat the word: " + anchor.stationName());
+                helper.succeed();
+            } finally {
+                space.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(corePos, Blocks.AIR.defaultBlockState(), 3);
+            }
+        });
+    }
+
+    private static String named(java.util.UUID id, List<String> words, String heart) {
+        StationNames.Pick pick = StationNames.pick(id, words);
+        return pick.before() ? pick.word() + " " + heart : heart + " " + pick.word();
     }
 }

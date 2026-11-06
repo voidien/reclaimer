@@ -75,6 +75,7 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.MONOLITH_SHAPE, com.voidreclaimer.api.monolith.MonolithShape.CODEC, com.voidreclaimer.api.monolith.MonolithShape.CODEC);
         // Server only: villagers build on the server, and a client only ever sees the blocks.
         event.dataPackRegistry(VoidReclaimerRegistries.HOUSE_DESIGN, com.voidreclaimer.api.monolith.HouseDesign.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.STATION_NAME_WORDS, com.voidreclaimer.api.station.StationNameWords.CODEC);
         // Server only: chunks are made on the server, and a client only ever sees the blocks.
         event.dataPackRegistry(VoidReclaimerRegistries.RELIC, com.voidreclaimer.api.relic.RelicDesign.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.ARTIFACT_TRAIT, com.voidreclaimer.api.relic.ArtifactTrait.CODEC);

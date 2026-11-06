@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class StationAnchorBlockEntity extends BlockEntity implements StationHeart {
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station_anchor";
+    /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
+    public static final String WORD_NAME_KEY = "station.void_reclaimer.name.anchor";
 
     private UUID id = UUID.randomUUID();
     @Nullable
@@ -50,7 +52,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
 
     @Override
     public String stationName() {
-        return stationName.isBlank() ? Component.translatable(DEFAULT_NAME_KEY).getString() : stationName;
+        return stationName.isBlank() ? StationNames.unnamed(level, id, WORD_NAME_KEY, DEFAULT_NAME_KEY) : stationName;
     }
 
     public void setStationName(String name) {

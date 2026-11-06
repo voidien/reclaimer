@@ -25,6 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart {
     public static final int SLOTS = 27;
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station";
+    /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
+    public static final String WORD_NAME_KEY = "station.void_reclaimer.name.station";
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private UUID id = UUID.randomUUID();
@@ -54,7 +56,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
 
     @Override
     public String stationName() {
-        return stationName.isBlank() ? Component.translatable(DEFAULT_NAME_KEY).getString() : stationName;
+        return stationName.isBlank() ? StationNames.unnamed(level, id, WORD_NAME_KEY, DEFAULT_NAME_KEY) : stationName;
     }
 
     public void setStationName(String name) {
@@ -94,7 +96,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     /** The chest's title is the station's name (the container's own custom name is not used). */
     @Override
     protected Component getDefaultName() {
-        return stationName.isBlank() ? Component.translatable(DEFAULT_NAME_KEY) : Component.literal(stationName);
+        return Component.literal(stationName());
     }
 
     /** A Station Core item renamed in an anvil names the station it becomes. */
