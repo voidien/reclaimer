@@ -448,6 +448,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station.nothing", "Nothing is connected to the core.");
         add("message.void_reclaimer.station.not_level", "The station must be level to set it down.");
         add("message.void_reclaimer.station.blocked", "The station cannot be set down here: something is in the way.");
+        add("message.void_reclaimer.station.docked", "Release what is docked before setting the station down.");
+        add("message.void_reclaimer.station.outside_world", "The station cannot be set down here: part of it would be outside the world.");
         add("message.void_reclaimer.station.failed", "The station could not be assembled here.");
         add("message.void_reclaimer.launch.assembled", "Launch complex assembled.");
         add("message.void_reclaimer.launch.disassembled", "Launch complex set down.");
@@ -890,6 +892,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
         add("replicator.void_reclaimer.select_hint", "Select a recipe to read what it does.");
         addReplicatorDescriptions();
+        add("message.void_reclaimer.replicator.unreadable", "A Replicator job (%s) could not be read back: what it took is given back.");
         add("message.void_reclaimer.replicator.done", "Replicated: %s");
         add("message.void_reclaimer.replicator.locked", "That design is still locked.");
         add("message.void_reclaimer.replicator.queue_full", "Replicator queue is full.");

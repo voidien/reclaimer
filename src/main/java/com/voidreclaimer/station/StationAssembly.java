@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class StationAssembly {
     /** What a call did, for messages and the peripheral. */
-    public enum Result { ASSEMBLED, DISASSEMBLED, ALREADY_ASSEMBLED, NOT_ASSEMBLED, NOTHING, TOO_BIG, NOT_LEVEL, BLOCKED, FAILED }
+    public enum Result { ASSEMBLED, DISASSEMBLED, ALREADY_ASSEMBLED, NOT_ASSEMBLED, NOTHING, TOO_BIG, NOT_LEVEL, BLOCKED, DOCKED, OUTSIDE_WORLD, FAILED }
 
     /** The station's mark in Sable's per-ship user data. */
     static final String STATION_TAG = "void_reclaimer_station";
@@ -94,9 +94,19 @@ public final class StationAssembly {
         if (blocks.isEmpty()) {
             return Result.NOTHING;
         }
+        // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the world cannot honour (as at the portal).
+        for (BlockPos block : blocks) {
+            if (level.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                return Result.DOCKED;
+            }
+        }
         SubLevelAssemblyHelper.AssemblyTransform transform = new SubLevelAssemblyHelper.AssemblyTransform(anchor, target, turns, rotation, level);
         for (BlockPos block : blocks) {
             BlockPos where = transform.apply(block);
+            // Past the top or bottom of the world every block reads as air, and one set there is lost.
+            if (level.isOutsideBuildHeight(where)) {
+                return Result.OUTSIDE_WORLD;
+            }
             BlockState there = level.getBlockState(where);
             if (!there.isAir() && !there.canBeReplaced()) {
                 return Result.BLOCKED;
