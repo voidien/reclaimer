@@ -95,7 +95,7 @@ public final class BodyRules {
             Map<BodyData.Mount, ItemStack> modules = new LinkedHashMap<>();
             data.modules().forEach((mount, module) -> modules.put(mount.socket().equals(socketId)
                     ? new BodyData.Mount(nextCore, mount.kind(), mount.index()) : mount, module));
-            result = new BodyData(nextCore, sections, modules, data.activeTool(), data.cosmetics(), data.pending());
+            result = new BodyData(nextCore, sections, modules, data.activeTool(), data.cosmetics(), data.pending(), data.unread());
             layout = next;
         } else {
             result = data.withSection(socketId, stack);
@@ -121,7 +121,7 @@ public final class BodyRules {
             }
         });
         Change normalized = normalize(new BodyData(data.coreSocket(), sections, modules, data.activeTool(), data.cosmetics(),
-                data.pending()), view.chassis());
+                data.pending(), data.unread()), view.chassis());
         returned.addAll(normalized.returned());
         return new Change(normalized.body(), returned);
     }
@@ -213,7 +213,8 @@ public final class BodyRules {
                 returned.add(stack.copy());
             }
         });
-        BodyData result = new BodyData(chassis.coreSocket(), sections, modules, data.activeTool(), data.cosmetics(), data.pending());
+        BodyData result = new BodyData(chassis.coreSocket(), sections, modules, data.activeTool(), data.cosmetics(), data.pending(),
+                data.unread());
         int tools = 0;
         for (Socket socket : chassis.sockets()) {
             SectionStats section = Parts.section(sections.getOrDefault(socket.id(), ItemStack.EMPTY));
