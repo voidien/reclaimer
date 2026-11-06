@@ -39,6 +39,9 @@ public final class ModRegistries {
     public static final Registry<com.voidreclaimer.api.weather.WeatherEffectType> WEATHER_EFFECT_TYPES =
             new RegistryBuilder<>(VoidReclaimerRegistries.WEATHER_EFFECT_TYPE).create();
 
+    public static final Registry<com.voidreclaimer.api.hint.HintCondition> HINT_CONDITIONS =
+            new RegistryBuilder<>(VoidReclaimerRegistries.HINT_CONDITION).create();
+
     private ModRegistries() {}
 
     public static void register(IEventBus modBus) {
@@ -51,6 +54,7 @@ public final class ModRegistries {
         com.voidreclaimer.display.ReadoutKinds.KINDS.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EXPOSURES.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EFFECTS.register(modBus);
+        com.voidreclaimer.hint.HintConditions.CONDITIONS.register(modBus);
     }
 
     private static void onNewRegistries(NewRegistryEvent event) {
@@ -60,6 +64,7 @@ public final class ModRegistries {
         event.register(RELIC_SHAPES);
         event.register(WEATHER_EXPOSURE_TYPES);
         event.register(WEATHER_EFFECT_TYPES);
+        event.register(HINT_CONDITIONS);
     }
 
     private static void onNewDatapackRegistries(DataPackRegistryEvent.NewRegistry event) {
@@ -72,6 +77,7 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.SIZE_CLASS, SizeClass.CODEC, SizeClass.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CHASSIS, Chassis.CODEC, Chassis.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.SPACE_WEATHER, com.voidreclaimer.api.weather.SpaceWeather.CODEC, com.voidreclaimer.api.weather.SpaceWeather.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.HINT, com.voidreclaimer.api.hint.Hint.CODEC, com.voidreclaimer.api.hint.Hint.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.MONOLITH_SHAPE, com.voidreclaimer.api.monolith.MonolithShape.CODEC, com.voidreclaimer.api.monolith.MonolithShape.CODEC);
         // Server only: villagers build on the server, and a client only ever sees the blocks.
         event.dataPackRegistry(VoidReclaimerRegistries.HOUSE_DESIGN, com.voidreclaimer.api.monolith.HouseDesign.CODEC);

@@ -1,0 +1,4 @@
+{
+  "order": 40,
+  "when": "void_reclaimer:low_power"
+}

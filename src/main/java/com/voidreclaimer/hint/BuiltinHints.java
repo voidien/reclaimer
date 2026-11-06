@@ -1,0 +1,60 @@
+package com.voidreclaimer.hint;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.hint.Hint;
+import com.voidreclaimer.replicator.Milestones;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * The mod's own hints, written by datagen to {@code data/void_reclaimer/void_reclaimer/hint/}. A text that names a key gives it as a
+ * keybind component, so the card names the key as the player has it bound (docs/design/ui.md, "Keys in text").
+ */
+public final class BuiltinHints {
+    public static final ResourceKey<Hint> FLIGHT = key("flight");
+    public static final ResourceKey<Hint> DUST_SENSOR = key("dust_sensor");
+    public static final ResourceKey<Hint> TOOL = key("tool");
+    public static final ResourceKey<Hint> TETHER = key("tether");
+    public static final ResourceKey<Hint> LOW_POWER = key("low_power");
+
+    public static final Map<ResourceKey<Hint>, Hint> ALL = all();
+
+    private BuiltinHints() {}
+
+    private static Map<ResourceKey<Hint>, Hint> all() {
+        Map<ResourceKey<Hint>, Hint> map = new LinkedHashMap<>();
+        // Taught from the boot, gone at the first thrust: most players press a key at once, and those who don't are the ones it is for.
+        map.put(FLIGHT, withKeys(FLIGHT, HintConditions.ALWAYS, HintConditions.THRUSTING, Optional.of(Milestones.AWAKENING), 0, 30,
+                "key.forward", "key.left", "key.back", "key.right", "key.jump", "key.sneak", "key.void_reclaimer.toggle_dampener"));
+        map.put(DUST_SENSOR, withKeys(DUST_SENSOR, HintConditions.DUST_SENSOR_FITTED, null, Optional.empty(), 10, Hint.DEFAULT_SECONDS,
+                "key.void_reclaimer.sensor_pulse"));
+        map.put(TOOL, withKeys(TOOL, HintConditions.TOOL_FITTED, null, Optional.empty(), 20, Hint.DEFAULT_SECONDS,
+                "key.void_reclaimer.module_wheel"));
+        map.put(TETHER, withKeys(TETHER, HintConditions.TETHERED, null, Optional.empty(), 30, Hint.DEFAULT_SECONDS,
+                "key.void_reclaimer.recall"));
+        map.put(LOW_POWER, new Hint(id(HintConditions.LOW_POWER), Optional.empty(), Optional.empty(), 40, Hint.DEFAULT_SECONDS));
+        return map;
+    }
+
+    /** A hint whose text is its lang line with {@code keys}, in order, as the placeholders' keybind arguments. */
+    private static Hint withKeys(ResourceKey<Hint> hint, String when, String until, Optional<ResourceKey<com.voidreclaimer.api.milestone.Milestone>> after,
+                                 int order, int seconds, String... keys) {
+        Object[] args = Arrays.stream(keys).map(Component::keybind).toArray();
+        return new Hint(id(when), Optional.ofNullable(until).map(BuiltinHints::id), after, order, seconds, Optional.empty(),
+                Optional.of(Component.translatable(Hint.key(hint.location(), ".text"), args)));
+    }
+
+    private static ResourceLocation id(String name) {
+        return VoidReclaimer.id(name);
+    }
+
+    private static ResourceKey<Hint> key(String name) {
+        return ResourceKey.create(VoidReclaimerRegistries.HINT, VoidReclaimer.id(name));
+    }
+}

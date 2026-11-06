@@ -1,0 +1,12 @@
+{
+  "order": 20,
+  "text": {
+    "translate": "hint.void_reclaimer.tool.text",
+    "with": [
+      {
+        "keybind": "key.void_reclaimer.module_wheel"
+      }
+    ]
+  },
+  "when": "void_reclaimer:tool_fitted"
+}

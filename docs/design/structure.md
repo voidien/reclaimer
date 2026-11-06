@@ -27,9 +27,10 @@ src/main/java/com/voidreclaimer/
 ├── tether/                       Phase 4: Tether Anchor leash and recall
 ├── core/                         Phase 4: Backup Cores, respawn choice, death marker
 ├── weather/                      Space weather: the clock, the runner, the built-in exposures and effects
+├── hint/                         One-time hint cards: the built-in conditions and hints
 ├── api/                          public API: registry keys, registry element types, extension interfaces, events
 │                                 (event/ for every event; one subpackage per area: asteroid, body, dust, holo,
-│                                 milestone, monolith, relic, replicator, ship, station, terraform, weather)
+│                                 hint, milestone, monolith, relic, replicator, ship, station, terraform, weather)
 ├── body/                         Phase 5: BodyData attachment (sections per socket, modules per mount), BodyView,
 │   │                             BodyStats, BodyRules, BodyMigration, BuiltinBodies, Bodies (server),
 │   │                             ToolModules, Modules, InventoryLock, Cosmetics

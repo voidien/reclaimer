@@ -1,0 +1,33 @@
+{
+  "after": "void_reclaimer:awakening",
+  "order": 0,
+  "seconds": 30,
+  "text": {
+    "translate": "hint.void_reclaimer.flight.text",
+    "with": [
+      {
+        "keybind": "key.forward"
+      },
+      {
+        "keybind": "key.left"
+      },
+      {
+        "keybind": "key.back"
+      },
+      {
+        "keybind": "key.right"
+      },
+      {
+        "keybind": "key.jump"
+      },
+      {
+        "keybind": "key.sneak"
+      },
+      {
+        "keybind": "key.void_reclaimer.toggle_dampener"
+      }
+    ]
+  },
+  "until": "void_reclaimer:thrusting",
+  "when": "void_reclaimer:always"
+}
