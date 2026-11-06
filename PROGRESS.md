@@ -98,6 +98,32 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - The `chemical_thruster` Ponder rig says "pipes fill it with fuel", but a pipe from a tank moves nothing without a pump. Worth a pump in the rig and the scene, or a bucket-fill on the Chemical Thruster itself (right-click with a fuel bucket), which would make a first ship much easier to fuel.
 - A ship's RCS jets each need their own power: nothing aboard carries Forge Energy from block to block, as ship lights already do for each other. A jet that passes charge on to a touching jet (or a ship battery block that feeds everything it touches) would make wiring a ship far simpler.
 - The Helm doesn't command Create Propulsion's thrusters (they aren't `ThrusterLike`); an adapter would let one Helm fly a mixed ship.
+- From the review (2026-11-06), each with why it helps:
+  - **`KeyDefaultsTest`:** fails when two of our default keys share one, or one shares a vanilla in-game key; would have caught J and Q/E.
+  - **One client reset point** on logout (relic marks, beacons, Leave Shell confirm, pilot state, holo caches), and a `/vrclient statics` readout of client caches, so leaks across worlds show in the headless client.
+  - **`ExtensionPointsListedTest`:** compares registries, tags, chunk generators and `api.event` classes with `extension-points.md` (four rows were missing); and a unit test that fails on plain `ResourceLocation.CODEC` in `api/`.
+  - **A datapack check at server start** (or a command) that resolves every id a datapack entry points to and logs dangling ones once, before a typo crashes a pulse.
+  - **Fragile third-party mixins in their own non-required config**, so an addon update turns a feature off instead of stopping the game.
+  - **`everyBlockThatHoldsItemsDropsThemWhenBroken`:** the twin of `StationGameTests.HOLDERS`, filling and breaking every item-holding block.
+  - **One rule for dust refunds** (the Fabricator refunds past capacity, the Replicator caps it), in one shared helper.
+  - **Mark an unreadable Replicator job** in the queue ("unknown item, cancel to recover").
+  - **One `Ships.worldPos` / `Ships.inOwnPlot` helper** and a GameTest that puts each positional block (Backup Core, Tether Anchor, Relay) on a station: plot-versus-world mix-ups are now the commonest bug class.
+  - **Listed blocks re-note themselves in `onLoad`** (Backup Core, Relay, Monolith, Pylon), so assembly, set-down and the portal can't drop or orphan a row.
+  - **Debug readouts:** `core list` (each Backup Core row against what is really there), `debug clamp` (docked positions and whether they are in the station's plot), outboxes in `link status`, a speed-check counter (`/vr flight stats`).
+  - **One per-player cache helper** cleared on logout and server stop, replacing scattered static maps.
+  - **The sweep's `fast()` counts spin:** a long spinning ship's tips can pass through walls unswept today.
+  - **Reset debug switches** (`ShipSweeper.passes`, `ShipSpeedLimit.measuring`) on server stop.
+  - **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
+  - **Seat charge after the seat is gone:** breaking the seat while linked still charges at the seat rate; decide whether it should stop.
+  - **`helper/` rule:** any block lookup outside the drone's own cell checks `isLoaded` first.
+  - **Probe payloads and drone cargo as raw tags**, as `BodyHost` keeps its items, so a removed mod's item waits instead of vanishing.
+  - **`WindDrift` may keep Earth ships from ever sleeping**, so `ShipRestedEvent` may never fire there: a GameTest with a landed ship would settle it.
+  - **A "Helm controls" client-test scene** (sit, item in hand, press Q and E).
+
+From the second half of the 2026-11-06 stretch, each with why it helps:
+- **A tooltip on a machine item that kept its tanks** ("700 mB Water, 300 mB Oxygen"): a picked-up Electrolyzer looks empty today. Small, client-only.
+- **Show datapack makers how to make a shell of their chassis:** a Replicator recipe can give a Remote Shell with a `shell_body` component, but nothing documents or tests it. One line in `docs/design/extension-points.md` and one test-pack recipe would.
+- **A `Chassis` codec test for `basic_body`:** the codec refuses a section for an unknown socket and a basic body with nothing in its core socket, but only a GameTest can read item stacks, so that check has no test yet.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -165,6 +191,19 @@ Choices taken alone during unattended stretches, each the safest reversible defa
 - Gravity Generator, taken safely while you were away: a fall in a field hurts by the distance times the field's strength (a weak field's jumps are soft); a Mech flying into a field stays on thrusters until it lands, as on Earth. Keep both?
 - Sable spike: keep Sable (option A), the hybrid above, or option B? The spike says performance is no reason to leave; walking at any angle is the only reason found.
 - **Wood prices:** a log and four planks both cost 8 Carbon, 20 s, so a log turned into planks in the Fabricator comes to the same. Only oak for now; other woods would be more recipes of the same.
+
+Asked at the start of the 2026-11-06 7-hour stretch; the owner had gone, so these are the defaults taken (each easy to change):
+- **Order of work:** land `ship-dust-drag`, `ship-crash-fast` and the three written fixes (Backup Core reworked after its review, railgun double catch, Tether Anchor on a ship); then the medium review fixes (ShipCrash, docked set-down, Replicator refund, machine drops, Spire crash, CogScript mixin, Remote Shell, Q/E, J key, held-body drawing); then Station Anchor A1/A2. Low batches and docs only if time is left.
+- **A fourth Backup Core** (old saves can hold more than 3): it waits off the list and its owner gets a chat line saying it isn't listed; it joins when a slot frees and it next loads. (Other choices: take the next free slot at once; count physical cores and refuse placing while 3 exist.)
+- **`core list <player>` debug command** (the reviewer's idea): built as its own small PR after the Backup Core fix, listed in `docs/debug-commands.md`.
+- **Station Anchor:** A1, then A2 with the reviewer agent and the ship-layer fuzz; each lands once verified and reviewed.
+
+From the second half of the 2026-11-06 stretch; each is the default taken alone and easy to change:
+- **Outcome enums** (`StationAssembly.Result`, `DockingClampBlockEntity.Status`, `Nanites.Result` and seven more) are one entry under "Fixed sets" in `docs/design/extension-points.md`, rather than a line each.
+- **Unreadable Replicator jobs** are given back when they reach the front of the queue (landed). The queue screen's mark for one further back (branch `replicator-unreadable-mark`) waits for a client check, with `helm-qe-drain` and `held-body-drawn`, as asked.
+- **A datapack chassis's basic body** (`basic_body`) names its sections as item stacks and, optionally, its core module; every thruster and storage mount gets a Mk I module, as the built-in shells do. A datapack can't choose tools, sensors or better thrusters for it. Enough?
+- **A built-in chassis a datapack overrides** with a `basic_body` unfolds into that declared body rather than the one in code: the data wins, as everywhere else.
+- **The Electrolyzer's kept fluids** show nowhere on its item: no tooltip line until wanted.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -3218,6 +3257,799 @@ Known issues: a showcase ship flown out of its loaded chunks goes into Sable sto
 - The vanilla crafting table's recipe is gone (the owner's answers of 2026-11-04): datagen writes `minecraft:crafting_table` over with the same recipe behind the new `materials.craftingTableRecipe` toggle, off by default. The Fabricator crafts instead; a table found in a wreck still works, and a pack or player who wants the recipe back turns the toggle on.
 - The Replicator makes oak logs, and oak planks four at a time, from 8 Carbon each at First Dust (placeholder prices): space has no trees, and planks feed most early Fabricator recipes.
 - Test: `FabricatorGameTests.noCraftingTableButWoodFromTheReplicator`.
+
+## Fix: a burning air filter was lost on death
+- **Found** going over the repository (the owner's ask of 2026-11-06). `ModAttachments.AIR_FILTER_SECONDS`, the seconds left in the filter a body is burning, was not kept on death, though the body is (`docs/design/body.md`): a filter part half used was gone at the respawn.
+- **Fix:** `.copyOnDeath()`.
+- **Test:** `WeatherModuleGameTests.aBurningFilterOutlivesADeath`.
+- **Fault checked:** without `copyOnDeath`: caught (37 seconds before, 0 after the respawn).
+
+## Fix: a Backup Core built into a station fell off its owner's list
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. A core's block moves into the ship when a station is assembled around it, and is a new block there: the old place was unlisted (`BackupCoreBlock.onRemove`) and nothing listed the new one, except a sunlight charge. A full core never charges, so it was gone from the death screen for good. The same for a core set down again, or carried through the portal. And the owner's reach to rename or charge a core aboard a station was measured against the ship's plot, thousands of blocks away, so it always failed.
+- **Fix:** each core has its own id (saved; one made before this gets one when it loads). Each block entity, once its owner is online, makes sure the owner's list has it where it is now (`BackupCores.relist`): `BackupCoreList.with` replaces the same core by its id or its place. A core missing from a full list stays off it, its owner is told in chat (`message.void_reclaimer.core.not_listed`), and it is tried again when it next loads; a sun charge or a rename never adds it to a full list either (`onCoreChanged`). `BackupCoreList.Entry` gains an optional `core` id (saved and synced; a list saved before reads as before). The owner's reach to rename or charge a core, and the core screen's, is `canInteractWithBlock` (`BackupCores.REACH`, 4 past their own reach), which Sable makes work aboard a ship.
+- **The id's key:** the block entity first saved its id under "id", which a chunk's save (`saveWithFullMetadata`) overwrites with the block entity's type, so every load made a new id; the first GameTest run caught it ("the core aboard is not the one placed"). It is saved as `core_id`. The Station Core has the same clash (its own fix).
+- **Tests:** `CoreChargingTest.aCoreThatMovedReplacesWhereItWasAndTheChoiceFollowsIt` and `aListSavedBeforeCoresHadAnIdStillReadsAndAnIdIsKept` (unit); `BackupCoreGameTests.aCoreKeepsItsIdThroughASave`; `StationGameTests.aBackupCoreBuiltIntoAStationStaysListed` (aero): a full core assembled into a ship is listed once, at its place aboard, and its owner beside it renames it.
+- **Faults checked:** the id saved under "id": caught (the type came back in its place). No relist from the block entity: caught (an empty list). `usable` measuring as before (`Vec3.distanceTo` from the plot place): caught (could not rename). Measuring with `player.distanceToSqr(pos.getCenter())` instead was NOT caught: Sable corrects `Entity.distanceToSqr(Vec3)` for a point in a plot, though not `Vec3.distanceTo`, so the core screen's old check (`distanceToSqr`) probably did stay open aboard; it uses `canInteractWithBlock` now, the documented rule.
+- **Known issues:** a core whose ship is removed while unloaded stays listed as "aboard an unloaded ship" (the list can't tell an unloaded ship from one gone without reading Sable's storage). The choice for the next respawn does not follow a core through assembly or set-down: Sable sets the old place to air, `onRemove` unlists it and clears the choice, and the copy lists itself again with none. It follows only through the portal. The choice lives only between a death-screen click and the respawn, when nothing is assembling, so this was left. The death screen measures a station core's distance from its plot (millions of blocks); see the ideas.
+
+### Reviewer's findings (2026-11-06), and what was done
+1. The GameTest's choice assertion and the claim that the choice follows the core through assembly: dropped (see Known issues).
+2. Rename and charge aboard a station failed (`usable`, `Vec3.distanceTo`: confirmed by a fault). The screen closing at once: probably not, since Sable corrects `Entity.distanceToSqr`; both use `canInteractWithBlock` now.
+3. `onCoreChanged` had no full-list check: it has now.
+4. A core declined by a full list: its owner is told; it is tried again when it next loads (the default taken, under Decisions pending).
+5. Death-screen distances from the plot: left, in the ideas.
+6. `/clone` or Ctrl+pick-block gives two blocks one id: creative only, left.
+7. Tests: an old list without `core` now has a unit test; a block entity without `id` takes a new one (`loadAdditional`), not tested alone; no portal case with a core aboard yet.
+
+### Ideas for the owner (from the review)
+- A debug command `core list <player>`: each entry's id, stored place, place in the world, whether its ship is unloaded or gone, and owned cores in loaded chunks missing from the list.
+- Decide what a fourth core means (old saves can have more than 3): tell the player when one can't be listed, or count physical cores instead of list entries.
+- Store each core's last known place in the world in its entry at `refresh`, so the death screen shows real distances for station cores.
+
+## Bare ids in body data read as ours
+- **Why:** a rule break the repository review found (extensibility rule 9: ids default to our namespace when bare, `ModCodecs.ID`). A socket's `accepts`, a section's `socket_type` and the `shell_body` component used `ResourceLocation.CODEC`, so a datapack writing `"rotor_arm"` got `minecraft:rotor_arm`, which nothing fits.
+- **Done:** all three read with `ModCodecs.ID`. A full id reads as before, and they are written in full as before, so saves and synced data are unchanged.
+- **Test:** `BareIdsTest` (unit): a socket's bare `accepts` and a section's bare `socket_type` read as `void_reclaimer:`, and a section writes its id in full.
+- **Fault checked:** both codecs back to `ResourceLocation.CODEC`: caught by both tests ("but was: <minecraft:rotor_arm>").
+
+## Fix: a CogScript update could stop the game starting
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. `CogScriptHoloMixin`'s inject had `require = 0`, but it shadows the addon's `computer` field and `onMainCall` method, and it sat in our required mixin config: an addon update renaming either would fail the whole config and the game would not start.
+- **Fix:** the mixin moves to its own config, `void_reclaimer.compat.mixins.json`, `required: false` (listed in `neoforge.mods.toml`): such an update costs programs the `holo` module, as `docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md` already said it should.
+- **Test:** `HoloGameTests.theCogScriptMixinInstallsTheModule` still passes from the new config.
+- **Fault checked:** the compat config with no mixins in it: caught ("holo is not defined"), so the test sees the config doing the work. The log shows `void_reclaimer.compat.mixins.json` found and selected. What an addon update renaming a shadowed field does to a non-required config was not simulated.
+
+## Lighter session starts, nothing lost (the owner's rule on where text goes)
+- **Why:** the brief from the claude_mods session, 2026-11-06 (`~/Projects/claude_mods/briefs/reclaimer-context.md`). A fresh session's first request was about 55k tokens: `CLAUDE.md` 11.9k and the memory index 3.6k of it. Its startup reading took it to about 93k, leaving about 25k for work before the automatic handoff at 120k. The owner said yes to the plan, asked that the layout be kept in future sessions, and asked for a size guard.
+- **Done:**
+  - `CLAUDE.md`, 30,389 characters to 16,023. It keeps the rules and the map word for word: vision, core design, technical constraints, workflow rules, branches, extensibility and its fixed sets, conventions, and the design docs index (now a list).
+    - The startup line now reads only `HANDOFF.md`'s "Where things stand" and the standing rules, and names the rest with when to read it.
+    - A new owner's rule, "Where text goes", says where each kind of text belongs.
+  - Testing's harness detail went to the `gametest` skill; unit tests, `fastTest` and CI went to `docs/testing.md`.
+  - The debug tools' explanations went to `docs/debug-commands.md`, "How the tools work". The read-first rule and the fast-client line stay.
+  - Toolchain and performance-mod compatibility went to `docs/toolchain.md`, with pointers left behind.
+  - `HANDOFF.md`, 34,526 characters to 13,455: where things stand, the start and the standing rules.
+    - "This machine" and the Aeronautics spike went to `docs/machine.md`.
+    - Commands and GameTests went to the `gametest` skill.
+    - Client checks, helper commands, photo mode and JEI screenshots went to `client-test`.
+    - Placeholder art and the art workflow went to `art`.
+  - Area `CLAUDE.md` files, each under 3,000 characters, loaded only when work is there: `ship/motion` (Sable's API only, the layer's order, the stop rules' fuzz, test traps), `link` (save order), `railgun` (save order, #478 and #484), `space/hold` (held bodies' frame).
+  - `ContextSizeTest` (in `fastTest`):
+    - `CLAUDE.md` and `HANDOFF.md` stay under 17,000 characters each, and the test names the biggest sections when they don't;
+    - area `CLAUDE.md` files stay under 3,000;
+    - every skill has its folder's name and a description that says when to use it.
+  - Pointers that named moved sections now name their new homes: the `verify` skill, `tools/verify.sh`, `tools/heavy.sh`, and the client-test scripts.
+  - The memory index (outside the repo) went from 9,404 bytes to 4,994: one short line each, with page-and-answers pairs on one line. Three memories were deleted because the start already loads their facts: "check debug commands first", "moved machines", and the done "next stages" queue. Their one extra trick, printing the true command list, is now in `docs/debug-commands.md`.
+- **Checked:**
+  - Three distinctive facts per moved section were found in each new home, 45 of 45, none still in `CLAUDE.md` or `HANDOFF.md` (the table is in the merge's text).
+  - Every line of the old two files is found verbatim in the new set, except the lines rewritten on purpose:
+    - the startup line;
+    - the unit-test bullet, split into its rule and its detail;
+    - the client-checks and debug intro lines;
+    - the design docs table, now a list;
+    - `HANDOFF.md`'s intro;
+    - headings that became skill sections.
+  - Fault: the guard's limit lowered under the file's size, caught ("CLAUDE.md is 16023 characters, over 15000", with its sections).
+- **Known:**
+  - `CLAUDE.md` is about 16,000 characters, about 6.3k tokens at the 2.55 characters a token measured. The sections kept word for word alone are about 13,100 (about 5.1k), so the brief's 5k can't be met without moving something on its keep list. The fixed sets list and workflow rule 8's CI details are the biggest candidates, and need the owner's say.
+  - The guard sits at 17,000, not the 16,000 first said, leaving room for about one new rule.
+  - A fresh session's context after its startup reading, and `/fit`'s memory figure, can only be measured in a new session.
+
+## Lighter session starts, part 2: a smaller CLAUDE.md, a current HANDOFF.md, a PROGRESS.md warning
+- **Why:** the owner ran `/fit suggest` on 2026-11-06 and asked for its points 6 to 10. Measured, the sections it named come to about 1,850 characters, not the 3k tokens it said, so the owner chose from three versions on 2026-11-06 (fixed sets out, one-line pointers, Branches dropped). Reading `HANDOFF.md` for the trim showed the bigger problem: its "Where things stand", the first thing every session reads, was dated 2026-11-02 and named the asteroid tug as next, and "Start here" (2026-10-31) pointed at `CLAUDE.md` sections that no longer exist.
+- **Done:**
+  - `CLAUDE.md`, 16,023 characters to 13,737 (about 900 tokens less at 2.55 characters a token):
+    - the fixed sets list moved word for word to the end of `docs/design/extension-points.md`, as "Fixed sets (enums by design)". Extensibility rule 2 now points there, and the design docs index says every enum goes there;
+    - Vision & lore keeps its first two sentences (no enemies, no combat, the danger is the environment and your own flying). The whole paragraph moved word for word to the top of `docs/design/plans.md`;
+    - Toolchain and Performance-mod compatibility became one section. Where versions live, the generated `neoforge.mods.toml` and the Gradle commands moved to `docs/toolchain.md`; the performance mods' rule stays word for word;
+    - Debug tools keeps the owner's read-first rule word for word. The fast-client line went, being already in the `client-test` skill, and so did the "How the tools work" pointer, which `docs/debug-commands.md` gives itself;
+    - Branches went: it repeated workflow rule 7 and the standing rules, and its "(or pair of small phases)" was overtaken by the small-PR rule.
+  - `HANDOFF.md`, 13,455 characters to 7,612:
+    - "Where things stand" rewritten for 2026-11-06: the ship layer as the current track, what is on `main`, and the owner's order (the rest of the ship events, the Station Anchor with its power answers, debug readouts, the extras, then the build order in `docs/design/plans.md`);
+    - the old "Where things stand" (2026-11-02) and "Start here" (2026-10-31) moved word for word to a new `docs/history.md`. Their still-current parts went to their homes: the machines line to `docs/machine.md`, the fault-check lesson to `docs/testing.md`, and "Waiting on the owner" and the Retro Diffusion key rule into the standing rules. The Sable facts were already in `docs/design/ships-and-stations.md` and `ship/motion/CLAUDE.md`;
+    - **the owner's new rule (2026-11-06): more than 3 questions go on a decisions page**, and 3 or fewer through AskUserQuestion. It replaces the "interview with AskUserQuestion" line in the standing rules;
+    - the intro no longer says to read `PROGRESS.md`, which contradicted `CLAUDE.md`'s "never whole", and the CC peripheral rule points at `docs/design/ships-and-stations.md` and the `new-block` skill instead of a `CLAUDE.md` section that moved.
+  - Two hookify rules (the owner installed hookify the same day and chose a warning, not a block). They warn when `PROGRESS.md` is written outside `tools/progress_fold.py`:
+    - `.claude/hookify.warn-progress-md-edit.local.md` for Edit and Write;
+    - `.claude/hookify.warn-progress-md-shell.local.md` for `sed -i`, `perl -i`, `>`, `>>`, `tee`, and a Python `write_text` or `open(..., 'w')`.
+
+    They are committed so every checkout has them. Hookify reads them from the session's working directory, so they take effect once the primary checkout is on this commit.
+- **Checked:**
+  - Every line of the old `CLAUDE.md` and `HANDOFF.md` is found word for word in the new set (both files, `docs/`, the skills and the area `CLAUDE.md` files), except the lines rewritten on purpose: the toolchain line, the debug tools' second paragraph, Branches, the extension-points index line, Extensibility rules 2 and 8 and the table line, `HANDOFF.md`'s intro, date and heading, the new-features rule and the CC peripheral pointer.
+  - The hookify rules, run through hookify's own `pretooluse.py`: they warn on `sed -i`, `>>`, `tee -a`, a Python `write_text` and an Edit of `PROGRESS.md`, and stay quiet on `sed -n`, `grep ... > /tmp/x`, `git diff`, `git show`, `tools/progress_fold.py` (with a following `git add PROGRESS.md` too), an Edit of a `docs/progress/` file and of `PROGRESS.md.bak`.
+- **Known:**
+  - `HANDOFF.md`'s "Where things stand" points at `.claude/handoffs/` for the branch names. Those files are on this machine only and are not committed, so the T14 and the old PC don't see them.
+  - The hooks only see the tools' input: a script that writes `PROGRESS.md` by a path it builds itself is not caught.
+
+## Datapack shell bodies
+- **Why:** the owner's yes of 2026-11-06 to an idea from the repository review. A Remote Shell naming a datapack's chassis stayed folded (`docs/progress/remote-shell-chassis.md`), because only the built-in chassis had a basic body, in code.
+- **Done:** a chassis may declare `basic_body` (`api.body.Chassis.BasicBody`): `sections`, socket id to item stack (`id`, `components`; a datapack's section is an item with a section component), and an optional `core` module (a Mk I core if none). The codec refuses a section for an unknown socket, and a basic body with nothing in the core socket. `Bodies.basic(chassis)` builds it with a Mk I thruster and storage pod on every mount that takes one, sharing `withModules` with `Bodies.preset`. `Chassis.withWalks` now keeps `half_of`, `trim` and the basic body (it dropped the first two; only the Mech used it, before `withoutTrim`, so nothing changed). `RemoteShellItem.bodyOf(stack, access)` uses a declared basic body first, then the built-in one; a probe delivers the same. Row in `docs/design/extension-points.md`; the test pack's tripod declares one.
+- **Tests:** `RemoteShellGameTests.aShellOfADatapackChassisUnfoldsIntoItsBasicBody` (the tripod's core section and two of its legs, a Mk I core, two thrusters); `aShellOfAChassisWithNoBasicBodyStaysFolded` now names an unknown chassis, and checks that `Bodies.basic` of the tripod without its basic body is null.
+- **Fault checked:** `bodyOf` ignoring a declared basic body: caught ("it unfolded into 0 shells").
+
+## A broken Electrolyzer keeps its fluids
+- **Why:** the owner's yes of 2026-11-06 to an idea from the repository review: the Spinner and the Cloud Siphon drop their items when broken (`docs/progress/machine-drops.md`), but the Electrolyzer's water and gases were lost.
+- **Done:** data component `void_reclaimer:tanks` (a list of fluid stacks, `ModDataComponents.TANKS`, in `docs/design/extension-points.md`). `ElectrolyzerBlockEntity` puts its three tanks in it (`collectImplicitComponents`) when any holds something, and fills them from it when placed (`applyImplicitComponents`); its loot table copies the component from the block entity. No tooltip on the item yet.
+- **Test:** `MachineGameTests.aBrokenElectrolyzerKeepsItsFluids`: 700 water and 300 oxygen, broken, the item holds them, placed again from it, the tanks do.
+- **Fault checked:** the loot table copying another component instead of the tanks: caught ("the dropped Electrolyzer's tanks: null"); placing it no longer pouring the tanks back: caught ("placed again it holds 0 water and 0 oxygen").
+
+## The frames scene keeps its Gravity Generators powered
+- **Found:** the "client feels no Gravity Generator pull on a ship" reading in Phase 2.1's client check was not a client bug. New photo-facts lines show that the client loads all 8 of the scene's generators and feels their pull ("Client: 8 Gravity Generators loaded, 8 running", each field's centre and radius). But the scene filled each buffer once. At 6.6 FE a tick (radius 4), or 11.4 (radius 8), 20,000 FE lasts 1.5 to 2.5 minutes, then the fields go dark.
+- **Fix:** `debug/FrameScenes` puts Crafts & Additions' Creative Energy block behind each generator, in the floor, wall or deck it stands on, so the fields stay on.
+- **Debug:** photo facts list the Gravity Generators the client has loaded and running, and each field near the camera, with its centre, radius, mode and whether it is on a ship.
+- **Test:** `TestScenesGameTests.theFramesSceneHoldsItsPigs` also checks that all 8 buffers stay within a tick's spend of full after 100 ticks. Fault checked: without the source the buffers read 19300 and 18800.
+
+## Fix: local GameTest runs start without the last run's saved level data
+- **Found:** four railgun tests failed on a reused local world (`run/world`), and never on CI's fresh one: `breakingAnEndGivesBackWhatItHeld` (two crates), `aCatcherCatchesACrate`, `aCatcherCatchesOnlyOnce` and `withNoPowerACrateComesDown` ("it holds 2").
+- **Cause:** railgun shots in flight are a level attachment, written to the disk the moment they leave (`RailgunFlights.launch` saves level data at once). A run that ended before a shot landed left it saved. The world's saved attachments held a spill bound for (213200, 80, 0) carrying 7 diamonds, the very test's spot and load. It came down once a long run's clock reached its time. Short, filtered runs never got that far.
+- **Fix:** `tools/gametest.sh` deletes each level's `neoforge_data_attachments.dat` at the start of a run, beside entities and `chunks.dat`, so a local run starts with the level data a fresh world has. A restart test's second half (`VR_KEEP_WORLD`) keeps it, as before.
+- **Checked:** the full main suite on the reused world that had failed twice passed, 876 of 876, and the stray flight was gone. `CLAUDE.md`'s line on what `tools/gametest.sh` clears now says so.
+
+## The PROGRESS.md warning moves into reclaimer-guard, and the project's plugins are committed
+- **Why:** hookify's "warn" only sends a `systemMessage`, which the owner sees and Claude never does (`core/rule_engine.py`), so the hookify rules from `docs/progress/context-trim.md` couldn't stop Claude editing `PROGRESS.md`. The owner chose to move the warning into their `reclaimer-guard` mod, and to commit the plugins they enabled.
+- **Done:**
+  - The two `.claude/hookify.*.local.md` rules are gone. hookify stays enabled, with no rules.
+  - `reclaimer-guard` (outside this repo: `~/.claude/mods/reclaimer-guard`, copied to `~/Projects/claude_mods/mods/reclaimer-guard`) lets the write run and then adds a note to the tool's result, the `context` a `tool.call` hook may give: the model reads it and the person doesn't. It fires on:
+    - an Edit or Write of a worktree's own `PROGRESS.md`;
+    - a shell `sed -i`, `perl -i`, `>`, `>>` or `tee` into it;
+    - a Python `write_text` or `open(..., 'w')` of it.
+
+    The note says where the text goes instead (`docs/progress/<slug>.md`, its two list headings) and to take the change back out unless this is the fold or the owner asked. `$.ui.log` leaves a dim line for the owner. `/guard off` pauses it, as it does the refusals, and `/guard` lists it.
+  - `.claude/settings.json` gains `enabledPlugins`: jdtls-lsp, pyright-lsp and hookify, which the owner installed on 2026-11-06.
+  - `docs/machine.md` gains a line on what the guard does.
+- **Checked:**
+  - The guard's tests (`claude plugin test`) pass 19 of 19, with three new ones: Edit and Write warn and still run; shell writes warn while reads, `git diff`, `git show`, the fold and a heredoc note do not; quiet outside the project and while paused.
+  - Faults, each caught: the note dropped (3 tests fail); any project file counted as `PROGRESS.md` (1); the Python write rule removed (1).
+  - A fourth fault, removing the fold's exemption, went uncaught. The fold writes `PROGRESS.md` from inside its script, so its command never matches a write pattern, and the exemption was removed as dead code.
+- **Known:**
+  - The note arrives after the write, not before it. A `tool.call` hook can only refuse before, and the owner asked for a warning, not a block.
+  - The patterns read the command, not what it runs: a script that writes `PROGRESS.md` by a path it builds itself is not caught.
+
+## Held bodies, Phase 1.8: the client carries and draws held bodies
+- **Done:**
+  - `network/HeldStatePayload` (server to client): a body's frame (ship, up, pull, feet and speed in the ship's coordinates) when its hold starts, every 4 ticks while it lasts and when a player starts seeing it; a let-go when it ends.
+  - The client keeps its own copy of each hold (`Holds.applySync`). Each tick it moves the body on among the ship's blocks with a tick of the frame's pull, as the server does, and places it by its own copy of the ship's pose (`Holds.placeOnClient`). A body on a moving ship's wall stays on the wall between the server's position updates (every 3 ticks for a pig, 20 for an item).
+  - `client/hold/HeldClient` draws a held body where the ship is drawn this frame (`renderPose`), turned so its up is the frame's.
+  - A held body's light is read at its eyes along the frame's up (`HeldEntityMixin`, `Holds.eyes`).
+  - Photo facts: a "Client: holds" line for each body the client holds.
+  - Test tool: `TestPlayers.record(player, types...)` keeps the payloads of those types sent to a test player; everything else is still dropped.
+- **Checked in the client** (`scene frames`): pigs stand square to the 45° deck, the spinner and the cube's floor and south wall.
+- **Found and fixed:**
+  - The client marked every held body "falling": it swept with the synced speed only, which is zero at rest. It now adds a tick of the pull, as the server does.
+  - The pig on the cube's wall was drawn black. Its light was read at its world-upright eye height, which runs along the wall and fell exactly on the wall's face, inside the wall block.
+- **Tests:**
+  - `HeldSyncGameTests.whoSeesAHeldBodyIsToldItsFrame`: a player beside a held pig is told its frame at least 4 times in 20 ticks, with the right ship, up and feet, and told when it is let go.
+  - `HeldSyncGameTests.aHeldBodysLightIsReadAtItsEyesOffTheWall`.
+  - `HeldStatePayloadTest`: the codec round trip for every up, and a let-go.
+  - Faults checked, each caught: no periodic sync, no let-go sync, a codec that drops `grounded`, no light-probe inject.
+- **Known issues:**
+  - A held body's hit box (outline, picking, pushing) is still vanilla's world-upright one (Phase 2.5).
+  - Photo facts' block line read a ship's block in plot coordinates: fixed in the next PR ("Readout: a ship's block is read where the ship is").
+
+## Held bodies, Phase 1.11: debug tools, and two bugs they found
+- **Done:**
+  - `scene frames` (`debug/FrameScenes`): a hollow cube station with a Gravity Generator on each inner face's middle, a deck at 45° and a deck at 30° that keeps spinning, each with pigs. It needs `debug holdbodies on`, and says so.
+  - `/void_reclaimer debug hold <targets> [up]` and `... release`: hold bodies in the nearest ship's frame by hand.
+  - `debug holdbodies on|off`: config `gravity.holdBodies` while the game runs.
+  - `debug shipspin <x> <y> <z>`: degrees a second, `debug/ShipSpeed.spin`.
+  - Photo-mode facts: a "held in ship ..., up ..., standing, pull ... g, feet ..." line.
+- **Found by the scene, fixed:**
+  - The hold rule sampled a field at vanilla's world-upright box, which for a body standing on a ceiling sits in the ceiling, behind the field's plane. It kept letting the body go. It now samples at the body's real middle (`Holds.centre`).
+  - Equal pulls where two faces' fields meet were decided by hash order, so a corner went a different way each run. They now go by direction order (`HoldRule`).
+- **Not a bug:** a body on a ship's ceiling can't suffocate, because vanilla's check looks at world blocks and a ship's are in its plot. A guard written for it was dropped: it can't be tested and isn't needed until frames on world blocks (Phase 3), which bring it back with a test.
+- **Tests:**
+  - `TestScenesGameTests.theFramesSceneHoldsItsPigs` (three ships; all six pigs held, standing and unhurt);
+  - `HeldRuleGameTests.aPigStandsOnACeilingUnhurt` (a deck turned over);
+  - `HoldRuleTest.equalPullsGoTheSameWayInAnyOrder`.
+  - Faults checked: sampling at vanilla's box (two tests caught it), and no tie-break.
+  - Found on the way: an entity in a chunk the test didn't keep entity-ticking never ticks, so the scene test keeps all three parts ticking.
+
+## Held bodies spike: our own physics for bodies in a ship's frame (2026-11-05)
+The owner approved the hybrid plan: Sable keeps the ships, and bodies held in a ship's frame are moved by us. This is its spike, landed inert: nothing is held in play, only tests hold. **Verdict: go.**
+
+- **Done:**
+  - `space/hold/FrameSweep` (pure): a body's box swept one axis at a time among a ship's blocks in the ship's own coordinates, up first, with vanilla's step-up along up.
+  - `Hold`: transient state, never saved.
+  - `Holds`:
+    - `hold`, `release`, `walk`, `push`;
+    - `travel`: the pull, grip on the ground, a walk;
+    - `move`: anything else that moves a held body;
+    - placing through the ship's pose with `setPos`;
+    - a snap at the end of the server tick;
+    - drift, Sable-tracking and cost diagnostics.
+  - `mixin/HeldEntityMixin`: a hold field on every entity, and `move` HEAD to `Holds.move` when held.
+  - `LivingEntityTravelMixin`: a held body travels in its frame, behind vanilla's own `isControlledByLocalInstance` gate.
+  - `ServerGamePacketListenerImplAccessor`, with `TestPlayers.acceptTeleports` and `pulledBack`, so tests send real move packets.
+- **Results, against the plan's thresholds** (`HeldFrameGameTests`, `HeldFrameBench`):
+  - **Rest:** a pig and an armor stand dropped from 2.5 and 6 blocks onto decks at 0, 15, 30, 45, 60, 75, 90, 135 and 180° and a compound turn rest exactly flush (0.0000), with no jitter, never into the deck. Under Sable's own collision the spike before found corner rests up to 0.64 and 2 of 18 falling through.
+  - **Steps and walk** at 45° and 90°: walked 8.000 of 8; climbed a slab 0.5000; stopped at a full block's face exactly.
+  - **Grip** on a wall and a ceiling: crept 0.00000 in 100 ticks.
+  - **Carry:** a deck turned 30° and 40°, spun 43° while drifting. The pig slipped 0.0000 and never left the deck. Sable tracked it 0 ticks and gave it no inherited speed; nothing but the frame moved it (mode A, nothing of Sable's touched). Space Engineers closed exactly this, sliding on a rotating grid, as Won't Fix.
+  - **Cost:** 20 pigs walking: 7 to 9 µs a body mean, 17 to 36 µs at the 99th percentile, 0.15 to 0.18 ms a tick for all twenty, the same on a 9- and a 25-block deck (one 3.5 ms first call, the JIT).
+  - **The server:** a held player's 40 real move packets along a 45° deck are all taken, to the exact spot. A step into the deck can't go where the frame's sweep can't, so the next tick puts the player back on the deck.
+  - **Leaving:** walking off a spinning deck's edge keeps the world speed exactly (0.0000 off) with no jump. Let go while standing on a turned deck, a body is kicked (0.29 a tick against 0.02), because its world-upright box is in the deck.
+- **Found, and changed from the plan:**
+  - Sable's physics runs before entities tick, so placing a body by the pose in its own tick is exact (drift after the level and the server: 0.000).
+  - The server's re-check of a player's move needs no wraps: vanilla re-checks against world blocks only, and a ship's blocks are in its plot; Sable also turns off "moved wrongly" near ships. A plain player's walk was taken too. So the frame, not that check, is what keeps a held player out of a deck. `HeldMoveCheckMixin` was written and dropped. Phase 2.4's local-coordinates payload and check still stand.
+  - Hand-offs (Phase 1.5) must lift a standing body clear along up before letting it go.
+- **Tests:**
+  - `FrameSweepTest` (six cases, every up direction);
+  - `HeldFrameGameTests`: rest at 45° and 135°, Sable leaving a held body alone on a spinning deck, a held player's moves taken and the frame keeping it out of the deck, nothing held unless asked;
+  - `HeldFrameBench` (bench rule).
+  - Faults checked in three runs: no `move` redirect and no travel gate (four tests caught), no snap (the moves test), the step's sign (`FrameSweepTest`).
+- **Review:** the plan named the reviewer for networking and `Entity.move`. The networking mixin was dropped, and what is left is inert (one field read), so the review moves to Phase 1, where holds become live.
+- **Known limits:**
+  - world blocks and other ships near a held body are not in its sweep yet (Phase 1);
+  - no client side yet (Phase 1.8);
+  - fall distance is reset while held.
+
+## Held bodies, Phase 1.3–1.6: falls, steps, knocks, hand-offs
+- **Falls:** a fall builds up along the frame's down while a held body is off the ground. On landing it hurts as the height that reaches the same speed at normal gravity (distance times the pull's share), through `causeFallDamage`. `ZeroGravity.onLivingFall` leaves held bodies alone.
+- **Steps:** a walking held body makes step sounds from the block under its feet in the frame. Collision flags (`horizontalCollision`, `verticalCollision`, `verticalCollisionBelow`) follow the sweep.
+- **Knocks:** any change to a held body's world speed since the frame last set it (a knock, a push, an explosion; under 0.005 is vanilla's rounding) goes into its speed in the frame.
+- **No world jumps:** `HeldLivingEntityMixin` cancels vanilla's world-up jump for held bodies. On a wall that jump runs along the wall; the player's jump along the frame's up comes with Phase 2.
+- **Hand-offs:** letting go lifts a standing body along its up until its world-upright box is clear of the ship, tested with `BodyBoxes.push` against each block turned with the ship (`BoxCollision.onShip`, now public). The spike's kick is gone: lifted 0.24 at 30°, then 0.002 off its speed. Moving to another face doesn't lift.
+- Riding, sleeping, fluids and the field going all let go (Phase 1.2's rule). Riding is tested.
+- **Fixed on the way:** the end-of-tick snap was taking a knock for the frame's own speed.
+- **Tests:** `HeldHandoffGameTests`:
+  - a ten-block fall along a wall hurts at full pull and not at a tenth;
+  - a standing pig let go on a spinning deck is lifted clear, not kicked;
+  - a knock slides a pig along a wall and a held pig's jump does nothing;
+  - a pig that rides is let go.
+- **Faults checked:** five, each caught: no pull scaling, no lift, knocks ignored, riding not let go, and the jump guard. The jump test first passed with its fault in; fixed to drive the mob's jump control and measure any movement.
+- **Not built yet:** pistons and entity pushing go through the `move` hook from the spike but have no test of their own.
+
+## Held bodies, Phase 1.7 and 1.10: items, XP and shells
+- **Done:**
+  - The hold rule now takes loose items and XP orbs, and parked shells and wrecks (`BodyHost`), as well as mobs.
+  - A linked player's own body (a mirror) is never held: it stays where the player left it.
+  - `Holds.tickLoose` moves a held item or orb in the frame at the start of its tick: the pull, grip on the ground, knocks, the sweep. Its own move that tick is then skipped (`Hold.movedThisTick`), so it moves once.
+  - Held mobs keep their goals but go nowhere, since the frame ignores their walking and jumping (the plan's default: held mobs idle).
+- **Tests:** `HeldRuleGameTests.itemsXpAndShellsAreHeldButNotAMirror` (on a 45° deck with a generator aboard, an item, an orb and a drone shell come to rest on the deck held; a mirror is not). Two faults checked: no frame tick for items, and mirrors not kept out.
+- **Not yet:** falling blocks stay out, since they would place their block in the world rather than on the ship.
+
+## Held bodies, Phase 1.1–1.2: the hold rule
+- **Done:**
+  - **1.1:** `GravityFields.Field` now records its ship (`ship`), its generator's facing in the ship's own coordinates (`facing`) and its middle there (`localCentre`).
+  - **1.2:** `space/hold/HoldRule` (pure): every field on a ship pulling a body offers that ship's frame.
+    - Fields of one ship pulling the same way add up, to normal gravity.
+    - The strongest wins, and a held body keeps its frame until another pulls 10% harder (`SWITCH_MARGIN`).
+    - A point field stands a body on the ship's face nearest to "away from the pull", until Phase 3 lets up turn.
+  - `Holds.decide` (each tick, on the server, from `ZeroGravity`'s tick, before its own pull) applies the rule:
+    - it holds living bodies other than players (Phase 2) and shells (1.10);
+    - not `#void_reclaimer:never_held`, not riding, sleeping, or in water or lava;
+    - it lets go when no ship field reaches a body, and moves it to another face or ship when one pulls clearly harder;
+    - it only lets go of holds it took itself, so tests' holds are their own.
+  - `ZeroGravity.update` leaves a held body alone.
+  - Config `gravity.holdBodies`, off by default until the player can walk in a frame (end of Phase 2).
+- **Extension points:**
+  - tag `#void_reclaimer:never_held`, empty;
+  - event `api.event.BodyHoldEvent`: `Enter` is cancellable, `Leave` is not.
+- **Tests:**
+  - `HoldRuleTest` (5);
+  - `HeldRuleGameTests.aShipsFieldHoldsWhatItReachesAndLetsGoWhenOff`: on a 45° deck with a generator aboard, a pig is held and rests flush; a cow tagged by the GameTest pack and a pig refused by a test listener are not; the field switched off lets the pig go;
+  - `HeldRuleGameTests.nothingIsHeldWithTheSwitchOff`.
+  - Four faults checked, each caught: the tag ignored, the refusal ignored, not letting go, no switching margin.
+- **A flake seen once:** the full suite's `showcase_blocks_machines` built a second time with one block more (833, then 834). It passed in two runs of every exhibit since. `ShowcaseChecks` now names the places where two builds differ, so the next one says which block it was.
+- **Known limits:** moving to another face re-holds the body as it is, so a body at a corner can start overlapping the new face's blocks. Handled with the hand-offs (1.5).
+
+## Held bodies, Phase 2.1: a player walks in a ship's frame
+- **Done:**
+  - The hold rule takes players whose body walks: legs and not engaged, or no thrust at all (`Holds.walksInFrame`). A Drone or an engaged Mech flies in a frame as anywhere, and keeps feeling the field.
+  - `space/hold/HeldWalk` (pure): walking, sliding and jumping in a frame with vanilla's numbers.
+    - The way on is the look laid flat on the floor. With the view upright on the floor this is exactly vanilla's way at any pitch, the way the head turns. An upright view on a wall walks by the look laid flat until the view follows the frame (2.2).
+  - The client moves its own held player (`Holds.walkPlayer`) and sends its feet and speed in the ship's coordinates each tick (`network/HeldMovePayload`).
+  - The server takes the move through its own sweep (`Holds.acceptMove`):
+    - a claim into a wall stops at it;
+    - a claim for another frame, or longer than 5 blocks, is refused;
+    - standing, falls and step sounds are worked out on the server;
+    - a move taken short is sent back.
+  - Vanilla's move packets no longer move a held player: a world move carries the ship's motion as the client saw it, which would count twice.
+  - A held player's fall hurts by the frame's pull (`ServerFlightHandler.fallHurts`). A held player is never on thrusters (`ThrusterFlight.isActive`). A held player jumps along the frame's up (`HeldLivingEntityMixin`).
+  - A teleport (a command, an ender pearl, chorus fruit) lets a held body go, and the hold rule takes it again where it lands.
+  - Photo facts: the "Client: holds" line adds the feet and the speed in the ship's coordinates, and lists your own player while it walks.
+- **Review (reviewer agent), all fixed:**
+  - A held Mech could never engage: Space now engages it, as in gravity (`ThrusterFlight.canEngage`, `ClientFlightController`). The server lets it go, and it flies.
+  - Teleports that post no event (a tether's recall, linking into a shell, `scene`) left the hold, and the player was put back. Every teleport on purpose now lets go: `HeldTeleportMixin` on `ServerPlayer`'s `teleportTo` and `changeDimension`, and `HeldEntityMixin` on `Entity`'s. Vanilla pulling a player's move back goes straight to the connection and leaves the hold alone.
+  - A new hold counted the speed a body already had twice: a recorded speed of zero made the first tick read the whole speed as a knock. A new hold now records the body's speed, and takes it relative to the ship (`ShipMotion.speedAt`). A let-go says whether to lift the body clear (`HeldStatePayload.lift`), so a hand-off to another face doesn't lift the player.
+  - The server walked every real held player itself each tick: a player's server counts as the side that moves it. `LivingEntityTravelMixin` now leaves a held player on the server to its client's moves.
+  - Friction went by standing after the move. Vanilla picks it before the move, so `HeldWalk.step` now does the whole tick in vanilla's order.
+  - Moving is banked (`Holds.MOST_BANKED`), and the claimed speed is capped.
+  - A held jump posts `LivingJumpEvent` and reads the jump factor from the frame's floor.
+  - The cost figures count the server only.
+  - A body's real speed is measured once a tick, from one tick's first placing to the next's.
+- **Checked in the client** (`scene frames`, a Mech):
+  - On the cube's floor, W walks to the east wall and stops flush, and the server has the player where the client does.
+  - On the south wall the player is held with up north, stands still without drifting, and strafes along the wall to the west wall.
+  - Found there and fixed: `/tp` did not move a held player (the hold put it back), and a view looking straight out from a wall had no way to walk.
+  - In survival, Space takes a held Mech off the floor on its thrusters. In creative, with creative thrusters off, it jumps instead, as a creative player does.
+- **Tests:**
+  - `HeldPlayerGameTests`:
+    - `aBodyThatWalksIsHeldAndOneThatFliesIsNot`;
+    - `aHeldPlayerWalksAndJumpsOnAWallAsOnTheGround` (0.2159 a tick, vanilla 0.2158; jumps 1.252, vanilla 1.2522; lands flush);
+    - `theServerTakesAHeldPlayersMovesThroughItsOwnSweep`;
+    - `aHeldPlayersFallHurtsWhenTheServerTakesItsLanding`;
+    - `aTeleportTakesAHeldBodyOutOfItsFrame` (by `/tp`, by `teleportTo` as the tether and links do it, and a pig);
+  - `aHeldPlayersMovingIsBanked`;
+  - `HeldHandoffGameTests.aBodyTakenIntoAFrameKeepsItsSpeedOnce`.
+  - The move test runs the player's own ticks between moves, as the game does.
+  - `HeldWalkTest`: pace on stone and ice along four ups, vanilla's way at every yaw and pitch, the jump, and the slide to a stop.
+  - `HeldMovePayloadTest`.
+  - The spike's `aHeldPlayersMovesAreTakenAndTheFrameKeepsItOutOfTheDeck` is gone: it tested the old route, where vanilla's move packets were swept in the frame.
+  - Faults checked, each caught by its own test:
+    - a claim taken without the sweep; flyers held; the fall rule left as it was; no jump;
+    - vanilla's move packets swept again; the walk's push without the block's friction;
+    - the server walking a real player; the speed counted twice; no release on a teleport, and on `ServerPlayer`'s alone; no bank;
+    - friction by standing after the move.
+- **Known issues:**
+  - The camera stays world-upright (2.2 and 2.3), so on a wall the view is rolled, and W leads where the look lies flat.
+  - A held body that starts inside a block (teleported into one) can't sweep out of it. The push out of blocks in the frame comes with the eye and box (2.5).
+  - Holding stays off by default (`gravity.holdBodies`) until the end of Phase 2.
+  - The client check read "Client: pull 0.000, zero-G" on the cube's floor. That was not a client bug: the scene's generators had run their buffers dry, which a radius-4 field does in about 2.5 minutes. The next PR gives them an endless source. Inside the cube, where three faces' fields meet, the pull points into the corner and reads as zero-G by the world-down rule, so a walker counts as engaged there.
+  - A Mech that takes off from a wall can't land back on it until settling upright (2.11): a wall's pull reads as zero-G, where a walker counts as engaged.
+  - The server checks a held player's claims and banks them. A walk-speed window against the body's stats, like the flight check's, would be stronger, and is left for later.
+
+## Fix: a Helm has its top as soon as it is placed (red main after Phase 2.1)
+- **Red main:** CI on e085ddd9 failed `showcase_blocks_machines`: "built again is not the same", 833 blocks then 834, the difference being `void_reclaimer:helm_top` over the gallery's Helm. This is the flake seen once before. It never came from Phase 2.1.
+- **Cause:** a Helm grew its top only in its block entity's tick, once every 20 game ticks. So whether a freshly built Helm had its top when the showcase counted its blocks was a matter of timing.
+- **Fix:** `HelmBlock.onPlace` grows the top when the chair is placed, by any means (a player, a command, the showcase). The tick still grows one for a chair from an old save, or for one whose roof was taken away.
+- **Also:** `StationGameTests.theShipOverlayReadsAShipsBoxAndMassFromSable` now counts 48 blocks, not 47. The station scene's Helm has its top when the ship is assembled, which before came only if the tick happened to grow it first.
+- **Test:** `HelmChairGameTests.aPlacedChairHasItsTopAtOnce`. Fault checked: without the place-time growth it reads "the chair had no top right after it was placed".
+
+## Fix: a Spinner or Cloud Siphon broken lost what it held
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. `MachineBlock` had no `onRemove`, so a Spinner's graphite and thread, or a Cloud Siphon's catch, vanished when it was broken. The Payload Chamber already drops its items.
+- **Fix:** `machine/HoldsItems`, a machine block entity's items: `MachineBlock.onRemove` drops them, and it is `Clearable`, so a block Sable copies into a ship and clears drops nothing as well. The Spinner and the Cloud Siphon are `HoldsItems`. The Electrolyzer holds only fluids, which are still lost when it is broken (as a Create tank's are not, but that is a bigger change: an owner's call if wanted).
+- **Tests:** `MachineGameTests.machinesThatHoldItemsDropThemWhenBroken`; both machines join `StationGameTests.HOLDERS`, so `everyBlockThatHoldsItemsKeepsThemOnceAboardAStation` checks they keep their items once through assembly and set-down.
+- **Faults checked:** no drops on break: caught (the Spinner dropped 0 of 5). `HoldsItems.clearContent` clearing nothing: caught (lifting the station dropped 10 nuggets, the two machines' items, which were aboard as well). `onRemove` is public, as Create's kinetic block has it.
+
+## The Nanite Swarm's inventory blocks are a tag
+- **Why:** a rule break the repository review found (extensibility rule 3: game logic asks a tag, not a specific item). `Nanites.source` looked for Scaffold by item.
+- **Done:** item tag `#void_reclaimer:nanite_fill` (`ModTags.NANITE_FILL`, Scaffold by datagen); with an empty offhand the swarm builds with the first block item in it from the inventory. Rows in `docs/design/extension-points.md` and `docs/design/replicator-and-tools.md`.
+- **Test:** `NaniteGameTests.theSwarmBuildsWithAnyBlockInItsFillTag`: the GameTest pack adds Sponge to the tag, and the swarm builds Sponge from the inventory.
+- **Fault checked:** `Nanites.source` back to Scaffold by item: caught ("it did not build with a block from its tag").
+
+## Fix: a crate that came down could be caught again after a save
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. A flight's row keeps it for 20 s after it arrives, and is saved without `doneAt`, so a flight read back from the disk arrives again. `CargoCrate.make` already returns the crate of the flight's id when it is there, but `arrive` asked the Catcher first. A crate that came down beside a Catcher with no power or no room, then a Catcher powered or emptied and a save-and-quit within those 20 s: on loading, the Catcher took the crate's stacks too, and both were there.
+- **Fix:** `RailgunFlights.arrive` treats a crate of the flight's id in the level as delivered, before any Catcher. The rule is in `railgun/CLAUDE.md`.
+- **Test:** restart pair `aCrateThatCameDownIsNotCaughtAgain` (in CI's restart list): a crate comes down with no Catcher, then a powered Catcher is placed, everything is saved and the server crashes; after the restart the flight arrives again, and there is still one crate and nothing in the Catcher.
+- **Run:** the restart pair passes (before: the server crashes on purpose after the save; after: one crate, nothing in the Catcher). **Fault checked:** without the check for the crate first: caught ("the Catcher took it as well: 9 diamonds").
+
+## Readout: a ship's block is read where the ship is
+- **Fixed:** photo facts looking at a ship's block said "(28933739.6 away)". `DebugReadout.target` measured from the eye to the hit in the ship's plot, which Sable keeps millions of blocks from the world. So the entity search along the view spanned from the world to the plot, which Sable refused and logged ("Aborting entity get for abnormally large AABB"), and an entity in front of a ship was never found. The hit is now placed in the world by the ship's pose, and the block line names the ship ("on ship Frames cube").
+- **Test:** `DebugReadoutGameTests.aShipsBlockIsReadWhereTheShipIs`: the deck 4 below the eye reads 4.0 away and names its ship, and an armour stand between the eye and the deck is what the readout sees.
+
+## Fix: a Remote Shell of a datapack chassis unfolded as a Drone
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. `RemoteShellItem.bodyOf` built the body with `Bodies.preset`, which knows only the built-in chassis and falls back to the Drone: a shell item naming a datapack's chassis (through its `shell_body` component) unfolded as a Drone, silently.
+- **Fix:** `bodyOf` gives null for a chassis with no basic body of its own; a datapack chassis takes its layout from its core section, which a shell does not carry. Such a shell doesn't unfold and stays in the hand, with a line (`message.void_reclaimer.shell.unknown_chassis`), and a probe carrying one lands it as its item. Building a datapack chassis's shell (a basic body declared in the chassis's data, say) would be a new extension point: an owner's call if wanted.
+- **Test:** `RemoteShellGameTests.aShellOfAChassisWithNoBasicBodyStaysFolded` (the test pack's `tripod`).
+- **Fault checked:** `bodyOf` back to `Bodies.preset` for any chassis: caught (the shell unfolded).
+
+## Fix: a Replicator job that can't be read back gives back what it took
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. A job's results are read back one by one (`ModCodecs.eachOnItsOwn`), so a result whose item's mod has gone is dropped. A job left with no result ran on, finished and made nothing: its dust and the items it took were gone.
+- **Fix:** `ReplicatorJob.unreadable()` (no results). `ReplicatorLogic.tick` spends no work on one, and when it comes to the front the Replicator gives it back as a cancel does (dust within the body's capacity, items to the inventory or the output), once the body that paid can take it, with a chat line (`message.void_reclaimer.replicator.unreadable`). The owner's design call "mark unreadable jobs in the queue" is the screen's part, still to come (a client change).
+- **Tests:** `ReplicatorLogicTest.anUnreadableJobMakesNothingAndSpendsNoWork`; `ReplicatorGameTests.anUnreadableJobGivesBackWhatItTook`.
+- **Faults checked:** the old behaviour (no give-back, and the job worked on): caught, the job still queued after the tick. `ReplicatorLogic.tick` working on an unreadable job: caught by the unit test.
+
+## The owner's answers for the repo review (2026-11-06, start of a 7-hour stretch)
+- **Scope:** review the whole repository (six read-only reviewers by area), check each finding by hand, fix the confirmed bugs in small PRs, then carry on in the project's order.
+- **The four finished ship branches** (per-ship speed limit, ship history read, dust drag on ships, fast crashes): land all four, the never-run fast-crash branch after its tests and faults.
+- **The Station Anchor:** a small tier of the Station Core's own code (name, id, owner, HUD list, sneak-use assembly) with its numbers: 2,000 blocks, Replicator 1.5, a 9-slot chest, plus the hold. Later tiers are more rows.
+- **Design calls the review raised:** build the clear ones (such as data recipe types for the Spinner and Electrolyzer), record the rest.
+- **Keys:** J was both Separate and Relic Scan; **Separate moves** to a free key, Relic Scan keeps J. **Q and E keep rolling at a Helm**, and vanilla's Drop and Inventory clicks are swallowed while piloting.
+- **Big bodies through the portal on a ship:** **allowed**: riding a Sable ship through the Atmospheric Portal is a way down to Earth for a Ship- or Titan-class body, though flying in alone it stays in orbit.
+
+## A test that no block entity saves under a reserved key, and the reach rule in the new-block skill
+- **Why:** the owner's yes of 2026-11-06 to two ideas from the repository review. The Backup Core and the Station Core both saved their own id under "id", which a chunk's save writes the block entity's type over, so their ids changed at every load. And a fault check found that Sable corrects `Entity.distanceToSqr(Vec3)` for a block on a ship, but not `Vec3.distanceTo`.
+- **Done:** `registry/ReservedTagKeysTest` (unit): every block entity's own save (`saveAdditional`, or Create's `write`) is scanned for a `put` under "id", "x", "y", "z", "components", "NeoForgeData" or "neoforge:attachments". The `new-block` skill gains "Reach" (`canInteractWithBlock` for any check, not only a menu's) and "Saved data" (the reserved keys), and names `machine/HoldsItems` for a Create machine's items.
+- **Faults checked:** the Station Core's id back under "id": caught. A Spinner saving its inventory under "components" (Create's `write`): caught.
+
+## Fix: Separate and Relic Scan were both on J
+- **Found** going over the repository (the owner's ask of 2026-11-06). Both key mappings defaulted to J, so a Titan pilot pinging for wrecks also came apart. The owner's answer of 2026-11-06: Separate moves to a free key; Relic Scan keeps J.
+- **Fix:** Separate defaults to Y, which nothing in the dev pack binds (vanilla, Create, JEI, TFMG and ours, read from the dev client's `options.txt`; JEI has Ctrl+O, TFMG I). A player who had already bound it keeps their own key.
+- **Client check (2026-11-06, headless client, Separate reset to its default):** as a Titan, J did nothing to the body and Y separated it ("Separated. The drive half holds here until it is linked.").
+
+## The ship layer: fast crashes break more, and a bounce no more (`ship/ShipCrash`)
+- **Why:** the owner's answer on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp), "Crashes at 200": keep (faster means more broken), and "a hit over 150 breaks more than 32 blocks". And the reviewer's idea from the hit event's review: go by how fast a ship closed, so a bounce, a bigger change of speed, breaks no more than a dead stop.
+- **Done:** `CrashRules.mostForShip`: `crash.mostBlocks` up to `crash.morePast` (new, 150), then in step with the speed (42 at 200, 85 at 400). `ShipSweeper` keeps the fastest each ship closed in a stop this tick (`closedThisTick`), and `ShipCrash` goes by the lesser of that and the change of speed. A ship the sweep stopped looks further for what it hit, as far as a tick at its speed now: one that bounced has gone on, up to 10 blocks at 200, and found nothing in its 1.5-block reach (the first run broke 0 glass on a bounce). Bodies' crashes are unchanged: the owner's answer was about ships.
+- **Tests:** `CrashRulesTest.aShipHitPast150BreaksMoreInStepWithItsSpeed`; `ShipCrashGameTests`: a 9 by 9 deck into a 9 by 9 glass plate at 200, dead and with a full bounce: at 200 the dead stop broke 42 of 81 and the bounce 42.
+- **Faults checked:** the old cap (`most` = `crash.mostBlocks`): caught, 32 broke at 200. No closing rule (the change of speed alone): caught, the bounce broke 81. Without the longer reach the bounce broke 0 (the first run).
+
+## Fix: ShipCrash's tick is safe while hulls break, and reads no old speed
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. `ShipCrash.onServerTick` walked Sable's own list of ships while breaking their blocks, and read the container without a null check. `solidAt` took any block at a point mapped into another ship's coordinates, which past the edge of that ship's plot can be a third ship's block far away. And with crashes switched off the speeds kept from before stayed, so switching them on again read a ship that had stopped meanwhile as a hit.
+- **Fix:** a copy of the list, removed ships skipped, a missing container skipped; `solidAt` takes only that ship's own block (`Ships.shipAt`); the kept speeds are cleared while crashes are off.
+- **Test:** `ShipCrashGameTests.aSpeedFromBeforeCrashesWentOffIsNotAHit`: a deck flies at 60, crashes go off, it stops beside a glass wall, crashes come back on, and no glass breaks.
+- **Results:** no glass broke with the fix; the fault (the kept speeds not cleared while off): caught, 9 of 9 broke. The list copy, the container check and `solidAt` taking only a ship's own block are defensive and have no test of their own: a hull that splits mid-tick, or a point mapped past a plot's edge into another plot, was not built.
+
+## The ship layer: dust clouds slow ships (`ship/motion/ShipDustDrag`)
+- **Why:** the owner's answer on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp), "Fragments": keep drifting forever, and "Dust clouds slow ships and fragments, as they slow you". The answers are in `docs/progress/ship-hit-event.md`.
+- **Done:** a step of `ShipLayer` after the keeper: a ship whose centre of mass is in a cloud keeps `ShipDustDrag.keep(dust.drag × ships.cloudDrag, density, step)` of its speed and spin, as a body keeps of its speed (`FlightPhysics`). Config `ships.cloudDrag` (1, the body's; 0 off). The overlay's motion line shows the density and what a ship keeps a tick.
+- **Tests:** `ShipDustDragTest` (a tick's worth in two half steps, half the density half the drag, no cloud no drag). `ShipDustDragGameTests.aDustCloudSlowsAShipAsItSlowsABody`: a deck at a dense cloud's centre and one in open space, both at 4 b/s and 30 degrees a second for two seconds: at density 0.66 the one in the cloud went 1.468 b/s and 11.01 degrees a second (a body there keeps about as much), the one outside 4.000 and 30.00.
+- **Fault checked:** the drag step removed from `ShipLayer`: caught (4.000 b/s in the cloud).
+- **Known:** the density at the centre of mass stands for the whole ship; a long ship with its nose in a cloud isn't slowed until its middle is. The speed penalty a body has in a cloud (a lower top speed) has no ship counterpart: ships have the speed limit and the Helm's cap.
+
+## The ship layer, part 5d: a public read of each ship's motion (`api.ship.ShipMotion`)
+- **Why:** the owner's answers on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp): "A public read of a ship's exact recent positions and speeds, instead of a moved event". The answers are in `docs/progress/ship-hit-event.md`.
+- **Done:** `api.ship.ShipMotion` reads `ShipHistory` by level and Sable's id: `latest`, `ago`, `history` (oldest first), `pointVelocity`, `acceleration`, `KEPT`. The sample record moved into the API as `api.ship.ShipSample`, its turn read-only (`Quaterniondc`); `ShipHistory` keeps it and gained reads by id.
+- **Tests:** `ShipHistoryGameTests.theHistoryHasAShipsExactMotion` also reads the deck through the API: the same ticks, oldest first, the same samples, point speed and acceleration, and nothing for an unknown id.
+- **Fault checked:** the API read one tick off (`ago` + 1): caught, its latest was tick 69 of 70.
+
+## The ship layer, part 1: each ship's exact motion (`ship/motion/ShipHistory`)
+- **Why:** the owner's go on 2026-11-05 for a ship layer of our own on Sable's public API. Its first need is each ship's exact motion.
+- **Done:**
+  - `ShipHistory` records every ship's place, turn, centre of mass and speeds (linear and angular, as Sable gives them) once a tick on the server, after the tick's physics, for the last 40 ticks. It also gives a point's speed and the ship's acceleration.
+  - `ShipKinematics` (pure) holds a point's speed on a turning ship, and the rounding step Sable's single-precision physics has at a place.
+  - The overlay's ship facts end with a "motion" line: distance from the origin, the rounding step there, speed, spin, acceleration, and "asleep".
+- **Tests:**
+  - `ShipHistoryGameTests.theHistoryHasAShipsExactMotion`: a deck drifting at 1 b/s and turning at 0.5 rad/s, near the origin. The history has both, a corner's speed matches how far it went, and a coasting ship doesn't accelerate.
+  - `ShipKinematicsTest`.
+  - Faults checked: the turning's cross product flipped, and the record skipped. Each was caught.
+- **Owner's answers** (https://claude.ai/artifact/7EMjX846M2VSoVVyy3GgV8):
+  - Speed limit: 200 b/s, lower by 50 each time if it tunnels.
+  - Station Anchor: assembles a small station, holds it exactly still, has a switch to drift, tiers later; up to 2,000 blocks, Replicator 1.5; placeholders.
+  - Every slow ship, asteroid fragments too, keeps its speed.
+  - The extras listed in `docs/design/ships-and-stations.md`, "The ship layer".
+
+## The ship layer, part 5a: a ship's hit for addons (`api.event.ShipHitEvent`)
+- **Why:** the owner's go on 2026-11-05 ("Build 1-7") for ship events, and their answers on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp, answered the same day):
+  - **Events:** a hit; came to rest; a per-ship speed limit; a public read of a ship's exact recent positions and speeds (instead of a moved event); anchored and let go, with the Station Anchor. Not chosen: woke, moved every tick.
+  - **What a hit event may change:** a bounce from 0 (a dead stop, as now) to 1, and how the stop is shared between two ships. Not chosen: only told, cancel.
+  - **Crashes at 200:** keep (faster means more broken), and a hit over 150 breaks more than 32 blocks.
+  - **Fragments:** keep drifting forever, and dust clouds slow ships and fragments as they slow a body.
+  - **An anchored station rammed:** "It can hold up to a certain amount of energy is used trying to nullify the crash": it gives way past a big enough hit, then holds again where it ends up; and it gives way with its switch going to drift.
+  - **An anchored station over 2,000 blocks:** "it starts using up the energy reserves more and more the more it's over the limit".
+- **Done:**
+  - `ShipHitEvent` (`api.event`, not cancellable): posted by `ShipSweeper` at each stop, a fast ship touching what it hit and still closing, before any speed is taken off. It gives the ship and the other (null for the world), where they touch, the way in, the closing speed and both masses (infinite for the world).
+  - `setBounce` (0 to 1) makes the stop take off the closing speed times one plus the bounce. `setShare` (between two ships, default the other's mass over both) says which ship loses it. Whatever the share, the two stop closing; against the world the share stays 1.
+  - The ship overlay's label for a stop adds the bounce when there is one, and the trace's stop and push show what was really taken.
+- **Tests:** `ShipEventGameTests` (new, for the ship events), with test listeners on ships named `vr_test_bounce` and `vr_test_unstoppable`:
+  - `anAddonCanMakeAShipBounceOffAWall`: a deck at 200 into a stone plate comes back at -200.0. The event says the world, at the plate (y 212.005), closing 200.0.
+  - `anAddonCanChangeHowAHitIsShared`: a deck at 200 that loses nothing rams an equal still one, and both go on at 200.00. The event names the other deck.
+  - Faults checked in one run, each caught by its own test: the bounce ignored (the deck stopped dead: slowest -0.0) and the share ignored (the ram split 100.00 and 100.00).
+- **Review (the reviewer agent), all fixed in the same PR:**
+  - With a bounce or a share, a ship pushing another into a wall did not settle in the sweep's 8 passes (in the reviewer's model, up to 3,600 b/s left unswept). The same was already on `main` with masses far apart: a 13-square deck pushing a 5-square one into a plate ran out of passes 2 to 3 times a push, and Sable threw both back 3 to 8 blocks. **Fix:** a ship stopped against the world, or against a held ship, is held for the rest of the step and counts as the world: what hits it takes the whole stop (`stop`). Now 0 times out of passes.
+  - A bounce sent a ship back along a path never gathered. **Fix:** after any stop every fast ship gathers again along its speed as it now is; other ships are looked for as far as the fastest one goes; the rest of the pass goes by the new speed.
+  - The javadoc promised too much: which ship is `getShip` depends on sweep order (the test listener now treats the armoured ram on both sides, as an addon must), "stop closing" holds along the way in, "once a meeting" only usually, `getInto` is not always along an axis. A scrape slower than `LEAST_CLOSING` (1 b/s) stops without an event, so a ship sliding along a wall doesn't post one every step. "Call only this event's setters"; a handler that throws is logged once and the hit stays a dead stop.
+  - Tests that could not fail: added two ships bouncing, the default share by mass with unequal decks (196 and 100: both go on at 132.4), an armoured ram into a wall, a bounce swept on its way back, an exact count of the ram's hits, a share tried on a world hit (refused), and `ShipHitEventTest` for the clamps.
+- **Second review (the same reviewer, on the fixes), all fixed:**
+  - **A bounce gained energy through the hold:** a ship that bounced off the wall still counted as the wall, so the ship behind it hit a wall coming at it (the model: a ram flung back at up to 1,000 b/s, energy up to 29 times). **Fix:** a held ship counts as the wall only to a ship pressing it toward that wall (`ShipSweep.pressing`: the meeting within 60 degrees of the wall's way, and the ship going that way), and squeezed so, it first loses any speed away from its wall (`ShipSweep.leaving`). In the game, unsqueezed, the ram set out at 992.94 for a step.
+  - **A held ship launched what it drove into, and counted as the wall from every side:** fixed by the same directional rule; side-on it is shared by mass.
+  - **A handler's `Error` escaped, and the log was keyed on the message:** `ask` also catches `LinkageError` and `StackOverflowError`, and logs once per exception class and the frame it was thrown at.
+  - **Gathering again cost every fast ship in the level:** now only the ships a stop changed, and the ships that had gathered them.
+  - A ship that bounced off the wall is held too: a single block between a heavy ram and a wall, let bounce, rattled between them until the passes ran out (3 to 7 times a push); held, it is squeezed still and the ram bounces back.
+- **Third review, and the stop rules made pure (`ShipStops`):** the reviewer's model found two more holes in the directional hold, both at angles my axis-aligned tests never built: a held ship sliding along its wall still acted as a paddle when met on a turned face (energy gained, a ship sent at 447 b/s), and a ram held against the floor pushing a ship into a side wall fell back to mass and rattled until the passes ran out. Instead of a fourth patch, the rules moved into a pure class, `ShipStops`, which the sweep calls, with a fuzz test (`ShipStopsTest`) running the sweep's passes over random chains of two or three ships between one to three walls at random angles, every stop a random bounce, checking energy never grows and nothing fast is left closing. Run a million cases each on fresh seeds before landing; 20,000 each in `fastTest`. What the fuzz found, each fixed in turn:
+  - a stop leaving 1e-14 closing looked like a new stop every pass (`NOT_CLOSING`);
+  - a ship bounced off one wall into a ship resting on another ping-ponged forever (a ship presses a held one only going toward its wall; a wall or ship met again in a step is a dead stop);
+  - a light ship between two heavy ones closing on it rattled until the passes ran out, even with dead stops (ships stopped dead against each other a second time move together, as one body at their common speed);
+  - joined ships kept different speeds across their contact, and a wall's stop of one moved the other (energy gained: joining gives the group one speed);
+  - a ship wedged in a V between two walls crept in by half each pass (a group never goes back into a wall it met: projected along the crease or stopped in a corner);
+  - a wall-only stop that found nothing along the wall dropped a contact still closing at 88.7 (falls through to a shared stop, and a still-closing contact is looked at again);
+  - a single graze glued two ships, swinging one into its wall (joining only when squeezed: a second dead meeting, or between two walls);
+  - a stop nudging a slow ship just over the sweep's fast line left it unswept (a ship a stop makes fast asks for another pass).
+  If the passes ever ran out, the ships still changing are held where they are for that step, their speed given back after: never reached in the fuzz.
+- **Fourth review (the rules hold: no energy gain and no tunnel on any path that settles), all fixed:**
+  - The hold when passes run out missed ships a stop changed in the last pass without sweeping them, and held every fast ship in the level. Now it holds exactly the ships the last pass changed, their speed or their share of the step (the forced test first showed a deck 0.30 into the plate from a ram only slowed in the last pass).
+  - The give-back after a held step dropped the whole held speed when anything (a Helm's dampener, say) changed it by over 1 b/s against it; now it drops no more than the change took. Not covered by a test.
+  - The fuzz was kinder than the game: now what each body sees is shuffled every round, a pair sometimes touches twice at turned angles, and a third fuzz gives every shareable stop a random addon share, checking it settles (energy may grow by the addon's choice). It found one more hole: a squeeze with nothing left closing didn't confine, so a ship between two walls and a sandwich crept (confined after every stop now). Three million cases then passed.
+  - `stop()` copied every ship in the level per stop; now only the two groups.
+  - `debug sweep passes <count>` (the reviewer's idea) caps the passes, and `ShipSpeedLimitGameTests.aPushThatRunsOutOfPassesIsHeldInPlace` runs a push into a plate at two passes: it runs out, nothing goes through or faster than the limit, and the push still reaches the plate. At one pass a ship slowed for what it meets is held every step and never reaches it.
+  - Fault: the hold leaving out ships only slowed, caught by the count of held steps (at two passes no deck went in deeper; at one pass the same fault let one 0.30 into the plate).
+- **Debug:** the trace and readout count steps whose passes ran out with something still changing (`RAN OUT` in `debug sweep`, `Sweeps.ranOut`), and each step's speed once the sweep is done ("set out at", `Step.after`), both the reviewer's ideas. The push tests check passes never ran out and no deck went further in a tick than the limit's 10 blocks (from `ShipHistory`: a test's own self-rescheduling tasks skip ticks, which first showed as 20 to 95 block jumps).
+- **Third round's faults, each caught:** in `ShipStopsTest`: no squeeze (2 failed), joining never (2), a second meeting bouncing again (2), no confining (1), held from every side (1, after its unit test was given a drift toward the wall: without one, the speed condition alone ruled it out). In the game, no squeeze: the ram set out at 992.94.
+- **Second round's faults, each caught:** the hold made non-directional (`aShipHeldAgainstAWallIsShovedAlongIt`: the held deck went 0.003 up instead of 100), bounced ships not held (`aHeavyBouncingPushIntoAWallGainsNoSpeed`: passes ran out 3 to 7 times, the block 0.26 into the plate), no squeeze (`aShipSqueezedBetweenARamAndAWallLosesItsBounce`: the ram set out at 992.94). The squeeze fault was first not caught by the push test: there the ram never touched the block at the moment it bounced, so the squeeze test sets that up directly. Not covered by a test: gathering again for the ships that had gathered a changed ship (a margin: the changed ship's own sweep already meets them).
+- **More faults, caught:** the held rule removed (both push tests: passes ran out), gathering again removed (the deck went through the bottom plate, its top down to 108), the other ship's push without the bounce (100 instead of 200), the default share swapped (67.6 instead of 132.4). The share swap was run alone, since with it a heavy push settles without the held rule.
+- **Known:**
+  - A handler runs just before a physics step, so it must only call the setters.
+  - A box already in something may go as deep into anything else (so a ship can slide across the seams of a wall). A ship bouncing between two walls two blocks apart sinks about 0.02 deeper into them at each bounce (`aBounceIsSweptOnItsWayBack`). A per-obstacle depth would need another answer for seams.
+  - A bounce counts as a bigger change of speed for crashes (`ShipCrash`), so a bouncier hull breaks more; the crash PR should go by how fast they closed (the reviewer's idea).
+
+## The ship layer, part 3: keeping slow ships moving (`ship/motion/ShipKeeper`)
+- **Why:** Sable puts a ship slower than about 0.1 blocks or radians a second to sleep after two seconds, and it stops dead: a gently spinning ring or a drifting rock stops. The owner's answer (2026-11-05): every slow ship keeps its speed, asteroid fragments too.
+- **Done:**
+  - `ShipLayer`, the layer's one subscriber to Sable's post-physics step, runs the precision corrector and then the keeper for each ship, over a copy of Sable's ship list.
+  - The keeper gives a ship its speeds back when it goes exactly still after going steadily (speeds changed under 0.1% a step for 60 steps, 1.5 s; Sable waits 2 s) and slowly (under 0.25 blocks or radians a second). A ship that slowed to a stop, was stopped from fast or soon after starting, stays stopped. After a keep its steadiness starts again. Speeds under 0.005 blocks and 0.001 radians a second rest.
+  - It also turns and moves the ship by the step Sable lost putting it to sleep, and moves the corrector's true place with it. Sable turns a ship about its centre of mass, so only the drift moves it.
+  - `ShipKeeper.letRest(ship, drift, spin)` for code that stops a ship on purpose: the Helm every tick while its holds have nothing to do, and the debug speed and spin commands.
+  - `ShipKeepMovingEvent` (`api.event`, cancellable, `setLinear`/`setAngular`): an addon can let a ship rest or change what it gets back. Row in `extension-points.md`.
+  - Config `ships.keepMoving`, on by default. The overlay's motion line adds the keeper's state: steady steps, a rest asked, times kept.
+- **Fixed, from part 2:** a seated pilot with the dampener on, drifting under the holds' dead band (0.05 blocks a second), drifted on for good. The holds don't push there, and Sable's sleep used to stop the rest, but the corrector's moves keep a drifting ship awake. Inside the dead band on every axis, the Helm now takes the drift off, as far as the ship's working thrusters against it could in a tick (`ThrustAllocator.stoppable`). An axis with no jets, or dry ones, keeps its drift, so a propeller airship's slow start and the wind still move a ship with a seated pilot.
+- **Review** (the reviewer agent; the ThinkPad and old PC were offline). Fixed:
+  - the snap was a free brake on every axis;
+  - the keeper could set a ship going every step against something that stopped it exactly (now steadiness restarts at each keep, with tighter thresholds);
+  - the event fired while Sable's list was walked;
+  - the spin test couldn't see a wrong turn order (now a tilted, lopsided deck with the corrector off);
+  - the event couldn't change speeds.
+  Left: the turn hold rests a slow spin on axes the ship has no jets for, as Sable's sleep did before (no regression).
+- **Tests:**
+  - `ShipKeeperGameTests` (main suite):
+    - a 0.05 radian a second spin goes 0.5000 of 0.5000 radians in ten seconds, kept four times; Sable alone stops it at 0.1;
+    - a tilted, lopsided deck's kept spin ends 0.00039 radians off the expected turn, its centre of mass unmoved;
+    - with the corrector off, near the origin, a 0.08 block a second drift goes 0.7965 of 0.8000 (Sable's own rounding); alone it stops at 0.1593;
+    - with both on, a drift goes 1.0000 of 1.0000 and is never put to sleep;
+    - a slow drift into a stone wall stops at it (east edge 3902.9996 against 3903.0), never kept;
+    - a ship braked to 0.043 a second and then stopped stays stopped;
+    - a spin stopped exactly with `letRest` stays stopped;
+    - another mod's lock right after a keep, one second into a slow spin, or on a 0.3 radian a second spin: never kept;
+    - an addon cancelling the event lets a spin rest (0.1000 radians);
+    - an addon halving the spin given back: 0.1946 radians.
+  - `AeronauticsGameTests`:
+    - `aHelmHoldingItsShipStillLetsItRest`: a seated pilot with the holds on, drifting at 0.03 and turning at 0.03, comes to a dead stop, never kept;
+    - `aHelmWithDryThrustersCannotStopADrift`: the same drift with dry thrusters stays 0.03.
+  - `ThrustAllocatorTest.aDriftIsTakenOffOnlyAsFarAsTheJetsAgainstItCould`.
+- **Faults checked:** each was caught.
+
+  | Fault | Caught by |
+  |---|---|
+  | keeper off | the spin and the corrector-off drift |
+  | no catch-up step | the spin (0.4950) |
+  | the catch-up's turn the wrong way round | the tilted spin (0.0026 radians off) |
+  | no steadiness rule | the brake (set going again at 0.043) |
+  | steadiness not restarted at a keep | the lock (kept 40 times in two seconds) |
+  | 20 steady steps, or 0.5 radians a second, as before the review | the two locks |
+  | `letRest` ignored | the stop |
+  | the event's cancel, or its setter, ignored | the two addon tests |
+  | the Helm's snap with no thruster limit | the dry thrusters (0.03 became 0.0) |
+  | no Helm snap, or no Helm turn hold | `aHelmHoldingItsShipStillLetsItRest` |
+- **Known:**
+  - Sable gives no way to ask whether a ship sleeps. The keeper reads "exactly still after 1.5 s steady and slow" as asleep, so our code that stops a ship dead calls `letRest`.
+  - The Helm's dead-band snap spends no fuel: at most 0.05 blocks a second's worth.
+  - An empty ship has no dampener, so its slow drift goes on. The owner's chosen extra, a Helm switch for dampeners on empty ships, comes later.
+  - Asteroid fragments that drift slowly now drift for good (the owner's answer), so they never sleep. A cost and clutter question for the owner.
+
+## The ship layer, part 2: the precision corrector (`ship/motion/ShipPrecision`)
+- **Why:** Sable keeps a ship's place in single precision in the world's coordinates. Far out, a physics step's move is rounded to a coarse grid, about 18 float steps at the ship's coordinates, so 315,000 blocks out nothing under 8 blocks a second moved. Sable's speeds are exact.
+- **Done:**
+  - After each physics step, on the server thread (`ForgeSablePostPhysicsTickEvent`), each ship's centre of mass is carried on in double precision from the speed Sable gives it, as Sable's integrator does. The ship is teleported there, its turn kept, through Sable's public API only.
+  - Contacts and pushes reach Sable's speed, so they are kept.
+  - A gap bigger than 32 rounding steps and 0.01 blocks is a move of its own (a teleport, a command, a split), so the true place starts again from there.
+  - Config `ships.precisionCorrection`, on by default.
+  - The overlay's motion line adds how often the ship was corrected, its last gap and its restarts.
+- **Tests** (`ShipCorrectorGameTests`, all 315,000 blocks out):
+  - a 0.5 b/s ship goes 2.5000 of 2.5000 blocks in steps of exactly 0.025;
+  - a ship stops against a stone wall, at 315207.95 against a face at 315208.0;
+  - a ship speeding up goes 12.8750 of 12.8750;
+  - a drifting, spinning ship keeps both: 5.0000 of 5.0000 blocks, 2.5000 of 2.5000 radians;
+  - a ship teleported 20 blocks stays there and drifts on.
+- **Faults checked:**
+  - The corrector off fails all five: stock Sable moved none of them.
+  - Without the restart, the teleported ship is pulled back.
+  - Changing the config's default did nothing in the test world, whose config file already says true. A config default is no fault check once its file exists.
+- **Also run:** the Aeronautics suite with the corrector on, 97 of 97. The cost bench's heaviest case (43 ships about 298,000 blocks out): a tick went from 1.38 to 1.58 ms, about 5 µs a ship.
+- **Known:** the step right after a ship is moved elsewhere goes uncorrected while the true place starts again: under one physics step of drift.
+
+## Sable precision, measured (`shipPrecisionBench`)
+- **Why:** the owner asked for it before asteroids drift as ships. SpaceSimulation's notes claimed slow motion is lost to single precision.
+- **Measured:** a small ship drifting at 0.1 to 8 blocks a second, at 1,000 to 315,000 blocks from the origin, and spinning far out. Each run builds the ship, lets it rest 20 ticks, pushes it through the centre of mass (as `debug shipspeed` does), and runs for 100 ticks.
+
+  | Out from the origin | 0.1 b/s | 0.5 b/s | 1 b/s | 4 b/s | 8 b/s |
+  |---|---|---|---|---|---|
+  | 1,000 | asleep (35%) | 97% | 101% | 100% | 91%, then left the loaded area |
+  | 5,000 | 0% | 70% (fixed steps of 0.0176) | 105% | 97% | 91%, then left the loaded area |
+  | 50,000 | 0% | 0% | 0% | 70% | 105% |
+  | 315,000 | 0% | 0% | 0% | 0% | 0% |
+
+  - Spins far out: 0.2 and 0.5 radians a second are exact (steps within 0.2%). 0.05 falls asleep at tick 41.
+- **What it means:**
+  - **The claim holds, for moving in a line.** A ship's step is rounded to a size that grows with its distance from the origin; turning is not affected.
+  - **Sleep:** a ship slower than about 0.1 blocks or 0.1 radians a second stops after two seconds.
+  - **Drifting asteroids:** they must stay near the origin, or move faster than the step at their distance. Slow docking far out sticks for the same reason.
+  - **Tests:** GameTests that move a ship in a line must run within a few thousand blocks of the origin. The held-bodies spike's "drifting" decks, 300,000 blocks out, only ever turned. Its carry results hold for spin, not drift.
+- **Also found:** `addLinearAndAngularVelocity`, as Fracture uses it, and an impulse both set a ship's speed. The far-out failures came from the rounding, not from the call.
+- **Docs:** `docs/design/plans.md` takes the owner's answers on the Space Engineers ideas, components, wear and G-force, the three follow-ups, and the reviewed build order. `docs/design/ships-and-stations.md` gets a "Sable precision" note, and `docs/debug-commands.md` the bench.
+
+## The ship layer, part 5b: a ship came to rest (`api.event.ShipRestedEvent`)
+- **Why:** the owner's answers on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp): "Came to rest: Sable put a ship to sleep and nothing set it going again". The answers themselves are in `docs/progress/ship-hit-event.md`.
+- **Done:** `ShipKeeper` posts `ShipRestedEvent` when a ship that moved the step before is exactly still and isn't kept moving: Sable slept it after it slowed or was let rest (a Helm's holds, an addon cancelling `ShipKeepMovingEvent`), or something stopped it dead. Once each time, with its speeds the step before. The keeper now follows ships with `ships.keepMoving` off too, so a ship still comes to rest then.
+- **Tests:** `ShipKeeperGameTests.aShipLetRestIsToldItCameToRest` (a 0.05 rad/s spin let rest: told once, spin 0.0500) and `aShipKeptMovingNeverComesToRest` (kept 4 times, told 0 times).
+- **Faults checked, each in its own run:** told on every still step (the first test saw 320) and told before the keeper keeps it (the second saw 4). Both caught.
+
+## The ship layer, part 5c: each ship its own speed limit (`api.event.ShipSpeedLimitEvent`)
+- **Why:** the owner's answers on the ship events page (https://claude.ai/artifact/HK55u3RAKwCh82XKJuYDrp): "Speed limit: an addon gives one ship its own limit (a racer, a heavy hauler)". The answers are in `docs/progress/ship-hit-event.md`.
+- **Done:** `ShipSpeedLimit.limit(level, ship)` asks `ShipSpeedLimitEvent` when a ship's limit is first needed and then every `ASK_TICKS` (20), and keeps the answer; with the sweep off it stays under Sable's safe speed. Each physics step cuts a ship back to its own limit. `known(ship)` reads it without asking, for the overlay's motion line.
+- **Tests:** `ShipSpeedLimitGameTests.anAddonCanGiveAShipItsOwnLimit`: decks named `vr_test_limit_50` and `vr_test_limit_300`, sent at 150 and 280, go 50.000 and 280.000; the two were asked 4 times in 40 ticks.
+- **Faults checked, each in its own run (both hit the same test):** the answer ignored (150.000 and 200.000) and asked every step (the count blew up). Both caught.
+- **Known:** a limit above the config's is swept like any other, but the sweep looks further for each, so it costs more. The sweep's reach for other ships goes by the fastest ship in the step (the hit event's PR), so a racer is still seen in time.
+
+## The ship layer, part 4: the speed limit (`ship/motion/ShipSpeedLimit`)
+- **Why:** the owner asked for 200 blocks a second, lower by 50 at a time if that caused trouble. It did.
+  - Sable checks for contacts once a physics step. A one-block ship flown flat into a one-block plate (`shipSpeedLimitBench`, four step positions each) passed straight through:
+    - at Sable's default two steps a tick: 200 b/s 3 of 4, 150 2 of 4, 100 2 of 4, 75 2 of 4, 50 0 of 4;
+    - at five steps: 200 and 150 1 of 4 each; 100 and under none;
+    - at six steps: 200 2 of 4; 150 and under none;
+    - at ten steps: none at any speed.
+  - Overlapping isn't enough: once the ship is more than halfway into the wall when a step lands, the push out sends it out the far side. A step must stay under about a block.
+- **The owner's choice (2026-11-05):** our own sweep of fast ships' paths, then 200 with Sable back at two steps, since that is cheapest per tick. Until then, 100 at six steps.
+- **Done:**
+  - `ShipSpeedLimit`: a ship over the limit is cut back after each physics step, its direction and spin kept, flown or not.
+  - The limit is the lower of config `ships.speedLimit` (100) and `SAFE_STEP`, 5/6 of a block a step: 16.7 b/s for each step a tick.
+  - `ShipLayer.stepsPerTick` counts Sable's real steps from its post-physics events, so the limit follows whatever Sable's config says. The log warns once a level when the steps hold the limit under the config's, and names the line to set.
+  - Gradle `sablePhysicsSteps` writes `sub_level_substeps_per_tick = 6` into `run/config` and `run-aero/config` before runs, so dev runs and CI play at six steps.
+  - The keeper now counts its steadiness in seconds, not steps, so its 1.5 seconds hold at any number of steps.
+  - The overlay's motion line shows the limit, Sable's steps a tick and how often the ship was held to it.
+- **Cost of six steps,** on the heaviest test scene (`everyHeavyCaseBench`, 43 ships, 7,165 blocks):
+
+  | Steps a tick | Tick (Sable's share) |
+  |---|---|
+  | 2 | 1.65 ms (0.85) |
+  | 5 | 2.82 ms (1.88) |
+  | 6 | 2.93 ms (2.02) |
+  | 10 | 4.25 ms (3.25) |
+- **Tests** (`ShipSpeedLimitGameTests`):
+  - `aShipAtTheSpeedLimitNeverPassesThroughAThinWall`: at the limit, the configured limit set to 200 so the steps decide it. At six steps that is 100: 0 of 4 got through.
+  - `aShipIsHeldToTheSpeedLimit`: sent at 150, it goes 100.0000 one step later, straight on, its spin as it was.
+  - Both suites run at six steps.
+- **Faults checked:** each was caught.
+
+  | Fault | Caught by |
+  |---|---|
+  | the limit ignores Sable's steps | the wall test (2 of 4 through at 200) |
+  | no limit | the hold test (150) |
+  | the keeper counts steps as if there were two a tick | the lock test (kept one second in) |
+- **For the owner:** your own game needs `sub_level_substeps_per_tick = 6` in `config/sable-server.toml`. Without it ships are held to 33 b/s, and the log says why.
+- **Known:** a fast-spinning long ship's tips can move more than a block a step while its middle is under the limit. Only the sweep will cover that.
+
+## The ship layer: the maths of sweeping fast ships (`ship/motion/ShipShape`, `ShipSweep`)
+- **Why:** the owner's choice (2026-11-05): our own sweep of fast ships' paths, so no ship passes through a wall at any speed, then the speed limit at 200 with Sable at two steps. Sable checks for contacts once a physics step.
+- **Probe:** a throwaway GameTest at two steps, 200 b/s, a one-block deck flown at a one-block plate. Before the step that would cross the plate, the deck was put:
+  - 0.02 into it: stopped 4 of 4, the plate broken where it hit;
+  - exactly touching: stopped 4 of 4;
+  - 0.02 short: passed through 4 of 4.
+
+  So a fast ship put touching what it would meet, keeping its speed, is stopped by Sable's own contact, a real impact. It must not stop even 0.02 short.
+- **Done, pure and unit tested** (the next PR puts it to work):
+  - `ShipShape.boxes`: a ship's whole blocks merged into the largest boxes that fit, other parts as they are. A 5×5×5 hollow hull of 98 blocks is filled exactly by at most 10 boxes.
+  - `ShipSweep.firstHit`: the earliest moment in a step that a ship's boxes, turned with it, meet any obstacle, each going its own move.
+  - `BodyBoxes.firstContact`: a public way into the big-body hit boxes' existing swept test of turned boxes.
+  - `VR_SABLE_STEPS` sets Sable's steps for a run (`sablePhysicsSteps`).
+- **Tests:**
+  - `ShipShapeTest`: a deck is one box; a hollow hull is filled exactly; an L is two boxes and a slab stays as it is.
+  - `ShipSweepTest`: a thin deck going 5 meets a plate 3 ahead at 0.6; nothing is met beside the path, short of it, or already inside; a deck tilted 30 degrees meets it sooner; two ships head-on meet at 0.3; the first of two is taken.
+- **Faults checked:** each was caught.
+
+  | Fault | Caught by |
+  |---|---|
+  | the other's move ignored | the head-on test (0.6, not 0.3) |
+  | the latest meeting taken, not the first | the first-of-two test |
+  | no merging across rows and layers | the hull test (34 boxes) and the L |
+
+## The ship layer: the sweep in the ship overlay
+- **Why:** a debug tool raised after the sweep landed (debug tools have a standing yes). The trace (`debug sweep`) says what each step met in numbers; this shows where.
+- **Done:** `ShipSweeper` keeps each ship's last 4 meetings that changed something, for 5 seconds (`Sight`: the box that met where it set out and where it met, the box it met moved as far as it had gone, the point and the way in, and a label). `ShipOverlay` draws them (O in photo mode, or `/vrphoto overlay true`): the ship's box dim yellow where it set out and yellow where it met, joined by a line, what it met in red, a white cross at the meeting with a red arrow the way in, and a label; each is a facts line too.
+- **Tests:** `aFastShipRammingAStillOneSharesItsSpeed` now asks the overlay for both of the rammer's meetings (met the other deck, then stopped against it) and their drawn boxes.
+
+## The ship layer: the sweep's trace (`debug sweep`)
+- **Why:** a debug tool raised after the sweep landed (debug tools have a standing yes). The overlay only counted a ship's meetings; judging the sweep, or a report of a ship going through something, needs what each step did.
+- **Done:**
+  - `debug/SweepTrace` (pure) keeps a ship's last 40 physics steps in the sweep, two seconds at Sable's two steps: tick and step, speed, boxes of the world and of ships near its path, each meeting that changed something (slowed to end the step touching, with where in the step and the share it goes; stopped against something it touched and closed on, with the closing speed and what it lost; pushed by a fast ship that stopped against it), meetings that changed nothing, passes, µs, and after the step what was held back, given back and what a contact took.
+  - `ShipSweeper` records it; a slow ship gets a step only when a fast one pushes it. `ShipSweeper.name` labels a ship by name and the start of its id, since test decks share a name.
+  - `/void_reclaimer debug sweep [ship]`: the nearest ship, or one by label, name or id start (tab completes), in chat and the log. A run of steps that met nothing is one line.
+  - The overlay's "fast steps" now counts once a step, not once a pass.
+- **Tests:** `SweepTraceTest` (4: keeps 40, the lines, a pushed slow ship, empty); `aFastShipRammingAStillOneSharesItsSpeed` now asks that the rammer's trace has its stop against the other and the other's the push. Fault checks: dropping the stop record and dropping the push record each failed it.
+- **Seen in the ram test's log:** the rammer met the other deck 0.20 through a step and went 0.202 of it, got its 159.6 back after, then stopped against it next step, closing at 200 and losing 100; the other was pushed 100 and swept itself in the second pass.
+
+## The ship layer: sweeping fast ships, and 200 blocks a second (`ship/motion/ShipSweeper`)
+- **Why:** the owner's choice (2026-11-05): our own sweep of fast ships' paths rather than more Sable steps, since it is cheapest per tick, then the speed limit at 200 with Sable at its default two steps. Sable checks for contacts once a physics step, so a fast ship can pass straight through a thin wall.
+- **Done:**
+  - `ShipSweeper`, a step of `ShipLayer` before each physics step (`ForgeSablePrePhysicsTickEvent`). A ship whose speed would carry it more than 5/6 of a block in a step is swept along its move against the world's blocks and other ships, each going its own move.
+    - The shapes: its own plot's blocks merged into boxes (`ShipShape`), read again each second or when its mass changes. The world's blocks along each box's own path, leaving out Sable's plots, and other ships' blocks from their own plots, merged the same way.
+    - The meeting: `ShipSweep`, over the hit boxes' swept test, which now also gives the way in and lets a box stay as deep as it already is.
+  - **A meeting partway through a step:** the ship is slowed for that step so it ends it just touching, 0.01 in (or twice Sable's rounding far out). It goes no further along the way in than the other goes, slowed or not. It gets its speed back after the step, once the precision corrector has had it, less any part a contact in the step took off.
+  - **A meeting at once** (touching or a little in, and closing where they touch, a point inside both, both ships' spins counted): the closing speed is taken off, shared by mass, never more than they close in a straight line. That is a crash with no bounce.
+  - Every fast ship is swept again, up to 8 times a step, while anything changed. A slowing smaller than a millionth doesn't count. No ship is moved, so every ship stays at the same moment of the step. What a ship could meet is gathered once a step at full speed.
+  - Config `ships.sweepFastShips` (on), and `ships.speedLimit` now 200. A config file written before keeps the 100 it has; with the sweep on that is safe. With the sweep off, the limit falls back to Sable's steps, as in part 4.
+  - The `sablePhysicsSteps` Gradle task writes Sable's default two again; `VR_SABLE_STEPS` picks another number for a bench.
+  - `debug shipcost` times Sable alone (its handlers run last before the step and first after) and shows the ship layer's own time.
+  - The overlay shows each ship's fast steps and meetings.
+  - The fallback mass is `ShipCrash`'s.
+- **How it got here:**
+  1. **First version.** It put a ship at the wall and left the stop to Sable. A flat deck stopped. A deck tilted 30 degrees met the plate on an edge: Sable slowed it from 200 to 110 and spun it at 51 radians a second, and it carried on through. So the sweep makes the stop itself.
+  2. **The review found:**
+     - any contact switched the sweep off for that ship;
+     - per-block obstacles over the whole path's box cost too much;
+     - the shape went stale when blocks broke;
+     - a ship brought to a meeting was moved unchecked;
+     - the stop's gate used centre speeds;
+     - tests: one couldn't fail, two read the config, and crash breaking could hide a pass-through;
+     - plots weren't kept apart;
+     - two fallback masses.
+
+     All are fixed.
+  3. **Moving a ship to its meeting put it later in the step than the ships round it.** A deck pushing another into a plate was moved through the deck it pushed. Now no ship is moved, only slowed.
+  4. **The second review found:**
+     - the closing speed was measured at the middle of a merged obstacle, maybe twenty blocks off;
+     - a ship behind one that was slowed wasn't slowed with it (pushed decks went up to 0.52 into the plate; now 0.02);
+     - a ship slowed under the gate wasn't swept again;
+     - rounding kept every pass going, each gathering again;
+     - the give-back undid what a contact did;
+     - tilted ships under the gate weren't measured.
+
+     All are fixed or measured. Left: one allowed depth per box serves every obstacle, as for the hit boxes.
+- **Measured, at Sable's two steps, 200 blocks a second, four step positions each** (crash breaking off, a deck above the plate counts as through):
+
+  | Case | Without the sweep | With it |
+  |---|---|---|
+  | a one-block deck flat into a one-block plate | 3 of 4 through | 0 of 4 |
+  | a hollow 5×5×5 hull with one-block walls | | 0 of 4 |
+  | a deck tilted 30° | 4 of 4 | 0 of 4 |
+  | a deck sliding 0.01 into a wall, towards a fin across it | 4 of 4 | 0 of 4 |
+  | two decks head-on, 400 closing | through each other | they meet |
+  | a deck pushing another into a plate, four distances | | neither through; the one pushed at most 0.02 in |
+  | two decks flush, together at 100 | | 0.000 into the plate and each other |
+  | a deck tumbling at 3 radians a second into a plate 48 wide | | stopped short of it, going 1.83 back |
+
+  - A deck ramming an equal still one: both go on at exactly 100.00.
+  - The tilted bench: 0 of 4 at every speed from 20 to 200, at two steps (and 50 to 200 at six). Raw it was up to 4 of 4, 2 of 4 at 50, 1 of 4 at 40 (above the gate), and none at 30 or 20 (under it).
+- **Cost** (`shipSweepCostBench`, warm):
+  - a sweep of a 25-block deck: 6 µs in open space, 30 µs beside a wall;
+  - eight decks at 200 beside walls: 0.5 ms a tick;
+  - the whole ship layer on the heaviest scene (43 slow ships): 0.08 ms a tick, against Sable's 0.84.
+- **Tests** (`ShipSpeedLimitGameTests`), each batch at 200 with crash breaking off and restored after:
+  - `aShipAtTheSpeedLimitNeverPassesThroughAThinWall`;
+  - `aHollowShipAtTheLimitStopsAtAThinWall`;
+  - `aTurnedShipAtTheLimitStopsAtAThinWall`;
+  - `aShipSlidingAlongAWallStopsAtAFin`;
+  - `twoShipsHeadOnAtTheLimitMeet`;
+  - `aShipPushingAnotherIntoAWallStopsWithIt`;
+  - `aShipDrivenIntoAWallIsStoppedThere` (0.3 in, and the sweep must have stopped it);
+  - `aFastShipRammingAStillOneSharesItsSpeed`;
+  - `aTouchingPairStopsTogetherAtAWall`;
+  - `aTumblingShipMeetsAWideWallWhereItTouches`;
+  - `ShipSweepTest`: the way in, going deeper, sliding, seams, a fin ahead, skips, and where a ship touches a wide wall.
+  - The tests watch a deck every tick, so one that goes through and then breaks up counts as through.
+- **Faults checked.** Caught:
+
+  | Fault | Caught by |
+  |---|---|
+  | sweep off | all six wall and ship tests |
+  | no stop at a meeting at once | the tilted deck (4 of 4 through) |
+  | no allowed depth | the inside test and the slide |
+  | the stop not shared by mass | the ram (0 and 0) |
+  | other ships' moves ignored | head-on |
+  | no speed given back after the step | the ram (20.2 and 20.2) |
+  | a ship behind a slowed one judged by full speeds | the push (0.51 into the plate) |
+  | the touching point at the obstacle's middle | `ShipSweepTest` (20.0, not 0.0) |
+  | the other's move ignored in the maths, the latest meeting taken, no merging | `ShipSweepTest` and `ShipShapeTest` |
+
+  Not caught, and why:
+  - **A ship that ends a step 0.02 short of a wall** is still fast, so the next step's sweep catches it. The overlap only saves a step.
+  - **One pass instead of eight:** Sable's own contact stops a flat chain once everything starts the step touching. The extra passes matter for a chain meeting on an edge, and no test builds one.
+  - **A slowed ship judged fast by its slowed speed:** this matters only when another ship's stop pushes it mid-step, and no test builds that.
+  - **The touching point in the tumble GameTest:** there the tumbling corner meets the plate during the slowed step, and Sable's contact with the give-back's rule stops it first. The unit test covers the point.
+- **Known:**
+  - The sweep follows a ship along its speed, not its spin. A long ship spinning fast has its turn unswept.
+  - A ship slowed for a step reaches its meeting up to one step (0.025 s) late.
+  - The stop acts at the centre of mass, so it adds no spin, where a real edge hit would.
+  - The shape is read again each second or when the ship's mass changes.
+  - Beside walls a sweep costs about 30 µs. Keeping the world's boxes from one step to the next would cut it.
+  - One allowed depth per ship box serves every obstacle, as for big bodies' hit boxes. A box 0.3 into one thing may go 0.3 into another; the sweep's own 0.01 keeps that small.
+  - A collision shape that changes without a change of mass (a door opening on a ship) is seen within a second.
+
+## Fix: a terraform profile naming a missing biome crashed the server
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. `SpireBlockEntity.finish` looked the profile's biome up with `getHolderOrThrow`: a datapack naming a biome the world lacks (a mod removed, a typo) crashed the server when a pulse ended, and again at every load, since the pulse is saved as running.
+- **Fix:** the Spire uses the restored profile only when its biome is in the world (`SpireBlockEntity.knowsBiome`, logged once per biome): a tower says "no profile" and a running pulse stops. `finish` reads the biome with `getHolder` as well.
+- **Test:** `SpireGameTests.aProfileWithABiomeTheWorldLacksIsNotUsed`.
+- **Fault checked:** `knowsBiome` taking any biome: caught. The test checks the guard; the pulse path itself has no test with a missing biome, since the profile comes from a datapack registry the test pack would have to replace for every Spire test.
+
+## Fix: a Station Core's id is kept through a save
+- **Found** while fixing the Backup Core's id (`docs/progress/backup-core-ships.md`): `StationCoreBlockEntity` saved its id under "id", the key a chunk's save (`saveWithFullMetadata`) writes the block entity's type to, so the type overwrote it and every load made a new id. The id is meant to be stable for the station list and the HUD, and the Station Anchor builds on it.
+- **Fix:** saved as `station_id`; an "id" that is a UUID (where one ever survived) is still read.
+- **Test:** `StationCoreGameTests.aCoreKeepsItsStationIdThroughASave`: a core saved as a chunk saves it and loaded again has the same id.
+- **Fault checked:** the id saved under "id" again: caught (the type came back in its place).
+
+## Fix: a station set down with a ship docked, or past the top of the world
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. `StationAssembly.disassemble` set a station down with a ship docked to its clamp: the clamp keeps its visitor's blocks by where they lie in the station's plot, which the world cannot honour, so its release would read blocks that are no longer there. The portal already refuses this. And a station past the top or bottom of the world set down: every block there reads as air, so nothing looked in the way, and the blocks set there were lost.
+- **Fix:** two new results, refused before anything moves: `DOCKED` ("Release what is docked before setting the station down.") and `OUTSIDE_WORLD`. CC `disassemble()` returns `docked` and `outside_world` (`docs/CC_PERIPHERALS.md`).
+- **Tests:** `StationGameTests.aPoweredClampDocksATouchingShipAndReleasesItWhenUnpowered` now tries to set the station down while docked; `aStationWillNotSetDownOntoBlocks` moves the station past the top of the world and tries again.
+- **Faults checked:** without the docked check: caught (the docked station was set down). Without the height check: caught (set down past the top of the world).
+
+## Fix: the stand-in addon's test listeners ran in every game
+- **Found** going over the repository (the owner's ask of 2026-11-06). `gametest/TestEventListeners` subscribed itself with `@EventBusSubscriber`, and the GameTest package ships in the jar, so its listeners ran in every player's game. Many key on a height, a position, a count or a ship's name rather than a tag: a Cargo Crate arriving at y 403 or a remote shell joining at y 405 was refused (lost), a railgun shot of exactly 13 stacks was refused, a probe launched 77 blocks straight up was refused, a probe landing at y 313 threw and one at y 317 launched another, a Mass Driver at one x got 5 trusses, and every crate caught, probe landed, collision, wreck, link and weather event stayed in a static list for as long as the game ran. Ships named `vr_test_*` bounced, rammed or got their own speed limits.
+- **Fix:** `TestEventListeners` no longer subscribes itself; `GameTestPack.onCommonSetup` registers it on the game bus on the GameTest server only, as the pack's other handlers already check.
+- **Test:** `TestHooksStayInTestsTest` (unit): no class in `gametest/` but `GameTestPack` subscribes itself, and every `GameTestPack` handler checks for the GameTest server first. Faults, both caught: the annotation put back on `TestEventListeners`, fully qualified (the first test, which once looked for the literal `@EventBusSubscriber` and missed it, now looks for the bare name); and the GameTest-server check taken out of `onCommonSetup` (the second test).
+
+## Fix: a Tether Anchor built into a ship pulled toward the ship's plot
+- **Found** going over the repository (the owner's ask of 2026-11-06), checked by hand. A block aboard a Sable ship has its place in the ship's own coordinates, far off in its plot. `Tether.anchorPoint` used that place as it was, so the leash (`ThrusterFlight`), the winch, the HUD and the recall teleport all aimed at the plot, thousands of blocks away; the teleport put the player in the plot.
+- **Fix:** `Tether.anchorPoint` goes through the ship's pose (`Ships.worldCentre`, now on either side, so the client's leash and HUD do too), null while the ship is unloaded; the recall teleport's free spot is carried to the world the same way (`Ships.inWorld`).
+- **Test:** `ShipTetherGameTests.aTetherAnchorAboardAShipRecallsToTheShip` (aero): an anchor placed aboard a ship; its point is where the ship has it, and a far recall teleports the player beside it.
+- **Faults checked:** `anchorPoint` back to the plot place: caught (the point 20 million blocks off, in the plot). The teleport's spot not carried to the world: caught (the player put in the plot, 28 million blocks from the anchor). The line in `docs/design/replicator-and-tools.md` (Tether Anchor) is in.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
