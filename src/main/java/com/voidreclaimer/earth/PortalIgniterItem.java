@@ -1,6 +1,8 @@
 package com.voidreclaimer.earth;
 
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.Locale;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -8,7 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-/** Right-click a frame block to light the Atmospheric Portal it encloses. Used up by lighting (not in creative). */
+/** Right-click a frame block to light the Atmospheric Portal it encloses. Used up by lighting (not in creative); says why when a frame does not light. */
 public class PortalIgniterItem extends Item {
     public PortalIgniterItem(Properties properties) {
         super(properties);
@@ -24,10 +26,23 @@ public class PortalIgniterItem extends Item {
             return InteractionResult.SUCCESS;
         }
         if (!AtmosphericPortals.tryLight(level, context.getClickedPos())) {
+            if (context.getPlayer() != null) {
+                context.getPlayer().displayClientMessage(why(AtmosphericPortals.problem(level, context.getClickedPos())), true);
+            }
             return InteractionResult.FAIL;
         }
         level.playSound(null, context.getClickedPos(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1f, 0.8f);
         context.getItemInHand().consume(1, context.getPlayer());
         return InteractionResult.CONSUME;
+    }
+
+    /** What the igniter says when a frame does not light (UI 6.5b). */
+    public static Component why(PortalShape.Problem problem) {
+        String key = "message.void_reclaimer.portal.frame." + problem.name().toLowerCase(Locale.ROOT);
+        return switch (problem) {
+            case TOO_SMALL -> Component.translatable(key, PortalShape.MIN_SIZE, PortalShape.MIN_SIZE);
+            case TOO_BIG -> Component.translatable(key, PortalShape.MAX_SIZE, PortalShape.MAX_SIZE);
+            case OPEN, BLOCKED -> Component.translatable(key);
+        };
     }
 }

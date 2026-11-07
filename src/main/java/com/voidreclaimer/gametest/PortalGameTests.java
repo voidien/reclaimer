@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.earth.AtmosphericPortalBlock;
 import com.voidreclaimer.earth.AtmosphericPortals;
 import com.voidreclaimer.earth.PortalLinks;
+import com.voidreclaimer.earth.PortalShape;
 import com.voidreclaimer.earth.PortalTravel;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.registry.ModAttachments;
@@ -140,6 +141,14 @@ public final class PortalGameTests {
                 space.setBlock(origin.west().above(2), Blocks.AIR.defaultBlockState(), 3);
                 helper.assertFalse(AtmosphericPortals.tryLight(space, origin.below()), "a frame with a gap lit");
                 helper.assertTrue(panes(space, origin) == 0, "panes appeared");
+                helper.assertTrue(AtmosphericPortals.problem(space, origin.below()) == PortalShape.Problem.OPEN,
+                        "a gap read as " + AtmosphericPortals.problem(space, origin.below()));
+                // Whole again, with a block inside: the igniter says to clear it (UI 6.5b).
+                space.setBlock(origin.west().above(2), ModBlocks.PORTAL_FRAME.get().defaultBlockState(), 3);
+                space.setBlock(origin.east(4).above(3), Blocks.STONE.defaultBlockState(), 3);
+                helper.assertFalse(AtmosphericPortals.tryLight(space, origin.below()), "a frame with stone inside lit");
+                helper.assertTrue(AtmosphericPortals.problem(space, origin.below()) == PortalShape.Problem.BLOCKED,
+                        "stone inside read as " + AtmosphericPortals.problem(space, origin.below()));
                 helper.succeed();
             } finally {
                 clear(space, origin);
