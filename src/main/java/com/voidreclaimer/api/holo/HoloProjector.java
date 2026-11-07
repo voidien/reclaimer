@@ -22,7 +22,11 @@ public interface HoloProjector {
     /** The mode's own setting, such as the globe's name or the model's id; empty when it has none. */
     String subject();
 
-    /** Shows a mode from now on, with a setting of its own (empty for none), and runs its refresh at once. */
+    /**
+     * Shows a mode from now on, with a setting of its own (empty for none), and runs its refresh at once. The setting is kept as given:
+     * for a built-in mode with a setting of its own, such as a model's id, the projector's own setter (which reads the id) is the one to
+     * use; this is for an addon's modes.
+     */
     void show(ResourceLocation mode, String subject);
 
     /** Replaces the lines shown, keeping the mode: what a mode with lines of its own, like a readout, writes. */
