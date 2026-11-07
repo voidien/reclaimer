@@ -671,6 +671,10 @@ public final class ModCommands {
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(hintIds(ctx.getSource()), builder))
                                                 .executes(ctx -> resetHints(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         ResourceLocationArgument.getId(ctx, "hint")))))))
+                .then(Commands.literal("codex")
+                        .then(Commands.literal("list")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> listCodex(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("designs")
                         .then(Commands.literal("new")
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -924,6 +928,26 @@ public final class ModCommands {
             }
         }
         return data.seen().size();
+    }
+
+    private static int listCodex(CommandSourceStack source, ServerPlayer player) {
+        com.voidreclaimer.replicator.ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
+        int open = 0;
+        for (var entry : com.voidreclaimer.codex.Codex.ordered(source.registryAccess())) {
+            com.voidreclaimer.api.codex.CodexEntry page = entry.getValue();
+            boolean has = com.voidreclaimer.codex.Codex.open(page, data::isUnlocked);
+            open += has ? 1 : 0;
+            String line = (has ? "open  " : "locked  ") + entry.getKey().location() + ", order " + page.order()
+                    + page.after().map(after -> ", after " + after.location()).orElse("")
+                    + page.icon().map(icon -> ", icon " + icon).orElse("")
+                    + (page.keys().isEmpty() ? "" : ", keys " + String.join(" ", page.keys()))
+                    + page.ponder().map(ponder -> ", ponder " + ponder).orElse("")
+                    + page.recipes().map(recipes -> ", recipes " + recipes).orElse("");
+            source.sendSuccess(() -> Component.literal(line), false);
+        }
+        int count = open;
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " has " + count + " Codex pages"), false);
+        return open;
     }
 
     private static int showHint(CommandSourceStack source, ServerPlayer player, ResourceLocation id) {

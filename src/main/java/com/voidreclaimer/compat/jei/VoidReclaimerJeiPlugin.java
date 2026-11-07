@@ -20,10 +20,32 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.voidreclaimer.client.screen.RecipeViewer;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.replicator.ReplicatorData;
+import com.voidreclaimer.replicator.ReplicatorRecipe;
+import java.util.List;
+import javax.annotation.Nullable;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.recipe.IFocus;
+import mezz.jei.api.recipe.IRecipeManager;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** JEI integration; only loaded when JEI is installed (JEI discovers it by annotation). */
 @JeiPlugin
 public final class VoidReclaimerJeiPlugin implements IModPlugin {
+    /** How often the Replicator's locked recipes are checked against the player's milestones: once a second. */
+    private static final int LOCK_CHECK_TICKS = 20;
+    private static final LockedRecipes<RecipeHolder<ReplicatorRecipe>> LOCKED = new LockedRecipes<>();
+    @Nullable
+    private static IJeiRuntime runtime;
+    private static boolean listening;
+    private static int ticks;
+
     @Override
     public ResourceLocation getPluginUid() {
         return VoidReclaimer.id("jei_plugin");
@@ -44,6 +66,66 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
             registration.addRecipes(FreezingJeiCategory.TYPE,
                     Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.FREEZING.get()));
             registration.addRecipes(FabricatingJeiCategory.TYPE, com.voidreclaimer.fabricator.Fabricator.ownRecipes(Minecraft.getInstance().level));
+        }
+    }
+
+    /**
+     * Our screens open recipes through JEI while its runtime runs: the Codex's Recipes button (UI 4.2c). The Replicator's locked recipes
+     * are hidden at once, and checked again every second (UI 4.6b).
+     */
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime runtime) {
+        VoidReclaimerJeiPlugin.runtime = runtime;
+        LOCKED.clear();
+        if (!listening) {
+            listening = true;
+            NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
+                if (++ticks % LOCK_CHECK_TICKS == 0) {
+                    hideLocked();
+                }
+            });
+        }
+        hideLocked();
+        RecipeViewer.set(stack -> runtime.getRecipesGui().show(madeFrom(runtime, stack)), stack -> hasRecipes(runtime, madeFrom(runtime, stack)));
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        runtime = null;
+        LOCKED.clear();
+        RecipeViewer.set(null, null);
+    }
+
+    /** The focus on how {@code stack} is made. */
+    private static IFocus<ItemStack> madeFrom(IJeiRuntime runtime, ItemStack stack) {
+        return runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, stack);
+    }
+
+    /** Whether JEI shows any recipe for {@code focus} now; hidden ones don't count. */
+    private static boolean hasRecipes(IJeiRuntime runtime, IFocus<ItemStack> focus) {
+        IRecipeManager recipes = runtime.getRecipeManager();
+        return recipes.createRecipeCategoryLookup().limitFocus(List.of(focus)).get()
+                .anyMatch(category -> recipes.createRecipeLookup(category.getRecipeType()).limitFocus(List.of(focus)).get().findAny().isPresent());
+    }
+
+    /**
+     * Hides the Replicator recipes the player has not unlocked, as the Replicator shows them as "???", and shows each again once its
+     * milestone is reached. JEI is told only what changed.
+     */
+    private static void hideLocked() {
+        IJeiRuntime jei = runtime;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (jei == null || minecraft.player == null || minecraft.level == null) {
+            return;
+        }
+        ReplicatorData data = minecraft.player.getData(ModAttachments.REPLICATOR);
+        LockedRecipes.Change<RecipeHolder<ReplicatorRecipe>> change = LOCKED.update(
+                minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()), holder -> !data.isUnlocked(holder.value().milestone()));
+        if (!change.hide().isEmpty()) {
+            jei.getRecipeManager().hideRecipes(ReplicatorJeiCategory.TYPE, change.hide());
+        }
+        if (!change.unhide().isEmpty()) {
+            jei.getRecipeManager().unhideRecipes(ReplicatorJeiCategory.TYPE, change.unhide());
         }
     }
 

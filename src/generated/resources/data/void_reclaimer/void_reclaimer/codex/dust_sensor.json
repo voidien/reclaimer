@@ -1,0 +1,17 @@
+{
+  "after": "void_reclaimer:awakening",
+  "icon": "void_reclaimer:dust_sensor",
+  "keys": [
+    "key.void_reclaimer.sensor_pulse"
+  ],
+  "order": 30,
+  "recipes": "void_reclaimer:dust_sensor",
+  "text": {
+    "translate": "codex.void_reclaimer.dust_sensor.text",
+    "with": [
+      {
+        "keybind": "key.void_reclaimer.sensor_pulse"
+      }
+    ]
+  }
+}

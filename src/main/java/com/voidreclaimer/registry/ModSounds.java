@@ -22,6 +22,10 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> NANITE_BUILD = register("nanite_build");
     public static final Supplier<SoundEvent> MASS_DRIVER_LAUNCH = register("mass_driver_launch");
     public static final Supplier<SoundEvent> ACID_DRIZZLE = register("acid_drizzle");
+    /** Everyone on Earth hears it as the Climate Shield goes up. */
+    public static final Supplier<SoundEvent> SHIELD_UP = register("shield_up");
+    /** The AI alone hears it as it goes into low power. */
+    public static final Supplier<SoundEvent> LOW_POWER = register("low_power");
 
     private ModSounds() {}
 

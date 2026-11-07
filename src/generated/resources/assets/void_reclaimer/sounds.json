@@ -20,6 +20,16 @@
     ],
     "subtitle": "subtitles.void_reclaimer.dampener"
   },
+  "low_power": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.beacon.deactivate",
+        "pitch": 1.4
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.low_power"
+  },
   "mass_driver_launch": {
     "sounds": [
       {
@@ -82,6 +92,16 @@
       }
     ],
     "subtitle": "subtitles.void_reclaimer.sensor_pulse"
+  },
+  "shield_up": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.beacon.activate",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.shield_up"
   },
   "thruster": {
     "sounds": [

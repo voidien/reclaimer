@@ -132,6 +132,15 @@ class HudShortFormsTest {
                 "\"" + text + "\" should break at its first space into two rows that fit");
     }
 
+    /** Vanilla draws a title at four times the font's size and its subtitle at twice, uncut: the Climate Shield's must fit the smallest GUI. */
+    @Test
+    void theClimateShieldsTitleFitsTheSmallestGui() throws Exception {
+        String title = lang().get("title.void_reclaimer.shield_up").getAsString();
+        String subtitle = lang().get("title.void_reclaimer.shield_up.subtitle").getAsString();
+        assertTrue(width(title) * 4 <= SMALLEST_GUI, "\"" + title + "\" is " + width(title) * 4 + " px as a title, wider than " + SMALLEST_GUI);
+        assertTrue(width(subtitle) * 2 <= SMALLEST_GUI, "\"" + subtitle + "\" is " + width(subtitle) * 2 + " px as a subtitle, wider than " + SMALLEST_GUI);
+    }
+
     @Test
     void aRowShowsItsFirstFormThatFits() {
         assertEquals(0, HudPiece.firstFitting(62, 60, 40), "the full form when it fits");

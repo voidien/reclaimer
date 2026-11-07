@@ -6,7 +6,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 
-/** The player's next objectives, as the server last sent them ({@link ObjectivesPayload}), for the Logs tab's panel and the pinned one on the HUD. */
+/** The player's next objectives, as the server last sent them ({@link ObjectivesPayload}), for the Codex Journal's panel and the pinned one on the HUD. */
 public final class ClientObjectives {
     private static volatile List<ObjectivesPayload.Entry> current = List.of();
     /** The connection they came on: another world's objectives never show in this one. */

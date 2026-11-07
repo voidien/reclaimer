@@ -28,8 +28,9 @@ src/main/java/com/voidreclaimer/
 ├── core/                         Phase 4: Backup Cores, respawn choice, death marker
 ├── weather/                      Space weather: the clock, the runner, the built-in exposures and effects
 ├── hint/                         One-time hint cards: the built-in conditions and hints
+├── codex/                        The Codex's pages: the built-in ones and which a player has
 ├── api/                          public API: registry keys, registry element types, extension interfaces, events
-│                                 (event/ for every event; one subpackage per area: asteroid, body, dust, holo,
+│                                 (event/ for every event; one subpackage per area: asteroid, body, codex, dust, holo,
 │                                 hint, milestone, monolith, relic, replicator, ship, station, terraform, weather)
 ├── body/                         Phase 5: BodyData attachment (sections per socket, modules per mount), BodyView,
 │   │                             BodyStats, BodyRules, BodyMigration, BuiltinBodies, Bodies (server),

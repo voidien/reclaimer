@@ -17,11 +17,19 @@ import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.weather.SpaceWeatherTicker;
 import com.voidreclaimer.weather.WeatherState;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -485,5 +493,45 @@ public final class ClimateShieldGameTests {
             earth.setData(ModAttachments.WEATHER, WeatherState.NONE);
             TestPlayers.remove(player);
         }
+    }
+
+    /** As it goes up, everyone on Earth sees "Climate Shield" over "is up. The storms are over." and hears it go up; a player off Earth doesn't. */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void everyoneOnEarthIsToldItIsUp(GameTestHelper helper) {
+        ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
+        ServerPlayer there = TestPlayers.survivalOnRuinedEarth(helper, Sectors.minX(9) + 40.5, 120, Sectors.minZ(9) + 40.5);
+        ServerPlayer away = TestPlayers.survivalInDeepSpace(helper, 68_000.5, 80, 1_200.5);
+        try {
+            ClimateShield.lower(earth);
+            Class<?>[] kinds = {ClientboundSetTitleTextPacket.class, ClientboundSetSubtitleTextPacket.class, ClientboundSoundPacket.class};
+            List<Packet<?>> onEarth = TestPlayers.recordPackets(there, kinds);
+            List<Packet<?>> offEarth = TestPlayers.recordPackets(away, kinds);
+            helper.assertTrue(ClimateShield.raise(earth), "it did not go up");
+            String told = told(onEarth);
+            helper.assertTrue(told.equals("subtitle title.void_reclaimer.shield_up.subtitle, title title.void_reclaimer.shield_up, sound void_reclaimer:shield_up"),
+                    "on Earth: " + told);
+            helper.assertTrue(offEarth.isEmpty(), "told off Earth: " + told(offEarth));
+            helper.assertFalse(ClimateShield.raise(earth), "it went up twice");
+            helper.assertTrue(told(onEarth).equals(told), "told again while it was up: " + told(onEarth));
+            helper.succeed();
+        } finally {
+            ClimateShield.lower(earth);
+            TestPlayers.remove(there);
+            TestPlayers.remove(away);
+        }
+    }
+
+    /** The titles, subtitles and sounds in {@code packets}, in order: a title by its lang key, a sound by its id. */
+    private static String told(List<Packet<?>> packets) {
+        return packets.stream().map(packet -> switch (packet) {
+            case ClientboundSetTitleTextPacket title -> "title " + key(title.text());
+            case ClientboundSetSubtitleTextPacket subtitle -> "subtitle " + key(subtitle.text());
+            case ClientboundSoundPacket sound -> "sound " + sound.getSound().getRegisteredName();
+            default -> packet.toString();
+        }).collect(Collectors.joining(", "));
+    }
+
+    private static String key(Component text) {
+        return text.getContents() instanceof TranslatableContents translatable ? translatable.getKey() : text.getString();
     }
 }

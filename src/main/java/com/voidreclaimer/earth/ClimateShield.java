@@ -5,9 +5,15 @@ import com.voidreclaimer.api.event.ClimateShieldRaisedEvent;
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.monolith.Monoliths;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.weather.SpaceWeatherTicker;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -35,7 +41,7 @@ public final class ClimateShield {
         return SectorMap.of(earth).count() == Sectors.COUNT && Monoliths.of(earth).monoliths().stream().anyMatch(MonolithList.Entry::raised);
     }
 
-    /** Puts it up, for good: the weather that was over Earth ends here. False if it was up already. */
+    /** Puts it up, for good: the weather that was over Earth ends here, and everyone on Earth is told. False if it was up already. */
     public static boolean raise(ServerLevel earth) {
         if (isUp(earth)) {
             return false;
@@ -44,7 +50,18 @@ public final class ClimateShield {
         earth.setData(ModAttachments.CLIMATE_SHIELD_AT, earth.getGameTime());
         SpaceWeatherTicker.stop(earth);
         NeoForge.EVENT_BUS.post(new ClimateShieldRaisedEvent(earth));
+        earth.players().forEach(ClimateShield::announceTo);
         return true;
+    }
+
+    /**
+     * Tells {@code player} it is up: a title and subtitle in the vanilla title's default times, with a sound. Split as "Climate Shield" over "is up. The
+     * storms are over." because the title is drawn four times the font's size, and the whole sentence would run off a GUI 427 wide.
+     */
+    public static void announceTo(ServerPlayer player) {
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("title.void_reclaimer.shield_up.subtitle")));
+        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.void_reclaimer.shield_up")));
+        player.playNotifySound(ModSounds.SHIELD_UP.get(), SoundSource.MASTER, 1f, 1f);
     }
 
     /** Whether it went up so lately that villagers are still gathering. */

@@ -1,0 +1,7 @@
+{
+  "after": "void_reclaimer:diversified",
+  "icon": "void_reclaimer:electrolyzer",
+  "order": 90,
+  "ponder": "void_reclaimer:electrolyzer",
+  "recipes": "void_reclaimer:electrolyzer"
+}

@@ -1,0 +1,6 @@
+{
+  "after": "void_reclaimer:awakening",
+  "icon": "void_reclaimer:solar_core_mk1",
+  "order": 10,
+  "recipes": "void_reclaimer:solar_core_mk1"
+}

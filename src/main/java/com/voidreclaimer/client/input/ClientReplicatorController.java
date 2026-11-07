@@ -44,10 +44,10 @@ public final class ClientReplicatorController {
         }
     }
 
-    /** The Logs while the toast of a milestone with only a log waits (it asks the player to read it there), else the recipes. */
+    /** The Codex's Journal while the toast of a milestone with only a log waits (it asks the player to read it there), else the recipes. */
     private static ReplicatorScreen.Start start(Minecraft mc) {
         boolean logWaits = mc.getToasts().getToast(MilestoneToast.class, MilestoneToast.LOG_ONLY) != null;
         boolean designsWait = mc.getToasts().getToast(MilestoneToast.class, Toast.NO_TOKEN) != null;
-        return logWaits && !designsWait ? ReplicatorScreen.Start.LOGS : ReplicatorScreen.Start.RECIPES;
+        return logWaits && !designsWait ? ReplicatorScreen.Start.JOURNAL : ReplicatorScreen.Start.RECIPES;
     }
 }

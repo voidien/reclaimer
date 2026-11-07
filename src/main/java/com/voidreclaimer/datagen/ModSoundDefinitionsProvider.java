@@ -42,6 +42,12 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
         add(ModSounds.MASS_DRIVER_LAUNCH, definition()
                 .subtitle("subtitles.void_reclaimer.mass_driver_launch")
                 .with(vanilla("entity.generic.explode").pitch(0.7).volume(0.6)));
+        add(ModSounds.SHIELD_UP, definition()
+                .subtitle("subtitles.void_reclaimer.shield_up")
+                .with(vanilla("block.beacon.activate").pitch(0.8)));
+        add(ModSounds.LOW_POWER, definition()
+                .subtitle("subtitles.void_reclaimer.low_power")
+                .with(vanilla("block.beacon.deactivate").pitch(1.4)));
     }
 
     private static SoundDefinition.Sound vanilla(String event) {

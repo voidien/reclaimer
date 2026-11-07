@@ -1,0 +1,93 @@
+package com.voidreclaimer.codex;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.codex.CodexEntry;
+import com.voidreclaimer.api.milestone.Milestone;
+import com.voidreclaimer.replicator.Milestones;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * The mod's own Codex pages, written by datagen to {@code data/void_reclaimer/void_reclaimer/codex/}, each opening at the milestone that
+ * opens its system (docs/progression.md, "The order of play"). A text that names a key gives it as a keybind component, so the page names
+ * the key as the player has it bound (docs/design/ui.md, "Keys in text"); {@code keys} lists only our own mappings, as vanilla's names
+ * ("Jump") read wrong in space.
+ */
+public final class BuiltinCodex {
+    public static final ResourceKey<CodexEntry> FLIGHT = key("flight");
+    public static final ResourceKey<CodexEntry> ENERGY = key("energy");
+    public static final ResourceKey<CodexEntry> DUST = key("dust");
+    public static final ResourceKey<CodexEntry> DUST_SENSOR = key("dust_sensor");
+    public static final ResourceKey<CodexEntry> REPLICATOR = key("replicator");
+    public static final ResourceKey<CodexEntry> BODY = key("body");
+    public static final ResourceKey<CodexEntry> TOOLS = key("tools");
+    public static final ResourceKey<CodexEntry> BACKUP_CORE = key("backup_core");
+    public static final ResourceKey<CodexEntry> TETHER = key("tether");
+    public static final ResourceKey<CodexEntry> MACHINES = key("machines");
+    public static final ResourceKey<CodexEntry> HELM = key("helm");
+    public static final ResourceKey<CodexEntry> EARTH = key("earth");
+
+    private static final String[] MOVE = {"key.forward", "key.left", "key.back", "key.right", "key.jump", "key.sneak"};
+
+    public static final Map<ResourceKey<CodexEntry>, CodexEntry> ALL = all();
+
+    private BuiltinCodex() {}
+
+    private static Map<ResourceKey<CodexEntry>, CodexEntry> all() {
+        Map<ResourceKey<CodexEntry>, CodexEntry> map = new LinkedHashMap<>();
+        map.put(FLIGHT, entry(FLIGHT, Milestones.AWAKENING, 0, "thruster_mk1", List.of("key.void_reclaimer.toggle_dampener",
+                "key.void_reclaimer.orbit_camera"), null, "thruster_mk1", with(MOVE, "key.void_reclaimer.toggle_dampener")));
+        map.put(ENERGY, entry(ENERGY, Milestones.AWAKENING, 10, "solar_core_mk1", List.of(), null, "solar_core_mk1"));
+        map.put(DUST, entry(DUST, Milestones.AWAKENING, 20, "metallic_grains", List.of(), null, null));
+        map.put(DUST_SENSOR, entry(DUST_SENSOR, Milestones.AWAKENING, 30, "dust_sensor", List.of("key.void_reclaimer.sensor_pulse"), null,
+                "dust_sensor", "key.void_reclaimer.sensor_pulse"));
+        map.put(REPLICATOR, entry(REPLICATOR, Milestones.AWAKENING, 40, null, List.of("key.void_reclaimer.replicator"), null, null,
+                "key.void_reclaimer.replicator"));
+        // The assembly key is unbound by default (the Body tab has a button), so the text names the tab and the list shows the key.
+        map.put(BODY, entry(BODY, Milestones.AWAKENING, 50, "drone_hull", List.of("key.void_reclaimer.assembly"), null, null));
+        map.put(TOOLS, entry(TOOLS, Milestones.FIRST_DUST, 60, "mechanical_drill", List.of("key.void_reclaimer.module_wheel"), null,
+                "mechanical_drill", "key.void_reclaimer.module_wheel"));
+        map.put(BACKUP_CORE, entry(BACKUP_CORE, Milestones.FIRST_DUST, 70, "backup_core", List.of(), "backup_core", "backup_core"));
+        map.put(TETHER, entry(TETHER, Milestones.FIRST_STRUCTURE, 80, "tether_anchor", List.of("key.void_reclaimer.recall"), null,
+                "tether_anchor", "key.void_reclaimer.recall"));
+        map.put(MACHINES, entry(MACHINES, Milestones.DIVERSIFIED, 90, "electrolyzer", List.of(), "electrolyzer", "electrolyzer"));
+        map.put(HELM, entry(HELM, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock",
+                "key.void_reclaimer.toggle_aim_steering", "key.void_reclaimer.free_look", "key.void_reclaimer.leave_seat"), "helm", "helm",
+                with(MOVE, "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat",
+                        "key.void_reclaimer.free_look")));
+        map.put(EARTH, entry(EARTH, Milestones.EARTHFALL, 120, "portal_frame", List.of(), "terraforming_spire", "terraforming_spire"));
+        return map;
+    }
+
+    private static String[] with(String[] first, String... more) {
+        String[] all = Arrays.copyOf(first, first.length + more.length);
+        System.arraycopy(more, 0, all, first.length, more.length);
+        return all;
+    }
+
+    /**
+     * A page opening at {@code after}, its text the lang line with {@code textKeys}, in order, as the placeholders' keybind arguments
+     * (none: the default text). Item names are ours.
+     */
+    private static CodexEntry entry(ResourceKey<CodexEntry> entry, ResourceKey<Milestone> after, int order, String icon, List<String> keys,
+                                    String ponder, String recipes, String... textKeys) {
+        Optional<Component> text = textKeys.length == 0 ? Optional.empty() : Optional.of(Component.translatable(
+                CodexEntry.key(entry.location(), ".text"), Arrays.stream(textKeys).map(Component::keybind).toArray()));
+        return new CodexEntry(Optional.of(after), order, id(icon), keys, id(ponder), id(recipes), Optional.empty(), text);
+    }
+
+    private static Optional<ResourceLocation> id(String name) {
+        return Optional.ofNullable(name).map(VoidReclaimer::id);
+    }
+
+    private static ResourceKey<CodexEntry> key(String name) {
+        return ResourceKey.create(VoidReclaimerRegistries.CODEX, VoidReclaimer.id(name));
+    }
+}
