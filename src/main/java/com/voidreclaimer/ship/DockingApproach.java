@@ -1,0 +1,147 @@
+package com.voidreclaimer.ship;
+
+import com.voidreclaimer.ship.motion.ShipHistory;
+import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.StationMath;
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import io.netty.buffer.ByteBuf;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/**
+ * How a ship's approach to the nearest free Docking Clamp looks, for the pilot's docking mode (UI 5.3) and CC's {@code getApproach}.
+ * Worked out on the server from Sable's handle and {@link ShipHistory}, never from a client's poses.
+ *
+ * @param station   the clamp's ship's name, "" when it has none
+ * @param distance  blocks from this ship's hull to the cell in front of the clamp's face, 0 when touching
+ * @param closing   how fast the hull nears the face, blocks a second; negative when backing off. The station's own spin counts.
+ * @param drift     the relative speed in the Helm's frame: forward, right, up, blocks a second
+ * @param yaw       how far the ship's heading is from a quarter turn of the station's, degrees (0 to 45)
+ * @param level     how far the ship's up leans from the station's, degrees (0 to 180)
+ * @param tolerance how far yaw and level may be off for the clamp to take the ship ({@link DockingClampBlockEntity#ALIGN_DEGREES})
+ * @param powered   whether the clamp has a redstone signal, so it takes a ship that touches it
+ * @param faceClear whether the cell in front of the clamp is empty, which the clamp needs
+ * @param refused   why the clamp turned this ship away in the last two seconds: MISALIGNED, BLOCKED, or IDLE for not at all
+ * @param point     the middle of the cell in front of the face, in the world, for the HUD's marker
+ */
+public record DockingApproach(String station, double distance, double closing, double[] drift, double yaw, double level,
+                              double tolerance, boolean powered, boolean faceClear, DockingClampBlockEntity.Status refused, Vec3 point) {
+    /** How far from a clamp, in blocks from the hull, a Helm starts showing the approach. */
+    public static final double RANGE = 64.0;
+
+    public static final StreamCodec<ByteBuf, DockingApproach> STREAM_CODEC = StreamCodec.of(DockingApproach::write, DockingApproach::read);
+
+    /**
+     * Whether the clamp would take the ship if it touched now, but for its landing cells, which only its own try checks (a refusal shows
+     * that): powered, its face clear, and lined up within tolerance.
+     */
+    public boolean ready() {
+        return powered && faceClear && yaw <= tolerance && level <= tolerance;
+    }
+
+    /** The nearest clamp within {@link #RANGE} of {@code ship}'s hull that holds nothing and stands on another ship; null if none. */
+    @Nullable
+    static DockingClampBlockEntity nearestClamp(ServerLevel level, ServerSubLevel ship) {
+        DockingClampBlockEntity best = null;
+        double bestDistance = RANGE;
+        for (DockingClampBlockEntity clamp : DockingClampBlockEntity.loaded(level)) {
+            if (clamp.isDocked()) {
+                continue;
+            }
+            ServerSubLevel station = Ships.shipAt(level, clamp.getBlockPos());
+            if (station == null || station == ship || station.isRemoved()) {
+                continue;
+            }
+            double distance = hullDistance(ship, station.logicalPose().transformPosition(Vec3.atCenterOf(clamp.front())));
+            if (distance <= bestDistance) {
+                best = clamp;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    /** The approach to {@code clamp}, or null if it no longer stands on a ship other than {@code ship}. */
+    @Nullable
+    static DockingApproach of(ServerLevel level, ServerSubLevel ship, ThrustAllocator.Frame frame, DockingClampBlockEntity clamp) {
+        if (clamp.isRemoved()) {
+            return null;
+        }
+        BlockPos at = clamp.getBlockPos();
+        ServerSubLevel station = Ships.shipAt(level, at);
+        if (station == null || station == ship || station.isRemoved()) {
+            return null;
+        }
+        BlockPos front = clamp.front();
+        Vec3 point = station.logicalPose().transformPosition(Vec3.atCenterOf(front));
+        // The ship's speed where its hull is nearest the face, not at the face: out there a ship turning to line up would read its own
+        // turn as closing on the clamp. The station's speed is the face's own.
+        Vec3 local = ship.logicalPose().transformPositionInverse(point);
+        BoundingBox3ic box = ship.getPlot().getBoundingBox();
+        Vector3d near = StationMath.nearestInBlocks(local.x, local.y, local.z, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+        Vec3 hull = ship.logicalPose().transformPosition(new Vec3(near.x, near.y, near.z));
+        Vec3 relative = ShipHistory.pointVelocity(ship, hull).subtract(ShipHistory.pointVelocity(station, point));
+        // The face's outward normal in the world: from the clamp to the cell in front of it, turned by the station.
+        Vector3d normal = Ships.orientation(station).transform(new Vector3d(front.getX() - at.getX(), front.getY() - at.getY(), front.getZ() - at.getZ()));
+        Vector3d speed = new Vector3d(relative.x, relative.y, relative.z);
+        double closing = -speed.dot(normal);
+        Vector3d inShip = Ships.orientation(ship).transformInverse(new Vector3d(speed));
+        double[] drift = {inShip.dot(frame.forward()), inShip.dot(frame.right()), inShip.dot(frame.up())};
+        Quaterniond turn = new Quaterniond(Ships.orientation(station)).conjugate().mul(new Quaterniond(Ships.orientation(ship)));
+        String name = station.getName() == null ? "" : HelmBlockEntity.limited(station.getName());
+        return new DockingApproach(name, near.distance(local.x, local.y, local.z), closing, drift, StationMath.yawResidualDegrees(turn),
+                StationMath.tiltDegrees(turn), DockingClampBlockEntity.ALIGN_DEGREES, level.hasNeighborSignal(at),
+                level.getBlockState(front).isAir(), clamp.refusal(ship.getUniqueId(), level.getGameTime()), point);
+    }
+
+    /** Blocks from {@code ship}'s plot bounds to {@code world}, a point in the world. */
+    private static double hullDistance(ServerSubLevel ship, Vec3 world) {
+        Vec3 local = ship.logicalPose().transformPositionInverse(world);
+        BoundingBox3ic box = ship.getPlot().getBoundingBox();
+        return StationMath.distanceToBlocks(local.x, local.y, local.z, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+    }
+
+    private static void write(ByteBuf buf, DockingApproach a) {
+        ByteBufCodecs.STRING_UTF8.encode(buf, a.station);
+        buf.writeFloat((float) a.distance);
+        buf.writeFloat((float) a.closing);
+        // Exactly three, as read: forward, right, up.
+        buf.writeFloat((float) a.drift[0]);
+        buf.writeFloat((float) a.drift[1]);
+        buf.writeFloat((float) a.drift[2]);
+        buf.writeFloat((float) a.yaw);
+        buf.writeFloat((float) a.level);
+        buf.writeFloat((float) a.tolerance);
+        buf.writeBoolean(a.powered);
+        buf.writeBoolean(a.faceClear);
+        buf.writeByte(a.refused.ordinal());
+        // Doubles: far from the origin a float loses the marker's place.
+        buf.writeDouble(a.point.x);
+        buf.writeDouble(a.point.y);
+        buf.writeDouble(a.point.z);
+    }
+
+    private static DockingApproach read(ByteBuf buf) {
+        String station = ByteBufCodecs.STRING_UTF8.decode(buf);
+        double distance = buf.readFloat();
+        double closing = buf.readFloat();
+        double[] drift = {buf.readFloat(), buf.readFloat(), buf.readFloat()};
+        double yaw = buf.readFloat();
+        double level = buf.readFloat();
+        double tolerance = buf.readFloat();
+        boolean powered = buf.readBoolean();
+        boolean faceClear = buf.readBoolean();
+        int ordinal = buf.readByte();
+        DockingClampBlockEntity.Status[] all = DockingClampBlockEntity.Status.values();
+        DockingClampBlockEntity.Status refused = ordinal >= 0 && ordinal < all.length ? all[ordinal] : DockingClampBlockEntity.Status.IDLE;
+        Vec3 point = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
+        return new DockingApproach(station, distance, closing, drift, yaw, level, tolerance, powered, faceClear, refused, point);
+    }
+}
