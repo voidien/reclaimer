@@ -2,6 +2,8 @@ package com.voidreclaimer.earth;
 
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.terraform.SpireList;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -9,7 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 /**
  * What stands on the planet, one bit per {@link Sectors sector} for each kind (UI 6.4): the sectors whose Spire tower is charging or
  * pulsing, those that hold an assembled tower, and those that hold a raised Data Monolith. The Planetary Grid carries it in its
- * {@code planet_marks} component beside the restored map, refreshed once a second; it is never saved, since the server's lists are. Pure.
+ * {@code planet_marks} component beside the restored map, refreshed once a second, and a Holo Projector's Earth globe in its progress. Pure.
  *
  * @param working   sectors with a tower charging or pulsing
  * @param towers    sectors with an assembled tower
@@ -23,6 +25,12 @@ public record PlanetMarks(int working, int towers, int monoliths) {
             ByteBufCodecs.VAR_INT, PlanetMarks::towers,
             ByteBufCodecs.VAR_INT, PlanetMarks::monoliths,
             PlanetMarks::new);
+    /** As a Holo Projector's Earth globe keeps it with its picture (UI 6.4d): only a copy, sampled again on the globe's beat. */
+    public static final Codec<PlanetMarks> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.INT.optionalFieldOf("working", 0).forGetter(PlanetMarks::working),
+            Codec.INT.optionalFieldOf("towers", 0).forGetter(PlanetMarks::towers),
+            Codec.INT.optionalFieldOf("monoliths", 0).forGetter(PlanetMarks::monoliths)
+    ).apply(instance, PlanetMarks::new));
 
     public PlanetMarks {
         working &= ALL;

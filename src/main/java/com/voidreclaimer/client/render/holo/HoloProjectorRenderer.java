@@ -279,7 +279,7 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         pose.mulPose(Axis.YP.rotationDegrees(picture.spin()));
         Quaternionf parent = pose.last().pose().getNormalizedRotation(new Quaternionf());
         if (HoloGlobes.EARTH.equals(display.subject())) {
-            HoloGlobeRenderer.earth(pose, buffers, display.progress(), size / 2, flicker);
+            HoloGlobeRenderer.earth(pose, buffers, display.progress(), size / 2, flicker, HoloTransform.billboard(parent, camera));
         } else {
             HoloGlobeRenderer.dyson(pose, buffers, display.progress(), size / 2, flicker, picture.time(), HoloTransform.billboard(parent, camera));
         }

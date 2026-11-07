@@ -27,4 +27,20 @@ class HoloGlobesTest {
         assertTrue(PROGRESS.isRestored(2));
         assertEquals(com.voidreclaimer.earth.Sectors.COUNT, new HoloGlobes.Progress(0, 0, 0, 0, -1, 0).restoredCount(), "bits past the grid do not count");
     }
+
+    @Test
+    void theEarthCaptionCountsSectorsInProgress() {
+        HoloGlobes.Progress working = new HoloGlobes.Progress(0, 0, 0, 0f, 0b101, 1, new com.voidreclaimer.earth.PlanetMarks(0b11010, 0b10, 0));
+        assertEquals(List.of("RUINED EARTH", "Restored 2 / 16  3 in progress"), HoloGlobes.caption(HoloGlobes.EARTH, working));
+    }
+
+    @Test
+    void theMarksAreKeptWithTheGlobeAndAnOldSaveHasNone() {
+        HoloGlobes.Progress marked = new HoloGlobes.Progress(1, 2, 3, 0.5f, 0b1, 2, new com.voidreclaimer.earth.PlanetMarks(0b100, 0b110, 0b1000));
+        var saved = HoloGlobes.Progress.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, marked).getOrThrow();
+        assertEquals(marked, HoloGlobes.Progress.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow());
+        net.minecraft.nbt.CompoundTag old = new net.minecraft.nbt.CompoundTag();
+        old.putInt("restored", 0b11);
+        assertEquals(com.voidreclaimer.earth.PlanetMarks.NONE, HoloGlobes.Progress.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, old).getOrThrow().marks());
+    }
 }

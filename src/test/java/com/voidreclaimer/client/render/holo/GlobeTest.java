@@ -110,4 +110,31 @@ class GlobeTest {
     private static float length(float[] v) {
         return (float) Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     }
+
+    @Test
+    void aSectorAtWorkIsAmberUntilItIsRestored() {
+        for (int sector = 0; sector < Sectors.COUNT; sector++) {
+            int working = GlobeLook.earthColor(sector, false, true);
+            assertTrue(working != GlobeLook.earthColor(sector, false, false), "sector " + sector + " at work looks ruined");
+            assertEquals(GlobeLook.earthColor(sector, true, false), GlobeLook.earthColor(sector, true, true), "a restored sector stays green");
+        }
+    }
+
+    @Test
+    void aSectorsMarksStandInsideItAndApart() {
+        float rowStep = (float) Math.PI / GlobeLook.EARTH_ROWS;
+        for (int sector = 0; sector < Sectors.COUNT; sector++) {
+            float[] tower = GlobeLook.mark(sector, true);
+            float[] monolith = GlobeLook.mark(sector, false);
+            for (float[] at : List.of(tower, monolith)) {
+                assertEquals(1f, Math.sqrt(at[0] * at[0] + at[1] * at[1] + at[2] * at[2]), 1e-5);
+                int row = (int) (Math.acos(at[1]) / rowStep);
+                double around = Math.atan2(at[2], at[0]);
+                int col = (int) ((around < 0 ? around + 2 * Math.PI : around) / (2 * Math.PI) * GlobeLook.EARTH_COLS);
+                assertEquals(sector, GlobeLook.sector(row, col), "a mark of sector " + sector + " stands in another");
+            }
+            double apart = Math.sqrt(Math.pow(tower[0] - monolith[0], 2) + Math.pow(tower[1] - monolith[1], 2) + Math.pow(tower[2] - monolith[2], 2));
+            assertTrue(apart > 0.1, "sector " + sector + "'s needle and pillar overlap: " + apart);
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.render.holo;
 
+import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.earth.Sectors;
 
 /** What each part of a globe looks like (pure): which sector a cell shows, which shell panels stand, and the colours. */
@@ -10,6 +11,10 @@ public final class GlobeLook {
     public static final int SHELL_COLS = 24;
     /** The most satellites drawn: past this the swarm only gets its count in the caption. */
     public static final int MAX_SATELLITES = 200;
+    /** A sector being restored now: the Planetary Grid's amber for work in progress ({@code Kit.CAUTION}, the owner's answer of 2026-11-07). */
+    public static final int WORKING = Kit.CAUTION & 0xFFFFFF;
+    /** A tower's needle and a Monolith's pillar, in the accent of the Earth marks ({@code Kit.ACCENT}). */
+    public static final int MARK = Kit.ACCENT & 0xFFFFFF;
 
     private static final int RUINED = 0xB0683C;
     private static final int HEALED = 0x3CD07A;
@@ -27,7 +32,12 @@ public final class GlobeLook {
 
     /** A cell's colour; every other sector is a little darker, so the grid shows. */
     public static int earthColor(int sector, boolean restored) {
-        int base = restored ? HEALED : RUINED;
+        return earthColor(sector, restored, false);
+    }
+
+    /** A cell's colour, amber while the sector's tower is at work; a restored sector is green whatever its tower does. */
+    public static int earthColor(int sector, boolean restored, boolean working) {
+        int base = restored ? HEALED : working ? WORKING : RUINED;
         boolean dark = (Sectors.row(sector) + Sectors.column(sector)) % 2 == 0;
         return dark ? scale(base, 0.75f) : base;
     }
@@ -63,6 +73,20 @@ public final class GlobeLook {
         float x = (float) Math.cos(angle) * radius;
         float z = (float) Math.sin(angle) * radius;
         return new float[] {x, z * (float) Math.sin(tilt), z * (float) Math.cos(tilt)};
+    }
+
+    /**
+     * Where a sector's mark stands on the globe, as a point on the unit sphere: a tower's needle in the lower right of the sector and a
+     * Monolith's pillar in the lower left, as on the Planetary Grid, both inside the sector's cells.
+     */
+    public static float[] mark(int sector, boolean tower) {
+        float rowsPerSector = (float) EARTH_ROWS / Sectors.GRID;
+        float colsPerSector = (float) EARTH_COLS / Sectors.GRID;
+        double row = (Sectors.row(sector) + 0.65) * rowsPerSector;
+        double col = (Sectors.column(sector) + (tower ? 0.75 : 0.25)) * colsPerSector;
+        double polar = Math.PI * row / EARTH_ROWS;
+        double around = 2 * Math.PI * col / EARTH_COLS;
+        return new float[] {(float) (Math.sin(polar) * Math.cos(around)), (float) Math.cos(polar), (float) (Math.sin(polar) * Math.sin(around))};
     }
 
     private static int scale(int rgb, float by) {

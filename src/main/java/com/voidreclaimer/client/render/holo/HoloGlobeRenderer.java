@@ -3,6 +3,8 @@ package com.voidreclaimer.client.render.holo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.display.HoloGlobes;
+import com.voidreclaimer.earth.PlanetMarks;
+import com.voidreclaimer.earth.Sectors;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,20 +23,64 @@ final class HoloGlobeRenderer {
     private static final float LATTICE_ALPHA = 0.08f;
     private static final float PANEL_ALPHA = 0.5f;
     private static final float STAR_ALPHA = 0.9f;
+    /** A tower's needle and a Monolith's pillar: half their width and height, in globe radii, and how far above the ground they stand. */
+    private static final float NEEDLE_HALF_WIDTH = 0.02f;
+    private static final float NEEDLE_HALF_HEIGHT = 0.08f;
+    private static final float PILLAR_HALF_WIDTH = 0.045f;
+    private static final float PILLAR_HALF_HEIGHT = 0.06f;
+    private static final float MARK_LIFT = 1.04f;
+    /** The flat, brightest point of the glow texture, so a mark is one colour. */
+    private static final float FLAT_U = 0.5f;
+    private static final float FLAT_V = 0.98f;
 
     private HoloGlobeRenderer() {}
 
-    static void earth(PoseStack pose, MultiBufferSource buffers, HoloGlobes.Progress progress, float radius, float flicker) {
+    /**
+     * The planet by sectors, green where restored and amber where a tower is at work, with a needle where a tower stands and a pillar where
+     * a Monolith has risen (UI 6.4d), turned to {@code facing} and only on the side toward the viewer.
+     */
+    static void earth(PoseStack pose, MultiBufferSource buffers, HoloGlobes.Progress progress, float radius, float flicker, Quaternionf facing) {
         VertexConsumer panel = buffers.getBuffer(RenderType.entityTranslucentEmissive(HoloStyle.PANEL, false));
         Matrix4f matrix = pose.last().pose();
+        PlanetMarks marks = progress.marks();
         for (SphereMesh.Cell cell : SphereMesh.of(GlobeLook.EARTH_ROWS, GlobeLook.EARTH_COLS)) {
             int sector = GlobeLook.sector(cell.row(), cell.col());
-            cell(panel, pose, matrix, cell, radius, HoloStyle.argb(GlobeLook.earthColor(sector, progress.isRestored(sector)), EARTH_ALPHA * flicker));
+            int color = GlobeLook.earthColor(sector, progress.isRestored(sector), marks.isWorking(sector));
+            cell(panel, pose, matrix, cell, radius, HoloStyle.argb(color, EARTH_ALPHA * flicker));
+        }
+        VertexConsumer glow = buffers.getBuffer(RenderType.entityTranslucentEmissive(HoloStyle.GLOW, false));
+        int mark = HoloStyle.argb(GlobeLook.MARK, flicker);
+        Vector3f toViewer = facing.transform(new Vector3f(0, 0, 1));
+        for (int sector = 0; sector < Sectors.COUNT; sector++) {
+            if (marks.hasTower(sector)) {
+                mark(glow, pose, matrix, GlobeLook.mark(sector, true), radius, NEEDLE_HALF_WIDTH, NEEDLE_HALF_HEIGHT, facing, toViewer, mark);
+            }
+            if (marks.hasMonolith(sector)) {
+                mark(glow, pose, matrix, GlobeLook.mark(sector, false), radius, PILLAR_HALF_WIDTH, PILLAR_HALF_HEIGHT, facing, toViewer, mark);
+            }
         }
         int air = HoloStyle.argb(GlobeLook.atmosphere(progress.era()), AIR_ALPHA * flicker);
         for (SphereMesh.Cell cell : SphereMesh.of(GlobeLook.EARTH_ROWS, GlobeLook.EARTH_COLS)) {
             cell(panel, pose, matrix, cell, radius * AIR_RADIUS, air);
         }
+    }
+
+    /** One flat mark facing the viewer, standing just off the ground at {@code at}; none on the far side, where the planet hides it. */
+    private static void mark(VertexConsumer glow, PoseStack pose, Matrix4f matrix, float[] at, float radius, float halfWidth, float halfHeight,
+            Quaternionf facing, Vector3f toViewer, int color) {
+        if (at[0] * toViewer.x + at[1] * toViewer.y + at[2] * toViewer.z <= 0) {
+            return;
+        }
+        float lift = radius * MARK_LIFT;
+        float x = at[0] * lift;
+        float y = at[1] * lift;
+        float z = at[2] * lift;
+        Vector3f right = facing.transform(new Vector3f(halfWidth * radius, 0, 0));
+        Vector3f up = facing.transform(new Vector3f(0, halfHeight * radius, 0));
+        vertex(glow, pose, matrix, x - right.x - up.x, y - right.y - up.y, z - right.z - up.z, FLAT_U, FLAT_V, color);
+        vertex(glow, pose, matrix, x + right.x - up.x, y + right.y - up.y, z + right.z - up.z, FLAT_U, FLAT_V, color);
+        vertex(glow, pose, matrix, x + right.x + up.x, y + right.y + up.y, z + right.z + up.z, FLAT_U, FLAT_V, color);
+        vertex(glow, pose, matrix, x - right.x + up.x, y - right.y + up.y, z - right.z + up.z, FLAT_U, FLAT_V, color);
     }
 
     static void dyson(PoseStack pose, MultiBufferSource buffers, HoloGlobes.Progress progress, float radius, float flicker, float time, Quaternionf facing) {
