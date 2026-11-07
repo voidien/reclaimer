@@ -784,6 +784,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.codex.keys", "Keys");
         add("replicator.void_reclaimer.codex.unbound", "Not bound");
         add("replicator.void_reclaimer.codex.change_keys", "Change Keys");
+        add("replicator.void_reclaimer.codex.ponder", "Ponder");
+        add("replicator.void_reclaimer.codex.recipes", "Recipes");
         add("replicator.void_reclaimer.codex.movement", "Movement");
         add("replicator.void_reclaimer.codex.key.forward", "Thrust forward");
         add("replicator.void_reclaimer.codex.key.back", "Thrust back");

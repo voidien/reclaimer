@@ -47,6 +47,18 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         }
     }
 
+    /** Our screens open recipes through JEI while its runtime runs: the Codex's Recipes button (UI 4.2c). */
+    @Override
+    public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
+        com.voidreclaimer.client.screen.RecipeViewer.set(stack -> runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
+                .createFocus(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, stack)));
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        com.voidreclaimer.client.screen.RecipeViewer.set(null);
+    }
+
     /** Freezing is done with an Encased Fan, so looking up the fan's uses finds it. */
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {

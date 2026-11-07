@@ -101,6 +101,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private CodexView codex;
     private CodexView.Page codexPage = CodexView.Page.JOURNAL;
     private KitButton keysButton;
+    /** Under the chosen Systems page: its Ponder scenes and its recipes in JEI, each shown only when the page has one (UI 4.2c). */
+    private KitButton ponderButton;
+    private KitButton recipesButton;
     /** The category the Replicator tab of the bar goes back to. */
     private int lastRecipeTab;
     /** The category tabs that hold a new design, worked out each tick. */
@@ -186,6 +189,25 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         keysButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.change_keys"),
                 b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)),
                 left + 6, top + HEIGHT - 24, 90, 18));
+        // Under the Systems page's box, which starts past the list and its gap: half of it each.
+        int linksLeft = left + 6 + CodexView.LIST_WIDTH + 8;
+        int linkWidth = (left + WIDTH - 6 - linksLeft - 2) / 2;
+        ponderButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.ponder"),
+                b -> codexLink(CodexView::ponder).ifPresent(CodexView::openPonder), linksLeft, top + HEIGHT - 24, linkWidth, 18));
+        recipesButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.recipes"),
+                b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), left + WIDTH - 6 - linkWidth, top + HEIGHT - 24, linkWidth, 18));
+        // Which buttons show, before the first frame rather than a tick later: else every one of them flashes up on opening.
+        tick();
+    }
+
+    /** The chosen Systems page's link that {@code link} picks, while Systems is open. */
+    private java.util.Optional<net.minecraft.world.item.ItemStack> codexLink(
+            java.util.function.Function<com.voidreclaimer.api.codex.CodexEntry, java.util.Optional<net.minecraft.world.item.ItemStack>> link) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !codexView() || codexPage != CodexView.Page.SYSTEMS) {
+            return java.util.Optional.empty();
+        }
+        return codex.chosenPage(player.getData(ModAttachments.REPLICATOR)).flatMap(link);
     }
 
     /** The Codex's page {@code page}, remembered for the next time the tab opens. */
@@ -332,6 +354,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         replicateButton.visible = recipeTab;
         collectButton.visible = tab != bodyTab && !codexView();
         keysButton.visible = tab == logsTab && codexPage == CodexView.Page.CONTROLS;
+        ponderButton.visible = codexLink(CodexView::ponder).isPresent();
+        recipesButton.visible = codexLink(CodexView::recipes).isPresent();
         assemblyButton.visible = tab == bodyTab;
         replicateButton.active = recipeTab && selected != null && data.isUnlocked(selected.value().milestone())
                 && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))

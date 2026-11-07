@@ -312,6 +312,28 @@ final class CodexView {
         }
     }
 
+    /** The page chosen on Systems, if any page is open. */
+    Optional<CodexEntry> chosenPage(ReplicatorData data) {
+        var pages = pages(data);
+        return pages.isEmpty() ? Optional.empty() : Optional.of(pages.get(chosen(pages)).getValue());
+    }
+
+    /** The item whose Ponder scenes {@code page} opens, when Ponder has scenes for it (UI 4.2c). */
+    static Optional<ItemStack> ponder(CodexEntry page) {
+        return page.ponder().filter(id -> net.createmod.ponder.foundation.PonderIndex.getSceneAccess().doScenesExistForId(id))
+                .flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new);
+    }
+
+    /** The item whose recipes {@code page} opens, when there is a recipe viewer (JEI) to open them in (UI 4.2c). */
+    static Optional<ItemStack> recipes(CodexEntry page) {
+        return RecipeViewer.present() ? page.recipes().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new) : Optional.empty();
+    }
+
+    /** Opens {@code stack}'s Ponder scenes; Ponder's back button and Esc come back here. */
+    static void openPonder(ItemStack stack) {
+        net.createmod.catnip.gui.ScreenOpener.transitionTo(net.createmod.ponder.foundation.ui.PonderUI.of(stack));
+    }
+
     private Optional<ItemStack> icon(CodexEntry page) {
         return page.icon().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new);
     }
