@@ -1,0 +1,8 @@
+## UI 1.5a: new designs, kept by the server (2026-11-06)
+The first of two PRs for step 1.5 of the UI plan (`docs/design/ui.md`), new-unlock marks: the server now knows which designs are new. The next PR draws the dots.
+- **`replicator/NewDesigns`**, a new player attachment (`void_reclaimer:new_designs`; saved, kept on death, synced to the owner): the ids of the Replicator recipes unlocked but not yet shown in the list. `Replicator.store` fills it whenever the player's milestones change, so reaching one in play, a grant and `milestone grant` all count; a milestone taken away (`milestone revoke`) takes its designs back out. A save from before this has none, so an old world shows no dots. An id no recipe has any more is kept and simply never shows.
+- **`DesignsSeenPayload`** (client to server, at most 256 ids): the rows the screen showed lose their mark; an id that wasn't new changes nothing.
+- **Debug:** `/void_reclaimer designs new <player>` lists them; `designs seen <player>` marks all seen (`docs/debug-commands.md`).
+- **Tests:** `NewDesignsGameTests` (x 185k and 190k): the boot's designs are new for a new player and First Dust's aren't; granting First Dust marks its designs and no others'; revoking it takes them back; seeing one design clears only that one, and an unknown id is ignored. `NewDesignsTest` (fastTest): bare ids are ours, unknown ones kept, an old save starts empty, a save round-trips, and removing nothing keeps the same data so nothing is synced.
+
+**Test checklist:** a new world: `/void_reclaimer designs new @s` lists the four boot designs. `/void_reclaimer milestone grant @s first_dust`: the list grows by First Dust's designs. `/void_reclaimer designs seen @s`: none left. Nothing on screen changes yet.

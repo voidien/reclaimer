@@ -280,6 +280,14 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, com.voidreclaimer.hint.HintData.STREAM_CODEC)
                     .build());
 
+    /** The Replicator designs unlocked but not yet shown in its list (replicator/NewDesigns). Persisted, kept on death, synced to the owner. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.replicator.NewDesigns>> NEW_DESIGNS = ATTACHMENT_TYPES.register("new_designs",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.replicator.NewDesigns.EMPTY)
+                    .serialize(com.voidreclaimer.replicator.NewDesigns.CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> holder == to, com.voidreclaimer.replicator.NewDesigns.STREAM_CODEC)
+                    .build());
+
     /** Server-only, transient: the hint card on show, so one shows at a time; a card lost to a logout isn't shown again. */
     public static final Supplier<AttachmentType<com.voidreclaimer.hint.Hints.Showing>> HINT_SHOWING = ATTACHMENT_TYPES.register("hint_showing",
             () -> AttachmentType.builder(() -> com.voidreclaimer.hint.Hints.Showing.NONE).build());
