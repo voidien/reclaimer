@@ -7,6 +7,7 @@ import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SectorMap;
 import com.voidreclaimer.earth.Sectors;
 import com.voidreclaimer.registry.ModDataComponents;
+import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,9 +17,11 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The Planetary Grid's map, shown while one is in either hand: restored sectors green, the rest ash, a sector whose tower is
- * charging or pulsing marked with an amber plus (UI 6.4a; amber, the owner's answer of 2026-11-07), and on Earth the player's own sector
- * outlined. Under it, how many are restored and, while any is, how many are in progress, the lines kept on screen by
- * aligning them to the map's right edge. Anything carrying the {@code planet_sectors} component shows it.
+ * charging or pulsing marked with an amber plus (UI 6.4a; amber, the owner's answer of 2026-11-07), a needle at the lower
+ * right of a sector with a Spire tower and a pillar at the lower left of one with a raised Data Monolith, both in the accent
+ * colour (UI 6.4b), and on Earth the player's own sector outlined. Under it, how many are restored and, while any is, how
+ * many are in progress, the lines kept on screen by aligning them to the map's right edge. Anything carrying the
+ * {@code planet_sectors} component shows it.
  */
 public final class PlanetaryGridLayer {
     private static final int BACKDROP = 0xB0101418;
@@ -28,9 +31,8 @@ public final class PlanetaryGridLayer {
     private static final int TEXT = 0xFFD8E8D0;
     private static final int IN_PROGRESS = Kit.CAUTION;
     private static final int PADDING = 3;
-    /** The plus's arm length and thickness, in GUI pixels, centred in a cell. */
-    private static final int PLUS = 10;
-    private static final int PLUS_THICK = 2;
+    /** Tower and Monolith glyphs (UI 6.4b): the accent colour (the owner's answer of 2026-11-07), in a cell's lower corners. */
+    private static final int GLYPH = Kit.ACCENT;
 
     private PlanetaryGridLayer() {}
 
@@ -66,10 +68,13 @@ public final class PlanetaryGridLayer {
             int y = PlanetaryGridLayout.cellY(sector, height);
             graphics.fill(x, y, x + cell, y + cell, map.isRestored(sector) ? RESTORED : RUINED);
             if (marks.isWorking(sector)) {
-                int mid = (cell - PLUS_THICK) / 2;
-                int from = (cell - PLUS) / 2;
-                graphics.fill(x + from, y + mid, x + from + PLUS, y + mid + PLUS_THICK, IN_PROGRESS);
-                graphics.fill(x + mid, y + from, x + mid + PLUS_THICK, y + from + PLUS, IN_PROGRESS);
+                fill(graphics, x, y, PlanetaryGridLayout.PLUS, IN_PROGRESS);
+            }
+            if (marks.hasMonolith(sector)) {
+                fill(graphics, x, y, PlanetaryGridLayout.MONOLITH, GLYPH);
+            }
+            if (marks.hasTower(sector)) {
+                fill(graphics, x, y, PlanetaryGridLayout.TOWER, GLYPH);
             }
         }
         int here = RuinedEarth.is(player.level()) ? Sectors.at(player.getBlockX(), player.getBlockZ()) : Sectors.NONE;
@@ -80,6 +85,13 @@ public final class PlanetaryGridLayer {
         graphics.drawString(mc.font, count, textRight - mc.font.width(count), textY, TEXT);
         if (progress != null) {
             graphics.drawString(mc.font, progress, textRight - mc.font.width(progress), textY + mc.font.lineHeight + 1, IN_PROGRESS);
+        }
+    }
+
+    /** Fills a cell's glyph, given as rectangles relative to the cell at {@code x}, {@code y}. */
+    private static void fill(GuiGraphics graphics, int x, int y, List<int[]> rects, int color) {
+        for (int[] r : rects) {
+            graphics.fill(x + r[0], y + r[1], x + r[2], y + r[3], color);
         }
     }
 

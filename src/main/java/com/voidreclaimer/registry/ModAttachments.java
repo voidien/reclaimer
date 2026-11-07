@@ -224,10 +224,14 @@ public final class ModAttachments {
                     .sync(com.voidreclaimer.earth.SectorMap.STREAM_CODEC)
                     .build());
 
-    /** Ruined Earth level only: the return gate and where the way back leaves. Saved with the level, not synced. */
+    /**
+     * Ruined Earth level only: the return gate and where the way back leaves. Saved with the level, and synced to every client in it
+     * for the way-home marker (UI 6.4c).
+     */
     public static final Supplier<AttachmentType<com.voidreclaimer.earth.PortalLinks>> PORTAL_LINKS = ATTACHMENT_TYPES.register("portal_links",
             () -> AttachmentType.builder(() -> com.voidreclaimer.earth.PortalLinks.NONE)
                     .serialize(com.voidreclaimer.earth.PortalLinks.CODEC)
+                    .sync(com.voidreclaimer.earth.PortalLinks.STREAM_CODEC)
                     .build());
 
     /** Server-only, transient: the keys a seated pilot holds (sent by the client when they change). */

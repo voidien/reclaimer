@@ -777,6 +777,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.portal.descent_lander", "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.");
         add("message.void_reclaimer.portal.descent", "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.");
         add("hud.void_reclaimer.death_marker", "WRECK %s b");
+        add("hud.void_reclaimer.way_home", "GATE %s b");
 
         add("commands.void_reclaimer.sky.era.get", "Ruined Earth sky era: %s");
         add("commands.void_reclaimer.sky.era.set", "Ruined Earth sky era set to %s");
