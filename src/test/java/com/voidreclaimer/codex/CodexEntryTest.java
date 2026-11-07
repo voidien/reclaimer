@@ -91,6 +91,16 @@ class CodexEntryTest {
                 .title(ResourceLocation.fromNamespaceAndPath("pack", "pumps")).getContents()).getKey());
     }
 
+    /** A page may name a GUI sprite, a bare id ours; none is none, and so is a page made with the constructor from before sprites. */
+    @Test
+    void aPageMayDrawASprite() {
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "icon/ai_core"), parse("{\"sprite\": \"icon/ai_core\"}").sprite().orElseThrow());
+        assertEquals(Optional.empty(), parse("{}").sprite());
+        CodexEntry old = new CodexEntry(Optional.empty(), 1, Optional.empty(), List.of(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty());
+        assertEquals(Optional.empty(), old.sprite());
+    }
+
     /**
      * Pages group under their categories by the categories' order and then id, each keeping the pages' own order; a page with no
      * category, or one no pack has, goes under "Other", last; a category with none of the pages has no heading.
@@ -198,6 +208,12 @@ class CodexEntryTest {
             }
             page.ponder().filter(id -> !scenes.contains("ModBlocks." + id.getPath().toUpperCase(java.util.Locale.ROOT) + ".getId()"))
                     .ifPresent(id -> problems.add(name + ": no Ponder scene for " + id));
+            // Each page draws something beside its title: an item, or a sprite our resources have (the Replicator's AI core glyph).
+            if (page.icon().isEmpty() && page.sprite().isEmpty()) {
+                problems.add(name + ": neither an icon nor a sprite");
+            }
+            page.sprite().filter(id -> CodexEntryTest.class.getResource("/assets/" + id.getNamespace() + "/textures/gui/sprites/" + id.getPath() + ".png") == null)
+                    .ifPresent(id -> problems.add(name + ": no sprite " + id));
             if (!orders.add(page.order())) {
                 problems.add(name + ": shares order " + page.order());
             }

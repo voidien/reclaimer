@@ -18,6 +18,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -222,7 +223,7 @@ final class CodexView {
             } else if (over) {
                 graphics.fill(left + 1, rowY + 1, left + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW);
             }
-            icon(page.getValue()).ifPresent(stack -> graphics.renderItem(stack, left + 2, rowY + 1));
+            drawIcon(graphics, sprite(page.getValue()), icon(page.getValue()), left + 2, rowY + 1);
             Component title = page.getValue().title(id);
             String shown = cut(title.getString(), LIST_WIDTH - 24);
             graphics.drawString(font, shown, left + 20, rowY + 5, Kit.TEXT, false);
@@ -235,9 +236,10 @@ final class CodexView {
         var page = chosenPage;
         ResourceLocation id = page.getKey().location();
         int x = textLeft() + 4;
-        Optional<ItemStack> icon = icon(page.getValue());
-        icon.ifPresent(stack -> graphics.renderItem(stack, x, top + 2));
-        int titleX = icon.isPresent() ? x + 20 : x;
+        Optional<ResourceLocation> sprite = sprite(page.getValue());
+        Optional<ItemStack> icon = sprite.isPresent() ? Optional.empty() : icon(page.getValue());
+        drawIcon(graphics, sprite, icon, x, top + 2);
+        int titleX = sprite.isPresent() || icon.isPresent() ? x + 20 : x;
         graphics.drawString(font, cut(page.getValue().title(id).getString(), right - 4 - titleX), titleX, top + 6, Kit.ACCENT, false);
         if (icon.isPresent() && inside(mouseX, mouseY, x, top + 2, 16, 16)) {
             hover = icon.get().getHoverName();
@@ -498,6 +500,21 @@ final class CodexView {
 
     private Optional<ItemStack> icon(CodexEntry page) {
         return page.icon().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new);
+    }
+
+    /** {@code page}'s sprite, when a resource pack has it: a page whose sprite no pack has shows its icon's item instead. */
+    private static Optional<ResourceLocation> sprite(CodexEntry page) {
+        return page.sprite().filter(id -> !Minecraft.getInstance().getGuiSprites().getSprite(id).contents().name()
+                .equals(MissingTextureAtlasSprite.getLocation()));
+    }
+
+    /** The page's sprite at {@code x}, {@code y}, 16 by 16, or else its icon's item. */
+    private static void drawIcon(GuiGraphics graphics, Optional<ResourceLocation> sprite, Optional<ItemStack> icon, int x, int y) {
+        if (sprite.isPresent()) {
+            Kit.sprite(graphics, sprite.get(), x, y, 16, 16);
+        } else {
+            icon.ifPresent(stack -> graphics.renderItem(stack, x, y));
+        }
     }
 
     /** {@code text} cut to {@code width}, with an ellipsis where it was cut. */

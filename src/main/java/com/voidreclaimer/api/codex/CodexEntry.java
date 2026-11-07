@@ -30,10 +30,12 @@ import net.minecraft.resources.ResourceLocation;
  * @param ponder  an item or block whose Ponder scenes the page opens
  * @param recipes an item whose recipes and uses the page opens in JEI, when JEI is installed
  * @param category the {@link CodexCategory} the Systems list shows the page under; none, or one no pack has, puts it under "Other"
+ * @param sprite  a GUI sprite drawn in place of {@code icon}'s item, 16 by 16 ({@code textures/gui/sprites/<path>.png} in a resource
+ *                pack), for a system with no item of its own, such as the Replicator; one no resource pack has falls back to the item
  */
 public record CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Optional<ResourceLocation> icon, List<String> keys,
                          Optional<ResourceLocation> ponder, Optional<ResourceLocation> recipes, Optional<Component> title,
-                         Optional<Component> text, Optional<ResourceKey<CodexCategory>> category) {
+                         Optional<Component> text, Optional<ResourceKey<CodexCategory>> category, Optional<ResourceLocation> sprite) {
     public static final int DEFAULT_ORDER = 100;
 
     public static final Codec<CodexEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -45,7 +47,8 @@ public record CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Opti
             ModCodecs.ID.optionalFieldOf("recipes").forGetter(CodexEntry::recipes),
             ComponentSerialization.CODEC.optionalFieldOf("title").forGetter(CodexEntry::title),
             ComponentSerialization.CODEC.optionalFieldOf("text").forGetter(CodexEntry::text),
-            ModCodecs.key(VoidReclaimerRegistries.CODEX_CATEGORY).optionalFieldOf("category").forGetter(CodexEntry::category)
+            ModCodecs.key(VoidReclaimerRegistries.CODEX_CATEGORY).optionalFieldOf("category").forGetter(CodexEntry::category),
+            ModCodecs.ID.optionalFieldOf("sprite").forGetter(CodexEntry::sprite)
     ).apply(instance, CodexEntry::new));
 
     public CodexEntry {
@@ -55,7 +58,14 @@ public record CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Opti
     /** A page under no category (it shows under "Other"): the constructor from before categories, kept for addons that call it. */
     public CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Optional<ResourceLocation> icon, List<String> keys,
                       Optional<ResourceLocation> ponder, Optional<ResourceLocation> recipes, Optional<Component> title, Optional<Component> text) {
-        this(after, order, icon, keys, ponder, recipes, title, text, Optional.empty());
+        this(after, order, icon, keys, ponder, recipes, title, text, Optional.empty(), Optional.empty());
+    }
+
+    /** A page with no sprite: the constructor from before sprites, kept for addons that call it. */
+    public CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Optional<ResourceLocation> icon, List<String> keys,
+                      Optional<ResourceLocation> ponder, Optional<ResourceLocation> recipes, Optional<Component> title, Optional<Component> text,
+                      Optional<ResourceKey<CodexCategory>> category) {
+        this(after, order, icon, keys, ponder, recipes, title, text, category, Optional.empty());
     }
 
     /** What the page's title says. */
