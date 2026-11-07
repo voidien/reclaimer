@@ -105,6 +105,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private final List<RecipeRow> rows = new ArrayList<>();
     /** The Journal's visible log rows, the same way (UI 4.4b). */
     private final List<JournalRow> journalRows = new ArrayList<>();
+    /** The queue's jobs, one widget per place, the same way (UI 4.4d). */
+    private final List<JobRow> jobRows = new ArrayList<>();
     private final List<KitButton> codexChips = new ArrayList<>();
     private CodexView codex;
     private CodexView.Page codexPage = CodexView.Page.SYSTEMS;
@@ -203,6 +205,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
         replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
                 left + 6, top + HEIGHT - 24, 90, 18));
+        // Next in the Tab order, the queued jobs (UI 4.4d), then Collect under them.
+        jobRows.clear();
+        for (int i = 0; i < ReplicatorData.MAX_JOBS; i++) {
+            jobRows.add(addRenderableWidget(new JobRow(i, left + LIST_WIDTH + 16, top + 53 + i * 18, WIDTH - LIST_WIDTH - 26)));
+        }
         int collectLeft = left + LIST_WIDTH + 14;
         collectButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.collect"),
                 b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), collectLeft, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
@@ -405,6 +412,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int logCount = journal ? logRows(data).size() : 0;
         for (JournalRow row : journalRows) {
             row.visible = journal && logScroll + row.slot < logCount;
+        }
+        int jobCount = recipeTab ? data.jobs().size() : 0;
+        for (JobRow row : jobRows) {
+            row.visible = row.index < jobCount;
+        }
+        if (getFocused() instanceof JobRow job && !job.visible) {
+            // The last job was cancelled or made: the focus goes to the one above it, so the next Enter still has a job.
+            setFocused(jobCount > 0 ? jobRows.get(Math.min(job.index, jobCount) - 1) : null);
         }
         tabsWithNew.clear();
         com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
@@ -787,6 +802,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 int lineY = dropAt > dragFrom ? y + 17 : y - 1;
                 graphics.fill(x - 2, lineY, x + width, lineY + 1, Kit.ACCENT);
             }
+            boolean ringed = i < jobRows.size() && jobRows.get(i).ringed();
+            if (ringed) {
+                // Reached by Tab or the arrows, as a recipe row is; its "x" lights, as Enter cancels it.
+                graphics.renderOutline(x - 2, y - 1, width + 2, 18, Kit.ACCENT);
+            }
             Kit.slot(graphics, x - 1, y - 1, i == 0);
             int barX = x + 20;
             int barWidth = width - 32;
@@ -809,7 +829,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             }
             int cancelX = x + width - 10;
             boolean hover = inside(mouseX, mouseY, cancelX, y + 2, 10, 12);
-            graphics.drawString(font, "x", cancelX + 2, y + 4, hover ? Kit.CAUTION : Kit.DIM, false);
+            graphics.drawString(font, "x", cancelX + 2, y + 4, hover || ringed ? Kit.CAUTION : Kit.DIM, false);
             y += 18;
         }
         if (dragFrom >= 0 && dragFrom < data.jobs().size()) {
@@ -1198,6 +1218,83 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             if (index == selectedLog) {
                 output.add(NarratedElementType.HINT, log.text());
             }
+            if (isFocused()) {
+                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
+            }
+        }
+    }
+
+    /**
+     * A place in the queue (UI 4.4d): Tab and the arrows reach its job, Enter cancels it as its "x" does, and Shift with Up or Down moves
+     * a waiting job one place as a drag does, the focus going with it. The mouse keeps the screen's own handling (the "x" cancels, the
+     * row drags), so a click never reaches this widget.
+     */
+    private final class JobRow extends AbstractButton {
+        final int index;
+
+        JobRow(int index, int x, int y, int width) {
+            super(x, y, width, 17, Component.empty());
+            this.index = index;
+        }
+
+        /** Whether the keyboard reached this job, for the ring the screen draws round it. */
+        boolean ringed() {
+            return visible && isFocused() && minecraft.getLastInputType().isKeyboard();
+        }
+
+        private List<ReplicatorJob> jobs() {
+            LocalPlayer player = Minecraft.getInstance().player;
+            return player == null ? List.of() : player.getData(ModAttachments.REPLICATOR).jobs();
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            return false;
+        }
+
+        /** Silent, as the "x" is. */
+        @Override
+        public void playDownSound(SoundManager sounds) {}
+
+        @Override
+        public void onPress() {
+            if (visible && index < jobs().size()) {
+                PacketDistributor.sendToServer(ReplicatorActionPayload.cancel(index));
+            }
+        }
+
+        @Override
+        public boolean keyPressed(int key, int scan, int modifiers) {
+            if (visible && Screen.hasShiftDown() && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP)) {
+                int target = RecipeRows.moveTo(index, jobs().size(), key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+                if (target >= 0) {
+                    PacketDistributor.sendToServer(ReplicatorActionPayload.move(index, target));
+                    ReplicatorScreen.this.setFocused(jobRows.get(target));
+                }
+                // Taken either way: Shift with an arrow moves a job or nothing, never only the focus.
+                return true;
+            }
+            return super.keyPressed(key, scan, modifiers);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            List<ReplicatorJob> jobs = jobs();
+            if (index >= jobs.size()) {
+                return;
+            }
+            ReplicatorJob job = jobs.get(index);
+            Component name;
+            if (job.unreadable()) {
+                name = Component.translatable("replicator.void_reclaimer.unreadable");
+            } else {
+                ItemStack result = job.result();
+                name = result.getCount() > 1 ? Component.literal(result.getCount() + " ").append(result.getHoverName()) : result.getHoverName();
+            }
+            output.add(NarratedElementType.TITLE, RecipeRows.job(index, jobs.size(), name, job.fraction()));
             if (isFocused()) {
                 output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
             }

@@ -6,8 +6,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
- * The Replicator screen's list rows for the keyboard and the narrator (UI 4.4): what a recipe row (a), a Journal row (b) or a Fabricator row (c) says, and how
- * the arrow keys scroll a list at its ends. Pure: the screen gives it the names and numbers.
+ * The Replicator screen's list rows for the keyboard and the narrator (UI 4.4): what a recipe row (a), a Journal row (b), a Fabricator row (c) or a
+ * queued job (d) says, how the arrow keys scroll a list at its ends, and where a job moves. Pure: the screen gives it the names and numbers.
  */
 public final class RecipeRows {
     public static final String LOCKED = "narrator.void_reclaimer.recipe.locked";
@@ -17,6 +17,8 @@ public final class RecipeRows {
     public static final String POSITION = "narrator.void_reclaimer.recipe.position";
     public static final String JOURNAL_POSITION = "narrator.void_reclaimer.journal.position";
     public static final String FABRICATOR_POSITION = "narrator.void_reclaimer.fabricator.position";
+    /** A queued job: what Enter does to it (cancel), what it makes, how far along it is, and where it is. */
+    public static final String JOB = "narrator.void_reclaimer.queue.job";
     /** The Fabricator's own line for a recipe the body can't make now. */
     public static final String FABRICATOR_MISSING = "screen.void_reclaimer.fabricator.missing";
     /** Vanilla's own line for a focused button, in every language; ours may not name a fixed key (BoundKeysInTextTest). */
@@ -71,6 +73,23 @@ public final class RecipeRows {
             line.append(". ").append(Component.translatable(FABRICATOR_MISSING));
         }
         return line.append(". ").append(Component.translatable(FABRICATOR_POSITION, index + 1, count));
+    }
+
+    /**
+     * What the narrator reads for the queued job at {@code index} of {@code count}: that Enter cancels it, as its "x" does, what it makes,
+     * how much of it is made ({@code fraction}, 0 to 1, as a whole percent), and where it is in the queue (job 1 is being made).
+     */
+    public static Component job(int index, int count, Component name, float fraction) {
+        return Component.translatable(JOB, name, Math.round(Math.clamp(fraction, 0f, 1f) * 100), index + 1, count);
+    }
+
+    /**
+     * Where Shift with Up ({@code down} false) or Down moves the queued job at {@code index} of {@code size}: one place, as a drag would,
+     * never in front of the job being made (0), which itself never moves; -1 when it can't move that way.
+     */
+    public static int moveTo(int index, int size, boolean down) {
+        int target = down ? index + 1 : index - 1;
+        return index >= 1 && index < size && target >= 1 && target < size ? target : -1;
     }
 
     /**
