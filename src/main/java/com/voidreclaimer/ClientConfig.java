@@ -19,6 +19,9 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
     public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
+    public static final ModConfigSpec.BooleanValue SHIP_VIEW_ROLL;
+    public static final ModConfigSpec.DoubleValue ORBIT_SENSITIVITY;
+    public static final ModConfigSpec.BooleanValue ORBIT_INVERT_Y;
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
 
@@ -68,6 +71,17 @@ public final class ClientConfig {
                         + " dust_sensor (the cloud's marks)."
                         + " Any other mod's or vanilla's by its full id, such as minecraft:experience_bar.")
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
+        BUILDER.pop();
+
+        BUILDER.comment("The cameras: the view at a Helm and the orbit camera.").push("camera");
+        SHIP_VIEW_ROLL = BUILDER
+                .comment("At a Helm, roll the view with the ship, so its deck stays level on screen as it banks. Off keeps the view upright"
+                        + " while the ship rolls around it.")
+                .define("shipViewRoll", true);
+        ORBIT_SENSITIVITY = BUILDER
+                .comment("Orbit camera (hold the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.")
+                .defineInRange("orbitSensitivity", 1.0, 0.1, 3.0);
+        ORBIT_INVERT_Y = BUILDER.comment("Orbit camera: swap the mouse's up and down.").define("orbitInvertY", false);
         BUILDER.pop();
 
         BUILDER.push("body");

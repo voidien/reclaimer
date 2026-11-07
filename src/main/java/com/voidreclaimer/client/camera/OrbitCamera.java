@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.camera;
 
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import net.minecraft.client.CameraType;
@@ -63,7 +64,7 @@ public final class OrbitCamera {
             STATE.reset();
             return;
         }
-        STATE.tick(held, dx, dy);
+        STATE.tick(held, dx, dy, ClientConfig.ORBIT_SENSITIVITY.get(), ClientConfig.ORBIT_INVERT_Y.get());
     }
 
     /** Adds the orbit offsets to the angles the third-person camera is positioned from. */

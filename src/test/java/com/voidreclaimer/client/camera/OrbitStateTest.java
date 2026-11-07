@@ -19,6 +19,18 @@ class OrbitStateTest {
     }
 
     @Test
+    void thePlayersSensitivityScalesTheTurnAndInvertSwapsUpAndDown() {
+        OrbitState fast = new OrbitState();
+        fast.tick(true, 100, 40, 2.0, false);
+        assertEquals(200 * OrbitState.SENSITIVITY, fast.yaw(1f), 1e-4f);
+        assertEquals(80 * OrbitState.SENSITIVITY, fast.pitch(1f), 1e-4f);
+        OrbitState inverted = new OrbitState();
+        inverted.tick(true, 100, 40, 1.0, true);
+        assertEquals(100 * OrbitState.SENSITIVITY, inverted.yaw(1f), 1e-4f, "left and right stay");
+        assertEquals(-40 * OrbitState.SENSITIVITY, inverted.pitch(1f), 1e-4f, "up and down swap");
+    }
+
+    @Test
     void pitchIsClampedAndYawWraps() {
         OrbitState state = new OrbitState();
         state.tick(true, 0, 1_000_000);

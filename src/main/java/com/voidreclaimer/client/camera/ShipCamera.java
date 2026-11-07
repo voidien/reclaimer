@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.camera;
 
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.ship.HelmBlock;
@@ -17,7 +18,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Vector3d;
 
 /**
- * The camera rides the ship: while the player sits at a Helm, the view rolls with the ship so its deck stays level on
+ * The camera rides the ship: while the player sits at a Helm, the view rolls with the ship (unless the client config's
+ * {@code camera.shipViewRoll} is off) so its deck stays level on
  * screen (Sable carries the pilot along, but nothing turns a seated pilot's view, and vanilla's camera only knows yaw and pitch).
  * When the mouse steers the ship the view follows the nose, or the nose would swing off screen. Free Look and aim steering leave the
  * view to the mouse, the orbit camera still swings round the body, and photo mode, which owns the roll, is left alone.
@@ -66,6 +68,11 @@ public final class ShipCamera {
             player.xRotO = pitch;
             event.setYaw(yaw);
             event.setPitch(pitch);
+        }
+        if (!ClientConfig.SHIP_VIEW_ROLL.get()) {
+            // The player turned the roll off: the view stays upright and the ship rolls around it.
+            lastRoll = 0f;
+            return;
         }
         lastRoll = ShipCameraMath.roll(client.renderPose((float) event.getPartialTick()).orientation(), event.getYaw(), event.getPitch(), lastRoll);
         event.setRoll(event.getRoll() + lastRoll);

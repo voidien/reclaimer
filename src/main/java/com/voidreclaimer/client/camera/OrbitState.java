@@ -37,6 +37,14 @@ public final class OrbitState {
         return Math.abs(yaw) > 1.0E-3f || Math.abs(pitch) > 1.0E-3f;
     }
 
+    /**
+     * One client tick with the player's settings: {@code sensitivity} multiplies the mouse movement, and {@code invertY} swaps its up
+     * and down (client config, {@code camera} section).
+     */
+    public void tick(boolean held, double dx, double dy, double sensitivity, boolean invertY) {
+        tick(held, dx * sensitivity, (invertY ? -dy : dy) * sensitivity);
+    }
+
     /** One client tick: {@code dx, dy} are the mouse movement since the last tick, used only while {@code held}. */
     public void tick(boolean held, double dx, double dy) {
         oldYaw = yaw;
