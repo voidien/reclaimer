@@ -47,6 +47,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.client.render.MachineRotorRenderer.init();
         modBus.addListener(VoidReclaimerClient::onRegisterItemColors);
         SensorEchoPayload.clientHandler = ClientSensorController::onEcho;
+        com.voidreclaimer.network.StationPreviewPayload.clientHandler = com.voidreclaimer.client.render.StationPreviewRenderer::onPreview;
         com.voidreclaimer.flight.ThrusterFlight.pushed = com.voidreclaimer.client.input.ClientFlightController::onPush;
         com.voidreclaimer.flight.ThrusterFlight.crashed = com.voidreclaimer.client.input.ClientFlightController::onCrash;
         com.voidreclaimer.network.HelmReadoutPayload.clientHandler = com.voidreclaimer.client.input.ClientPilotController::onReadout;
