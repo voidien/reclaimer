@@ -376,6 +376,12 @@ final class CodexView {
                 : Optional.empty();
     }
 
+    /** The item whose uses {@code page} opens: its {@code recipes} item, when the recipe viewer shows a recipe that uses it now (UI 4.2g). */
+    static Optional<ItemStack> uses(CodexEntry page) {
+        return RecipeViewer.present() ? page.recipes().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).filter(RecipeViewer::hasUses)
+                : Optional.empty();
+    }
+
     /** Opens {@code stack}'s Ponder scenes; Ponder's back button and Esc come back here. */
     static void openPonder(ItemStack stack) {
         net.createmod.catnip.gui.ScreenOpener.transitionTo(net.createmod.ponder.foundation.ui.PonderUI.of(stack));

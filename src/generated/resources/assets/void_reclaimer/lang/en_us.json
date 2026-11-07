@@ -1350,6 +1350,7 @@
   "replicator.void_reclaimer.codex.recipes": "Recipes",
   "replicator.void_reclaimer.codex.systems": "Systems",
   "replicator.void_reclaimer.codex.unbound": "Not bound",
+  "replicator.void_reclaimer.codex.uses": "Uses",
   "replicator.void_reclaimer.collect": "Collect output",
   "replicator.void_reclaimer.cost_tooltip": "%s: %s held, %s needed",
   "replicator.void_reclaimer.description.aeronautics_adjustable_burner": "Heats the air in an envelope above it; the signal sets how hard.",
