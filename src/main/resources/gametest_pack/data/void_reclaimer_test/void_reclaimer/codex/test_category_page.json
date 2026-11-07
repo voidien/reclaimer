@@ -1,0 +1,6 @@
+{
+  "order": 1000,
+  "category": "void_reclaimer_test:test_category",
+  "title": "A page in a pack's category",
+  "text": "Open from the start, last of all by its order, under the pack's own heading."
+}

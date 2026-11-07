@@ -1,5 +1,6 @@
 {
   "after": "void_reclaimer:awakening",
+  "category": "void_reclaimer:self",
   "icon": "void_reclaimer:drone_hull",
   "keys": [
     "key.void_reclaimer.assembly"

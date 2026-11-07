@@ -1,5 +1,6 @@
 {
   "after": "void_reclaimer:awakening",
+  "category": "void_reclaimer:basics",
   "icon": "void_reclaimer:thruster_mk1",
   "keys": [
     "key.void_reclaimer.toggle_dampener",

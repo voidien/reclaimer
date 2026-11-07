@@ -488,6 +488,50 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         return super.keyPressed(key, scan, modifiers);
     }
 
+    /**
+     * The item under the mouse, for JEI's recipe and uses keys (UI 4.6c): a list row's result, a ghost cell or the Grid's result, or a
+     * queued job. Null over anything else.
+     */
+    @javax.annotation.Nullable
+    public ReplicatorScreen.ItemHit itemAt(double mouseX, double mouseY) {
+        if (minecraft == null || minecraft.level == null) {
+            return null;
+        }
+        if (grid) {
+            List<ItemStack> pattern = minecraft.level.getBlockEntity(menu.pos()) instanceof FabricatorBlockEntity fabricator ? fabricator.pattern() : List.of();
+            for (int cell = 0; cell < Math.min(pattern.size(), FabricatorBlockEntity.PATTERN_SLOTS); cell++) {
+                int cx = leftPos + GRID_X + (cell % 3) * ROW;
+                int cy = topPos + GRID_Y + (cell / 3) * ROW;
+                if (!pattern.get(cell).isEmpty() && inside(mouseX, mouseY, cx - 1, cy - 1, ROW, ROW)) {
+                    return new ReplicatorScreen.ItemHit(pattern.get(cell), cx, cy, 16, 16);
+                }
+            }
+            RecipeHolder<CraftingRecipe> recipe = laidRecipe();
+            int rx = leftPos + RESULT_X;
+            int ry = topPos + RESULT_Y;
+            if (recipe != null && inside(mouseX, mouseY, rx - 1, ry - 1, ROW, ROW)) {
+                return new ReplicatorScreen.ItemHit(recipe.value().getResultItem(minecraft.level.registryAccess()), rx, ry, 16, 16);
+            }
+        } else {
+            int x = leftPos + LIST_X;
+            int y = topPos + LIST_Y;
+            for (int i = scroll; i < Math.min(shown.size(), scroll + ROWS); i++) {
+                int rowY = y + (i - scroll) * ROW;
+                if (inside(mouseX, mouseY, x, rowY, LIST_WIDTH - SCROLL_WIDTH - 2, ROW)) {
+                    return new ReplicatorScreen.ItemHit(shown.get(i).value().getResultItem(minecraft.level.registryAccess()), x + 1, rowY + 1, 16, 16);
+                }
+            }
+        }
+        for (int i = 0; i < frameJobs.size() && i < 9; i++) {
+            int cx = leftPos + QUEUE_X + (i % QUEUE_COLUMNS) * FabricatorMenu.STEP;
+            int cy = topPos + QUEUE_Y + (i / QUEUE_COLUMNS) * FabricatorMenu.STEP;
+            if (inside(mouseX, mouseY, cx - 1, cy - 1, FabricatorMenu.STEP, FabricatorMenu.STEP)) {
+                return new ReplicatorScreen.ItemHit(frameJobs.get(i).result(), cx, cy, 16, 16);
+            }
+        }
+        return null;
+    }
+
     private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
