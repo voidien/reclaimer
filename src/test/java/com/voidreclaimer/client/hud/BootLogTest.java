@@ -37,8 +37,23 @@ class BootLogTest {
         for (String id : sensors) {
             String key = SystemsBoot.onlineKey("item.void_reclaimer." + id);
             assertTrue(lang.has(key), id + " has no line " + key);
-            assertFalse(lang.get(key).getAsString().contains("%"), key + " takes no arguments");
+            String line = lang.get(key).getAsString();
+            assertEquals(SystemsBoot.keys(key).size(), line.split("%s", -1).length - 1, key + " has a placeholder for each key it is given: " + line);
+            assertFalse(line.contains("%") && SystemsBoot.keys(key).isEmpty(), key + " takes no arguments");
+            for (String mapping : SystemsBoot.keys(key)) {
+                assertTrue(lang.has(mapping), key + " names a key mapping with no name: " + mapping);
+            }
         }
+    }
+
+    @Test
+    void ourLinesNameTheKeysThatWorkTheSensorAndNoOtherLineDoes() {
+        assertEquals(List.of("key.void_reclaimer.relic_scan"), SystemsBoot.keys("item.void_reclaimer.relic_scanner.online"));
+        assertEquals(List.of("key.void_reclaimer.signal_map"), SystemsBoot.keys("item.void_reclaimer.signal_mapper.online"));
+        assertEquals(List.of("key.void_reclaimer.sensor_pulse"), SystemsBoot.keys("item.void_reclaimer.dust_sensor.online"));
+        assertEquals(List.of(), SystemsBoot.keys("item.void_reclaimer.wreck_finder.online"), "the Wreck Finder has no key");
+        assertEquals(List.of(), SystemsBoot.keys("item.addon.radar.online"), "an addon's line is given no key");
+        assertEquals(List.of(), SystemsBoot.keys(BootLayer.FRAME_LOG));
     }
 
     @Test
