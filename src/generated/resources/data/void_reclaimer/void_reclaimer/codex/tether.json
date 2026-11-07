@@ -1,0 +1,17 @@
+{
+  "after": "void_reclaimer:first_structure",
+  "icon": "void_reclaimer:tether_anchor",
+  "keys": [
+    "key.void_reclaimer.recall"
+  ],
+  "order": 80,
+  "recipes": "void_reclaimer:tether_anchor",
+  "text": {
+    "translate": "codex.void_reclaimer.tether.text",
+    "with": [
+      {
+        "keybind": "key.void_reclaimer.recall"
+      }
+    ]
+  }
+}

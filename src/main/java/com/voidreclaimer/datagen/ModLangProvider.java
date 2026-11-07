@@ -1080,6 +1080,50 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.helm.title", "Helm linked");
         add("hint.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s up and down, "
                 + "%7$s and %8$s roll it. %9$s gets me up.");
+        // Codex pages (BuiltinCodex): one system each, in the AI's voice; a placeholder is a keybind the entry's data gives.
+        add("codex.void_reclaimer.flight.title", "Flight");
+        add("codex.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. Nothing pulls me "
+                + "here: what I start, I keep. With the dampener on, letting go brakes me to a stop and a turn carries my speed round; %7$s "
+                + "switches it off, and then I drift. Every part adds mass, and more mass needs more thrust.");
+        add("codex.void_reclaimer.energy.title", "Energy");
+        add("codex.void_reclaimer.energy.text", "Thrust, the dampener's braking, tools and the Replicator all draw on my energy, and sunlight "
+                + "refills it; a Solar Core takes in more. When it runs out, thrusters, tools and the Replicator go offline and I drift until "
+                + "it recovers to 5%%. In the dark a trickle still charges.");
+        add("codex.void_reclaimer.dust.title", "Cosmic Dust");
+        add("codex.void_reclaimer.dust.text", "Dust drifts in clouds I can't see. Inside one I slow down, and my reserve fills on its own, "
+                + "faster while I fly through it: Metallic, Silicate, Ice and Carbon, each from its own clouds. I hold 200 of each kind, more "
+                + "with storage pods and Compressors.");
+        add("codex.void_reclaimer.dust_sensor.title", "Dust Sensor");
+        add("codex.void_reclaimer.dust_sensor.text", "Once it is fitted, %s sends a pulse. Its echo gives a rough heading to the nearest cloud "
+                + "and how strong it is.");
+        add("codex.void_reclaimer.replicator.title", "Replicator");
+        add("codex.void_reclaimer.replicator.text", "%s opens it. It turns dust into parts, tools and machines. The price is paid when a job "
+                + "starts, so I can only start what my body can hold. It works through up to five jobs in order, and more designs open as I "
+                + "reach milestones.");
+        add("codex.void_reclaimer.body.title", "Body");
+        add("codex.void_reclaimer.body.text", "My body is built from parts: a frame, a core, thrusters, tools, storage and sensors. The Body "
+                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries, and a bigger "
+                + "frame takes my parts with it.");
+        add("codex.void_reclaimer.tools.title", "Tools");
+        add("codex.void_reclaimer.tools.text", "A tool works from an empty hand, and rock breaks only to a drill. Hold %s to choose which tool "
+                + "is active.");
+        add("codex.void_reclaimer.backup_core.title", "Backup Cores");
+        add("codex.void_reclaimer.backup_core.text", "When my body is lost, I wake again at a Backup Core. I can keep up to three, each "
+                + "holding up to three charges; a charge costs 10 Metallic and 10 Silicate, or sunlight refills it slowly. Waking in deep "
+                + "space costs nothing.");
+        add("codex.void_reclaimer.tether.title", "Tether");
+        add("codex.void_reclaimer.tether.text", "Clipped to a Tether Anchor, I can drift a little way before the line pulls me back. Far "
+                + "from it, hold %s to be reeled home.");
+        add("codex.void_reclaimer.machines.title", "Machines");
+        add("codex.void_reclaimer.machines.text", "Machines float where I place them. The Electrolyzer, Spinner and Cloud Siphon run on "
+                + "rotation or Forge Energy and turn dust and ice into what the Replicator can't make. Each one's scene shows how it is set "
+                + "up.");
+        add("codex.void_reclaimer.helm.title", "Helm");
+        add("codex.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s "
+                + "up and down, %7$s and %8$s roll it. %9$s gets me up, and holding %10$s lets me look around.");
+        add("codex.void_reclaimer.earth.title", "Ruined Earth");
+        add("codex.void_reclaimer.earth.text", "Earth lies through the Atmospheric Portal, ruined. A Terraforming Spire heals the "
+                + "256-block sector it stands in, one Spire to a sector, and sixteen sectors, four by four, make the ground whole.");
         add("jei.void_reclaimer.time", "%s s");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");

@@ -1,0 +1,36 @@
+{
+  "after": "void_reclaimer:awakening",
+  "icon": "void_reclaimer:thruster_mk1",
+  "keys": [
+    "key.void_reclaimer.toggle_dampener",
+    "key.void_reclaimer.orbit_camera"
+  ],
+  "order": 0,
+  "recipes": "void_reclaimer:thruster_mk1",
+  "text": {
+    "translate": "codex.void_reclaimer.flight.text",
+    "with": [
+      {
+        "keybind": "key.forward"
+      },
+      {
+        "keybind": "key.left"
+      },
+      {
+        "keybind": "key.back"
+      },
+      {
+        "keybind": "key.right"
+      },
+      {
+        "keybind": "key.jump"
+      },
+      {
+        "keybind": "key.sneak"
+      },
+      {
+        "keybind": "key.void_reclaimer.toggle_dampener"
+      }
+    ]
+  }
+}

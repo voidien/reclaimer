@@ -1,0 +1,15 @@
+{
+  "after": "void_reclaimer:awakening",
+  "keys": [
+    "key.void_reclaimer.replicator"
+  ],
+  "order": 40,
+  "text": {
+    "translate": "codex.void_reclaimer.replicator.text",
+    "with": [
+      {
+        "keybind": "key.void_reclaimer.replicator"
+      }
+    ]
+  }
+}

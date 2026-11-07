@@ -1,0 +1,67 @@
+package com.voidreclaimer.api.codex;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.milestone.Milestone;
+import com.voidreclaimer.registry.ModCodecs;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * One page of the Codex: a system the AI has, in its own voice, with the keys that work it and where to see more (docs/design/ui.md,
+ * "The Codex"). Entries live in the synced datapack registry {@code void_reclaimer:codex}, so a datapack or addon adds pages for its own
+ * systems.
+ *
+ * <p>Texts default to translation keys from the id ({@code codex.<ns>.<path>.title} and {@code .text}); a datapack without a resource
+ * pack can give them inline. A text that names a key gives it as a keybind component ({@code {"keybind": "key.jump"}}), so it names the
+ * key the player has bound. Every id here is read as ours when bare, and an id nothing has (a removed mod's item) is kept: the page
+ * then shows no icon or link for it, and the entry still loads.
+ *
+ * @param after   a milestone the player must have reached before the page shows; none shows it from the start
+ * @param order   where it sits in the list (lower first; ties sort by id)
+ * @param icon    the item drawn beside the title
+ * @param keys    the key mappings the page lists with the keys the player has bound, by name ({@code key.void_reclaimer.recall}); a
+ *                name no key mapping has is left out
+ * @param ponder  an item or block whose Ponder scenes the page opens
+ * @param recipes an item whose recipes the page opens in JEI, when JEI is installed
+ */
+public record CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Optional<ResourceLocation> icon, List<String> keys,
+                         Optional<ResourceLocation> ponder, Optional<ResourceLocation> recipes, Optional<Component> title,
+                         Optional<Component> text) {
+    public static final int DEFAULT_ORDER = 100;
+
+    public static final Codec<CodexEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            ModCodecs.key(VoidReclaimerRegistries.MILESTONE).optionalFieldOf("after").forGetter(CodexEntry::after),
+            Codec.INT.optionalFieldOf("order", DEFAULT_ORDER).forGetter(CodexEntry::order),
+            ModCodecs.ID.optionalFieldOf("icon").forGetter(CodexEntry::icon),
+            Codec.STRING.listOf().optionalFieldOf("keys", List.of()).forGetter(CodexEntry::keys),
+            ModCodecs.ID.optionalFieldOf("ponder").forGetter(CodexEntry::ponder),
+            ModCodecs.ID.optionalFieldOf("recipes").forGetter(CodexEntry::recipes),
+            ComponentSerialization.CODEC.optionalFieldOf("title").forGetter(CodexEntry::title),
+            ComponentSerialization.CODEC.optionalFieldOf("text").forGetter(CodexEntry::text)
+    ).apply(instance, CodexEntry::new));
+
+    public CodexEntry {
+        keys = List.copyOf(keys);
+    }
+
+    /** What the page's title says. */
+    public Component title(ResourceLocation id) {
+        return title.orElseGet(() -> Component.translatable(key(id, ".title")));
+    }
+
+    /** What the page says, naming the bound keys. */
+    public Component text(ResourceLocation id) {
+        return text.orElseGet(() -> Component.translatable(key(id, ".text")));
+    }
+
+    /** The lang key of an entry's {@code suffix} text: {@code codex.<ns>.<path><suffix>}. */
+    public static String key(ResourceLocation id, String suffix) {
+        return "codex." + id.getNamespace() + "." + id.getPath() + suffix;
+    }
+}

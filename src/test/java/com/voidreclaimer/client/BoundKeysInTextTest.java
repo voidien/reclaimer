@@ -89,6 +89,20 @@ class BoundKeysInTextTest {
             check(lang, "hint.void_reclaimer." + name + ".title", hint.get("title"), "hint " + name, problems);
             check(lang, "hint.void_reclaimer." + name + ".text", hint.get("text"), "hint " + name, problems);
         }
+        for (Path file : files("/data/void_reclaimer/void_reclaimer/codex")) {
+            String name = file.getFileName().toString().replace(".json", "");
+            JsonObject page = read(file);
+            check(lang, "codex.void_reclaimer." + name + ".title", page.get("title"), "codex " + name, problems);
+            check(lang, "codex.void_reclaimer." + name + ".text", page.get("text"), "codex " + name, problems);
+            if (page.has("keys")) {
+                for (JsonElement key : page.getAsJsonArray("keys")) {
+                    // The list shows our own keys only: vanilla's names ("Jump") read wrong in space.
+                    if (!(key.getAsString().startsWith("key.void_reclaimer.") && lang.has(key.getAsString()))) {
+                        problems.add("codex " + name + ": keys names no key mapping of ours: " + key.getAsString());
+                    }
+                }
+            }
+        }
         assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 

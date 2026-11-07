@@ -1,0 +1,7 @@
+{
+  "after": "void_reclaimer:first_dust",
+  "icon": "void_reclaimer:backup_core",
+  "order": 70,
+  "ponder": "void_reclaimer:backup_core",
+  "recipes": "void_reclaimer:backup_core"
+}

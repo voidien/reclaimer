@@ -1,0 +1,17 @@
+{
+  "after": "void_reclaimer:first_dust",
+  "icon": "void_reclaimer:mechanical_drill",
+  "keys": [
+    "key.void_reclaimer.module_wheel"
+  ],
+  "order": 60,
+  "recipes": "void_reclaimer:mechanical_drill",
+  "text": {
+    "translate": "codex.void_reclaimer.tools.text",
+    "with": [
+      {
+        "keybind": "key.void_reclaimer.module_wheel"
+      }
+    ]
+  }
+}
