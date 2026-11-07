@@ -59,7 +59,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEntity, com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.Clearable {
     public enum Start {
-        STARTED, BUSY, WRONG_WORLD, NOT_ASSEMBLED, OFF_PLANET, SECTOR_RESTORED, NO_PROFILE, NO_CATALYST, NO_WATER, NO_SLURRY, NO_ROTATION;
+        STARTED, BUSY, WRONG_WORLD, NOT_ASSEMBLED, OFF_PLANET, SECTOR_RESTORED, NO_PROFILE, NO_CATALYST, NO_WATER, NO_SLURRY, NO_ROTATION,
+        /** Another tower in the same sector is charging or pulsing: one tower at work per sector, so one pays for it. */
+        SECTOR_BUSY;
 
         /** The name scripts and lang keys use. */
         public String key() {
@@ -146,6 +148,40 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         return charging;
     }
 
+    /**
+     * Whether the charge is full and held: another tower in this sector is pulsing, so this one waits without paying. It pays when that
+     * pulse ends, or not at all if that pulse restored the sector. Server side; a client reads it from the goggles.
+     */
+    public boolean waiting() {
+        return charging && charge >= Config.SPIRE_CHARGE_TICKS.get() && level instanceof ServerLevel server && sector() != Sectors.NONE
+                && otherAtWork(server, sector(), true);
+    }
+
+    /**
+     * Whether another tower in {@code sector} is pulsing over it, or with {@code pulsingOnly} false also charging there. Only towers in
+     * loaded chunks count ({@link Spires}' list, which keeps a pulsing tower even once its frame falls), and each is read live, so a stale
+     * row never holds a sector. A pulse counts by the sector it restores, so a debug pulse that names none holds nothing.
+     */
+    private boolean otherAtWork(ServerLevel server, int sector, boolean pulsingOnly) {
+        for (SpireList.Entry entry : Spires.of(server).spires()) {
+            if (entry.sector() != sector || entry.pos().equals(worldPosition) || !server.isLoaded(entry.pos())) {
+                continue;
+            }
+            if (server.getBlockEntity(entry.pos()) instanceof SpireBlockEntity other && !other.isRemoved()
+                    && (other.running() ? other.sector == sector : !pulsingOnly && other.charging && other.sector() == sector)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Lists the tower as soon as its chunk loads, so a tower that was charging or pulsing holds its sector before its first tick. */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        Spires.note(this);
+    }
+
     /** How far the charge has come, 0 to 1; 0 when none is under way. */
     public float chargeProgress() {
         return charging ? Math.min(1f, charge / Math.max(1, Config.SPIRE_CHARGE_TICKS.get())) : 0f;
@@ -229,8 +265,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     }
 
     /**
-     * Starts the charge for a pulse over the tower's sector, if the tower stands in one that is not restored yet, none is
-     * under way, the cost is there and the shaft turns. {@link Start#STARTED} means charging has begun.
+     * Starts the charge for a pulse over the tower's sector, if the tower stands in one that is not restored yet, none is under way
+     * here or at another tower in the sector ({@link Start#SECTOR_BUSY}), the cost is there and the shaft turns. {@link Start#STARTED} means charging has begun.
      */
     public Start tryStart() {
         Start blocked = blocked();
@@ -240,6 +276,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         charging = true;
         charge = 0f;
         setChanged();
+        // Listed at once, so a second tower in the sector asked in this same tick is refused.
+        Spires.note(this);
         level.playSound(null, worldPosition, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 0.6f);
         return Start.STARTED;
     }
@@ -262,6 +300,9 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         }
         if (SectorMap.of(level).isRestored(here)) {
             return Start.SECTOR_RESTORED;
+        }
+        if (level instanceof ServerLevel server && otherAtWork(server, here, false)) {
+            return Start.SECTOR_BUSY;
         }
         if (profile(level).isEmpty()) {
             return Start.NO_PROFILE;
@@ -293,6 +334,9 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     private String goggleState() {
         if (running()) {
             return "goggles.void_reclaimer.spire.pulse";
+        }
+        if (waiting()) {
+            return "goggles.void_reclaimer.spire.waiting";
         }
         if (charging) {
             return "goggles.void_reclaimer.spire.charging";
@@ -337,7 +381,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         com.voidreclaimer.machine.MachineGoggles.say(lines, ChatFormatting.GRAY, "spire.slurry", client ? slurrySeen : slurry.getFluidAmount(), Config.SPIRE_SLURRY.get());
     }
 
-    /** One tick of the charge: stops if the tower fell; waits while the shaft is still; pays and fires at the end. */
+    /** One tick of the charge: stops if the tower fell; waits while the shaft is still or another tower here pulses; pays and fires at the end. */
     private void chargeTick(ServerLevel server) {
         if (!assembled) {
             charging = false;
@@ -353,10 +397,15 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         if (charge < Config.SPIRE_CHARGE_TICKS.get()) {
             return;
         }
+        int here = sector();
+        // Another tower here is pulsing (its chunk was unloaded when this one started): hold the full charge and pay nothing until it ends.
+        if (here != Sectors.NONE && !SectorMap.of(server).isRestored(here) && otherAtWork(server, here, true)) {
+            charge = Config.SPIRE_CHARGE_TICKS.get();
+            return;
+        }
         charging = false;
         charge = 0f;
         setChanged();
-        int here = sector();
         // Another tower may have finished this sector during the charge, or the numbers changed: nothing is paid then.
         if (here == Sectors.NONE || SectorMap.of(server).isRestored(here) || !pay()) {
             return;

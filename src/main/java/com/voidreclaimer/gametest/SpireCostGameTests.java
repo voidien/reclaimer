@@ -8,6 +8,7 @@ import com.voidreclaimer.registry.ModFluids;
 import com.voidreclaimer.registry.ModMaterials;
 import com.voidreclaimer.terraform.SpireAssembly;
 import com.voidreclaimer.terraform.SpireBlockEntity;
+import com.voidreclaimer.terraform.Spires;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -215,5 +216,65 @@ public final class SpireCostGameTests {
             earth.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2)).forEach(ItemEntity::discard);
             helper.succeed();
         });
+    }
+
+    /**
+     * One tower at work per sector (the review's bug: two towers both paid for one sector). Two towers stand in sector 14, away from the
+     * others' row. While one charges the other is refused; a tower that is already charging when the other pulses (its chunk was
+     * unloaded when this one started) holds its full charge and pays nothing until that pulse is gone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void oneTowerAtWorkPerSector(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        BlockPos firstPos = new BlockPos(20, 200, 420);
+        BlockPos secondPos = new BlockPos(52, 200, 420);
+        SpireGameTests.forceChunks(earth, firstPos, 8, true);
+        SpireGameTests.forceChunks(earth, secondPos, 8, true);
+        helper.runAfterDelay(5, () -> NaniteGameTests.whenEntitiesTick(helper, earth, firstPos, () -> {
+            try {
+                SpireTowerGameTests.clear(earth, firstPos);
+                SpireTowerGameTests.clear(earth, secondPos);
+                SpireBlockEntity first = SpireTowerGameTests.build(helper, earth, firstPos);
+                SpireBlockEntity second = SpireTowerGameTests.build(helper, earth, secondPos);
+                helper.assertTrue(first.sector() == second.sector() && first.sector() != com.voidreclaimer.earth.Sectors.NONE, "the towers are not in one sector");
+                load(first);
+                load(second);
+                first.setSpeed(64f);
+                second.setSpeed(64f);
+                helper.assertTrue(first.tryStart() == SpireBlockEntity.Start.STARTED, "the first tower did not start");
+                helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.SECTOR_BUSY, "a second tower started while the first charged");
+                helper.assertFalse(second.charging(), "the refused tower is charging");
+
+                // Taking the first tower down ends its charge, so the second may start; then the first, standing again, pulses over the
+                // sector, as a tower whose chunk was unloaded when the second started would once it loads.
+                SpireAssembly.disassemble(first);
+                turn(first, 64f, 1);
+                helper.assertFalse(first.charging(), "the fallen tower still charges");
+                helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.STARTED, "the second tower did not start once the first fell");
+                helper.assertTrue(SpireAssembly.assemble(first) == SpireAssembly.Result.ASSEMBLED, "the first tower did not stand again");
+                first.start(1, 1_000, first.sector());
+                Spires.note(first);
+                int ticks = Config.SPIRE_CHARGE_TICKS.get();
+                for (int i = 0; i < ticks * 2; i++) {
+                    turn(second, 128f, 1);
+                }
+                helper.assertTrue(second.charging() && second.waiting() && !second.running(), "the second tower did not wait: charging "
+                        + second.charging() + ", running " + second.running());
+                helper.assertTrue(second.catalyst().getStackInSlot(0).getCount() == 2 && second.waterTank().getFluidAmount() == Config.SPIRE_WATER.get() + 100,
+                        "the waiting tower paid");
+
+                // The pulse is gone: the held charge pays and leaves at once.
+                SpireTowerGameTests.clear(earth, firstPos);
+                turn(second, 128f, 1);
+                helper.assertTrue(!second.charging() && second.running(), "the held charge did not fire once the sector was free");
+                helper.assertTrue(second.catalyst().getStackInSlot(0).getCount() == 2 - Config.SPIRE_CATALYSTS.get(), "catalysts left " + second.catalyst().getStackInSlot(0));
+                helper.succeed();
+            } finally {
+                SpireTowerGameTests.clear(earth, firstPos);
+                SpireTowerGameTests.clear(earth, secondPos);
+                SpireGameTests.forceChunks(earth, firstPos, 8, false);
+                SpireGameTests.forceChunks(earth, secondPos, 8, false);
+            }
+        }));
     }
 }

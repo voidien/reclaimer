@@ -79,6 +79,12 @@ public final class SpirePeripheral implements GenericPeripheral {
         return spire.charging();
     }
 
+    /** Whether the charge is full and held while another tower in the sector pulses: it pays when that pulse ends, or never if it restored the sector. */
+    @LuaFunction(mainThread = true)
+    public final boolean isWaiting(SpireBlockEntity spire) {
+        return spire.waiting();
+    }
+
     /** How far the charge has come, 0 to 1 (0 when none is under way). */
     @LuaFunction(mainThread = true)
     public final double getCharge(SpireBlockEntity spire) {
@@ -130,7 +136,7 @@ public final class SpirePeripheral implements GenericPeripheral {
     /**
      * Charges and fires the Genesis Pulse, as a right-click would. Returns {@code true}, or {@code false} and why:
      * "busy", "wrong_world" (only on ruined Earth), "not_assembled", "off_planet", "sector_restored", "no_profile",
-     * "no_catalyst", "no_water", "no_slurry" or "no_rotation".
+     * "no_catalyst", "no_water", "no_slurry", "no_rotation" or "sector_busy" (another tower in the sector is charging or pulsing).
      */
     @LuaFunction(mainThread = true)
     public final MethodResult pulse(SpireBlockEntity spire) {
