@@ -86,4 +86,16 @@ public final class RecipeRows {
         }
         return scroll;
     }
+
+    /** Where a list shows an entry: its scroll, and the visible row the entry is on. */
+    public record Place(int scroll, int slot) {}
+
+    /**
+     * Where the list scrolls when the entry the keyboard was on, on visible row {@code slot}, has moved to {@code index} of {@code count}
+     * after a sort: on the same row if the list can scroll that far, else as near as its ends allow, so the focus moves with the entry.
+     */
+    public static Place follow(int index, int slot, int visible, int count) {
+        int scroll = Math.clamp(index - slot, 0, Math.max(0, count - visible));
+        return new Place(scroll, index - scroll);
+    }
 }

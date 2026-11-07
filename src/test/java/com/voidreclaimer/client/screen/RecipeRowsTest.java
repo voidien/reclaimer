@@ -74,6 +74,15 @@ class RecipeRowsTest {
         assertEquals(5, RecipeRows.scrollAfter(3, 5, 4, 9, true), "and no further");
     }
 
+    @Test
+    void theFocusMovesWithItsRecipeWhenTheListSortsAgain() {
+        // Six rows show of thirty: the Fabricator's list.
+        assertEquals(new RecipeRows.Place(8, 2), RecipeRows.follow(10, 2, 6, 30), "the same row, the list scrolled under it");
+        assertEquals(new RecipeRows.Place(0, 1), RecipeRows.follow(1, 4, 6, 30), "near the top the list can't scroll back far enough");
+        assertEquals(new RecipeRows.Place(24, 5), RecipeRows.follow(29, 0, 6, 30), "near the end the row moves down instead");
+        assertEquals(new RecipeRows.Place(0, 3), RecipeRows.follow(3, 0, 6, 4), "a short list never scrolls");
+    }
+
     /** {@code text} in English, from our lang file; a key it lacks fails the test. */
     private static String english(Component text) {
         StringBuilder out = new StringBuilder();
