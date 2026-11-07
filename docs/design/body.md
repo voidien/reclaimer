@@ -4,7 +4,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 **Phase 5a**
 - **Parts:** items with a default `part_stats` component. The body (`BodyData` attachment) holds a frame, a core, and per-kind slot lists sized by the frame. Stats are computed purely in `BodyStats`.
-- **Size classes:** Drone 0.4 / Mech 1.2 / Ship 3.0 (`generic.scale`). The frame also sets max health, reach, dust intake, base inventory rows, mass budget and slot counts.
+- **Size classes:** Drone 0.4 / Mech 1.2 / Ship 3.0 (`generic.scale`). The Ship size class shows to the player as **Frigate** (the owner's call, 2026-11-06; UI 7.1a): its items, chassis, size and descriptions read "Frigate", while its id `ship`, item ids (`ship_keel`), saves and datapacks keep "ship". Ships built from blocks are "vessels" (7.1b). The frame also sets max health, reach, dust intake, base inventory rows, mass budget and slot counts.
 - **Mass is a soft limit** (handling and energy penalty over budget). **Tier gate:** part tier ≤ core tier.
 - **Inventory:** hotbar + frame base rows + storage rows (max 36). Locked slots take nothing new but can be emptied; creative is exempt.
 - **Modules:** sensor and tool modules work only when installed. Tools are used with an empty main hand; the module wheel (hold Left Alt) picks the active one. Nanite: right-click space, or sneak + right-click a block.

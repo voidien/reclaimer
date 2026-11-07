@@ -41,7 +41,7 @@ public final class ClientConfig {
 
         BUILDER.push("sensor");
         COCKPIT_CAMERA = BUILDER
-                .comment("First person in a big ship (Ship, Shuttle, Titan): put the camera at the cockpit and hide the hand. Off keeps the player's eyes.")
+                .comment("First person in a big body (Frigate, Shuttle, Titan): put the camera at the cockpit and hide the hand. Off keeps the player's eyes.")
                 .define("cockpitCamera", true);
         CLOUD_SCANNER = BUILDER
                 .comment("Dust Sensor scanner view: outline nearby dust clouds in the world (toggle in game with the scanner key).")

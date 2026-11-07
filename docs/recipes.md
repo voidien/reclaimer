@@ -201,6 +201,11 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `ship_engine_nacelle` | Engine Nacelle | parts | 30 / 20 / 10 / 24 | 70 s |  | 3 |  |
 | `ship_engine_nacelle_mk2` | Engine Nacelle Mk II | parts | 70 / 50 / 30 / 60 | 140 s |  | 3 |  |
 | `filter_cartridge` | Filter Cartridge x4 | parts | 6 / 2 / 2 / 6 | 20 s |  |  |  |
+| `ship_bow` | Frigate Bow | parts | 24 / 18 / 12 / 16 | 60 s |  | 3 |  |
+| `ship_bridge` | Frigate Bridge | parts | 30 / 22 / 14 / 20 | 70 s |  | 3 |  |
+| `ship_core_kit` | Frigate Core Kit x3 | parts | 150 / 114 / 74 / 102 | 300 s |  | 3 |  |
+| `ship_keel` | Frigate Keel | parts | 120 / 90 / 60 / 80 | 240 s |  | 3 |  |
+| `ship_wing` | Frigate Wing | parts | 18 / 14 / 8 / 12 | 45 s |  | 3 |  |
 | `gyro_stabiliser` | Gyro Stabiliser | parts | 80 / 60 / 40 / 60 | 150 s |  | 3 | Ship up |
 | `ship_hardpoint` | Hardpoint | parts | 12 / 8 / 6 / 10 | 40 s |  | 3 |  |
 | `hull_plating_mk2` | Hull Plating Mk II | parts | 120 / 60 / 30 / 20 | 150 s |  | 3 |  |
@@ -209,11 +214,6 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `landing_module` | Landing Module | parts | 40 / 30 / 20 / 20 | 60 s |  | 1 |  |
 | `ship_rcs_cluster` | RCS Cluster | parts | 14 / 10 / 8 / 12 | 40 s |  | 3 |  |
 | `ship_sensor_mast` | Sensor Mast | parts | 14 / 10 / 8 / 12 | 40 s |  | 3 |  |
-| `ship_bow` | Ship Bow | parts | 24 / 18 / 12 / 16 | 60 s |  | 3 |  |
-| `ship_bridge` | Ship Bridge | parts | 30 / 22 / 14 / 20 | 70 s |  | 3 |  |
-| `ship_core_kit` | Ship Core Kit x3 | parts | 150 / 114 / 74 / 102 | 300 s |  | 3 |  |
-| `ship_keel` | Ship Keel | parts | 120 / 90 / 60 / 80 | 240 s |  | 3 |  |
-| `ship_wing` | Ship Wing | parts | 18 / 14 / 8 / 12 | 45 s |  | 3 |  |
 | `shuttle_aft` | Shuttle Aft Section | parts | 28 / 22 / 14 / 20 | 70 s |  | 3 |  |
 | `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 130 / 98 / 64 / 85 | 270 s |  | 3 |  |
 | `shuttle_dome` | Shuttle Dome | parts | 20 / 15 / 10 / 14 | 50 s |  | 3 |  |
@@ -226,7 +226,7 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 | `toxic_air_filter` | Toxic Air Filter | parts | 40 / 30 / 30 / 20 | 90 s |  | 1 |  |
 | `uplink_module` | Uplink Module | parts | 60 / 40 / 40 / 30 | 90 s |  | 2 | Ship up |
 | `ship_ventral_fin` | Ventral Fin | parts | 16 / 12 / 8 / 10 | 45 s |  | 3 |  |
-| `ship_shell_parts` | Remote Shell: Ship | tools | 950 / 700 / 380 / 585 | 780 s |  |  |  |
+| `ship_shell_parts` | Remote Shell: Frigate | tools | 950 / 700 / 380 / 585 | 780 s |  |  |  |
 | `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 490 / 365 / 200 / 280 | 390 s |  |  |  |
 
 ### Dyson Tier 2 (locked in survival)
