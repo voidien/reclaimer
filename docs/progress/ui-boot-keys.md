@@ -1,7 +1,0 @@
-## Systems online: our own boot lines name the keys that work the sensor, as bound
-- The owner's answer of 2026-11-07 on the decisions page (call "The lines name no keys", 3.2b): "Name the keys in our own lines". `SystemsBoot.keys(line)` lists the key mappings each of our `.online` lines names, and `BootLayer` gives them to the line as keybind arguments, so the chat says the key the player has bound: "Relic Scanner online. J sends its long-range ping, ...". Five lines name a key: the Dust Sensor's pulse, the Signal Mapper's hide, the Ore Prospector's and the Mind's Eye's ore pick, and the Relic Scanner's ping. A pack's or an addon's line still names none, since nothing can pass it a key.
-- Docs: `docs/design/ui.md` ("Systems online").
-- Tests: `BootLogTest` (+1, and each built-in line has a placeholder for each key it is given, and each key has a name). Fault caught with `tools/fault.py`: with the Relic Scanner given no key, two tests fail. Seen in the client: fitting a Relic Scanner, then a Signal Mapper, wrote "Relic Scanner online. J sends its long-range ping, ..." and "... M hides it or brings it back."
-
-## Decisions pending (for the owner)
-- **Which lines name a key** (made without the owner): the five above. The Wreck Finder and Storm Scanner have no key of their own; the Dust Sensor's Cloud Scanner toggle is left out of its line, which already says what the sensor shows.
