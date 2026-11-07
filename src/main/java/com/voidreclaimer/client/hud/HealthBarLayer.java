@@ -39,7 +39,7 @@ public final class HealthBarLayer {
         int x = graphics.guiWidth() / 2 - HudSlots.HOTBAR_HALF;
         // Bottom edge where the hearts' bottom was (they were 9 tall), the numbers above the bar.
         int y = HealthBarMath.top(graphics.guiHeight(), gui.leftHeight, height);
-        boolean low = health <= max * 0.25f && (gui.getGuiTicks() / 5) % 2 == 0;
+        boolean low = health <= max * 0.25f && Flashing.shown(Flashing.reduced(), gui.getGuiTicks(), 5);
 
         graphics.drawString(mc.font, Math.round(health) + " / " + Math.round(max), x, y - HealthBarMath.NUMBERS_ABOVE, TEXT, true);
         graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, OUTLINE);

@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Replaces the vanilla food bar: ten energy cells in the same slot, right of the hotbar. Empty cells flash red while
- * in low power mode. Drawn only through {@link GuiGraphics#blitSprite} so HUD batching mods keep working.
+ * in low power mode, or stay red with less flashing ({@link Flashing}). Drawn only through {@link GuiGraphics#blitSprite} so HUD batching mods keep working.
  *
  * <p>Each sprite file is a strip of ten identical battery cells (90x9, as the art was delivered), so one cell is the
  * strip's leftmost 9x9: drawing the whole sprite into a 9x9 box squeezed all ten cells into one (a comb).
@@ -47,7 +47,7 @@ public final class EnergyBarLayer {
         Gui gui = mc.gui;
         EnergyData data = player.getData(ModAttachments.ENERGY);
         int halves = data.halfIcons();
-        boolean flash = data.lowPower() && (gui.getGuiTicks() / 10) % 2 == 0;
+        boolean flash = data.lowPower() && Flashing.shown(Flashing.reduced(), gui.getGuiTicks(), 10);
         int right = graphics.guiWidth() / 2 + 91;
         int top = graphics.guiHeight() - gui.rightHeight;
 

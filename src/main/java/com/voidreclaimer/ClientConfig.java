@@ -19,6 +19,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
     public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
+    public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
 
     static {
@@ -55,6 +56,10 @@ public final class ClientConfig {
         PINNED_OBJECTIVE = BUILDER
                 .comment("Show your next objective at the top left, under the dust meter: its name, how far you have come and a bar. The Replicator's Logs tab lists the next three.")
                 .define("pinnedObjective", true);
+        REDUCE_FLASHING = BUILDER
+                .comment("Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells"
+                        + " at low power, the lost signal's countdown, and the static of a weak link or a storm.")
+                .define("reduceFlashing", false);
         HIDDEN_LAYERS = BUILDER
                 .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter, pinned_objective, top_centre (the Dust Sensor's lines, the"
                         + " Ore Prospector's ore and the weather), right_of_hotbar (the flight readout, the tether, the tool module and the Helm's rows),"
