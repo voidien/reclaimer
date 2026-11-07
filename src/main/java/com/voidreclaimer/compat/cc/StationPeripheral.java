@@ -68,6 +68,28 @@ public final class StationPeripheral implements GenericPeripheral {
         return out;
     }
 
+    /**
+     * What sneak-use would do now, without doing it: the numbers the action bar shows, since a computer sees no outline (UI 6.1).
+     * {@code action} is {@code assemble} or {@code set_down}; {@code blocks} what it would gather (or the station's blocks);
+     * {@code limit} the most the core assembles; {@code problem} {@code none} or what {@link #assemble}/{@link #disassemble} would
+     * return instead; {@code count} the blocks that are the problem, or for {@code not_level} the degrees off level.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> preview(StationCoreBlockEntity core) {
+        return preview(StationAssembly.check(core));
+    }
+
+    /** {@link #preview} of {@code check}, for any station heart. */
+    static Map<String, Object> preview(StationAssembly.Check check) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("action", check.setDown() ? "set_down" : "assemble");
+        out.put("blocks", check.blocks());
+        out.put("limit", check.limit());
+        out.put("problem", check.ok() ? "none" : check.outcome().name().toLowerCase(java.util.Locale.ROOT));
+        out.put("count", check.outcome() == StationAssembly.Result.NOT_LEVEL ? (int) Math.round(check.tilt()) : check.problems().size());
+        return out;
+    }
+
     /** How many of the station chest's {@value StationCoreBlockEntity#SLOTS} slots hold something. */
     @LuaFunction(mainThread = true)
     public final int getFilledSlots(StationCoreBlockEntity core) {
