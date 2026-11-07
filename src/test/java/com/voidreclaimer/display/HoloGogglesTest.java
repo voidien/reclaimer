@@ -42,4 +42,10 @@ class HoloGogglesTest {
         assertEquals("holo_readout.addon.gauge", named.getKey());
         assertEquals("addon:gauge", named.getFallback());
     }
+
+    @Test
+    void anAddonsModeIsNamedByItsId() {
+        HoloDisplay radar = HoloDisplay.EMPTY.withMode(ResourceLocation.fromNamespaceAndPath("addon", "radar"), "");
+        assertEquals(List.of("mode", "next"), keys(radar));
+    }
 }

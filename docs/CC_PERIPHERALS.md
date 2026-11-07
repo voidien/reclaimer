@@ -154,6 +154,7 @@ What a player can do at the core by hand.
 | `disassemble()` | sets the station down as blocks: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked` (a clamp holds a ship), `outside_world`, `nothing` or `failed` |
 | `getPosition()` | `{ x, y, z }` where the core is in the world right now |
 | `getFilledSlots()` | how many of the station chest's 27 slots hold something |
+| `preview()` | what sneak-use would do now, changing nothing: `{ action, blocks, limit, problem, count }`; `action` is `assemble` or `set_down`, `problem` is `none` or what `assemble()`/`disassemble()` would return, `count` the blocks that are the problem (or the degrees off level for `not_level`) |
 | `getDronesCharging()` | how many Helper Drones are close enough to charge from this core |
 
 ## Station Anchor (`StationAnchorPeripheral`)
@@ -167,6 +168,7 @@ What a player can do at the anchor by hand.
 | `assemble()` | assembles the connected blocks into a station, as at a Station Core: `assembled`, `already_assembled`, `nothing`, `too_big` or `failed` |
 | `disassemble()` | sets the station down as blocks, as at a Station Core: `disassembled`, `not_assembled`, `not_level`, `blocked`, `docked`, `outside_world`, `nothing` or `failed` |
 | `getMaxBlocks()` | the most blocks it assembles into one station (`station.anchorMaxBlocks`, 2,000) |
+| `preview()` | what sneak-use would do now, changing nothing, as at a Station Core |
 | `getPosition()` | `{ x, y, z }` where the anchor is in the world right now |
 
 ## Docking Clamp (`DockingClampPeripheral`)
@@ -361,7 +363,7 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `setShip()` | shows a miniature of the ship the projector stands on, or else the nearest within 64 blocks |
 | `setMap()` | shows a top-down map of the blocks around the projector, with dust, bodies and ships |
 | `setNetworkMap()` | shows a map of this dimension's relays and what the lit ones reach, zoomed out to show them all |
-| `getMode()` | `"text"`, `"readout"`, `"model"`, `"body"`, `"globe"`, `"ship"` or `"map"` |
+| `getMode()` | `"text"`, `"readout"`, `"model"`, `"body"`, `"globe"`, `"ship"` or `"map"`, or an addon's mode by its whole id (`"addon:radar"`) |
 | `getSource()` | the chosen readout kind's id |
 | `setSource(id)` | shows a readout from now on (a bare id means ours); `true`, or `false, "unknown_source"` |
 | `getSources()` | every readout kind's id, sorted |

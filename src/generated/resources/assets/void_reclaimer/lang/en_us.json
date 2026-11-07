@@ -461,6 +461,7 @@
   "goggles.void_reclaimer.holo.globe_dyson": "Showing: the Dyson Sphere globe",
   "goggles.void_reclaimer.holo.globe_earth": "Showing: the Ruined Earth globe",
   "goggles.void_reclaimer.holo.map": "Showing: a map of the blocks around it",
+  "goggles.void_reclaimer.holo.mode": "Showing: %s",
   "goggles.void_reclaimer.holo.model": "Showing: the model %s",
   "goggles.void_reclaimer.holo.network": "Showing: the relay network",
   "goggles.void_reclaimer.holo.next": "Sneak-use: the next readout",

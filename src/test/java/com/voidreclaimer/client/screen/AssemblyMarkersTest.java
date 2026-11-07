@@ -57,4 +57,15 @@ class AssemblyMarkersTest {
         assertEquals("b", AssemblyMarkers.pick(shown, 18, 0, 6).orElseThrow().name());
         assertTrue(AssemblyMarkers.pick(shown, 40, 0, 6).isEmpty(), "too far from both: a drag, not a pick");
     }
+
+    @Test
+    void aWantedSocketsRingPulsesInItsOwnColour() {
+        int colour = 0xFF7FD4FF;
+        int faint = AssemblyMarkers.pulse(colour, 0);
+        int full = AssemblyMarkers.pulse(colour, AssemblyMarkers.PULSE_MILLIS / 2);
+        assertEquals(AssemblyMarkers.PULSE_MIN_ALPHA, faint >>> 24, "the pulse starts faint but never vanishes");
+        assertEquals(0xFF, full >>> 24, "half way it is solid");
+        assertEquals(faint >>> 24, AssemblyMarkers.pulse(colour, AssemblyMarkers.PULSE_MILLIS) >>> 24, "and it repeats");
+        assertEquals(colour & 0xFFFFFF, full & 0xFFFFFF, "the marker keeps its own colour: the pulse, not a colour, marks it");
+    }
 }

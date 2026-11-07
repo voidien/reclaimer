@@ -19,6 +19,8 @@ import org.lwjgl.glfw.GLFW;
 public final class BackupCoreScreen extends Screen {
     private static final int WIDTH = 220;
     private static final int HEIGHT = 120;
+    /** Sunlight gets its own colour, not energy's cyan (the owner's answer of 2026-11-07). */
+    private static final int SUNLIGHT = 0xFFFFE08A;
 
     private final BlockPos pos;
     private EditBox nameBox;
@@ -104,7 +106,7 @@ public final class BackupCoreScreen extends Screen {
         graphics.fill(barX, y + 2, barX + 100, y + 6, Kit.OUTLINE);
         int filled = Mth.clamp(Math.round(core.sunFraction() * 100), 0, 100);
         if (filled > 0) {
-            graphics.fill(barX, y + 2, barX + filled, y + 6, Kit.CYAN);
+            graphics.fill(barX, y + 2, barX + filled, y + 6, SUNLIGHT);
         }
     }
 

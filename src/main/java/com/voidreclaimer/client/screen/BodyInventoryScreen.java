@@ -81,19 +81,20 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
 
     /** Where the panels start, 4 px under the tab bar. */
     static final int CONTENT_TOP = AiTabs.TOP + AiTabs.HEIGHT + 4;
-    /** The dust reserves, under the hotbar in the slots' panel. */
-    static final int DUST_TOP = BodyInventoryMenu.GRID_Y + 4 * 18 + BodyInventoryMenu.HOTBAR_GAP + 8;
-    /** Right of the slots: the body, the whole height of the panel. */
+    /** Right of the slots: the body on top, the dust reserves under it (the owner's answer of 2026-11-07: the reserves stay beside the body). */
     private static final int SIDE_X = 6 + 9 * 18 + 4 + 8;
-    private static final int PREVIEW_HEIGHT = HEIGHT - 6 - CONTENT_TOP;
+    /** Where the body's box ends and the reserves' starts, as before the band closed, so the reserves keep their place. */
+    static final int PREVIEW_BOTTOM = 152;
+    private static final int PREVIEW_HEIGHT = PREVIEW_BOTTOM - CONTENT_TOP;
 
     private void renderSide(GuiGraphics graphics, int mouseX, int mouseY) {
         int x1 = leftPos + SIDE_X;
         int x2 = leftPos + WIDTH - 6;
         int y1 = topPos + CONTENT_TOP;
-        int y2 = y1 + PREVIEW_HEIGHT;
-        // Down to the panel's foot: where the screen is tight, the frame's circuit band reaches in this far.
+        int y2 = topPos + PREVIEW_BOTTOM;
         Kit.inset(graphics, x1, y1, x2, y2);
+        // Under the dust rows down to the panel's foot: where the screen is tight, the frame's circuit band reaches in this far.
+        Kit.inset(graphics, x1 - 3, y2 + 2, x2, topPos + HEIGHT - 6);
         LocalPlayer player = minecraft.player;
         if (player != null) {
             // Pixels per block of the model at scale 1: the preview divides by the body's scale, which the renderer multiplies back.
@@ -102,9 +103,8 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(true);
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x1, y1, x2, y2, scale, 0.0625f, mouseX, mouseY, player);
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(false);
-            int dustX = leftPos + BodyInventoryMenu.GRID_X;
-            graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), dustX, topPos + DUST_TOP, Kit.ACCENT, false);
-            DustMeterLayer.drawRows(graphics, minecraft, player, dustX, topPos + DUST_TOP + 12, 1f, true, DustMeterLayer.TRACK);
+            graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), x1, y2 + 6, Kit.ACCENT, false);
+            DustMeterLayer.drawRows(graphics, minecraft, player, x1, y2 + 18, 1f, true, DustMeterLayer.TRACK);
         }
     }
 
