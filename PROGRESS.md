@@ -270,6 +270,7 @@ From the second half of the 2026-11-06 stretch; each is the default taken alone 
 - **Which shape each kind of mark gets** (UI 2.3, built unattended): rock dot, ore square, dust cloud plus, station ring, the lost body a cross, relic diamond, wreck triangle. A different pick is one line each in `MarkerShape`.
 - **HUD scale (UI 2.2e, not started; needs a design).** The HUD's layout comes from the GUI's width and height (`HudSlots`, vanilla's `leftHeight` and `rightHeight`, the chat's rise), so scaling every layer would break the stacks. The default I'd take: scale only the free-standing corner pieces (the dust meter, the pinned objective, the signal bars and maps at the top right), by 0.5 steps, each placed from its scaled size. The question: is that enough, or should the stacks scale too (which means the slots measure in scaled pixels)?
 - **HUD opacity (UI 2.2e, not started; needs a design).** ImmediatelyFast batches the HUD's draws, so a tint set around a layer may not reach them; each draw would route its colour's alpha through one helper, and vanilla's font draws an alpha under 4 fully opaque, so text needs a floor. The default I'd take: one opacity for our backgrounds and bars only, text left solid. The question: backgrounds only, or text too?
+- **The rows right of the hotbar at GUI 320 (UI 2.4, measured).** At GUI width 320 (1280x720 at scale 4) the stack right of the hotbar has 62 px of room (`HudSlots.rightOfHotbarRoom`), at 427 (scale 3) 116 px and at 480 142 px. At 320 the long rows are cut: "Dampener ON" is 66 px and "LOW ENERGY 3.0k/16.0k FE" about 140; a short form such as "ENERGY 19%" (about 55) would fit. The default kept: they are cut with "..." at that one size. The choices: keep it; short forms picked when the room is short (supplies as a percentage, "ENERGY 19%"); or, under about 100 px of room, also join the two holds into one row of short marks ("RCS DMP", each lit or dim). Moving the rows elsewhere gains nothing: left of the hotbar has the same 62 px, and over its right half 91. My pick: the short forms and the joined row, as 2.4's word pass.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -4733,6 +4734,12 @@ The first of two PRs for step 1.6 of the UI plan (`docs/design/ui.md`). An unloc
 ## Known issues
 - **2.3 checked in the client for one kind only:** after `/kill` and a respawn in the world vrui1, the way back to the lost body shows the cross, 5 x 5 at GUI scale 3, with its label under it. The other six kinds draw through the same call and are tested as pixels, not seen in the game.
 - **The Wreck Finder's three kinds share the triangle.** Home, a wreck and a shell differ by colour and by the label on the nearest few, not by shape.
+
+## UI 2.2c and 2.3 seen in the client (2026-11-06)
+Checks at the end of the unattended UI stretch, in the headless client (world vrui1, 1280x720 at GUI scale 3); no code changed.
+- **2.2c, reduce flashing, checked:** in survival at 2 of 12 health, the health bar's fill sampled six times 0.1 s apart alternates between its low colour (`#FF8A8A`) and its red (`#D64545`) with `hud.reduceFlashing = false`, and holds the low colour in every sample with it `true`. The energy cells and the static were not looked at. The body heals about a point a second, so `/damage @s N minecraft:magic` has to take it under a quarter in one go (the creative player is immune to `/damage`). The world went back to creative and the option back to false afterwards.
+- **2.3, marker shapes:** the lost body's cross, seen after `/kill` and a respawn (in the 2.3 entry).
+- **Still not seen in the game:** 1.7's respawn card paging (needs five charged Backup Cores) and 2.2d's ship roll switch (needs a ship rolled at a Helm).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
