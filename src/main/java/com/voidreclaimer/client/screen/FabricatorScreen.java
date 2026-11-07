@@ -12,8 +12,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -67,6 +71,8 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** Each recipe's result name, lower-cased, worked out once: a sort over thousands of recipes would build them again on every comparison. */
     private final java.util.Map<RecipeHolder<?>, String> names = new java.util.HashMap<>();
     private int scroll;
+    /** The visible rows as widgets, for the keyboard and the narrator; the screen still draws them and takes their clicks (UI 4.4c). */
+    private final List<FabricatorRow> rows = new ArrayList<>();
     private int carried = Integer.MIN_VALUE;
     /** The block's queue, read once a frame. */
     private List<FabricatorJob> frameJobs = List.of();
@@ -96,6 +102,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         search.setValue(typed);
         search.setResponder(text -> sort());
         addRenderableWidget(search);
+        // Next in the Tab order, the visible rows of the list (UI 4.4c): type, then Tab to what was found.
+        rows.clear();
+        for (int slot = 0; slot < ROWS; slot++) {
+            rows.add(addRenderableWidget(new FabricatorRow(slot, leftPos + LIST_X, topPos + LIST_Y + slot * ROW)));
+        }
         toggle = addRenderableWidget(KitButton.of(Component.empty(), button -> setGrid(!grid), leftPos + TOGGLE_X, topPos + 4, TOGGLE_WIDTH, 12));
         make = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.fabricator.make"), button -> makePattern(),
                 leftPos + BUTTON_X, topPos + RESULT_Y - 8, BUTTON_WIDTH, 14));
@@ -129,6 +140,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         make.visible = on;
         clear.visible = on;
+        showRows();
+    }
+
+    /** The row widgets over the rows the list shows, and none while the Grid is up. */
+    private void showRows() {
+        for (FabricatorRow row : rows) {
+            row.visible = !grid && scroll + row.slot < shown.size();
+        }
     }
 
     /** The block's pattern, and the recipe it lays out, kept up to date with the block. */
@@ -199,6 +218,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 .thenComparing(holder -> holder.id().toString()));
         shown = list;
         scroll = Mth.clamp(scroll, 0, Math.max(0, shown.size() - ROWS));
+        showRows();
     }
 
     @Override
@@ -261,6 +281,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
             boolean over = inside(mouseX, mouseY, x, rowY, rowWidth, ROW);
             if (over) {
                 graphics.fill(x, rowY, x + rowWidth, rowY + ROW, Kit.ROW);
+            }
+            if (i - scroll < rows.size() && rows.get(i - scroll).ringed()) {
+                // Reached by Tab or the arrows: the AI's cyan round the row, as in the Replicator.
+                graphics.renderOutline(x, rowY, rowWidth, ROW, Kit.ACCENT);
             }
             ItemStack result = holder.value().getResultItem(minecraft.level.registryAccess());
             graphics.renderItem(result, x + 1, rowY + 1);
@@ -449,8 +473,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
         for (int i = scroll; !grid && i < Math.min(shown.size(), scroll + ROWS); i++) {
             if (inside(mouseX, mouseY, x, y + (i - scroll) * ROW, rowWidth, ROW)) {
-                int count = Screen.hasShiftDown() ? Config.FABRICATOR_QUEUE.get() : 1;
-                PacketDistributor.sendToServer(FabricatorActionPayload.queue(menu.pos(), shown.get(i).id(), count));
+                queue(shown.get(i));
                 return true;
             }
         }
@@ -479,13 +502,90 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
-    /** While the search box is in use, a key is for the box: a letter must not move the hotbar, nor E close the screen. */
+    /** One of {@code holder}'s jobs, or with Shift held as many as the queue takes; the server checks it again. */
+    private void queue(RecipeHolder<?> holder) {
+        int count = Screen.hasShiftDown() ? Config.FABRICATOR_QUEUE.get() : 1;
+        PacketDistributor.sendToServer(FabricatorActionPayload.queue(menu.pos(), holder.id(), count));
+    }
+
+    /**
+     * While the search box is in use, a key is for the box: a letter must not move the hotbar, nor E close the screen. Tab still leaves
+     * it, for the rows (UI 4.4c).
+     */
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
-        if (key != GLFW.GLFW_KEY_ESCAPE && search.isFocused()) {
+        if (key != GLFW.GLFW_KEY_ESCAPE && key != GLFW.GLFW_KEY_TAB && search.isFocused()) {
             return search.keyPressed(key, scan, modifiers) || search.canConsumeInput();
         }
         return super.keyPressed(key, scan, modifiers);
+    }
+
+    /**
+     * A visible row of the list as a widget (UI 4.4c): Tab and the arrows reach it, Enter makes one and Shift+Enter fills the queue, as a
+     * click and a shift-click do, and the narrator reads what the row's tooltip shows ({@link RecipeRows#fabricator}). It draws nothing
+     * itself: the screen draws the row, the ring when the keyboard reached it, and takes the mouse's clicks.
+     */
+    private final class FabricatorRow extends AbstractButton {
+        private final int slot;
+
+        FabricatorRow(int slot, int x, int y) {
+            super(x, y, LIST_WIDTH - SCROLL_WIDTH - 2, ROW, Component.empty());
+            this.slot = slot;
+        }
+
+        @javax.annotation.Nullable
+        private RecipeHolder<?> recipe() {
+            return scroll + slot < shown.size() ? shown.get(scroll + slot) : null;
+        }
+
+        /** Whether the keyboard reached this row, for the ring the screen draws round it. */
+        boolean ringed() {
+            return visible && isFocused() && minecraft.getLastInputType().isKeyboard();
+        }
+
+        @Override
+        public void onPress() {
+            RecipeHolder<?> holder = recipe();
+            if (holder != null) {
+                queue(holder);
+            }
+        }
+
+        /** Silent, as a click on a row is. */
+        @Override
+        public void playDownSound(SoundManager sounds) {}
+
+        /** Down from the last visible row scrolls the list on, and up from the first back; elsewhere the arrows move the focus. */
+        @Override
+        public boolean keyPressed(int key, int scan, int modifiers) {
+            if (visible && (key == GLFW.GLFW_KEY_DOWN || key == GLFW.GLFW_KEY_UP)) {
+                int next = RecipeRows.scrollAfter(slot, scroll, ROWS, shown.size(), key == GLFW.GLFW_KEY_DOWN);
+                if (next != scroll) {
+                    scroll = next;
+                    return true;
+                }
+                return false;
+            }
+            return super.keyPressed(key, scan, modifiers);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            RecipeHolder<?> holder = recipe();
+            if (holder == null || minecraft.player == null || minecraft.level == null) {
+                return;
+            }
+            boolean can = affordable.contains(holder);
+            List<Component> lines = tooltip(holder, can);
+            // The tooltip's last line says what a click does; the narrator says how to use a focused row instead.
+            output.add(NarratedElementType.TITLE, RecipeRows.fabricator(scroll + slot, shown.size(), lines.subList(0, lines.size() - 1), can));
+            if (isFocused()) {
+                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
+            }
+        }
     }
 
     /**
@@ -536,7 +636,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 
-    /** The click regions that are not widgets, for the GUI layout check (F6): the rows, the scroll bar and the queue's cells. */
+    /**
+     * The click regions that are not widgets, for the GUI layout check (F6): the scroll bar and the queue's cells. The list's rows are
+     * widgets since UI 4.4c ({@link FabricatorRow}), so the check lists them as such.
+     */
     @Override
     public List<GuiLayout.Rect> debugRegions() {
         List<GuiLayout.Rect> rects = new ArrayList<>();
@@ -545,9 +648,6 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 rects.add(new GuiLayout.Rect("ghost " + cell, leftPos + GRID_X + (cell % 3) * ROW - 1, topPos + GRID_Y + (cell / 3) * ROW - 1, ROW, ROW));
             }
             rects.add(new GuiLayout.Rect("result", leftPos + RESULT_X - 1, topPos + RESULT_Y - 1, ROW, ROW));
-        }
-        for (int row = 0; !grid && row < ROWS; row++) {
-            rects.add(new GuiLayout.Rect("recipe " + row, leftPos + LIST_X, topPos + LIST_Y + row * ROW, LIST_WIDTH - SCROLL_WIDTH - 2, ROW));
         }
         if (!grid) {
             rects.add(new GuiLayout.Rect("scroll", leftPos + LIST_X + LIST_WIDTH - SCROLL_WIDTH, topPos + LIST_Y, SCROLL_WIDTH, ROWS * ROW));

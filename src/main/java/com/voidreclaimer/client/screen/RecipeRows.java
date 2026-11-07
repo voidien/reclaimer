@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
- * The Replicator screen's list rows for the keyboard and the narrator (UI 4.4): what a recipe row (a) or a Journal row (b) says, and how
+ * The Replicator screen's list rows for the keyboard and the narrator (UI 4.4): what a recipe row (a), a Journal row (b) or a Fabricator row (c) says, and how
  * the arrow keys scroll a list at its ends. Pure: the screen gives it the names and numbers.
  */
 public final class RecipeRows {
@@ -16,6 +16,9 @@ public final class RecipeRows {
     public static final String TIME = "narrator.void_reclaimer.recipe.time";
     public static final String POSITION = "narrator.void_reclaimer.recipe.position";
     public static final String JOURNAL_POSITION = "narrator.void_reclaimer.journal.position";
+    public static final String FABRICATOR_POSITION = "narrator.void_reclaimer.fabricator.position";
+    /** The Fabricator's own line for a recipe the body can't make now. */
+    public static final String FABRICATOR_MISSING = "screen.void_reclaimer.fabricator.missing";
     /** Vanilla's own line for a focused button, in every language; ours may not name a fixed key (BoundKeysInTextTest). */
     public static final String USAGE = "narration.button.usage.focused";
 
@@ -50,6 +53,24 @@ public final class RecipeRows {
      */
     public static Component journal(int index, int count, Component title) {
         return title.copy().append(". ").append(Component.translatable(JOURNAL_POSITION, index + 1, count));
+    }
+
+    /**
+     * What the narrator reads for the Fabricator's row at {@code index} of {@code count}: the lines its tooltip shows ({@code lines}, the
+     * result first, without the line on what a click does), that the body can't make it when {@code can} is false, then where it is.
+     */
+    public static Component fabricator(int index, int count, List<Component> lines, boolean can) {
+        MutableComponent line = Component.empty();
+        for (int i = 0; i < lines.size(); i++) {
+            if (i > 0) {
+                line.append(", ");
+            }
+            line.append(lines.get(i));
+        }
+        if (!can) {
+            line.append(". ").append(Component.translatable(FABRICATOR_MISSING));
+        }
+        return line.append(". ").append(Component.translatable(FABRICATOR_POSITION, index + 1, count));
     }
 
     /**

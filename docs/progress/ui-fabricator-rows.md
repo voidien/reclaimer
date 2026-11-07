@@ -1,0 +1,11 @@
+## UI 4.4c: the Fabricator's list answers the keyboard and the narrator (2026-11-07)
+- The plan's 4.4, keyboard and narration, part c: the Fabricator's recipe list. The Replicator's queue, the body tree and the parts are still to come.
+- **The list's rows are widgets now** (`FabricatorScreen.FabricatorRow`, one over each of the six shown rows; the screen still draws them and takes the mouse's clicks). Tab reaches them right after the search box, so a player can type, Tab to what was found and make it: Tab now leaves the search box, which used to keep it. The AI's cyan rings the row the keyboard reached. The arrows move between rows, and Down from the last row scrolls the list on, up from the first back (`RecipeRows.scrollAfter`). Enter makes one and Shift+Enter fills the queue, as a click and a shift-click do (`FabricatorScreen.queue`, shared with the click).
+- **The narrator reads a row** as its tooltip shows it, in the test's example: "Iron Pickaxe, 3 x Iron Ingot (you carry 1), Each job: 40 energy, 2 s. You don't carry what this takes. Recipe 4 of 30" (`RecipeRows.fabricator`, pure; lang `narrator.void_reclaimer.fabricator.position`), then vanilla's "Press Enter to activate" while it has the focus. The tooltip's own last line ("Click to make one…") is left out.
+- **The F6 layout check** no longer lists the rows as click regions (`debugRegions`): they are widgets now, and the old regions showed as six false overlaps with them.
+- **Tests:** `RecipeRowsTest` gains the Fabricator row's words, with and without what's missing. Fault-checked with `tools/fault.py`: the missing line read for a recipe that can be made, caught.
+- **Seen in the client:** typed "iron" in the search, Tab ringed Block of Iron; Down and Enter queued an Iron Axe (16 iron to 13, 8 sticks to 6; it came out in the Output); Down past the sixth row scrolled the list; a mouse click on a row queued Iron Door with no ring. `quick.sh gui` reports no overlaps. The narrator's speech wasn't heard (no speech engine in the headless client).
+
+## Decisions pending (for the owner)
+- **Tab leaves the Fabricator's search box** for the rows (made without the owner): before, the box kept Tab while typing. Every other key still goes to the box while it is in use.
+- **Shift+Enter fills the queue** (made without the owner), matching shift-click; plain Enter makes one.

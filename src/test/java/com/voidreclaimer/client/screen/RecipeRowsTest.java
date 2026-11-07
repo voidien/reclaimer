@@ -17,7 +17,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a and b). How to choose one is vanilla's line, so it isn't here. */
+/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a to c). How to choose one is vanilla's line, so it isn't here. */
 class RecipeRowsTest {
     private static JsonObject lang;
 
@@ -48,6 +48,16 @@ class RecipeRowsTest {
     @Test
     void aJournalRowSaysItsTitleThenWhereItIs() {
         assertEquals("Hint: Thrust. Entry 7 of 9", english(RecipeRows.journal(6, 9, Component.literal("Hint: Thrust"))));
+    }
+
+    @Test
+    void aFabricatorRowSaysItsTooltipThenWhetherItCanBeMadeThenWhereItIs() {
+        List<Component> lines = List.of(Component.literal("Iron Pickaxe"), Component.literal("3 x Iron Ingot (you carry 1)"),
+                Component.literal("Each job: 40 energy, 2 s"));
+        assertEquals("Iron Pickaxe, 3 x Iron Ingot (you carry 1), Each job: 40 energy, 2 s. You don't carry what this takes. Recipe 4 of 30",
+                english(RecipeRows.fabricator(3, 30, lines, false)));
+        assertEquals("Iron Pickaxe, 3 x Iron Ingot (you carry 1), Each job: 40 energy, 2 s. Recipe 1 of 30",
+                english(RecipeRows.fabricator(0, 30, lines, true)));
     }
 
     @Test
