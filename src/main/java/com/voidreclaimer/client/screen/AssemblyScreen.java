@@ -88,7 +88,9 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         viewTop = edge + TOP;
         viewBottom = height - edge - GUTTER;
         int rows = Math.max(BodyPanel.TREE_ROWS, (height - 2 * edge - TOP - TREE_FOOTER) / BodyPanel.treeRowHeight());
+        BodyPanel lastPanel = panel;
         panel = new BodyPanel(font, edge + GUTTER, edge + TOP, new BodyPanel.Layout(TREE_WIDTH, rows, rightX, DETAILS_WIDTH, viewBottom));
+        panel.keepPlace(lastPanel);
         // The socket tree and its part places first in the Tab order (UI 4.4e, f): they are what the screen is for.
         panel.widgets().forEach(this::addRenderableWidget);
         addRenderableWidget(Button.builder(Component.translatable("assembly.void_reclaimer.back"), b -> onClose())
