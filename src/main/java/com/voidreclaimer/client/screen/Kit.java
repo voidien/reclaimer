@@ -32,6 +32,8 @@ public final class Kit {
     public static final int ROW_SELECTED = 0xFF2C5D86;
     public static final int CYAN = 0xFF43D5EA;
     public static final int CYAN_DIM = 0xFF2C5D86;
+    /** The new-design dot ({@link #newDot}). */
+    public static final int NEW = 0xFFF4FAFF;
 
     private Kit() {}
 
@@ -70,6 +72,21 @@ public final class Kit {
         graphics.renderOutline(x + 1, y + 1, width - 2, height - 2, RIM);
         graphics.fill(x + 2, y + 2, x + width - 2, y + height - 2, INSET);
         graphics.fill(x + 2, y + 2, x + 4, y + height - 2, CYAN);
+    }
+
+    /** The size of {@link #newDot}. */
+    public static final int DOT = 5;
+
+    /**
+     * The mark on something new (a design not yet seen, and its tab): a white dot in an outline, {@link #DOT} px across, its top left at
+     * {@code x, y}. White, as the frame's cyan rivets would hide a cyan one. Drawn in front of items, so it can sit on a slot's corner.
+     */
+    public static void newDot(GuiGraphics graphics, int x, int y) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 300);
+        graphics.fill(x, y, x + DOT, y + DOT, OUTLINE);
+        graphics.fill(x + 1, y + 1, x + DOT - 1, y + DOT - 1, NEW);
+        graphics.pose().popPose();
     }
 
     /** An 18x18 item slot: its item goes at x + 1, y + 1. Lit for a chosen one. */

@@ -92,6 +92,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int top;
     /** How far the kit's frame reaches out round the panel on this screen ({@link Kit#margin}). */
     private int margin;
+    /** Where each tab starts, and their width, for the new-design dots. */
+    private int[] tabLefts = new int[0];
+    private int tabWidth;
+    /** The category tabs that hold a new design, worked out each tick. */
+    private final java.util.Set<Integer> tabsWithNew = new java.util.HashSet<>();
+    /** New designs whose rows this screen has shown: they lose their dot once the tab changes or the screen closes. */
+    private final java.util.Set<ResourceLocation> shownNew = new java.util.LinkedHashSet<>();
     private Button replicateButton;
     private Button collectButton;
     private Button assemblyButton;
@@ -128,10 +135,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         logsTab = categoryTabs;
         bodyTab = categoryTabs + 1;
         // Six tabs fit at full width; datapacks may add more, which then share the row.
-        int tabWidth = Math.min(50, (WIDTH - 12) / (bodyTab + 1) - 2);
+        tabWidth = Math.min(50, (WIDTH - 12) / (bodyTab + 1) - 2);
+        tabLefts = new int[bodyTab + 1];
         int tabX = left + 6;
         for (int i = 0; i <= bodyTab; i++) {
             int index = i;
+            tabLefts[i] = tabX;
             Component label = i < categoryTabs ? ReplicatorCategories.title(categories.get(i))
                     : Component.translatable(i == logsTab ? "replicator.void_reclaimer.tab.logs" : "replicator.void_reclaimer.tab.body");
             addRenderableWidget(new KitButton(tabX, top + 18, tabWidth, 16, label, b -> selectTab(index), () -> tab == index));
@@ -224,9 +233,30 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     private void selectTab(int index) {
+        sendSeen();
         tab = index;
         scroll = 0;
         selected = null;
+    }
+
+    /** Tells the server which new designs' rows were shown (docs/design/ui.md, "New designs"). */
+    private void sendSeen() {
+        if (shownNew.isEmpty() || minecraft == null || minecraft.getConnection() == null) {
+            shownNew.clear();
+            return;
+        }
+        List<ResourceLocation> seen = new ArrayList<>(shownNew);
+        shownNew.clear();
+        for (int from = 0; from < seen.size(); from += com.voidreclaimer.replicator.NewDesigns.MAX_SEEN) {
+            PacketDistributor.sendToServer(new com.voidreclaimer.network.DesignsSeenPayload(
+                    seen.subList(from, Math.min(seen.size(), from + com.voidreclaimer.replicator.NewDesigns.MAX_SEEN))));
+        }
+    }
+
+    @Override
+    public void removed() {
+        sendSeen();
+        super.removed();
     }
 
     private void replicate() {
@@ -251,6 +281,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
                 && com.voidreclaimer.replicator.RecipeInputs.plan(com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()), selected.value().inputs()) != null;
         collectButton.active = !data.buffer().isEmpty();
+        tabsWithNew.clear();
+        com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
+        if (!fresh.recipes().isEmpty() && minecraft.level != null) {
+            for (RecipeHolder<ReplicatorRecipe> holder : minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get())) {
+                if (fresh.has(holder.id()) && data.isUnlocked(holder.value().milestone())) {
+                    for (int i = 0; i < categoryTabs; i++) {
+                        if (categories.get(i).key().equals(holder.value().category())) {
+                            tabsWithNew.add(i);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // ---- rendering ----------------------------------------------------------------------------------------
@@ -263,6 +306,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return;
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
+        for (int i : tabsWithNew) {
+            if (i < tabLefts.length) {
+                Kit.newDot(graphics, tabLefts[i] + tabWidth - Kit.DOT - 1, top + 19);
+            }
+        }
         Kit.label(graphics, font, title, left + 6, top + 6, ACCENT);
         if (!Energy.canPowerSystems(player)) {
             Kit.label(graphics, font, Component.translatable("replicator.void_reclaimer.paused"), left + 120, top + 6, 0xFFFF6060);
@@ -306,6 +354,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         List<Component> costHover = null;
         Component rowHover = null;
+        com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
         for (int i = scroll; i < Math.min(recipes.size(), scroll + VISIBLE_ROWS); i++) {
             RecipeHolder<ReplicatorRecipe> holder = recipes.get(i);
             ReplicatorRecipe recipe = holder.value();
@@ -323,6 +372,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 }
                 graphics.renderItem(recipe.result(), x + 3, rowY + 3);
                 graphics.renderItemDecorations(font, recipe.result(), x + 3, rowY + 3);
+                if (fresh.has(holder.id())) {
+                    // Kept while the player looks; the server is told once the tab changes or the screen closes.
+                    Kit.newDot(graphics, x + 1, rowY + 1);
+                    shownNew.add(holder.id());
+                }
                 Component name = recipe.results().size() > 1
                         ? recipe.displayName().copy().append(Component.literal(" +" + (recipe.results().size() - 1)).withColor(DIM))
                         : recipe.displayName();
