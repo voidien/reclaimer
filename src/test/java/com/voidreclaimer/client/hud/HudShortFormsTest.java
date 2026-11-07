@@ -157,7 +157,7 @@ public class HudShortFormsTest {
                 width += 4;
             } else if (c == 'I' || c == '!') {
                 width += c == 'I' ? 4 : 2;
-            } else if (c == ':' || c == '.') {
+            } else if (c == ':' || c == '.' || c == ',') {
                 width += 2;
             } else if (c == 'i' || c == 'l' || c == 't' || c == 'f' || c == 'k') {
                 // Minecraft's narrow small letters, with the pixel between glyphs.

@@ -214,9 +214,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.blind", "Blind");
         add("screen.void_reclaimer.probe.heading", "Facing %s°, up %s°");
         add("screen.void_reclaimer.probe.fire", "Fire");
-        add("screen.void_reclaimer.probe.axis.0", "East");
-        add("screen.void_reclaimer.probe.axis.1", "Height");
-        add("screen.void_reclaimer.probe.axis.2", "South");
+        add("screen.void_reclaimer.probe.axis.0", "X east");
+        add("screen.void_reclaimer.probe.axis.1", "Y up");
+        add("screen.void_reclaimer.probe.axis.2", "Z south");
         add("screen.void_reclaimer.probe.ready", "Ready: %s s away");
         add("screen.void_reclaimer.probe.no_payload", "Needs a payload");
         add("screen.void_reclaimer.probe.no_casing", "Needs a casing");
@@ -224,7 +224,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.out_of_range", "Out of range");
         add("screen.void_reclaimer.probe.no_rotation", "The shaft is too slow");
         add("screen.void_reclaimer.probe.no_energy", "Not enough power");
-        add("screen.void_reclaimer.probe.stats", "%s blocks, %s RPM, %s%%");
+        add("screen.void_reclaimer.probe.range", "Range: %s blocks");
+        add("screen.void_reclaimer.probe.drive", "%s RPM, %s%% power");
         add("replicator.void_reclaimer.description.probe_launcher", "Fires a Remote Shell or a Relay to a far place. It is short and slow as built and only comes good with many Launcher Coils.");
         add("replicator.void_reclaimer.description.probe_casing", "What a Probe Launcher's payload rides in. One a shot.");
         add("replicator.void_reclaimer.description.launcher_coil", "Takes a Probe Launcher another 500 blocks, and a little faster. It holds twelve.");

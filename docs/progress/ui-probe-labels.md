@@ -1,0 +1,10 @@
+## UI 4.7b: the Probe Launcher's boxes get labels and its stats units (2026-11-07)
+- The plan's 4.7, small screens keep input and say why, part b (a, the Backup Core, landed as 43e0fecb). The plan's 4.7 is finished.
+- **Each aim box has a label above it**, in dim grey: "X east", "Y up", "Z south", the axis as F3 shows it and the way it counts up. The boxes had none (the audit's C12): the words were only in the narration. The labels hide in blind mode, where "Facing N°, up N°" takes that row. The aim row moved down 10 px for them, and the panel is 10 px taller (`ProbeMenu.AIM_Y`, `STATUS_Y`, `INVENTORY_Y`, `HOTBAR_Y`; layout only).
+- **The stats say what each number is**, on two lines beside the payload: "Range: 250 blocks" (the goggles' wording) and "64 RPM, 80% power". The one line "250 blocks, 64 RPM, 80%" didn't say what the percent was, and at a five-digit range it ran past the panel's edge. Lang: `screen.void_reclaimer.probe.range` and `.drive` replace `.stats`.
+- **Tests:** `ProbeLabelsTest.eachBoxHasALabelThatFitsOverIt` (each label within the 38 px box) and `theStatsNameTheirUnitsAndFitBesideThePayload` (the units are there, and both lines fit the 118 px beside the payload at the widest numbers: a five-digit range, 256 RPM, 100%). `HudShortFormsTest.width` knows the comma now. Fault-checked with `tools/fault.py` in one run on the generated lang: a label too wide for its box, and the power's word dropped; both caught.
+- **Seen in the client:** the labels over the boxes and the two stats lines, no overlaps (`quick.sh gui`); in blind mode the labels give way to the heading line.
+
+## Decisions pending (for the owner)
+- **The labels are "X east", "Y up", "Z south"** (made without the owner): the letter matches F3 and the word says which way the number grows. The other choices were the old narration words alone ("East", "Height", "South") or bare "X", "Y", "Z".
+- **The power reads "80% power"** (made without the owner), with the shaft's speed on the same line, as the Probe's power and rotation both feed a shot.
