@@ -101,4 +101,14 @@ class StationMathTest {
         assertTrue(StationMath.isLevel(justLevel, StationMath.LEVEL_TOLERANCE_DEGREES) && StationMath.tiltDegrees(justLevel) < 10.0,
                 "the tilt agrees with the level check");
     }
+
+    @Test
+    void theDistanceToBlocksCountsTheirFarFaces() {
+        // Blocks 0 to 2 on each axis fill 0..3.
+        assertEquals(0.0, StationMath.distanceToBlocks(1.5, 1.5, 1.5, 0, 0, 0, 2, 2, 2), 1e-9, "inside");
+        assertEquals(0.0, StationMath.distanceToBlocks(3.0, 1.0, 1.0, 0, 0, 0, 2, 2, 2), 1e-9, "on the far face");
+        assertEquals(2.0, StationMath.distanceToBlocks(5.0, 1.0, 1.0, 0, 0, 0, 2, 2, 2), 1e-9, "past the far face");
+        assertEquals(1.5, StationMath.distanceToBlocks(1.0, -1.5, 1.0, 0, 0, 0, 2, 2, 2), 1e-9, "below the near face");
+        assertEquals(5.0, StationMath.distanceToBlocks(6.0, 7.0, 1.0, 0, 0, 0, 2, 2, 2), 1e-9, "off a corner: 3 and 4 make 5");
+    }
 }

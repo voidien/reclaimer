@@ -11,9 +11,14 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.simulated_team.simulated.util.SimAssemblyHelper;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -41,7 +46,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     /** Ticks between looks for a visitor while powered and empty. */
     static final int LOOK_TICKS = 5;
     /** How far from a quarter turn, and from level, a visitor may be. */
-    static final double ALIGN_DEGREES = 10.0;
+    public static final double ALIGN_DEGREES = 10.0;
+    /** How long a Helm shows why this clamp last turned a ship away (docking mode, UI 5.3). */
+    static final int REFUSAL_TICKS = 40;
+    /** Every clamp loaded on a server, so a Helm finds the nearest without walking chunks. Server thread only. */
+    private static final Set<DockingClampBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** What the clamp last did or found, for the peripheral. */
     public enum Status { IDLE, NOT_ON_SHIP, NO_VISITOR, MISALIGNED, BLOCKED, DOCKED, RELEASED, EMPTY, FAILED }
@@ -51,6 +60,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     private CompoundTag dockedData = new CompoundTag();
     private boolean dockedByPower;
     private Status status = Status.IDLE;
+    /** The ship this clamp last turned away, when and why; not saved, as it only lasts {@link #REFUSAL_TICKS}. */
+    @Nullable
+    private UUID refusedShip;
+    private long refusedAt;
+    private Status refusedFor = Status.IDLE;
     /** What the goggles said when the client was last told (server), and what it was told (client). */
     private int shown;
     private Goggles seen = Goggles.NONE;
@@ -129,6 +143,43 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         return status;
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel) {
+            LOADED.add(this);
+        }
+    }
+
+    /** The clamps loaded in {@code level}, dropping any removed since. */
+    public static List<DockingClampBlockEntity> loaded(ServerLevel level) {
+        List<DockingClampBlockEntity> found = new ArrayList<>();
+        for (Iterator<DockingClampBlockEntity> it = LOADED.iterator(); it.hasNext();) {
+            DockingClampBlockEntity clamp = it.next();
+            if (clamp.isRemoved()) {
+                it.remove();
+            } else if (clamp.level == level) {
+                found.add(clamp);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Why this clamp turned {@code ship} away when it last tried, if that was within {@link #REFUSAL_TICKS} of {@code now}:
+     * {@link Status#MISALIGNED} or {@link Status#BLOCKED} (a landing cell taken). {@link Status#IDLE} otherwise.
+     */
+    public Status refusal(UUID ship, long now) {
+        return ship.equals(refusedShip) && now - refusedAt <= REFUSAL_TICKS ? refusedFor : Status.IDLE;
+    }
+
+    private Status refuse(ServerSubLevel visitor, Status why) {
+        refusedShip = visitor.getUniqueId();
+        refusedAt = level == null ? 0L : level.getGameTime();
+        refusedFor = why;
+        return set(why);
+    }
+
     /** The cell in front of the clamp's face, in the clamp's own (plot) coordinates. */
     public BlockPos front() {
         return worldPosition.relative(getBlockState().getValue(DockingClampBlock.FACING));
@@ -194,7 +245,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
         Quaterniond relative = new Quaterniond(station.logicalPose().orientation()).conjugate().mul(new Quaterniond(visitor.logicalPose().orientation()));
         if (!StationMath.isLevel(relative, ALIGN_DEGREES) || StationMath.yawResidualDegrees(relative) > ALIGN_DEGREES) {
-            return set(Status.MISALIGNED);
+            return refuse(visitor, Status.MISALIGNED);
         }
         int turns = StationMath.quarterTurns(relative);
         Rotation rotation = StationMath.blockRotation(turns);
@@ -207,7 +258,7 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         for (BlockPos block : blocks) {
             BlockPos where = transform.apply(block);
             if (!server.getBlockState(where).isAir()) {
-                return set(Status.BLOCKED);
+                return refuse(visitor, Status.BLOCKED);
             }
             landing.add(where);
         }

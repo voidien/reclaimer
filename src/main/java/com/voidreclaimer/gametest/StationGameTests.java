@@ -755,6 +755,72 @@ public final class StationGameTests {
     }
 
     /**
+     * A Helm shows the way in to the nearest free clamp (docking mode, UI 5.3): the station's name, how far the hull is from the
+     * clamp's face, and how far off it is turned, against the tolerance. When the clamp then turns the ship away for being turned
+     * too far, the readout says why.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmShowsTheWayInToAClamp(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(117_800, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z + 6) + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("DockAhead");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                // The Helm picks its clamp again every ten ticks.
+                helper.runAfterDelay(15, () -> {
+                    var visitor = shipNamed(space, "vr_test_" + pos.getX());
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    var helm = com.voidreclaimer.ship.Ships.helmNearest(space, visitor,
+                            new Vec3(visitor.logicalPose().position().x(), visitor.logicalPose().position().y(), visitor.logicalPose().position().z()));
+                    helper.assertTrue(helm != null, "no Helm on the visitor");
+                    var ahead = helm.readout().approach();
+                    helper.assertTrue(ahead != null, "the Helm sees no clamp two blocks ahead");
+                    // The hull starts at z + 5 and the cell in front of the clamp is z + 3, so its middle is a block and a half away.
+                    helper.assertTrue("DockAhead".equals(ahead.station()) && ahead.distance() > 1.0 && ahead.distance() < 2.0,
+                            "the approach names '" + ahead.station() + "' " + ahead.distance() + " blocks away");
+                    helper.assertTrue(ahead.yaw() < 1.0 && ahead.level() < 1.0 && ahead.tolerance() == 10.0,
+                            "a ship built square reads yaw " + ahead.yaw() + ", level " + ahead.level() + " against " + ahead.tolerance());
+                    helper.assertTrue(!ahead.powered() && ahead.faceClear() && !ahead.ready()
+                            && ahead.refused() == com.voidreclaimer.station.DockingClampBlockEntity.Status.IDLE,
+                            "an unpowered clamp reads powered " + ahead.powered() + ", clear " + ahead.faceClear() + ", refused " + ahead.refused());
+                    // Twenty degrees off is past the tolerance, and the hull still covers the clamp's front cell, so it is turned away as misaligned.
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9),
+                            new Quaterniond(visitor.logicalPose().orientation()).rotateY(Math.toRadians(20)));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, "DockAhead");
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        var tried = clamp.dock();
+                        helper.runAfterDelay(3, () -> {
+                            var turned = helm.readout().approach();
+                            remove(server, space, pos, "DockAhead");
+                            remove(server, space, pos, "vr_test_" + pos.getX());
+                            helper.assertTrue(tried == com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED, "the clamp answered " + tried);
+                            helper.assertTrue(turned != null && turned.refused() == com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED
+                                    && turned.yaw() > 15.0 && !turned.ready(),
+                                    "after the refusal the approach reads " + (turned == null ? "nothing" : "refused " + turned.refused() + ", yaw " + turned.yaw()));
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * A clamp asks every ship what sits in its front cell, in that ship's own coordinates. From far away those coordinates run
      * on into another ship's plot, and the block found there is not the far ship's: the far ship must not count as a visitor.
      */

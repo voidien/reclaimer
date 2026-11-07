@@ -75,6 +75,17 @@ public final class StationMath {
         return Math.toDegrees(Math.acos(Math.clamp(up.y / Math.max(up.length(), 1.0e-9), -1.0, 1.0)));
     }
 
+    /**
+     * How far the point x, y, z is from the blocks min to max (inclusive block coordinates, so the far faces are at max + 1),
+     * 0 inside them: how far a docking visitor's hull is from a clamp's face.
+     */
+    public static double distanceToBlocks(double x, double y, double z, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        double dx = Math.max(Math.max(minX - x, x - (maxX + 1.0)), 0.0);
+        double dy = Math.max(Math.max(minY - y, y - (maxY + 1.0)), 0.0);
+        double dz = Math.max(Math.max(minZ - z, z - (maxZ + 1.0)), 0.0);
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
     /** A block offset turned by {@code quarterTurns} quarter turns about Y, as {@code Vec3.yRot} would turn it. */
     public static BlockPos rotateY(BlockPos offset, int quarterTurns) {
         int x = offset.getX(), z = offset.getZ();
