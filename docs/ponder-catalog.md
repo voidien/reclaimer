@@ -10,7 +10,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Electrolyzer | `electrolyzer` | Splitting Water with the Electrolyzer |
 | Spinner | `spinner` | Spinning Graphite into Carbon Thread |
 | Cloud Siphon | `cloud_siphon` | Condensing a Dust Cloud |
-| Chemical Thruster | `chemical_thruster` | Pushing a Ship with a Chemical Thruster |
+| Chemical Thruster | `chemical_thruster` | Pushing a Vessel with a Chemical Thruster |
 | Heater | `heater` | Heating a Basin with the Heater |
 | Quantum Receiver | `quantum_receiver` | Drawing Power from the Dyson Sphere |
 | Probe Launcher | `probe_launcher` | Firing a Probe Launcher |
@@ -19,13 +19,13 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Backup Core | `backup_core` | Coming Back with a Backup Core |
 | Uplink Seat | `uplink_seat` | Running a Remote Shell from an Uplink Seat |
 | Cargo Railgun, and the Railgun Catcher (`railgun_catcher`) | `cargo_railgun` | Sending Cargo by Railgun |
-| Ion Thruster (`ion_thruster`), RCS Thruster (`rcs_thruster`) and Gyroscope (`gyroscope`) | `ship_parts` | Flying a Ship on Forge Energy |
+| Ion Thruster (`ion_thruster`), RCS Thruster (`rcs_thruster`) and Gyroscope (`gyroscope`) | `ship_parts` | Flying a Vessel on Forge Energy |
 | Bio Engine | `bio_engine` | Flying on Earth with a Bio Engine |
 | Holo Projector | `holo_projector` | Showing Words with a Holo Projector |
 | Terraforming Spire | `terraforming_spire` | Healing Earth with a Terraforming Spire |
 | Launch Controller | `launch_controller` | Launching to the Dyson Sphere |
 | Data Monolith | `data_monolith` | Raising a Data Monolith |
-| Helm | `helm` | Flying a Ship from the Helm |
+| Helm | `helm` | Flying a Vessel from the Helm |
 | Shield Pylon | `shield_pylon` | Charging a Shield Pylon |
 | Five Sequenced Assembly parts (see Rigs) | `assembly` | Making Parts by Sequenced Assembly |
 | Carbon Paste, Silicon-Carbide Slurry, Doped Silicon Ingot | `heater` | Mixing Parts in a Basin |

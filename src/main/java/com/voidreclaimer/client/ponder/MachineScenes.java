@@ -142,7 +142,7 @@ final class MachineScenes {
     /** Structure {@code ponder/chemical_thruster.nbt}: a nozzle facing east, a motor behind it, a tank and pipe from the north, a lever on top. */
     static void chemicalThruster(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("chemical_thruster", "Pushing a Ship with a Chemical Thruster");
+        scene.title("chemical_thruster", "Pushing a Vessel with a Chemical Thruster");
         scene.configureBasePlate(0, 0, 5);
         scene.showBasePlate();
         scene.idle(5);
@@ -151,7 +151,7 @@ final class MachineScenes {
         BlockPos lever = util.grid().at(3, 2, 2);
         scene.world().showSection(util.select().position(thruster), Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showText(70).text("A Chemical Thruster pushes the ship it is built into, away from its nozzle").attachKeyFrame()
+        scene.overlay().showText(70).text("A Chemical Thruster pushes the vessel it is built into, away from its nozzle").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(thruster, Direction.EAST));
         scene.idle(80);
 
@@ -175,7 +175,7 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().topOf(lever));
         scene.idle(80);
 
-        scene.overlay().showText(70).text("A pilot at a Helm sets the throttle too, and off-centre it also turns the ship").placeNearTarget()
+        scene.overlay().showText(70).text("A pilot at a Helm sets the throttle too, and off-centre it also turns the vessel").placeNearTarget()
                 .pointAt(util.vector().topOf(thruster));
         scene.idle(80);
         scene.markAsFinished();
@@ -467,7 +467,7 @@ final class MachineScenes {
     /** Structure {@code ponder/ship_parts.nbt}: an Ion Thruster, an RCS Thruster and a Gyroscope, side by side. */
     static void shipParts(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("ship_parts", "Flying a Ship on Forge Energy");
+        scene.title("ship_parts", "Flying a Vessel on Forge Energy");
         scene.configureBasePlate(0, 0, 5);
         scene.showBasePlate();
         scene.idle(5);
@@ -481,19 +481,19 @@ final class MachineScenes {
         scene.idle(5);
         scene.world().showSection(util.select().position(gyro), Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showText(80).text("These run on Forge Energy, and only push or turn a ship they are built into").attachKeyFrame()
+        scene.overlay().showText(80).text("These run on Forge Energy, and only push or turn a vessel they are built into").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(rcs));
         scene.idle(90);
 
-        scene.overlay().showText(90).text("An Ion Thruster pushes the ship away from its nozzle. Weaker than a Chemical Thruster, it needs no fuel and no shaft").attachKeyFrame()
+        scene.overlay().showText(90).text("An Ion Thruster pushes the vessel away from its nozzle. Weaker than a Chemical Thruster, it needs no fuel and no shaft").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(ion, Direction.WEST));
         scene.idle(100);
 
-        scene.overlay().showText(80).text("An RCS Thruster is a small jet: away from the ship's centre of mass, it turns the ship").attachKeyFrame()
+        scene.overlay().showText(80).text("An RCS Thruster is a small jet: away from the vessel's centre of mass, it turns the vessel").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(rcs, Direction.WEST));
         scene.idle(90);
 
-        scene.overlay().showText(80).text("A Reaction Wheel Gyroscope turns the ship with no thrust at all, wherever it sits").attachKeyFrame()
+        scene.overlay().showText(80).text("A Reaction Wheel Gyroscope turns the vessel with no thrust at all, wherever it sits").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(gyro));
         scene.idle(90);
 
@@ -745,14 +745,14 @@ final class MachineScenes {
         scene.world().showSection(util.select().position(lever), Direction.DOWN);
         scene.idle(10);
         scene.world().toggleRedstonePower(util.select().position(lever));
-        scene.overlay().showText(90).text("A ship touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it")
+        scene.overlay().showText(90).text("A vessel touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it")
                 .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(lever));
         scene.idle(100);
 
         scene.world().toggleRedstonePower(util.select().position(lever));
         scene.idle(10);
         scene.world().moveSection(ship, new net.minecraft.world.phys.Vec3(1, 0, 0), 20);
-        scene.overlay().showText(70).text("Power off, or sneak-use again, and it goes free as its own ship").attachKeyFrame()
+        scene.overlay().showText(70).text("Power off, or sneak-use again, and it goes free as its own vessel").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
         scene.idle(80);
     }
@@ -760,7 +760,7 @@ final class MachineScenes {
     /** Structure {@code ponder/helm.nbt}: a small ship, a Helm facing north on its deck, Ion Thrusters at the stern and a Gyroscope under it. */
     static void helm(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("helm", "Flying a Ship from the Helm");
+        scene.title("helm", "Flying a Vessel from the Helm");
         scene.configureBasePlate(0, 0, 5);
         scene.showBasePlate();
         scene.idle(5);
@@ -770,22 +770,22 @@ final class MachineScenes {
         scene.idle(15);
         scene.world().showSection(util.select().position(helm), Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showText(80).text("The Helm is a block ship's pilot's chair. Build it in facing the way the ship's nose should point").attachKeyFrame()
+        scene.overlay().showText(80).text("The Helm is a vessel's pilot's chair. Build it in facing the way the vessel's nose should point").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(helm));
         scene.idle(90);
 
         scene.overlay().showControls(util.vector().topOf(helm), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
-        scene.overlay().showText(90).text("Right-click to sit. The mouse turns the ship, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll",
+        scene.overlay().showText(90).text("Right-click to sit. The mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll",
                         boundKeys(mc().options.keyUp, mc().options.keyLeft, mc().options.keyDown, mc().options.keyRight,
                                 mc().options.keyJump, mc().options.keyShift, ModKeyMappings.ROLL_LEFT, ModKeyMappings.ROLL_RIGHT)).attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(helm, Direction.WEST));
         scene.idle(100);
 
-        scene.overlay().showText(90).text("It flies through the ship's thrusters, and turns with its Gyroscopes and its jets off the centre of mass").attachKeyFrame()
+        scene.overlay().showText(90).text("It flies through the vessel's thrusters, and turns with its Gyroscopes and its jets off the centre of mass").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 1, 4), Direction.SOUTH));
         scene.idle(100);
 
-        scene.overlay().showText(90).text("Hold %1$s to look around without turning the ship, and press %2$s to get up",
+        scene.overlay().showText(90).text("Hold %1$s to look around without turning the vessel, and press %2$s to get up",
                         boundKeys(ModKeyMappings.FREE_LOOK, ModKeyMappings.LEAVE_SEAT)).attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(helm));
         scene.idle(100);

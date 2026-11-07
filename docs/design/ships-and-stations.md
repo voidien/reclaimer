@@ -2,6 +2,8 @@
 
 Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR as the change.
 
+In the code and here a ship built from blocks is a "ship"; every text the player reads calls it a **vessel** (the owner's name, `docs/design/ui.md` "Names"; `ShipWordsTest`). The Ship size class reads Frigate.
+
 **Create (decided after 4b)**
 - Create is a required dependency. Bodies, cosmetics, machines and stations use Create's look: andesite/brass/copper casings, cogwheels and shafts. Our models may reference Create's textures (`create:block/...`) from the player's installed Create; never copy Create's assets into our jar (its `assets/` are All Rights Reserved; its code is MIT).
 - Gear animation in Create style: cogs spin with thrust and speed, with module work (Replicator, drill, nanites), with energy level (low power winds down), and idle slowly.
