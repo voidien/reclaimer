@@ -29,6 +29,16 @@ public final class DustMeterLayer {
 
     private DustMeterLayer() {}
 
+    /** Whether the meter shows for {@code player}: in deep space, or anywhere while they carry dust. */
+    static boolean shown(Player player) {
+        return ModDimensions.isDeepSpace(player.level()) || !player.getData(ModAttachments.DUST).equals(DustData.EMPTY);
+    }
+
+    /** Where the meter ends at the top left, one row per dust kind, or 0 when it isn't shown; the pinned objective goes under it. */
+    static int bottom(Player player) {
+        return shown(player) ? Y + DustKinds.all(player.registryAccess()).size() * ROW : 0;
+    }
+
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         // The inventory screen draws the same rows itself.
@@ -39,7 +49,7 @@ public final class DustMeterLayer {
             return;
         }
         DustData dust = player.getData(ModAttachments.DUST);
-        if (!ModDimensions.isDeepSpace(player.level()) && dust.equals(DustData.EMPTY)) {
+        if (!shown(player)) {
             return;
         }
         long now = player.level().getGameTime();
