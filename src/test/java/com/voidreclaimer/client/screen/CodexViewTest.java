@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.VoidReclaimer;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -72,5 +74,16 @@ class CodexViewTest {
         assertEquals(0, CodexView.chosen(pages, helm), "a page not open yet (or gone with its datapack) falls back to the first");
         assertEquals(0, CodexView.chosen(pages, null), "nothing chosen yet");
         assertEquals(0, CodexView.chosen(List.of(), dust), "no pages: the view draws its empty line, and nothing is chosen");
+    }
+
+    /** Systems' list: each category's heading, then its pages in their order; the next heading after them. */
+    @Test
+    void eachHeadingStandsOverItsPages() {
+        Component basics = Component.literal("Basics");
+        Component other = Component.literal("Other");
+        var rows = CodexView.rows(List.of(Map.entry(basics, List.of("flight", "energy")), Map.entry(other, List.of("pump"))));
+        assertEquals(List.of(new CodexView.Row<>(basics, null), new CodexView.Row<>(null, "flight"), new CodexView.Row<>(null, "energy"),
+                new CodexView.Row<>(other, null), new CodexView.Row<String>(null, "pump")), rows);
+        assertEquals(List.of(), CodexView.rows(List.<Map.Entry<Component, List<String>>>of()));
     }
 }
