@@ -172,11 +172,13 @@ public final class Milestones {
         // The boot log names the Replicator's key as bound, not a fixed "R": a keybind component, which a datapack can use too.
         map.put(AWAKENING, new Milestone(MilestoneCriteria.Always.INSTANCE, 0, Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.of(Component.translatable("log.void_reclaimer.awakening.text", Component.keybind("key.void_reclaimer.replicator")))));
+        // The orders follow docs/progression.md's order of play, so the Objectives panel reads in the order a player meets them: two
+        // kinds come before the core that takes all four, and the first two Dyson tiers between Starship and Earth.
         map.put(FIRST_DUST, new Milestone(new MilestoneCriteria.DustKindsHeld(1), 1));
         map.put(FIRST_STRUCTURE, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.ItemsMade(List.of(VoidReclaimer.id("backup_core"))),
-                new MilestoneCriteria.BlocksPlaced(STRUCTURE_BLOCKS))), 2));
-        map.put(DIVERSIFIED, new Milestone(new MilestoneCriteria.DustKindsHeld(2), 3));
+                new MilestoneCriteria.BlocksPlaced(STRUCTURE_BLOCKS))), 3));
+        map.put(DIVERSIFIED, new Milestone(new MilestoneCriteria.DustKindsHeld(2), 2));
         map.put(EXPANSION, new Milestone(new MilestoneCriteria.DustCollected(Optional.empty(), EXPANSION_DUST, true), 4));
         map.put(STARSHIP, new Milestone(new MilestoneCriteria.AllOf(List.of(
                 new MilestoneCriteria.MilestoneReached(EXPANSION.location()),
@@ -207,9 +209,9 @@ public final class Milestones {
         relicLog(map, "handover", Relics.MIND, 2);
         relicLog(map, "what_we_tell_the_children", Relics.VILLAGE, 1);
         map.put(ARCHIVE_COMPLETE, new Milestone(new MilestoneCriteria.ArchiveComplete(), ARCHIVE_ORDER + 90));
-        map.put(DYSON_TIER_1, new Milestone(new MilestoneCriteria.DysonTier(1), 100));
-        map.put(DYSON_TIER_2, new Milestone(new MilestoneCriteria.DysonTier(2), 101));
-        map.put(DYSON_TIER_3, new Milestone(new MilestoneCriteria.DysonTier(3), 102));
+        map.put(DYSON_TIER_1, new Milestone(new MilestoneCriteria.DysonTier(1), 51));
+        map.put(DYSON_TIER_2, new Milestone(new MilestoneCriteria.DysonTier(2), 52));
+        map.put(DYSON_TIER_3, new Milestone(new MilestoneCriteria.DysonTier(3), 61));
         map.put(DYSON_TIER_4, new Milestone(new MilestoneCriteria.DysonTier(4), 103));
         return Map.copyOf(map);
     }

@@ -104,4 +104,27 @@ class ObjectivesTest {
                 "first is reached, after_second waits on second, taught is a discovery");
         assertTrue(next.get(0).share() > 0f && next.get(0).share() < 1f);
     }
+
+    @Test
+    void builtInMilestonesFollowTheOrderOfPlay() {
+        // docs/progression.md, "The order of play": two kinds come before the core that takes all four, and the Dyson tiers between
+        // Starship and Earth, so the Objectives panel reads in the order a player meets them.
+        List<ResourceKey<Milestone>> play = List.of(Milestones.AWAKENING, Milestones.FIRST_DUST, Milestones.DIVERSIFIED, Milestones.FIRST_STRUCTURE,
+                Milestones.EXPANSION, Milestones.STARSHIP, Milestones.DYSON_TIER_1, Milestones.DYSON_TIER_2, Milestones.EARTHFALL,
+                Milestones.DYSON_TIER_3, Milestones.RESTORATION, Milestones.CLIMATE_SHIELD);
+        for (int i = 1; i < play.size(); i++) {
+            assertTrue(Milestones.BUILTIN.get(play.get(i - 1)).order() < Milestones.BUILTIN.get(play.get(i)).order(),
+                    play.get(i - 1).location() + " before " + play.get(i).location());
+        }
+    }
+
+    @Test
+    void afterStarshipTheObjectivesAreTheFirstTwoDysonTiersThenEarth() {
+        List<Milestones.Entry> ordered = Milestones.BUILTIN.entrySet().stream().map(e -> new Milestones.Entry(e.getKey(), e.getValue()))
+                .sorted(java.util.Comparator.comparingInt((Milestones.Entry e) -> e.milestone().order())).toList();
+        Set<ResourceLocation> reached = java.util.stream.Stream.of(Milestones.AWAKENING, Milestones.FIRST_DUST, Milestones.DIVERSIFIED,
+                Milestones.FIRST_STRUCTURE, Milestones.EXPANSION, Milestones.STARSHIP).map(ResourceKey::location).collect(java.util.stream.Collectors.toSet());
+        var next = Objectives.next(ordered, context(DustData.EMPTY, 0, Set.of(), reached), NAMES, Objectives.SHOWN);
+        assertEquals(List.of(Milestones.DYSON_TIER_1, Milestones.DYSON_TIER_2, Milestones.EARTHFALL), next.stream().map(Objectives.Objective::key).toList());
+    }
 }

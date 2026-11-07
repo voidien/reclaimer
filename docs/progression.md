@@ -24,14 +24,14 @@ At Expansion. Starship can't be reached, so nothing after it can be. Each hole b
 |---|---|---|---|
 | 1 | Awakening | Coming online, with 25 Metallic, 30 Silicate and 5 Carbon | Dust Sensor, Thruster Mk I, Rotor Arm, Scaffold |
 | 2 | First Dust | Gather any dust | Drone Kit, Core Mk I, tools, raw items, Backup Core |
-| 3 | First Structure | A first base: make a Backup Core and place 10 blocks for its platform. The core takes all four dusts, so this comes once they are gathered | Tether Anchor, Brass Trim |
-| 4 | Diversified | Gather two kinds of dust | Solar Core, Electrolyzer, Spinner, Cloud Siphon |
+| 3 | Diversified | Gather two kinds of dust | Solar Core, Electrolyzer, Spinner, Cloud Siphon |
+| 4 | First Structure | A first base: make a Backup Core and place 10 blocks for its platform. The core takes all four dusts, so this comes once they are gathered | Tether Anchor, Brass Trim |
 | 5 | Expansion | Gather 200 of one kind of dust | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
 | Any time | Schematics | Used from wrecks | Six old parts and four paints |
 | 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, Gravity Generator, Launch Controller, Spire |
 | 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III |
-| 7a | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV |
-| 7b | Earthfall (locked) | Step onto ruined Earth | Aeronautics, airship kit, Monolith |
+| 7a | Earthfall (locked) | Step onto ruined Earth | Aeronautics, airship kit, Monolith |
+| 7b | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV |
 | 8 | Restoration (locked) | 16 sectors healed | Shield Pylon, Pylon Stone, Shield Cell |
 | 9 | Climate Shield (locked) | Four charged pylons | The next act |
 
