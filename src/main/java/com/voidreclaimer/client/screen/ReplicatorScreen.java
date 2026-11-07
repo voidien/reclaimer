@@ -216,6 +216,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     /** The Codex's page {@code page}, remembered for the next time the tab opens. */
     private void openCodex(CodexView.Page page) {
+        codex.stopEditing();
         codexPage = page;
         CodexView.open(page);
     }
@@ -817,7 +818,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         if (codexView()) {
-            return codex.mouseClicked(codexPage, data, mouseX, mouseY);
+            return codex.mouseClicked(codexPage, data, mouseX, mouseY, button);
         }
         int x = left + 6;
         int y = top + 38;
@@ -969,6 +970,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // Controls waiting for a key takes every key first, Esc and R included (Esc gives up waiting rather than closing).
+        if (codexView() && codex.keyPressed(codexPage, keyCode, scanCode)) {
+            return true;
+        }
         // R opens the Replicator tab from the bar's other tabs and closes from its own; E opens the Inventory (AiTabs).
         if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode)) {
             if (aiTab() == AiTabs.REPLICATOR) {

@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.voidreclaimer.api.codex.CodexEntry;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.codex.Codex;
@@ -23,6 +24,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.settings.KeyModifier;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The Codex tab's Systems and Controls pages (UI 4.2b; docs/design/ui.md, "The Codex"); its Journal is the Replicator screen's own log
@@ -77,24 +80,29 @@ final class CodexView {
 
     private enum Bar { NONE, LIST, TEXT, CONTROLS }
 
-    /** One line of the chosen page's text or of the Controls table: text, or a heading, or an action with its key. */
-    private record Line(@Nullable FormattedCharSequence text, @Nullable Component label, @Nullable Component key, boolean heading) {
+    /** One line of the chosen page's text or of the Controls table: text, or a heading, or an action with its key and its mapping. */
+    private record Line(@Nullable FormattedCharSequence text, @Nullable Component label, @Nullable Component key, boolean heading,
+            @Nullable KeyMapping mapping) {
         static Line text(FormattedCharSequence text) {
-            return new Line(text, null, null, false);
+            return new Line(text, null, null, false, null);
         }
 
         static Line heading(Component title) {
-            return new Line(null, title, null, true);
+            return new Line(null, title, null, true, null);
         }
 
-        static Line key(Component label, Component key) {
-            return new Line(null, label, key, false);
+        static Line key(Component label, KeyMapping mapping) {
+            return new Line(null, label, bound(mapping), false, mapping);
         }
 
         static Line gap() {
-            return new Line(null, null, null, false);
+            return new Line(null, null, null, false, null);
         }
     }
+
+    /** The key mapping being changed on Controls, waiting for a key (the owner's answer of 2026-11-07); null for none. */
+    @Nullable
+    private KeyMapping editing;
 
     CodexView(Font font) {
         this.font = font;
@@ -130,7 +138,7 @@ final class CodexView {
         if (page == Page.SYSTEMS) {
             renderSystems(graphics, data, mouseX, mouseY);
         } else if (page == Page.CONTROLS) {
-            renderControls(graphics, data);
+            renderControls(graphics, data, mouseX, mouseY);
         }
     }
 
@@ -243,7 +251,7 @@ final class CodexView {
         for (String name : MOVEMENT) {
             KeyMapping mapping = mapping(name);
             if (mapping != null) {
-                lines.add(Line.key(Component.translatable("replicator.void_reclaimer.codex." + name), bound(mapping)));
+                lines.add(Line.key(Component.translatable("replicator.void_reclaimer.codex." + name), mapping));
             }
         }
         List<List<String>> open = new ArrayList<>();
@@ -291,12 +299,67 @@ final class CodexView {
         return List.copyOf(other);
     }
 
-    private void renderControls(GuiGraphics graphics, ReplicatorData data) {
+    private void renderControls(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
         List<Line> lines = controlLines(data);
         int rows = controlRows();
         controlsScroll = Mth.clamp(controlsScroll, 0, Math.max(0, lines.size() - rows));
-        drawLines(graphics, lines, controlsScroll, rows, left + 6, top + 4, right - left - 12 - Kit.SCROLL_BAR - 2, KEY_ROW);
+        int width = right - left - 12 - Kit.SCROLL_BAR - 2;
+        int over = mouseX >= left + 2 && mouseX < left + 6 + width ? rowAt(top + 4, controlsScroll, Math.min(rows, lines.size() - controlsScroll), mouseY) : -1;
+        boolean overKey = over >= 0 && lines.get(over).mapping() != null;
+        for (int i = controlsScroll; i < Math.min(lines.size(), controlsScroll + rows); i++) {
+            KeyMapping mapping = lines.get(i).mapping();
+            if (mapping != null && (mapping == editing || i == over)) {
+                int rowY = top + 4 + (i - controlsScroll) * KEY_ROW;
+                graphics.fill(left + 2, rowY - 1, left + 6 + width + 2, rowY + KEY_ROW - 1, mapping == editing ? Kit.ROW_SELECTED : Kit.ROW);
+            }
+        }
+        drawLines(graphics, lines, controlsScroll, rows, left + 6, top + 4, width, KEY_ROW);
         Kit.scrollBar(graphics, right - 2 - Kit.SCROLL_BAR, controlsBar(lines.size()), controlsScroll, dragging == Bar.CONTROLS);
+        if (overKey && editing == null) {
+            graphics.renderTooltip(font, font.split(Component.translatable("replicator.void_reclaimer.codex.change_key_hint"), 180), mouseX, mouseY);
+        }
+    }
+
+    /**
+     * The table's line under {@code mouseY}: rows {@code height} apart from {@code y}, the first showing line {@code from}, {@code shown}
+     * of them on screen; -1 off them.
+     */
+    static int rowAt(int y, int from, int shown, double mouseY) {
+        if (mouseY < y) {
+            return -1;
+        }
+        int row = (int) ((mouseY - y) / KEY_ROW);
+        return row < shown ? from + row : -1;
+    }
+
+    /** Whether a press of mouse button {@code button} binds the key being changed: the middle and side buttons; left and right choose. */
+    static boolean bindsMouse(int button) {
+        return button > GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+    }
+
+    /** Stops waiting for a key, as when the view changes. */
+    void stopEditing() {
+        editing = null;
+    }
+
+    /** A key while Controls waits for one: Esc gives up, any other key becomes the mapping's; false when not waiting. */
+    boolean keyPressed(Page page, int keyCode, int scanCode) {
+        if (page != Page.CONTROLS || editing == null) {
+            return false;
+        }
+        if (keyCode != GLFW.GLFW_KEY_ESCAPE) {
+            bind(editing, InputConstants.getKey(keyCode, scanCode));
+        }
+        editing = null;
+        return true;
+    }
+
+    /** Binds {@code mapping} to {@code key} alone (no Ctrl, Shift or Alt with it), saves the options and rebuilds the key lookup. */
+    private static void bind(KeyMapping mapping, InputConstants.Key key) {
+        Minecraft minecraft = Minecraft.getInstance();
+        mapping.setKeyModifierAndCode(KeyModifier.NONE, key);
+        minecraft.options.setKey(mapping, key);
+        KeyMapping.resetMapping();
     }
 
     private int controlRows() {
@@ -311,7 +374,7 @@ final class CodexView {
         for (String name : names) {
             KeyMapping mapping = mapping(name);
             if (mapping != null) {
-                lines.add(Line.key(Component.translatable(mapping.getName()), bound(mapping)));
+                lines.add(Line.key(Component.translatable(mapping.getName()), mapping));
             }
         }
         return lines;
@@ -347,10 +410,12 @@ final class CodexView {
             } else if (line.heading()) {
                 graphics.drawString(font, cut(line.label().getString(), width), x, lineY + 1, Kit.ACCENT, false);
             } else if (line.key() != null) {
-                String key = cut(line.key().getString(), width / 2);
+                Component shownKey = line.mapping() != null && line.mapping() == editing
+                        ? Component.translatable("replicator.void_reclaimer.codex.press_key").withColor(Kit.ACCENT) : line.key();
+                String key = cut(shownKey.getString(), width / 2);
                 int keyWidth = font.width(key);
                 graphics.drawString(font, cut(line.label().getString(), width - keyWidth - 6), x + 4, lineY + 1, Kit.DIM, false);
-                graphics.drawString(font, Component.literal(key).withStyle(line.key().getStyle()), x + width - keyWidth, lineY + 1, Kit.TEXT, false);
+                graphics.drawString(font, Component.literal(key).withStyle(shownKey.getStyle()), x + width - keyWidth, lineY + 1, Kit.TEXT, false);
             }
         }
     }
@@ -415,7 +480,12 @@ final class CodexView {
         return left + LIST_WIDTH + (8 - Kit.SCROLL_BAR) / 2;
     }
 
-    boolean mouseClicked(Page page, ReplicatorData data, double mouseX, double mouseY) {
+    boolean mouseClicked(Page page, ReplicatorData data, double mouseX, double mouseY, int button) {
+        if (page == Page.CONTROLS && editing != null && bindsMouse(button)) {
+            bind(editing, InputConstants.Type.MOUSE.getOrCreate(button));
+            editing = null;
+            return true;
+        }
         if (page == Page.SYSTEMS) {
             var pages = pages(data);
             if (press(Bar.LIST, listBar(pages.size()), listBarX(), listScroll, mouseX, mouseY)) {
@@ -433,7 +503,16 @@ final class CodexView {
                 }
             }
         } else if (page == Page.CONTROLS) {
-            return press(Bar.CONTROLS, controlsBar(controlLines(data).size()), right - 2 - Kit.SCROLL_BAR, controlsScroll, mouseX, mouseY);
+            List<Line> lines = controlLines(data);
+            if (press(Bar.CONTROLS, controlsBar(lines.size()), right - 2 - Kit.SCROLL_BAR, controlsScroll, mouseX, mouseY)) {
+                return true;
+            }
+            // A key row waits for a key; a press anywhere else gives up waiting.
+            int row = mouseX >= left && mouseX < right - 2 - Kit.SCROLL_BAR
+                    ? rowAt(top + 4, controlsScroll, Math.min(controlRows(), lines.size() - controlsScroll), mouseY) : -1;
+            KeyMapping mapping = row >= 0 ? lines.get(row).mapping() : null;
+            editing = mapping == null || mapping == editing ? null : mapping;
+            return mapping != null;
         }
         return false;
     }
