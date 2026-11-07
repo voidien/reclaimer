@@ -134,6 +134,7 @@ public class SpireBlock extends HorizontalKineticBlock implements IBE<SpireBlock
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof SpireBlockEntity spire) {
             SpireAssembly.disassemble(spire);
+            Spires.forget((net.minecraft.server.level.ServerLevel) level, pos);
             ItemStack catalysts = spire.catalyst().getStackInSlot(0);
             if (!catalysts.isEmpty()) {
                 level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, catalysts.copy()));

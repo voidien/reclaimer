@@ -119,7 +119,7 @@ public final class HoloScript {
                     HoloDisplay display = projector.display();
                     return new ScriptMap()
                             .with("lines", new ScriptList(display.texts()))
-                            .with("mode", display.mode().getSerializedName())
+                            .with("mode", display.modeName())
                             .with("source", display.source().toString())
                             .with("scale", (double) display.scale())
                             .with("height", (double) display.height());

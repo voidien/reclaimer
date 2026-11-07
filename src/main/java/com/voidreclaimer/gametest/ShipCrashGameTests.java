@@ -185,7 +185,13 @@ public final class ShipCrashGameTests {
         });
     }
 
-    /** A deck at rest set spinning at 180 degrees a second sweeps its edge into a glass post beside it: its centre never moved, but it hit. */
+    /**
+     * A deck at rest set spinning at 180 degrees a second sweeps an arm into a glass block beside it: its centre never moved, but it hit.
+     * The arm, three blocks out from the deck's +x edge, meets the glass head on with the centre of its tip block well inside it, out of the
+     * deck's own corners' reach. Before, a post a block off the edge was only clipped by the deck's corner, the corner block's centre never
+     * more than a sixth of a block into it, so whether the look from that centre found the post went by where the spin stood on each tick:
+     * 1 of 3 glass broke, or none (the T14's CI on 69594834).
+     */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_crash_fast")
     public static void aSpinningShipsEdgeStillBreaks(GameTestHelper helper) {
         setup();
@@ -193,17 +199,20 @@ public final class ShipCrashGameTests {
         ServerLevel space = ShipSpeedLimitGameTests.space(helper);
         NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
             clear(space, pos);
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {
+                for (int dx = 5; dx <= 7; dx++) {
+                    level.setBlock(pos.offset(dx, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+            });
             helper.runAfterDelay(10, () -> {
-                // A post three blocks long, a block off the deck's +x edge, which its corners sweep through.
-                List<BlockPos> post = new ArrayList<>();
-                for (int dz = -1; dz <= 1; dz++) {
-                    BlockPos at = new BlockPos(pos.getX() + 6, pos.getY(), pos.getZ() + dz);
+                // Turning about +y, the arm swings toward -z: its tip block's centre, 7 blocks out, passes 0.4 of a block inside this glass,
+                // 6.7 blocks from the middle at its nearest, past the 6.4 the deck's corners reach.
+                List<BlockPos> post = List.of(pos.offset(7, 0, -2));
+                for (BlockPos at : post) {
                     space.setBlock(at, Blocks.GLASS.defaultBlockState(), 2);
-                    post.add(at);
                 }
                 ShipSpeed.spin(deck.ship(), new Vec3(0, 180, 0));
-                helper.runAfterDelay(30, () -> end(helper, space, deck, post, "an edge spinning at 180 degrees a second", true));
+                helper.runAfterDelay(30, () -> end(helper, space, deck, post, "an arm spinning at 180 degrees a second", true));
             });
         });
     }

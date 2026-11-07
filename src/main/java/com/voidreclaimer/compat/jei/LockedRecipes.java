@@ -15,6 +15,9 @@ import java.util.function.Predicate;
  */
 final class LockedRecipes<T> {
     private final Set<T> hidden = new HashSet<>();
+    /** The milestones and game mode the hidden set was last brought up to date for; null: not yet. */
+    private List<?> seenUnlocked;
+    private boolean seenCreative;
 
     /** What to tell JEI: the recipes to hide now, and the ones to show again. */
     record Change<T>(List<T> hide, List<T> unhide) {
@@ -49,9 +52,29 @@ final class LockedRecipes<T> {
         return new Change<>(hide, unhide);
     }
 
-    /** Forgets every hidden recipe, for a new JEI runtime, which starts with none hidden. */
+    /** Whether JEI hides a Replicator recipe: one not unlocked, except in creative, where every recipe shows (the owner's answer of 2026-11-07). */
+    static boolean hides(boolean creative, boolean unlocked) {
+        return !creative && !unlocked;
+    }
+
+    /**
+     * Whether the player's milestones or game mode differ from the ones {@link #seen} was last told, so the hidden set needs an update;
+     * true before the first. A sync brings a new list each time, so the same list is skipped without comparing its contents.
+     */
+    boolean changed(List<?> unlocked, boolean creative) {
+        return seenUnlocked == null || creative != seenCreative || unlocked != seenUnlocked && !unlocked.equals(seenUnlocked);
+    }
+
+    /** Remembers the milestones and game mode an update was made for. */
+    void seen(List<?> unlocked, boolean creative) {
+        seenUnlocked = unlocked;
+        seenCreative = creative;
+    }
+
+    /** Forgets every hidden recipe, for a new JEI runtime, which starts with none hidden, and what it was hidden for. */
     void clear() {
         hidden.clear();
+        seenUnlocked = null;
     }
 
     /** How many recipes are hidden now. */

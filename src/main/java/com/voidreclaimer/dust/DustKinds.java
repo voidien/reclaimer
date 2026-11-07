@@ -92,6 +92,23 @@ public final class DustKinds {
         return last;
     }
 
+    /**
+     * About one cloud in how many is of kind {@code id}, by cloud weight, as {@link #pick} chooses them: 0 when it is in no cloud, 1 when
+     * more than two clouds in three are (JEI's cost tooltip says where a dust is found).
+     */
+    public static int oneCloudIn(List<Entry> kinds, ResourceLocation id) {
+        double total = 0;
+        double weight = 0;
+        for (Entry entry : kinds) {
+            double cloudWeight = Math.max(0, entry.kind().cloudWeight());
+            total += cloudWeight;
+            if (entry.id().equals(id)) {
+                weight = cloudWeight;
+            }
+        }
+        return weight <= 0 ? 0 : (int) Math.max(1, Math.round(total / weight));
+    }
+
     @Nullable
     public static DustKind get(RegistryAccess access, ResourceLocation id) {
         return access.registry(VoidReclaimerRegistries.DUST_KIND).map(registry -> registry.get(id)).orElse(null);

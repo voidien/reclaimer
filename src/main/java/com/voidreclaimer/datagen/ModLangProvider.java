@@ -254,9 +254,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");
         // A title is drawn at four times the font's size and its subtitle at twice: each fits a GUI 320 wide (HudShortFormsTest).
-        add("title.void_reclaimer.shield_up", "Climate Shield");
-        add("title.void_reclaimer.shield_up.subtitle", "is up. The storms are over.");
+        add("title.void_reclaimer.shield_up", "Shield Up");
+        add("title.void_reclaimer.shield_up.subtitle", "The storms are over.");
         add("screen.void_reclaimer.monolith.raise_shield", "Raise the Shield");
+        add("screen.void_reclaimer.monolith.raise_shield.not_ready", "Charge all four Shield Pylons first.");
+        add("screen.void_reclaimer.monolith.shield_up", "The Climate Shield is up.");
         add("milestone.void_reclaimer.relic_log_the_count", "The Count");
         add("milestone.void_reclaimer.relic_log_the_count.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_the_count.title", "Log: The Count");
@@ -578,6 +580,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.TERRAFORMING_SPIRE.get(), "Terraforming Spire");
         add(ModItems.PLANETARY_GRID.get(), "Planetary Grid");
         add("hud.void_reclaimer.planetary_grid", "%s of 16 sectors restored");
+        add("hud.void_reclaimer.planetary_grid.in_progress", "%s in progress");
         add("message.void_reclaimer.spire.started", "The tower is charging for a Genesis Pulse.");
         add("message.void_reclaimer.spire.no_catalyst", "The Spire needs an Atmospheric Catalyst Core.");
         add("message.void_reclaimer.spire.no_water", "The Spire's tank needs more Purified Water.");
@@ -946,6 +949,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.holo.ship", "Showing: its vessel in miniature");
         add("goggles.void_reclaimer.holo.map", "Showing: a map of the blocks around it");
         add("goggles.void_reclaimer.holo.network", "Showing: the relay network");
+        add("goggles.void_reclaimer.holo.mode", "Showing: %s");
         add("goggles.void_reclaimer.holo.next", "Sneak-use: the next readout");
         add("goggles.void_reclaimer.station.replicator", "The Replicator works %s× as fast within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");
@@ -1080,6 +1084,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("menu.void_reclaimer.inventory.locked", "Locked: install storage to unlock this row");
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
+        add("jei.void_reclaimer.cost_tooltip", "%s: %s needed");
+        add("jei.void_reclaimer.cost_found", "Found in %s clouds (about 1 cloud in %s).");
+        add("jei.void_reclaimer.cost_found.most", "Found in %s clouds (most clouds).");
+        add("jei.void_reclaimer.cost_found.none", "Found in no cloud.");
         add("replicator.void_reclaimer.why.queue_full", "The queue is full: wait for a job to finish.");
         add("replicator.void_reclaimer.why.storage", "Needs room for %s %s; you can hold %s. Storage Pods and Dust Compressors add room.");
         add("replicator.void_reclaimer.why.dust", "Needs %s more %s.");

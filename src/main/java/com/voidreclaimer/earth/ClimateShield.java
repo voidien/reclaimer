@@ -55,8 +55,8 @@ public final class ClimateShield {
     }
 
     /**
-     * Tells {@code player} it is up: a title and subtitle in the vanilla title's default times, with a sound. Split as "Climate Shield" over "is up. The
-     * storms are over." because the title is drawn four times the font's size, and the whole sentence would run off a GUI 427 wide.
+     * Tells {@code player} it is up: "Shield Up" over "The storms are over." (the owner's answer of 2026-11-07) in the vanilla
+     * title's default times, with a sound. The title is drawn four times the font's size, so it stays short enough for a GUI 320 wide.
      */
     public static void announceTo(ServerPlayer player) {
         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("title.void_reclaimer.shield_up.subtitle")));

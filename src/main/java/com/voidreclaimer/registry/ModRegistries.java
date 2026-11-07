@@ -33,6 +33,9 @@ public final class ModRegistries {
     public static final Registry<com.voidreclaimer.api.holo.HoloReadout<?>> HOLO_READOUTS =
             new RegistryBuilder<>(VoidReclaimerRegistries.HOLO_READOUT).create();
 
+    public static final Registry<com.voidreclaimer.api.holo.HoloMode> HOLO_MODES =
+            new RegistryBuilder<>(VoidReclaimerRegistries.HOLO_MODE).create();
+
     public static final Registry<com.voidreclaimer.api.weather.WeatherExposureType> WEATHER_EXPOSURE_TYPES =
             new RegistryBuilder<>(VoidReclaimerRegistries.WEATHER_EXPOSURE_TYPE).create();
 
@@ -52,6 +55,7 @@ public final class ModRegistries {
         com.voidreclaimer.relic.BuiltinRelics.SHAPES.register(modBus);
         ModLootFunctions.FUNCTIONS.register(modBus);
         com.voidreclaimer.display.ReadoutKinds.KINDS.register(modBus);
+        com.voidreclaimer.display.HoloModes.MODES.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EXPOSURES.register(modBus);
         com.voidreclaimer.weather.BuiltinWeather.EFFECTS.register(modBus);
         com.voidreclaimer.hint.HintConditions.CONDITIONS.register(modBus);
@@ -60,6 +64,7 @@ public final class ModRegistries {
     private static void onNewRegistries(NewRegistryEvent event) {
         event.register(MILESTONE_CRITERION_TYPES);
         event.register(HOLO_READOUTS);
+        event.register(HOLO_MODES);
         event.register(TOOL_MODULE_TYPES);
         event.register(RELIC_SHAPES);
         event.register(WEATHER_EXPOSURE_TYPES);
