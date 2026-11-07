@@ -2,7 +2,7 @@ package com.voidreclaimer;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Client-only presentation settings (motion effects, sounds). Registered from {@link VoidReclaimerClient}. */
+/** Client-only presentation settings (motion effects, the HUD, sounds). Registered from {@link VoidReclaimerClient}. */
 public final class ClientConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
@@ -17,6 +17,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue HELM_LOW_SUPPLY;
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
+    public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
 
     static {
         BUILDER.comment("Sense of motion in deep space.").push("motion");
@@ -46,6 +47,12 @@ public final class ClientConfig {
         PROSPECTOR_PING = BUILDER
                 .comment("Ore Prospector: ping faster as a vein comes closer.")
                 .define("prospectorPing", true);
+        BUILDER.pop();
+
+        BUILDER.push("hud");
+        PINNED_OBJECTIVE = BUILDER
+                .comment("Show your next objective at the top left, under the dust meter: its name, how far you have come and a bar. The Replicator's Logs tab lists the next three.")
+                .define("pinnedObjective", true);
         BUILDER.pop();
 
         BUILDER.push("body");
