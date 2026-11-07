@@ -1,0 +1,79 @@
+package com.voidreclaimer.client.screen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** The Replicator's recipe rows for the keyboard and the narrator (UI 4.4a). */
+class RecipeRowsTest {
+    private static JsonObject lang;
+
+    @BeforeAll
+    static void readLang() throws Exception {
+        try (Reader in = new InputStreamReader(RecipeRowsTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+    }
+
+    @Test
+    void aDesignRowSaysItsNameWhetherItIsNewItsCostAndWhereItIs() {
+        List<Component> cost = List.of(Component.translatable(RecipeRows.COST, 10, Component.literal("Metallic")),
+                Component.translatable(RecipeRows.COST, 4, Component.literal("Ice")));
+        assertEquals("Mechanical Drill. New design, 10 Metallic, 4 Ice, 6 seconds. Design 3 of 12",
+                english(RecipeRows.narration(2, 12, Component.literal("Mechanical Drill"), true, cost, 6, Component.empty())));
+        assertEquals("Dust Sensor, 2 seconds. Design 1 of 1",
+                english(RecipeRows.narration(0, 1, Component.literal("Dust Sensor"), false, List.of(), 2, Component.empty())));
+    }
+
+    @Test
+    void aLockedRowSaysWhatUnlocksItNotQuestionMarks() {
+        String line = english(RecipeRows.narration(11, 12, null, true, List.of(), 0, Component.literal("Fly into a dust cloud")));
+        assertEquals("Locked. Fly into a dust cloud. Design 12 of 12", line);
+        assertFalse(line.contains("???"), line);
+    }
+
+    @Test
+    void theArrowsScrollOnlyPastTheVisibleEnds() {
+        // Five rows show of twelve.
+        assertEquals(1, RecipeRows.scrollAfter(4, 0, 5, 12, true), "down from the last row scrolls on");
+        assertEquals(7, RecipeRows.scrollAfter(4, 7, 5, 12, true), "not past the last design");
+        assertEquals(3, RecipeRows.scrollAfter(2, 3, 5, 12, true), "a middle row moves the focus instead");
+        assertEquals(2, RecipeRows.scrollAfter(0, 3, 5, 12, false), "up from the first row scrolls back");
+        assertEquals(0, RecipeRows.scrollAfter(0, 0, 5, 12, false), "not before the first design");
+        assertEquals(0, RecipeRows.scrollAfter(2, 0, 5, 3, true), "a short list never scrolls");
+    }
+
+    @Test
+    void theRowSaysHowToChooseIt() {
+        assertNotNull(lang.get(RecipeRows.USAGE), RecipeRows.USAGE + " has no English line");
+    }
+
+    /** {@code text} in English, from our lang file; a key it lacks fails the test. */
+    private static String english(Component text) {
+        StringBuilder out = new StringBuilder();
+        if (text.getContents() instanceof TranslatableContents translatable) {
+            Object[] args = Arrays.stream(translatable.getArgs()).map(arg -> arg instanceof Component part ? english(part) : String.valueOf(arg)).toArray();
+            assertNotNull(lang.get(translatable.getKey()), translatable.getKey() + " has no English line");
+            out.append(String.format(lang.get(translatable.getKey()).getAsString(), args));
+        } else if (text.getContents() instanceof PlainTextContents plain) {
+            out.append(plain.text());
+        }
+        for (Component sibling : text.getSiblings()) {
+            out.append(english(sibling));
+        }
+        return out.toString();
+    }
+}

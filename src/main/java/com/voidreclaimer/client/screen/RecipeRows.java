@@ -1,0 +1,58 @@
+package com.voidreclaimer.client.screen;
+
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+/**
+ * The Replicator's recipe rows for the keyboard and the narrator (UI 4.4a): what a row says, and how the arrow keys scroll the list at
+ * its ends. Pure: the screen gives it the names and numbers.
+ */
+public final class RecipeRows {
+    public static final String LOCKED = "narrator.void_reclaimer.recipe.locked";
+    public static final String NEW = "narrator.void_reclaimer.recipe.new";
+    public static final String COST = "narrator.void_reclaimer.recipe.cost";
+    public static final String TIME = "narrator.void_reclaimer.recipe.time";
+    public static final String POSITION = "narrator.void_reclaimer.recipe.position";
+    public static final String USAGE = "narrator.void_reclaimer.recipe.usage";
+
+    private RecipeRows() {}
+
+    /**
+     * What the narrator reads for the row at {@code index} of {@code count}: an unlocked design's name, whether it is new, its cost
+     * (each part as {@link #COST} gives it) and its time; a locked one ({@code name} null) says it is locked and what unlocks it, never
+     * the "???" the row shows. Where the row is in the list comes last, as the name matters most.
+     */
+    public static Component narration(int index, int count, @Nullable Component name, boolean fresh, List<Component> cost, int seconds,
+                                      Component hint) {
+        MutableComponent line;
+        if (name == null) {
+            line = Component.translatable(LOCKED, hint);
+        } else {
+            line = name.copy();
+            if (fresh) {
+                line.append(". ").append(Component.translatable(NEW));
+            }
+            for (Component part : cost) {
+                line.append(", ").append(part);
+            }
+            line.append(", ").append(Component.translatable(TIME, seconds));
+        }
+        return line.append(". ").append(Component.translatable(POSITION, index + 1, count));
+    }
+
+    /**
+     * The list's scroll after an arrow key on visible row {@code slot} of {@code visible}: down from the last row scrolls one on while
+     * there are more, up from the first scrolls one back; anywhere else it stays, and the key moves the focus instead.
+     */
+    public static int scrollAfter(int slot, int scroll, int visible, int count, boolean down) {
+        if (down && slot == visible - 1 && scroll + visible < count) {
+            return scroll + 1;
+        }
+        if (!down && slot == 0 && scroll > 0) {
+            return scroll - 1;
+        }
+        return scroll;
+    }
+}

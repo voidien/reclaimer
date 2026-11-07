@@ -25,7 +25,11 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -97,6 +101,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int tabWidth;
     /** The category chips under the one tab bar (AiTabs), shown on the Replicator tab only. */
     private final List<KitButton> chips = new ArrayList<>();
+    /** The visible recipe rows as widgets, for the keyboard and the narrator; the screen still draws the rows (UI 4.4a). */
+    private final List<RecipeRow> rows = new ArrayList<>();
     private final List<KitButton> codexChips = new ArrayList<>();
     private CodexView codex;
     private CodexView.Page codexPage = CodexView.Page.SYSTEMS;
@@ -159,6 +165,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             chips.add(addRenderableWidget(new KitButton(chipX, top + AiTabs.ROW_TOP, tabWidth, AiTabs.ROW_HEIGHT,
                     ReplicatorCategories.title(categories.get(i)), b -> selectTab(index), () -> tab == index)));
             chipX += tabWidth + 2;
+        }
+        // Next in the Tab order, the visible recipe rows (UI 4.4a).
+        rows.clear();
+        for (int slot = 0; slot < VISIBLE_ROWS; slot++) {
+            rows.add(addRenderableWidget(new RecipeRow(slot, left + 6, top + 38 + slot * ROW)));
         }
         // The Codex's own row: its three pages as chips (UI 4.2b).
         codex = new CodexView(font);
@@ -376,6 +387,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (KitButton chip : chips) {
             chip.visible = recipeTab;
         }
+        int recipeCount = recipesForTab(data).size();
+        for (RecipeRow row : rows) {
+            row.visible = recipeTab && scroll + row.slot < recipeCount;
+        }
         for (KitButton chip : codexChips) {
             chip.visible = tab == logsTab;
         }
@@ -476,6 +491,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 graphics.fill(x + 1, rowY + 1, x + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW);
             }
             Kit.slot(graphics, x + 2, rowY + 2, holder.equals(selected));
+            if (i - scroll < rows.size() && rows.get(i - scroll).isFocused() && minecraft.getLastInputType().isKeyboard()) {
+                // Reached by Tab or the arrows: the AI's cyan round the row, as a kit button lights up.
+                graphics.renderOutline(x, rowY, LIST_WIDTH, ROW, Kit.ACCENT);
+            }
             if (unlocked) {
                 if (inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
                     rowHover = description(holder);
@@ -988,6 +1007,92 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /**
+     * A visible recipe row as a widget (UI 4.4a): Tab and the arrows reach it, Enter or a click chooses its design, and the narrator reads
+     * it ({@link RecipeRows}). It draws nothing itself: the screen draws the row, and the ring when the keyboard reached it.
+     */
+    private final class RecipeRow extends AbstractButton {
+        private final int slot;
+
+        RecipeRow(int slot, int x, int y) {
+            super(x, y, LIST_WIDTH, ROW, Component.empty());
+            this.slot = slot;
+        }
+
+        @Nullable
+        private RecipeHolder<ReplicatorRecipe> recipe(List<RecipeHolder<ReplicatorRecipe>> recipes) {
+            return scroll + slot < recipes.size() ? recipes.get(scroll + slot) : null;
+        }
+
+        @Override
+        public void onPress() {
+            LocalPlayer player = Minecraft.getInstance().player;
+            RecipeHolder<ReplicatorRecipe> holder = player == null ? null : recipe(recipesForTab(player.getData(ModAttachments.REPLICATOR)));
+            if (holder != null) {
+                selected = holder;
+            }
+        }
+
+        /** Silent, as a row was before it was a widget. */
+        @Override
+        public void playDownSound(SoundManager sounds) {}
+
+        /** Down from the last visible row scrolls the list on, and up from the first back; elsewhere the arrows move the focus. */
+        @Override
+        public boolean keyPressed(int key, int scan, int modifiers) {
+            if (visible && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP)) {
+                LocalPlayer player = Minecraft.getInstance().player;
+                if (player == null) {
+                    return false;
+                }
+                int next = RecipeRows.scrollAfter(slot, scroll, VISIBLE_ROWS, recipesForTab(player.getData(ModAttachments.REPLICATOR)).size(),
+                        key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+                if (next != scroll) {
+                    scroll = next;
+                    return true;
+                }
+                return false;
+            }
+            return super.keyPressed(key, scan, modifiers);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (player == null || minecraft.level == null) {
+                return;
+            }
+            ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
+            List<RecipeHolder<ReplicatorRecipe>> recipes = recipesForTab(data);
+            RecipeHolder<ReplicatorRecipe> holder = recipe(recipes);
+            if (holder == null) {
+                return;
+            }
+            ReplicatorRecipe recipe = holder.value();
+            var access = minecraft.level.registryAccess();
+            Component line;
+            if (!data.isUnlocked(recipe.milestone())) {
+                line = RecipeRows.narration(scroll + slot, recipes.size(), null, false, List.of(), 0, Milestones.hint(access, recipe.milestone()));
+            } else {
+                List<Component> cost = new ArrayList<>();
+                for (ResourceLocation kind : DustKinds.ordered(access, recipe.cost().amounts().keySet())) {
+                    cost.add(Component.translatable(RecipeRows.COST, Mth.ceil(recipe.cost().get(kind)), DustKinds.name(access, kind)));
+                }
+                Component name = recipe.results().size() > 1
+                        ? recipe.displayName().copy().append(" +" + (recipe.results().size() - 1)) : recipe.displayName();
+                line = RecipeRows.narration(scroll + slot, recipes.size(), name, player.getData(ModAttachments.NEW_DESIGNS).has(holder.id()),
+                        cost, Mth.ceil(recipe.ticks() / 20f), Component.empty());
+            }
+            output.add(NarratedElementType.TITLE, line);
+            if (isFocused()) {
+                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
+            }
+        }
     }
 
     /** Recipes in the current tab: unlocked ones first (cheapest first), then locked ones. */
