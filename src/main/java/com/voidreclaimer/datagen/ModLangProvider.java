@@ -838,7 +838,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.codex.movement", "Movement");
         add("replicator.void_reclaimer.codex.other_keys", "Other keys");
         add("replicator.void_reclaimer.codex.press_key", "> Press a key <");
-        add("replicator.void_reclaimer.codex.change_key_hint", "Click to change this key, then press the new one. Esc keeps the old one.");
+        add("replicator.void_reclaimer.codex.change_key_hint", "Click to change this key, then press the new one, with a modifier key held if you like, or click a mouse button. Esc keeps the old one.");
         add("replicator.void_reclaimer.codex.key.forward", "Thrust forward");
         add("replicator.void_reclaimer.codex.key.back", "Thrust back");
         add("replicator.void_reclaimer.codex.key.left", "Thrust left");
