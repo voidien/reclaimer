@@ -8,7 +8,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 
-/** Static across the view as a link nears the edge of its signal: more dashes the weaker it is, changing every tick. A lost signal also counts down. */
+/**
+ * Static across the view as a link nears the edge of its signal: more dashes the weaker it is, changing every tick, or still with less
+ * flashing ({@link Flashing}). A lost signal also counts down.
+ */
 public final class StaticLayer {
     private static final int MOST_DASHES = 400;
     /** A storm at full strength gives this much static, enough to read through. */
@@ -33,7 +36,8 @@ public final class StaticLayer {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         int left = minecraft.player.getData(ModAttachments.LINK_LOSING);
-        RandomSource random = RandomSource.create(minecraft.player.tickCount * (long) SEED_STEP);
+        boolean steady = Flashing.reduced();
+        RandomSource random = RandomSource.create(Flashing.staticSeed(steady, minecraft.player.tickCount, SEED_STEP));
         int alpha = (int) (0x20 + 0x60 * level);
         for (int i = 0; i < (int) (MOST_DASHES * level); i++) {
             int x = random.nextInt(width);
@@ -41,8 +45,8 @@ public final class StaticLayer {
             int grey = 0x80 + random.nextInt(0x80);
             graphics.fill(x, y, x + 1 + random.nextInt(LONGEST_DASH), y + 1, alpha << 24 | grey << 16 | grey << 8 | grey);
         }
-        // Flashes, on and off each half second, so it reads over the static.
-        if (left > 0 && minecraft.player.tickCount / HALF_SECOND % 2 == 0) {
+        // Flashes, on and off each half second, so it reads over the static; steady with less flashing.
+        if (left > 0 && Flashing.shown(steady, minecraft.player.tickCount, HALF_SECOND)) {
             Component text = Component.translatable("hud.void_reclaimer.link.losing", left);
             graphics.drawCenteredString(minecraft.font, text, width / 2, height / 3, WARNING);
         }

@@ -35,6 +35,7 @@ public final class ConfigNames {
             Map.entry("prospectorPing", "Prospector pings faster when close"),
             Map.entry("hud", "HUD"),
             Map.entry("pinnedObjective", "Pinned objective"),
+            Map.entry("reduceFlashing", "Reduce flashing"),
             Map.entry("hiddenLayers", "Hidden HUD layers"),
             Map.entry("body", "Body"),
             Map.entry("minLight", "Body's lowest light"),
