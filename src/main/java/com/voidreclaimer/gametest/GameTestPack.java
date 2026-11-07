@@ -41,6 +41,10 @@ public final class GameTestPack {
     public static final ResourceKey<com.voidreclaimer.api.holo.HoloReadout<?>> GAUGE = ResourceKey.create(VoidReclaimerRegistries.HOLO_READOUT,
             ResourceLocation.fromNamespaceAndPath(NAMESPACE, "gauge"));
     static final Map<net.minecraft.core.BlockPos, Integer> GAUGE_READINGS = new ConcurrentHashMap<>();
+    /** A Holo Projector mode an addon might register: counts its own refreshes, one line, every 5 ticks. */
+    public static final ResourceKey<com.voidreclaimer.api.holo.HoloMode> TALLY = ResourceKey.create(VoidReclaimerRegistries.HOLO_MODE,
+            ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tally"));
+    static final Map<net.minecraft.core.BlockPos, Integer> TALLIES = new ConcurrentHashMap<>();
 
     private GameTestPack() {}
 
@@ -62,6 +66,8 @@ public final class GameTestPack {
             }));
             event.register(VoidReclaimerRegistries.HOLO_READOUT, helper -> helper.register(GAUGE,
                     new com.voidreclaimer.api.holo.HoloReadout<>((level, pos) -> GAUGE_READINGS.getOrDefault(pos, 0), reading -> java.util.List.of("gauge " + reading))));
+            event.register(VoidReclaimerRegistries.HOLO_MODE, helper -> helper.register(TALLY, new com.voidreclaimer.api.holo.HoloMode(
+                    projector -> projector.showLines(java.util.List.of("tally " + TALLIES.merge(projector.getBlockPos(), 1, Integer::sum))), () -> 5, false)));
         }
     }
 

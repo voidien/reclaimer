@@ -1,0 +1,464 @@
+package com.voidreclaimer.client.screen;
+
+import com.voidreclaimer.api.codex.CodexEntry;
+import com.voidreclaimer.codex.Codex;
+import com.voidreclaimer.replicator.ReplicatorData;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import javax.annotation.Nullable;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * The Codex tab's Systems and Controls pages (UI 4.2b; docs/design/ui.md, "The Codex"); its Journal is the Replicator screen's own log
+ * view. Systems lists the pages the player has (the synced {@code void_reclaimer:codex} registry and milestones, through {@link Codex}) on
+ * the left and the chosen one on the right: its icon and title, its text, then its keys with the keys the player has bound. Controls is one
+ * table of every key the open pages list, after the movement keys, under each page's title. Both scroll with the wheel and a bar.
+ */
+final class CodexView {
+    /** The Codex's three chips, in order. */
+    enum Page {
+        JOURNAL("replicator.void_reclaimer.codex.journal"),
+        SYSTEMS("replicator.void_reclaimer.codex.systems"),
+        CONTROLS("replicator.void_reclaimer.codex.controls");
+
+        final String key;
+
+        Page(String key) {
+            this.key = key;
+        }
+    }
+
+    /** Systems' page list: its width, and its rows (an icon and a title each). */
+    static final int LIST_WIDTH = 110;
+    static final int ROW = 17;
+    static final int ROWS = 10;
+    /** A line of a page (its text and its keys), and a row of the Controls table. */
+    static final int LINE = 10;
+    static final int KEY_ROW = 11;
+    /** The chosen page's header: its icon and title, which stay put while the text under it scrolls. */
+    static final int HEADER = 20;
+    /** The movement keys, first in Controls under our own names: vanilla's ("Jump", "Sneak") read wrong in space. */
+    static final List<String> MOVEMENT = List.of("key.forward", "key.back", "key.left", "key.right", "key.jump", "key.sneak");
+
+    /** What the tab opened on last, for the rest of the session. */
+    private static Page lastPage = Page.JOURNAL;
+    @Nullable
+    private static ResourceLocation lastChosen;
+
+    private final Font font;
+    /** The content's box, from the tab row down to the button row. */
+    private int left;
+    private int top;
+    private int right;
+    private int bottom;
+    private int listScroll;
+    private int textScroll;
+    private int controlsScroll;
+    /** The bar being dragged, or none; and where on its thumb it was taken. */
+    private Bar dragging = Bar.NONE;
+    private double grab;
+
+    private enum Bar { NONE, LIST, TEXT, CONTROLS }
+
+    /** One line of the chosen page's text or of the Controls table: text, or a heading, or an action with its key. */
+    private record Line(@Nullable FormattedCharSequence text, @Nullable Component label, @Nullable Component key, boolean heading) {
+        static Line text(FormattedCharSequence text) {
+            return new Line(text, null, null, false);
+        }
+
+        static Line heading(Component title) {
+            return new Line(null, title, null, true);
+        }
+
+        static Line key(Component label, Component key) {
+            return new Line(null, label, key, false);
+        }
+
+        static Line gap() {
+            return new Line(null, null, null, false);
+        }
+    }
+
+    CodexView(Font font) {
+        this.font = font;
+    }
+
+    static Page lastPage() {
+        return lastPage;
+    }
+
+    static void open(Page page) {
+        lastPage = page;
+    }
+
+    /** Where the content goes: the box from {@code left, top} to {@code right, bottom}, inside the panel. */
+    void layout(int left, int top, int right, int bottom) {
+        this.left = left;
+        this.top = top;
+        this.right = right;
+        this.bottom = bottom;
+    }
+
+    /** The boxes under the content of the page open. */
+    void renderBackground(GuiGraphics graphics, Page page) {
+        if (page == Page.SYSTEMS) {
+            Kit.inset(graphics, left, top, left + LIST_WIDTH, bottom);
+            Kit.inset(graphics, textLeft(), top, right, bottom);
+        } else if (page == Page.CONTROLS) {
+            Kit.inset(graphics, left, top, right, bottom);
+        }
+    }
+
+    void render(GuiGraphics graphics, Page page, ReplicatorData data, int mouseX, int mouseY) {
+        if (page == Page.SYSTEMS) {
+            renderSystems(graphics, data, mouseX, mouseY);
+        } else if (page == Page.CONTROLS) {
+            renderControls(graphics, data);
+        }
+    }
+
+    // ---- Systems ----------------------------------------------------------------------------------------------
+
+    private List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages(ReplicatorData data) {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.level == null ? List.of() : Codex.visible(minecraft.level.registryAccess(), data::isUnlocked);
+    }
+
+    private static int chosen(List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages) {
+        return chosen(pages.stream().map(page -> page.getKey().location()).toList(), lastChosen);
+    }
+
+    /** The chosen page's place in {@code pages}: the one chosen last, else the first (also when that one isn't open, or is gone). */
+    static int chosen(List<ResourceLocation> pages, @Nullable ResourceLocation last) {
+        // Not indexOf(null): an immutable list throws on it, and nothing is chosen until the first click.
+        return last == null ? 0 : Math.max(pages.indexOf(last), 0);
+    }
+
+    private void renderSystems(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
+        var pages = pages(data);
+        if (pages.isEmpty()) {
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.codex.no_pages"), left + 6, top + 6, Kit.DIM, false);
+            return;
+        }
+        int chosen = chosen(pages);
+        listScroll = Mth.clamp(listScroll, 0, Math.max(0, pages.size() - ROWS));
+        Component hover = null;
+        for (int i = listScroll; i < Math.min(pages.size(), listScroll + ROWS); i++) {
+            var page = pages.get(i);
+            ResourceLocation id = page.getKey().location();
+            int rowY = top + (i - listScroll) * ROW;
+            boolean over = inside(mouseX, mouseY, left, rowY, LIST_WIDTH, ROW);
+            if (i == chosen) {
+                graphics.fill(left + 1, rowY + 1, left + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW_SELECTED);
+            } else if (over) {
+                graphics.fill(left + 1, rowY + 1, left + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW);
+            }
+            icon(page.getValue()).ifPresent(stack -> graphics.renderItem(stack, left + 2, rowY + 1));
+            Component title = page.getValue().title(id);
+            String shown = cut(title.getString(), LIST_WIDTH - 24);
+            graphics.drawString(font, shown, left + 20, rowY + 5, Kit.TEXT, false);
+            if (over && !shown.equals(title.getString())) {
+                hover = title;
+            }
+        }
+        Kit.scrollBar(graphics, listBarX(), listBar(pages.size()), listScroll, dragging == Bar.LIST);
+
+        var page = pages.get(chosen);
+        ResourceLocation id = page.getKey().location();
+        int x = textLeft() + 4;
+        Optional<ItemStack> icon = icon(page.getValue());
+        icon.ifPresent(stack -> graphics.renderItem(stack, x, top + 2));
+        int titleX = icon.isPresent() ? x + 20 : x;
+        graphics.drawString(font, cut(page.getValue().title(id).getString(), right - 4 - titleX), titleX, top + 6, Kit.ACCENT, false);
+        if (icon.isPresent() && inside(mouseX, mouseY, x, top + 2, 16, 16)) {
+            hover = icon.get().getHoverName();
+        }
+        List<Line> lines = pageLines(page.getValue(), id);
+        textScroll = Mth.clamp(textScroll, 0, Math.max(0, lines.size() - textRows()));
+        drawLines(graphics, lines, textScroll, textRows(), x, top + HEADER + 2, textWidth(), LINE);
+        Kit.scrollBar(graphics, right - 2 - Kit.SCROLL_BAR, textBar(lines.size()), textScroll, dragging == Bar.TEXT);
+        if (hover != null) {
+            graphics.renderTooltip(font, font.split(hover, 180), mouseX, mouseY);
+        }
+    }
+
+    /** The chosen page under its header: its text, then its keys. */
+    private List<Line> pageLines(CodexEntry page, ResourceLocation id) {
+        List<Line> lines = new ArrayList<>();
+        for (FormattedCharSequence line : font.split(page.text(id), textWidth())) {
+            lines.add(Line.text(line));
+        }
+        List<Line> keys = keyLines(page.keys());
+        if (!keys.isEmpty()) {
+            lines.add(Line.gap());
+            lines.add(Line.heading(Component.translatable("replicator.void_reclaimer.codex.keys")));
+            lines.addAll(keys);
+        }
+        return lines;
+    }
+
+    private int textLeft() {
+        return left + LIST_WIDTH + 8;
+    }
+
+    private int textWidth() {
+        return textWidth(right - left);
+    }
+
+    /** The text's width in a content box {@code boxWidth} wide: the box less the list, the gap, the page's padding and its bar. */
+    static int textWidth(int boxWidth) {
+        return boxWidth - LIST_WIDTH - 8 - 8 - Kit.SCROLL_BAR - 2;
+    }
+
+    private int textRows() {
+        return Math.max(1, (bottom - top - HEADER - 4) / LINE);
+    }
+
+    // ---- Controls ---------------------------------------------------------------------------------------------
+
+    /** Movement first, then each open page's keys under its title; a page with none isn't listed. */
+    private List<Line> controlLines(ReplicatorData data) {
+        List<Line> lines = new ArrayList<>();
+        lines.add(Line.heading(Component.translatable("replicator.void_reclaimer.codex.movement")));
+        for (String name : MOVEMENT) {
+            KeyMapping mapping = mapping(name);
+            if (mapping != null) {
+                lines.add(Line.key(Component.translatable("replicator.void_reclaimer.codex." + name), bound(mapping)));
+            }
+        }
+        for (var page : pages(data)) {
+            List<Line> keys = keyLines(page.getValue().keys());
+            if (!keys.isEmpty()) {
+                lines.add(Line.heading(page.getValue().title(page.getKey().location())));
+                lines.addAll(keys);
+            }
+        }
+        return lines;
+    }
+
+    private void renderControls(GuiGraphics graphics, ReplicatorData data) {
+        List<Line> lines = controlLines(data);
+        int rows = controlRows();
+        controlsScroll = Mth.clamp(controlsScroll, 0, Math.max(0, lines.size() - rows));
+        drawLines(graphics, lines, controlsScroll, rows, left + 6, top + 4, right - left - 12 - Kit.SCROLL_BAR - 2, KEY_ROW);
+        Kit.scrollBar(graphics, right - 2 - Kit.SCROLL_BAR, controlsBar(lines.size()), controlsScroll, dragging == Bar.CONTROLS);
+    }
+
+    private int controlRows() {
+        return Math.max(1, (bottom - top - 6) / KEY_ROW);
+    }
+
+    // ---- keys -------------------------------------------------------------------------------------------------
+
+    /** Each named key mapping as a row: its name, and the key the player has bound; a name no key mapping has is left out. */
+    private List<Line> keyLines(List<String> names) {
+        List<Line> lines = new ArrayList<>();
+        for (String name : names) {
+            KeyMapping mapping = mapping(name);
+            if (mapping != null) {
+                lines.add(Line.key(Component.translatable(mapping.getName()), bound(mapping)));
+            }
+        }
+        return lines;
+    }
+
+    @Nullable
+    private static KeyMapping mapping(String name) {
+        for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
+            if (mapping.getName().equals(name)) {
+                return mapping;
+            }
+        }
+        return null;
+    }
+
+    private static Component bound(KeyMapping mapping) {
+        return mapping.isUnbound() ? Component.translatable("replicator.void_reclaimer.codex.unbound").withColor(Kit.DIM)
+                : mapping.getTranslatedKeyMessage().copy().withColor(Kit.TEXT);
+    }
+
+    // ---- drawing ----------------------------------------------------------------------------------------------
+
+    /**
+     * {@code rows} lines from {@code from}, at {@code x, y}, {@code width} wide and {@code height} apart: a key row's name on the left, its
+     * key on the right.
+     */
+    private void drawLines(GuiGraphics graphics, List<Line> lines, int from, int rows, int x, int y, int width, int height) {
+        for (int i = from; i < Math.min(lines.size(), from + rows); i++) {
+            Line line = lines.get(i);
+            int lineY = y + (i - from) * height;
+            if (line.text() != null) {
+                graphics.drawString(font, line.text(), x, lineY, Kit.TEXT, false);
+            } else if (line.heading()) {
+                graphics.drawString(font, cut(line.label().getString(), width), x, lineY + 1, Kit.ACCENT, false);
+            } else if (line.key() != null) {
+                String key = cut(line.key().getString(), width / 2);
+                int keyWidth = font.width(key);
+                graphics.drawString(font, cut(line.label().getString(), width - keyWidth - 6), x + 4, lineY + 1, Kit.DIM, false);
+                graphics.drawString(font, Component.literal(key).withStyle(line.key().getStyle()), x + width - keyWidth, lineY + 1, Kit.TEXT, false);
+            }
+        }
+    }
+
+    /** The page chosen on Systems, if any page is open. */
+    Optional<CodexEntry> chosenPage(ReplicatorData data) {
+        var pages = pages(data);
+        return pages.isEmpty() ? Optional.empty() : Optional.of(pages.get(chosen(pages)).getValue());
+    }
+
+    /** The item whose Ponder scenes {@code page} opens, when Ponder has scenes for it (UI 4.2c). */
+    static Optional<ItemStack> ponder(CodexEntry page) {
+        return page.ponder().filter(id -> net.createmod.ponder.foundation.PonderIndex.getSceneAccess().doScenesExistForId(id))
+                .flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new);
+    }
+
+    /**
+     * The item whose recipes {@code page} opens, when there is a recipe viewer (JEI) to open them in (UI 4.2c) and it shows one now: not
+     * while the item's only recipes are the Replicator's locked ones (UI 4.6b).
+     */
+    static Optional<ItemStack> recipes(CodexEntry page) {
+        return RecipeViewer.present() ? page.recipes().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).filter(RecipeViewer::hasRecipes)
+                : Optional.empty();
+    }
+
+    /** Opens {@code stack}'s Ponder scenes; Ponder's back button and Esc come back here. */
+    static void openPonder(ItemStack stack) {
+        net.createmod.catnip.gui.ScreenOpener.transitionTo(net.createmod.ponder.foundation.ui.PonderUI.of(stack));
+    }
+
+    private Optional<ItemStack> icon(CodexEntry page) {
+        return page.icon().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new);
+    }
+
+    /** {@code text} cut to {@code width}, with an ellipsis where it was cut. */
+    private String cut(String text, int width) {
+        return font.width(text) <= width ? text : font.plainSubstrByWidth(text, Math.max(0, width - font.width("..."))) + "...";
+    }
+
+    // ---- input ------------------------------------------------------------------------------------------------
+
+    private ScrollBar listBar(int rows) {
+        return new ScrollBar(top, ROWS * ROW, ROWS, rows);
+    }
+
+    private ScrollBar textBar(int lines) {
+        return new ScrollBar(top + HEADER + 2, textRows() * LINE, textRows(), lines);
+    }
+
+    private ScrollBar controlsBar(int lines) {
+        return new ScrollBar(top + 4, controlRows() * KEY_ROW, controlRows(), lines);
+    }
+
+    /** The list's bar, in the middle of the 8 px gap between the two boxes. */
+    private int listBarX() {
+        return left + LIST_WIDTH + (8 - Kit.SCROLL_BAR) / 2;
+    }
+
+    boolean mouseClicked(Page page, ReplicatorData data, double mouseX, double mouseY) {
+        if (page == Page.SYSTEMS) {
+            var pages = pages(data);
+            if (press(Bar.LIST, listBar(pages.size()), listBarX(), listScroll, mouseX, mouseY)) {
+                return true;
+            }
+            if (!pages.isEmpty() && press(Bar.TEXT, textBar(pageLines(pages.get(chosen(pages)).getValue(),
+                    pages.get(chosen(pages)).getKey().location()).size()), right - 2 - Kit.SCROLL_BAR, textScroll, mouseX, mouseY)) {
+                return true;
+            }
+            for (int i = listScroll; i < Math.min(pages.size(), listScroll + ROWS); i++) {
+                if (inside(mouseX, mouseY, left, top + (i - listScroll) * ROW, LIST_WIDTH, ROW)) {
+                    lastChosen = pages.get(i).getKey().location();
+                    textScroll = 0;
+                    return true;
+                }
+            }
+        } else if (page == Page.CONTROLS) {
+            return press(Bar.CONTROLS, controlsBar(controlLines(data).size()), right - 2 - Kit.SCROLL_BAR, controlsScroll, mouseX, mouseY);
+        }
+        return false;
+    }
+
+    /** A press on a bar: on the thumb it holds the thumb where pressed; on the track the thumb's middle jumps there. */
+    private boolean press(Bar which, ScrollBar bar, int x, int offset, double mouseX, double mouseY) {
+        if (!bar.needed() || !inside(mouseX, mouseY, x - 2, bar.top(), Kit.SCROLL_BAR + 4, bar.height())) {
+            return false;
+        }
+        grab = bar.onThumb(mouseY, offset) ? mouseY - bar.thumbTop(offset) : bar.thumbHeight() / 2.0;
+        dragging = which;
+        mouseDragged(which == Bar.CONTROLS ? Page.CONTROLS : Page.SYSTEMS, null, mouseY);
+        return true;
+    }
+
+    boolean dragging() {
+        return dragging != Bar.NONE;
+    }
+
+    /** Moves the bar being dragged; {@code data} null uses the player's own. */
+    boolean mouseDragged(Page page, @Nullable ReplicatorData data, double mouseY) {
+        if (dragging == Bar.NONE) {
+            return false;
+        }
+        ReplicatorData shown = data != null ? data : playerData();
+        if (shown == null) {
+            return false;
+        }
+        switch (dragging) {
+            case LIST -> listScroll = listBar(pages(shown).size()).offsetAt(mouseY, grab);
+            case TEXT -> {
+                var pages = pages(shown);
+                if (!pages.isEmpty()) {
+                    var chosen = pages.get(chosen(pages));
+                    textScroll = textBar(pageLines(chosen.getValue(), chosen.getKey().location()).size()).offsetAt(mouseY, grab);
+                }
+            }
+            case CONTROLS -> controlsScroll = controlsBar(controlLines(shown).size()).offsetAt(mouseY, grab);
+            default -> {}
+        }
+        return true;
+    }
+
+    boolean mouseReleased() {
+        boolean was = dragging != Bar.NONE;
+        dragging = Bar.NONE;
+        return was;
+    }
+
+    /** The wheel: over Systems' list it moves the list, elsewhere on Systems the text; on Controls the table. */
+    boolean mouseScrolled(Page page, ReplicatorData data, double mouseX, double mouseY, double scrollY) {
+        int step = (int) Math.signum(scrollY);
+        if (page == Page.SYSTEMS) {
+            if (mouseX < left + LIST_WIDTH + 8) {
+                listScroll = Mth.clamp(listScroll - step, 0, Math.max(0, pages(data).size() - ROWS));
+            } else {
+                textScroll = Math.max(0, textScroll - step);
+            }
+            return true;
+        }
+        if (page == Page.CONTROLS) {
+            controlsScroll = Mth.clamp(controlsScroll - step, 0, Math.max(0, controlLines(data).size() - controlRows()));
+            return true;
+        }
+        return false;
+    }
+
+    @Nullable
+    private static ReplicatorData playerData() {
+        var player = Minecraft.getInstance().player;
+        return player == null ? null : player.getData(com.voidreclaimer.registry.ModAttachments.REPLICATOR);
+    }
+
+    private static boolean inside(double mouseX, double mouseY, int x, int y, int w, int h) {
+        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+    }
+}

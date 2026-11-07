@@ -1,0 +1,48 @@
+{
+  "after": "void_reclaimer:starship",
+  "icon": "void_reclaimer:helm",
+  "keys": [
+    "key.void_reclaimer.toggle_rcs_lock",
+    "key.void_reclaimer.toggle_aim_steering",
+    "key.void_reclaimer.free_look",
+    "key.void_reclaimer.leave_seat"
+  ],
+  "order": 110,
+  "ponder": "void_reclaimer:helm",
+  "recipes": "void_reclaimer:helm",
+  "text": {
+    "translate": "codex.void_reclaimer.helm.text",
+    "with": [
+      {
+        "keybind": "key.forward"
+      },
+      {
+        "keybind": "key.left"
+      },
+      {
+        "keybind": "key.back"
+      },
+      {
+        "keybind": "key.right"
+      },
+      {
+        "keybind": "key.jump"
+      },
+      {
+        "keybind": "key.sneak"
+      },
+      {
+        "keybind": "key.void_reclaimer.roll_left"
+      },
+      {
+        "keybind": "key.void_reclaimer.roll_right"
+      },
+      {
+        "keybind": "key.void_reclaimer.leave_seat"
+      },
+      {
+        "keybind": "key.void_reclaimer.free_look"
+      }
+    ]
+  }
+}

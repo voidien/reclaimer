@@ -46,6 +46,12 @@ public final class StationAnchorPeripheral implements GenericPeripheral {
         return StationAssembly.disassemble(anchor).name().toLowerCase(Locale.ROOT);
     }
 
+    /** What sneak-use would do now, without doing it, as at a Station Core ({@link StationPeripheral#preview}). */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> preview(StationAnchorBlockEntity anchor) {
+        return StationPeripheral.preview(StationAssembly.check(anchor));
+    }
+
     /** The most blocks the anchor assembles into one station. */
     @LuaFunction(mainThread = true)
     public final int getMaxBlocks(StationAnchorBlockEntity anchor) {

@@ -62,11 +62,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int COST_GAP = 5;
     private static final int TIGHT_COST_GAP = 2;
     private static final int VISIBLE_ROWS = 5;
-    /** The Logs tab: its log list in the lower box, under the Objectives, and the chosen log's text in the right column. */
+    /** The Codex's Journal (the Logs tab before UI 4.2b): its log list in the lower box, under the Objectives, and the chosen log's text in the right column. */
     private static final int LOG_TOP = DETAIL_TOP + 3;
     private static final int LOG_ROWS = 4;
     private static final int LOG_ROW = 12;
-    /** One objective: its title and how far, its numbers, its hint, then its bar. Three fit the Logs tab's upper box. */
+    /** One objective: its title and how far, its numbers, its hint, then its bar. Three fit the Journal's upper box. */
     private static final int OBJECTIVE_HEIGHT = 35;
 
     /** Tabs: the registered recipe categories, then the log, then the body. Set in {@link #init()}. */
@@ -97,6 +97,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int tabWidth;
     /** The category chips under the one tab bar (AiTabs), shown on the Replicator tab only. */
     private final List<KitButton> chips = new ArrayList<>();
+    private final List<KitButton> codexChips = new ArrayList<>();
+    private CodexView codex;
+    private CodexView.Page codexPage = CodexView.Page.JOURNAL;
+    private KitButton keysButton;
+    /** Under the chosen Systems page: its Ponder scenes and its recipes in JEI, each shown only when the page has one (UI 4.2c). */
+    private KitButton ponderButton;
+    private KitButton recipesButton;
     /** The category the Replicator tab of the bar goes back to. */
     private int lastRecipeTab;
     /** The category tabs that hold a new design, worked out each tick. */
@@ -112,8 +119,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return tab == bodyTab ? bodyPanel.debugRegions() : List.of();
     }
 
-    /** Which tab the screen opens on: the first recipe tab, the Logs tab or the Body tab. */
-    public enum Start { RECIPES, LOGS, BODY }
+    /** Which tab the screen opens on: the first recipe tab, the Codex at its Journal, the Codex where it was last, or the Body tab. */
+    public enum Start { RECIPES, JOURNAL, CODEX, BODY }
 
     public ReplicatorScreen() {
         this(Start.RECIPES);
@@ -152,7 +159,21 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                     ReplicatorCategories.title(categories.get(i)), b -> selectTab(index), () -> tab == index)));
             chipX += tabWidth + 2;
         }
-        if (start == Start.LOGS) {
+        // The Codex's own row: its three pages as chips (UI 4.2b).
+        codex = new CodexView(font);
+        codex.layout(left + 6, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
+        codexChips.clear();
+        int codexChip = AiTabs.chipWidth(CodexView.Page.values().length, WIDTH - 12);
+        for (CodexView.Page page : CodexView.Page.values()) {
+            codexChips.add(addRenderableWidget(new KitButton(left + 6 + page.ordinal() * (codexChip + AiTabs.GAP), top + AiTabs.ROW_TOP,
+                    codexChip, AiTabs.ROW_HEIGHT, Component.translatable(page.key), b -> openCodex(page), () -> codexPage == page)));
+        }
+        if (start == Start.JOURNAL) {
+            // Opened to read a new log: the Journal, kept when the screen is laid out again (a resize, back from Change Keys).
+            CodexView.open(CodexView.Page.JOURNAL);
+        }
+        codexPage = CodexView.lastPage();
+        if (start == Start.JOURNAL || start == Start.CODEX) {
             tab = logsTab;
         } else if (start == Start.BODY) {
             tab = bodyTab;
@@ -165,6 +186,39 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 left + 6, top + HEIGHT - 24, 90, 18));
         collectButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.collect"),
                 b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), left + LIST_WIDTH + 14, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
+        keysButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.change_keys"),
+                b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)),
+                left + 6, top + HEIGHT - 24, 90, 18));
+        // Under the Systems page's box, which starts past the list and its gap: half of it each.
+        int linksLeft = left + 6 + CodexView.LIST_WIDTH + 8;
+        int linkWidth = (left + WIDTH - 6 - linksLeft - 2) / 2;
+        ponderButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.ponder"),
+                b -> codexLink(CodexView::ponder).ifPresent(CodexView::openPonder), linksLeft, top + HEIGHT - 24, linkWidth, 18));
+        recipesButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.recipes"),
+                b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), left + WIDTH - 6 - linkWidth, top + HEIGHT - 24, linkWidth, 18));
+        // Which buttons show, before the first frame rather than a tick later: else every one of them flashes up on opening.
+        tick();
+    }
+
+    /** The chosen Systems page's link that {@code link} picks, while Systems is open. */
+    private java.util.Optional<net.minecraft.world.item.ItemStack> codexLink(
+            java.util.function.Function<com.voidreclaimer.api.codex.CodexEntry, java.util.Optional<net.minecraft.world.item.ItemStack>> link) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !codexView() || codexPage != CodexView.Page.SYSTEMS) {
+            return java.util.Optional.empty();
+        }
+        return codex.chosenPage(player.getData(ModAttachments.REPLICATOR)).flatMap(link);
+    }
+
+    /** The Codex's page {@code page}, remembered for the next time the tab opens. */
+    private void openCodex(CodexView.Page page) {
+        codexPage = page;
+        CodexView.open(page);
+    }
+
+    /** Whether the Codex is open on Systems or Controls, which {@link CodexView} draws, rather than the Journal. */
+    private boolean codexView() {
+        return tab == logsTab && codexPage != CodexView.Page.JOURNAL;
     }
 
     // ---- for JEI (see compat.jei): the screen's bounds and the item under the mouse --------------------------
@@ -192,7 +246,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     @Nullable
     public ItemHit itemAt(double mouseX, double mouseY) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || tab == bodyTab) {
+        if (player == null || tab == bodyTab || tab == logsTab) {
+            // The Codex draws no queue or output: their places hold its own text.
             return null;
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
@@ -238,14 +293,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     /** Which tab of the one bar is open. */
     private int aiTab() {
-        return tab == bodyTab ? AiTabs.BODY : tab == logsTab ? AiTabs.LOGS : AiTabs.REPLICATOR;
+        return tab == bodyTab ? AiTabs.BODY : tab == logsTab ? AiTabs.CODEX : AiTabs.REPLICATOR;
     }
 
     private void openAiTab(int index) {
         switch (index) {
             case AiTabs.INVENTORY -> PacketDistributor.sendToServer(com.voidreclaimer.network.OpenInventoryPayload.INSTANCE);
             case AiTabs.BODY -> selectTab(bodyTab);
-            case AiTabs.LOGS -> selectTab(logsTab);
+            case AiTabs.CODEX -> selectTab(logsTab);
             default -> selectTab(categoryTabs == 0 ? logsTab : Math.min(lastRecipeTab, categoryTabs - 1));
         }
     }
@@ -297,7 +352,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         boolean recipeTab = tab < categoryTabs;
         replicateButton.visible = recipeTab;
-        collectButton.visible = tab != bodyTab;
+        collectButton.visible = tab != bodyTab && !codexView();
+        keysButton.visible = tab == logsTab && codexPage == CodexView.Page.CONTROLS;
+        ponderButton.visible = codexLink(CodexView::ponder).isPresent();
+        recipesButton.visible = codexLink(CodexView::recipes).isPresent();
         assemblyButton.visible = tab == bodyTab;
         replicateButton.active = recipeTab && selected != null && data.isUnlocked(selected.value().milestone())
                 && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
@@ -305,6 +363,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         collectButton.active = !data.buffer().isEmpty();
         for (KitButton chip : chips) {
             chip.visible = recipeTab;
+        }
+        for (KitButton chip : codexChips) {
+            chip.visible = tab == logsTab;
         }
         tabsWithNew.clear();
         com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
@@ -354,6 +415,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (tab < categoryTabs) {
             renderRecipes(graphics, player, data, mouseX, mouseY);
             renderQueue(graphics, data, mouseX, mouseY);
+        } else if (codexView()) {
+            codex.render(graphics, codexPage, data, mouseX, mouseY);
         } else {
             renderObjectives(graphics, mouseX, mouseY);
             renderLogs(graphics, data);
@@ -368,6 +431,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             // The tree column gets a box too: where the screen is tight, the frame's circuit band reaches in under it.
             Kit.inset(graphics, left + 4, top + 36, left + 6 + BodyPanel.TREE_WIDTH + 2, top + HEIGHT - 6);
             Kit.inset(graphics, left + 6 + BodyPanel.TREE_WIDTH + 4, top + 38, left + WIDTH - 6, top + HEIGHT - 6);
+            return;
+        }
+        if (codexView()) {
+            codex.renderBackground(graphics, codexPage);
             return;
         }
         Kit.inset(graphics, left + 6, top + 38, left + LIST_WIDTH + 6, top + 38 + VISIBLE_ROWS * ROW);
@@ -551,7 +618,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     /**
-     * The Objectives, at the top of the Logs tab (the owner's answers of 2026-11-04): the next three milestones, each with its title and
+     * The Objectives, at the top of the Codex's Journal (the owner's answers of 2026-11-04): the next three milestones, each with its title and
      * numbers, its hint (whole in a tooltip), and a bar. The server works them out and sends them ({@link ClientObjectives}).
      */
     private void renderObjectives(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -738,6 +805,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return preview.press(left - margin, top - margin, top + HEIGHT + margin, mouseX, mouseY) || bodyPanel.mouseClicked(player, mouseX, mouseY);
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
+        if (codexView()) {
+            return codex.mouseClicked(codexPage, data, mouseX, mouseY);
+        }
         int x = left + 6;
         int y = top + 38;
         if (pressBar(mouseX, mouseY, data)) {
@@ -758,7 +828,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                     return true;
                 }
             }
-            // The Logs tab shows no queue, so nothing there cancels or moves a job.
+            // The Codex shows no queue, so nothing there cancels or moves a job.
             return false;
         }
         int queueX = left + LIST_WIDTH + 18;
@@ -830,12 +900,18 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             dragBar(mouseY, player.getData(ModAttachments.REPLICATOR));
             return true;
         }
+        if (codex.dragging() && player != null) {
+            return codex.mouseDragged(codexPage, player.getData(ModAttachments.REPLICATOR), mouseY);
+        }
         return preview.drag(dragX, dragY) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         preview.release();
+        if (codex.mouseReleased()) {
+            return true;
+        }
         if (draggingBar) {
             draggingBar = false;
             return true;
@@ -868,6 +944,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int max = Math.max(0, recipesForTab(player.getData(ModAttachments.REPLICATOR)).size() - VISIBLE_ROWS);
             scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, max);
             return true;
+        }
+        if (player != null && codexView()) {
+            return codex.mouseScrolled(codexPage, player.getData(ModAttachments.REPLICATOR), mouseX, mouseY, scrollY);
         }
         if (player != null && tab == logsTab) {
             int max = Math.max(0, logRows(player.getData(ModAttachments.REPLICATOR)).size() - LOG_ROWS);

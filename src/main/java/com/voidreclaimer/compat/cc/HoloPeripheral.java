@@ -12,7 +12,6 @@ import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -97,10 +96,13 @@ public final class HoloPeripheral implements GenericPeripheral {
         holo.setBillboard(billboard);
     }
 
-    /** What the projector shows now: {@code "text"}, {@code "readout"}, {@code "model"}, {@code "body"}, {@code "globe"}, {@code "ship"} or {@code "map"}. */
+    /**
+     * What the projector shows now: {@code "text"}, {@code "readout"}, {@code "model"}, {@code "body"}, {@code "globe"},
+     * {@code "ship"} or {@code "map"}, or an addon's mode by its whole id ({@code "addon:gauge"}).
+     */
     @LuaFunction(mainThread = true)
     public final String getMode(HoloProjectorBlockEntity holo) {
-        return holo.display().mode().name().toLowerCase(Locale.ROOT);
+        return holo.display().modeName();
     }
 
     /** Shows a GeckoLib model, turning slowly: {@code "entity/mining_probe"} (a bare id means ours). {@code false} for a malformed id. */
@@ -148,7 +150,7 @@ public final class HoloPeripheral implements GenericPeripheral {
     @Nullable
     @LuaFunction(mainThread = true)
     public final String getModel(HoloProjectorBlockEntity holo) {
-        return holo.display().mode() == HoloDisplay.Mode.MODEL ? holo.display().subject() : null;
+        return holo.display().shows(HoloDisplay.Mode.MODEL) ? holo.display().subject() : null;
     }
 
     /** The chosen readout kind's id. */

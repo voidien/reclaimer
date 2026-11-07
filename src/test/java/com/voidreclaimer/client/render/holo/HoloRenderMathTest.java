@@ -38,7 +38,7 @@ class HoloRenderMathTest {
 
     @Test
     void aLineUsesItsOwnColourOrTheDisplays() {
-        HoloDisplay display = HoloDisplay.EMPTY.withColor(0x112233).withLine(0, "own", 0xFF0000).withLine(1, "shared", HoloDisplay.NO_COLOR);
+        HoloDisplay display = HoloDisplay.EMPTY.withColor(0x112233).withLine(0, "own", 0xFF0000, true).withLine(1, "shared", HoloDisplay.NO_COLOR, true);
         List<HoloTextLayout.Row> rows = HoloTextLayout.of(display, String::length).rows();
         assertEquals(0xFF0000, rows.get(0).color());
         assertEquals(0x112233, rows.get(1).color());

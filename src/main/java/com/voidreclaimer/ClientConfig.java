@@ -59,7 +59,7 @@ public final class ClientConfig {
 
         BUILDER.push("hud");
         PINNED_OBJECTIVE = BUILDER
-                .comment("Show your next objective at the top left, under the dust meter: its name, how far you have come and a bar. The Replicator's Logs tab lists the next three.")
+                .comment("Show your next objective at the top left, under the dust meter: its name, how far you have come and a bar. The Codex's Journal lists the next three.")
                 .define("pinnedObjective", true);
         REDUCE_FLASHING = BUILDER
                 .comment("Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells"

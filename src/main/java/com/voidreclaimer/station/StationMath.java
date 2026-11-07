@@ -69,6 +69,12 @@ public final class StationMath {
         return up.y >= Math.cos(Math.toRadians(toleranceDegrees));
     }
 
+    /** How far, in degrees (0 to 180), the ship's up leans from straight up: what "off level" means to the player. */
+    public static double tiltDegrees(Quaterniondc orientation) {
+        Vector3d up = orientation.transform(new Vector3d(0, 1, 0));
+        return Math.toDegrees(Math.acos(Math.clamp(up.y / Math.max(up.length(), 1.0e-9), -1.0, 1.0)));
+    }
+
     /** A block offset turned by {@code quarterTurns} quarter turns about Y, as {@code Vec3.yRot} would turn it. */
     public static BlockPos rotateY(BlockPos offset, int quarterTurns) {
         int x = offset.getX(), z = offset.getZ();

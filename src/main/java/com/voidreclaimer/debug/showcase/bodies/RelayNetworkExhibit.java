@@ -68,7 +68,7 @@ final class RelayNetworkExhibit extends BodiesExhibit {
         expect(site, SEAT, ModBlocks.UPLINK_SEAT, "Uplink Seat", problems);
         expect(site, RELAY, ModBlocks.RELAY, "Relay", problems);
         if (!(site.level().getBlockEntity(site.at(MAP)) instanceof HoloProjectorBlockEntity holo)
-                || holo.display().mode() != HoloDisplay.Mode.MAP || !HoloDisplay.NETWORK.equals(holo.display().subject())) {
+                || !holo.display().shows(HoloDisplay.Mode.MAP) || !HoloDisplay.NETWORK.equals(holo.display().subject())) {
             problems.add("no Holo Projector showing the relay network at " + site.at(MAP).toShortString());
         }
         return problems;

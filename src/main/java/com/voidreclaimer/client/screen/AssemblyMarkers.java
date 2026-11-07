@@ -57,4 +57,17 @@ final class AssemblyMarkers {
         }
         return Optional.ofNullable(best);
     }
+
+    /** How long one pulse of a held Blueprint's ring takes. */
+    static final long PULSE_MILLIS = 1200L;
+    /** The ring's faintest alpha, so it never vanishes. */
+    static final int PULSE_MIN_ALPHA = 0x30;
+
+    /** {@code colour} with its alpha rising and falling once every {@link #PULSE_MILLIS}: the ring round a socket a held Blueprint wants. */
+    static int pulse(int colour, long millis) {
+        double phase = (millis % PULSE_MILLIS) / (double) PULSE_MILLIS;
+        double wave = 0.5 - 0.5 * Math.cos(phase * 2.0 * Math.PI);
+        int alpha = PULSE_MIN_ALPHA + (int) Math.round(wave * (0xFF - PULSE_MIN_ALPHA));
+        return alpha << 24 | colour & 0xFFFFFF;
+    }
 }
