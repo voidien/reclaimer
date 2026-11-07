@@ -17,7 +17,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a to d). How to choose one is vanilla's line, so it isn't here. */
+/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a to e). How to choose one is vanilla's line, so it isn't here. */
 class RecipeRowsTest {
     private static JsonObject lang;
 
@@ -99,6 +99,14 @@ class RecipeRowsTest {
         assertEquals(-1, RecipeRows.moveTo(0, 4, true), "the running job never moves");
         assertEquals(-1, RecipeRows.moveTo(3, 4, true), "not past the last job");
         assertEquals(-1, RecipeRows.moveTo(4, 4, false), "a place with no job");
+    }
+
+    @Test
+    void aSocketRowSaysTheSocketItsSectionAndWhereItIsThenWhetherItsDetailsShow() {
+        assertEquals("Hips: Basic Hips. Socket 2 of 9",
+                english(RecipeRows.socket(1, 9, Component.literal("Hips"), Component.literal("Basic Hips"), false)));
+        assertEquals("Left arm: No section installed. Socket 9 of 9. Details shown",
+                english(RecipeRows.socket(8, 9, Component.literal("Left arm"), Component.translatable("body.void_reclaimer.empty_socket"), true)));
     }
 
     /** {@code text} in English, from our lang file; a key it lacks fails the test. */

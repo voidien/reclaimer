@@ -1124,6 +1124,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("narrator.void_reclaimer.journal.position", "Entry %s of %s");
         add("narrator.void_reclaimer.queue.job", "Cancel %s: %s%% made. Job %s of %s");
         add("narrator.void_reclaimer.fabricator.position", "Recipe %s of %s");
+        add("narrator.void_reclaimer.body.socket", "%s: %s. Socket %s of %s");
+        add("narrator.void_reclaimer.body.open", "Details shown");
         add("jei.void_reclaimer.cost_tooltip", "%s: %s needed");
         add("jei.void_reclaimer.cost_found", "Found in %s clouds (about 1 cloud in %s).");
         add("jei.void_reclaimer.cost_found.most", "Found in %s clouds (most clouds).");

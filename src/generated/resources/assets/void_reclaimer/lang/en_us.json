@@ -1353,6 +1353,8 @@
   "milestone.void_reclaimer.shield_thanks.hint": "See what the villagers do once the Shield is up",
   "milestone.void_reclaimer.starship": "Starship",
   "milestone.void_reclaimer.starship.hint": "Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet",
+  "narrator.void_reclaimer.body.open": "Details shown",
+  "narrator.void_reclaimer.body.socket": "%s: %s. Socket %s of %s",
   "narrator.void_reclaimer.fabricator.position": "Recipe %s of %s",
   "narrator.void_reclaimer.journal.position": "Entry %s of %s",
   "narrator.void_reclaimer.queue.job": "Cancel %s: %s%% made. Job %s of %s",

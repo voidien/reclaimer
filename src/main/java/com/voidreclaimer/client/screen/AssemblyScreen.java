@@ -89,6 +89,8 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         viewBottom = height - edge - GUTTER;
         int rows = Math.max(BodyPanel.TREE_ROWS, (height - 2 * edge - TOP - TREE_FOOTER) / BodyPanel.treeRowHeight());
         panel = new BodyPanel(font, edge + GUTTER, edge + TOP, new BodyPanel.Layout(TREE_WIDTH, rows, rightX, DETAILS_WIDTH, viewBottom));
+        // The socket tree first in the Tab order (UI 4.4e): it is what the screen is for.
+        panel.treeRows().forEach(this::addRenderableWidget);
         addRenderableWidget(Button.builder(Component.translatable("assembly.void_reclaimer.back"), b -> onClose())
                 .bounds(width - edge - GUTTER - 50, edge + 3, 50, 14).build(KitButton::new));
         explode = addRenderableWidget(Button.builder(Component.translatable("assembly.void_reclaimer.explode"), b -> camera.toggleExploded())
