@@ -1,4 +1,6 @@
 {
+  "advancement.void_reclaimer.root.description": "Wake in the void, gather its dust, and take Earth back",
+  "advancement.void_reclaimer.root.title": "Void Reclaimer",
   "artifact.void_reclaimer.bad": "- %s",
   "artifact.void_reclaimer.good": "+ %s",
   "artifact.void_reclaimer.tier.ancient": "Ancient %s",

@@ -1,0 +1,32 @@
+{
+  "parent": "void_reclaimer:milestones/root",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:schematic_cargo_hold"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.schematic_cargo_hold.hint"
+    },
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:cargo_hold"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.schematic_cargo_hold"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,31 @@
+{
+  "parent": "void_reclaimer:milestones/dyson_tier_2",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:dyson_tier_3"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.dyson_tier_3.hint"
+    },
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:titan_saucer"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.dyson_tier_3"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

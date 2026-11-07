@@ -1,0 +1,31 @@
+{
+  "parent": "void_reclaimer:milestones/root",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:first_dust"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.first_dust.hint"
+    },
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:dust_sensor"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.first_dust"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
