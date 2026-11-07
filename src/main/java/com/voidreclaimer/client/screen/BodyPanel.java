@@ -66,6 +66,8 @@ final class BodyPanel {
     private static final int PART_SPOTS = 48;
     /** Room under the tree for its summary and page lines. */
     private static final int FOOTER = 24;
+    /** The least room between the tree's summary line and its page counter beside it. */
+    private static final int COUNTER_GAP = 8;
     private static final int[] ACCENTS = {0x7FD4FF, 0xF2C14E, 0xFFB347, 0x7CFC8A, 0x5EEAD4, 0xC792EA, 0xFF6B6B, 0xFFFFFF};
 
     private final Font font;
@@ -304,16 +306,25 @@ final class BodyPanel {
                 graphics.renderOutline(x, ry, layout.treeWidth(), TREE_ROW, Kit.ACCENT);
             }
         }
-        if (rows.size() > visible) {
-            // Under the summary line in a tree too narrow to hold both.
-            boolean below = layout.treeWidth() < TREE_WIDTH;
-            graphics.drawString(font, (scroll + 1) + "-" + Math.min(rows.size(), scroll + visible) + "/" + rows.size(),
-                    below ? x + 2 : x + layout.treeWidth() - 40, top + visible * TREE_ROW + (below ? 12 : 2), Kit.DIM, false);
-        }
         int missing = view.missing().size();
-        graphics.drawString(font, missing == 0 ? Component.translatable("body.void_reclaimer.complete")
-                        : Component.translatable("body.void_reclaimer.missing", missing),
-                x + 2, top + visible * TREE_ROW + 2, missing == 0 ? Kit.DIM : Kit.CAUTION, false);
+        Component summary = missing == 0 ? Component.translatable("body.void_reclaimer.complete")
+                : Component.translatable("body.void_reclaimer.missing", missing);
+        if (rows.size() > visible) {
+            String counter = (scroll + 1) + "-" + Math.min(rows.size(), scroll + visible) + "/" + rows.size();
+            // Under the summary line when the two don't fit side by side; else at the tree's right edge.
+            boolean below = counterBelow(font.width(summary), font.width(counter), layout.treeWidth());
+            graphics.drawString(font, counter, below ? x + 2 : x + layout.treeWidth() - font.width(counter) - 2,
+                    top + visible * TREE_ROW + (below ? 12 : 2), Kit.DIM, false);
+        }
+        graphics.drawString(font, summary, x + 2, top + visible * TREE_ROW + 2, missing == 0 ? Kit.DIM : Kit.CAUTION, false);
+    }
+
+    /**
+     * Whether the tree's page counter goes under its summary line: when the two, with a gap between them and the tree's 2-pixel margins,
+     * are wider than the tree. A longer translation of the summary then moves the counter down rather than over it.
+     */
+    static boolean counterBelow(int summaryWidth, int counterWidth, int treeWidth) {
+        return 2 + summaryWidth + COUNTER_GAP + counterWidth + 2 > treeWidth;
     }
 
     /** Opens a socket's details, or closes them if they are open: a row's click and its Enter. */
