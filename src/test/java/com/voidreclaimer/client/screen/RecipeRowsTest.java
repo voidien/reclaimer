@@ -146,4 +146,14 @@ class RecipeRowsTest {
         }
         return out.toString();
     }
+
+    @Test
+    void aSecondCancelInsideTheGapIsDropped() {
+        assertFalse(RecipeRows.cancelTooSoon(RecipeRows.NO_CANCEL, 0), "the first cancel was dropped");
+        assertFalse(RecipeRows.cancelTooSoon(RecipeRows.NO_CANCEL, Long.MIN_VALUE + 1), "the first cancel was dropped near the clock's start");
+        assertTrue(RecipeRows.cancelTooSoon(1_000, 1_150), "a double-click's second cancel went through");
+        assertTrue(RecipeRows.cancelTooSoon(1_000, 1_000 + RecipeRows.CANCEL_GAP_MS - 1), "a cancel just inside the gap went through");
+        assertFalse(RecipeRows.cancelTooSoon(1_000, 1_000 + RecipeRows.CANCEL_GAP_MS), "a cancel after the gap was dropped");
+        assertFalse(RecipeRows.cancelTooSoon(1_000, 900), "a clock that went back held cancels off");
+    }
 }
