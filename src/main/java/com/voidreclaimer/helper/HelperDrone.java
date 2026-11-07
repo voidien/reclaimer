@@ -275,13 +275,19 @@ public class HelperDrone extends Entity implements GeoEntity {
         return home != null;
     }
 
-    /** Whether the drone is flying somewhere (the thrust animation). */
+    /**
+     * Whether the drone is flying somewhere (the thrust animation). The client has no trip to charge (that is the server's), only the
+     * synced mark, so it reads the trip from the mark; the job's links and phases are synced to both sides.
+     */
     public boolean moving() {
         if (entityData.get(HOLDING)) {
             return false;
         }
         if (home != null) {
             return !home.reachedFrom(position());
+        }
+        if (level().isClientSide && mark().onTripToCharge()) {
+            return mark() == HelperStatus.GOING_HOME;
         }
         if (links.collecting()) {
             return Collecting.moving(collectPhase());
