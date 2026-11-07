@@ -1,12 +1,16 @@
 package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.api.codex.CodexEntry;
+import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.codex.Codex;
 import com.voidreclaimer.replicator.ReplicatorData;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -24,7 +28,8 @@ import net.minecraft.world.item.ItemStack;
  * The Codex tab's Systems and Controls pages (UI 4.2b; docs/design/ui.md, "The Codex"); its Journal is the Replicator screen's own log
  * view. Systems lists the pages the player has (the synced {@code void_reclaimer:codex} registry and milestones, through {@link Codex}) on
  * the left and the chosen one on the right: its icon and title, its text, then its keys with the keys the player has bound. Controls is one
- * table of every key the open pages list, after the movement keys, under each page's title. Both scroll with the wheel and a bar.
+ * table of keys: the movement keys, then every key the open pages list under each page's title, then every other key under "Other keys".
+ * Both scroll with the wheel and a bar.
  */
 final class CodexView {
     /** The Codex's three chips, in order: Systems first (the owner's answer of 2026-11-07); a log's toast still opens the Journal. */
@@ -228,7 +233,10 @@ final class CodexView {
 
     // ---- Controls ---------------------------------------------------------------------------------------------
 
-    /** Movement first, then each open page's keys under its title; a page with none isn't listed. */
+    /**
+     * Movement first, then each open page's keys under its title (a page with none isn't listed), then "Other keys": every other key, so
+     * the table lists them all (the owner's answer of 2026-11-07).
+     */
     private List<Line> controlLines(ReplicatorData data) {
         List<Line> lines = new ArrayList<>();
         lines.add(Line.heading(Component.translatable("replicator.void_reclaimer.codex.movement")));
@@ -238,14 +246,49 @@ final class CodexView {
                 lines.add(Line.key(Component.translatable("replicator.void_reclaimer.codex." + name), bound(mapping)));
             }
         }
-        for (var page : pages(data)) {
-            List<Line> keys = keyLines(page.getValue().keys());
-            if (!keys.isEmpty()) {
-                lines.add(Line.heading(page.getValue().title(page.getKey().location())));
-                lines.addAll(keys);
+        List<List<String>> open = new ArrayList<>();
+        List<List<String>> closed = new ArrayList<>();
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null) {
+            for (var page : Codex.ordered(minecraft.level.registryAccess())) {
+                if (Codex.open(page.getValue(), data::isUnlocked)) {
+                    open.add(page.getValue().keys());
+                    List<Line> keys = keyLines(page.getValue().keys());
+                    if (!keys.isEmpty()) {
+                        lines.add(Line.heading(page.getValue().title(page.getKey().location())));
+                        lines.addAll(keys);
+                    }
+                } else {
+                    closed.add(page.getValue().keys());
+                }
             }
         }
+        List<String> ours = new ArrayList<>();
+        for (KeyMapping mapping : minecraft.options.keyMappings) {
+            if (ModKeyMappings.CATEGORY.equals(mapping.getCategory())) {
+                ours.add(mapping.getName());
+            }
+        }
+        List<Line> other = keyLines(otherKeys(open, closed, ours));
+        if (!other.isEmpty()) {
+            lines.add(Line.heading(Component.translatable("replicator.void_reclaimer.codex.other_keys")));
+            lines.addAll(other);
+        }
         return lines;
+    }
+
+    /**
+     * The keys under "Other keys", once each in this order: those of the pages not open yet, by page, then our own key mappings that no
+     * page lists; none that an open page already lists. The pages not open yet stay unnamed, as Systems doesn't list them either.
+     */
+    static List<String> otherKeys(List<List<String>> open, List<List<String>> closed, List<String> ours) {
+        Set<String> shown = new HashSet<>();
+        open.forEach(shown::addAll);
+        LinkedHashSet<String> other = new LinkedHashSet<>();
+        closed.forEach(other::addAll);
+        other.addAll(ours);
+        other.removeAll(shown);
+        return List.copyOf(other);
     }
 
     private void renderControls(GuiGraphics graphics, ReplicatorData data) {
