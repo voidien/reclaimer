@@ -1847,6 +1847,8 @@
   "void_reclaimer.configuration.hoverWeightFactor": "Hover weight factor",
   "void_reclaimer.configuration.hoverWeightFactor.tooltip": "Ruined Earth: weight the thrusters must cancel = the body's gravity times this (vanilla gravity is 0.08 blocks/tick²). Thrust over mass of the full presets is Drone 0.015, Mech 0.023, Ship 0.014, Shuttle 0.014, Titan 0.0044, so 0.12 (weight 0.0096) lets every player body hover and leaves the Titan too heavy.\nDefault: 0.12",
   "void_reclaimer.configuration.hud": "HUD",
+  "void_reclaimer.configuration.hudScale": "HUD corner size",
+  "void_reclaimer.configuration.hudScale.tooltip": "Size of the HUD's corners (the dust meter and the pinned objective at the top left, the signal bars and map at the top right), as the GUI scale they are drawn at, 1 to 6, whatever the GUI scale is. A corner grows only as far as its quarter of the screen. Whole steps keep every pixel sharp. 0 follows the GUI scale.\nDefault: 0",
   "void_reclaimer.configuration.humRange": "Hum range",
   "void_reclaimer.configuration.humRange.tooltip": "Range of the directional hum, in blocks from a cloud's edge.\nDefault: 512.0",
   "void_reclaimer.configuration.ice": "Ice",

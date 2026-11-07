@@ -50,7 +50,8 @@ public final class TopCentreLayer {
         int meterRight = 0;
         if (mc.getCameraEntity() instanceof Player player) {
             DustSensorLayer.pieces(mc, player, pieces);
-            meterRight = DustMeterLayer.right(mc.font, player);
+            // The meter is drawn at the HUD corners' size (HudCorners).
+            meterRight = HudCorners.topLeftScale().guiFar(DustMeterLayer.right(mc.font, player));
         }
         OreProspectorLayer.piece(mc, pieces);
         WeatherLayer.piece(mc, pieces);

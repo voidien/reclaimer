@@ -23,6 +23,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue ORBIT_SENSITIVITY;
     public static final ModConfigSpec.BooleanValue ORBIT_INVERT_Y;
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
+    public static final ModConfigSpec.IntValue HUD_SCALE;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
 
     static {
@@ -63,6 +64,11 @@ public final class ClientConfig {
                 .comment("Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells"
                         + " at low power, the lost signal's countdown, and the static of a weak link or a storm.")
                 .define("reduceFlashing", false);
+        HUD_SCALE = BUILDER
+                .comment("Size of the HUD's corners (the dust meter and the pinned objective at the top left, the signal bars and map at the top"
+                        + " right), as the GUI scale they are drawn at, 1 to 6, whatever the GUI scale is. A corner grows only as far as its"
+                        + " quarter of the screen. Whole steps keep every pixel sharp. 0 follows the GUI scale.")
+                .defineInRange("hudScale", 0, 0, 6);
         HIDDEN_LAYERS = BUILDER
                 .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter, pinned_objective, top_centre (the Dust Sensor's lines, the"
                         + " Ore Prospector's ore and the weather), right_of_hotbar (the flight readout, the tether, the tool module and the Helm's rows),"

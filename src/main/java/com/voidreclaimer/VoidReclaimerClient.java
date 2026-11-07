@@ -145,15 +145,15 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.RightOfHotbarLayer.ID, com.voidreclaimer.client.hud.RightOfHotbarLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("rock_markers"), com.voidreclaimer.client.hud.RockMarkerLayer::render);
-        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_bars"), com.voidreclaimer.client.hud.SignalBarsLayer::render);
-        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_mapper"), com.voidreclaimer.client.hud.SignalMapperLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_bars"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalBarsLayer::render));
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("signal_mapper"), com.voidreclaimer.client.hud.HudCorners.topRight(com.voidreclaimer.client.hud.SignalMapperLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("wreck_finder"), com.voidreclaimer.client.hud.WreckFinderLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("relic_scanner"), com.voidreclaimer.client.hud.RelicScannerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("ore_prospector"), com.voidreclaimer.client.hud.OreProspectorLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("death_marker"), DeathMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("station_markers"), com.voidreclaimer.client.hud.StationMarkerLayer::render);
-        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("dust_meter"), DustMeterLayer::render);
-        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("pinned_objective"), com.voidreclaimer.client.hud.PinnedObjectiveLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("dust_meter"), com.voidreclaimer.client.hud.HudCorners.topLeft(DustMeterLayer::render));
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("pinned_objective"), com.voidreclaimer.client.hud.HudCorners.topLeft(com.voidreclaimer.client.hud.PinnedObjectiveLayer::render));
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("dust_sensor"), DustSensorLayer::render);
         // Registered last, so it draws first after the boss bars: the pinned objective reads where it ended this frame.
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.TopCentreLayer.ID, com.voidreclaimer.client.hud.TopCentreLayer::render);

@@ -24,6 +24,11 @@ public final class SignalMapperLayer {
     private static final int BACKGROUND = 0x70000000;
     private static final int FRAME = 0x609FE8FF;
     private static final int TEXT = 0xFF9FE8FF;
+    /** Between the map's frame and its label. */
+    private static final int LABEL_GAP = 3;
+    /** Its size from the screen's top right corner, its frame and the label under it included ({@link HudScale#topRight}). */
+    static final int WIDTH = MARGIN + HoloMapImage.SIZE + 1;
+    static final int HEIGHT = TOP + HoloMapImage.SIZE + LABEL_GAP + 9;
     /** Maps arrive every two seconds: after this the body has lost its Mapper, or the world has changed. */
     private static final int STALE_TICKS = 100;
 
@@ -62,7 +67,7 @@ public final class SignalMapperLayer {
         graphics.blit(MAP, x, TOP, 0f, 0f, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE);
         RenderSystem.disableBlend();
         Component label = Component.translatable("hud.void_reclaimer.signal_mapper", radius);
-        graphics.drawString(mc.font, label, x + HoloMapImage.SIZE - mc.font.width(label), TOP + HoloMapImage.SIZE + 3, TEXT);
+        graphics.drawString(mc.font, label, x + HoloMapImage.SIZE - mc.font.width(label), TOP + HoloMapImage.SIZE + LABEL_GAP, TEXT);
     }
 
     private static void show(Minecraft mc, SignalMapperPayload map) {
