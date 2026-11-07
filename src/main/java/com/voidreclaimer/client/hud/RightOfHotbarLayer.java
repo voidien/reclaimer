@@ -18,6 +18,8 @@ public final class RightOfHotbarLayer {
     public static final ResourceLocation ID = VoidReclaimer.id("right_of_hotbar");
     /** The stack's top this frame, the screen's height when nothing shows: the chat rises over it ({@link ChatClearance}). */
     private static int top = Integer.MAX_VALUE;
+    /** The stack's pieces, gathered once a tick for the room there: their lines are made and measured then. */
+    private static final PerTick<List<HudPiece>> PIECES = new PerTick<>();
 
     private RightOfHotbarLayer() {}
 
@@ -28,11 +30,14 @@ public final class RightOfHotbarLayer {
             return;
         }
         int room = HudSlots.rightOfHotbarRoom(graphics.guiWidth());
-        List<HudPiece> pieces = new ArrayList<>(16);
-        PilotHudLayer.pieces(mc, room, pieces);
-        FlightHudLayer.pieces(player, room, pieces);
-        TetherHudLayer.piece(player, pieces);
-        ModuleHudLayer.piece(player, pieces);
+        List<HudPiece> pieces = PIECES.get(player, room, () -> {
+            List<HudPiece> out = new ArrayList<>(16);
+            PilotHudLayer.pieces(mc, room, out);
+            FlightHudLayer.pieces(player, room, out);
+            TetherHudLayer.piece(player, out);
+            ModuleHudLayer.piece(player, out);
+            return out;
+        });
         if (pieces.isEmpty()) {
             return;
         }

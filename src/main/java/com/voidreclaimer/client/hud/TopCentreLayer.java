@@ -7,6 +7,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -30,6 +31,8 @@ public final class TopCentreLayer {
     private static int bossWidest;
     private static int bottom;
     private static int left;
+    /** The stack's pieces, gathered once a tick: their lines are made and measured then. */
+    private static final PerTick<List<HudPiece>> PIECES = new PerTick<>();
 
     private TopCentreLayer() {}
 
@@ -46,15 +49,18 @@ public final class TopCentreLayer {
         if (mc.options.hideGui || mc.level == null) {
             return;
         }
-        List<HudPiece> pieces = new ArrayList<>(6);
-        int meterRight = 0;
-        if (mc.getCameraEntity() instanceof Player player) {
-            DustSensorLayer.pieces(mc, player, pieces);
-            // The meter is drawn at the HUD corners' size (HudCorners).
-            meterRight = HudCorners.topLeftScale().guiFar(DustMeterLayer.right(mc.font, player));
-        }
-        OreProspectorLayer.piece(mc, pieces);
-        WeatherLayer.piece(mc, pieces);
+        Entity camera = mc.getCameraEntity();
+        List<HudPiece> pieces = PIECES.get(camera, () -> {
+            List<HudPiece> out = new ArrayList<>(6);
+            if (camera instanceof Player player) {
+                DustSensorLayer.pieces(mc, player, out);
+            }
+            OreProspectorLayer.piece(mc, out);
+            WeatherLayer.piece(mc, out);
+            return out;
+        });
+        // The meter is drawn at the HUD corners' size (HudCorners).
+        int meterRight = camera instanceof Player player ? HudCorners.topLeftScale().guiFar(DustMeterLayer.right(mc.font, player)) : 0;
         if (pieces.isEmpty()) {
             return;
         }
