@@ -15,7 +15,8 @@ public final class RecipeRows {
     public static final String COST = "narrator.void_reclaimer.recipe.cost";
     public static final String TIME = "narrator.void_reclaimer.recipe.time";
     public static final String POSITION = "narrator.void_reclaimer.recipe.position";
-    public static final String USAGE = "narrator.void_reclaimer.recipe.usage";
+    /** Vanilla's own line for a focused button, in every language; ours may not name a fixed key (BoundKeysInTextTest). */
+    public static final String USAGE = "narration.button.usage.focused";
 
     private RecipeRows() {}
 
