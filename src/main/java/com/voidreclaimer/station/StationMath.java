@@ -80,10 +80,15 @@ public final class StationMath {
      * 0 inside them: how far a docking visitor's hull is from a clamp's face.
      */
     public static double distanceToBlocks(double x, double y, double z, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-        double dx = Math.max(Math.max(minX - x, x - (maxX + 1.0)), 0.0);
-        double dy = Math.max(Math.max(minY - y, y - (maxY + 1.0)), 0.0);
-        double dz = Math.max(Math.max(minZ - z, z - (maxZ + 1.0)), 0.0);
-        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        return nearestInBlocks(x, y, z, minX, minY, minZ, maxX, maxY, maxZ).distance(x, y, z);
+    }
+
+    /**
+     * The point of the blocks min to max (inclusive block coordinates, the far faces at max + 1) nearest x, y, z, the point itself when
+     * inside them: where a docking visitor's hull is nearest a clamp's face, whose speed is the hull's there and not far outside it.
+     */
+    public static Vector3d nearestInBlocks(double x, double y, double z, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        return new Vector3d(Math.clamp(x, minX, maxX + 1.0), Math.clamp(y, minY, maxY + 1.0), Math.clamp(z, minZ, maxZ + 1.0));
     }
 
     /** A block offset turned by {@code quarterTurns} quarter turns about Y, as {@code Vec3.yRot} would turn it. */

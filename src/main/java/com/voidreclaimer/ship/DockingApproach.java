@@ -38,7 +38,10 @@ public record DockingApproach(String station, double distance, double closing, d
 
     public static final StreamCodec<ByteBuf, DockingApproach> STREAM_CODEC = StreamCodec.of(DockingApproach::write, DockingApproach::read);
 
-    /** Whether the clamp would take the ship if it touched now: powered, its face clear, and lined up within tolerance. */
+    /**
+     * Whether the clamp would take the ship if it touched now, but for its landing cells, which only its own try checks (a refusal shows
+     * that): powered, its face clear, and lined up within tolerance.
+     */
     public boolean ready() {
         return powered && faceClear && yaw <= tolerance && level <= tolerance;
     }
@@ -78,7 +81,13 @@ public record DockingApproach(String station, double distance, double closing, d
         }
         BlockPos front = clamp.front();
         Vec3 point = station.logicalPose().transformPosition(Vec3.atCenterOf(front));
-        Vec3 relative = ShipHistory.pointVelocity(ship, point).subtract(ShipHistory.pointVelocity(station, point));
+        // The ship's speed where its hull is nearest the face, not at the face: out there a ship turning to line up would read its own
+        // turn as closing on the clamp. The station's speed is the face's own.
+        Vec3 local = ship.logicalPose().transformPositionInverse(point);
+        BoundingBox3ic box = ship.getPlot().getBoundingBox();
+        Vector3d near = StationMath.nearestInBlocks(local.x, local.y, local.z, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+        Vec3 hull = ship.logicalPose().transformPosition(new Vec3(near.x, near.y, near.z));
+        Vec3 relative = ShipHistory.pointVelocity(ship, hull).subtract(ShipHistory.pointVelocity(station, point));
         // The face's outward normal in the world: from the clamp to the cell in front of it, turned by the station.
         Vector3d normal = Ships.orientation(station).transform(new Vector3d(front.getX() - at.getX(), front.getY() - at.getY(), front.getZ() - at.getZ()));
         Vector3d speed = new Vector3d(relative.x, relative.y, relative.z);
@@ -87,7 +96,7 @@ public record DockingApproach(String station, double distance, double closing, d
         double[] drift = {inShip.dot(frame.forward()), inShip.dot(frame.right()), inShip.dot(frame.up())};
         Quaterniond turn = new Quaterniond(Ships.orientation(station)).conjugate().mul(new Quaterniond(Ships.orientation(ship)));
         String name = station.getName() == null ? "" : HelmBlockEntity.limited(station.getName());
-        return new DockingApproach(name, hullDistance(ship, point), closing, drift, StationMath.yawResidualDegrees(turn),
+        return new DockingApproach(name, near.distance(local.x, local.y, local.z), closing, drift, StationMath.yawResidualDegrees(turn),
                 StationMath.tiltDegrees(turn), DockingClampBlockEntity.ALIGN_DEGREES, level.hasNeighborSignal(at),
                 level.getBlockState(front).isAir(), clamp.refusal(ship.getUniqueId(), level.getGameTime()), point);
     }
@@ -103,9 +112,10 @@ public record DockingApproach(String station, double distance, double closing, d
         ByteBufCodecs.STRING_UTF8.encode(buf, a.station);
         buf.writeFloat((float) a.distance);
         buf.writeFloat((float) a.closing);
-        for (double d : a.drift) {
-            buf.writeFloat((float) d);
-        }
+        // Exactly three, as read: forward, right, up.
+        buf.writeFloat((float) a.drift[0]);
+        buf.writeFloat((float) a.drift[1]);
+        buf.writeFloat((float) a.drift[2]);
         buf.writeFloat((float) a.yaw);
         buf.writeFloat((float) a.level);
         buf.writeFloat((float) a.tolerance);

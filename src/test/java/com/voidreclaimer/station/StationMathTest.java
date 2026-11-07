@@ -111,4 +111,12 @@ class StationMathTest {
         assertEquals(1.5, StationMath.distanceToBlocks(1.0, -1.5, 1.0, 0, 0, 0, 2, 2, 2), 1e-9, "below the near face");
         assertEquals(5.0, StationMath.distanceToBlocks(6.0, 7.0, 1.0, 0, 0, 0, 2, 2, 2), 1e-9, "off a corner: 3 and 4 make 5");
     }
+
+    @Test
+    void theNearestPointOfBlocksIsOnTheirSurface() {
+        assertEquals(new org.joml.Vector3d(1.5, 1.5, 1.5), StationMath.nearestInBlocks(1.5, 1.5, 1.5, 0, 0, 0, 2, 2, 2), "inside, the point itself");
+        assertEquals(new org.joml.Vector3d(3.0, 1.0, 1.0), StationMath.nearestInBlocks(5.0, 1.0, 1.0, 0, 0, 0, 2, 2, 2), "past the far face, on it");
+        assertEquals(new org.joml.Vector3d(3.0, 3.0, 1.0), StationMath.nearestInBlocks(6.0, 7.0, 1.0, 0, 0, 0, 2, 2, 2), "off a corner, the corner's edge");
+        assertEquals(new org.joml.Vector3d(0.0, 2.0, 0.0), StationMath.nearestInBlocks(-4.0, 2.0, -9.0, 0, 0, 0, 2, 2, 2), "below the near faces, on them");
+    }
 }

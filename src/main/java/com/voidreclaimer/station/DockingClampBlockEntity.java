@@ -151,6 +151,15 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         }
     }
 
+    /** Back in the list if this clamp is put back without loading again: {@link #loaded} drops it once removed. */
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (level instanceof ServerLevel) {
+            LOADED.add(this);
+        }
+    }
+
     /** The clamps loaded in {@code level}, dropping any removed since. */
     public static List<DockingClampBlockEntity> loaded(ServerLevel level) {
         List<DockingClampBlockEntity> found = new ArrayList<>();
