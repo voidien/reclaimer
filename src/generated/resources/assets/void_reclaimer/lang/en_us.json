@@ -1962,6 +1962,8 @@
   "void_reclaimer.configuration.decodeSeconds.tooltip": "How long a lit Monolith takes to decode a log, in seconds.\nDefault: 300",
   "void_reclaimer.configuration.digTicks": "Dig ticks",
   "void_reclaimer.configuration.digTicks.tooltip": "Ticks a mining drone digs one asteroid block.\nDefault: 40",
+  "void_reclaimer.configuration.dockingRange": "Docking range",
+  "void_reclaimer.configuration.dockingRange.tooltip": "How far from a free Docking Clamp on another vessel, in blocks from the hull, a Helm starts docking mode: the HUD's target and rows and CC's getApproach().\nDefault: 64.0",
   "void_reclaimer.configuration.drag": "Drag",
   "void_reclaimer.configuration.drag.tooltip": "Fraction of velocity lost per tick at full density (applies with the dampener off too).\nDefault: 0.04",
   "void_reclaimer.configuration.drillDustYield": "Drill dust yield",

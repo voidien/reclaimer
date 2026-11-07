@@ -858,23 +858,32 @@ public final class StationGameTests {
                     helper.assertTrue(!ahead.powered() && ahead.faceClear() && !ahead.ready()
                             && ahead.refused() == com.voidreclaimer.station.DockingClampBlockEntity.Status.IDLE,
                             "an unpowered clamp reads powered " + ahead.powered() + ", clear " + ahead.faceClear() + ", refused " + ahead.refused());
-                    // Twenty degrees off is past the tolerance, and the hull still covers the clamp's front cell, so it is turned away as misaligned.
-                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
-                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9),
-                            new Quaterniond(visitor.logicalPose().orientation()).rotateY(Math.toRadians(20)));
-                    helper.runAfterDelay(5, () -> {
-                        var clamp = clampOf(space, "DockAhead");
-                        helper.assertTrue(clamp != null, "no clamp aboard the station");
-                        var tried = clamp.dock();
-                        helper.runAfterDelay(3, () -> {
-                            var turned = helm.readout().approach();
-                            remove(server, space, pos, "DockAhead");
-                            remove(server, space, pos, "vr_test_" + pos.getX());
-                            helper.assertTrue(tried == com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED, "the clamp answered " + tried);
-                            helper.assertTrue(turned != null && turned.refused() == com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED
-                                    && turned.yaw() > 15.0 && !turned.ready(),
-                                    "after the refusal the approach reads " + (turned == null ? "nothing" : "refused " + turned.refused() + ", yaw " + turned.yaw()));
-                            helper.succeed();
+                    // The range is config ship.dockingRange (the owner's answer of 2026-11-07): a block and a half away is out of a range of 1.
+                    double range = com.voidreclaimer.Config.DOCKING_RANGE.get();
+                    com.voidreclaimer.Config.DOCKING_RANGE.set(1.0);
+                    helper.runAfterDelay(12, () -> {
+                        var outOfRange = helm.readout().approach();
+                        com.voidreclaimer.Config.DOCKING_RANGE.set(range);
+                        helper.assertTrue(outOfRange == null, "with a docking range of 1 the Helm still sees a clamp "
+                                + (outOfRange == null ? "" : outOfRange.distance() + " blocks away"));
+                        // Twenty degrees off is past the tolerance, and the hull still covers the clamp's front cell, so it is turned away as misaligned.
+                        var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                        body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9),
+                                new Quaterniond(visitor.logicalPose().orientation()).rotateY(Math.toRadians(20)));
+                        helper.runAfterDelay(15, () -> {
+                            var clamp = clampOf(space, "DockAhead");
+                            helper.assertTrue(clamp != null, "no clamp aboard the station");
+                            var tried = clamp.dock();
+                            helper.runAfterDelay(3, () -> {
+                                var turned = helm.readout().approach();
+                                remove(server, space, pos, "DockAhead");
+                                remove(server, space, pos, "vr_test_" + pos.getX());
+                                helper.assertTrue(tried == com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED, "the clamp answered " + tried);
+                                helper.assertTrue(turned != null && turned.refused() == com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED
+                                        && turned.yaw() > 15.0 && !turned.ready(),
+                                        "after the refusal the approach reads " + (turned == null ? "nothing" : "refused " + turned.refused() + ", yaw " + turned.yaw()));
+                                helper.succeed();
+                            });
                         });
                     });
                 });
