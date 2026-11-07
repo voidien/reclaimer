@@ -47,10 +47,11 @@ public final class Kit {
     /** Ready, done or better: the status green. */
     public static final int OK = 0xFF5BD16A;
     /**
-     * Empty or broken, in text: a light tint of the status red ({@code #C8363B}, which is for fills and marks and reads at under 3:1
-     * on the plum). Red never means a warning the player can act on: that is {@link #CAUTION}.
+     * Empty or broken: the status red, one red for text and marks alike (the owner's answer of 2026-11-07, over a lighter tint for text).
+     * It reads at about 2.7:1 on the plum, so it goes on short words only. Red never means a warning the player can act on: that is
+     * {@link #CAUTION}.
      */
-    public static final int CRITICAL = 0xFFF27270;
+    public static final int CRITICAL = 0xFFC8363B;
 
     private Kit() {}
 

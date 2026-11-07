@@ -37,8 +37,9 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     private static final int TIGHT_HEIGHT = 240;
     private static final int VIEW = 0xFF0A1420;
     /** The blueprint grid, in the AI cyan's mid tone. */
-    private static final int GRID = 0x221A86A6;
-    private static final int GRID_MAJOR = 0x551A86A6;
+    /** The blueprint grid's steel blue (the owner kept it over the AI cyan, 2026-11-07). */
+    private static final int GRID = 0x224C7FA8;
+    private static final int GRID_MAJOR = 0x554C7FA8;
     /** Grid lines stay at least this far apart, in GUI pixels. */
     private static final int GRID_MIN_PIXELS = 12;
     private static final int GRID_MAJOR_EVERY = 4;
@@ -52,6 +53,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     private static final double PICK_RADIUS = 6.0;
     private static final int MARKER_SOCKET = Kit.CYAN;
     private static final int MARKER_MOUNT = 0xFFFFC857;
+    private static final String WORSE_ARROW = "\u2193";
     static final float START_PITCH = -18f;
 
     private Button explode;
@@ -175,7 +177,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
                 : Bodies.withSection(view, part.socket(), part.stack(), player.registryAccess());
     }
 
-    /** The stats a hovered part would change, in the view's bottom right, on a kit inset: green is better, amber worse. */
+    /** The stats a hovered part would change, in the view's bottom right, on a kit inset: green is better, dim with a down arrow worse. */
     private void renderChanges(GuiGraphics graphics, Component part, List<StatDelta.Row> rows) {
         List<Component> labels = new ArrayList<>();
         List<String> values = new ArrayList<>();
@@ -183,7 +185,8 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         int valueWidth = 0;
         for (StatDelta.Row row : rows) {
             Component label = Component.translatable("assembly.void_reclaimer.stat." + row.key());
-            String value = StatDelta.text(row);
+            // A worse stat is a trade, not a fault: no colour, an arrow (the owner's answer of 2026-11-07).
+            String value = row.better() ? StatDelta.text(row) : StatDelta.text(row) + " " + WORSE_ARROW;
             labels.add(label);
             values.add(value);
             labelWidth = Math.max(labelWidth, font.width(label));
@@ -197,7 +200,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         for (int i = 0; i < rows.size(); i++) {
             int rowY = y + 13 + i * 10;
             graphics.drawString(font, labels.get(i), x + 3, rowY, Kit.TEXT, false);
-            graphics.drawString(font, values.get(i), x + labelWidth + 9, rowY, rows.get(i).better() ? Kit.OK : Kit.CAUTION, false);
+            graphics.drawString(font, values.get(i), x + labelWidth + 9, rowY, rows.get(i).better() ? Kit.OK : Kit.DIM, false);
         }
     }
 
@@ -217,14 +220,19 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         var blueprint = BodyPanel.heldBlueprint(player);
         java.util.Set<String> wanted = blueprint == null ? java.util.Set.of() : blueprint.differsFrom(view.data());
         BoneProbe.Point over = overView(mouseX, mouseY) ? AssemblyMarkers.pick(markers, mouseX, mouseY, PICK_RADIUS).orElse(null) : null;
+        long now = Util.getMillis();
         graphics.enableScissor(viewLeft, viewTop, viewRight, viewBottom);
         for (BoneProbe.Point point : markers) {
             int x = Math.round(point.at().x());
             int y = Math.round(point.at().y());
             boolean selected = point.mount() == null ? point.socket().equals(panel.selectedSocket()) && panel.selectedMount() == null
                     : point.mount().equals(panel.selectedMount());
-            int colour = markerColour(view, point, wanted);
+            int colour = markerColour(view, point);
             graphics.renderOutline(x - 3, y - 3, 7, 7, selected || point == over ? 0xFFFFFFFF : colour);
+            if (point.kind() == BoneProbe.Kind.SOCKET && wanted.contains(point.socket())) {
+                // A held Blueprint wants something else here: a pulsing ring round the marker, which keeps its own colour.
+                graphics.renderOutline(x - 5, y - 5, 11, 11, AssemblyMarkers.pulse(colour, now));
+            }
             if (point.filled()) {
                 graphics.fill(x - 1, y - 1, x + 2, y + 2, colour);
             }
@@ -237,12 +245,9 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         }
     }
 
-    /** White, as on the new-design dot, where a held Blueprint wants something else; a worn section's own colour; otherwise by kind. */
-    private static int markerColour(BodyView view, BoneProbe.Point point, java.util.Set<String> wanted) {
+    /** A worn section's own colour; otherwise by kind. A held Blueprint's wanted sockets keep theirs and pulse instead. */
+    private static int markerColour(BodyView view, BoneProbe.Point point) {
         if (point.kind() == BoneProbe.Kind.SOCKET) {
-            if (wanted.contains(point.socket())) {
-                return Kit.NEW;
-            }
             var section = view.data().section(point.socket());
             float condition = section.isEmpty() ? 1f : Wear.condition(section);
             return condition < 1f ? Wear.tint(condition) : MARKER_SOCKET;
