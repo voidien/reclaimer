@@ -690,7 +690,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int width = LIST_WIDTH - 8;
         var objectives = ClientObjectives.current();
         if (objectives.isEmpty()) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_objectives"), x + 2, y + 2, Kit.DIM, false);
+            // Wrapped to the box: one line ran on into the details beside it.
+            List<FormattedCharSequence> lines = font.split(Component.translatable("replicator.void_reclaimer.no_objectives"), width - 2);
+            for (int i = 0; i < lines.size(); i++) {
+                graphics.drawString(font, lines.get(i), x + 2, y + 2 + i * 10, Kit.DIM, false);
+            }
             return;
         }
         List<FormattedCharSequence> tooltip = null;
