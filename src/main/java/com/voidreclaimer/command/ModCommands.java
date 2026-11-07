@@ -299,7 +299,7 @@ public final class ModCommands {
         long micros = (System.nanoTime() - started) / 1_000L;
         source.sendSuccess(() -> Component.literal(marks.size() + " ores within " + range + " blocks of " + player.getScoreboardName() + ", in " + micros + " microseconds"), false);
         marks.forEach(mark -> source.sendSuccess(() -> Component.literal(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(mark.block()) + " at " + mark.at().toShortString()
-                + ", " + Math.round(Math.sqrt(mark.at().distToCenterSqr(eyes))) + " m"), false));
+                + ", " + Math.round(Math.sqrt(mark.at().distToCenterSqr(eyes))) + " blocks"), false));
         return 1;
     }
 

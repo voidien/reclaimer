@@ -38,7 +38,7 @@ public class SectionItem extends Item {
                 type, stats.tier(), ModuleItem.fmt(stats.mass())).withStyle(ChatFormatting.DARK_AQUA));
         MutableComponent bonuses = Component.empty();
         bonus(bonuses, "budget", stats.massBudget());
-        bonus(bonuses, "health", stats.maxHealth() / 2f);
+        bonus(bonuses, "health", stats.maxHealth());
         bonus(bonuses, "reach", stats.reach());
         bonus(bonuses, "intake", stats.dustIntake());
         bonus(bonuses, "rows", stats.baseRows());

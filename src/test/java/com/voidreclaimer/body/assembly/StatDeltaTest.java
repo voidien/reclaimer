@@ -27,8 +27,8 @@ class StatDeltaTest {
         assertFalse(mass.better(), "heavier is worse");
         StatDelta.Row health = rows.stream().filter(r -> r.key().equals("health")).findFirst().orElseThrow();
         assertTrue(health.better());
-        assertEquals(6.0, health.before(), 1e-6, "health shows in hearts, as on the Body tab");
-        assertEquals(10.0, health.after(), 1e-6);
+        assertEquals(12.0, health.before(), 1e-6, "health shows in the health bar's points, as on the Body tab");
+        assertEquals(20.0, health.after(), 1e-6);
     }
 
     @Test
