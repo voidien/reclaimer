@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class SidePreviewTest {
-    /** The Replicator panel is 320 wide: this is the margin beside it on a screen of {@code width} GUI pixels. */
+    /** The Replicator panel is 320 wide, its frame reaching out up to 18 px: this is the room left of the frame on a screen of {@code width} GUI pixels. */
     private static int margin(int width) {
-        return (width - 320) / 2;
+        return Math.max(0, (width - 320) / 2 - Kit.MARGIN);
     }
 
     @Test
@@ -29,6 +29,14 @@ class SidePreviewTest {
         assertFalse(preview.press(160, 60, 300, 200, 100), "on the panel");
         assertFalse(preview.drag(5, 5), "a drag from the panel");
         assertFalse(preview.press(53, 60, 300, 20, 100), "with no room there is no box");
+    }
+
+    @Test
+    void theBoxStopsShortOfTheFrame() {
+        int frameLeft = margin(640);
+        assertTrue(SidePreview.over(frameLeft, 0, 200, frameLeft - 5, 100), "the box's right edge");
+        assertFalse(SidePreview.over(frameLeft, 0, 200, frameLeft - 1, 100), "the gutter before the frame");
+        assertFalse(SidePreview.over(frameLeft, 0, 200, frameLeft + 1, 100), "the frame");
     }
 
     @Test

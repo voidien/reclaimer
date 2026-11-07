@@ -32,11 +32,13 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     private static final int DETAILS_WIDTH = 150;
     /** Room under the tree for its "n empty" line. */
     private static final int TREE_FOOTER = 56;
-    private static final int PANEL = Kit.INSET;
+    /** The smallest screen the frame reaches in from: 1280x720 at GUI scale 3, where the frame's band shows only in the gutters. */
+    private static final int TIGHT_WIDTH = 427;
+    private static final int TIGHT_HEIGHT = 240;
     private static final int VIEW = 0xFF0A1420;
-    private static final int GRID = 0x224C7FA8;
-    private static final int GRID_MAJOR = 0x554C7FA8;
-    private static final int GRID_TEXT = 0xFF4C7FA8;
+    /** The blueprint grid, in the AI cyan's mid tone. */
+    private static final int GRID = 0x221A86A6;
+    private static final int GRID_MAJOR = 0x551A86A6;
     /** Grid lines stay at least this far apart, in GUI pixels. */
     private static final int GRID_MIN_PIXELS = 12;
     private static final int GRID_MAJOR_EVERY = 4;
@@ -48,14 +50,15 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     /** How far behind the body's middle a marker still shows, as a share of its radius. */
     private static final float FAR_SHARE = 0.15f;
     private static final double PICK_RADIUS = 6.0;
-    private static final int MARKER_SOCKET = 0xFF7FD4FF;
+    private static final int MARKER_SOCKET = Kit.CYAN;
     private static final int MARKER_MOUNT = 0xFFFFC857;
-    private static final int CHANGES_BACK = 0xD0101418;
     static final float START_PITCH = -18f;
 
     private Button explode;
     private final AssemblyCamera camera = new AssemblyCamera(START_YAW, START_PITCH);
     private BodyPanel panel;
+    /** How far in the kit's frame puts everything: up to {@link Kit#MARGIN} where the screen has room, none at 1280x720 and GUI 3. */
+    private int edge;
     private int viewLeft;
     private int viewRight;
     private int viewTop;
@@ -76,15 +79,16 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
 
     @Override
     protected void init() {
-        int rightX = width - GUTTER - DETAILS_WIDTH;
-        viewLeft = GUTTER * 2 + TREE_WIDTH;
+        edge = Kit.margin(TIGHT_WIDTH, TIGHT_HEIGHT, width, height);
+        int rightX = width - edge - GUTTER - DETAILS_WIDTH;
+        viewLeft = edge + GUTTER * 2 + TREE_WIDTH;
         viewRight = rightX - GUTTER;
-        viewTop = TOP;
-        viewBottom = height - GUTTER;
-        int rows = Math.max(BodyPanel.TREE_ROWS, (height - TOP - TREE_FOOTER) / BodyPanel.treeRowHeight());
-        panel = new BodyPanel(font, GUTTER, TOP, new BodyPanel.Layout(TREE_WIDTH, rows, rightX, DETAILS_WIDTH, height - GUTTER));
+        viewTop = edge + TOP;
+        viewBottom = height - edge - GUTTER;
+        int rows = Math.max(BodyPanel.TREE_ROWS, (height - 2 * edge - TOP - TREE_FOOTER) / BodyPanel.treeRowHeight());
+        panel = new BodyPanel(font, edge + GUTTER, edge + TOP, new BodyPanel.Layout(TREE_WIDTH, rows, rightX, DETAILS_WIDTH, viewBottom));
         addRenderableWidget(Button.builder(Component.translatable("assembly.void_reclaimer.back"), b -> onClose())
-                .bounds(width - GUTTER - 50, 3, 50, 14).build(KitButton::new));
+                .bounds(width - edge - GUTTER - 50, edge + 3, 50, 14).build(KitButton::new));
         explode = addRenderableWidget(Button.builder(Component.translatable("assembly.void_reclaimer.explode"), b -> camera.toggleExploded())
                 .bounds(viewLeft + 3, viewTop + 3, 52, 13).build(KitButton::new));
         BoneProbe.capture(true);
@@ -97,9 +101,11 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, width, height, PANEL);
+        // The kit's frame round the whole screen; the tree and the details sit on insets that cover its band where it reaches in.
+        Kit.frame(graphics, edge, edge, width - 2 * edge, height - 2 * edge, edge);
+        Kit.inset(graphics, edge + GUTTER - 2, viewTop - 2, edge + GUTTER + TREE_WIDTH + 2, viewBottom);
+        Kit.inset(graphics, viewRight + GUTTER - 2, viewTop - 2, width - edge - GUTTER + 2, viewBottom);
         graphics.fill(viewLeft, viewTop, viewRight, viewBottom, VIEW);
-        // The view's edge in the kit's steel: the screen is all view and gutters, with no room for the frame's band.
         graphics.renderOutline(viewLeft - 1, viewTop - 1, viewRight - viewLeft + 2, viewBottom - viewTop + 2, Kit.RIM);
         LocalPlayer player = minecraft.player;
         if (player != null) {
@@ -127,7 +133,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
                 graphics.fill(viewLeft, y, viewRight, y + 1, i % GRID_MAJOR_EVERY == 0 ? GRID_MAJOR : GRID);
             }
         }
-        graphics.drawString(font, Component.translatable(step == 1 ? "assembly.void_reclaimer.grid_one" : "assembly.void_reclaimer.grid", step), viewLeft + 3, viewBottom - 11, GRID_TEXT, false);
+        graphics.drawString(font, Component.translatable(step == 1 ? "assembly.void_reclaimer.grid_one" : "assembly.void_reclaimer.grid", step), viewLeft + 3, viewBottom - 11, Kit.DIM, false);
     }
 
     @Override
@@ -145,7 +151,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         long now = Util.getMillis();
         camera.advance(lastFrame == 0L ? 0f : (now - lastFrame) / 1000f);
         lastFrame = now;
-        graphics.drawString(font, title, GUTTER, 6, Kit.ACCENT, false);
+        Kit.label(graphics, font, title, edge + GUTTER, edge + 6, Kit.ACCENT);
         // What the panel drew under the mouse last frame; the panel comes after the model, over it.
         BodyView current = Bodies.view(player);
         BodyPanel.Preview hovered = panel.preview();
@@ -169,7 +175,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
                 : Bodies.withSection(view, part.socket(), part.stack(), player.registryAccess());
     }
 
-    /** The stats a hovered part would change, in the view's bottom right: green is better, red worse. */
+    /** The stats a hovered part would change, in the view's bottom right, on a kit inset: green is better, amber worse. */
     private void renderChanges(GuiGraphics graphics, Component part, List<StatDelta.Row> rows) {
         List<Component> labels = new ArrayList<>();
         List<String> values = new ArrayList<>();
@@ -186,7 +192,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         int boxWidth = Math.max(labelWidth + valueWidth + 12, font.width(part) + 6);
         int x = viewRight - boxWidth - 3;
         int y = viewBottom - (rows.size() + 1) * 10 - 7;
-        graphics.fill(x, y, viewRight - 3, y + (rows.size() + 1) * 10 + 4, CHANGES_BACK);
+        Kit.inset(graphics, x, y, viewRight - 3, y + (rows.size() + 1) * 10 + 4);
         graphics.drawString(font, part, x + 3, y + 3, Kit.ACCENT, false);
         for (int i = 0; i < rows.size(); i++) {
             int rowY = y + 13 + i * 10;

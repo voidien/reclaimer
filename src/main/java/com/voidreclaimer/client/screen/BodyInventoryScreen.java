@@ -72,26 +72,28 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         Kit.frame(graphics, leftPos, topPos, WIDTH, HEIGHT, margin);
-        Kit.inset(graphics, leftPos + 6, topPos + 38, leftPos + 6 + 9 * 18 + 4, topPos + HEIGHT - 6);
+        Kit.inset(graphics, leftPos + 6, topPos + CONTENT_TOP, leftPos + 6 + 9 * 18 + 4, topPos + HEIGHT - 6);
         for (Slot slot : menu.slots) {
             Kit.slot(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, false);
         }
         renderSide(graphics, mouseX, mouseY);
     }
 
-    /** Right of the slots: the body preview on top, the dust reserves under it. */
+    /** Where the panels start, 4 px under the tab bar. */
+    static final int CONTENT_TOP = AiTabs.TOP + AiTabs.HEIGHT + 4;
+    /** The dust reserves, under the hotbar in the slots' panel. */
+    static final int DUST_TOP = BodyInventoryMenu.GRID_Y + 4 * 18 + BodyInventoryMenu.HOTBAR_GAP + 8;
+    /** Right of the slots: the body, the whole height of the panel. */
     private static final int SIDE_X = 6 + 9 * 18 + 4 + 8;
-    private static final int PREVIEW_TOP = 40;
-    private static final int PREVIEW_HEIGHT = 112;
+    private static final int PREVIEW_HEIGHT = HEIGHT - 6 - CONTENT_TOP;
 
     private void renderSide(GuiGraphics graphics, int mouseX, int mouseY) {
         int x1 = leftPos + SIDE_X;
         int x2 = leftPos + WIDTH - 6;
-        int y1 = topPos + PREVIEW_TOP;
+        int y1 = topPos + CONTENT_TOP;
         int y2 = y1 + PREVIEW_HEIGHT;
+        // Down to the panel's foot: where the screen is tight, the frame's circuit band reaches in this far.
         Kit.inset(graphics, x1, y1, x2, y2);
-        // Under the dust rows too: where the screen is tight, the frame's circuit band reaches in this far.
-        Kit.inset(graphics, x1 - 3, y2 + 2, x2, topPos + HEIGHT - 6);
         LocalPlayer player = minecraft.player;
         if (player != null) {
             // Pixels per block of the model at scale 1: the preview divides by the body's scale, which the renderer multiplies back.
@@ -100,8 +102,9 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(true);
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x1, y1, x2, y2, scale, 0.0625f, mouseX, mouseY, player);
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(false);
-            graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), x1, y2 + 6, Kit.ACCENT, false);
-            DustMeterLayer.drawRows(graphics, minecraft, player, x1, y2 + 18, 1f, true, DustMeterLayer.TRACK);
+            int dustX = leftPos + BodyInventoryMenu.GRID_X;
+            graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), dustX, topPos + DUST_TOP, Kit.ACCENT, false);
+            DustMeterLayer.drawRows(graphics, minecraft, player, dustX, topPos + DUST_TOP + 12, 1f, true, DustMeterLayer.TRACK);
         }
     }
 
