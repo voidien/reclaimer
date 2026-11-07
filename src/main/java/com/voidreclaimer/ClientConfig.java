@@ -50,7 +50,7 @@ public final class ClientConfig {
                 .comment("Signal Mapper: show its map on the HUD (toggle in game with the signal map key).")
                 .define("signalMap", true);
         HELM_LOW_SUPPLY = BUILDER
-                .comment("Helm HUD: the share of a ship's energy or fuel under which its row turns amber and says LOW.")
+                .comment("Helm HUD: the share of a vessel's energy or fuel under which its row turns amber and says LOW.")
                 .defineInRange("helmLowSupply", 0.25, 0.0, 1.0);
         PROSPECTOR_PING = BUILDER
                 .comment("Ore Prospector: ping faster as a vein comes closer.")
@@ -86,8 +86,8 @@ public final class ClientConfig {
 
         BUILDER.comment("The cameras: the view at a Helm and the orbit camera.").push("camera");
         SHIP_VIEW_ROLL = BUILDER
-                .comment("At a Helm, roll the view with the ship, so its deck stays level on screen as it banks. Off keeps the view upright"
-                        + " while the ship rolls around it.")
+                .comment("At a Helm, roll the view with the vessel, so its deck stays level on screen as it banks. Off keeps the view upright"
+                        + " while the vessel rolls around it.")
                 .define("shipViewRoll", true);
         ORBIT_SENSITIVITY = BUILDER
                 .comment("Orbit camera (hold the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.")

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * text the player reads says "ship" but the story's own ships, in the relic and schematic logs. Ids keep "ship".
  */
 class ShipWordsTest {
-    private static final Pattern SHIP = Pattern.compile("(?i)\\bships?\\b");
+    private static final Pattern SHIP = Pattern.compile("(?i)\\bships?\\b(?!/)");
 
     @Test
     void onlyTheStorySaysShip() throws Exception {
@@ -40,6 +40,8 @@ class ShipWordsTest {
         assertTrue(says("hud.void_reclaimer.x", "NO SHIP"));
         assertTrue(!says("log.void_reclaimer.relic_log_x.text", "the ships used to call home"), "the story keeps its ships");
         assertTrue(!says("item.void_reclaimer.x", "Test Starship"), "a longer word");
+        assertTrue(says("void_reclaimer.configuration.x.tooltip", "The fastest any ship goes"), "the config screen too");
+        assertTrue(!says("void_reclaimer.configuration.x.tooltip", "The layer (ship/motion)"), "a package path");
     }
 
     @Test
@@ -49,9 +51,9 @@ class ShipWordsTest {
         assertEquals("Frigate", lang.get("body.void_reclaimer.chassis.ship").getAsString());
     }
 
-    /** Whether the text under {@code key} says ship where the player reads it. The config screen's names follow in 7.1c. */
+    /** Whether the text under {@code key} says ship where the player reads it. A package path such as ship/motion is code, not a word. */
     static boolean says(String key, String text) {
-        return !key.startsWith("log.") && !key.contains(".configuration.") && SHIP.matcher(text).find();
+        return !key.startsWith("log.") && SHIP.matcher(text).find();
     }
 
     private static JsonObject lang() throws Exception {
