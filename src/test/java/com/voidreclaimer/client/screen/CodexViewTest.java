@@ -33,6 +33,16 @@ class CodexViewTest {
     }
 
     @Test
+    void otherKeysListsEveryKeyNoOpenPageShowsOnceEach() {
+        List<List<String>> open = List.of(List.of("key.dampener", "key.orbit"), List.of());
+        List<List<String>> closed = List.of(List.of("key.map", "key.orbit"), List.of("key.relic", "key.map"));
+        List<String> ours = List.of("key.dampener", "key.replicator", "key.relic", "key.recall");
+        assertEquals(List.of("key.map", "key.relic", "key.replicator", "key.recall"), CodexView.otherKeys(open, closed, ours),
+                "pages not open yet first, by page, then our keys on no page; nothing an open page lists, and nothing twice");
+        assertEquals(List.of(), CodexView.otherKeys(List.of(List.of("key.map")), List.of(), List.of("key.map")), "every key on an open page");
+    }
+
+    @Test
     void theLastChosenPageStaysChosenElseTheFirst() {
         ResourceLocation flight = VoidReclaimer.id("flight");
         ResourceLocation dust = VoidReclaimer.id("dust");
