@@ -253,7 +253,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.print_empty", "Nothing left to print with");
         add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");
-        add("message.void_reclaimer.pylon.shield_up", "The Climate Shield is up.");
+        // A title is drawn at four times the font's size and its subtitle at twice: each fits a GUI 320 wide (HudShortFormsTest).
+        add("title.void_reclaimer.shield_up", "Climate Shield");
+        add("title.void_reclaimer.shield_up.subtitle", "is up. The storms are over.");
         add("screen.void_reclaimer.monolith.raise_shield", "Raise the Shield");
         add("milestone.void_reclaimer.relic_log_the_count", "The Count");
         add("milestone.void_reclaimer.relic_log_the_count.hint", "Decode it at a Data Monolith");
@@ -670,6 +672,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.nanite_build", "Nanites assemble");
         add("subtitles.void_reclaimer.mass_driver_launch", "Mass Driver fires");
         add("subtitles.void_reclaimer.acid_drizzle", "Acid Drizzle falls");
+        add("subtitles.void_reclaimer.shield_up", "Climate Shield rises");
+        add("subtitles.void_reclaimer.low_power", "Low power warning");
 
         add(ModBlocks.TETHER_ANCHOR.get(), "Tether Anchor");
         add("key.void_reclaimer.recall", "Tether Recall (hold)");

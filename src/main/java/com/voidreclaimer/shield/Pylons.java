@@ -79,13 +79,9 @@ public final class Pylons {
         return true;
     }
 
-    /** If every pylon is full and the Shield is still down, raises it, by {@code player}'s hand. Says what it did. */
+    /** If every pylon is full and the Shield is still down, raises it, by {@code player}'s hand. Everyone on Earth is told ({@link ClimateShield#raise}). */
     public static boolean raiseBy(ServerLevel level, Player player) {
-        if (!allCharged(level) || !ClimateShield.raise(level)) {
-            return false;
-        }
-        player.displayClientMessage(Component.translatable("message.void_reclaimer.pylon.shield_up"), false);
-        return true;
+        return allCharged(level) && ClimateShield.raise(level);
     }
 
     /** Whether a pylon stands fully charged in every corner of the planet. */

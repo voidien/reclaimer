@@ -1,9 +1,11 @@
 package com.voidreclaimer.energy;
 
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 
 /** Entry point for systems that use the AI's energy (thrusters, dampener, and later tools and the replicator). */
@@ -31,8 +33,8 @@ public final class Energy {
     }
 
     /**
-     * Stores new energy data, announces low power transitions, and syncs to the client when the change is visible
-     * (or when {@code forceSync} is set).
+     * Stores new energy data, announces low power transitions (going into it with a short warning sound, to the player alone), and syncs to the
+     * client when the change is visible (or when {@code forceSync} is set).
      */
     public static void update(ServerPlayer player, EnergyData updated, boolean forceSync) {
         EnergyData old = player.getData(ModAttachments.ENERGY);
@@ -42,6 +44,9 @@ public final class Energy {
             player.displayClientMessage(updated.lowPower()
                     ? Component.translatable("message.void_reclaimer.low_power").withStyle(ChatFormatting.RED)
                     : Component.translatable("message.void_reclaimer.power_restored").withStyle(ChatFormatting.AQUA), true);
+            if (updated.lowPower()) {
+                player.playNotifySound(ModSounds.LOW_POWER.get(), SoundSource.PLAYERS, 1f, 1f);
+            }
         }
         if (forceSync || lowPowerChanged || updated.halfIcons() != old.halfIcons() || updated.capacity() != old.capacity()) {
             player.syncData(ModAttachments.ENERGY);
