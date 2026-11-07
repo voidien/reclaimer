@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -48,7 +49,7 @@ final class CodexView {
         }
     }
 
-    /** Systems' page list: its width, and its rows (an icon and a title each). */
+    /** Systems' page list: its width, and its rows (a category's heading, or a page's icon and title). */
     static final int LIST_WIDTH = 110;
     static final int ROW = 17;
     static final int ROWS = 10;
@@ -144,9 +145,41 @@ final class CodexView {
 
     // ---- Systems ----------------------------------------------------------------------------------------------
 
-    private List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages(ReplicatorData data) {
+    /**
+     * A row of Systems' list: a category's heading (not clickable), or a page under it.
+     *
+     * @param heading the heading's title, for a heading
+     * @param page    the page, for a page
+     */
+    record Row<P>(@Nullable Component heading, @Nullable P page) {}
+
+    /** Systems' list: each category's heading, then its pages, in order (the owner's answer of 2026-11-07, "Add categories"). */
+    static <P> List<Row<P>> rows(List<Map.Entry<Component, List<P>>> sections) {
+        List<Row<P>> rows = new ArrayList<>();
+        for (Map.Entry<Component, List<P>> section : sections) {
+            rows.add(new Row<>(section.getKey(), null));
+            section.getValue().forEach(page -> rows.add(new Row<>(null, page)));
+        }
+        return rows;
+    }
+
+    private List<Row<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>>> rows(ReplicatorData data) {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.level == null ? List.of() : Codex.visible(minecraft.level.registryAccess(), data::isUnlocked);
+        if (minecraft.level == null) {
+            return List.of();
+        }
+        var access = minecraft.level.registryAccess();
+        return rows(Codex.sections(access, Codex.visible(access, data::isUnlocked)).stream()
+                .map(section -> Map.entry(section.title(), section.pages())).toList());
+    }
+
+    /** The open pages in the list's order: by category, then by page order. */
+    private List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages(ReplicatorData data) {
+        return pages(rows(data));
+    }
+
+    private static <P> List<P> pages(List<Row<P>> rows) {
+        return rows.stream().map(Row::page).filter(Objects::nonNull).toList();
     }
 
     private static int chosen(List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages) {
@@ -160,20 +193,31 @@ final class CodexView {
     }
 
     private void renderSystems(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
-        var pages = pages(data);
+        var rows = rows(data);
+        var pages = pages(rows);
         if (pages.isEmpty()) {
             graphics.drawString(font, Component.translatable("replicator.void_reclaimer.codex.no_pages"), left + 6, top + 6, Kit.DIM, false);
             return;
         }
-        int chosen = chosen(pages);
-        listScroll = Mth.clamp(listScroll, 0, Math.max(0, pages.size() - ROWS));
+        var chosenPage = pages.get(chosen(pages));
+        listScroll = Mth.clamp(listScroll, 0, Math.max(0, rows.size() - ROWS));
         Component hover = null;
-        for (int i = listScroll; i < Math.min(pages.size(), listScroll + ROWS); i++) {
-            var page = pages.get(i);
-            ResourceLocation id = page.getKey().location();
+        for (int i = listScroll; i < Math.min(rows.size(), listScroll + ROWS); i++) {
             int rowY = top + (i - listScroll) * ROW;
+            Component heading = rows.get(i).heading();
+            if (heading != null) {
+                // In the accent colour, like the Controls table's headings, at the foot of its row, over the pages under it.
+                String shown = cut(heading.getString(), LIST_WIDTH - 8);
+                graphics.drawString(font, shown, left + 4, rowY + 8, Kit.ACCENT, false);
+                if (inside(mouseX, mouseY, left, rowY, LIST_WIDTH, ROW) && !shown.equals(heading.getString())) {
+                    hover = heading;
+                }
+                continue;
+            }
+            var page = rows.get(i).page();
+            ResourceLocation id = page.getKey().location();
             boolean over = inside(mouseX, mouseY, left, rowY, LIST_WIDTH, ROW);
-            if (i == chosen) {
+            if (page.getKey().equals(chosenPage.getKey())) {
                 graphics.fill(left + 1, rowY + 1, left + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW_SELECTED);
             } else if (over) {
                 graphics.fill(left + 1, rowY + 1, left + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW);
@@ -186,9 +230,9 @@ final class CodexView {
                 hover = title;
             }
         }
-        Kit.scrollBar(graphics, listBarX(), listBar(pages.size()), listScroll, dragging == Bar.LIST);
+        Kit.scrollBar(graphics, listBarX(), listBar(rows.size()), listScroll, dragging == Bar.LIST);
 
-        var page = pages.get(chosen);
+        var page = chosenPage;
         ResourceLocation id = page.getKey().location();
         int x = textLeft() + 4;
         Optional<ItemStack> icon = icon(page.getValue());
@@ -487,17 +531,19 @@ final class CodexView {
             return true;
         }
         if (page == Page.SYSTEMS) {
-            var pages = pages(data);
-            if (press(Bar.LIST, listBar(pages.size()), listBarX(), listScroll, mouseX, mouseY)) {
+            var rows = rows(data);
+            var pages = pages(rows);
+            if (press(Bar.LIST, listBar(rows.size()), listBarX(), listScroll, mouseX, mouseY)) {
                 return true;
             }
             if (!pages.isEmpty() && press(Bar.TEXT, textBar(pageLines(pages.get(chosen(pages)).getValue(),
                     pages.get(chosen(pages)).getKey().location()).size()), right - 2 - Kit.SCROLL_BAR, textScroll, mouseX, mouseY)) {
                 return true;
             }
-            for (int i = listScroll; i < Math.min(pages.size(), listScroll + ROWS); i++) {
-                if (inside(mouseX, mouseY, left, top + (i - listScroll) * ROW, LIST_WIDTH, ROW)) {
-                    lastChosen = pages.get(i).getKey().location();
+            for (int i = listScroll; i < Math.min(rows.size(), listScroll + ROWS); i++) {
+                var row = rows.get(i).page();
+                if (row != null && inside(mouseX, mouseY, left, top + (i - listScroll) * ROW, LIST_WIDTH, ROW)) {
+                    lastChosen = row.getKey().location();
                     textScroll = 0;
                     return true;
                 }
@@ -542,7 +588,7 @@ final class CodexView {
             return false;
         }
         switch (dragging) {
-            case LIST -> listScroll = listBar(pages(shown).size()).offsetAt(mouseY, grab);
+            case LIST -> listScroll = listBar(rows(shown).size()).offsetAt(mouseY, grab);
             case TEXT -> {
                 var pages = pages(shown);
                 if (!pages.isEmpty()) {
@@ -567,7 +613,7 @@ final class CodexView {
         int step = (int) Math.signum(scrollY);
         if (page == Page.SYSTEMS) {
             if (mouseX < left + LIST_WIDTH + 8) {
-                listScroll = Mth.clamp(listScroll - step, 0, Math.max(0, pages(data).size() - ROWS));
+                listScroll = Mth.clamp(listScroll - step, 0, Math.max(0, rows(data).size() - ROWS));
             } else {
                 textScroll = Math.max(0, textScroll - step);
             }
