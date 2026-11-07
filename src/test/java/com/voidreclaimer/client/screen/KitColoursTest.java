@@ -19,6 +19,8 @@ class KitColoursTest {
     private static final int PANEL_MIDDLE = 0x332934;
     /** WCAG's floor for body text. */
     private static final double READABLE = 4.5;
+    /** The status red is the one red for text and marks too (the owner's answer of 2026-11-07); it must not get darker than it is. */
+    private static final double CRITICAL_FLOOR = 2.5;
 
     @Test
     void everyTextColourReadsOnThePanelAndTheInset() {
@@ -27,7 +29,7 @@ class KitColoursTest {
         colours.forEach((name, colour) -> {
             for (int ground : new int[] {PANEL_MIDDLE, Kit.INSET, Kit.ROW}) {
                 double ratio = contrast(colour, ground);
-                assertTrue(ratio >= READABLE, String.format("Kit.%s on %06X reads at %.2f:1", name, ground & 0xFFFFFF, ratio));
+                assertTrue(ratio >= (name.equals("CRITICAL") ? CRITICAL_FLOOR : READABLE), String.format("Kit.%s on %06X reads at %.2f:1", name, ground & 0xFFFFFF, ratio));
             }
         });
     }
