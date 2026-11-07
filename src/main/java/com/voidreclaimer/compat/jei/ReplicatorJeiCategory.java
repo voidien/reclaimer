@@ -3,7 +3,7 @@ package com.voidreclaimer.compat.jei;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.hud.DustIcons;
 import com.voidreclaimer.dust.DustKinds;
-import com.voidreclaimer.registry.ModAttachments;
+import net.minecraft.ChatFormatting;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import com.voidreclaimer.replicator.Milestones;
 import java.util.List;
@@ -28,7 +28,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 /**
- * JEI category listing Replicator recipes with their dust cost per kind (each kind's own icon, and how much you hold in its tooltip), build
+ * JEI category listing Replicator recipes with their dust cost per kind (each kind's own icon, and in its tooltip where that dust is found), build
  * time and unlocking milestone. Its icon is the four dust kinds, as the Replicator is built in and has no item (UI 4.6a).
  */
 final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<ReplicatorRecipe>> {
@@ -106,7 +106,10 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
         graphics.drawString(font, Component.translatable("jei.void_reclaimer.unlock", Milestones.title(Minecraft.getInstance().level.registryAccess(), recipe.milestone())), 0, 34, 0xFF606060, false);
     }
 
-    /** Over a dust cost: the kind's name, how much of it you hold and how much the job needs, as in the Replicator. */
+    /**
+     * Over a dust cost: the kind's name and how much the job needs, then where that dust is found (the owner's answers of 2026-11-07). JEI
+     * is for reading up, so it leaves out what you hold, which the Replicator shows where you make the thing.
+     */
     @Override
     public void getTooltip(ITooltipBuilder tooltip, RecipeHolder<ReplicatorRecipe> holder, IRecipeSlotsView slots, double mouseX, double mouseY) {
         var player = Minecraft.getInstance().player;
@@ -122,8 +125,12 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
         int needed = Mth.ceil(holder.value().cost().get(kind));
         // Only over the icon and its number, as in the Replicator, not the gap before the next cost.
         if (mouseX - index * COST_STEP < DustIcons.SIZE + 1 + Minecraft.getInstance().font.width(Integer.toString(needed))) {
-            tooltip.add(Component.translatable("replicator.void_reclaimer.cost_tooltip", DustKinds.name(player.registryAccess(), kind),
-                    Mth.floor(player.getData(ModAttachments.DUST).get(kind)), needed));
+            Component name = DustKinds.name(player.registryAccess(), kind);
+            tooltip.add(Component.translatable("jei.void_reclaimer.cost_tooltip", name, needed));
+            int oneIn = DustKinds.oneCloudIn(DustKinds.all(player.registryAccess()), kind);
+            tooltip.add((oneIn == 0 ? Component.translatable("jei.void_reclaimer.cost_found.none")
+                    : oneIn == 1 ? Component.translatable("jei.void_reclaimer.cost_found.most", name)
+                    : Component.translatable("jei.void_reclaimer.cost_found", name, oneIn)).withStyle(ChatFormatting.GRAY));
         }
     }
 

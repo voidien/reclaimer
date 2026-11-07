@@ -242,6 +242,64 @@ public final class Fabricator {
         return queue(player, fabricator, id, true);
     }
 
+    /**
+     * What {@link #queue} would answer for recipe {@code id} now, checked in the same order, without paying or asking addons (so
+     * {@code REFUSED} is never foreseen). JEI's "+" asks it on the client, to grey out when the Fabricator would refuse and say why.
+     *
+     * @param known whether the player may craft a recipe: in a world that limits crafting to known recipes, only one they have learned.
+     *              The rule and the recipe book are the server's or the client's player's own, so the caller says.
+     * @param queued how many jobs the Fabricator holds now
+     */
+    public static FabricatorRules.Result predict(net.minecraft.world.entity.player.Player player, java.util.function.Predicate<RecipeHolder<?>> known,
+                                                 int queued, ResourceLocation id) {
+        Level level = player.level();
+        EnergyData energy = player.getData(ModAttachments.ENERGY);
+        List<ItemStack> inventory = slots(player.getInventory());
+        RecipeHolder<FabricatingRecipe> own = fabricating(level, id);
+        if (own != null) {
+            FabricatingRecipe recipe = own.value();
+            FabricatorRules.Result result = FabricatorRules.check(true, unlocked(player, recipe), queued, Config.FABRICATOR_QUEUE.get(),
+                    Energy.isExempt(player), energy.lowPower(), energy.energy(), recipe.energy());
+            if (result != FabricatorRules.Result.QUEUED) {
+                return result;
+            }
+            if (!recipe.cost().canAfford(player.getData(ModAttachments.DUST))) {
+                return FabricatorRules.Result.MISSING_DUST;
+            }
+            if (planOwn(inventory, recipe) == null) {
+                return FabricatorRules.Result.MISSING_ITEMS;
+            }
+            return FabricatorBlockEntity.fitsEmpty(recipe.results()) ? FabricatorRules.Result.QUEUED : FabricatorRules.Result.NOT_A_RECIPE;
+        }
+        RecipeHolder<CraftingRecipe> holder = recipe(level, id);
+        FabricatorRules.Result result = FabricatorRules.check(holder != null, holder == null || known.test(holder), queued, Config.FABRICATOR_QUEUE.get(),
+                Energy.isExempt(player), energy.lowPower(), energy.energy(), Config.FABRICATOR_ENERGY.get().floatValue());
+        if (result != FabricatorRules.Result.QUEUED) {
+            return result;
+        }
+        Payment payment = plan(inventory, holder.value(), level);
+        if (payment == null) {
+            return FabricatorRules.Result.MISSING_ITEMS;
+        }
+        return payment == CANT_LAY_OUT || !FabricatorBlockEntity.fitsEmpty(payment.results()) ? FabricatorRules.Result.NOT_A_RECIPE : FabricatorRules.Result.QUEUED;
+    }
+
+    /**
+     * Whether a recipe slot that shows {@code shown} (the items an ingredient takes) is one the body is short of, by {@code needs}: some
+     * ingredient short of items takes every item the slot shows. As {@link #needs} counts each kind alone, it is a hint for the eye.
+     */
+    public static boolean shortOf(List<Need> needs, List<ItemStack> shown) {
+        if (shown.isEmpty()) {
+            return false;
+        }
+        for (Need need : needs) {
+            if (need.missing() > 0 && shown.stream().allMatch(need.ingredient())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** {@link #queue}, saying what came of it only when {@code tell}: a batch says it once, at the end ({@link #tell}). */
     public static FabricatorRules.Result queue(ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id, boolean tell) {
         Level level = player.level();

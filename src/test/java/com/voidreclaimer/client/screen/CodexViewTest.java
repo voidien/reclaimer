@@ -27,8 +27,9 @@ class CodexViewTest {
     }
 
     @Test
-    void theJournalIsTheFirstChip() {
-        assertEquals(CodexView.Page.JOURNAL, CodexView.Page.values()[0]);
+    void systemsIsTheFirstChip() {
+        assertEquals(CodexView.Page.SYSTEMS, CodexView.Page.values()[0]);
+        assertEquals(CodexView.Page.SYSTEMS, CodexView.lastPage(), "the Codex opens on its first chip");
     }
 
     @Test
