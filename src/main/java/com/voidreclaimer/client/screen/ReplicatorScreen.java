@@ -87,6 +87,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     /** The log being read, or -1 until the tab first opens on the newest. */
     private int selectedLog = -1;
     private int logScroll;
+    /** The open list's scroll bar is held, grabbed so far below its thumb's top (docs/design/ui.md, "Scroll bars"). */
+    private boolean draggingBar;
+    private double grab;
     private Start start = Start.RECIPES;
     /** Queue position being dragged (never 0, the running job), or -1. */
     private int dragFrom = -1;
@@ -235,6 +238,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     }
 
     private void selectTab(int index) {
+        draggingBar = false;
         sendSeen();
         tab = index;
         scroll = 0;
@@ -402,10 +406,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         } else if (rowHover != null) {
             graphics.renderTooltip(font, font.split(rowHover, 180), mouseX, mouseY);
         }
-        if (recipes.size() > VISIBLE_ROWS) {
-            Kit.label(graphics, font, Component.literal((scroll + 1) + "-" + Math.min(recipes.size(), scroll + VISIBLE_ROWS) + "/" + recipes.size()),
-                    left + 104, top + HEIGHT - 19, DIM);
-        }
+        Kit.scrollBar(graphics, barX(), designBar(recipes.size()), scroll, draggingBar);
     }
 
     /** A recipe's description: its own text, else the built-in line for it, else null. */
@@ -609,9 +610,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int rowY = y + (i - logScroll) * LOG_ROW;
             graphics.drawString(font, cut(logs.get(i).title().getString(), LIST_WIDTH - 8), x + 4, rowY + 2, i == selectedLog ? ACCENT : TEXT, false);
         }
-        if (logs.size() > LOG_ROWS) {
-            Kit.label(graphics, font, Component.literal((logScroll + 1) + "-" + Math.min(logs.size(), logScroll + LOG_ROWS) + "/" + logs.size()), left + 104, top + HEIGHT - 19, DIM);
-        }
+        Kit.scrollBar(graphics, barX(), logBar(logs.size()), logScroll, draggingBar);
         LogRow log = logs.get(selectedLog);
         int textX = left + LIST_WIDTH + 18;
         int textY = top + 42;
@@ -716,6 +715,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         int x = left + 6;
         int y = top + 38;
+        if (pressBar(mouseX, mouseY, data)) {
+            return true;
+        }
         if (tab < categoryTabs) {
             List<RecipeHolder<ReplicatorRecipe>> recipes = recipesForTab(data);
             for (int i = scroll; i < Math.min(recipes.size(), scroll + VISIBLE_ROWS); i++) {
@@ -756,14 +758,63 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return false;
     }
 
+    // ---- scroll bars: the design list's and the log list's, in the gap right of the list (docs/design/ui.md, "Scroll bars") ----
+
+    private ScrollBar designBar(int rows) {
+        return new ScrollBar(top + 38, VISIBLE_ROWS * ROW, VISIBLE_ROWS, rows);
+    }
+
+    private ScrollBar logBar(int rows) {
+        return new ScrollBar(top + LOG_TOP, LOG_ROWS * LOG_ROW, LOG_ROWS, rows);
+    }
+
+    /** The bar's left edge, in the middle of the 8 px gap between the list's box and the right column's. */
+    private int barX() {
+        return left + LIST_WIDTH + 6 + (8 - Kit.SCROLL_BAR) / 2;
+    }
+
+    /** A press in the gap beside the open list: on the thumb it holds the thumb where pressed; on the track the thumb's middle jumps there. */
+    private boolean pressBar(double mouseX, double mouseY, ReplicatorData data) {
+        if (tab != logsTab && tab >= categoryTabs) {
+            return false;
+        }
+        boolean logs = tab == logsTab;
+        ScrollBar bar = logs ? logBar(logRows(data).size()) : designBar(recipesForTab(data).size());
+        if (!bar.needed() || !inside(mouseX, mouseY, left + LIST_WIDTH + 6, bar.top(), 8, bar.height())) {
+            return false;
+        }
+        int offset = logs ? logScroll : scroll;
+        grab = bar.onThumb(mouseY, offset) ? mouseY - bar.thumbTop(offset) : bar.thumbHeight() / 2.0;
+        draggingBar = true;
+        dragBar(mouseY, data);
+        return true;
+    }
+
+    private void dragBar(double mouseY, ReplicatorData data) {
+        if (tab == logsTab) {
+            logScroll = logBar(logRows(data).size()).offsetAt(mouseY, grab);
+        } else {
+            scroll = designBar(recipesForTab(data).size()).offsetAt(mouseY, grab);
+        }
+    }
+
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (draggingBar && player != null) {
+            dragBar(mouseY, player.getData(ModAttachments.REPLICATOR));
+            return true;
+        }
         return preview.drag(dragX, dragY) || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         preview.release();
+        if (draggingBar) {
+            draggingBar = false;
+            return true;
+        }
         LocalPlayer player = Minecraft.getInstance().player;
         if (dragFrom >= 0 && player != null) {
             int size = player.getData(ModAttachments.REPLICATOR).jobs().size();

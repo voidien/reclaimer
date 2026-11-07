@@ -91,6 +91,22 @@ public final class Kit {
         graphics.pose().popPose();
     }
 
+    /** The width of {@link #scrollBar}. */
+    public static final int SCROLL_BAR = 4;
+
+    /**
+     * A list's scroll bar with its left edge at {@code x} ({@link ScrollBar} has the track and the thumb): an outline-dark track and a steel
+     * thumb, cyan while held. Nothing for a list that fits.
+     */
+    public static void scrollBar(GuiGraphics graphics, int x, ScrollBar bar, int offset, boolean held) {
+        if (!bar.needed()) {
+            return;
+        }
+        graphics.fill(x, bar.top(), x + SCROLL_BAR, bar.top() + bar.height(), OUTLINE);
+        int thumbTop = bar.thumbTop(offset);
+        graphics.fill(x, thumbTop, x + SCROLL_BAR, thumbTop + bar.thumbHeight(), held ? CYAN : RIM);
+    }
+
     /** An 18x18 item slot: its item goes at x + 1, y + 1. Lit for a chosen one. */
     public static void slot(GuiGraphics graphics, int x, int y, boolean lit) {
         sprite(graphics, lit ? SLOT_LIT : SLOT, x, y, 18, 18);
