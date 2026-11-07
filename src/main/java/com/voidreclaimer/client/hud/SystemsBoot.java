@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import java.util.Collection;
 import java.util.Set;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 /**
@@ -45,6 +46,20 @@ public final class SystemsBoot {
             }
         }
         return new Change<>(null, null);
+    }
+
+    /**
+     * The lang key of the AI's own line in the chat when the thing named by {@code descriptionId} comes online: the item's description id
+     * (or a size class's name key) and {@code .online}. A pack or an addon gives its sensor or frame a line by adding that key.
+     */
+    public static String onlineKey(String descriptionId) {
+        return descriptionId + ".online";
+    }
+
+    /** The line the AI writes: its own when the language has it, else {@code fallback}, which is null when there is none and so no line. */
+    @Nullable
+    public static String logKey(String own, @Nullable String fallback, Predicate<String> exists) {
+        return exists.test(own) ? own : fallback;
     }
 
     /** How the boot looks: where the scan line is, as a share of the screen's height down (-1 when there is none), and the text's alpha (0 to 1). */
