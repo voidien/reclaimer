@@ -34,10 +34,6 @@ import org.lwjgl.glfw.GLFW;
 public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> implements Kit.Framed, com.voidreclaimer.client.debug.GuiDebug.Regions {
     private static final int WIDTH = 248;
     private static final int HEIGHT = 224;
-    private static final int ACCENT = 0xFF7FD4FF;
-    private static final int TEXT = 0xFFDDE6EE;
-    private static final int DIM = 0xFF7A8794;
-    private static final int WARN = 0xFFE8A06A;
     private static final int LIST_X = 8;
     private static final int LIST_Y = 20;
     private static final int LIST_WIDTH = 168;
@@ -96,7 +92,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         super.init();
         String typed = search == null ? "" : search.getValue();
         search = new EditBox(font, leftPos + SEARCH_X, topPos + 4, SEARCH_WIDTH, 12, Component.translatable("screen.void_reclaimer.fabricator.search"));
-        search.setHint(Component.translatable("screen.void_reclaimer.fabricator.search").withColor(DIM));
+        search.setHint(Component.translatable("screen.void_reclaimer.fabricator.search").withColor(Kit.DIM));
         search.setValue(typed);
         search.setResponder(text -> sort());
         addRenderableWidget(search);
@@ -254,7 +250,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         int y = topPos + LIST_Y;
         if (shown.isEmpty()) {
             graphics.drawString(font, Component.translatable(all.isEmpty() ? "screen.void_reclaimer.fabricator.no_recipes" : "screen.void_reclaimer.fabricator.no_match"),
-                    x + 6, y + 6, DIM, false);
+                    x + 6, y + 6, Kit.DIM, false);
         }
         List<Component> hover = null;
         int rowWidth = LIST_WIDTH - SCROLL_WIDTH - 2;
@@ -274,7 +270,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 graphics.fill(x + 1, rowY + 1, x + 17, rowY + 17, 0x9A1E182F);
             }
             String name = font.plainSubstrByWidth(result.getHoverName().getString(), rowWidth - 24);
-            graphics.drawString(font, name, x + 21, rowY + 5, can ? TEXT : DIM, false);
+            graphics.drawString(font, name, x + 21, rowY + 5, can ? Kit.TEXT : Kit.DIM, false);
             if (over) {
                 hover = tooltip(holder, can);
             }
@@ -307,11 +303,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 // A ghost: veiled, as it is no item.
                 graphics.fill(cx, cy, cx + 16, cy + 16, 0x701E182F);
                 if (inside(mouseX, mouseY, cx - 1, cy - 1, ROW, ROW)) {
-                    hover = List.of(ghost.getHoverName(), Component.translatable("screen.void_reclaimer.fabricator.ghost").withColor(DIM));
+                    hover = List.of(ghost.getHoverName(), Component.translatable("screen.void_reclaimer.fabricator.ghost").withColor(Kit.DIM));
                 }
             }
         }
-        graphics.drawString(font, "\u2192", leftPos + RESULT_X - 13, topPos + RESULT_Y + 4, DIM, false);
+        graphics.drawString(font, "\u2192", leftPos + RESULT_X - 13, topPos + RESULT_Y + 4, Kit.DIM, false);
         int rx = leftPos + RESULT_X;
         int ry = topPos + RESULT_Y;
         Kit.slot(graphics, rx - 1, ry - 1, recipe != null);
@@ -326,10 +322,10 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 hover = tooltip(recipe, can);
             }
             line = result.getHoverName();
-            color = can ? TEXT : DIM;
+            color = can ? Kit.TEXT : Kit.DIM;
         } else {
             line = Component.translatable(pattern.stream().allMatch(ItemStack::isEmpty) ? "screen.void_reclaimer.fabricator.lay_out" : "screen.void_reclaimer.fabricator.no_recipe");
-            color = DIM;
+            color = Kit.DIM;
         }
         make.active = recipe != null;
         graphics.drawWordWrap(font, line, leftPos + GRID_X, topPos + NAME_Y, LIST_WIDTH - 20, color);
@@ -350,7 +346,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         for (Fabricator.Need need : needs) {
             ItemStack[] items = need.ingredient().getItems();
             Component what = items.length == 0 ? Component.literal("?") : items[0].getHoverName();
-            lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, need.held()).withColor(need.missing() > 0 ? WARN : DIM));
+            lines.add(Component.translatable("screen.void_reclaimer.fabricator.takes", need.needed(), what, need.held()).withColor(need.missing() > 0 ? Kit.CAUTION : Kit.DIM));
         }
         if (own != null) {
             var access = minecraft.level.registryAccess();
@@ -360,14 +356,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 if (amount > 0f) {
                     float held = dust.amounts().getOrDefault(kind, 0f);
                     lines.add(Component.translatable("screen.void_reclaimer.fabricator.dust", Mth.ceil(amount), com.voidreclaimer.dust.DustKinds.name(access, kind), Mth.floor(held))
-                            .withColor(held + 1e-4f < amount ? WARN : DIM));
+                            .withColor(held + 1e-4f < amount ? Kit.CAUTION : Kit.DIM));
                 }
             }
         }
         lines.add(Component.translatable("screen.void_reclaimer.fabricator.job",
                 formatEnergy(own != null ? own.energy() : Config.FABRICATOR_ENERGY.get()),
-                formatSeconds((own != null ? own.ticks() : Config.FABRICATOR_CRAFT_TICKS.get()) / 20.0)).withColor(DIM));
-        lines.add(Component.translatable(can ? "screen.void_reclaimer.fabricator.click" : "screen.void_reclaimer.fabricator.missing").withColor(can ? ACCENT : WARN));
+                formatSeconds((own != null ? own.ticks() : Config.FABRICATOR_CRAFT_TICKS.get()) / 20.0)).withColor(Kit.DIM));
+        lines.add(Component.translatable(can ? "screen.void_reclaimer.fabricator.click" : "screen.void_reclaimer.fabricator.missing").withColor(can ? Kit.ACCENT : Kit.CAUTION));
         return lines;
     }
 
@@ -385,7 +381,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 int done = Mth.clamp(menu.value(FabricatorMenu.PROGRESS), 0, total);
                 boolean waiting = menu.value(FabricatorMenu.WAITING) != 0;
                 graphics.fill(cx, cy + 15, cx + 16, cy + 17, Kit.OUTLINE);
-                graphics.fill(cx, cy + 15, cx + 16 * done / total, cy + 17, waiting ? WARN : Kit.CYAN);
+                graphics.fill(cx, cy + 15, cx + 16 * done / total, cy + 17, waiting ? Kit.CAUTION : Kit.CYAN);
             }
             if (inside(mouseX, mouseY, cx - 1, cy - 1, FabricatorMenu.STEP, FabricatorMenu.STEP)) {
                 hover = Component.translatable("screen.void_reclaimer.fabricator.cancel", result.getHoverName());
@@ -399,19 +395,19 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         // On plates: where the screen is tight, the frame's circuit band reaches in under the labels.
-        Kit.label(graphics, font, title, LIST_X, 6, ACCENT);
-        Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.queue", frameJobs.size(), Config.FABRICATOR_QUEUE.get()), QUEUE_X, QUEUE_Y - 10, TEXT);
-        Kit.label(graphics, font, playerInventoryTitle, FabricatorMenu.INVENTORY_X, inventoryLabelY, TEXT);
-        Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.output"), FabricatorMenu.OUTPUT_X, inventoryLabelY, TEXT);
+        Kit.label(graphics, font, title, LIST_X, 6, Kit.ACCENT);
+        Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.queue", frameJobs.size(), Config.FABRICATOR_QUEUE.get()), QUEUE_X, QUEUE_Y - 10, Kit.TEXT);
+        Kit.label(graphics, font, playerInventoryTitle, FabricatorMenu.INVENTORY_X, inventoryLabelY, Kit.TEXT);
+        Kit.label(graphics, font, Component.translatable("screen.void_reclaimer.fabricator.output"), FabricatorMenu.OUTPUT_X, inventoryLabelY, Kit.TEXT);
         List<FabricatorJob> jobs = frameJobs;
         Component status;
         int color;
         if (jobs.isEmpty()) {
             status = Component.translatable("goggles.void_reclaimer.fabricator.idle");
-            color = DIM;
+            color = Kit.DIM;
         } else if (menu.value(FabricatorMenu.WAITING) != 0) {
             status = Component.translatable("screen.void_reclaimer.fabricator.full");
-            color = WARN;
+            color = Kit.CAUTION;
         } else {
             int total = Math.max(1, menu.value(FabricatorMenu.TOTAL));
             status = Component.translatable("screen.void_reclaimer.fabricator.working", Math.round(100f * menu.value(FabricatorMenu.PROGRESS) / total));

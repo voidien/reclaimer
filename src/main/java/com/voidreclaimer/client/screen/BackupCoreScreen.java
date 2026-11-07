@@ -19,9 +19,6 @@ import org.lwjgl.glfw.GLFW;
 public final class BackupCoreScreen extends Screen {
     private static final int WIDTH = 220;
     private static final int HEIGHT = 120;
-    private static final int TEXT = 0xCFE8FF;
-    private static final int DIM = 0x8899AA;
-    private static final int ACCENT = 0x7FD4FF;
 
     private final BlockPos pos;
     private EditBox nameBox;
@@ -93,21 +90,21 @@ public final class BackupCoreScreen extends Screen {
         if (core == null) {
             return;
         }
-        graphics.drawString(font, title, left + 10, top + 8, ACCENT, false);
+        graphics.drawString(font, title, left + 10, top + 8, Kit.ACCENT, false);
         int y = top + 48;
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.core.charges"), left + 10, y, TEXT, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.core.charges"), left + 10, y, Kit.TEXT, false);
         for (int i = 0; i < CoreCharging.MAX_CHARGES; i++) {
             int x = left + 70 + i * 14;
             graphics.fill(x, y, x + 10, y + 8, i < core.charges() ? Kit.CYAN : Kit.OUTLINE);
             graphics.renderOutline(x, y, 10, 8, Kit.RIM);
         }
         y += 16;
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.core.sunlight"), left + 10, y, DIM, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.core.sunlight"), left + 10, y, Kit.DIM, false);
         int barX = left + 70;
         graphics.fill(barX, y + 2, barX + 100, y + 6, Kit.OUTLINE);
         int filled = Mth.clamp(Math.round(core.sunFraction() * 100), 0, 100);
         if (filled > 0) {
-            graphics.fill(barX, y + 2, barX + filled, y + 6, 0xFFFFE08A);
+            graphics.fill(barX, y + 2, barX + filled, y + 6, Kit.CYAN);
         }
     }
 

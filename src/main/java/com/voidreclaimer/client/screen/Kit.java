@@ -37,6 +37,21 @@ public final class Kit {
     /** The new-design dot ({@link #newDot}). */
     public static final int NEW = 0xFFF4FAFF;
 
+    // The one set of text colours every screen uses (the style guide in docs/design/ui.md). Each reads at 4.5:1 or better on the kit's plum (KitColoursTest).
+    /** Plain text: andesite's light. */
+    public static final int TEXT = 0xFFF4F6F7;
+    /** Labels, hints and what is not available now: andesite's mid. */
+    public static final int DIM = 0xFF959A9C;
+    /** Titles and what the AI can act on: the light AI cyan, as {@link #CYAN} is for bars, rims and marks. */
+    public static final int ACCENT = 0xFF8BE8F7;
+    /** Ready, done or better: the status green. */
+    public static final int OK = 0xFF5BD16A;
+    /**
+     * Empty or broken, in text: a light tint of the status red ({@code #C8363B}, which is for fills and marks and reads at under 3:1
+     * on the plum). Red never means a warning the player can act on: that is {@link #CAUTION}.
+     */
+    public static final int CRITICAL = 0xFFF27270;
+
     private Kit() {}
 
     /** A container screen drawn in the kit's frame, which reaches outside its slots area: a recipe viewer keeps clear of the whole frame. */

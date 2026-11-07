@@ -23,8 +23,6 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     static final int WIDTH = 320;
     static final int HEIGHT = 236;
     private static final int LOCKED = 0xCC05070A;
-    private static final int ACCENT = 0xFF7FD4FF;
-    private static final int DIM = 0xFF7A8794;
     private static final int ARMED_TICKS = 60;
 
     private Button breakDown;
@@ -102,7 +100,7 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(true);
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x1, y1, x2, y2, scale, 0.0625f, mouseX, mouseY, player);
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(false);
-            graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), x1, y2 + 6, ACCENT, false);
+            graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), x1, y2 + 6, Kit.ACCENT, false);
             DustMeterLayer.drawRows(graphics, minecraft, player, x1, y2 + 18, 1f, true, DustMeterLayer.TRACK);
         }
     }

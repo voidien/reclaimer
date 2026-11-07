@@ -26,7 +26,6 @@ public final class MilestoneToast implements Toast {
     private static final int TEXT_WIDTH = WIDTH - TEXT_X - 6;
     private static final int LINE = 10;
     private static final int TOP = 6;
-    private static final int TEXT = 0xFFF4F6F7;
     private static final long DISPLAY_MS = 10_000L;
 
     private final List<FormattedCharSequence> title;
@@ -90,12 +89,12 @@ public final class MilestoneToast implements Toast {
         Kit.card(graphics, 0, 0, width(), height());
         int y = TOP;
         for (FormattedCharSequence line : title) {
-            graphics.drawString(font, line, TEXT_X, y, Kit.CYAN, false);
+            graphics.drawString(font, line, TEXT_X, y, Kit.ACCENT, false);
             y += LINE;
         }
         y += 2;
         for (FormattedCharSequence line : body) {
-            graphics.drawString(font, line, TEXT_X, y, TEXT, false);
+            graphics.drawString(font, line, TEXT_X, y, Kit.TEXT, false);
             y += LINE;
         }
         if (!(toasts.getMinecraft().screen instanceof ReplicatorScreen)) {

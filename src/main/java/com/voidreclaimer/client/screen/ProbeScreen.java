@@ -23,9 +23,6 @@ import org.lwjgl.glfw.GLFW;
 public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements Kit.Framed {
     private static final int WIDTH = 176;
     private static final int HEIGHT = 194;
-    private static final int TEXT = 0xCFE8FF;
-    private static final int ACCENT = 0xB9A2FF;
-    private static final int READY = 0x8FE3B0;
     private static final int STATS_X = 50;
     private static final int BOX_WIDTH = 38;
     private static final int BOX_STEP = 40;
@@ -183,16 +180,16 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 8, 6, ACCENT, false);
+        graphics.drawString(font, title, 8, 6, Kit.ACCENT, false);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.stats", menu.value(ProbeMenu.RANGE), menu.value(ProbeMenu.SPEED), menu.value(ProbeMenu.ENERGY_PERCENT)),
-                STATS_X, ProbeMenu.PAYLOAD_Y + 4, TEXT, false);
+                STATS_X, ProbeMenu.PAYLOAD_Y + 4, Kit.TEXT, false);
         if (blind()) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.heading", menu.value(ProbeMenu.COMPASS), menu.value(ProbeMenu.ELEVATION)),
-                    BOX_X, ProbeMenu.AIM_Y + STATUS_INSET, TEXT, false);
+                    BOX_X, ProbeMenu.AIM_Y + STATUS_INSET, Kit.TEXT, false);
         }
         int status = menu.value(ProbeMenu.STATUS);
         Component line = status == 0 ? Component.translatable("screen.void_reclaimer.probe.ready", menu.value(ProbeMenu.FLIGHT_SECONDS))
                 : Component.translatable("screen.void_reclaimer.probe." + ProbeLauncherBlockEntity.WHY_NOT.get(status - 1));
-        graphics.drawWordWrap(font, line, BOX_X, ProbeMenu.STATUS_Y + STATUS_INSET, STATUS_WIDTH, status == 0 ? READY : TEXT);
+        graphics.drawWordWrap(font, line, BOX_X, ProbeMenu.STATUS_Y + STATUS_INSET, STATUS_WIDTH, status == 0 ? Kit.OK : Kit.TEXT);
     }
 }

@@ -15,14 +15,10 @@ final class ProbeChartView {
     private static final int MARGIN = 24;
     private static final int LARGEST = 320;
     private static final int ABOVE_SLOTS = 400;
-    private static final int DIM = 0xC0000000;
+    private static final int SHADE = 0xC0000000;
     private static final int BACK = 0xFF101820;
     private static final int GRID = 0x30FFFFFF;
-    private static final int RING = 0xFFB9A2FF;
     private static final int HERE = 0xFFFFFFFF;
-    private static final int TEXT = 0xCFE8FF;
-    private static final int RELAY_LIT = 0xFF8FE3B0;
-    private static final int RELAY_DARK = 0xFF7A8794;
     private static final int SHELL = 0xFF62C8FF;
     private static final int WRECK = 0xFFFFA04A;
     private static final int RING_STEPS = 720;
@@ -69,7 +65,7 @@ final class ProbeChartView {
     void render(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
         graphics.pose().pushPose();
         graphics.pose().translate(0.0f, 0.0f, ABOVE_SLOTS);
-        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), DIM);
+        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), SHADE);
         // The kit's frame round the chart: drawn first, so the chart covers the frame's inner band and only its rim and circuits show.
         Kit.frame(graphics, left, top, size, size, Math.min(Kit.MARGIN, MARGIN - 2));
         graphics.fill(left, top, left + size, top + size, BACK);
@@ -78,7 +74,7 @@ final class ProbeChartView {
             double angle = 2.0 * Math.PI * step / RING_STEPS;
             int x = pixelX(chart.x() + Math.cos(angle) * range);
             int y = pixelY(chart.z() + Math.sin(angle) * range);
-            graphics.fill(x, y, x + 1, y + 1, RING);
+            graphics.fill(x, y, x + 1, y + 1, Kit.CYAN);
         }
         graphics.fill(pixelX(chart.x()) - MARK, pixelY(chart.z()) - MARK, pixelX(chart.x()) + MARK + 1, pixelY(chart.z()) + MARK + 1, HERE);
         ProbeChart.Point hovered = null;
@@ -92,11 +88,11 @@ final class ProbeChartView {
         }
         BlockPos spot = pick(mouseX, mouseY);
         if (hovered != null) {
-            graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map." + hovered.kind(), hovered.x(), hovered.z()), left + 4, top + size - LINE, TEXT, false);
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map." + hovered.kind(), hovered.x(), hovered.z()), left + 4, top + size - LINE, Kit.TEXT, false);
         } else if (spot != null) {
-            graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map.spot", spot.getX(), spot.getZ()), left + 4, top + size - LINE, TEXT, false);
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map.spot", spot.getX(), spot.getZ()), left + 4, top + size - LINE, Kit.TEXT, false);
         }
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map.north"), left + size / 2 - 2, top + 3, TEXT, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.map.north"), left + size / 2 - 2, top + 3, Kit.TEXT, false);
         graphics.pose().popPose();
     }
 
@@ -114,8 +110,8 @@ final class ProbeChartView {
 
     private static int colour(int kind) {
         return switch (kind) {
-            case ProbeChart.RELAY_LIT -> RELAY_LIT;
-            case ProbeChart.RELAY_DARK -> RELAY_DARK;
+            case ProbeChart.RELAY_LIT -> Kit.OK;
+            case ProbeChart.RELAY_DARK -> Kit.DIM;
             case ProbeChart.SHELL -> SHELL;
             default -> WRECK;
         };

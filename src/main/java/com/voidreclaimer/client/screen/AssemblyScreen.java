@@ -40,7 +40,6 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     /** Grid lines stay at least this far apart, in GUI pixels. */
     private static final int GRID_MIN_PIXELS = 12;
     private static final int GRID_MAJOR_EVERY = 4;
-    private static final int ACCENT = 0xFF7FD4FF;
     /** How much of the view the body fills at zoom 1. */
     private static final float FIT = 0.42f;
     static final float START_YAW = 35f;
@@ -51,11 +50,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
     private static final double PICK_RADIUS = 6.0;
     private static final int MARKER_SOCKET = 0xFF7FD4FF;
     private static final int MARKER_MOUNT = 0xFFFFC857;
-    private static final int MARKER_BLUEPRINT = 0xFFC792EA;
     private static final int CHANGES_BACK = 0xD0101418;
-    private static final int TEXT = 0xFFDDE6EE;
-    private static final int BETTER = 0xFF70E080;
-    private static final int WORSE = 0xFFFF7060;
     static final float START_PITCH = -18f;
 
     private Button explode;
@@ -150,7 +145,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         long now = Util.getMillis();
         camera.advance(lastFrame == 0L ? 0f : (now - lastFrame) / 1000f);
         lastFrame = now;
-        graphics.drawString(font, title, GUTTER, 6, ACCENT, false);
+        graphics.drawString(font, title, GUTTER, 6, Kit.ACCENT, false);
         // What the panel drew under the mouse last frame; the panel comes after the model, over it.
         BodyView current = Bodies.view(player);
         BodyPanel.Preview hovered = panel.preview();
@@ -192,11 +187,11 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         int x = viewRight - boxWidth - 3;
         int y = viewBottom - (rows.size() + 1) * 10 - 7;
         graphics.fill(x, y, viewRight - 3, y + (rows.size() + 1) * 10 + 4, CHANGES_BACK);
-        graphics.drawString(font, part, x + 3, y + 3, ACCENT, false);
+        graphics.drawString(font, part, x + 3, y + 3, Kit.ACCENT, false);
         for (int i = 0; i < rows.size(); i++) {
             int rowY = y + 13 + i * 10;
-            graphics.drawString(font, labels.get(i), x + 3, rowY, TEXT, false);
-            graphics.drawString(font, values.get(i), x + labelWidth + 9, rowY, rows.get(i).better() ? BETTER : WORSE, false);
+            graphics.drawString(font, labels.get(i), x + 3, rowY, Kit.TEXT, false);
+            graphics.drawString(font, values.get(i), x + labelWidth + 9, rowY, rows.get(i).better() ? Kit.OK : Kit.CAUTION, false);
         }
     }
 
@@ -236,11 +231,11 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         }
     }
 
-    /** Purple where a held Blueprint wants something else; a worn section's own colour; otherwise by kind. */
+    /** White, as on the new-design dot, where a held Blueprint wants something else; a worn section's own colour; otherwise by kind. */
     private static int markerColour(BodyView view, BoneProbe.Point point, java.util.Set<String> wanted) {
         if (point.kind() == BoneProbe.Kind.SOCKET) {
             if (wanted.contains(point.socket())) {
-                return MARKER_BLUEPRINT;
+                return Kit.NEW;
             }
             var section = view.data().section(point.socket());
             float condition = section.isEmpty() ? 1f : Wear.condition(section);
