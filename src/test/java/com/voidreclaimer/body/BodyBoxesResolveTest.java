@@ -156,7 +156,7 @@ class BodyBoxesResolveTest {
         // Askew sticks: only the cross of the two edges shows how far apart they are, as in BodyBoxesTest.
         Vector3d across = new Vector3d(1, -1, 1).normalize();
         Box stick = box(0, 0, 0, 5, 0.1, 0.1, new Quaterniond().rotationZ(Math.toRadians(45)));
-        Box other = new Box("", new Vector3d(across).mul(0.5), new Vector3d(0.1, 0.1, 5), new Quaterniond().rotationX(Math.toRadians(-45)));
+        Box other = new Box("", new Vector3d(across).mul(0.5), new Vector3d(0.1, 0.1, 5), new Quaterniond().rotateX(Math.toRadians(-45)));
         Vec3 allowed = BodyBoxes.resolve(List.of(stick), List.of(other), new Vec3(across.x, across.y, across.z));
         assertTrue(BodyBoxes.push(moved(stick, allowed), other).isEmpty(), "it went in: " + allowed);
         assertTrue(BodyBoxes.push(moved(stick, allowed.scale(1.001)), other).isPresent(), "it stopped short: " + allowed);

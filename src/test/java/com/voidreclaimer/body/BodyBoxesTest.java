@@ -158,7 +158,7 @@ class BodyBoxesTest {
     void aGapOnlyACrossOfTwoEdgesShows() {
         // Two long thin sticks passing each other askew. Along either stick's own axes they overlap; the gap is along the cross of the two.
         Quaterniond one = new Quaterniond().rotationZ(Math.toRadians(45));
-        Quaterniond other = new Quaterniond().rotationX(Math.toRadians(-45));
+        Quaterniond other = new Quaterniond().rotateX(Math.toRadians(-45));
         Vector3d across = new Vector3d(1, -1, 1).normalize();
         Box stick = new Box("", new Vector3d(), new Vector3d(5, 0.1, 0.1), one);
         assertTrue(BodyBoxes.push(stick, new Box("", new Vector3d(across).mul(0.5), new Vector3d(0.1, 0.1, 5), other)).isEmpty(), "they pass with a gap");
