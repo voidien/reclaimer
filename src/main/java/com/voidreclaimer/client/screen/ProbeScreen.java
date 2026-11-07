@@ -21,10 +21,13 @@ import org.lwjgl.glfw.GLFW;
 
 /** A Probe Launcher: its payload, casings and coils, how far they take it, and where it is aimed. */
 public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements Kit.Framed {
-    private static final int WIDTH = 176;
-    private static final int HEIGHT = 194;
-    private static final int STATS_X = 50;
-    private static final int BOX_WIDTH = 38;
+    static final int WIDTH = 176;
+    private static final int HEIGHT = 204;
+    static final int STATS_X = 50;
+    /** The stats' two lines, from {@link #STATS_X} to the panel's inner edge. */
+    static final int STATS_ROOM = WIDTH - 8 - STATS_X;
+    private static final int STATS_STEP = 10;
+    static final int BOX_WIDTH = 38;
     private static final int BOX_STEP = 40;
     private static final int BOX_X = 8;
     private static final int ROW_HEIGHT = 14;
@@ -35,6 +38,11 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
     private static final int AXES = 3;
     private static final int BLIND_Y = 4;
     private static final int STATUS_WIDTH = BUTTON_X - BOX_X - 4;
+    /** Each box's label, the axis and the way it counts up, just above it. */
+    private static final int LABEL_Y = ProbeMenu.AIM_Y - 10;
+    static final String AXIS = "screen.void_reclaimer.probe.axis.";
+    static final String RANGE = "screen.void_reclaimer.probe.range";
+    static final String DRIVE = "screen.void_reclaimer.probe.drive";
 
     private final List<EditBox> boxes = new ArrayList<>();
     private Button aimButton;
@@ -56,7 +64,7 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
         int[] aimed = target == null ? null : new int[] {target.getX(), target.getY(), target.getZ()};
         for (int axis = 0; axis < AXES; axis++) {
             EditBox box = new EditBox(font, leftPos + BOX_X + axis * BOX_STEP, topPos + ProbeMenu.AIM_Y, BOX_WIDTH, ROW_HEIGHT,
-                    Component.translatable("screen.void_reclaimer.probe.axis." + axis));
+                    Component.translatable(AXIS + axis));
             box.setMaxLength(LONGEST_NUMBER);
             box.setFilter(text -> text.matches("-?\\d*"));
             box.setValue(typed.size() == AXES ? typed.get(axis) : aimed == null ? "" : Integer.toString(aimed[axis]));
@@ -181,11 +189,16 @@ public class ProbeScreen extends AbstractContainerScreen<ProbeMenu> implements K
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, 8, 6, Kit.ACCENT, false);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.stats", menu.value(ProbeMenu.RANGE), menu.value(ProbeMenu.SPEED), menu.value(ProbeMenu.ENERGY_PERCENT)),
-                STATS_X, ProbeMenu.PAYLOAD_Y + 4, Kit.TEXT, false);
+        graphics.drawString(font, Component.translatable(RANGE, menu.value(ProbeMenu.RANGE)), STATS_X, ProbeMenu.PAYLOAD_Y, Kit.TEXT, false);
+        graphics.drawString(font, Component.translatable(DRIVE, menu.value(ProbeMenu.SPEED), menu.value(ProbeMenu.ENERGY_PERCENT)),
+                STATS_X, ProbeMenu.PAYLOAD_Y + STATS_STEP, Kit.TEXT, false);
         if (blind()) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.probe.heading", menu.value(ProbeMenu.COMPASS), menu.value(ProbeMenu.ELEVATION)),
                     BOX_X, ProbeMenu.AIM_Y + STATUS_INSET, Kit.TEXT, false);
+        } else {
+            for (int axis = 0; axis < AXES; axis++) {
+                graphics.drawString(font, Component.translatable(AXIS + axis), BOX_X + axis * BOX_STEP, LABEL_Y, Kit.DIM, false);
+            }
         }
         int status = menu.value(ProbeMenu.STATUS);
         Component line = status == 0 ? Component.translatable("screen.void_reclaimer.probe.ready", menu.value(ProbeMenu.FLIGHT_SECONDS))
