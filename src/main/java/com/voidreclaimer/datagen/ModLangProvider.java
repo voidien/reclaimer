@@ -254,8 +254,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.nanite.print_far", "Nothing left to print from here: move up or round it");
         add("message.void_reclaimer.nanite.print_blocked", "Something is in the way at %s %s %s");
         // A title is drawn at four times the font's size and its subtitle at twice: each fits a GUI 320 wide (HudShortFormsTest).
-        add("title.void_reclaimer.shield_up", "Climate Shield");
-        add("title.void_reclaimer.shield_up.subtitle", "is up. The storms are over.");
+        add("title.void_reclaimer.shield_up", "Shield Up");
+        add("title.void_reclaimer.shield_up.subtitle", "The storms are over.");
         add("screen.void_reclaimer.monolith.raise_shield", "Raise the Shield");
         add("milestone.void_reclaimer.relic_log_the_count", "The Count");
         add("milestone.void_reclaimer.relic_log_the_count.hint", "Decode it at a Data Monolith");
