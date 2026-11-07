@@ -1,0 +1,182 @@
+package com.voidreclaimer.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.screen.Kit;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperDroneItem;
+import com.voidreclaimer.helper.HelperLinks;
+import com.voidreclaimer.helper.HelperStatus;
+import com.voidreclaimer.helper.LinkMarks;
+import java.util.Optional;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
+
+/**
+ * Helper drone links you can see (UI 6.2). While a Helper Drone item is in either hand: the item's own links are outlined in AI cyan
+ * with a label each and the route between them drawn, and every drone near the player shows its links and route fainter, a line to
+ * where it is flying now, and a mark over it saying what it is doing ({@link HelperStatus}, synced by the drone). Drawn after entities
+ * as plain lines and labels, so chunk rendering is untouched.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class HelperLinksRenderer {
+    /** Drones further from the player than this show nothing. */
+    private static final double RANGE = 64.0;
+    /** The links' boxes: the AI's cyan. Text and routes take the one set of colours in {@link Kit}. */
+    private static final int ACCENT = 0xFF2FC0E0;
+    private static final int ACCENT_LIGHT = Kit.ACCENT;
+    private static final int DIM_TEXT = Kit.DIM;
+    private static final int CAUTION = Kit.CAUTION;
+    private static final int OK = Kit.OK;
+    /** The links of placed drones are drawn at this share of the held item's opacity. */
+    private static final float PLACED_ALPHA = 0.45f;
+    /** A label's size in blocks per GUI pixel, as vanilla's name tags. */
+    private static final float LABEL_SCALE = 0.025f;
+    private static final int LABEL_BACKGROUND = 0x60000000;
+
+    private HelperLinksRenderer() {}
+
+    /** The Helper Drone item in the player's hands, main hand first, or empty when neither holds one. */
+    static ItemStack heldDrone(Player player) {
+        for (ItemStack stack : new ItemStack[] {player.getMainHandItem(), player.getOffhandItem()}) {
+            if (stack.getItem() instanceof HelperDroneItem) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    @SubscribeEvent
+    static void onRenderStage(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.player == null || mc.level == null) {
+            return;
+        }
+        ItemStack held = heldDrone(mc.player);
+        if (held.isEmpty()) {
+            return;
+        }
+        Camera camera = event.getCamera();
+        Vec3 eye = camera.getPosition();
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        poses.translate(-eye.x, -eye.y, -eye.z);
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        HelperLinks own = HelperDroneItem.links(held);
+        links(poses, lines, own, ACCENT, ACCENT_LIGHT, 1f);
+        var drones = mc.level.getEntitiesOfClass(HelperDrone.class, mc.player.getBoundingBox().inflate(RANGE));
+        for (HelperDrone drone : drones) {
+            HelperLinks links = drone.syncedLinks();
+            links(poses, lines, links, ACCENT, ACCENT_LIGHT, PLACED_ALPHA);
+            Optional<BlockPos> heading = LinkMarks.heading(links, drone.phase(), drone.minePhase(), drone.collectPhase());
+            heading.ifPresent(to -> line(poses, lines, drone.getPosition(partial), Vec3.atCenterOf(to), colour(drone.mark()), PLACED_ALPHA));
+        }
+        buffers.endBatch(RenderType.lines());
+
+        Font font = mc.font;
+        for (LinkMarks.Mark mark : LinkMarks.marks(own)) {
+            label(poses, camera, font, buffers, Vec3.atCenterOf(mark.pos()).add(0, 0.8, 0), Component.translatable(mark.key()), ACCENT_LIGHT);
+        }
+        for (HelperDrone drone : drones) {
+            HelperStatus status = drone.mark();
+            Component text = Component.literal(glyph(status) + " ").append(Component.translatable(status.key()));
+            label(poses, camera, font, buffers, drone.getPosition(partial).add(0, drone.getBbHeight() + 0.35, 0), text, colour(status));
+        }
+        buffers.endBatch();
+        poses.popPose();
+    }
+
+    /** Outlines each linked block and draws the route between them. */
+    private static void links(PoseStack poses, VertexConsumer lines, HelperLinks links, int box, int route, float alpha) {
+        for (LinkMarks.Mark mark : LinkMarks.marks(links)) {
+            LevelRenderer.renderLineBox(poses, lines, new AABB(mark.pos()).inflate(0.02), red(box), green(box), blue(box), alpha);
+        }
+        for (LinkMarks.Leg leg : LinkMarks.legs(links)) {
+            line(poses, lines, Vec3.atCenterOf(leg.from()), Vec3.atCenterOf(leg.to()), route, alpha);
+        }
+    }
+
+    private static void line(PoseStack poses, VertexConsumer lines, Vec3 from, Vec3 to, int colour, float alpha) {
+        Vec3 way = to.subtract(from);
+        if (way.lengthSqr() < 1.0e-6) {
+            return;
+        }
+        way = way.normalize();
+        PoseStack.Pose last = poses.last();
+        lines.addVertex(last, (float) from.x, (float) from.y, (float) from.z).setColor(red(colour), green(colour), blue(colour), alpha)
+                .setNormal(last, (float) way.x, (float) way.y, (float) way.z);
+        lines.addVertex(last, (float) to.x, (float) to.y, (float) to.z).setColor(red(colour), green(colour), blue(colour), alpha)
+                .setNormal(last, (float) way.x, (float) way.y, (float) way.z);
+    }
+
+    /** A label facing the camera, seen through blocks like a name tag, centred over {@code at}. */
+    private static void label(PoseStack poses, Camera camera, Font font, MultiBufferSource buffers, Vec3 at, Component text, int colour) {
+        poses.pushPose();
+        poses.translate(at.x, at.y, at.z);
+        poses.mulPose(camera.rotation());
+        poses.scale(LABEL_SCALE, -LABEL_SCALE, LABEL_SCALE);
+        Matrix4f pose = poses.last().pose();
+        float x = -font.width(text) / 2f;
+        // As vanilla's name tags: faint through blocks, then full colour where nothing is in front.
+        font.drawInBatch(text, x, 0, (colour & 0x00FFFFFF) | 0x60000000, false, pose, buffers, Font.DisplayMode.SEE_THROUGH, LABEL_BACKGROUND,
+                LightTexture.FULL_BRIGHT);
+        font.drawInBatch(text, x, 0, colour, false, pose, buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+        poses.popPose();
+    }
+
+    /**
+     * The style guide's colour for a status: OK green at work, caution amber when blocked or going to charge (both fixable, so not
+     * red, which is for empty or broken), cyan (energy) charging, dim while idle or waiting for work (neither is a problem).
+     */
+    static int colour(HelperStatus status) {
+        return switch (status) {
+            case WORKING -> OK;
+            case BLOCKED, GOING_HOME -> CAUTION;
+            case CHARGING -> ACCENT;
+            case WAITING, IDLE -> DIM_TEXT;
+        };
+    }
+
+    /** The style guide's shape for a status, so it reads without its colour: each shape keeps one meaning (✓ ok, ▲ caution). */
+    static String glyph(HelperStatus status) {
+        return switch (status) {
+            case WORKING -> "✓";
+            case BLOCKED, GOING_HOME -> "▲";
+            case CHARGING -> "+";
+            case WAITING -> "…";
+            case IDLE -> "-";
+        };
+    }
+
+    private static float red(int colour) {
+        return (colour >> 16 & 0xFF) / 255f;
+    }
+
+    private static float green(int colour) {
+        return (colour >> 8 & 0xFF) / 255f;
+    }
+
+    private static float blue(int colour) {
+        return (colour & 0xFF) / 255f;
+    }
+}

@@ -1,0 +1,74 @@
+package com.voidreclaimer.helper;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.Test;
+
+/** What a held Helper Drone item shows (UI 6.2): the marks, the route and the status word over a drone. */
+class LinkMarksTest {
+    private static final BlockPos A = new BlockPos(1, 2, 3), B = new BlockPos(10, 2, 3), C = new BlockPos(4, 8, -2);
+
+    @Test
+    void aFerryMarksItsSourceThenItsDestinationWithOneLegBetween() {
+        HelperLinks ferry = HelperLinks.EMPTY.withSource(A).withDestination(B);
+        assertEquals(List.of(new LinkMarks.Mark(A, "hud.void_reclaimer.helper.link.source"), new LinkMarks.Mark(B, "hud.void_reclaimer.helper.link.destination")),
+                LinkMarks.marks(ferry));
+        assertEquals(List.of(new LinkMarks.Leg(A, B)), LinkMarks.legs(ferry));
+    }
+
+    @Test
+    void aMinerRunsFromItsMinePoint() {
+        HelperLinks miner = HelperLinks.EMPTY.withMine(C).withDestination(B);
+        assertEquals("hud.void_reclaimer.helper.link.mine", LinkMarks.marks(miner).get(0).key());
+        assertEquals(List.of(new LinkMarks.Leg(C, B)), LinkMarks.legs(miner));
+    }
+
+    @Test
+    void aCollectorAndAHalfLinkedDroneHaveNoRoute() {
+        HelperLinks collector = HelperLinks.EMPTY.withCollect(C);
+        assertEquals(List.of(new LinkMarks.Mark(C, "hud.void_reclaimer.helper.link.collect")), LinkMarks.marks(collector));
+        assertTrue(LinkMarks.legs(collector).isEmpty(), "a collector's dust goes to its owner, who moves");
+        assertTrue(LinkMarks.legs(HelperLinks.EMPTY.withSource(A)).isEmpty());
+        assertTrue(LinkMarks.legs(HelperLinks.EMPTY.withDestination(B)).isEmpty());
+        assertTrue(LinkMarks.marks(HelperLinks.EMPTY).isEmpty());
+    }
+
+    @Test
+    void aDroneHeadsForTheLinkItsPhaseFliesTo() {
+        HelperLinks ferry = HelperLinks.EMPTY.withSource(A).withDestination(B);
+        assertEquals(Optional.of(A), LinkMarks.heading(ferry, Ferry.Phase.TO_SOURCE, Mining.Phase.IDLE, Collecting.Phase.IDLE));
+        assertEquals(Optional.of(B), LinkMarks.heading(ferry, Ferry.Phase.TO_DESTINATION, Mining.Phase.IDLE, Collecting.Phase.IDLE));
+        assertEquals(Optional.empty(), LinkMarks.heading(ferry, Ferry.Phase.WAITING, Mining.Phase.TO_ROCK, Collecting.Phase.TO_POINT));
+        HelperLinks miner = HelperLinks.EMPTY.withMine(C).withDestination(B);
+        assertEquals(Optional.of(C), LinkMarks.heading(miner, Ferry.Phase.TO_DESTINATION, Mining.Phase.TO_ROCK, Collecting.Phase.IDLE),
+                "a miner reads its own phase, not the ferry's");
+        assertEquals(Optional.empty(), LinkMarks.heading(miner, Ferry.Phase.IDLE, Mining.Phase.DIGGING, Collecting.Phase.IDLE));
+        HelperLinks collector = HelperLinks.EMPTY.withCollect(C);
+        assertEquals(Optional.of(C), LinkMarks.heading(collector, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.TO_POINT));
+        assertEquals(Optional.empty(), LinkMarks.heading(collector, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.TO_OWNER));
+    }
+
+    @Test
+    void aBlockedWayComesFirstThenTheTripToChargeThenTheJob() {
+        assertEquals(HelperStatus.BLOCKED, HelperStatus.of(true, true, true, true, false));
+        assertEquals(HelperStatus.GOING_HOME, HelperStatus.of(true, false, false, true, false));
+        assertEquals(HelperStatus.CHARGING, HelperStatus.of(false, true, false, true, true));
+        assertEquals(HelperStatus.IDLE, HelperStatus.of(false, true, false, false, false));
+        assertEquals(HelperStatus.WAITING, HelperStatus.of(true, true, false, false, false));
+        assertEquals(HelperStatus.WORKING, HelperStatus.of(true, false, false, false, false));
+    }
+
+    @Test
+    void anUnknownSyncedStatusReadsAsIdle() {
+        assertEquals(HelperStatus.IDLE, HelperStatus.byId(-1));
+        assertEquals(HelperStatus.IDLE, HelperStatus.byId(HelperStatus.values().length));
+        for (HelperStatus status : HelperStatus.values()) {
+            assertEquals(status, HelperStatus.byId(status.ordinal()));
+            assertTrue(status.key().startsWith("hud.void_reclaimer.helper.mark."));
+        }
+    }
+}

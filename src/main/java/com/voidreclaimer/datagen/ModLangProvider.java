@@ -638,6 +638,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helper.battery", "Battery %s%%.");
         add("tooltip.void_reclaimer.helper.battery", "Battery: %s%%");
         add("message.void_reclaimer.helper.status.blocked", "Blocked: no way to its target. It will look again. Carrying %s.");
+        // UI 6.2: helper drone links you can see, while a Helper Drone item is held.
+        add("hud.void_reclaimer.helper.link.source", "Source");
+        add("hud.void_reclaimer.helper.link.mine", "Mine near here");
+        add("hud.void_reclaimer.helper.link.collect", "Collect point");
+        add("hud.void_reclaimer.helper.link.destination", "Destination");
+        add("hud.void_reclaimer.helper.mark.idle", "Idle: no links");
+        add("hud.void_reclaimer.helper.mark.working", "Working");
+        add("hud.void_reclaimer.helper.mark.waiting", "Waiting");
+        add("hud.void_reclaimer.helper.mark.blocked", "Blocked");
+        add("hud.void_reclaimer.helper.mark.going_home", "Low: going to charge");
+        add("hud.void_reclaimer.helper.mark.charging", "Charging");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
