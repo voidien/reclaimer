@@ -20,6 +20,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -27,7 +28,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The log of systems that came online, first time ever, for the Codex's Journal (docs/design/ui.md, "Systems online"; {@code body/SystemsLog}).
- * The test runs the server's look by hand, as test players don't tick.
+ * The first look is the tick's own; the later ones are run by hand, as test players don't tick unless told to.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -38,14 +39,21 @@ public final class SystemsLogGameTests {
 
     /**
      * The first look logs the frame and its sensors; a sensor fitted later goes at the end, once; a new frame size goes in too, and what
-     * left the body stays logged. The log survives a rejoin through the player file, an id no item has any more included.
+     * left the body stays logged, and a Titan's half logs the titan. Each new entry fires its event. The log survives a rejoin through the
+     * player file, an id no item has any more included, and a death.
      */
     @GameTest(template = "empty")
     public static void eachSystemIsLoggedTheFirstTimeItComesOnline(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 404_000.5, 80, 0.5);
         Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
         player.setData(ModAttachments.ONLINE_SYSTEMS, OnlineSystems.EMPTY);
-        SystemsLog.check(player);
+        TestEventListeners.ONLINE.remove(player.getUUID());
+        // The first look is the server's own, on the tick it comes due, as the player list ticks a player.
+        player.tickCount += 19 - player.tickCount % 20;
+        player.doTick();
+        helper.assertTrue(SystemsLog.data(player).online().isEmpty(), "a look came before it was due: " + SystemsLog.data(player));
+        player.tickCount++;
+        player.doTick();
         ResourceLocation drone = BuiltinBodies.DRONE_SIZE.location();
         helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, drone))),
                 "the first look logs the frame alone: " + SystemsLog.data(player));
@@ -65,6 +73,18 @@ public final class SystemsLogGameTests {
         helper.assertTrue(SystemsLog.data(player).has(Kind.FRAME, mech), "a new frame size is not logged: " + SystemsLog.data(player));
         helper.assertTrue(SystemsLog.data(player).has(Kind.SENSOR, scanner), "a sensor no longer fitted left the log");
 
+        // A half of a Titan is logged by its size class, the titan, never by the half's own chassis.
+        Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN_DRIVE));
+        SystemsLog.check(player);
+        helper.assertTrue(SystemsLog.data(player).has(Kind.FRAME, BuiltinBodies.TITAN_SIZE.location()),
+                "the Titan's drive half did not log the titan: " + SystemsLog.data(player));
+        helper.assertTrue(!SystemsLog.data(player).has(Kind.FRAME, BuiltinBodies.TITAN_DRIVE.location()),
+                "the Titan's drive half logged its chassis: " + SystemsLog.data(player));
+        // Each new entry fired its event once, in the log's order.
+        List<String> fired = SystemsLog.data(player).online().stream().map(e -> e.kind().getSerializedName() + " " + e.id()).toList();
+        helper.assertTrue(fired.equals(TestEventListeners.ONLINE.get(player.getUUID())),
+                "the events were " + TestEventListeners.ONLINE.get(player.getUUID()) + ", the log " + fired);
+
         List<Entry> withGone = new ArrayList<>(SystemsLog.data(player).online());
         withGone.add(new Entry(Kind.SENSOR, GONE));
         OnlineSystems saved = new OnlineSystems(withGone);
@@ -73,6 +93,9 @@ public final class SystemsLogGameTests {
         helper.assertTrue(SystemsLog.data(back).equals(saved), "the log did not come back from the player file: " + SystemsLog.data(back));
         SystemsLog.check(back);
         helper.assertTrue(SystemsLog.data(back).equals(saved), "the look after a rejoin changed the log: " + SystemsLog.data(back));
+        ServerPlayer reborn = back.server.getPlayerList().respawn(back, false, Entity.RemovalReason.KILLED);
+        helper.assertTrue(SystemsLog.data(reborn).equals(saved), "the log did not live through a death: " + SystemsLog.data(reborn));
+        TestPlayers.remove(reborn);
         helper.succeed();
     }
 

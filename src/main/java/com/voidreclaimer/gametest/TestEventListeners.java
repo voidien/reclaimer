@@ -450,6 +450,15 @@ public final class TestEventListeners {
         }
     }
 
+    /** Systems that came online for the first time, per player, in order, as "kind id". */
+    static final Map<UUID, List<String>> ONLINE = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onSystemOnline(com.voidreclaimer.api.event.SystemOnlineEvent event) {
+        ONLINE.computeIfAbsent(event.getPlayer().getUUID(), id -> new CopyOnWriteArrayList<>())
+                .add(event.kind().getSerializedName() + " " + event.id());
+    }
+
     @SubscribeEvent
     static void onMilestone(MilestoneReachedEvent event) {
         REACHED.computeIfAbsent(event.getEntity().getUUID(), id -> new CopyOnWriteArrayList<>()).add(event.getMilestone());

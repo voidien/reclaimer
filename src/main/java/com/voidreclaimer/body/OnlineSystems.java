@@ -73,7 +73,7 @@ public record OnlineSystems(List<Entry> online) {
 
     /**
      * This log after a look at a body of the size class {@code frame} with {@code sensors} fitted: whatever of them is not in it yet goes at
-     * the end, the frame first, then the sensors in the order given. The same log when nothing is new.
+     * the end, the frame first, then the sensors in the order given. What is new is always the tail of the result. The same log when nothing is new.
      */
     public OnlineSystems after(ResourceLocation frame, List<ResourceLocation> sensors) {
         List<Entry> more = new ArrayList<>(online);

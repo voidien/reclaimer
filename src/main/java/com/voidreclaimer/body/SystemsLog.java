@@ -2,6 +2,7 @@ package com.voidreclaimer.body;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.api.event.SystemOnlineEvent;
 import com.voidreclaimer.registry.ModAttachments;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -33,13 +35,19 @@ public final class SystemsLog {
         }
     }
 
-    /** One look: logs the body's frame and sensors not logged yet, and sends the log to the player when it grew. */
+    /**
+     * One look: logs the body's frame and sensors not logged yet, sends the log to the player when it grew, and fires a
+     * {@link SystemOnlineEvent} for each new one.
+     */
     public static void check(ServerPlayer player) {
         OnlineSystems log = data(player);
         OnlineSystems after = log.after(Bodies.stats(player).size().location(), sensors(Bodies.data(player)));
         if (after != log) {
             player.setData(ModAttachments.ONLINE_SYSTEMS, after);
             player.syncData(ModAttachments.ONLINE_SYSTEMS);
+            for (OnlineSystems.Entry entry : after.online().subList(log.online().size(), after.online().size())) {
+                NeoForge.EVENT_BUS.post(new SystemOnlineEvent(player, entry.kind(), entry.id()));
+            }
         }
     }
 
@@ -47,7 +55,7 @@ public final class SystemsLog {
         return player.getData(ModAttachments.ONLINE_SYSTEMS);
     }
 
-    /** The ids of the sensors fitted to {@code body}, in its mounts' order, as the HUD's boot reads them. */
+    /** The ids of the sensors fitted to {@code body}, in the order the body lists its mounts, as the HUD's boot reads them. */
     static List<ResourceLocation> sensors(BodyData body) {
         List<ResourceLocation> out = new ArrayList<>();
         for (Map.Entry<BodyData.Mount, ItemStack> module : body.modules().entrySet()) {
