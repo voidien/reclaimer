@@ -105,8 +105,13 @@ public final class ClientPilotController {
     static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         boolean piloting = mc.player != null && isPiloting(mc.player);
-        if (piloting && !wasPiloting) {
-            onboard(mc);
+        if (piloting != wasPiloting) {
+            // The Helm's keys and the body's swap over (SeatKeyContext): a key let go while its context was off never heard it, so every
+            // key is set from the keyboard again, as vanilla does when a screen closes.
+            net.minecraft.client.KeyMapping.setAll();
+            if (piloting) {
+                onboard(mc);
+            }
         }
         wasPiloting = piloting;
         if (!piloting || mc.screen != null) {
@@ -150,7 +155,7 @@ public final class ClientPilotController {
             haveMouse = false;
             leaving = 0;
             while (ModKeyMappings.LEAVE_SEAT.consumeClick()) {
-                // only at a Helm: a press elsewhere must not get the player up the next time they sit down
+                // a press left over from a seat lost some other way (its ship gone) must not get the player up at the next one
             }
             send(player, PilotInput.NONE);
             readout = com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY;

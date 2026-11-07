@@ -6,6 +6,10 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
+/**
+ * Every key of the mod. Most are in-game keys; the ones that only fly a ship are {@link SeatKeyContext#HELM} keys and the Module Wheel a
+ * {@link SeatKeyContext#BODY} key, so Left Alt can be Free Look at the Helm and the wheel elsewhere (docs/design/ui.md, "Keys").
+ */
 public final class ModKeyMappings {
     public static final String CATEGORY = "key.categories.void_reclaimer";
 
@@ -50,7 +54,7 @@ public final class ModKeyMappings {
 
     /** Hold to open the module wheel (Left Alt: C is vanilla's save-hotbar key). */
     public static final KeyMapping MODULE_WHEEL = new KeyMapping("key.void_reclaimer.module_wheel",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
     /** Hold, in third person, and move the mouse to orbit the camera round the body (middle mouse by default). */
     public static final KeyMapping ORBIT_CAMERA = new KeyMapping("key.void_reclaimer.orbit_camera",
@@ -70,25 +74,25 @@ public final class ModKeyMappings {
     public static final KeyMapping TOGGLE_AIM_STEERING = new KeyMapping("key.void_reclaimer.toggle_aim_steering",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
     public static final KeyMapping FREE_LOOK = new KeyMapping("key.void_reclaimer.free_look",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
     /** Gets up from a Helm: Shift is heave-down there, so leaving has its own key (docs/design/ui.md, "Keys"; the owner's answer of 2026-11-06). */
     public static final KeyMapping LEAVE_SEAT = new KeyMapping("key.void_reclaimer.leave_seat",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
 
     /** The Helm's rotation axes; its translation axes are the movement keys. */
     public static final KeyMapping ROLL_LEFT = new KeyMapping("key.void_reclaimer.roll_left",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
     public static final KeyMapping ROLL_RIGHT = new KeyMapping("key.void_reclaimer.roll_right",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_E, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_E, CATEGORY);
     public static final KeyMapping PITCH_UP = new KeyMapping("key.void_reclaimer.pitch_up",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UP, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UP, CATEGORY);
     public static final KeyMapping PITCH_DOWN = new KeyMapping("key.void_reclaimer.pitch_down",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_DOWN, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_DOWN, CATEGORY);
     public static final KeyMapping YAW_LEFT = new KeyMapping("key.void_reclaimer.yaw_left",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT, CATEGORY);
     public static final KeyMapping YAW_RIGHT = new KeyMapping("key.void_reclaimer.yaw_right",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT, CATEGORY);
 
     private ModKeyMappings() {}
 
