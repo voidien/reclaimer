@@ -6,8 +6,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
- * The Replicator's recipe rows for the keyboard and the narrator (UI 4.4a): what a row says, and how the arrow keys scroll the list at
- * its ends. Pure: the screen gives it the names and numbers.
+ * The Replicator screen's list rows for the keyboard and the narrator (UI 4.4): what a recipe row (a) or a Journal row (b) says, and how
+ * the arrow keys scroll a list at its ends. Pure: the screen gives it the names and numbers.
  */
 public final class RecipeRows {
     public static final String LOCKED = "narrator.void_reclaimer.recipe.locked";
@@ -15,6 +15,7 @@ public final class RecipeRows {
     public static final String COST = "narrator.void_reclaimer.recipe.cost";
     public static final String TIME = "narrator.void_reclaimer.recipe.time";
     public static final String POSITION = "narrator.void_reclaimer.recipe.position";
+    public static final String JOURNAL_POSITION = "narrator.void_reclaimer.journal.position";
     /** Vanilla's own line for a focused button, in every language; ours may not name a fixed key (BoundKeysInTextTest). */
     public static final String USAGE = "narration.button.usage.focused";
 
@@ -41,6 +42,14 @@ public final class RecipeRows {
             line.append(", ").append(Component.translatable(TIME, seconds));
         }
         return line.append(". ").append(Component.translatable(POSITION, index + 1, count));
+    }
+
+    /**
+     * What the narrator reads for the Journal's row at {@code index} of {@code count}: the log's title, then where it is. The open log's
+     * text the screen adds as the row's hint.
+     */
+    public static Component journal(int index, int count, Component title) {
+        return title.copy().append(". ").append(Component.translatable(JOURNAL_POSITION, index + 1, count));
     }
 
     /**

@@ -17,7 +17,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The Replicator's recipe rows for the keyboard and the narrator (UI 4.4a). How to choose one is vanilla's line, so it isn't here. */
+/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a and b). How to choose one is vanilla's line, so it isn't here. */
 class RecipeRowsTest {
     private static JsonObject lang;
 
@@ -46,6 +46,11 @@ class RecipeRowsTest {
     }
 
     @Test
+    void aJournalRowSaysItsTitleThenWhereItIs() {
+        assertEquals("Hint: Thrust. Entry 7 of 9", english(RecipeRows.journal(6, 9, Component.literal("Hint: Thrust"))));
+    }
+
+    @Test
     void theArrowsScrollOnlyPastTheVisibleEnds() {
         // Five rows show of twelve.
         assertEquals(1, RecipeRows.scrollAfter(4, 0, 5, 12, true), "down from the last row scrolls on");
@@ -54,6 +59,9 @@ class RecipeRowsTest {
         assertEquals(2, RecipeRows.scrollAfter(0, 3, 5, 12, false), "up from the first row scrolls back");
         assertEquals(0, RecipeRows.scrollAfter(0, 0, 5, 12, false), "not before the first design");
         assertEquals(0, RecipeRows.scrollAfter(2, 0, 5, 3, true), "a short list never scrolls");
+        // The Journal shows four logs of nine.
+        assertEquals(5, RecipeRows.scrollAfter(3, 4, 4, 9, true), "the Journal scrolls on to its last log");
+        assertEquals(5, RecipeRows.scrollAfter(3, 5, 4, 9, true), "and no further");
     }
 
     /** {@code text} in English, from our lang file; a key it lacks fails the test. */
