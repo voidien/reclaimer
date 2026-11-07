@@ -1,10 +1,12 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.VoidReclaimer;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -13,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
  * below whatever shows, so none overlap, and a line longer than the room left on the screen is cut.
  */
 public final class RightOfHotbarLayer {
+    public static final ResourceLocation ID = VoidReclaimer.id("right_of_hotbar");
     /** The stack's top this frame, the screen's height when nothing shows: the chat rises over it ({@link ChatClearance}). */
     private static int top = Integer.MAX_VALUE;
 
@@ -39,6 +42,11 @@ public final class RightOfHotbarLayer {
             pieces.get(i).drawer().draw(graphics, x, tops[i], room);
         }
         top = tops[tops.length - 1];
+    }
+
+    /** A frame it is hidden in ({@link HiddenLayers}): it shows nothing, so the chat makes no room for it. */
+    static void clear(int guiHeight) {
+        top = guiHeight;
     }
 
     public static int top() {
