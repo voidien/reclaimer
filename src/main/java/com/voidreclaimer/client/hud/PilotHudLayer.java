@@ -7,6 +7,7 @@ import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Attitude;
 import com.voidreclaimer.ship.HelmBlockEntity;
+import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -17,18 +18,22 @@ import net.minecraft.network.chat.Component;
 /**
  * The pilot's HUD while sitting at a Helm: speed and the two holds, the thrusters' reach on each axis, fuel and energy
  * across the ship's thrusters, and an attitude indicator. Everything comes from the Helm's readout, sent each tick.
- * Drawn only through {@link GuiGraphics}, so it survives the performance mods.
+ * The rows go in the stack right of the hotbar ({@link #pieces}, docs/design/ui.md, "HUD slots"); this layer draws the
+ * attitude indicator left of the hotbar. Drawn only through {@link GuiGraphics}, so it survives the performance mods.
  */
 public final class PilotHudLayer {
     private static final int COLOR_NORMAL = 0x9FE8FF;
     private static final int COLOR_DIM = 0x6F8A99;
+    private static final int COLOR_PARTLY = 0x4FA0B8;
     private static final int COLOR_WARNING = 0xFF5050;
     private static final int COLOR_CAUTION = 0xFFB040;
     private static final int COLOR_SKY = 0xA02C5A8C;
     private static final int COLOR_GROUND = 0xA06B4A2B;
     private static final int COLOR_LINE = 0xFFE8F4FF;
     /** Height of a text row. */
-    private static final int ROW = 10;
+    private static final int ROW = HudPiece.ROW;
+    /** Between two labels in an axis row. */
+    static final int LABEL_GAP = 3;
     /** Half the attitude box, in pixels, and how many pixels a degree of pitch moves the horizon. */
     static final int ATTITUDE_HALF = HudSlots.ATTITUDE_HALF;
     static final double PIXELS_PER_DEGREE = 0.5;
@@ -46,50 +51,57 @@ public final class PilotHudLayer {
             return;
         }
         HelmBlockEntity.Readout readout = ClientPilotController.readout();
-        FlightSettings settings = player.getData(ModAttachments.FLIGHT_SETTINGS);
-        Font font = mc.font;
-        // A column of short rows against the right edge, so it fits beside the hotbar at any GUI scale.
-        int right = graphics.guiWidth() - 4;
-        int y = graphics.guiHeight() - 10 - ROW;
-        // Thrusters, bottom up: which ways they can turn, which ways they can push, how many.
-        y = axes(graphics, font, right, y, TURN_LABELS, readout.turn());
-        y = axes(graphics, font, right, y, MOVE_LABELS, readout.move());
-        y = row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.pilot.thrusters", readout.thrusters()), COLOR_NORMAL);
-        // Supplies: only the kinds the ship carries.
-        if (readout.energyCapacity() > 0) {
-            y = supply(graphics, font, right, y, "hud.void_reclaimer.pilot.energy", readout.energy(), readout.energyCapacity());
-        }
-        if (readout.fuelCapacity() > 0) {
-            y = supply(graphics, font, right, y, "hud.void_reclaimer.pilot.fuel", readout.fuel(), readout.fuelCapacity());
-        }
-        // The holds.
-        y = row(graphics, font, right, y, Component.translatable(settings.rcsLock() ? "hud.void_reclaimer.pilot.rcs_on" : "hud.void_reclaimer.pilot.rcs_off"),
-                settings.rcsLock() ? COLOR_NORMAL : COLOR_DIM);
-        y = row(graphics, font, right, y, Component.translatable(settings.dampener() ? "hud.void_reclaimer.dampener_on" : "hud.void_reclaimer.dampener_off"),
-                settings.dampener() ? COLOR_NORMAL : COLOR_DIM);
-        // Speed, or why there is none.
-        if (!readout.onShip()) {
-            row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.pilot.no_ship"), COLOR_WARNING);
-        } else if (readout.thrusters() == 0) {
-            row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.pilot.no_thrusters"), COLOR_WARNING);
-        } else {
-            row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.speed", String.format("%.1f", readout.speed())), COLOR_NORMAL);
-        }
-
-        attitude(graphics, font, HudSlots.attitudeX(graphics.guiWidth()), HudSlots.attitudeY(graphics.guiHeight()), readout.attitude(), readout.onShip());
+        attitude(graphics, mc.font, HudSlots.attitudeX(graphics.guiWidth()), HudSlots.attitudeY(graphics.guiHeight()), readout.attitude(), readout.onShip());
     }
 
-    /** One right-aligned row; returns the y of the row above. */
+    /**
+     * The pilot's rows for the stack right of the hotbar, lowest first, each against the screen's right edge: which ways the thrusters
+     * can turn, which ways they can push, how many there are, the ship's supplies, the two holds, then the speed or why there is none.
+     * An axis row wider than {@code room} wraps into two.
+     */
+    static void pieces(Minecraft mc, int room, List<HudPiece> out) {
+        LocalPlayer player = mc.player;
+        if (player == null || !ClientPilotController.isPiloting(player)) {
+            return;
+        }
+        HelmBlockEntity.Readout readout = ClientPilotController.readout();
+        FlightSettings settings = player.getData(ModAttachments.FLIGHT_SETTINGS);
+        Font font = mc.font;
+        axes(font, TURN_LABELS, readout.turn(), room, out);
+        axes(font, MOVE_LABELS, readout.move(), room, out);
+        out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.thrusters", readout.thrusters()), COLOR_NORMAL));
+        // Supplies: only the kinds the ship carries.
+        if (readout.energyCapacity() > 0) {
+            out.add(supply("hud.void_reclaimer.pilot.energy", readout.energy(), readout.energyCapacity()));
+        }
+        if (readout.fuelCapacity() > 0) {
+            out.add(supply("hud.void_reclaimer.pilot.fuel", readout.fuel(), readout.fuelCapacity()));
+        }
+        // The holds.
+        out.add(HudPiece.right(Component.translatable(settings.rcsLock() ? "hud.void_reclaimer.pilot.rcs_on" : "hud.void_reclaimer.pilot.rcs_off"),
+                settings.rcsLock() ? COLOR_NORMAL : COLOR_DIM));
+        out.add(HudPiece.right(Component.translatable(settings.dampener() ? "hud.void_reclaimer.dampener_on" : "hud.void_reclaimer.dampener_off"),
+                settings.dampener() ? COLOR_NORMAL : COLOR_DIM));
+        // Speed, or why there is none.
+        if (!readout.onShip()) {
+            out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.no_ship"), COLOR_WARNING));
+        } else if (readout.thrusters() == 0) {
+            out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.no_thrusters"), COLOR_WARNING));
+        } else {
+            out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.speed", String.format("%.1f", readout.speed())), COLOR_NORMAL));
+        }
+    }
+
     /** A tank's row: amber and marked LOW before it runs dry, so a pilot has time to do something about it, and red once it has. */
-    private static int supply(GuiGraphics graphics, Font font, int right, int y, String key, double now, double full) {
+    private static HudPiece supply(String key, double now, double full) {
         Component line = Component.translatable(key, compact(now), compact(full));
         if (now <= 0) {
-            return row(graphics, font, right, y, line, COLOR_WARNING);
+            return HudPiece.right(line, COLOR_WARNING);
         }
         if (runningLow(now, full, ClientConfig.HELM_LOW_SUPPLY.get())) {
-            return row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.pilot.low", line), COLOR_CAUTION);
+            return HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.low", line), COLOR_CAUTION);
         }
-        return row(graphics, font, right, y, line, COLOR_NORMAL);
+        return HudPiece.right(line, COLOR_NORMAL);
     }
 
     /** Whether {@code now} of {@code full} is under the share {@code low} and not yet gone. */
@@ -97,21 +109,41 @@ public final class PilotHudLayer {
         return now > 0 && now < full * low;
     }
 
-    private static int row(GuiGraphics graphics, Font font, int right, int y, Component text, int color) {
-        graphics.drawString(font, text, right - font.width(text), y, color);
-        return y - ROW;
+    /** An axis row's pieces, lowest first: the whole row, or when wider than {@code room} its second half under its first. */
+    private static void axes(Font font, String[] labels, double[] coverage, int room, List<HudPiece> out) {
+        int upper = upperLabels(labelsWidth(font, labels, 0, labels.length), labels.length, room);
+        if (upper == 0) {
+            out.add(axisPiece(font, labels, coverage, 0, labels.length));
+            return;
+        }
+        out.add(axisPiece(font, labels, coverage, upper, labels.length));
+        out.add(axisPiece(font, labels, coverage, 0, upper));
     }
 
-    /** Draws the axis labels right-aligned, lit where the ship has a thruster for them; returns the y of the row above. */
-    private static int axes(GuiGraphics graphics, Font font, int right, int y, String[] labels, double[] coverage) {
-        int x = right;
-        for (int i = labels.length - 1; i >= 0; i--) {
-            x -= font.width(labels[i]);
-            int color = coverage[i] >= COVERED ? COLOR_NORMAL : coverage[i] > 0 ? 0x4FA0B8 : COLOR_DIM;
-            graphics.drawString(font, labels[i], x, y, color);
-            x -= 3;
+    /** How many of a row's {@code labels} go on a row over it: none when the row fits in {@code room}, otherwise the first half. */
+    static int upperLabels(int rowWidth, int labels, int room) {
+        return rowWidth <= room ? 0 : labels / 2;
+    }
+
+    private static int labelsWidth(Font font, String[] labels, int from, int to) {
+        int width = 0;
+        for (int i = from; i < to; i++) {
+            width += font.width(labels[i]) + (i > from ? LABEL_GAP : 0);
         }
-        return y - ROW;
+        return width;
+    }
+
+    /** Labels {@code from} to {@code to} against the slot's right edge, lit where the ship has a thruster for them. */
+    private static HudPiece axisPiece(Font font, String[] labels, double[] coverage, int from, int to) {
+        return new HudPiece(labelsWidth(font, labels, from, to), ROW, (graphics, x, y, room) -> {
+            int right = x + room;
+            for (int i = to - 1; i >= from; i--) {
+                right -= font.width(labels[i]);
+                int color = coverage[i] >= COVERED ? COLOR_NORMAL : coverage[i] > 0 ? COLOR_PARTLY : COLOR_DIM;
+                graphics.drawString(font, labels[i], right, y, color);
+                right -= LABEL_GAP;
+            }
+        });
     }
 
     /** An artificial horizon in a box centred on ({@code cx}, {@code cy}): the sky and ground roll and slide with the ship. */
