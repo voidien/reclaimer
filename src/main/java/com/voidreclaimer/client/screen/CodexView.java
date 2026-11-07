@@ -518,9 +518,12 @@ final class CodexView {
                 : Optional.empty();
     }
 
-    /** The item whose uses {@code page} opens: its {@code recipes} item, when the recipe viewer shows a recipe that uses it now (UI 4.2g). */
+    /**
+     * The item whose uses {@code page} opens: its {@code uses} item, else its {@code recipes} item, when the recipe viewer shows a recipe
+     * that uses it now (UI 4.2g).
+     */
     static Optional<ItemStack> uses(CodexEntry page) {
-        return RecipeViewer.present() ? page.recipes().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).filter(RecipeViewer::hasUses)
+        return RecipeViewer.present() ? page.usesItem().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).filter(RecipeViewer::hasUses)
                 : Optional.empty();
     }
 
