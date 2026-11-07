@@ -184,18 +184,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
         replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
                 left + 6, top + HEIGHT - 24, 90, 18));
+        int collectLeft = left + LIST_WIDTH + 14;
         collectButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.collect"),
-                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), left + LIST_WIDTH + 14, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
+                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), collectLeft, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
         keysButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.change_keys"),
                 b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)),
                 left + 6, top + HEIGHT - 24, 90, 18));
-        // Under the Systems page's box, which starts past the list and its gap: half of it each.
-        int linksLeft = left + 6 + CodexView.LIST_WIDTH + 8;
-        int linkWidth = (left + WIDTH - 6 - linksLeft - 2) / 2;
+        // Left of Collect, which keeps its place on every view (the owner's answer of 2026-11-07): half of the row before it each.
+        int linksLeft = left + 6;
+        int linkWidth = (collectLeft - 2 - linksLeft - 2) / 2;
         ponderButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.ponder"),
                 b -> codexLink(CodexView::ponder).ifPresent(CodexView::openPonder), linksLeft, top + HEIGHT - 24, linkWidth, 18));
         recipesButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.recipes"),
-                b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), left + WIDTH - 6 - linkWidth, top + HEIGHT - 24, linkWidth, 18));
+                b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), linksLeft + linkWidth + 2, top + HEIGHT - 24, linkWidth, 18));
         // Which buttons show, before the first frame rather than a tick later: else every one of them flashes up on opening.
         tick();
     }
@@ -358,7 +359,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         boolean recipeTab = tab < categoryTabs;
         replicateButton.visible = recipeTab;
-        collectButton.visible = tab != bodyTab && !codexView();
+        collectButton.visible = tab != bodyTab;
         keysButton.visible = tab == logsTab && codexPage == CodexView.Page.CONTROLS;
         ponderButton.visible = codexLink(CodexView::ponder).isPresent();
         recipesButton.visible = codexLink(CodexView::recipes).isPresent();
