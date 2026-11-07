@@ -8,9 +8,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * The stack right of the hotbar (docs/design/ui.md, "HUD slots"), lowest first: the flight readout (dampener or warning, then speed, then
- * the afterburner while it is warm), the tether, and the active tool module. Each sits on the one below whatever shows, so none overlap,
- * and a line longer than the room left on the screen is cut.
+ * The stack right of the hotbar (docs/design/ui.md, "HUD slots"), lowest first: the pilot's rows while at a Helm, the flight readout
+ * (dampener or warning, then speed, then the afterburner while it is warm), the tether, and the active tool module. Each sits on the one
+ * below whatever shows, so none overlap, and a line longer than the room left on the screen is cut.
  */
 public final class RightOfHotbarLayer {
     /** The stack's top this frame, the screen's height when nothing shows: the chat rises over it ({@link ChatClearance}). */
@@ -24,7 +24,9 @@ public final class RightOfHotbarLayer {
         if (mc.options.hideGui || !(mc.getCameraEntity() instanceof Player player)) {
             return;
         }
-        List<HudPiece> pieces = new ArrayList<>(6);
+        int room = HudSlots.rightOfHotbarRoom(graphics.guiWidth());
+        List<HudPiece> pieces = new ArrayList<>(16);
+        PilotHudLayer.pieces(mc, room, pieces);
         FlightHudLayer.pieces(player, pieces);
         TetherHudLayer.piece(player, pieces);
         ModuleHudLayer.piece(player, pieces);
@@ -33,7 +35,6 @@ public final class RightOfHotbarLayer {
         }
         int[] tops = HudSlots.up(graphics.guiHeight(), pieces.stream().mapToInt(HudPiece::height).toArray());
         int x = HudSlots.rightOfHotbarX(graphics.guiWidth());
-        int room = HudSlots.rightOfHotbarRoom(graphics.guiWidth());
         for (int i = 0; i < pieces.size(); i++) {
             pieces.get(i).drawer().draw(graphics, x, tops[i], room);
         }

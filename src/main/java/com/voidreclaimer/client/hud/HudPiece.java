@@ -35,6 +35,15 @@ public record HudPiece(int width, int height, Drawer drawer) {
         return new HudPiece(font.width(text), ROW, (graphics, x, y, room) -> graphics.drawCenteredString(font, cut(font, text, room), x + room / 2, y, colour));
     }
 
+    /** A line of text against the slot's right edge, with a shadow, cut where it runs out of room. */
+    public static HudPiece right(Component text, int colour) {
+        Font font = Minecraft.getInstance().font;
+        return new HudPiece(font.width(text), ROW, (graphics, x, y, room) -> {
+            FormattedCharSequence shown = cut(font, text, room);
+            graphics.drawString(font, shown, x + room - font.width(shown), y, colour);
+        });
+    }
+
     /** {@code text} as drawn in {@code room} px: whole when it fits, otherwise cut and ended with "...", keeping its style. */
     public static FormattedCharSequence cut(Font font, Component text, int room) {
         if (font.width(text) <= room) {
