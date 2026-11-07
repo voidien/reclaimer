@@ -1,0 +1,15 @@
+## UI 4.2a answer: the Replicator's AI core glyph on its Codex page (2026-11-07)
+- The owner's answer of 2026-11-07 on the decisions page ("Codex icons": "A drawn icon for the Replicator"). The Replicator is built into the AI and has no item, so its page showed no icon; it now draws the AI core glyph. Part 1 of two: part 2 puts the same glyph on JEI's Replicator category (the answer "The Replicator tab's own icon", "A drawn AI core glyph").
+- **Data:** `CodexEntry` gains an optional last field, `sprite` (a GUI sprite id, bare ids ours): drawn 16 by 16 in place of the `icon` item, in the Systems list and the page's header. One no resource pack has falls back to the item, so a datapack page can name a sprite that only its resource pack adds. A 9-argument constructor (with `category`, no sprite) is kept for addons, beside the 8-argument one.
+- **Built in:** `BuiltinCodex.AI_CORE` = `void_reclaimer:icon/ai_core`, the Replicator page's sprite. `codex list` prints `, sprite <id>` after a page's icon.
+- Code: `api/codex/CodexEntry`, `codex/BuiltinCodex`, `client/screen/CodexView` (`sprite(page)`, which skips a sprite the atlas doesn't have, and `drawIcon`, through `Kit.sprite` so its transparent edges blend), `command/ModCommands`.
+- **Tests:** `CodexEntryTest.aPageMayDrawASprite` (the field round-trips; a page without one reads as empty); `CodexEntryTest.theBuiltInPagesAreWhole` now needs an icon or a sprite on every built-in page, and each sprite's PNG in our assets; `CodexGameTests.theBuiltInPagesAndAPacksPageLoad` checks the Replicator's sprite and that the test pack page's unknown sprite is kept. Faults caught: the Replicator losing its sprite (both the unit test and, in the generated page, the GameTest) and the codec field renamed. Client-checked: the glyph on the Replicator's row and in its page's header, the title beside it.
+- **In-game checklist:** open the Codex on Systems: the Replicator row, under Making, shows the cyan ring glyph; click it: the page's header shows the glyph beside "Replicator". `/void_reclaimer codex list @s` shows `, sprite void_reclaimer:icon/ai_core` on the Replicator's line.
+
+## Placeholder art
+- `textures/gui/sprites/icon/ai_core.png` (16 by 16): a cyan ring round a bright eye with brass ticks, drawn by script in the style guide's ai_cyan, space_iron and brass ramps. Listed in `docs/art/ASSETS.md` with a Retro Diffusion prompt.
+
+## Decisions pending (for the owner)
+- **The glyph is a `sprite` field on the page** (made without the owner), not a hidden icon item: it stays data, a pack can use it with its own resource pack, and there is no item to hide from JEI and the creative tabs. Could be an item instead if you'd rather the glyph also show in item slots.
+- **The tabs stay text-only** (made without the owner): "The Replicator tab's own icon" is read as JEI's category icon (part 2), not an icon on the AI's Replicator tab.
+- **Placeholder art** (made without the owner): Retro Diffusion needs your key and paid calls, so none were made unattended; the prompt is in the asset list.

@@ -789,7 +789,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.codex.change_keys", "Change Keys");
         add("replicator.void_reclaimer.codex.ponder", "Ponder");
         add("replicator.void_reclaimer.codex.recipes", "Recipes");
+        add("replicator.void_reclaimer.codex.uses", "Uses");
         add("replicator.void_reclaimer.codex.movement", "Movement");
+        add("replicator.void_reclaimer.codex.other_keys", "Other keys");
+        add("replicator.void_reclaimer.codex.press_key", "> Press a key <");
+        add("replicator.void_reclaimer.codex.change_key_hint", "Click to change this key, then press the new one. Esc keeps the old one.");
         add("replicator.void_reclaimer.codex.key.forward", "Thrust forward");
         add("replicator.void_reclaimer.codex.key.back", "Thrust back");
         add("replicator.void_reclaimer.codex.key.left", "Thrust left");
@@ -1105,6 +1109,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.helm.title", "Helm linked");
         add("hint.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s up and down, "
                 + "%7$s and %8$s roll it. %9$s gets me up.");
+        // Codex categories (BuiltinCodex.CATEGORIES): the Systems list's headings; "Other" holds pages with none, or one no pack has.
+        add("codex_category.void_reclaimer.basics", "Basics");
+        add("codex_category.void_reclaimer.making", "Making");
+        add("codex_category.void_reclaimer.self", "Self");
+        add("codex_category.void_reclaimer.vessels", "Vessels");
+        add("codex_category.void_reclaimer.restoration", "Restoration");
+        add("codex_category.void_reclaimer.other", "Other");
         // Codex pages (BuiltinCodex): one system each, in the AI's voice; a placeholder is a keybind the entry's data gives.
         add("codex.void_reclaimer.flight.title", "Flight");
         add("codex.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. Nothing pulls me "

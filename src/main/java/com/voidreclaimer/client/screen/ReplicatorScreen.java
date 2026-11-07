@@ -101,9 +101,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private CodexView codex;
     private CodexView.Page codexPage = CodexView.Page.SYSTEMS;
     private KitButton keysButton;
-    /** Under the chosen Systems page: its Ponder scenes and its recipes in JEI, each shown only when the page has one (UI 4.2c). */
+    /** Under the chosen Systems page: its Ponder scenes, and its recipes and uses in JEI (UI 4.2c, 4.2g), each shown only when the page has one. */
     private KitButton ponderButton;
     private KitButton recipesButton;
+    private KitButton usesButton;
     /** The category the Replicator tab of the bar goes back to. */
     private int lastRecipeTab;
     /** The category tabs that hold a new design, worked out each tick. */
@@ -184,18 +185,21 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
         replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
                 left + 6, top + HEIGHT - 24, 90, 18));
+        int collectLeft = left + LIST_WIDTH + 14;
         collectButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.collect"),
-                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), left + LIST_WIDTH + 14, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
+                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), collectLeft, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
         keysButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.change_keys"),
                 b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)),
                 left + 6, top + HEIGHT - 24, 90, 18));
-        // Under the Systems page's box, which starts past the list and its gap: half of it each.
-        int linksLeft = left + 6 + CodexView.LIST_WIDTH + 8;
-        int linkWidth = (left + WIDTH - 6 - linksLeft - 2) / 2;
+        // Left of Collect, which keeps its place on every view (the owner's answer of 2026-11-07): a third of the row before it each.
+        int linksLeft = left + 6;
+        int linkWidth = (collectLeft - 2 - linksLeft - 4) / 3;
         ponderButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.ponder"),
                 b -> codexLink(CodexView::ponder).ifPresent(CodexView::openPonder), linksLeft, top + HEIGHT - 24, linkWidth, 18));
         recipesButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.recipes"),
-                b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), left + WIDTH - 6 - linkWidth, top + HEIGHT - 24, linkWidth, 18));
+                b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), linksLeft + linkWidth + 2, top + HEIGHT - 24, linkWidth, 18));
+        usesButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.uses"),
+                b -> codexLink(CodexView::uses).ifPresent(RecipeViewer::showUses), linksLeft + 2 * (linkWidth + 2), top + HEIGHT - 24, linkWidth, 18));
         // Which buttons show, before the first frame rather than a tick later: else every one of them flashes up on opening.
         tick();
     }
@@ -212,6 +216,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     /** The Codex's page {@code page}, remembered for the next time the tab opens. */
     private void openCodex(CodexView.Page page) {
+        codex.stopEditing();
         codexPage = page;
         CodexView.open(page);
     }
@@ -358,10 +363,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         boolean recipeTab = tab < categoryTabs;
         replicateButton.visible = recipeTab;
-        collectButton.visible = tab != bodyTab && !codexView();
+        collectButton.visible = tab != bodyTab;
         keysButton.visible = tab == logsTab && codexPage == CodexView.Page.CONTROLS;
         ponderButton.visible = codexLink(CodexView::ponder).isPresent();
         recipesButton.visible = codexLink(CodexView::recipes).isPresent();
+        usesButton.visible = codexLink(CodexView::uses).isPresent();
         assemblyButton.visible = tab == bodyTab;
         replicateButton.active = recipeTab && selected != null && data.isUnlocked(selected.value().milestone())
                 && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
@@ -812,7 +818,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         if (codexView()) {
-            return codex.mouseClicked(codexPage, data, mouseX, mouseY);
+            return codex.mouseClicked(codexPage, data, mouseX, mouseY, button);
         }
         int x = left + 6;
         int y = top + 38;
@@ -964,6 +970,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // Controls waiting for a key takes every key first, Esc and R included (Esc gives up waiting rather than closing).
+        if (codexView() && codex.keyPressed(codexPage, keyCode, scanCode)) {
+            return true;
+        }
         // R opens the Replicator tab from the bar's other tabs and closes from its own; E opens the Inventory (AiTabs).
         if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode)) {
             if (aiTab() == AiTabs.REPLICATOR) {
