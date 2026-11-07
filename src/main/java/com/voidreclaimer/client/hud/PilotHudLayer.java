@@ -2,12 +2,14 @@ package com.voidreclaimer.client.hud;
 
 import com.mojang.math.Axis;
 import com.voidreclaimer.ClientConfig;
+import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.client.input.ClientPilotController;
 import java.util.ArrayList;
 import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Attitude;
 import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.Prograde;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.DeltaTracker;
@@ -16,6 +18,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import org.joml.Vector3d;
 
 /**
  * The pilot's HUD while sitting at a Helm: speed, the two holds and the steering mode, the thrusters' reach each way in words, fuel
@@ -103,7 +106,7 @@ public final class PilotHudLayer {
     /**
      * The pilot's rows for the stack right of the hotbar, lowest first, each against the screen's right edge: which ways the thrusters
      * can turn, which ways they can push, how many there are, the ship's supplies, the two holds, the steering mode, the speed or why
-     * there is none, then the key that gets up from the seat.
+     * there is none, on Earth the vertical speed, then the key that gets up from the seat.
      * An axis row wider than {@code room} breaks between its groups.
      */
     static void pieces(Minecraft mc, int room, List<HudPiece> out) {
@@ -137,6 +140,15 @@ public final class PilotHudLayer {
                     Component.translatable("hud.void_reclaimer.pilot.no_thrusters.short")));
         } else {
             out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.speed", String.format("%.1f", readout.speed())), COLOR_NORMAL));
+        }
+        // On Earth, how fast the ship climbs or sinks: there is a ground to meet there.
+        if (readout.onShip() && player.level().dimension() == RuinedEarth.DIMENSION) {
+            Vector3d way = ProgradeLayer.way(mc, player, readout, 1.0f);
+            if (way != null) {
+                String vertical = Prograde.vertical(way.y);
+                out.add(HudPiece.fitted(room, COLOR_NORMAL, true, Component.translatable("hud.void_reclaimer.pilot.vertical", vertical),
+                        Component.translatable("hud.void_reclaimer.pilot.vertical.short", vertical)));
+            }
         }
         // How to get up, dim, on top: Shift is heave-down here. The key as bound, in capitals like the rows under it.
         String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);

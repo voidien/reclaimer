@@ -141,6 +141,8 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("link_static"), com.voidreclaimer.client.hud.StaticLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("flight"), FlightHudLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("pilot"), com.voidreclaimer.client.hud.PilotHudLayer::render);
+        // The centre slot: drawn over the crosshair, under everything at the edges and the corners.
+        event.registerAbove(VanillaGuiLayers.CROSSHAIR, com.voidreclaimer.client.hud.ProgradeLayer.ID, com.voidreclaimer.client.hud.ProgradeLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("planetary_grid"), com.voidreclaimer.client.hud.PlanetaryGridLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);
         // Registered after the hint card, so it draws just before it: the card reads how high the stack reached this frame.
