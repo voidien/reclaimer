@@ -96,12 +96,14 @@ public final class BootLayer {
     /**
      * The AI's line in the chat about what came online, where it stays to be read again: "Wreck Finder online. It marks my wrecks ...". The
      * text is the thing's own {@code .online} line, else {@code fallback}; with neither, as for an addon's sensor with no line, there is none.
+     * Our own lines name their keys as bound ({@link SystemsBoot#keys}).
      */
     private static void log(Component online, String own, @Nullable String fallback) {
         String key = SystemsBoot.logKey(own, fallback, I18n::exists);
         if (key != null) {
             Minecraft.getInstance().gui.getChat().addMessage(
-                    Component.translatable(LOG, online.copy().withColor(COLOR_TEXT), Component.translatable(key)));
+                    Component.translatable(LOG, online.copy().withColor(COLOR_TEXT),
+                            Component.translatable(key, SystemsBoot.keys(key).stream().map(Component::keybind).toArray())));
         }
     }
 
