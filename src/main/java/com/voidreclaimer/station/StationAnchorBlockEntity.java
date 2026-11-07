@@ -20,7 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * Helper Drone charging and a quarter of its Uplink Seat perks (the owner's answer of 2026-11-06). It has no chest; holding its station still on its
  * charge comes next (the owner's answers of 2026-11-05).
  */
-public class StationAnchorBlockEntity extends BlockEntity implements StationHeart {
+public class StationAnchorBlockEntity extends BlockEntity implements StationHeart,
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station_anchor";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
     public static final String WORD_NAME_KEY = "station.void_reclaimer.name.anchor";
@@ -30,6 +31,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
     private UUID owner;
     /** The station's own name; empty means the default. Set from the item's custom name when placed, or by CC. */
     private String stationName = "";
+    private final StationGoggles goggles = new StationGoggles();
 
     public StationAnchorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_ANCHOR.get(), pos, state);
@@ -80,6 +82,32 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         return Config.ANCHOR_SEAT_SHARE.get();
     }
 
+    public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, StationAnchorBlockEntity anchor) {
+        anchor.goggles.tick(anchor);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** The station's name, how big it is, and how much faster the Replicator works near it. */
+    @Override
+    public void addMachineLines(java.util.List<Component> lines) {
+        goggles.lines(this, lines);
+    }
+
+    /** The client gets what the goggles show. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return goggles.updateTag(this);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
@@ -115,6 +143,7 @@ public class StationAnchorBlockEntity extends BlockEntity implements StationHear
         }
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         stationName = tag.getString("station_name");
+        goggles.load(tag);
     }
 
     @Override

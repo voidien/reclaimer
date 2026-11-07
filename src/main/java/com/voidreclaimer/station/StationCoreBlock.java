@@ -96,7 +96,8 @@ public class StationCoreBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return null;
+        // Only to tell the client what the goggles say.
+        return level.isClientSide() ? null : createTickerHelper(type, type(), StationCoreBlockEntity::serverTick);
     }
 
     static BlockEntityType<StationCoreBlockEntity> type() {

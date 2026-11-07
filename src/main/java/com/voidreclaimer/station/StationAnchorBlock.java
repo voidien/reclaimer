@@ -84,7 +84,15 @@ public class StationAnchorBlock extends BaseEntityBlock {
         return InteractionResult.CONSUME;
     }
 
-    /** What a plain right-click says: the station's name, whether it is assembled, and the most blocks it takes. */
+    /** Only to tell the client what the goggles say. */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+            net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide() ? null : createTickerHelper(type, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(), StationAnchorBlockEntity::serverTick);
+    }
+
+        /** What a plain right-click says: the station's name, whether it is assembled, and the most blocks it takes. */
     static Component status(StationAnchorBlockEntity anchor) {
         String key = anchor.ship() == null ? "message.void_reclaimer.station_anchor.status_unassembled" : "message.void_reclaimer.station_anchor.status_assembled";
         return Component.translatable(key, anchor.stationName(), anchor.maxBlocks()).withStyle(ChatFormatting.AQUA);

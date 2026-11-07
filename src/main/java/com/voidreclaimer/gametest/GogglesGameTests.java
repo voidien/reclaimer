@@ -238,4 +238,40 @@ public class GogglesGameTests {
                     .thenSucceed();
         });
     }
+
+    /** Off a ship, a Station Core and a Station Anchor say they are not a station yet; the client is told that, and never the core's chest. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesReadAStationCoreAndAnchorInTheWorld(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(219_240, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            level.setBlock(pos.east(2), ModBlocks.STATION_ANCHOR.get().defaultBlockState(), 3);
+            var core = (com.voidreclaimer.station.StationCoreBlockEntity) level.getBlockEntity(pos);
+            var anchor = (com.voidreclaimer.station.StationAnchorBlockEntity) level.getBlockEntity(pos.east(2));
+            core.setStationName("Goggle Rock");
+            core.setItem(0, new ItemStack(net.minecraft.world.item.Items.STONE, 5));
+            helper.startSequence()
+                    .thenExecuteAfter(2, () -> {
+                        String coreSays = ClimateShieldGameTests.goggles(core::addMachineLines);
+                        helper.assertTrue(coreSays.contains("Station: Goggle Rock") && coreSays.contains("Not a station yet")
+                                && coreSays.contains("The Replicator works 2× as fast within 8 blocks"), "a Station Core in the world: " + coreSays);
+                        String anchorSays = ClimateShieldGameTests.goggles(anchor::addMachineLines);
+                        helper.assertTrue(anchorSays.contains("Not a station yet") && anchorSays.contains("up to 2000 blocks")
+                                && anchorSays.contains("1.5× as fast"), "a Station Anchor in the world: " + anchorSays);
+                        var coreTag = core.getUpdateTag(level.registryAccess());
+                        helper.assertTrue(coreTag.contains("goggles") && "Goggle Rock".equals(coreTag.getCompound("goggles").getString("name"))
+                                && !coreTag.contains("Items") && !coreTag.contains("owner"), "the client is sent the wrong core data: " + coreTag);
+                        var anchorTag = anchor.getUpdateTag(level.registryAccess());
+                        helper.assertTrue(anchorTag.contains("goggles") && !anchorTag.getCompound("goggles").getBoolean("assembled"),
+                                "the client is not told the anchor is not a station: " + anchorTag);
+                    })
+                    .thenExecute(() -> {
+                        core.clearContent();
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos.east(2), Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenSucceed();
+        });
+    }
 }
