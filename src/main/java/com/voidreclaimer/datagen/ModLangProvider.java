@@ -1065,6 +1065,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("menu.void_reclaimer.inventory.locked", "Locked: install storage to unlock this row");
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
+        add("jei.void_reclaimer.cost_tooltip", "%s: %s needed");
+        add("jei.void_reclaimer.cost_found", "Found in %s clouds (about 1 cloud in %s).");
+        add("jei.void_reclaimer.cost_found.most", "Found in %s clouds (most clouds).");
+        add("jei.void_reclaimer.cost_found.none", "Found in no cloud.");
         add("replicator.void_reclaimer.why.queue_full", "The queue is full: wait for a job to finish.");
         add("replicator.void_reclaimer.why.storage", "Needs room for %s %s; you can hold %s. Storage Pods and Dust Compressors add room.");
         add("replicator.void_reclaimer.why.dust", "Needs %s more %s.");
