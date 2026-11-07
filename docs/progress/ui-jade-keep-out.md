@@ -1,0 +1,4 @@
+## Fix: Jade's box keeps off the dust meter and the pinned objective (2026-11-07)
+- Seen in the 6.1b look (T14, 1280 x 720 at GUI 2, a Station Anchor's goggles lines): Jade's box, 415 px wide for "The Replicator works 1.5× as fast within 8 blocks", reached left over the dust meter's four reserves and the pinned objective at the top left. `JadeClearance` only moved it under the top centre's lines.
+- Now it also moves straight down past every top piece that claimed its box this frame (`HudKeepOut`: the dust meter, the pinned objective, the top centre's lines, the signal corner), as the HUD's marks and labels do, through the same tested `KeepOut.below`. Ours stay put; a box that touches nothing stays where Jade put it.
+- No new unit test: the move is `KeepOut.below` on `HudKeepOut`'s boxes, both covered by `KeepOutTest`, and `JadeClearance` loads only with Jade. Checked in a client instead (below).
