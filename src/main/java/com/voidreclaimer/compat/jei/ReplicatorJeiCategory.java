@@ -1,13 +1,15 @@
 package com.voidreclaimer.compat.jei;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.hud.DustIcons;
 import com.voidreclaimer.dust.DustKinds;
+import com.voidreclaimer.registry.ModAttachments;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
 import com.voidreclaimer.replicator.Milestones;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
-import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -25,7 +27,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
-/** JEI category listing Replicator recipes with their dust cost per kind, build time and unlocking milestone. */
+/**
+ * JEI category listing Replicator recipes with their dust cost per kind (each kind's own icon, and how much you hold in its tooltip), build
+ * time and unlocking milestone. Its icon is the four dust kinds, as the Replicator is built in and has no item (UI 4.6a).
+ */
 final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<ReplicatorRecipe>> {
     static final RecipeType<RecipeHolder<ReplicatorRecipe>> TYPE = RecipeType.createFromDeferredVanilla(ModRecipeTypes.REPLICATOR).get();
     private static final int WIDTH = 160;
@@ -34,11 +39,13 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
     private static final int KIT_ROW_Y = 48;
     private static final int KIT_COLUMNS = 8;
 
-    private final IDrawable icon;
+    /** One dust cost: its icon, a gap, its number; then the gap to the next. */
+    private static final int COST_Y = 4;
+    private static final int COST_STEP = 30;
 
-    ReplicatorJeiCategory(IGuiHelper guiHelper) {
-        this.icon = guiHelper.createDrawableItemLike(ModItems.DUST_SENSOR.get());
-    }
+    private final IDrawable icon = new DustKindsIcon();
+
+    ReplicatorJeiCategory(IGuiHelper guiHelper) {}
 
     @Override
     public RecipeType<RecipeHolder<ReplicatorRecipe>> getRecipeType() {
@@ -90,16 +97,70 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
         Font font = Minecraft.getInstance().font;
         int x = 0;
         var access = Minecraft.getInstance().level.registryAccess();
-        for (ResourceLocation kind : DustKinds.ordered(access, recipe.cost().amounts().keySet())) {
-            float amount = recipe.cost().get(kind);
-            if (amount > 0f) {
-                graphics.fill(x, 5, x + 6, 11, 0xFF000000 | DustKinds.color(access, kind));
-                graphics.drawString(font, Integer.toString(Mth.ceil(amount)), x + 8, 4, 0xFF404040, false);
-                x += 30;
-            }
+        for (ResourceLocation kind : costs(recipe)) {
+            DustIcons.draw(graphics, access, kind, x, COST_Y - 1, 1f);
+            graphics.drawString(font, Integer.toString(Mth.ceil(recipe.cost().get(kind))), x + DustIcons.SIZE + 1, COST_Y, 0xFF404040, false);
+            x += COST_STEP;
         }
         graphics.drawString(font, Component.translatable("jei.void_reclaimer.time", Mth.ceil(recipe.ticks() / 20f)), 0, 20, 0xFF404040, false);
         graphics.drawString(font, Component.translatable("jei.void_reclaimer.unlock", Milestones.title(Minecraft.getInstance().level.registryAccess(), recipe.milestone())), 0, 34, 0xFF606060, false);
+    }
+
+    /** Over a dust cost: the kind's name, how much of it you hold and how much the job needs, as in the Replicator. */
+    @Override
+    public void getTooltip(ITooltipBuilder tooltip, RecipeHolder<ReplicatorRecipe> holder, IRecipeSlotsView slots, double mouseX, double mouseY) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || mouseY < COST_Y - 2 || mouseY >= COST_Y + DustIcons.SIZE + 1 || mouseX < 0) {
+            return;
+        }
+        List<ResourceLocation> kinds = costs(holder.value());
+        int index = (int) (mouseX / COST_STEP);
+        if (index >= kinds.size()) {
+            return;
+        }
+        ResourceLocation kind = kinds.get(index);
+        int needed = Mth.ceil(holder.value().cost().get(kind));
+        // Only over the icon and its number, as in the Replicator, not the gap before the next cost.
+        if (mouseX - index * COST_STEP < DustIcons.SIZE + 1 + Minecraft.getInstance().font.width(Integer.toString(needed))) {
+            tooltip.add(Component.translatable("replicator.void_reclaimer.cost_tooltip", DustKinds.name(player.registryAccess(), kind),
+                    Mth.floor(player.getData(ModAttachments.DUST).get(kind)), needed));
+        }
+    }
+
+    /** The kinds the recipe costs, in dust kind order, each drawn {@link #COST_STEP} apart. */
+    private static List<ResourceLocation> costs(ReplicatorRecipe recipe) {
+        var access = Minecraft.getInstance().level.registryAccess();
+        return DustKinds.ordered(access, recipe.cost().amounts().keySet()).stream().filter(kind -> recipe.cost().get(kind) > 0f).toList();
+    }
+
+    /** The category's icon: the four dust kinds' icons in a square, the Replicator's whole diet. */
+    private static final class DustKindsIcon implements IDrawable {
+        @Override
+        public int getWidth() {
+            return 16;
+        }
+
+        @Override
+        public int getHeight() {
+            return 16;
+        }
+
+        @Override
+        public void draw(GuiGraphics graphics, int x, int y) {
+            var level = Minecraft.getInstance().level;
+            if (level == null) {
+                return;
+            }
+            List<ResourceLocation> kinds = DustKinds.all(level.registryAccess()).stream().map(DustKinds.Entry::id).toList();
+            graphics.pose().pushPose();
+            graphics.pose().translate(x, y, 0);
+            // Two icons of nine to a side make eighteen; the square is sixteen.
+            graphics.pose().scale(16f / (2 * DustIcons.SIZE), 16f / (2 * DustIcons.SIZE), 1f);
+            for (int i = 0; i < Math.min(4, kinds.size()); i++) {
+                DustIcons.draw(graphics, level.registryAccess(), kinds.get(i), (i % 2) * DustIcons.SIZE, (i / 2) * DustIcons.SIZE, 1f);
+            }
+            graphics.pose().popPose();
+        }
     }
 
 }
