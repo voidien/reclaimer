@@ -34,6 +34,10 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.locale.Language;
@@ -81,6 +85,13 @@ final class BodyPanel {
     /** The item the mouse was on when the panel was last drawn, or null; see {@link #itemAt}. */
     @Nullable
     private ReplicatorScreen.ItemHit lastItem;
+    /** One widget per tree row the panel can show, for the keyboard and the narrator (UI 4.4e); the host screen adds them. */
+    private final List<TreeRow> treeRows = new ArrayList<>();
+    /** Whether the host shows the panel, so its tree rows can be reached. */
+    private boolean shown = true;
+    /** The tree as last drawn: its rows, and how many fit. */
+    private List<Row> lastRows = List.of();
+    private int lastVisible;
 
     /** A part that could go in, for the assembly view to show before it is installed. */
     record Preview(String socket, @Nullable BodyData.Mount mount, ItemStack stack) {}
@@ -114,6 +125,22 @@ final class BodyPanel {
         this.x = x;
         this.y = y;
         this.layout = layout;
+        for (int i = 0; i < layout.treeRows(); i++) {
+            treeRows.add(new TreeRow(i));
+        }
+    }
+
+    /** The tree's row widgets, for the host screen to add where they belong in its Tab order. */
+    List<? extends AbstractButton> treeRows() {
+        return treeRows;
+    }
+
+    /** Whether the host shows the panel now (the Replicator's Body tab): a hidden panel's rows can't be reached. */
+    void showTree(boolean shown) {
+        this.shown = shown;
+        if (!shown) {
+            treeRows.forEach(row -> row.visible = false);
+        }
     }
 
     private int rightX() {
@@ -212,6 +239,12 @@ final class BodyPanel {
                 : Math.min(layout.treeRows(), Math.max(MIN_TREE_ROWS, (layout.bottom() - top - FOOTER) / TREE_ROW));
         List<Row> rows = rows(view);
         scroll = Mth.clamp(scroll, 0, Math.max(0, rows.size() - visible));
+        lastRows = rows;
+        lastVisible = visible;
+        for (TreeRow widget : treeRows) {
+            widget.setRectangle(layout.treeWidth(), TREE_ROW, x, top + widget.slot * TREE_ROW);
+            widget.visible = shown && widget.slot < visible && scroll + widget.slot < rows.size();
+        }
         for (int i = scroll; i < Math.min(rows.size(), scroll + visible); i++) {
             Row row = rows.get(i);
             int ry = top + (i - scroll) * TREE_ROW;
@@ -230,10 +263,10 @@ final class BodyPanel {
             Component name = socketName(socketId);
             graphics.drawString(font, font.plainSubstrByWidth(name.getString(), x + layout.treeWidth() - indent - 10), indent + 8, ry + 2,
                     filled ? Kit.TEXT : Kit.DIM, false);
-            regions.add(new Region(x, ry, layout.treeWidth(), TREE_ROW, () -> {
-                selectedSocket = socketId.equals(selectedSocket) ? null : socketId;
-                selectedMount = null;
-            }));
+            regions.add(new Region(x, ry, layout.treeWidth(), TREE_ROW, () -> toggle(socketId)));
+            if (i - scroll < treeRows.size() && treeRows.get(i - scroll).ringed()) {
+                graphics.renderOutline(x, ry, layout.treeWidth(), TREE_ROW, Kit.ACCENT);
+            }
         }
         if (rows.size() > visible) {
             // Under the summary line in a tree too narrow to hold both.
@@ -245,6 +278,12 @@ final class BodyPanel {
         graphics.drawString(font, missing == 0 ? Component.translatable("body.void_reclaimer.complete")
                         : Component.translatable("body.void_reclaimer.missing", missing),
                 x + 2, top + visible * TREE_ROW + 2, missing == 0 ? Kit.DIM : Kit.CAUTION, false);
+    }
+
+    /** Opens a socket's details, or closes them if they are open: a row's click and its Enter. */
+    private void toggle(String socketId) {
+        selectedSocket = socketId.equals(selectedSocket) ? null : socketId;
+        selectedMount = null;
     }
 
     /** Sockets in joint-tree order (children under their parent), filtered by area. */
@@ -699,11 +738,18 @@ final class BodyPanel {
 
     // ---- input --------------------------------------------------------------------------------------------
 
-    /** Where this panel's clicks go right now, for the GUI layout debug. */
+    /**
+     * Where this panel's clicks go right now, for the GUI layout debug. A tree row's region is left out where its row widget (UI 4.4e)
+     * already marks the same place: the debug lists widgets itself, and one place listed twice is not an overlap.
+     */
     List<com.voidreclaimer.debug.GuiLayout.Rect> debugRegions() {
         List<com.voidreclaimer.debug.GuiLayout.Rect> rects = new ArrayList<>();
         for (int i = 0; i < regions.size(); i++) {
             Region region = regions.get(i);
+            if (treeRows.stream().anyMatch(row -> row.visible && row.getX() == region.x() && row.getY() == region.y()
+                    && row.getWidth() == region.w() && row.getHeight() == region.h())) {
+                continue;
+            }
             rects.add(new com.voidreclaimer.debug.GuiLayout.Rect("body " + i, region.x(), region.y(), region.w(), region.h()));
         }
         return rects;
@@ -762,6 +808,83 @@ final class BodyPanel {
     /** The tree's row height, for screens that size the tree to fit. */
     static int treeRowHeight() {
         return TREE_ROW;
+    }
+
+    /**
+     * A shown row of the socket tree (UI 4.4e): Tab and the arrows reach it, Enter opens or closes its socket's details as a click does,
+     * and the narrator reads the socket, its section and where the row is ({@link RecipeRows#socket}). Down from the last shown row
+     * scrolls the tree on, up from the first back. It draws nothing and takes no clicks: the panel draws the row, the ring when the
+     * keyboard reached it, and handles the mouse itself.
+     */
+    private final class TreeRow extends AbstractButton {
+        final int slot;
+
+        TreeRow(int slot) {
+            super(0, 0, TREE_WIDTH, TREE_ROW, Component.empty());
+            this.slot = slot;
+            visible = false;
+        }
+
+        /** Whether the keyboard reached this row, for the ring the panel draws round it. */
+        boolean ringed() {
+            return visible && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
+        }
+
+        @Nullable
+        private Row row() {
+            int index = scroll + slot;
+            return visible && index < lastRows.size() ? lastRows.get(index) : null;
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            return false;
+        }
+
+        /** Silent, as a row was before it was a widget. */
+        @Override
+        public void playDownSound(SoundManager sounds) {}
+
+        @Override
+        public void onPress() {
+            Row row = row();
+            if (row != null) {
+                toggle(row.socket().id());
+            }
+        }
+
+        @Override
+        public boolean keyPressed(int key, int scan, int modifiers) {
+            if (visible && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP)) {
+                int next = RecipeRows.scrollAfter(slot, scroll, lastVisible, lastRows.size(), key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+                if (next != scroll) {
+                    scroll = next;
+                    return true;
+                }
+                return false;
+            }
+            return super.keyPressed(key, scan, modifiers);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            Row row = row();
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (row == null || player == null) {
+                return;
+            }
+            String socketId = row.socket().id();
+            ItemStack section = Bodies.view(player).data().section(socketId);
+            Component part = section.isEmpty() ? Component.translatable("body.void_reclaimer.empty_socket") : section.getHoverName();
+            output.add(NarratedElementType.TITLE,
+                    RecipeRows.socket(scroll + slot, lastRows.size(), socketName(socketId), part, socketId.equals(selectedSocket)));
+            if (isFocused()) {
+                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
+            }
+        }
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------
