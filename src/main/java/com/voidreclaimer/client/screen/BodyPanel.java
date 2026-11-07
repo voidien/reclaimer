@@ -267,7 +267,7 @@ final class BodyPanel {
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.energy", fmt(stats.energyCapacity()),
                 fmt(stats.solarRate())), TEXT);
         ty += 10;
-        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.health", fmt(stats.maxHealth() / 2f),
+        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.health", fmt(stats.maxHealth()),
                 fmt(stats.reach())), TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.dust", fmt(DustData.capacity(player)),

@@ -42,9 +42,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_dampener", "Toggle Inertial Dampener");
         add("key.void_reclaimer.toggle_creative_thrusters", "Toggle Thruster Flight (Creative)");
 
-        add("hud.void_reclaimer.speed", "%s m/s");
-        add("hud.void_reclaimer.speed_to", "%s m/s to %s");
-        add("hud.void_reclaimer.speed_to_ship", "%s m/s to the ship");
+        add("hud.void_reclaimer.speed", "%s b/s");
+        add("hud.void_reclaimer.speed_to", "%s b/s to %s");
+        add("hud.void_reclaimer.speed_to_ship", "%s b/s to the ship");
         add("hud.void_reclaimer.dampener_on", "Dampener ON");
         add("hud.void_reclaimer.afterburner", "Burner %s%%");
         add("hud.void_reclaimer.afterburner_cooling", "Burner cooling %s%%");
@@ -82,8 +82,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.scanner_on", "Cloud scanner: ON");
         add("message.void_reclaimer.scanner_off", "Cloud scanner: OFF");
         add("hud.void_reclaimer.sensor.cloud", "%s cloud: %s%% density");
-        add("hud.void_reclaimer.sensor.core", "CORE %sm");
-        add("hud.void_reclaimer.sensor.edge", "EDGE %sm");
+        add("hud.void_reclaimer.sensor.core", "CORE %s b");
+        add("hud.void_reclaimer.sensor.edge", "EDGE %s b");
         add("hud.void_reclaimer.sensor.clear", "No dust detected");
         add("hud.void_reclaimer.sensor.signal", "Signal");
         add("hud.void_reclaimer.sensor.echo.none", "Pulse: no echo");
@@ -215,7 +215,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.out_of_range", "Out of range");
         add("screen.void_reclaimer.probe.no_rotation", "The shaft is too slow");
         add("screen.void_reclaimer.probe.no_energy", "Not enough power");
-        add("screen.void_reclaimer.probe.stats", "%s m, %s RPM, %s%%");
+        add("screen.void_reclaimer.probe.stats", "%s blocks, %s RPM, %s%%");
         add("replicator.void_reclaimer.description.probe_launcher", "Fires a Remote Shell or a Relay to a far place. It is short and slow as built and only comes good with many Launcher Coils.");
         add("replicator.void_reclaimer.description.probe_casing", "What a Probe Launcher's payload rides in. One a shot.");
         add("replicator.void_reclaimer.description.launcher_coil", "Takes a Probe Launcher another 500 blocks, and a little faster. It holds twelve.");
@@ -435,7 +435,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("station.void_reclaimer.name.station.after", "Station %s");
         add("message.void_reclaimer.station_anchor.status_unassembled", "Station Anchor of %s: sits in the world. Sneak-use to make the blocks connected to it a station, up to %s blocks.");
         add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %s: assembled (up to %s blocks). Sneak-use to set it down.");
-        add("hud.void_reclaimer.station_marker", "%s %sm");
+        add("hud.void_reclaimer.station_marker", "%s %s b");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
         add("holo_readout.void_reclaimer.clock", "Mission clock");
@@ -609,8 +609,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.tether.cooldown", "Recall teleport recharging: %s s.");
         add("message.void_reclaimer.tether.blocked", "No room to arrive at the anchor.");
         add("message.void_reclaimer.tether.teleported", "Recalled to anchor.");
-        add("hud.void_reclaimer.tether.length", "TETHER %s/%sm");
-        add("hud.void_reclaimer.tether.recalling", "RECALLING %sm");
+        add("hud.void_reclaimer.tether.length", "TETHER %s/%s b");
+        add("hud.void_reclaimer.tether.recalling", "RECALLING %s b");
         add("hud.void_reclaimer.tether.hold_recall", "RECALL %s%%");
         add("hud.void_reclaimer.tether.hold_teleport", "TELEPORT %s%%");
 
@@ -632,7 +632,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.respawn.spawn", "Deep space spawn (free)");
         add("screen.void_reclaimer.respawn.core", "%s (%s)");
         add("screen.void_reclaimer.respawn.spawn.detail", "Always available");
-        add("screen.void_reclaimer.respawn.distance", "%s m from here");
+        add("screen.void_reclaimer.respawn.distance", "%s blocks from here");
         add("screen.void_reclaimer.respawn.shell", "Remote Shell %s");
         add("screen.void_reclaimer.respawn.shell.away", "In another dimension");
         add("screen.void_reclaimer.respawn.more", "+%s more");
@@ -652,7 +652,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.portal.no_lander", "No Landing Module: the way down is open, but a landing at speed is a crash");
         add("message.void_reclaimer.portal.descent_lander", "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.");
         add("message.void_reclaimer.portal.descent", "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.");
-        add("hud.void_reclaimer.death_marker", "WRECK %sm");
+        add("hud.void_reclaimer.death_marker", "WRECK %s b");
 
         add("commands.void_reclaimer.sky.era.get", "Ruined Earth sky era: %s");
         add("commands.void_reclaimer.sky.era.set", "Ruined Earth sky era set to %s");
@@ -667,7 +667,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.asteroid.unknown_size", "Unknown size: %s (small, large or giant)");
         add("commands.void_reclaimer.milestone.unknown", "Unknown milestone: %s");
         add("commands.void_reclaimer.body.reset", "Reset %s to the starter drone");
-        add("commands.void_reclaimer.body.get", "%s: %s, mass %s / %s, %s inventory slots, top speed %s m/s");
+        add("commands.void_reclaimer.body.get", "%s: %s, mass %s / %s, %s inventory slots, top speed %s b/s");
         add("commands.void_reclaimer.milestone.granted", "Granted %s to %s");
         add("commands.void_reclaimer.milestone.revoked", "Revoked %s from %s");
         add("commands.void_reclaimer.core.charged", "Filled %s Backup Core(s) of %s");
@@ -891,7 +891,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("assembly.void_reclaimer.stat.top_speed", "Top speed");
         add("assembly.void_reclaimer.stat.energy", "Energy");
         add("assembly.void_reclaimer.stat.solar", "Sun charging");
-        add("assembly.void_reclaimer.stat.health", "Hearts");
+        add("assembly.void_reclaimer.stat.health", "Health");
         add("assembly.void_reclaimer.stat.reach", "Reach");
         add("assembly.void_reclaimer.stat.intake", "Dust intake");
         add("assembly.void_reclaimer.stat.dust", "Dust storage");
@@ -1191,18 +1191,18 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ORE_PROSPECTOR.get(), "Ore Prospector");
         add(ModItems.RELIC_SCANNER.get(), "Relic Scanner");
         add("key.void_reclaimer.relic_scan", "Relic Scanner: ping");
-        add("hud.void_reclaimer.relic_scanner", "%s %s m");
+        add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
         add("hud.void_reclaimer.relic_scanner.medium", "Wreck");
         add("hud.void_reclaimer.relic_scanner.large", "Large wreck");
         add("hud.void_reclaimer.relic_scanner.huge", "Huge wreck");
         add("message.void_reclaimer.relic_scanner.no_power", "Not enough power for a long-range ping");
-        add("hud.void_reclaimer.ore_prospector", "%s %s m");
+        add("hud.void_reclaimer.ore_prospector", "%s %s b");
         add(ModItems.SIGNAL_MAPPER.get(), "Signal Mapper");
-        add("hud.void_reclaimer.signal_mapper", "±%s m");
-        add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s m");
-        add("hud.void_reclaimer.wreck_finder.shell", "Shell %s m");
-        add("hud.void_reclaimer.wreck_finder.home", "Home %s m");
+        add("hud.void_reclaimer.signal_mapper", "±%s b");
+        add("hud.void_reclaimer.wreck_finder.wreck", "Wreck %s b");
+        add("hud.void_reclaimer.wreck_finder.shell", "Shell %s b");
+        add("hud.void_reclaimer.wreck_finder.home", "Home %s b");
         add(ModItems.REPAIR_ARM.get(), "Repair Arm");
         add(ModItems.MINING_LASER.get(), "Mining Laser");
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
@@ -1238,16 +1238,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
         add("tooltip.void_reclaimer.module.dyson_solar", "+%s%% solar per Dyson tier");
-        add("tooltip.void_reclaimer.module.thruster", "Thrust %s · top speed %s m/s");
+        add("tooltip.void_reclaimer.module.thruster", "Thrust %s · top speed %s b/s");
         add("tooltip.void_reclaimer.module.side_jets", "Drift braking +%s · sideways thrust +%s");
         add("tooltip.void_reclaimer.module.storage", "+%s inventory rows · +%s dust per kind");
-        add("tooltip.void_reclaimer.module.plating", "+%s hearts");
+        add("tooltip.void_reclaimer.module.plating", "+%s health");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
         add("tooltip.void_reclaimer.module.stabiliser", "Turn rate +%s");
         add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
-        add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s m/s");
+        add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s b/s");
         add("tooltip.void_reclaimer.module.min_size", "Needs a %s body or larger");
         add("body.void_reclaimer.kind.core", "Core");
         add("body.void_reclaimer.kind.thruster", "Thruster");
@@ -1312,7 +1312,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.section", "%s section · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.core", "%s (core section) · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.budget", "budget +%s");
-        add("tooltip.void_reclaimer.section.health", "+%s hearts");
+        add("tooltip.void_reclaimer.section.health", "+%s health");
         add("tooltip.void_reclaimer.section.reach", "reach +%s");
         add("tooltip.void_reclaimer.section.intake", "intake +%s");
         add("tooltip.void_reclaimer.section.rows", "+%s rows");
@@ -1393,9 +1393,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.stats", "Body");
         add("body.void_reclaimer.stat.size", "%s (scale %s)");
         add("body.void_reclaimer.stat.mass", "Mass %s / %s");
-        add("body.void_reclaimer.stat.flight", "Accel %s · %s m/s");
+        add("body.void_reclaimer.stat.flight", "Accel %s · %s b/s");
         add("body.void_reclaimer.stat.energy", "Energy %s · sun ×%s");
-        add("body.void_reclaimer.stat.health", "%s hearts · reach +%s");
+        add("body.void_reclaimer.stat.health", "%s health · reach +%s");
         add("body.void_reclaimer.stat.dust", "Dust %s · intake ×%s");
         add("body.void_reclaimer.stat.inventory", "Inventory %s/36");
         add("body.void_reclaimer.stat.tier", "Core tier %s");
@@ -1603,8 +1603,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.dust_compressor_mk1", "Holds 600 more of every dust kind in a utility mount, with no extra inventory.");
         add("replicator.void_reclaimer.description.dust_compressor_mk2", "Holds 1200 more of every dust kind in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.dust_compressor_mk3", "Holds 2400 more of every dust kind in a utility mount. Needs a Core Mk IV.");
-        add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 2 hearts and some mass in a utility mount.");
-        add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 6 hearts and more mass in a utility mount. Needs a Core Mk III.");
+        add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 4 health and some mass in a utility mount.");
+        add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 12 health and more mass in a utility mount. Needs a Core Mk III.");
         add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
         add("replicator.void_reclaimer.description.gyro_stabiliser", "A big body turns faster with no thrust lost. Goes in a utility mount, on a Ship or larger, and needs a Core Mk III.");
         add("replicator.void_reclaimer.description.ion_shielding", "Fit it to a shell and an ion storm can't thin the link to it, so a weak link holds. Goes in a utility mount, and needs a Core Mk II.");
@@ -1628,7 +1628,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
-        add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 20 hearts and a lot of mass in a utility mount. Needs a Core Mk IV.");
+        add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.tether_anchor", "A block you can clip onto. It keeps you from drifting far away, and holding %s recalls you to it.");
         add("replicator.void_reclaimer.description.thruster_mk1", "The basic thruster module. It gives your body thrust to fly.");

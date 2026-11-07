@@ -41,7 +41,7 @@ public final class StatDelta {
         add(rows, "top_speed", before.flight().maxSpeed() * TICKS_PER_SECOND, after.flight().maxSpeed() * TICKS_PER_SECOND, true);
         add(rows, "energy", before.energyCapacity(), after.energyCapacity(), true);
         add(rows, "solar", before.solarRate(), after.solarRate(), true);
-        add(rows, "health", before.maxHealth() / 2.0, after.maxHealth() / 2.0, true);
+        add(rows, "health", before.maxHealth(), after.maxHealth(), true);
         add(rows, "reach", before.reach(), after.reach(), true);
         add(rows, "intake", before.dustIntake(), after.dustIntake(), true);
         add(rows, "dust", before.dustCapacity(), after.dustCapacity(), true);

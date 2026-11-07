@@ -32,7 +32,7 @@ class HudSlotsTest {
     private static final int[] TOP_CENTRE = {DustSensorLayer.LINE, DustSensorLayer.LINE, DustSensorLayer.BAR_PIECE, HudPiece.ROW, HudPiece.ROW};
     /** The sensor's bar, the narrowest the top centre gets with its tallest pieces showing. */
     private static final int SENSOR_BAR = 100;
-    /** The speed line at its usual longest, "99.9 m/s": it should show whole on every screen. */
+    /** The speed line at its usual longest, "99.9 b/s": it should show whole on every screen. */
     private static final int SPEED_WIDTH = 48;
     /** The dust meter with the four built-in kinds and amounts of up to four digits. */
     private static final int METER_KINDS = 4;

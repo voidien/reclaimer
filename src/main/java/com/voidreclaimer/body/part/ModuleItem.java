@@ -45,7 +45,7 @@ public class ModuleItem extends Item {
                 String.format(Locale.ROOT, "%.3f", t.sideBrake()), String.format(Locale.ROOT, "%.3f", t.sideThrust())).withStyle(ChatFormatting.GRAY)));
         stats.storage().ifPresent(s -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.storage", s.rows(),
                 fmt(s.dustCapacity())).withStyle(ChatFormatting.GRAY)));
-        stats.plating().ifPresent(p -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.plating", fmt(p.health() / 2f))
+        stats.plating().ifPresent(p -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.plating", fmt(p.health()))
                 .withStyle(ChatFormatting.GRAY)));
         stats.afterburner().ifPresent(a -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.afterburner", fmt(a.speedFactor()), fmt(a.burnSeconds()),
                 fmt(a.cooldownSeconds()), fmt(a.energyPerSecond())).withStyle(ChatFormatting.GRAY)));
