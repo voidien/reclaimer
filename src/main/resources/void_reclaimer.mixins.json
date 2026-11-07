@@ -33,6 +33,7 @@
     "ServerGamePacketListenerImplAccessor"
   ],
   "client": [
+    "AdvancementTabStartMixin",
     "CameraPhotoMixin",
     "ParticleEngineAccessor",
     "RenderClassesFirstMixin"

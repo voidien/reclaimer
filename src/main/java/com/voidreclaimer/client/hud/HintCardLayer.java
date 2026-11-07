@@ -11,6 +11,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
@@ -60,7 +61,7 @@ public final class HintCardLayer {
             showing = null;
             return;
         }
-        if (mc.options.hideGui) {
+        if (mc.options.hideGui || mc.screen instanceof ChatScreen) {
             return;
         }
         Font font = mc.font;

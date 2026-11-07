@@ -1051,7 +1051,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("toast.void_reclaimer.read", "Press %s to read it in the Logs.");
         // One-time hint cards (BuiltinHints): what came online, then what to do with the bound key.
         add("hint.void_reclaimer.flight.title", "Thrusters online");
-        add("hint.void_reclaimer.flight.text", "%1$s %2$s %3$s %4$s thrust along my view, %5$s and %6$s up and down. "
+        add("hint.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. "
                 + "Let go and the dampener stops me; %7$s switches it off.");
         add("hint.void_reclaimer.dust_sensor.title", "Dust Sensor online");
         add("hint.void_reclaimer.dust_sensor.text", "%s sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is.");
@@ -1063,7 +1063,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.low_power.text", "Thrusters, tools and the Replicator are offline until I recover. Sunlight recharges me; "
                 + "in the dark a trickle still does.");
         add("hint.void_reclaimer.helm.title", "Helm linked");
-        add("hint.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s %2$s %3$s %4$s push it along my view, %5$s and %6$s up and down, "
+        add("hint.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s push it along my view, %5$s and %6$s up and down, "
                 + "%7$s and %8$s roll it. %9$s gets me up.");
         add("jei.void_reclaimer.time", "%s s");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
