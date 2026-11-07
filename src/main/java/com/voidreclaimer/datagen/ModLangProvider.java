@@ -561,6 +561,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.TERRAFORMING_SPIRE.get(), "Terraforming Spire");
         add(ModItems.PLANETARY_GRID.get(), "Planetary Grid");
         add("hud.void_reclaimer.planetary_grid", "%s of 16 sectors restored");
+        add("hud.void_reclaimer.planetary_grid.in_progress", "%s in progress");
         add("message.void_reclaimer.spire.started", "The tower is charging for a Genesis Pulse.");
         add("message.void_reclaimer.spire.no_catalyst", "The Spire needs an Atmospheric Catalyst Core.");
         add("message.void_reclaimer.spire.no_water", "The Spire's tank needs more Purified Water.");
@@ -929,6 +930,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.holo.ship", "Showing: its vessel in miniature");
         add("goggles.void_reclaimer.holo.map", "Showing: a map of the blocks around it");
         add("goggles.void_reclaimer.holo.network", "Showing: the relay network");
+        add("goggles.void_reclaimer.holo.mode", "Showing: %s");
         add("goggles.void_reclaimer.holo.next", "Sneak-use: the next readout");
         add("goggles.void_reclaimer.station.replicator", "The Replicator works %s× as fast within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");

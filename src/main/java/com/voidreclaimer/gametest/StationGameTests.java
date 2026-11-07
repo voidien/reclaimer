@@ -111,6 +111,86 @@ public final class StationGameTests {
     }
 
     /**
+     * UI 6.1: the check counts what a Station Core would gather and changes nothing; past the limit it says where the fill stopped,
+     * and assembling still does what the check said.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aStationPreviewCountsWhatItWouldGather(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(117_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("Preview");
+            StationAssembly.Check check = StationAssembly.check(core);
+            helper.assertTrue(check.ok() && !check.setDown() && check.blocks() == 4 && check.problems().isEmpty(), "the preview of a 4-block hull: " + check);
+            helper.assertTrue(check.cells().containsAll(List.of(pos, pos.south(), pos.south(2), pos.south(3))), "the cells: " + check.cells());
+            helper.assertTrue(core.ship() == null && space.getBlockState(pos).is(ModBlocks.STATION_CORE.get()), "the preview assembled the hull");
+            int limit = com.voidreclaimer.Config.STATION_MAX_BLOCKS.get();
+            StationAssembly.Check tooBig;
+            try {
+                com.voidreclaimer.Config.STATION_MAX_BLOCKS.set(3);
+                tooBig = StationAssembly.check(core);
+            } finally {
+                com.voidreclaimer.Config.STATION_MAX_BLOCKS.set(limit);
+            }
+            helper.assertTrue(tooBig.outcome() == StationAssembly.Result.TOO_BIG && tooBig.limit() == 3, "4 blocks past a limit of 3: " + tooBig);
+            helper.assertTrue(tooBig.blocks() == 3 && !tooBig.cells().contains(pos.south(3)), "the fill past the limit reached " + tooBig.cells());
+            helper.assertTrue(tooBig.problems().equals(List.of(pos.south(2))), "the fill stopped at " + tooBig.problems());
+            helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "the hull the preview passed did not assemble");
+            command(server, space, pos, "sable remove @e[name=Preview,limit=1]");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * UI 6.1: the check before setting a station down gives where each block would land, which landing blocks are in the way, and how
+     * far it leans when it is not level; none of it moves the station.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSetDownPreviewSaysWhatIsInTheWay(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(117_400, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("Landing");
+            helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
+            helper.runAfterDelay(5, () -> {
+                StationCoreBlockEntity aboard = coreOf(space, "Landing");
+                helper.assertTrue(aboard != null && aboard.ship() != null, "no station");
+                StationAssembly.Check clear = StationAssembly.check(aboard);
+                helper.assertTrue(clear.ok() && clear.setDown() && clear.blocks() == 4, "the set-down preview: " + clear);
+                helper.assertTrue(clear.cells().containsAll(List.of(pos, pos.south(), pos.south(2), pos.south(3))), "it would land on " + clear.cells());
+                space.setBlock(pos.south(2), Blocks.OBSIDIAN.defaultBlockState(), 3);
+                StationAssembly.Check blocked = StationAssembly.check(aboard);
+                space.setBlock(pos.south(2), Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(blocked.outcome() == StationAssembly.Result.BLOCKED && blocked.problems().equals(List.of(pos.south(2))),
+                        "obsidian in the landing: " + blocked);
+                helper.assertTrue(aboard.ship() != null && !aboard.isRemoved(), "the preview set the station down");
+                var ship = aboard.ship();
+                var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+                Quaterniond leaning = new Quaterniond().rotateX(Math.toRadians(20.0));
+                body.teleport(new Vector3d(ship.logicalPose().position()), leaning);
+                helper.runAfterDelay(5, () -> {
+                    StationCoreBlockEntity tilted = coreOf(space, "Landing");
+                    StationAssembly.Check leans = tilted == null ? null : StationAssembly.check(tilted);
+                    command(server, space, pos, "sable remove @e[name=Landing,limit=1]");
+                    helper.assertTrue(leans != null && leans.outcome() == StationAssembly.Result.NOT_LEVEL, "a station leaning 20 degrees: " + leans);
+                    helper.assertTrue(Math.abs(leans.tilt() - 20.0) < 1.0, "it leans " + leans.tilt() + " degrees, not 20");
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A busy Fabricator lifted into a station and set down again keeps its queue and output, and drops nothing. Sable copies a block, then
      * removes the old one: a block that drops its items when removed would make them twice ({@code FabricatorBlockEntity}, Clearable).
      * What it holds is counted as two per plank its jobs took and one per stick in its output, which a stick job finishing leaves the same.

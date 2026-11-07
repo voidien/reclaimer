@@ -5,6 +5,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import dev.simulated_team.simulated.util.SimAssemblyHelper;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -42,26 +43,152 @@ public final class StationAssembly {
         player.displayClientMessage(message(core, result), true);
     }
 
-    /** Everything connected to the core becomes one station named after it. */
-    public static Result assemble(StationHeart core) {
-        if (!(core.getLevel() instanceof ServerLevel level)) {
-            return Result.FAILED;
+    /**
+     * What sneak-use at a heart would do now, without doing it (UI 6.1): assemble when the heart sits in the world, set the station
+     * down when it is one.
+     *
+     * @param setDown  whether it would set the station down rather than assemble it
+     * @param outcome  what the action would return: {@link Result#ASSEMBLED} or {@link Result#DISASSEMBLED} when it would work
+     * @param blocks   the blocks it would gather, or the station's blocks when setting down
+     * @param limit    the most blocks the heart assembles
+     * @param cells    in world coordinates: what would be gathered, or where the station's blocks would land
+     * @param problems in world coordinates: where the fill stopped ({@link Result#TOO_BIG}), the landing blocks in the way
+     *                 ({@link Result#BLOCKED}), those outside the world ({@link Result#OUTSIDE_WORLD}) or the clamps holding a ship
+     *                 ({@link Result#DOCKED}); empty otherwise
+     * @param tilt     how far the station leans from level, in degrees; 0 while the heart sits in the world
+     */
+    public record Check(boolean setDown, Result outcome, int blocks, int limit, List<BlockPos> cells, List<BlockPos> problems, double tilt) {
+        public Check {
+            cells = List.copyOf(cells);
+            problems = List.copyOf(problems);
         }
-        if (core.ship() != null) {
-            return Result.ALREADY_ASSEMBLED;
+
+        static Check failed(boolean setDown, Result outcome, int limit) {
+            return new Check(setDown, outcome, 0, limit, List.of(), List.of(), 0.0);
         }
-        BlockPos pos = core.getBlockPos();
-        SubLevelAssemblyHelper.GatherResult gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, core.maxBlocks(), null);
+
+        /** Whether the action would work. */
+        public boolean ok() {
+            return outcome == Result.ASSEMBLED || outcome == Result.DISASSEMBLED;
+        }
+    }
+
+    /** What sneak-use at {@code heart} would do now: {@link #checkAssembly} or {@link #checkSetDown}. Changes nothing. */
+    public static Check check(StationHeart heart) {
+        return heart.ship() == null ? checkAssembly(heart) : checkSetDown(heart);
+    }
+
+    /** What assembling would gather now. */
+    public static Check checkAssembly(StationHeart heart) {
+        return gather(heart).check();
+    }
+
+    /** A fill from the heart and what it means; {@code result} is null when there is nothing to assemble. */
+    private record Gathered(Check check, SubLevelAssemblyHelper.GatherResult result) {}
+
+    private static Gathered gather(StationHeart heart) {
+        int limit = heart.maxBlocks();
+        if (!(heart.getLevel() instanceof ServerLevel level)) {
+            return new Gathered(Check.failed(false, Result.FAILED, limit), null);
+        }
+        if (heart.ship() != null) {
+            return new Gathered(Check.failed(false, Result.ALREADY_ASSEMBLED, limit), null);
+        }
+        BlockPos pos = heart.getBlockPos();
+        SubLevelAssemblyHelper.GatherResult gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, limit, null);
         switch (gathered.assemblyState()) {
-            case NO_BLOCKS -> { return Result.NOTHING; }
-            case TOO_MANY_BLOCKS -> { return Result.TOO_BIG; }
+            case NO_BLOCKS -> { return new Gathered(Check.failed(false, Result.NOTHING, limit), null); }
+            case TOO_MANY_BLOCKS -> { return new Gathered(tooBig(level, pos, limit, gathered), null); }
             default -> { }
         }
         if (gathered.blocks() == null || gathered.blocks().size() < 2) {
-            return Result.NOTHING;
+            return new Gathered(Check.failed(false, Result.NOTHING, limit), null);
         }
+        List<BlockPos> cells = new ArrayList<>(gathered.blocks());
+        return new Gathered(new Check(false, Result.ASSEMBLED, cells.size(), limit, cells, List.of(), 0.0), gathered);
+    }
+
+    /** A hull past the heart's limit: the cells the fill reached, and the ones where it stopped with more beyond. */
+    private static Check tooBig(ServerLevel level, BlockPos pos, int limit, SubLevelAssemblyHelper.GatherResult gathered) {
+        java.util.function.Predicate<BlockPos> solid = at -> !level.getBlockState(at).isAir();
+        // Sable may not hand back what it reached when it gives up; the same capped fill finds it then.
+        Collection<BlockPos> reached = gathered.blocks() == null || gathered.blocks().isEmpty()
+                ? AssemblyCells.flood(pos, limit, solid) : gathered.blocks();
+        List<BlockPos> stopped = AssemblyCells.frontier(reached, solid);
+        return new Check(false, Result.TOO_BIG, reached.size(), limit, new ArrayList<>(reached), stopped, 0.0);
+    }
+
+    /** What setting the station down would do now: where each block would land, and which landing blocks are a problem. */
+    public static Check checkSetDown(StationHeart heart) {
+        int limit = heart.maxBlocks();
+        if (!(heart.getLevel() instanceof ServerLevel level)) {
+            return Check.failed(true, Result.FAILED, limit);
+        }
+        ServerSubLevel ship = heart.ship();
+        if (ship == null) {
+            return Check.failed(true, Result.NOT_ASSEMBLED, limit);
+        }
+        double tilt = StationMath.tiltDegrees(ship.logicalPose().orientation());
+        List<BlockPos> blocks = blocksOf(level, ship);
+        if (!StationMath.isLevel(ship.logicalPose().orientation(), StationMath.LEVEL_TOLERANCE_DEGREES)) {
+            return new Check(true, Result.NOT_LEVEL, blocks.size(), limit, List.of(), List.of(), tilt);
+        }
+        if (blocks.isEmpty()) {
+            return new Check(true, Result.NOTHING, 0, limit, List.of(), List.of(), tilt);
+        }
+        // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the world cannot honour (as at the portal).
+        List<BlockPos> clamps = new ArrayList<>();
+        for (BlockPos block : blocks) {
+            if (level.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                clamps.add(BlockPos.containing(ship.logicalPose().transformPosition(Vec3.atCenterOf(block))));
+            }
+        }
+        if (!clamps.isEmpty()) {
+            return new Check(true, Result.DOCKED, blocks.size(), limit, List.of(), clamps, tilt);
+        }
+        SubLevelAssemblyHelper.AssemblyTransform transform = landing(level, heart, ship);
+        List<BlockPos> cells = new ArrayList<>(blocks.size());
+        List<BlockPos> outside = new ArrayList<>();
+        List<BlockPos> inTheWay = new ArrayList<>();
+        for (BlockPos block : blocks) {
+            BlockPos where = transform.apply(block).immutable();
+            cells.add(where);
+            // Past the top or bottom of the world every block reads as air, and one set there is lost.
+            if (level.isOutsideBuildHeight(where)) {
+                outside.add(where);
+                continue;
+            }
+            BlockState there = level.getBlockState(where);
+            if (!there.isAir() && !there.canBeReplaced()) {
+                inTheWay.add(where);
+            }
+        }
+        if (!outside.isEmpty()) {
+            return new Check(true, Result.OUTSIDE_WORLD, blocks.size(), limit, cells, outside, tilt);
+        }
+        if (!inTheWay.isEmpty()) {
+            return new Check(true, Result.BLOCKED, blocks.size(), limit, cells, inTheWay, tilt);
+        }
+        return new Check(true, Result.DISASSEMBLED, blocks.size(), limit, cells, List.of(), tilt);
+    }
+
+    /** How the station's blocks map into the world when it is set down: about its heart, snapped to the nearest quarter turn. */
+    private static SubLevelAssemblyHelper.AssemblyTransform landing(ServerLevel level, StationHeart heart, ServerSubLevel ship) {
+        int turns = StationMath.quarterTurns(ship.logicalPose().orientation());
+        BlockPos anchor = heart.getBlockPos();
+        BlockPos target = BlockPos.containing(ship.logicalPose().transformPosition(Vec3.atCenterOf(anchor)));
+        return new SubLevelAssemblyHelper.AssemblyTransform(anchor, target, turns, StationMath.blockRotation(turns), level);
+    }
+
+    /** Everything connected to the core becomes one station named after it. */
+    public static Result assemble(StationHeart core) {
+        Gathered gathered = gather(core);
+        if (!gathered.check().ok() || !(core.getLevel() instanceof ServerLevel level)) {
+            return gathered.check().outcome();
+        }
+        BlockPos pos = core.getBlockPos();
         String name = core.stationName();
-        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, pos, gathered.blocks(), gathered.boundingBox());
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, pos, gathered.result().blocks(), gathered.result().boundingBox());
         if (ship == null || ship.getMassTracker() == null || ship.getMassTracker().isInvalid()) {
             return Result.FAILED;
         }
@@ -75,42 +202,15 @@ public final class StationAssembly {
 
     /** The station's blocks go back into the world where the station is, turned to the nearest quarter turn. */
     public static Result disassemble(StationHeart core) {
-        if (!(core.getLevel() instanceof ServerLevel level)) {
-            return Result.FAILED;
+        Check check = checkSetDown(core);
+        if (!check.ok() || !(core.getLevel() instanceof ServerLevel level) || core.ship() == null) {
+            return check.outcome();
         }
         ServerSubLevel ship = core.ship();
-        if (ship == null) {
-            return Result.NOT_ASSEMBLED;
-        }
-        if (!StationMath.isLevel(ship.logicalPose().orientation(), StationMath.LEVEL_TOLERANCE_DEGREES)) {
-            return Result.NOT_LEVEL;
-        }
         int turns = StationMath.quarterTurns(ship.logicalPose().orientation());
         Rotation rotation = StationMath.blockRotation(turns);
         BlockPos anchor = core.getBlockPos();
         BlockPos target = BlockPos.containing(ship.logicalPose().transformPosition(Vec3.atCenterOf(anchor)));
-        List<BlockPos> blocks = blocksOf(level, ship);
-        if (blocks.isEmpty()) {
-            return Result.NOTHING;
-        }
-        // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the world cannot honour (as at the portal).
-        for (BlockPos block : blocks) {
-            if (level.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
-                return Result.DOCKED;
-            }
-        }
-        SubLevelAssemblyHelper.AssemblyTransform transform = new SubLevelAssemblyHelper.AssemblyTransform(anchor, target, turns, rotation, level);
-        for (BlockPos block : blocks) {
-            BlockPos where = transform.apply(block);
-            // Past the top or bottom of the world every block reads as air, and one set there is lost.
-            if (level.isOutsideBuildHeight(where)) {
-                return Result.OUTSIDE_WORLD;
-            }
-            BlockState there = level.getBlockState(where);
-            if (!there.isAir() && !there.canBeReplaced()) {
-                return Result.BLOCKED;
-            }
-        }
         SimAssemblyHelper.disassembleSubLevel(level, ship, anchor, target, rotation, true);
         return Result.DISASSEMBLED;
     }
