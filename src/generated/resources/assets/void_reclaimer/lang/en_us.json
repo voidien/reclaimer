@@ -1639,6 +1639,8 @@
   "screen.void_reclaimer.monolith.nothing_new": "Archive: nothing new in this",
   "screen.void_reclaimer.monolith.power": "Power: %s%%",
   "screen.void_reclaimer.monolith.raise_shield": "Raise the Shield",
+  "screen.void_reclaimer.monolith.raise_shield.not_ready": "Charge all four Shield Pylons first.",
+  "screen.void_reclaimer.monolith.shield_up": "The Climate Shield is up.",
   "screen.void_reclaimer.monolith.tributes": "Tributes",
   "screen.void_reclaimer.monolith.trust": "Trust: %s of %s, %s",
   "screen.void_reclaimer.monolith.trust.0": "wary",
