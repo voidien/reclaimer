@@ -3,6 +3,7 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustField;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import com.voidreclaimer.dust.DustKinds;
@@ -32,8 +33,19 @@ public final class DustMeterLayer {
 
     private static final Map<ResourceLocation, Integer> SHOWN = new HashMap<>();
     private static long lastChange;
+    /** The kinds in order, sorted once a tick rather than for each row of each frame. */
+    private static final PerTick<List<DustKinds.Entry>> KINDS = new PerTick<>();
+    /** Whether the body is in a cloud, sampled once a tick. */
+    private static final PerTick<Boolean> IN_CLOUD = new PerTick<>();
+    /** Where the meter ends on the right, measured once a tick. */
+    private static final PerTick<Integer> RIGHT = new PerTick<>();
 
     private DustMeterLayer() {}
+
+    /** The dust kinds, one row each, in display order. */
+    private static List<DustKinds.Entry> kinds(Player player) {
+        return KINDS.get(player.registryAccess(), () -> DustKinds.all(player.registryAccess()));
+    }
 
     /** Whether the meter shows for {@code player}: in deep space, or anywhere while they carry dust. */
     static boolean shown(Player player) {
@@ -42,7 +54,7 @@ public final class DustMeterLayer {
 
     /** Where the meter ends at the top left, one row per dust kind, or 0 when it isn't shown; the pinned objective goes under it. */
     static int bottom(Player player) {
-        return shown(player) ? bottom(DustKinds.all(player.registryAccess()).size()) : 0;
+        return shown(player) ? bottom(kinds(player).size()) : 0;
     }
 
     /** Where the meter ends with {@code kinds} rows. */
@@ -52,15 +64,17 @@ public final class DustMeterLayer {
 
     /** Where the meter ends on the right this frame, past its longest amount, or 0 when it isn't shown; the top centre keeps clear of it. */
     static int right(Font font, Player player) {
-        if (!shown(player)) {
-            return 0;
-        }
-        DustData dust = player.getData(ModAttachments.DUST);
-        int widest = 0;
-        for (DustKinds.Entry entry : DustKinds.all(player.registryAccess())) {
-            widest = Math.max(widest, font.width(Integer.toString(Mth.floor(dust.get(entry.id())))));
-        }
-        return right(widest);
+        return RIGHT.get(player, () -> {
+            if (!shown(player)) {
+                return 0;
+            }
+            DustData dust = player.getData(ModAttachments.DUST);
+            int widest = 0;
+            for (DustKinds.Entry entry : kinds(player)) {
+                widest = Math.max(widest, font.width(Integer.toString(Mth.floor(dust.get(entry.id())))));
+            }
+            return right(widest);
+        });
     }
 
     /** Where the meter ends on the right with amounts {@code amountWidth} px wide at most. */
@@ -83,7 +97,7 @@ public final class DustMeterLayer {
         }
         long now = player.level().getGameTime();
         boolean changed = false;
-        for (DustKinds.Entry entry : DustKinds.all(player.registryAccess())) {
+        for (DustKinds.Entry entry : kinds(player)) {
             int shown = Mth.floor(dust.get(entry.id()));
             Integer before = SHOWN.put(entry.id(), shown);
             changed |= before != null && before != shown;
@@ -91,11 +105,11 @@ public final class DustMeterLayer {
         if (changed || lastChange == 0 || lastChange > now) {
             lastChange = now;
         }
-        DustField field = DustField.of(player.level());
-        boolean inCloud = field != null && field.sample(player.getBoundingBox().getCenter()).inCloud();
+        boolean inCloud = IN_CLOUD.get(player, () -> {
+            DustField field = DustField.of(player.level());
+            return field != null && field.sample(player.getBoundingBox().getCenter()).inCloud();
+        });
         float alpha = DustMeterFade.alpha(now - lastChange, inCloud || mc.screen != null);
-        int alphaBits = Math.round(alpha * 255) << 24;
-
         drawRows(graphics, mc, player, X, Y, alpha, mc.screen != null, HudBackground.of(TRACK));
     }
 
@@ -107,7 +121,7 @@ public final class DustMeterLayer {
         DustData dust = player.getData(ModAttachments.DUST);
         int alphaBits = Math.round(alpha * 255) << 24;
         float capacity = DustData.capacity(player);
-        for (DustKinds.Entry entry : DustKinds.all(player.registryAccess())) {
+        for (DustKinds.Entry entry : kinds(player)) {
             float amount = dust.get(entry.id());
             int color = alphaBits | (entry.kind().color() & 0xFFFFFF);
             DustIcons.draw(graphics, player.registryAccess(), entry.id(), x, y, alpha);
