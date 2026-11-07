@@ -1,6 +1,7 @@
 package com.voidreclaimer;
 
 import com.voidreclaimer.link.ShellPrices;
+import com.voidreclaimer.ship.DockingApproach;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -17,6 +18,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue SPAWN_Z;
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
+    public static final ModConfigSpec.DoubleValue DOCKING_RANGE;
     public static final ModConfigSpec.BooleanValue WEATHER_ENABLED;
     public static final ModConfigSpec.DoubleValue WEATHER_ROCK_DAMAGE;
     public static final ModConfigSpec.DoubleValue WEATHER_GAP_MIN_HOURS;
@@ -496,6 +498,8 @@ public final class Config {
         BUILDER.comment("Vessels.").push("ship");
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);
+        DOCKING_RANGE = BUILDER.comment("How far from a free Docking Clamp on another vessel, in blocks from the hull, a Helm starts docking mode: the HUD's target and rows and CC's getApproach().")
+                .defineInRange("dockingRange", DockingApproach.DEFAULT_RANGE, 1.0, 512.0);
         BUILDER.pop();
 
         BUILDER.comment("Stations.").push("station");

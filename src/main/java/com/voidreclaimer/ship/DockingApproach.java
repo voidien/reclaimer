@@ -33,8 +33,8 @@ import org.joml.Vector3d;
  */
 public record DockingApproach(String station, double distance, double closing, double[] drift, double yaw, double level,
                               double tolerance, boolean powered, boolean faceClear, DockingClampBlockEntity.Status refused, Vec3 point) {
-    /** How far from a clamp, in blocks from the hull, a Helm starts showing the approach. */
-    public static final double RANGE = 64.0;
+    /** How far from a clamp, in blocks from the hull, a Helm starts showing the approach, unless config {@code ship.dockingRange} says otherwise. */
+    public static final double DEFAULT_RANGE = 64.0;
 
     public static final StreamCodec<ByteBuf, DockingApproach> STREAM_CODEC = StreamCodec.of(DockingApproach::write, DockingApproach::read);
 
@@ -46,11 +46,11 @@ public record DockingApproach(String station, double distance, double closing, d
         return powered && faceClear && yaw <= tolerance && level <= tolerance;
     }
 
-    /** The nearest clamp within {@link #RANGE} of {@code ship}'s hull that holds nothing and stands on another ship; null if none. */
+    /** The nearest clamp within {@code range} blocks of {@code ship}'s hull that holds nothing and stands on another ship; null if none. */
     @Nullable
-    static DockingClampBlockEntity nearestClamp(ServerLevel level, ServerSubLevel ship) {
+    static DockingClampBlockEntity nearestClamp(ServerLevel level, ServerSubLevel ship, double range) {
         DockingClampBlockEntity best = null;
-        double bestDistance = RANGE;
+        double bestDistance = range;
         for (DockingClampBlockEntity clamp : DockingClampBlockEntity.loaded(level)) {
             if (clamp.isDocked()) {
                 continue;

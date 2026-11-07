@@ -20,8 +20,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Docking mode (UI 5.3b), in the centre slot while piloting near a free Docking Clamp on another ship (the Helm's
  * {@link DockingApproach}, worked out on the server): a target on the cell in front of the clamp's face, and under the crosshair the way
- * in, top first: the station and how far the hull is from that cell, how fast it closes on the face, how far the vessel is turned and
- * leaning against the clamp's tolerance, then whether the clamp would take it on touching, or why not. Off the screen the target waits at
+ * in, top first: the station and how far the hull is from that cell, how fast it closes on the face, how fast it drifts across the way
+ * in (right or left, up or down, in the Helm's frame), how far the vessel is turned and leaning against the clamp's tolerance, then
+ * whether the clamp would take it on touching, or why not. Off the screen the target waits at
  * the edge in its direction, dim, like the prograde marker.
  */
 public final class DockingLayer {
@@ -39,16 +40,22 @@ public final class DockingLayer {
             "#.........#",
             "#.........#",
             "###.....###");
-    /** The block's first row, this far under the screen's middle: clear of the crosshair. */
-    static final int BELOW_CENTRE = 14;
-    /** The block's rows: the station, the closing speed, the alignment, the verdict. */
-    static final int ROWS = 4;
+    /**
+     * The block's first row, this far under the screen's middle: 4 px clear of the crosshair, and high enough that its five rows end over
+     * vanilla's armour row at its highest (a huge health bar on a 240 px tall screen; HudSlotsTest).
+     */
+    static final int BELOW_CENTRE = 12;
+    /** The block's rows: the station, the closing speed, the sideways drift, the alignment, the verdict. */
+    static final int ROWS = 5;
     /**
      * The widest a row is drawn, 188 px: the hotbar and the gaps either side of it less 2 px each way, so the block never reaches the
      * pilot's tall stack right of the hotbar. A longer row (a station's long name) is cut. Every built-in row fits (DockingLayerTest).
      */
     static final int WIDEST = 2 * (HudSlots.HOTBAR_HALF + HudSlots.BESIDE_HOTBAR) - 4;
-    /** Under this, in blocks a second, the hull is holding still against the face rather than backing off. */
+    /**
+     * Under this, in blocks a second, the hull is holding still against the face rather than backing off, and holding still across the
+     * way in rather than drifting.
+     */
     static final double BACKING_OFF = 0.05;
     private static final int COLOR = 0xFF9FE8FF;
     private static final int COLOR_DIM = 0xFF6F8A99;
@@ -57,8 +64,17 @@ public final class DockingLayer {
 
     private DockingLayer() {}
 
-    /** One row of the block: its text and colour. */
-    record Row(Component text, int colour) {}
+    /** One row of the block: its text, a shorter form for a small screen (the same when it has none), and its colour. */
+    record Row(Component text, Component shortText, int colour) {
+        Row(Component text, int colour) {
+            this(text, text, colour);
+        }
+
+        /** The form drawn in {@code room} px: the full one when it fits, else the short one (cut, if even that is too wide). */
+        Component in(Font font, int room) {
+            return font.width(text) <= room ? text : shortText;
+        }
+    }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
@@ -76,7 +92,7 @@ public final class DockingLayer {
         int room = room(width, height, PilotHudLayer.widestRow(font));
         int y = top(height);
         for (Row row : rows(approach)) {
-            var shown = HudPiece.cut(font, row.text(), room);
+            var shown = HudPiece.cut(font, row.in(font, room), room);
             graphics.drawString(font, shown, width / 2 - font.width(shown) / 2, y, row.colour());
             y += HudPiece.ROW;
         }
@@ -94,7 +110,7 @@ public final class DockingLayer {
     }
 
     /**
-     * How wide the block's rows may be: {@link #WIDEST}, but on a small screen (under 382 x 287 GUI px), where the pilot's rows over the
+     * How wide the block's rows may be: {@link #WIDEST}, but on a small screen (under 382 x 304 GUI px), where the pilot's rows over the
      * attitude box are pushed right by the screen's edge and stand beside the block, only the room between them and the middle, both
      * sides alike. {@code widestAttitudeRow} is the widest of those rows ({@link PilotHudLayer#widestRow}).
      */
@@ -122,8 +138,32 @@ public final class DockingLayer {
                 : Component.translatable("hud.void_reclaimer.docking.closing", one(Math.max(0.0, a.closing())));
         Component align = Component.translatable("hud.void_reclaimer.docking.align", whole(a.yaw()), whole(a.level()), whole(a.tolerance()));
         boolean aligned = aligned(a);
-        return List.of(new Row(station, COLOR), new Row(closing, COLOR), new Row(align, aligned ? COLOR : Kit.CAUTION),
+        return List.of(new Row(station, COLOR), new Row(closing, COLOR), drift(a), new Row(align, aligned ? COLOR : Kit.CAUTION),
                 new Row(Component.translatable(verdict(a)), verdictColour(a)));
+    }
+
+    /**
+     * The sideways drift row: the vessel's speed across the way in, from the approach's {@code drift} (right, then up, in the Helm's
+     * frame, as CC's {@code getApproach()} gives them; forward is the closing row's). Each axis says which way it goes and how fast; the
+     * short form names the ways by a letter, as the pilot's axis rows do. "NO SIDEWAYS DRIFT" while both are under {@link #BACKING_OFF}.
+     */
+    static Row drift(DockingApproach a) {
+        double right = a.drift().length > 1 ? a.drift()[1] : 0.0;
+        double up = a.drift().length > 2 ? a.drift()[2] : 0.0;
+        if (Math.abs(right) < BACKING_OFF && Math.abs(up) < BACKING_OFF) {
+            return new Row(Component.translatable("hud.void_reclaimer.docking.drift_none"), COLOR);
+        }
+        // A way under the dead band reads as right or up at 0.0, never as a sign flickering on noise.
+        String side = right <= -BACKING_OFF ? "hud.void_reclaimer.pilot.left" : "hud.void_reclaimer.pilot.right";
+        String rise = up <= -BACKING_OFF ? "hud.void_reclaimer.pilot.down" : "hud.void_reclaimer.pilot.up";
+        double across = Math.abs(right) < BACKING_OFF ? 0.0 : Math.abs(right);
+        double rising = Math.abs(up) < BACKING_OFF ? 0.0 : Math.abs(up);
+        return new Row(driftText(side, across, rise, rising, ""), driftText(side, across, rise, rising, ".short"), COLOR);
+    }
+
+    private static Component driftText(String side, double right, String rise, double up, String form) {
+        return Component.translatable("hud.void_reclaimer.docking.drift", Component.translatable(side + form), one(right),
+                Component.translatable(rise + form), one(up));
     }
 
     /** Whether the vessel is turned and leaning within the clamp's tolerance. */
