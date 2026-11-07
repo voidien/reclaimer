@@ -59,7 +59,7 @@ class AttitudeTest {
     void theReadoutRoundTripsThroughItsCodec() {
         HelmBlockEntity.Readout readout = new HelmBlockEntity.Readout(true, 7, new double[] {1, 0, 0.5, 0.5, 0, 0},
                 new double[] {0, 0, 0, 0, 1, 1}, 1200, 4000, 8000, 16000, new double[] {3, -0.5, 0.25}, new double[] {0, 10, -45},
-                new Attitude(12.5, -30, 270));
+                new Attitude(12.5, -30, 270), "Kestrel", true, "Test Station");
         ByteBuf buf = Unpooled.buffer();
         HelmBlockEntity.Readout.STREAM_CODEC.encode(buf, readout);
         HelmBlockEntity.Readout back = HelmBlockEntity.Readout.STREAM_CODEC.decode(buf);
@@ -74,6 +74,10 @@ class AttitudeTest {
         org.junit.jupiter.api.Assertions.assertArrayEquals(readout.velocity(), back.velocity(), EPS);
         org.junit.jupiter.api.Assertions.assertArrayEquals(readout.spin(), back.spin(), EPS);
         assertEquals(readout.attitude(), back.attitude());
+        assertEquals("Kestrel", back.vessel());
+        assertEquals(true, back.docked());
+        assertEquals("Test Station", back.dockedTo());
+        assertEquals(0, buf.readableBytes(), "the codec left bytes unread");
         assertEquals(Math.sqrt(9 + 0.25 + 0.0625), back.speed(), EPS);
     }
 }

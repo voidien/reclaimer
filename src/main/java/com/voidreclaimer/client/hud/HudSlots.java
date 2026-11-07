@@ -36,9 +36,9 @@ public final class HudSlots {
     public static final int CHAT_BOTTOM = 40;
     /** Between the chat and what it rises over. */
     public static final int CHAT_GAP = 1;
-    /** Half the pilot's attitude box, and the rows over it while on a ship (the heading, then pitch and roll). */
+    /** Half the pilot's attitude box, and the rows over it while on a ship (the vessel or where it is docked, the heading, then pitch and roll). */
     public static final int ATTITUDE_HALF = 22;
-    public static final int ATTITUDE_ROWS = 2;
+    public static final int ATTITUDE_ROWS = 3;
     /** Between the attitude box's outline and the hotbar's left end, and between it and the screen's bottom. */
     public static final int ATTITUDE_BESIDE = 10;
     public static final int ATTITUDE_ABOVE = 13;

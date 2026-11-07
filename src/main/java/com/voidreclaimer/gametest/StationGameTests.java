@@ -579,7 +579,10 @@ public final class StationGameTests {
         });
     }
 
-    /** A pilot stays in the chair when their ship docks and when it is let go: the Helm moves between plots, and the seat goes with it. */
+    /**
+     * A pilot stays in the chair when their ship docks and when it is let go: the Helm moves between plots, and the seat goes with it.
+     * The Helm's readout says it is docked, and where, while the clamp holds it, and names the vessel again once it is let go.
+     */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aPilotStaysInTheChairThroughDockingAndRelease(GameTestHelper helper) {
         BlockPos pos = new BlockPos(103_400, 200, 3_000);
@@ -618,23 +621,32 @@ public final class StationGameTests {
                         var station = com.voidreclaimer.ship.Ships.shipAt(space, clamp.getBlockPos());
                         var docked = clamp.dock();
                         helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
-                        helper.runAfterDelay(10, () -> {
+                        String vessel = "vr_test_" + pos.getX();
+                        // The Helm looks for its clamp once a second.
+                        helper.runAfterDelay(25, () -> {
                             helper.assertTrue(pilot.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat, "docking threw the pilot out of the chair");
                             var seat = (com.voidreclaimer.ship.HelmSeat) pilot.getVehicle();
                             helper.assertTrue(com.voidreclaimer.ship.Ships.shipAt(space, seat.helmPos()) == station, "the seat is not on the station");
                             helper.assertTrue(space.getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity at && at.pilot() == pilot, "the Helm does not know its pilot");
+                            var held = ((com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos())).readout();
+                            helper.assertTrue(held.docked() && "DockSeat".equals(held.dockedTo()) && vessel.equals(held.vessel()),
+                                    "a docked Helm reads docked " + held.docked() + " to '" + held.dockedTo() + "' as '" + held.vessel() + "'");
                             var released = clamp.release();
                             helper.assertTrue(released == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "the clamp did not let go: " + released);
                             var ship = shipNamed(space, "vr_test_" + pos.getX());
                             helper.assertTrue(ship != null, "no ship after the release");
-                            helper.runAfterDelay(10, () -> {
+                            helper.runAfterDelay(25, () -> {
                                 boolean seated = pilot.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat;
                                 boolean aboard = seated && com.voidreclaimer.ship.Ships.shipAt(space, ((com.voidreclaimer.ship.HelmSeat) pilot.getVehicle()).helmPos()) == ship;
+                                var free = seated && space.getBlockEntity(((com.voidreclaimer.ship.HelmSeat) pilot.getVehicle()).helmPos())
+                                        instanceof com.voidreclaimer.ship.HelmBlockEntity at ? at.readout() : null;
                                 TestPlayers.remove(player);
                                 remove(server, space, pos, "DockSeat");
                                 remove(server, space, pos, "vr_test_" + pos.getX());
                                 helper.assertTrue(seated, "the release threw the pilot out of the chair");
                                 helper.assertTrue(aboard, "the seat is not on the released ship");
+                                helper.assertTrue(free != null && !free.docked() && free.dockedTo().isEmpty() && vessel.equals(free.vessel()),
+                                        "a released Helm reads " + (free == null ? "nothing" : "docked " + free.docked() + " to '" + free.dockedTo() + "' as '" + free.vessel() + "'"));
                                 helper.succeed();
                             });
                         });

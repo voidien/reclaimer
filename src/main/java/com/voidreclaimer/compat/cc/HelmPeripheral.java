@@ -76,6 +76,28 @@ public final class HelmPeripheral implements GenericPeripheral {
         return named(new String[] {"rollRight", "noseUp", "yawRight"}, helm.readout().spin());
     }
 
+    /** The vessel's name, or nil when it has none. While docked it is still the vessel's, not the station's. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final String getVesselName(HelmBlockEntity helm) {
+        String name = helm.readout().vessel();
+        return name.isEmpty() ? null : name;
+    }
+
+    /** Whether a station's Docking Clamp holds the vessel. */
+    @LuaFunction(mainThread = true)
+    public final boolean isDocked(HelmBlockEntity helm) {
+        return helm.readout().docked();
+    }
+
+    /** The name of the station holding the vessel, or nil when it is not docked or the station has no name. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final String getDockedTo(HelmBlockEntity helm) {
+        String name = helm.readout().dockedTo();
+        return name.isEmpty() ? null : name;
+    }
+
     /** Which way the ship points, degrees: nose above the horizon, roll to the right, compass heading of the nose. */
     @LuaFunction(mainThread = true)
     public final Map<String, Double> getAttitude(HelmBlockEntity helm) {
