@@ -28,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param keys    the key mappings the page lists with the keys the player has bound, by name ({@code key.void_reclaimer.recall}); a
  *                name no key mapping has is left out
  * @param ponder  an item or block whose Ponder scenes the page opens
- * @param recipes an item whose recipes the page opens in JEI, when JEI is installed
+ * @param recipes an item whose recipes and uses the page opens in JEI, when JEI is installed
  */
 public record CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Optional<ResourceLocation> icon, List<String> keys,
                          Optional<ResourceLocation> ponder, Optional<ResourceLocation> recipes, Optional<Component> title,
