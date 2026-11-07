@@ -3,6 +3,7 @@ package com.voidreclaimer.client.screen;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -84,10 +85,19 @@ class RecipeRowsTest {
     }
 
     @Test
-    void aQueuedJobSaysEnterCancelsItThenWhatItMakesHowFarAlongAndWhereItIs() {
-        assertEquals("Cancel Iron Axe: 40% made. Job 1 of 3", english(RecipeRows.job(0, 3, Component.literal("Iron Axe"), 0.404f)));
-        assertEquals("Cancel 4 Iron Plate: 0% made. Job 3 of 3", english(RecipeRows.job(2, 3, Component.literal("4 Iron Plate"), 0f)));
-        assertEquals("Cancel Iron Axe: 100% made. Job 1 of 1", english(RecipeRows.job(0, 1, Component.literal("Iron Axe"), 1.2f)), "never past 100%");
+    void aQueuedJobSaysWhatItMakesHowFarAlongAndWhereItIs() {
+        assertEquals("Iron Axe: 40% made. Job 1 of 3", english(RecipeRows.job(0, 3, Component.literal("Iron Axe"), 0.404f)));
+        assertEquals("4 Iron Plate: 0% made. Job 3 of 3", english(RecipeRows.job(2, 3, Component.literal("4 Iron Plate"), 0f)));
+        assertEquals("Iron Axe: 100% made. Job 1 of 1", english(RecipeRows.job(0, 1, Component.literal("Iron Axe"), 1.2f)), "never past 100%");
+    }
+
+    @Test
+    void deleteOrBackspaceCancelsAJobAndEnterDoesNot() {
+        assertTrue(RecipeRows.cancels(org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE));
+        assertTrue(RecipeRows.cancels(org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE));
+        assertFalse(RecipeRows.cancels(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER), "a stray Enter can't lose a job's progress");
+        assertFalse(RecipeRows.cancels(org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER));
+        assertFalse(RecipeRows.cancels(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE));
     }
 
     @Test

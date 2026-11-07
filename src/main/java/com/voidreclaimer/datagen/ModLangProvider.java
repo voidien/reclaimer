@@ -1123,7 +1123,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("narrator.void_reclaimer.recipe.time", "%s seconds");
         add("narrator.void_reclaimer.recipe.position", "Design %s of %s");
         add("narrator.void_reclaimer.journal.position", "Entry %s of %s");
-        add("narrator.void_reclaimer.queue.job", "Cancel %s: %s%% made. Job %s of %s");
+        add("narrator.void_reclaimer.queue.job", "%s: %s%% made. Job %s of %s");
         add("narrator.void_reclaimer.fabricator.position", "Recipe %s of %s");
         add("narrator.void_reclaimer.body.socket", "%s: %s. Socket %s of %s");
         add("narrator.void_reclaimer.body.open", "Details shown");
