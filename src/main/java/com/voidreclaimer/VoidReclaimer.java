@@ -56,6 +56,7 @@ public final class VoidReclaimer {
         ModDataComponents.COMPONENTS.register(modBus);
         ModRecipeTypes.RECIPE_TYPES.register(modBus);
         ModRecipeSerializers.RECIPE_SERIALIZERS.register(modBus);
+        com.voidreclaimer.registry.ModTriggers.TRIGGERS.register(modBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modBus);
         modBus.addListener(ModPayloads::register);
         com.voidreclaimer.ship.ShipTickets.init();

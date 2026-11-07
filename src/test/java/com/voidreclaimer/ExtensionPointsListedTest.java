@@ -73,6 +73,21 @@ class ExtensionPointsListedTest {
         assertEquals(Set.of(), notListed(components, list()), "data components missing from " + LIST);
     }
 
+    /** An advancement trigger is listed as {@code `void_reclaimer:<name>` advancement trigger}: its bare name is too common a word. */
+    @Test
+    void everyAdvancementTriggerIsListed() throws IOException {
+        Set<String> triggers = found(Pattern.compile("register\\(\"([a-z_0-9/]+)\""), java("registry/ModTriggers.java"));
+        assertTrue(!triggers.isEmpty(), "the scan found no trigger in registry/ModTriggers.java, so it has stopped working");
+        String list = list();
+        Set<String> missing = new TreeSet<>();
+        for (String name : triggers) {
+            if (!list.contains("`" + VoidReclaimer.MOD_ID + ":" + name + "` advancement trigger")) {
+                missing.add(name);
+            }
+        }
+        assertEquals(Set.of(), missing, "advancement triggers missing from " + LIST);
+    }
+
     @Test
     void everyEventIsListed() throws IOException {
         Set<String> events = new TreeSet<>();
