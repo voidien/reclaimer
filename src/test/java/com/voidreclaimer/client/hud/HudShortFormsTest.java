@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * and every short form fits whole in the 62 px there with its widest numbers, low energy with its LOW mark too, but the falling
  * warning, which wraps onto two rows.
  */
-class HudShortFormsTest {
+public class HudShortFormsTest {
     /** Each short form with the widest values it shows. */
     private static final Map<String, Object[]> SHORT_FORMS = Map.ofEntries(
             Map.entry("hud.void_reclaimer.dampener_on.short", new Object[0]),
@@ -150,14 +150,14 @@ class HudShortFormsTest {
     }
 
     /** {@code text}'s width in the game's font, for the characters the short forms use; anything else fails the test. */
-    static int width(String text) {
+    public static int width(String text) {
         int width = 0;
         for (char c : text.toCharArray()) {
             if (c == ' ') {
                 width += 4;
             } else if (c == 'I' || c == '!') {
                 width += c == 'I' ? 4 : 2;
-            } else if (c == ':' || c == '.') {
+            } else if (c == ':' || c == '.' || c == ',') {
                 width += 2;
             } else if (c == 'i' || c == 'l' || c == 't' || c == 'f' || c == 'k') {
                 // Minecraft's narrow small letters, with the pixel between glyphs.

@@ -35,10 +35,10 @@ public class ProbeMenu extends AbstractContainerMenu {
     public static final int SLOT_X = 8;
     public static final int PAYLOAD_Y = 20;
     public static final int COILS_Y = 42;
-    public static final int AIM_Y = 82;
-    public static final int STATUS_Y = 98;
-    public static final int INVENTORY_Y = 114;
-    public static final int HOTBAR_Y = 172;
+    public static final int AIM_Y = 92;
+    public static final int STATUS_Y = 108;
+    public static final int INVENTORY_Y = 124;
+    public static final int HOTBAR_Y = 182;
     public static final int STEP = 18;
     private static final int COLUMNS = 9;
     private static final int COIL_ROWS = 2;

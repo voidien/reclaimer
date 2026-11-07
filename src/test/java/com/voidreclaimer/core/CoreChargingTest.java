@@ -4,8 +4,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.voidreclaimer.client.hud.HudShortFormsTest;
+import com.voidreclaimer.dust.DustData;
+import com.voidreclaimer.dust.DustKinds;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
@@ -90,5 +101,49 @@ class CoreChargingTest {
         BackupCoreList withId = old.with(new BackupCoreList.Entry(world, "Old", 2, Optional.of(new java.util.UUID(7, 8))));
         var json = BackupCoreList.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, withId).getOrThrow();
         assertEquals(withId, BackupCoreList.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow(), "the id is saved");
+    }
+
+    @Test
+    void theScreenSaysWhyTheCoreCantCharge() {
+        DustData plenty = DustData.EMPTY.with(DustKinds.METALLIC, 50).with(DustKinds.SILICATE, 50);
+        assertEquals(Optional.empty(), why(0, plenty), "the button is live: no line");
+        Optional<Component> full = why(CoreCharging.MAX_CHARGES, plenty);
+        assertEquals("screen.void_reclaimer.core.full", key(full), "full comes first, whatever the dust");
+        assertEquals(CoreCharging.MAX_CHARGES, ((TranslatableContents) full.orElseThrow().getContents()).getArgs()[0]);
+        Optional<Component> shortOf = why(1, DustData.EMPTY.with(DustKinds.METALLIC, 4).with(DustKinds.SILICATE, 50));
+        assertEquals("replicator.void_reclaimer.why.dust", key(shortOf), "dust short, as the Replicator says it");
+        assertEquals(6, ((TranslatableContents) shortOf.orElseThrow().getContents()).getArgs()[0]);
+    }
+
+    @Test
+    void theScreenSaysWhenNoSunlightReachesTheCore() {
+        assertEquals("screen.void_reclaimer.core.dark", key(CoreCharging.whyNoSun(0, 0)));
+        assertEquals(Optional.empty(), CoreCharging.whyNoSun(0, 10), "deep space's dim sun still charges it");
+        assertEquals(Optional.empty(), CoreCharging.whyNoSun(CoreCharging.MAX_CHARGES, 0), "a full core says it is full instead");
+    }
+
+    @Test
+    void theReasonsFitInsideTheCorePanel() throws Exception {
+        JsonObject lang;
+        try (Reader in = new InputStreamReader(CoreChargingTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"),
+                StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        // The panel is 220 px wide with 10 px either side (client/screen/BackupCoreScreen).
+        for (String key : List.of("screen.void_reclaimer.core.full", "screen.void_reclaimer.core.dark")) {
+            String line = lang.get(key).getAsString().replace("%s", "3");
+            assertTrue(HudShortFormsTest.width(line) <= 200, "\"" + line + "\" is " + HudShortFormsTest.width(line) + " px, wider than 200");
+        }
+        String dust = lang.get("replicator.void_reclaimer.why.dust").getAsString().replaceFirst("%s", "10").replace("%s", "Silicate");
+        assertTrue(HudShortFormsTest.width(dust) <= 200, dust);
+    }
+
+    private static Optional<Component> why(int charges, DustData dust) {
+        return CoreCharging.whyNoCharge(charges, List.of(DustKinds.METALLIC, DustKinds.SILICATE), dust, 1000f,
+                kind -> Component.literal(kind.getPath()));
+    }
+
+    private static String key(Optional<Component> line) {
+        return ((TranslatableContents) line.orElseThrow().getContents()).getKey();
     }
 }

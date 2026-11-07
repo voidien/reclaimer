@@ -1,0 +1,119 @@
+package com.voidreclaimer.client.screen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a to d). How to choose one is vanilla's line, so it isn't here. */
+class RecipeRowsTest {
+    private static JsonObject lang;
+
+    @BeforeAll
+    static void readLang() throws Exception {
+        try (Reader in = new InputStreamReader(RecipeRowsTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            lang = JsonParser.parseReader(in).getAsJsonObject();
+        }
+    }
+
+    @Test
+    void aDesignRowSaysItsNameWhetherItIsNewItsCostAndWhereItIs() {
+        List<Component> cost = List.of(Component.translatable(RecipeRows.COST, 10, Component.literal("Metallic")),
+                Component.translatable(RecipeRows.COST, 4, Component.literal("Ice")));
+        assertEquals("Mechanical Drill. New design, 10 Metallic, 4 Ice, 6 seconds. Design 3 of 12",
+                english(RecipeRows.narration(2, 12, Component.literal("Mechanical Drill"), true, cost, 6, Component.empty())));
+        assertEquals("Dust Sensor, 2 seconds. Design 1 of 1",
+                english(RecipeRows.narration(0, 1, Component.literal("Dust Sensor"), false, List.of(), 2, Component.empty())));
+    }
+
+    @Test
+    void aLockedRowSaysWhatUnlocksItNotQuestionMarks() {
+        String line = english(RecipeRows.narration(11, 12, null, true, List.of(), 0, Component.literal("Fly into a dust cloud")));
+        assertEquals("Locked. Fly into a dust cloud. Design 12 of 12", line);
+        assertFalse(line.contains("???"), line);
+    }
+
+    @Test
+    void aJournalRowSaysItsTitleThenWhereItIs() {
+        assertEquals("Hint: Thrust. Entry 7 of 9", english(RecipeRows.journal(6, 9, Component.literal("Hint: Thrust"))));
+    }
+
+    @Test
+    void aFabricatorRowSaysItsTooltipThenWhetherItCanBeMadeThenWhereItIs() {
+        List<Component> lines = List.of(Component.literal("Iron Pickaxe"), Component.literal("3 x Iron Ingot (you carry 1)"),
+                Component.literal("Each job: 40 energy, 2 s"));
+        assertEquals("Iron Pickaxe, 3 x Iron Ingot (you carry 1), Each job: 40 energy, 2 s. You don't carry what this takes. Recipe 4 of 30",
+                english(RecipeRows.fabricator(3, 30, lines, false)));
+        assertEquals("Iron Pickaxe, 3 x Iron Ingot (you carry 1), Each job: 40 energy, 2 s. Recipe 1 of 30",
+                english(RecipeRows.fabricator(0, 30, lines, true)));
+    }
+
+    @Test
+    void theArrowsScrollOnlyPastTheVisibleEnds() {
+        // Five rows show of twelve.
+        assertEquals(1, RecipeRows.scrollAfter(4, 0, 5, 12, true), "down from the last row scrolls on");
+        assertEquals(7, RecipeRows.scrollAfter(4, 7, 5, 12, true), "not past the last design");
+        assertEquals(3, RecipeRows.scrollAfter(2, 3, 5, 12, true), "a middle row moves the focus instead");
+        assertEquals(2, RecipeRows.scrollAfter(0, 3, 5, 12, false), "up from the first row scrolls back");
+        assertEquals(0, RecipeRows.scrollAfter(0, 0, 5, 12, false), "not before the first design");
+        assertEquals(0, RecipeRows.scrollAfter(2, 0, 5, 3, true), "a short list never scrolls");
+        // The Journal shows four logs of nine.
+        assertEquals(5, RecipeRows.scrollAfter(3, 4, 4, 9, true), "the Journal scrolls on to its last log");
+        assertEquals(5, RecipeRows.scrollAfter(3, 5, 4, 9, true), "and no further");
+    }
+
+    @Test
+    void theFocusMovesWithItsRecipeWhenTheListSortsAgain() {
+        // Six rows show of thirty: the Fabricator's list.
+        assertEquals(new RecipeRows.Place(8, 2), RecipeRows.follow(10, 2, 6, 30), "the same row, the list scrolled under it");
+        assertEquals(new RecipeRows.Place(0, 1), RecipeRows.follow(1, 4, 6, 30), "near the top the list can't scroll back far enough");
+        assertEquals(new RecipeRows.Place(24, 5), RecipeRows.follow(29, 0, 6, 30), "near the end the row moves down instead");
+        assertEquals(new RecipeRows.Place(0, 3), RecipeRows.follow(3, 0, 6, 4), "a short list never scrolls");
+    }
+
+    @Test
+    void aQueuedJobSaysEnterCancelsItThenWhatItMakesHowFarAlongAndWhereItIs() {
+        assertEquals("Cancel Iron Axe: 40% made. Job 1 of 3", english(RecipeRows.job(0, 3, Component.literal("Iron Axe"), 0.404f)));
+        assertEquals("Cancel 4 Iron Plate: 0% made. Job 3 of 3", english(RecipeRows.job(2, 3, Component.literal("4 Iron Plate"), 0f)));
+        assertEquals("Cancel Iron Axe: 100% made. Job 1 of 1", english(RecipeRows.job(0, 1, Component.literal("Iron Axe"), 1.2f)), "never past 100%");
+    }
+
+    @Test
+    void aWaitingJobMovesOnePlaceButNeverInFrontOfTheRunningOne() {
+        // Four jobs; job 0 is being made.
+        assertEquals(2, RecipeRows.moveTo(1, 4, true), "down one place");
+        assertEquals(1, RecipeRows.moveTo(2, 4, false), "up one place");
+        assertEquals(-1, RecipeRows.moveTo(1, 4, false), "not in front of the running job");
+        assertEquals(-1, RecipeRows.moveTo(0, 4, true), "the running job never moves");
+        assertEquals(-1, RecipeRows.moveTo(3, 4, true), "not past the last job");
+        assertEquals(-1, RecipeRows.moveTo(4, 4, false), "a place with no job");
+    }
+
+    /** {@code text} in English, from our lang file; a key it lacks fails the test. */
+    private static String english(Component text) {
+        StringBuilder out = new StringBuilder();
+        if (text.getContents() instanceof TranslatableContents translatable) {
+            Object[] args = Arrays.stream(translatable.getArgs()).map(arg -> arg instanceof Component part ? english(part) : String.valueOf(arg)).toArray();
+            assertNotNull(lang.get(translatable.getKey()), translatable.getKey() + " has no English line");
+            out.append(String.format(lang.get(translatable.getKey()).getAsString(), args));
+        } else if (text.getContents() instanceof PlainTextContents plain) {
+            out.append(plain.text());
+        }
+        for (Component sibling : text.getSiblings()) {
+            out.append(english(sibling));
+        }
+        return out.toString();
+    }
+}

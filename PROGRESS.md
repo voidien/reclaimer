@@ -164,6 +164,19 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
 - **One label placer for every marker layer**, so labels of different kinds never overlap (the known issue above): each layer would hand its marks to a shared list drawn last, the way the stacks place their pieces. It fits 2.5b, which moves the markers' labels to once a tick.
 - **Milestone toasts at the top right cover the signal map** for a few seconds; the toast could go under the map, or the map could move down while one shows.
 - A dim "ORBIT" line on the HUD while the orbit camera is on, so a player who forgot it knows why the mouse doesn't turn the body.
+- A miner's mine radius drawn as a faint sphere around its mine point, so the player sees which rocks it will take.
+- A mark for a low battery while still working ("✓ Working, low"), before the drone turns for home.
+- A `debug spires` command listing the towers the server sees (where, sector, at work), as `debug village` does for a Monolith: today the list can only be seen through the grid.
+- CC `setMode(id, subject)` and `getModes()`, so a program can choose an addon's mode the way `setSource` chooses a readout. Left out to keep this PR small.
+- **A CC docking autopilot:** a sample Lua program that flies a ship into a clamp from the Helm's `getApproach()` (distance, closing speed, drift, yaw, level, `ready`). The table has everything a program needs; the player would only park near a station and run it.
+- **A docking debug tool:** `debug dock` (power or unpower the nearest clamp, and print `getApproach()` for the ship the player sits in), or a docking-approach scene. In the headless client the clamp's lever can't be reached from the Helm's seat, so 5.3b's "docked: the block goes" was never seen.
+- **The hint card above the hotbar covers the docking block** for about 20 seconds (for example "Helm linked" on first sitting). The card could sit higher while the docking block shows, or wait until the ship leaves docking range.
+- **A GameTest for "no approach while docked":** the Helm's readout gives no approach once its ship is docked, so the HUD block goes. 5.3a's server rule does this, but no test covers it.
+- **Batch a flood of milestone toasts:** a join or `showcase kit` that grants many milestones at once queues about 20 toasts. One "N logs recovered" toast, with R opening the Journal, would say the same in a few seconds.
+- The Replicator could take a **Replicate key** (Ctrl+Enter or R on a focused row), so a design can be found, chosen and made with the keyboard alone. Today Tab has to go on to the Replicate button.
+- **`debug use <pos> [sneak]` (T14's idea, 2026-11-07):** a command that uses a block as the player would, sneaking or not. In zero-G Shift thrusts, so a scripted sneak-use drifts off the block, and 6.1b had to land without a client check of its sneak-use.
+- **Milestone toasts cover a block screen's right side:** seen over the Probe Launcher's Blind and Map buttons, the Fabricator's queue and the Codex Journal's text column (after `showcase kit` they kept coming for over half a minute). Toasts could move left of an open screen, or wait while one is open. Batching them is already an idea above.
+- **Row widgets in the F6 layout check have no names:** the Replicator's, the Journal's and the Fabricator's rows list as blank widgets in `quick.sh gui`. A debug name ("recipe 3", "log 2") would keep the listing readable.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -335,6 +348,102 @@ From the second half of the 2026-11-06 stretch; each is the default taken alone 
 - **What reads vessel** (made without the owner): every lang value but the relic and schematic logs (`log.*`: the story's ships stay ships) and the body socket names. The config screen's names and tooltips (40 entries such as "Ship frame range") get their own PR, 7.1c.
 - **The Titan saucer's tooltip** says "a body over 60 blocks long" (it said "a ship"): a Titan is a body, not a vessel.
 - **Ponder scene ids stay** (`ship_parts` and the rest); only their titles and texts change.
+- **A heading row is the height of a page row** (made without the owner), so the list keeps one row height; a shorter heading would fit more pages, at the cost of some scroll math. Could change if the list feels long.
+- **Five categories, and their names** (made without the owner): Basics, Making, Self, Vessels and Restoration. "Self" rather than "Body", which is a page; "Restoration" rather than "Earth", which is a page too. Vessels and Restoration have one page each for now; later pages (stations, helper drones, relics) would join them.
+- **Categories have no icon** (made without the owner): a heading is text in the accent colour, like the Controls table's headings. An `icon` field can come later without breaking packs.
+- **A page with no category, or one no pack has, goes under "Other", last** (made without the owner), rather than being hidden or failing the load.
+Made without the owner; look and wording:
+- **The glyphs and words** of the marks (above), from the style guide's shapes, so a status reads without its colour.
+- **Colours and shapes (reclaimer's ruling as UI owner, 2026-11-07):** green ✓ for Working; caution amber ▲ for Blocked and for going to charge, since both are fixable, not broken (red ■ stays for empty or broken, and 6.2 shows nothing broken); a neutral grey "…" for Waiting, since a drone waiting for work is not a problem, which keeps it apart from Blocked; cyan + for Charging; grey - for Idle.
+- **64 blocks:** drones further away show nothing.
+- **Placed drones at 45 % opacity**, so the held item's own links stand out.
+- **Labels are seen faintly through walls**, like name tags, so a drone behind a station still says what it is doing.
+- None left: the owner answered on 2026-11-07. In progress is amber (`Kit.CAUTION`), not cyan; the two lines under the map stay; there is no saved Spire list, so only towers in loaded chunks are marked.
+- **Collect keeps its place and the page links move left** (made without the owner), rather than Collect moving on Systems: a button that never moves is easier to find. The links no longer sit under the page's own box.
+- **The keys of pages not open yet sit under one "Other keys" heading** (made without the owner), not under their pages' titles: Systems doesn't list those pages, so their titles stay unread too. Our keys that no page lists go under the same heading.
+- **The Codex's data shape** (made without the owner): one page per system with `after`, `order`, `icon`, `keys`, `ponder`, `recipes`, `title` and `text`. No categories: the screen (4.2b) will show the pages as one list (Systems) and gather their `keys` into a Controls view.
+- **Twelve pages, and when each opens** (made without the owner): each opens at the milestone that opens its system. The texts are mine, in the AI's voice, from the design docs; they are short (two to four sentences).
+- **The Replicator's page has no icon** (made without the owner): the Replicator is built in, with no item to draw.
+- **Earth's icon is the Portal Frame** (made without the owner): the Atmospheric Portal is a block with no item.
+- **The glyph is a `sprite` field on the page** (made without the owner), not a hidden icon item: it stays data, a pack can use it with its own resource pack, and there is no item to hide from JEI and the creative tabs. Could be an item instead if you'd rather the glyph also show in item slots.
+- **The tabs stay text-only** (made without the owner): "The Replicator tab's own icon" is read as JEI's category icon (part 2), not an icon on the AI's Replicator tab.
+- **Placeholder art** (made without the owner): Retro Diffusion needs your key and paid calls, so none were made unattended; the prompt is in the asset list.
+- **Keys are bound alone, without Ctrl, Shift or Alt** (made without the owner); modifier combinations stay in vanilla's Key Binds, which Change Keys still opens.
+- **Left and right click don't bind** (made without the owner): left chooses another row and right gives up, so a stray click never binds a key to a mouse button; the middle and side buttons do bind.
+- **Labels "Ponder" and "Recipes"** (made without the owner): Create's own word for its scenes, and JEI's for its screen; not in the AI's voice, as buttons are plain.
+- **Hidden, not greyed** (made without the owner): a page with no link, or no JEI, shows no button at all. The two keep fixed places.
+- **Recipes opens how the item is made, not its uses** (made without the owner).
+- **Esc from Ponder closes everything** (Ponder's own behaviour, kept): its back arrow and Backspace return to the Codex.
+- **Esc goes straight back to the Codex** (made without the owner), past any scenes opened from the first, rather than one scene back: Backspace already steps back.
+- **Three chips: Journal, Systems, Controls** (made without the owner). The Journal is the old Logs view, unchanged, and comes first, so a log toast's key still lands on what it announced.
+- **Systems' layout** (made without the owner): the page list 110 px on the left, the page 188 px on the right, its header (icon and title) fixed while the text and keys scroll.
+- **Controls: Movement first, under our own names** (made without the owner): "Thrust forward/back/left/right/up/down" for vanilla's movement keys, then each open page's keys under its title. A page with no keys isn't listed.
+- **Change Keys opens vanilla's Key Binds screen** (made without the owner), from the primary button's place on Controls; there is no key editing inside the Codex.
+- **Collect output hidden on Systems and Controls** (made without the owner): it belongs with the queue, which the Codex doesn't show.
+- **Remembered for the session, not saved** (made without the owner): the chip and the chosen page last until the game closes.
+- **Key rows' colours** (made without the owner): the action dim, the key in text white, headings in the accent colour.
+- **The Codex opens on Systems** (made without the owner) the first time in a session, as the first chip; after that on the last chip chosen, as before.
+- **One link for both buttons** (made without the owner): Uses shows the uses of the same `recipes` item, so a page needs no new field.
+- **The range is 64 blocks from the hull, a constant** (made without the owner), not a config value: it only decides when the HUD starts showing the way in.
+- **Nothing while docked** (made without the owner): the approach is for coming in; a docked vessel has no next clamp to show.
+- **The station's spin counts** (made without the owner): the closing speed is against the clamp's face as it moves, not against the station's middle.
+- **"Ready" means powered, face clear, and turned and level within 10°** (made without the owner); the landing-cell check stays the clamp's own, so a blocked landing shows only as a refusal once the clamp tries.
+- **The block sits under the crosshair, in the centre slot** (made without the owner). Putting it in the stack right of the hotbar would make that stack too tall for the smallest GUI. Under the crosshair, the eye is already on the target.
+- **The colours are the kit's green, amber and red for the verdict, with the pilot's cyan for the rest** (made without the owner). This follows the owner's "one red" answer.
+- **On the smallest screens the rows are cut** (made without the owner). Under 382 x 287 GUI px (320 x 240, 341 x 256) the edge pushes the attitude rows in beside the block, so its rows get the 136 px between them and the middle. The verdicts were shortened to fit that ("CLAMP NEEDS REDSTONE", "TURNED AWAY: NO ROOM"); the alignment row at its widest is cut there. The other way, moving the block over the crosshair, would meet the top-centre stack.
+- **The chat draws over the block** (made without the owner), as it does over the crosshair: at its default width it crosses the screen's middle under 640 GUI px, so the block does not push the chat up (that would lift it over the crosshair). `HudSlotsTest` lets the two meet and nothing else.
+- **No drift rows** (made without the owner). The sideways drift is in CC's `getApproach().drift`. The target shows where to steer.
+- **Jade moves, not our lines** (made without the owner): with both at the top centre, Jade's box goes under the Dust Sensor's, ore and weather lines, so the HUD never jumps when you look at a block. A player who moved Jade's box elsewhere in Jade's settings is not affected.
+- **A mark under a top piece is drawn below it** (made without the owner): a wreck straight behind the dust meter is drawn just under the meter instead of hidden under it, so it is a few pixels off its true place.
+- **No new packet** (made without the owner; the answer said "at once, with a new packet on unlock"): a milestone already reaches the client in the Replicator's synced data on the tick it is reached, so JEI now checks that data every tick instead of once a second. A packet of its own would carry the same news a second time. It refreshes as soon as a packet would.
+- **Creative shows everything in JEI only** (made without the owner): the Replicator's own list still shows locked designs as "???" in creative.
+- **The category's icon is the four dust kinds in a square** (made without the owner). Other choices were the Replicator's tab icon or a drawn "AI core" glyph; the dust square says what the Replicator eats and needs no new art.
+- **The JEI tooltip reuses the Replicator's line** "Kind: N held, M needed" (made without the owner), so the two read the same.
+- **The JEI icon is the same placeholder glyph** as the Codex page (made without the owner); it changes with the art when Retro Diffusion draws the real one.
+- **Locked recipes are hidden, not shown greyed or as "???"** (the plan's wording, approved). Creative mode hides them too, as the Replicator does: unlocks are per body, not per game mode. `/void_reclaimer milestone grant` shows them.
+- **Checked once a second** (made without the owner): a milestone reached shows its recipes in JEI within a second, with no new packet or event.
+- **A whole Fabricator row answers R and U, not only its icon** (made without the owner), as a click anywhere on the row queues it.
+- **"About 1 cloud in N"** (made without the owner) rather than a percentage, rounded to the nearest whole cloud, so Metallic (0.30) and Silicate (0.35) both read "1 in 3".
+- **Clouds only** (made without the owner): Salvage and Break Down give dust back too, but every kind alike, so the line names only the clouds.
+- **"+" greys out when the Fabricator would refuse** (made without the owner): the server's reason shows over it, and the missing slots show red. The alternative was always allowing "+" and letting the server say no on the action bar.
+- **Shift + "+" fills the queue** (made without the owner), as a shift-click on a row does.
+- **"+" covers the Fabricator's own recipes too, not only crafting** (made without the owner).
+- **The inventory's dust reserves under the hotbar, the body full height** (made without the owner): closing the band left 100 px empty under the hotbar; this fills it and gives the body room.
+- **The assembly view's blueprint grid in the AI cyan's mid tone `#1A86A6`** (made without the owner), was a steel blue; the view's dark navy stays.
+- **The button shows greyed from the start** (made without the owner), so the goal is in sight before the pylons are charged; the old button showed only when it could act. Its tooltip names the last step only (the pylons), not the healed sectors before them.
+- **Once the Shield is up, the row says so** (made without the owner) instead of standing empty.
+- **Critical text is a lighter red, `#F27270`** (made without the owner): the status red `#C8363B` reads at 2.7:1 on the plum, too dark for text; it stays for fills and marks.
+- **Worse stats in the assembly view are amber, not red** (made without the owner): a worse stat isn't broken, and red is kept for empty or broken.
+- **A held Blueprint's wanted sockets are white** (made without the owner), was purple; amber would read as wear, which tints the same markers.
+- **The Backup Core's sunlight bar is cyan** (made without the owner), was yellow: the style guide makes energy cyan.
+- **The bar in the title row, with no title** (made without the owner): the lit tab names the screen. The alternative was the bar under a title plate, which needed a third row and less room for the recipe list.
+- **R from Body or Logs goes to the recipes; R on the recipes closes** (made without the owner), and the same for E on the inventory. Esc always closes.
+- **The bar's Replicator tab returns to the last category** (made without the owner), not always to Tools.
+- **The subtitle drops "is up."** (made without the owner): "the same subtitle" kept as written would read "Shield Up" over "is up. The storms are over.", which says "up" twice and starts mid-sentence. It is now "The storms are over.". If you meant it word for word, it is one lang line in `ModLangProvider`.
+- **The title is split** (made without the owner): "Climate Shield" as the title, "is up. The storms are over." as the subtitle. The whole of "The Climate Shield is up" as a title is 464 px wide, and runs off a 720p screen at GUI 3 (427 wide).
+- **Default title times** (made without the owner): vanilla's 0.5 s in, 3.5 s held, 1 s out. Sending longer times would change every later title a player sees (the client keeps them), so none are sent.
+- **The raiser's chat line is gone** (made without the owner): the title does its job, and the `climate_shield` milestone's toast and log follow at once.
+- **Placeholder sounds** (made without the owner): the Shield is vanilla `block.beacon.activate` at pitch 0.8 on the master channel; low power is `block.beacon.deactivate` at pitch 1.4 on the players channel.
+- **The card over the chat** (made without the owner): the card wins while both show (it lasts about 30 seconds; chat stays readable with T), and it hides while the chat is open. It also now draws above the F3 screen.
+- **A space glyph for U+00A0 in the game's default font** (made without the owner): any text with a non-breaking space now shows a 4 px space, the width of a normal one, instead of nothing. Only our two hints use it.
+- **The opacity option's new key** (made without the owner): a value set under the old key since last night is dropped and starts again at 100.
+- **Which red is the one red** (made without the owner): the status red `#C8363B`, the one already in the style guide's palette and the textures. If you meant the lighter `#F27270` for both, it is one constant in `Kit`.
+- **The grid's label stays dim** (made without the owner): the answer was about the grid lines; the label was steel blue too before 4.3b, but a text colour comes from the one set.
+- **Better stats stay green with no up arrow** (made without the owner): the answer named worse stats only.
+- **The pulsing ring is the marker's own colour** (made without the owner), not white, since white was the colour you set aside.
+- **The "log line" is a chat line** (made without the owner). The chat keeps it to read again and the narrator reads it. The other choice was a Journal row in the Codex, like the hints' rows, which would need the server to keep it; left out.
+- **Frames share one line** (made without the owner): "The Body tab shows its mounts and how much mass it carries." The five size classes could each get their own line (`body.void_reclaimer.size.<path>.online`), worded by you, since what a frame brings is a design and story call.
+- **The lines name no keys** (made without the owner): the Relic Scanner's ping key and the Signal Mapper's hide key are in the Codex's Controls and the hint cards. A line that named a key would need the key passed in, which a pack's line can't do.
+- **Closing the screen renames the core with what was typed** (made without the owner), as a sign keeps its text on Esc. The other choice was Esc throwing a typed name away, as an anvil does; a name lost by accident seemed worse than one kept by accident, and Rename still works.
+- **"Full" is grey, the other reasons amber** (made without the owner): a full core is nothing to fix.
+- **Tab leaves the Fabricator's search box** for the rows (made without the owner): before, the box kept Tab while typing. Every other key still goes to the box while it is in use.
+- **Shift+Enter fills the queue** (made without the owner), matching shift-click; plain Enter makes one.
+- **The open log's text is read out** when its row is chosen or reached (made without the owner): the narrator reads it as the row's hint, after the title and "Entry N of M". The other choice was the title only, which leaves a narrator user no way to hear a log.
+- **"Entry N of M"**, not "Log N of M" (made without the owner): the Journal holds the milestones' logs and the hints seen, and "Entry" fits both.
+- **The labels are "X east", "Y up", "Z south"** (made without the owner): the letter matches F3 and the word says which way the number grows. The other choices were the old narration words alone ("East", "Height", "South") or bare "X", "Y", "Z".
+- **The power reads "80% power"** (made without the owner), with the shaft's speed on the same line, as the Probe's power and rotation both feed a shot.
+- **Focus and choice stay apart** (made without the owner): the arrows move the focus, and Enter (or a click) chooses the design that Replicate makes. The other choice was arrows choosing as they go, as vanilla's lists do, which would change the detail box at every key press.
+- **Where the row is comes last** in what the narrator reads, so the design's name comes first (made without the owner).
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -5049,6 +5158,442 @@ Checks at the end of the unattended UI stretch, in the headless client (world vr
 - `client/ponder/MachineScenes`: the Ponder titles and texts for the Chemical Thruster, the Forge Energy parts, the Docking Clamp and the Helm (15 lines), and `docs/ponder-catalog.md`'s three titles.
 - New `ShipWordsTest`: no lang value says "ship" or "ships" but the relic and schematic logs (`log.*`, the story's own ships); the size class reads Frigate. Config tooltips are left out until 7.1c.
 - **In-game checklist:** Options > Controls: the Helm keys read "Vessel: Roll Left" and so on; `scene ship`, `debug sit`: the Helm hint says "The mouse turns the vessel"; sit in a Helm placed in the world, not on a vessel: the pilot HUD says "NOT ON A VESSEL"; the Helm's Ponder title is "Flying a Vessel from the Helm".
+
+## Tool: the rest of the owner's plugins are committed (2026-11-07)
+- `.claude/settings.json` gains the five plugins the owner enabled on 2026-11-07 beside jdtls-lsp, pyright-lsp and hookify: commit-commands, claude-md-management, context7, feature-dev and code-simplifier. The owner's answer at the start of the T14's 8-hour stretch: commit them in a small PR.
+- How they fit this repo, for every session: jdtls hover is the quick API check for rule 5 (it indexes only the primary checkout); context7's docs are confirmed with a hover; commit-commands' `/commit` and `/commit-push-pr` are not used here (they skip the identity flags, `fastTest`, verify and `tools/ship.sh`, and the PR one calls GitHub); feature-dev and code-simplifier run sub-agents, so rule 9 applies.
+- No code changes; nothing to check in game.
+
+## UI 4.2a answer, part 2: the Systems list grouped under its categories (2026-11-07)
+- Plan step 4.2a, the owner's answer of 2026-11-07 on the decisions page ("Pages are data, with no categories": "Add categories"). Part 2 of two: part 1 added the `void_reclaimer:codex_category` registry; here the Codex's Systems list shows it.
+- **The list:** each category with an open page gets a heading row (its title in the accent colour, like the Controls table's headings, cut with a tooltip when too long), then its open pages in their order, then the next heading; "Other" comes last when a page has no category or one no pack has. A heading row is as tall as a page row, isn't clickable and doesn't light under the mouse. The wheel, the scroll bar and dragging count heading rows with page rows.
+- **The chosen page** follows the list's order, so with no page chosen yet the Codex opens on the first page under the first heading (Flight, under Basics), as before.
+- Code: `client/screen/CodexView`: `Row` (a heading or a page) and `rows(sections)`, the pure flattening; the list, its clicks, its wheel and its bar use the rows, and the page under the text uses the pages in that order.
+- **Tests:** `CodexViewTest.eachHeadingStandsOverItsPages` (a fault leaving the headings out is caught). Client-checked: the headings over their pages, Flight chosen by default, a click on a heading changes nothing, a page opens on a click, the wheel scrolls past the headings.
+- **In-game checklist:** open the Codex on Systems: "Basics" over Flight, Energy, Dust and the Dust Sensor, then "Making" over the Replicator, then "Self" over the Body (more show as milestones open them). Click a heading: nothing happens. Click a page: it opens. Scroll the list with the wheel and with the bar.
+
+## UI 4.2a answer, part 1: Codex categories as data (2026-11-07)
+- Plan step 4.2a, the owner's answer of 2026-11-07 on the decisions page ("Pages are data, with no categories": "Add categories"). Part 1 of two: the data and registry here; part 2 groups the Systems list under them.
+- **The registry:** the synced datapack registry `void_reclaimer:codex_category` (`api/codex/CodexCategory`): an `order` (default 100, ties by id) and a `title` (default `codex_category.<ns>.<path>`; a datapack without a resource pack gives it inline). A page names its own with the new optional `category` field on `CodexEntry`; a page with none, or one no pack has, sits under "Other", last (`codex_category.void_reclaimer.other`). The unknown id is kept, as with the page's other ids. `CodexEntry` keeps its constructor from before categories (a page under none), so an addon that builds pages in code still compiles.
+- **The grouping:** `codex/Codex.sections` turns pages, in their order, into headings by category order and then id, each keeping its pages' order, with "Other" last and no heading for a category with none of the pages.
+- **Five built-in categories** (`codex/BuiltinCodex.CATEGORIES`, ten apart so a pack can put its own between them): Basics (flight, energy, dust, the Dust Sensor), Making (the Replicator, tools, machines), Self (the body, Backup Cores, the tether), Vessels (the Helm) and Restoration (Earth).
+- **Debug:** `codex list <player>` prints the pages under their headings, as the Systems list will group them; under "Other", a page naming a category no pack has says which.
+- Tests: unit `CodexEntryTest.aPageNamesItsCategory` (the field reads, bare ids ours, none is none, the old constructor gives none, the default title key), `pagesGroupUnderTheirCategoriesInOrder` (order then id, pages keep their order, "Other" last for none and unknown, no empty heading) and `theBuiltInPagesAreWhole` (each page in a built-in category, each category and "Other" with a lang line); GameTest `CodexGameTests.pagesGroupUnderTheirCategories` with the GameTest pack's `test_category` (order 5, between Basics and Making, an inline title) and `test_category_page`, and `test_entry` now naming a category no pack has.
+- **Review:** the T14 session reviewed it (an extension point and synced data): no blockers. From its notes, `codex list` now sends each heading as a component, so it reads in the player's language. Left as they are: a pack category with the id `void_reclaimer:other` would share the Other heading's lang line (cosmetic, and our namespace is ours), and `BuiltinCodex.CATEGORIES` has no order (only datagen reads it).
+- **In-game checklist:** `/void_reclaimer codex list @s`: five headings, Basics to Restoration, each over its pages, no "Other". Nothing changes in the Codex screen yet (part 2).
+
+## Fix: `aSpinningShipsEdgeStillBreaks` no longer rides on a corner (2026-11-07)
+- CI on `69594834` (the T14) failed `aSpinningShipsEdgeStillBreaks`: "0 of 3 glass broke, the deck going -2.96, 3.768 short of the wall". The same test passed on the Omen's CI of `837e77ff`, and earlier green runs broke only 1 of 3.
+- **Cause, the test's scene:** the glass post stood a block off the deck's +x edge, where only the deck's corner reaches as it turns. The deck hit it every time (it bounced back at about 2.9 b/s in red and green runs alike), but `ShipCrash` looks for what a hull block hit from the block's centre, and the corner block's centre never got more than a sixth of a block into the post, so finding it went by where the spin stood on each tick; a slower, loaded machine moved that.
+- **A try that was wrong:** the post right against the edge. The turning face then pushes the deck away gradually (-5.00 b/s), which is no crash: 0 of 3, every run.
+- **Fix:** the deck has an arm, three iron blocks out from its +x edge, and the glass is one block where only the arm's tip sweeps through it head on: the tip block's centre passes 0.4 of a block inside it, 6.7 blocks from the middle at its nearest, past the 6.4 the deck's corners reach. Three runs: 1 of 1 broke each time, with the same numbers. The crash rule is unchanged.
+- Fault check (`tools/fault.py`): with the point speed ignoring spin (`Motion.at` returning `speed` alone), the test fails.
+
+## Known issues
+- A ship's corner that only clips a block, by less than half a block, can pass it without breaking it: the look starts from hull block centres. Fine for play (a graze), and now kept out of the test.
+
+## UI 6.1a: a station says what it would gather before it assembles (2026-11-07)
+- The first half of UI 6.1 ("outline and count what would be gathered before it happens; failures say how many and where", `docs/design/ui.md`). This PR is the server side only: a check that assembling and setting down share, and a CC `preview()`. The sneak-use preview, its words and the outline are 6.1b.
+- `station/StationAssembly.check(heart)` returns a `Check`: whether it is a set-down, the outcome, how many blocks it would gather, the heart's limit, the cells (what would be lifted, or the landing's footprint) and the problem cells, plus the tilt. `assemble()` and `disassemble()` now run the same check first, so a preview and the real thing cannot disagree.
+- Too big: the cells where the count stopped are the problems (`station/AssemblyCells.frontier`, pure: the solid blocks next to the gathered set that are not in it). When Sable hands back no blocks, our own flood over the same 18 face-and-edge neighbours (`AssemblyCells.flood`, nearest first, capped) counts them.
+- Set-down: not level (the tilt in degrees, `StationMath.tiltDegrees`), nothing to set down, still docked (the clamps' places), outside the world, blocked (every cell in the way). Outside the world is now checked before blocked: before, the first cell that failed decided which one you were told.
+- CC: `preview()` on the Station Core and the Station Anchor returns `{action = "assemble"|"set_down", blocks, limit, problem = "none"|<outcome>, count}`; `count` is the number of problem cells, or the tilt rounded to whole degrees when it is not level. `docs/CC_PERIPHERALS.md` lists both.
+- Tests: `AssemblyCellsTest` (4), `StationMathTest.theTiltIsHowFarUpLeansFromStraightUp`; GameTests `aStationPreviewCountsWhatItWouldGather` and `aSetDownPreviewSaysWhatIsInTheWay` (Aeronautics suite), and the CC peripheral tests now ask for `preview`.
+
+## UI 6.2: helper drone links you can see (2026-11-07)
+- The first step of Phase 6 (tools in the world). Linking a Helper Drone had no picture: the links were only chat lines when clicked, and a drone in flight showed nothing of what it was doing.
+- Now, while a Helper Drone item is in either hand (`client/render/HelperLinksRenderer`, drawn after entities as lines and labels, so chunk rendering is untouched):
+  - the item's own links are outlined in AI cyan, with a label each ("Source", "Mine near here", "Collect point", "Destination") and the route between them;
+  - every drone within 64 blocks shows its links and route fainter, a line to where it is flying now in its status colour, and a mark over it: a glyph and a word, "✓ Working", "… Waiting", "▲ Low: going to charge", "▲ Blocked", "+ Charging", "- Idle: no links".
+- The drone syncs its four links (`OPTIONAL_BLOCK_POS` entity data) and its status (`helper/HelperStatus`, worked out on the server each tick, since blocked and going home are server-only state). The pure parts are `helper/LinkMarks`: the marks, the legs between them and the link the drone is heading for.
+- **Fix on the way:** the client never had a drone's links before, so `moving()` always read the ferry phase there, and miners and collectors never played the thrust animation in flight. They do now.
+- `HelperStatus` is a fixed set (each value is a word over the drone, not content), listed in `docs/design/extension-points.md`.
+- Tests: `LinkMarksTest` (6: marks, legs, heading for each job, the status order, an unknown id reads as idle); GameTest `aDronesLinksAndMarkAreSynced` (a ferry's and a half-linked miner's synced links equal their links, the ferry goes Working then Waiting at an empty chest, the half-linked one is Idle); the steering test now checks Blocked, the battery test Going home and Charging.
+- Seen in a client (`/void_reclaimer scene drones`, 1280x720): link boxes, routes and the heading lines draw; marks read "✓ Working" and "… Waiting"; ✓ ▲ … + - all draw in the game's font (✓ from the fallback font, thinner). The first labels drew at about 60 % brightness, because they were drawn only in the see-through pass; they now draw like vanilla name tags, faint through blocks and in full colour in front. The labels are in the world, so the GUI scale does not change them. Fault checks: a status stuck at Working fails the sync, steering and battery tests; a miner's mine link not synced fails `aDronesLinksAndMarkAreSynced`.
+- **In-game checklist:** place two chests, link a Helper Drone (source, destination) and release it. Hold a second Helper Drone item: the two chests are outlined faintly with a line between them, the drone has a line to the chest it is flying to and "✓ Working" over it. Empty the source: "… Waiting" in grey. Link the held item to a chest: a bright box labelled "Source". Put the item away: everything disappears.
+
+## UI 6.4a: sectors in progress on the Planetary Grid (2026-11-07)
+- Plan step 6.4a, built to the owner's answers of 2026-11-07 (on the decisions page, relayed by `reclaimer`): a third state on the grid for a sector whose Terraforming Spire tower is charging or pulsing.
+- **The server's list of towers** (`terraform/SpireList`, `terraform/Spires`): an attachment `spires` on the Earth level, **not saved**, one row per assembled tower in a loaded chunk (where, its sector, whether it is at work). A tower writes its row from its own tick, and only when the row changes. Breaking or replacing the Spire removes it (`SpireBlock.onRemove`), and so does its chunk unloading (`ChunkEvent.Unload`). A far sector shows only whether it is restored.
+- **What the grid carries** (`earth/PlanetMarks`, component `planet_marks`, synced but not saved): three bit sets, sectors in progress (at work and not yet restored), sectors with a tower, and sectors with a raised Data Monolith. They are refreshed with the map once a second. 6.4b will draw the towers and Monoliths.
+- **On the grid** (`client/hud/PlanetaryGridLayer`): an amber plus (`Kit.CAUTION`) in a sector in progress, and "m in progress" in amber under "n of 16 sectors restored". The tooltip gets the same line. Both lines are now right-aligned to the map's right edge, and the backdrop widens to the left to hold them. Before, the centred count ran off the right of the screen.
+- Tests: unit `SpireListTest` (3: bits per sector, off-planet rows, replace), `PlanetMarksTest` (4); GameTest `aTowerAtWorkShowsOnTheGrid` (an idle tower is listed, not in progress; a pulsing one is; a restored sector is not; a broken Spire's row goes at once). It checks its own sector only, as another test's tower may be at work elsewhere.
+- **In-game checklist:** hold a Planetary Grid (`/give @s void_reclaimer:planetary_grid`) on Earth near a tower; start a pulse on an assembled tower with its cost in and its shaft turning. An amber plus appears on that sector within a second, with "1 in progress" under the count, and goes when the pulse ends and the sector turns green. Fly far enough that the tower's chunk unloads: the plus goes, and the sector shows only its colour.
+
+## Known issues
+- No GameTest covers a chunk unloading taking its tower off the list: a GameTest holds its chunks, and GameTest runs save no chunks. The unload handler is a few lines in `Spires.onChunkUnload`.
+
+## UI 6.4d, PR 1: Holo Projector modes as a registry (2026-11-07)
+- Plan step 6.4d, the first of three PRs (the owner's answer of 2026-11-06, "Anchor and Datapack Calls": `HoloDisplay.Mode` becomes a registry with a client renderer hook, so addons add modes; `reclaimer`'s rulings of 2026-11-07 for the shape). This PR is the server and data half; PR 2 is the client's renderer per mode, PR 3 the Earth globe's marks.
+- **The registry** `void_reclaimer:holo_mode` (`api.holo.HoloMode`): a refresh, run when the mode is chosen and then every `every` ticks (read each time, so a config option drives it), and whether a line a program writes joins the mode's lines. The built-ins are in `display/HoloModes` under the ids in `HoloDisplay.Mode`: a readout composes its lines and a globe samples its progress every `holo.refreshTicks`, a map draws its picture every `holo.mapRefreshTicks`, text keeps written lines, and model, body and ship have no server work. Out of "Fixed sets".
+- **`api.holo.HoloProjector`**, what a mode sees of a projector: its level and position, mode, source and subject, `show(mode, subject)`, `showLines(lines)` and `refresh()`. `HoloProjectorBlockEntity` implements it; its tick asks the shown mode whether it is due instead of a fixed list.
+- **Saves:** `HoloDisplay.mode` is now an id through `ModCodecs.ID`. An old save's bare `"globe"` reads as `void_reclaimer:globe`, and an unknown id (an addon taken away) is kept and does nothing.
+- What reads the mode: the goggles (an addon's mode says "Showing: <name>", from `holo_mode.<namespace>.<path>` in the lang file or its id), CC `getMode()` and CogScript (`"text"` for ours as before, the whole id for an addon's), the showcase exhibits, and the renderer, which draws a mode it has no picture for as its lines until PR 2.
+- Tests: unit `HoloContentTest` (+2: a bare old save reads as ours; an addon's mode is kept and named whole), `HoloGogglesTest` (+1); GameTests `anAddonsModeRefreshesOnItsOwnBeatAndIsSaved` (the GameTest pack's `void_reclaimer_test:tally` mode) and `aModeThatIsGoneIsKeptAndDoesNothing`.
+- **In-game checklist:** nothing a player sees changes. Place Holo Projectors showing text, a readout (sneak-use), a globe (`/void_reclaimer holo <pos> …` or CC `setGlobe("earth")`) and a map (CC `setMap()`); each looks and updates as before. A world saved before this PR keeps what its projectors showed.
+
+## UI 4.2f: Collect output on every Codex view (2026-11-07)
+- Plan step 4.2, the owner's answer of 2026-11-07 on the decisions page ("Collect only on the Journal": "Show it on every view").
+- Collect output now shows on Systems and Controls too, so finished items can be taken from any Codex view. It keeps its place at the right of the button row, where it sits on the Replicator tab and the Journal.
+- On Systems it took the place of Ponder and Recipes, so those two move to the row's left, before Collect, half of that space each (`ReplicatorScreen.init`). Change Keys on Controls already sits at the left.
+- No unit test: a screen's layout, checked in the client (`quick.sh gui` shows no overlaps on any of the three views).
+- **In-game checklist:** queue something and let it finish, then open the Codex: Collect output shows on Systems, Journal and Controls, in the same place, and takes the items. On a Systems page with both links (Flight), Ponder and Recipes sit at the left of the row and open as before.
+
+## UI 4.2e: the Codex's Controls lists every key (2026-11-07)
+- Plan step 4.2, the owner's answer of 2026-11-07 on the decisions page ("Controls: Movement first, in our words": "Keep as built" and "List every key, even for pages not open yet").
+- Controls keeps Movement first and each open page's keys under its title, then adds "Other keys": the keys of the pages not open yet, in page order, and then our own key mappings (the `key.categories.void_reclaimer` category) that no page lists. Each shows once, and a key an open page already shows isn't repeated (`CodexView.otherKeys`).
+- **Tests:** `CodexViewTest.otherKeysListsEveryKeyNoOpenPageShowsOnceEach`.
+- **In-game checklist:** with few milestones (`milestone revoke` or a new world), open the Codex's Controls: Movement, the open pages' keys, then "Other keys" with the rest, such as the Signal Map's key. Grant every milestone: "Other keys" shrinks to the keys no page lists, or goes.
+
+## UI 4.2a: the Codex's pages as data (2026-11-07)
+- Plan step 4.2, the Codex, part a of three (the owner's order for the 2026-11-07 stretch: built with my defaults, every layout call on the decisions page). b is the screen, c the Ponder and JEI links.
+- **The registry:** the synced datapack registry `void_reclaimer:codex` (`api/codex/CodexEntry`), one page per system, so a datapack or addon adds pages for its own. A page has an optional `after` milestone (none: open from the start), an `order` (default 100, ties by id), an `icon` item, the `keys` it lists with the player's bound keys, a `ponder` item whose scenes it opens, a `recipes` item it opens in JEI, and a `title` and `text` (defaults `codex.<ns>.<path>.title` and `.text`). Every id is ours when bare, and one nothing has (a removed mod's item, a milestone no pack has) is kept rather than failing the load: the page shows no icon or link for it, or never opens.
+- **Which pages a player has:** `codex/Codex.visible` (open ones, by order and id) and `Codex.open`, from the registry and the milestones; the client will use them from the synced registry and synced milestones.
+- **Twelve built-in pages** (`codex/BuiltinCodex`, in the AI's voice): flight, energy, dust, the Dust Sensor, the Replicator and the body at Awakening; tools and Backup Cores at First Dust; the tether at First Structure; machines at Diversified; the Helm at Starship; Earth at Earthfall (`docs/progression.md`). Movement keys are keybind arguments in the text, as in the hints; `keys` lists only our own mappings.
+- **Debug:** `codex list <player>`: every page in order, open or locked for that player, with its fields.
+- Tests: unit `CodexEntryTest` (defaults, every field, bare ids ours, unknown ids kept, default texts, a page opens at its milestone, the built-in pages whole: each reads, has a milestone, a unique order and both lang lines; off `fastTest`, as it needs text components); `BoundKeysInTextTest` now checks the Codex's texts' placeholders and keybinds, and that `keys` names our own mappings; GameTests `theBuiltInPagesAndAPacksPageLoad` (every built-in page and the GameTest pack's `test_entry` load; every icon, Ponder and recipe link is a real item) and `aPageWaitsForItsMilestone` (before the boot only a page with no milestone, after it the boot's pages in order, no First Dust page). The item check caught `atmospheric_portal`, a block with no item: Earth's icon is the Portal Frame.
+- Faults caught: an icon naming no item; the order reversed; `open` ignoring the milestone; a page's title line missing; `keys` naming `key.jump`; the Helm's text one keybind short.
+- **In-game checklist:** `/void_reclaimer codex list @s`: twelve pages, those at milestones you have marked open. Nothing shows in a screen yet (4.2b).
+
+## UI 4.2a answer: the Replicator's AI core glyph on its Codex page (2026-11-07)
+- The owner's answer of 2026-11-07 on the decisions page ("Codex icons": "A drawn icon for the Replicator"). The Replicator is built into the AI and has no item, so its page showed no icon; it now draws the AI core glyph. Part 1 of two: part 2 puts the same glyph on JEI's Replicator category (the answer "The Replicator tab's own icon", "A drawn AI core glyph").
+- **Data:** `CodexEntry` gains an optional last field, `sprite` (a GUI sprite id, bare ids ours): drawn 16 by 16 in place of the `icon` item, in the Systems list and the page's header. One no resource pack has falls back to the item, so a datapack page can name a sprite that only its resource pack adds. A 9-argument constructor (with `category`, no sprite) is kept for addons, beside the 8-argument one.
+- **Built in:** `BuiltinCodex.AI_CORE` = `void_reclaimer:icon/ai_core`, the Replicator page's sprite. `codex list` prints `, sprite <id>` after a page's icon.
+- Code: `api/codex/CodexEntry`, `codex/BuiltinCodex`, `client/screen/CodexView` (`sprite(page)`, which skips a sprite the atlas doesn't have, and `drawIcon`, through `Kit.sprite` so its transparent edges blend), `command/ModCommands`.
+- **Tests:** `CodexEntryTest.aPageMayDrawASprite` (the field round-trips; a page without one reads as empty); `CodexEntryTest.theBuiltInPagesAreWhole` now needs an icon or a sprite on every built-in page, and each sprite's PNG in our assets; `CodexGameTests.theBuiltInPagesAndAPacksPageLoad` checks the Replicator's sprite and that the test pack page's unknown sprite is kept. Faults caught: the Replicator losing its sprite (both the unit test and, in the generated page, the GameTest) and the codec field renamed. Client-checked: the glyph on the Replicator's row and in its page's header, the title beside it.
+- **In-game checklist:** open the Codex on Systems: the Replicator row, under Making, shows the cyan ring glyph; click it: the page's header shows the glyph beside "Replicator". `/void_reclaimer codex list @s` shows `, sprite void_reclaimer:icon/ai_core` on the Replicator's line.
+
+## Placeholder art
+- `textures/gui/sprites/icon/ai_core.png` (16 by 16): a cyan ring round a bright eye with brass ticks, drawn by script in the style guide's ai_cyan, space_iron and brass ramps. Listed in `docs/art/ASSETS.md` with a Retro Diffusion prompt.
+
+## UI 4.2i: change keys inside the Codex (2026-11-07)
+- Plan step 4.2, the owner's answer of 2026-11-07 on the decisions page ("Change Keys opens vanilla's Key Binds": "Edit keys inside the Codex").
+- On the Codex's Controls, every key row now changes its key in place. Hovering a row highlights it and says "Click to change this key, then press the new one. Esc keeps the old one." A click selects it and its key reads "> Press a key <". The next key pressed becomes its key, saved to the options at once (`Options.setKey`, then `KeyMapping.resetMapping`). The middle and side mouse buttons bind too; a left click elsewhere or on the same row, a right click, or Esc gives up and keeps the old key. While a row waits, every key goes to it first, so R and E bind rather than switch tabs, and Esc doesn't close the screen. Changing chips stops the wait.
+- A key changed here is bound alone: one that had Ctrl, Shift or Alt with it loses that. Change Keys stays on Controls and opens vanilla's Key Binds, for other mods' keys and for keys with a modifier.
+- **Tests:** `CodexViewTest.aClickFindsTheControlsRowUnderIt`, `onlyTheMiddleAndSideButtonsBindAKey`.
+- **In-game checklist:** Codex, Controls: hover "Toggle Signal Map": the row lights with the hint. Click it: "> Press a key <". Press P: the row reads P, and P opens the map in the world. Click it again and press Esc: still P, and the screen stays open. Click it, then press the middle mouse button: "Middle Button". Rebind it to M afterwards.
+
+## UI 4.2c: the Codex's Ponder and Recipes buttons (2026-11-07)
+- Plan step 4.2, the Codex, part c of three, which finishes 4.2.
+- **Under the chosen Systems page,** two buttons share the button row beneath the page's box:
+  - **Ponder** opens the page's `ponder` item's scenes, when Ponder has scenes for it (`PonderIndex.getSceneAccess().doScenesExistForId`). Ponder's back arrow or Backspace comes back to the Codex; Esc closes everything, as it does wherever Ponder opens.
+  - **Recipes** shows how the page's `recipes` item is made, in JEI's recipe screen (an output focus); Esc comes back.
+  - Each shows only when the page has its link; Recipes only while JEI runs. The two keep their places, so Recipes stays on the right when a page has no Ponder link.
+- **`client/screen/RecipeViewer`:** screens open recipes only through this, so they load without JEI. `VoidReclaimerJeiPlugin` fills it in `onRuntimeAvailable` and clears it in `onRuntimeUnavailable`. 4.6 (JEI follows the Replicator) will use it too.
+- The Replicator screen now sets which buttons show at the end of `init`, not a tick later. Before, every button flashed up for the first frame on opening.
+- Tests: `CodexEntryTest.theBuiltInPagesAreWhole` now also checks that each built-in page's Ponder link has a scene registered in `VoidReclaimerPonderPlugin`, by block id. Fault caught: Backup Cores' page pointing at the Dust Sensor, which has no scene.
+- In the client (vrtest): Flight shows Recipes only, Backup Cores shows both. Ponder opened "Coming Back with a Backup Core" and Backspace came back to the same page. Recipes opened the Backup Core's Replicator recipe in JEI and Esc came back. After a close and reopen, the Codex was still on Systems with Backup Cores chosen. `gui` found no overlaps.
+- **In-game checklist:** R, Codex, Systems. Flight: Recipes shows, Ponder doesn't. Backup Cores: both. Ponder: the scene plays, and Backspace comes back. Recipes: JEI shows the Backup Core's recipe, and Esc comes back.
+
+## UI 4.2h: Esc in Ponder returns to the Codex (2026-11-07)
+- Plan step 4.2, the owner's answer of 2026-11-07 on the decisions page ("Esc in Ponder closes everything": "Make Esc return to the Codex (patches Create)").
+- Esc in a Ponder scene opened from the Codex's Ponder button now reopens the Codex, on the page it was on, instead of closing every screen. It goes straight back, past any scenes opened from the first one (Backspace and Ponder's back arrow still step back one at a time).
+- No patch to Create: `client/screen/PonderReturn` handles `ScreenEvent.KeyPressed.Pre` on Ponder's screens (`NavigatableSimiScreen`). When Ponder's screen history (`ScreenOpener`) holds the Replicator screen, it cancels the key, empties the history as Ponder's own close does, and opens that screen again. Ponder opened anywhere else (the W key over an item, Create's own screens) keeps its Esc.
+- No unit test: a key on a screen, checked in the client.
+- **In-game checklist:** Codex, Systems, Machines, Ponder: the scene opens. Press Esc: the Codex is back on Machines. Open Ponder again, click a tag or a linked scene, press Esc: the Codex again. Hold W over a Create item in the inventory to open Ponder there and press Esc: every screen closes, as before.
+
+## UI 4.2b: the Codex screen (2026-11-07)
+- Plan step 4.2, the Codex, part b of three: the screen for 4.2a's pages. c is the Ponder and JEI links.
+- **The Codex tab** takes the Logs tab's place in the one tab bar (`AiTabs.CODEX`, "Codex"). Its own row holds three chips:
+  - **Journal:** the old Logs view (Objectives, logs, read hints), unchanged;
+  - **Systems** (`client/screen/CodexView`): the open pages on the left (110 px, icon and title, a cut title whole in a tooltip), and on the right the chosen page: its icon and title in the accent colour, which stay put, then its text and a "Keys" heading over its keys, which scroll under them;
+  - **Controls:** one table of keys. Movement comes first, the six movement keys under our own names ("Thrust up", not vanilla's "Jump"), then each open page's `keys` under its title. A key row shows the action dim on the left and the bound key on the right; an unbound key says "Not bound", dim.
+- Every list scrolls by wheel and by its bar. **Change Keys** sits in the primary button's place on Controls and opens vanilla's Key Binds screen; Esc comes back to Controls. On the Codex tab, Collect output shows on the Journal only.
+- The tab remembers its chip and the chosen page for the session. A log toast's key opens the Journal, and the Journal stays when the screen is laid out again (a resize, back from Change Keys).
+- `itemAt` (JEI's look-up under the mouse) returns nothing on the Codex tab: before, it found queue and output items on the Logs tab, where neither is drawn.
+- The toast line is now "Press %s to read it in the Codex." Player-facing config comments and the design docs say the Codex's Journal for the Logs tab (`ui.md`, `replicator-and-tools.md`, `relics.md`, `progression.md`).
+- Tests: unit `CodexViewTest`: the list's rows fit the content box; the page keeps at least 170 px for its text, and the list, gap and page fill the box; the Journal is the first chip; the last chosen page stays chosen, else the first. That last test caught a crash before it shipped: `List.indexOf(null)` throws on an immutable list, which the first open of Systems would have hit, since nothing is chosen until the first click.
+- Faults caught: the chosen page always the first; eleven list rows; the page's padding dropped from the width.
+- In the client (vrtest, all twelve pages open): all three chips at GUI 1, 2 and 3; `gui` found no overlaps on Systems or Controls; Change Keys opens and Esc returns.
+- **In-game checklist:** R, then the Codex tab: Journal shows the Objectives and logs; Systems lists the open pages, a click shows one, the wheel scrolls the list on the left and the text on the right; Controls lists Movement then each page's keys; Change Keys opens the key binds, Esc comes back; close and reopen: the same chip and page.
+
+## Known issues
+- `quick.sh scale N` leaves JEI's item list where it was at the old scale, so at scale 2 it draws over the screen until the screen is reopened. That's the test tool, not the game: a real scale change re-lays JEI out.
+
+## UI 4.2d: Systems is the Codex's first chip (2026-11-07)
+- Plan step 4.2, the owner's answer of 2026-11-07 on the decisions page ("Three chips: Journal, Systems, Controls": "Systems first").
+- The Codex tab's chips now read Systems, Journal, Controls, and the Codex opens on Systems until another chip is chosen (it remembers the last one for the session, as before). A log's toast still opens the Journal: `ReplicatorScreen.Start.JOURNAL` picks it whatever was last.
+- **Tests:** `CodexViewTest.systemsIsTheFirstChip` (the chip order and the page it opens on).
+- **In-game checklist:** in a new session, open the Codex tab: Systems is lit, leftmost. Reach a milestone with only a log (`milestone grant`) and press R while its toast shows: the Journal opens.
+
+## UI 4.2g: the Codex's Recipes and Uses buttons (2026-11-07)
+- Plan step 4.2, the owner's answer of 2026-11-07 on the decisions page ("Recipes shows how it's made": "Both, as two buttons").
+- Under a Systems page, a **Uses** button now sits beside Recipes: it opens JEI on what the page's `recipes` item is used in, as JEI's U key does. Ponder, Recipes and Uses share the row's left, a third each, before Collect output. Each still keeps its place and shows only when it has something to open: Uses only while JEI shows a recipe that uses the item, so a locked Replicator recipe doesn't count (`RecipeViewer.hasUses`, from the JEI plugin's input focus).
+- `RecipeViewer.set` takes the uses viewer and its check beside the recipes ones; the JEI plugin fills all four and clears them when its runtime stops. The `recipes` field of a Codex page is unchanged and now drives both buttons (`docs/design/extension-points.md`).
+- No unit test: the buttons only pass JEI's own lookups through; checked in the client.
+- **In-game checklist:** on the Machines page, Ponder, Recipes and Uses sit at the left of the row and Collect output at the right. Uses opens JEI on the item's uses, and Esc comes back to the Codex. On a page whose item nothing uses yet, Uses is hidden.
+
+## Known issues
+- JEI's uses of a block open on its "Block Tags" category first (the Machines page's item lists `minecraft:mineable/pickaxe` before its machine recipes), as JEI's own U key does; JEI picks the order.
+
+## UI 5.3a: the way in to a Docking Clamp, worked out on the server (2026-11-07)
+- Plan step 5.3 (docking mode), part a: the data. The Helm now knows the way in to the nearest free Docking Clamp on another ship, every tick, and sends it with the pilot's readout; part b draws it on the pilot HUD.
+- **What it says** (`ship/DockingApproach`, in the Helm's `Readout` as `approach`): the station's name; how far the hull is from the cell in front of the clamp's face (`StationMath.distanceToBlocks`, from the vessel's plot bounds); how fast it closes on the face, with the station's own spin counted (`ShipHistory` point velocities: the station's at that cell, the vessel's where its hull is nearest it, `StationMath.nearestInBlocks`, so a vessel turning to line up far out doesn't read its own turn as closing); the drift along the Helm's forward, right and up; how far it is turned and leaning against the station (`yawResidualDegrees`, `tiltDegrees`) and the clamp's 10° tolerance; whether the clamp is powered and its face clear; `ready()` when all of those would let the clamp take it; the cell's world point, for part b's marker; and, for two seconds after the clamp turned this ship away, why (misaligned, or blocked when its landing cells are taken).
+- **Finding the clamp:** clamps register themselves when they load on the server (`DockingClampBlockEntity.loaded(level)`, a weak set, pruned as it is read); the Helm picks the nearest within 64 blocks of its hull that holds nothing and stands on another ship, again every 10 ticks or when its clamp goes or fills. None while docked.
+- **CC:** the Helm's `getApproach()`: nil, or a table (`station`, `distance`, `closing`, `drift`, `yaw`, `level`, `tolerance`, `powered`, `faceClear`, `ready`, `point`, and `refused` while set).
+- Code: `ship/DockingApproach` (new), `ship/HelmBlockEntity` (`Readout.approach` and its codec, `approach(...)`), `station/DockingClampBlockEntity` (`loaded`, `refusal`, `ALIGN_DEGREES` public), `station/StationMath.distanceToBlocks`, `compat/cc/HelmPeripheral.getApproach`.
+- **Tests:** `StationMathTest.theDistanceToBlocksCountsTheirFarFaces` and `theNearestPointOfBlocksIsOnTheirSurface`; `AttitudeTest.theApproachRoundTripsWithTheReadout` and `anApproachIsReadyOnlyWhenTheClampWouldTakeTheShip`; `StationGameTests.aHelmShowsTheWayInToAClamp` (a ship two blocks off a clamp reads the station, a block and a half, square and level, unpowered; turned 20° into contact, the clamp answers misaligned and the readout says so); `CCPeripheralGameTests.theHelmIsAPeripheral` lists `getApproach`. Faults caught: the clamp not recording its refusal (the GameTest), `getApproach` never nil (the peripheral test), the codec dropping the approach and `ready()` ignoring the lean (`AttitudeTest`).
+- **In-game checklist:** none to see yet (part b draws it). With CC: a computer beside a Helm on a ship near a station's clamp: `peripheral.wrap("left").getApproach()` gives the table; it turns nil once the ship docks.
+
+## Review (the T14 session, rule 9)
+- OK to land: the codec is symmetric, the weak set is touched only on the server thread (NeoForge calls `onLoad` from the server's block-entity tick, Sable plots included), walking the loaded clamps every 10 ticks costs microseconds, and the closing sign is right.
+- Fixed from it: the vessel's speed is taken where its hull is nearest the face, not at the face up to 64 blocks out (a 5°/s turn there read about 5 b/s of false closing); the drift is written as exactly three floats, as read; a clamp put back without loading again (`clearRemoved`) rejoins the list; `ready()`'s doc says the landing cells are left to the clamp.
+
+## UI 5.3b: docking mode on the pilot's HUD (2026-11-07)
+- Plan step 5.3 (docking mode), part b: the client draws the way in that part a works out on the server (the Helm's `Readout.approach`).
+- **The target** (`client/hud/DockingLayer`, layer `void_reclaimer:docking`, over the prograde marker): on the cell in front of the clamp's face, four corners round a dot, 11 px square like the prograde marker so the two read apart. Green when the clamp would take the vessel, red for two seconds after it turned the vessel away, otherwise cyan. Off the screen it waits at the edge in its direction, dim. It moves out of the top pieces' boxes like every other mark (`HudKeepOut`). It is drawn after the rows, with the text flushed first (text is batched and would land on top), because close in the clamp's front cell is often just under the crosshair, where the block is.
+- **The block**: four centred rows, 14 px under the crosshair, top first:
+  - the station and how far the hull is from that cell ("DOCK DockAhead: 3.5 b");
+  - the closing speed ("CLOSING 0.8 b/s", or "BACKING OFF 0.4 b/s");
+  - the alignment against the tolerance ("YAW 3° LEVEL 1° MAX 10°"), amber past it;
+  - the verdict:
+    - a refusal first, red ("TURNED AWAY: LINE UP", "TURNED AWAY: NO ROOM");
+    - else what the clamp still needs, amber (power, then a clear face, then lining up);
+    - else "READY: TOUCH THE CLAMP", green.
+- Code:
+  - `client/hud/DockingLayer` (new);
+  - `ProgradeLayer.draw`, shared;
+  - the layer in `VoidReclaimerClient`;
+  - `hud.hiddenLayers`'s comment lists `docking`;
+  - eleven `hud.void_reclaimer.docking.*` lang keys.
+- **Tests:**
+  - `DockingLayerTest`: the target's shape; the verdict's order and its colours; the rows; every row within the block's 188 px (the hotbar and its gaps); every verdict within the 136 px left at GUI 320 x 240.
+  - `HudSlotsTest.theBottomOfTheScreenClearsAtAnyWidth` now puts the block on screen at every GUI size, for a pilot on a ship.
+- **In-game checklist:**
+  1. `showcase build station`, `showcase tour station`, `debug sit`.
+  2. The block reads the station, 0.0 b, and "CLAMP NEEDS REDSTONE".
+  3. The target sits on the clamp's front cell.
+  4. Pull the lever: the vessel docks and the block goes.
+  5. Fly off: it comes back within 64 blocks.
+  6. `hud docking` while seated: the block clear of everything at all eight GUI sizes; at 320 x 240 only the station row is cut.
+- **Seen in the client (2026-11-07):** steps 1 to 3 and 6. The block read "DOCK Showcase station: 0.0 b", "CLOSING 0.0 b/s", "YAW 0° LEVEL 0° MAX 10°" and an amber "CLAMP NEEDS REDSTONE"; with the bow already in the front cell, the target waits dim at the bottom margin over the verdict, like the prograde marker. Not seen: step 4 (the lever could not be reached from the seat in the headless client); the block going while docked is 5.3a's server rule (`HelmBlockEntity` sends no approach while docked).
+
+## Known issues
+- A hint card above the hotbar (for example "Helm linked" on first sitting) covers the block's top rows until it goes, about 20 seconds. Both are short-lived; left as is.
+
+## UI fixes: HUD marks keep clear of the top pieces, and Jade's box moves under the top centre (2026-11-07)
+- The last two of the six problems found while taking the UI screenshots (https://claude.ai/artifact/NSmqq4p5QKf2qHwB6SP9s3), client-side:
+  - **Marks and labels keep out of the HUD's top pieces.** The dust meter, the pinned objective, the top centre's lines, the signal bars and the signal map each claim the box they drew this frame (`client/hud/HudKeepOut`, in their pose's units, so a bigger HUD corner claims more, with 3 px round each). Every HUD mark (wrecks, stations, relics, ore, rocks, the death mark, the dust cloud, prograde) and its label moves straight down out of those boxes (`KeepOut`). A WRECK label that read "600WRECK 3217 b" against the meter's amounts now sits under the meter.
+  - **Jade's box moves under the top centre's lines** ("No dust detected", the signal, ore, weather) instead of drawing over them: a Jade before-render callback (`client/hud/JadeClearance`, reached only from the Jade plugin's client side) moves its box under the stack, and ours stay put. Checked in Jade 15.10.6's bytecode: Jade works out its box each frame, calls the callbacks, then draws at the box's place.
+- Tests: `KeepOutTest` (4). Fault caught: a box that touches a piece left where it was (3 failed).
+- Seen in a client (1280x720, GUI 2): at the portal frame, Jade's "Atmospheric Portal Frame" box sits under "No dust detected", and the WRECK label sits under the dust meter with its mark right of it. Not seen: a mark pinned into the meter's corner itself (the wreck stayed at the left edge's middle while behind me); the unit tests cover it.
+- Corrects the PR before (`ui-shot-fixes`): chat does not cross the Helm's rows while it is closed; it only does while the chat is open for typing, where vanilla places it, by design.
+- **In-game checklist:** with Jade installed, look at any block while the Dust Sensor's line shows at the top centre: Jade's box is under the line. Turn until a wreck or station mark reaches the top left: its label stays off the dust meter.
+
+## UI 4.6b answers: JEI shows every recipe in creative and refreshes at once (2026-11-07)
+- Plan step 4.6b, the owner's answers of 2026-11-07 on the decisions page ("Locked recipes hidden, in creative too" and "Checked once a second").
+- **Creative shows everything:** in creative, JEI shows every Replicator recipe, locked or not; back in survival the locked ones hide again. The Replicator itself still shows a locked design as "???" in creative. The rule is `LockedRecipes.hides(creative, unlocked)`.
+- **At once:** a recipe shows on the tick its milestone reaches the client, no longer up to a second later. Each client tick the plugin compares the player's milestones (from the Replicator's synced data) and the game mode with the ones JEI's hidden set was last brought up to date for (`LockedRecipes.changed`/`seen`), and asks JEI only when one changed. A sync brings a new list, so an unchanged one is skipped by reference, and a job's sync with the same milestones costs one list comparison.
+- `docs/design/replicator-and-tools.md` also drops the stale "There is no JEI recipe transfer" sentence, since 4.6e wired "+".
+- **Tests:** `LockedRecipesTest` gains `anUpdateIsDueOnlyWhenTheMilestonesOrTheGameModeChange` and `creativeShowsEveryRecipe`. Fault-checked: ignoring creative in `hides` and ignoring the game mode in `changed` each fail a test.
+- **In-game checklist:** in survival with Structural Lattice revoked (`milestone revoke @s void_reclaimer:dyson_tier_3`), R over a Core Mk IV shows nothing. `/gamemode creative`, and R shows its Replicator recipe ("Unlocked by: Structural Lattice"). Back in survival it is gone again. `milestone grant` it, then straight away R over the Core shows the recipe while the milestone's toast is still up.
+- Seen in the client: all four, as above.
+
+## UI 4.6a: JEI's Replicator category draws real dust icons (2026-11-07)
+- Plan step 4.6, JEI follows the Replicator, part a of four (b: locked recipes hidden until unlocked; c: lookups from Fabricator rows and Body parts; d: the Monolith's button inside its panel). Audit finding C10.
+- **Costs:** JEI's Replicator category draws each cost as the kind's own icon (`DustIcons`, as on the Replicator's rows) and its amount, where it drew a plain coloured square.
+- **Tooltip:** hovering a cost's icon or number shows the Replicator's own line, "Metallic: 36 held, 10 needed" (`replicator.void_reclaimer.cost_tooltip`), with the dust the player holds now. The gap between two costs shows nothing, as in the Replicator.
+- **Category icon:** the four dust kinds' icons in a 2x2 square (the first four in kind order, scaled to 16 px). It was the Dust Sensor's item, which suggested the sensor makes things; the Replicator is built in and has no item.
+- No unit test: the change is drawing and a hover inside JEI's category, and the JEI API is not on the unit test classpath. Checked in the client instead.
+- In the client (vrtest): the Codex, Systems, Flight, Recipes opened the Thruster's Replicator recipe with the metallic and silicate icons, "10" and "5". Hovering them showed "Metallic: 36 held, 10 needed" and "Silicate: 36 held, 5 needed"; the gap between showed nothing. The category tab showed the four-dust square.
+- **In-game checklist:** open any Replicator recipe in JEI (the Codex's Recipes button, or R on a thruster). The costs have dust icons; hover each for held and needed; JEI's category tab shows the four dust icons.
+
+## UI 4.6a answer: JEI's Replicator category wears the AI core glyph (2026-11-07)
+- The owner's answer of 2026-11-07 on the decisions page ("JEI category icon": "The Replicator tab's own icon", "A drawn AI core glyph (new art)"). Part 2 of two: part 1 (merge dcc9f8a4) drew the glyph on the Replicator's Codex page.
+- **The icon:** JEI's Replicator category shows the AI core glyph (`BuiltinCodex.AI_CORE`, the same sprite as the Codex page) instead of the four dust kinds in a square. The Replicator is built into the AI and has no item, so the glyph is its mark wherever it appears.
+- Code: `compat/jei/ReplicatorJeiCategory`: `AiCoreIcon`, a 16 by 16 `IDrawable` that draws the sprite with blending on, replaces `DustKindsIcon`.
+- **Tests:** none new: it only draws, and `CodexEntryTest.theBuiltInPagesAreWhole` already checks the glyph's PNG is in our assets. Client-checked: the glyph on the Replicator category's tab in JEI's recipe view.
+- **In-game checklist:** open the Codex on Systems, choose Tools and press Recipes (or press R over any Replicator recipe): JEI's Replicator tab shows the cyan ring glyph.
+
+## UI 4.6b: JEI hides the Replicator's locked recipes (2026-11-07)
+- Plan step 4.6, JEI follows the Replicator, part b of four. The rest of audit finding C10: JEI showed every Replicator recipe, so its list spoiled what the Replicator itself hides as "???".
+- **Hidden until unlocked:** `VoidReclaimerJeiPlugin` hides every Replicator recipe whose milestone the player has not reached, as soon as JEI's runtime starts, and checks again once a second on the client tick; a recipe shows again within a second of its milestone. JEI is told only what changed (`compat/jei/LockedRecipes`, which holds no JEI types, so it is unit tested). A new runtime (joining a world, a recipe reload) starts with nothing hidden, so the set is cleared with it.
+- **The Codex's Recipes button** hides while JEI shows no recipe for its item, which is when its only recipes are locked Replicator ones (`RecipeViewer.hasRecipes`, JEI's category and recipe lookups with the item as output; hidden recipes don't count).
+- Only the Replicator's recipes are gated: machine and Fabricator recipes have no milestone and stay visible.
+- Tests: `LockedRecipesTest` (3): each locked recipe is hidden once, an unlocked one comes back, a recipe that is gone comes back, and `clear` starts over. Faults caught: telling JEI to hide a recipe again on every check, and never showing a hidden recipe again.
+- In the client (vrtest): with Structural Lattice (`dyson_tier_3`) revoked, R over a Core Mk IV opened nothing; two seconds after granting it back, R showed its Replicator recipe. With The Starship revoked, the Codex's Ruined Earth page showed Ponder only; after the grant, Ponder and Recipes. Flight's Recipes button still shows.
+- **In-game checklist:** on a fresh body, look up a late item (say the Mechanical Drill) in JEI: no Replicator recipe. `/void_reclaimer milestone grant @s <its milestone>`: within a second its recipe is back. The Codex's Recipes button on a page whose item is still locked is hidden.
+
+## UI 4.6c: JEI's lookups work on the Fabricator and the Body tab (2026-11-07)
+- Plan step 4.6, JEI follows the Replicator, part c of four. Audit finding A5: R and U worked over the Replicator's items but not over Fabricator rows or Body-tab parts.
+- **Fabricator:** `FabricatorScreen.itemAt` gives JEI the item under the mouse: a list row's result (anywhere on the row), a ghost cell or the Grid's result, or a queued job. `VoidReclaimerJeiPlugin` registers a container handler for the screen that hands it to JEI, so R shows how it is made and U what it is used in.
+- **Body tab:** `BodyPanel` remembers which item the mouse was on when it last drew (an installed section or module, a part that fits, or a design to queue) and where, and `ReplicatorScreen.itemAt` asks it on the Body tab. Over anything else it gives nothing.
+- JEI's "+" (recipe transfer) to queue a recipe in the Fabricator comes in its own PR next (the owner's answer of 2026-11-07).
+- No unit test: these are hit tests on drawn screens, checked in the client.
+- **In-game checklist:** at a Fabricator, hover a list row and press R, then U; switch to the Grid, lay out a recipe, hover a ghost cell and the result and press R; queue a job and press R over it. On the Body tab, choose a socket, hover the installed part and a fitting part in the list, and press R.
+- Seen in the client: R over a Fabricator row (Acacia Fence) and over a queued job (Acacia Boat) opens its crafting recipe, with the Fabricator among the catalysts; R over the Body tab's installed Drone Hull opens its Replicator recipe.
+
+## Known issues
+- **Coming back from JEI, the Body tab has lost its chosen socket:** the screen is set up again on return and the panel starts with nothing chosen. It's older than this PR, but the lookups make it show. Not checked: the Grid's ghost cells, which go through the same hit test as the rows.
+
+## UI 4.6a answer: JEI's cost tooltip says what's needed and where it is found (2026-11-07)
+- Plan step 4.6a, the owner's answer of 2026-11-07 on the decisions page ("The cost tooltip": "Only what's needed" and "Also say where that dust is found").
+- Hovering a dust cost in JEI's Replicator category now shows "Metallic: 40 needed" (it no longer says how much is held) and under it, in grey, "Found in Metallic clouds (about 1 cloud in 3)". The share comes from the kinds' cloud weights, so a datapack's kind gets its own line: `DustKinds.oneCloudIn` gives about one cloud in how many, as `DustKinds.pick` chooses them. Above two clouds in three it says "most clouds"; a kind at weight 0 says "Found in no cloud." Built in: Metallic and Silicate 1 in 3, Ice 1 in 5, Carbon 1 in 7.
+- The Replicator's own tooltip keeps "held" and "needed": that is where the thing is made.
+- **Tests:** `DustFieldTest.theCostTooltipSaysAboutOneCloudInHowManyHoldsAKind` (built-in kinds, a kind at weight 0, one in most clouds, an unknown id).
+- **In-game checklist:** R over any Replicator-made item (a Thruster Mk I) and hover a cost's icon or number in JEI: two lines, "<Kind>: N needed" and the grey "Found in ..." line.
+- Seen in the client: "Metallic: 10 needed" over "Found in Metallic clouds (about 1 cloud in 3)." on Thruster Mk I.
+
+## Known issues
+- JEI's Fabricator category still draws its dust costs as plain coloured squares with no tooltip; only the Replicator's category has the icons and the tooltip.
+
+## UI 4.6e: JEI's "+" queues a recipe in the Fabricator (2026-11-07)
+- Plan step 4.6, JEI follows the Replicator. The owner's answer of 2026-11-07: JEI's "+" queues the recipe in the Fabricator.
+- **`compat/jei/FabricatorTransfer`** is a recipe transfer handler for `FabricatorMenu`, registered twice: once for crafting recipes and once for the Fabricator's own (`void_reclaimer:fabricating`). "+" on a recipe looked up from the Fabricator's screen sends `FabricatorActionPayload.queue`, as a click on its row does. It queues one job, or with shift as many as the queue holds. Nothing moves into a grid: the job takes its items from the body, and JEI goes back to the Fabricator's screen.
+- **Grey when it would be refused:** `Fabricator.predict` gives the answer `Fabricator.queue` would, checked in the same order, without paying or asking addons. The checks run in this order: a recipe it runs, known (limited crafting), room, energy, the dust (own recipes), the items, the output fit. Over a grey "+", JEI shows the server's own action-bar line (`message.void_reclaimer.fabricator.*`, or "That opens at %s." for an own recipe's milestone). For missing items, the slots the body is short of show red (`Fabricator.shortOf`, from `Fabricator.needs`). Only an addon's refusal (`FabricatorJobQueuedEvent`) can't be foreseen; then the server says so on the action bar as before.
+- **Tests:** `FabricatorShortOfTest` covers which slots show red (it needs a Bootstrap, so it runs under `test`, not `fastTest`). In `FabricatorGameTests`, every queue now goes through a helper that first asks `predict` and fails when the two answers differ. That covers the sticks, the bucket, every refusal (missing items, special recipes, a full queue, no energy, limited crafting) and the own recipes (dust, milestone).
+- **In-game checklist:** at a Fabricator, carrying 3 oak planks, open a planks recipe from JEI (U over the planks). "+" on Oak Button queues it, and JEI goes back to the Fabricator with Queue 1/8 and 2 planks left. "+" on Oak Door is grey; hovering it shows "You don't carry what that takes." with the plank slots red.
+- Seen in the client: both, as above.
+
+## Known issues
+- JEI's tooltip over "+" reads "Move Items" with "[CLICK to craft one]" and "[SHIFT + CLICK to craft many]". That is JEI's own text: nothing moves, but one and many fit.
+- Not checked in the client: "+" on the Fabricator's own recipe category. It runs the same handler and payload as crafting recipes, and the GameTest checks its prediction.
+
+## UI 4.3b: kit panels for the assembly view, module wheel and side preview; the inventory's band closed (2026-11-07)
+- The second half of plan step 4.3 (one style).
+- **Inventory:** the slots start just under the tab bar (`BodyInventoryMenu.GRID_Y` 44 → 24), closing the empty band where its own tabs were. The dust reserves move under the hotbar, in the slots' panel, and the body preview takes the whole height on the right (132 → 210 px tall).
+- **Assembly view:** the kit's frame round the whole screen, reaching in up to 18 px where the screen has room (none at 1280x720 and GUI 3, where its band shows in the gutters only); the tree and the details on kit insets; the title on a plate; the blueprint grid in the AI cyan's mid tone; the grid label dim; socket markers the kit's cyan; the stat-change box a kit inset.
+- **Side preview** (the body beside the Replicator's Body tab on roomy screens): a small kit panel of its own, which now stops before the Replicator's frame (it covered the frame's left edge, as its position was worked out from the content's edge).
+- **Module wheel:** kit cells (dark outline, steel rim, cyan on the active tool, plum inside, the selected blue under the mouse); its title and the hovered tool's name on plates, so they read over the world.
+- Tests: `SidePreviewTest` gains `theBoxStopsShortOfTheFrame`. Fault caught: a box reaching into the frame.
+- Seen in a client: the inventory (GUI 3), the assembly view (GUI 3 and 2), the Body tab's side preview (GUI 2), the module wheel (GUI 3); `quick.sh gui` reports no overlaps on the inventory and the assembly view.
+- **In-game checklist:** press E: slots just under the bar, dust reserves under the hotbar, the body tall on the right. Press R, Body, 3D view: the kit frame round the screen. At GUI scale 2, the Body tab's body preview sits left of the panel in its own frame, not over it. Hold Left Alt with two tool modules: kit cells.
+
+## UI 4.6d: the Monolith's Raise the Shield button in a row of its own (2026-11-07)
+- Plan step 4.6, JEI follows the Replicator, part d. Audit finding A4: the button sat beside the panel, past the kit's frame, so JEI's list covered it and a narrow window cut it off.
+- **The owner's answer of 2026-11-07: a new row, with every slot moved down.** `MonolithMenu.SHIELD_ROW_Y` (65) is the button's row, under the four lines of text. The tributes move from y 78 to 98, the inventory from 108 to 128 and the hotbar from 166 to 186. The archive slot stays beside the text, and the screen grows from 190 to 210.
+- The button sits at the row's left, as wide as its label and 16 tall. It shows from the start, greyed until the Climate Shield can go up (`SHIELD_READY`), with "Charge all four Shield Pylons first." over it. Once the Shield is up (`ClimateShield.isUp`, which the client knows), the button goes and the row reads "The Climate Shield is up." A click still sends `RAISE_SHIELD`.
+- Replaces the title-row version (branch `ui-monolith-button`, never landed).
+- No unit test: a screen's layout, checked in the client.
+- **In-game checklist:** open a raised Monolith's screen. The button shows greyed under the text with its tooltip, the tributes and the inventory sit a row lower, and taking a tribute and shift-clicking still work. With every sector healed and the pylons charged (or `showcase` it), the button lights and a click raises the Shield; open the screen again and the row says the Shield is up.
+
+## UI 4.3a: one set of text colours, purple out of the Monolith and Probe (2026-11-07)
+- The first half of plan step 4.3 (one style). Twelve screens each kept their own text, dim and accent colours (five greys, three light blues, a purple and three reds); they now take one set from `client/screen/Kit`: `TEXT`, `DIM`, `ACCENT` (the light AI cyan), `OK`, `CAUTION` and `CRITICAL`, as in the style guide (`docs/design/ui.md`).
+- Purple is gone: the Monolith's and the Probe Launcher's titles are the light cyan, the Probe chart's range ring the kit's cyan, and a held Blueprint's wanted sockets in the assembly view white (as the new-design dot). The body's paint palette still offers purple: that is the player's choice.
+- Red now means only empty or broken: no power (the Replicator's "paused"), a part worn past use, a queued job that can't be read back. A warning the player can act on is amber: too little dust for a recipe, an overloaded frame, a rule the body breaks, a worn part that still works, the cancel × under the mouse, a worse stat in the assembly view.
+- The Backup Core's sunlight bar is cyan (energy), not yellow; the respawn cards' names no longer dim when not chosen (the rim says which is chosen).
+- Tests: `KitColoursTest` (2: every text colour reads at 4.5:1 or better on the panel's middle, the inset and a row; no screen keeps its own `TEXT`, `DIM`, `ACCENT` or `WARN`, or the retired purple). Faults caught: the status red as the text colour (2.68:1); a Monolith with its own purple `TEXT`.
+- Seen in a client (1280x720, GUI 3): the Replicator (short costs amber, Queue in light cyan), the inventory, the Probe Launcher (light cyan title) and its chart (cyan ring).
+- **In-game checklist:** press R: costs you can't pay show amber, not red. Place a Probe Launcher (`/setblock ~ ~ ~2 void_reclaimer:probe_launcher`), open it: the title is light cyan; press Map: the ring is cyan.
+
+## Known issues
+- The Monolith screen was not opened in the client (it needs a finished village structure); its change is the same three constants as the others.
+- `KitButton`'s label colours are unchanged (the button sprite has its own lit and rest shades).
+
+## UI 4.1: one tab bar on the AI's screens (2026-11-07)
+- The first step of Phase 4 (the AI's own screens), approved by the owner on 2026-11-07. The inventory and the Replicator had different tab rows: the inventory's was Inventory, Replicator, Body, Logs and a Break Down button that looked like a tab; the Replicator's was its five recipe categories, Logs and Body, with Inventory as a button in the corner, and E did nothing inside it.
+- Now both share one bar (`client/screen/AiTabs`): Inventory, Replicator, Body, Logs, in the same place in the frame's title row, the open tab lit. The Replicator's title plate is gone (the lit tab says where you are); its low-power warning sits right of the bar.
+- Under the bar each tab keeps a row of its own: the Replicator's categories as chips (still from the `void_reclaimer:replicator_category` registry; many share the row), and the Body tab's 3D view button. The Replicator tab of the bar goes back to the last category chosen.
+- Keys: E opens the Inventory and R the Replicator from either screen; the key of the tab already open closes it. Esc closes.
+- Break Down (the owner's answer) is an action at the foot of the inventory's slots, not in the tab row.
+- New-design dots sit on a tab's or chip's top right corner, clear of its label (the dot on "Modules" used to sit on the word); away from the recipes, and on the inventory, the bar's Replicator tab carries it.
+- Tests: `AiTabsTest` (3: the bar fits beside the low-power warning, the tabs sit in order, chips share the row for 1 to 20 categories). Fault caught: chips kept at 30 px overflow the row at 10. All 1222 unit tests pass.
+- Seen in a client (1280x720, GUI 3): the same bar on both screens, `quick.sh gui` reports no overlaps on either; Body tab shows its 3D view button in the row; E from the Body tab opens the inventory, R from there the Replicator, R from Logs goes to the recipes, R again closes.
+- **In-game checklist:** press E: the bar reads Inventory (lit), Replicator, Body, Logs, with Break Down at the bottom of the slots. Press R: the same bar, Replicator lit, categories as chips under it. Click Body, press E, press R, press R.
+
+## Known issues
+- The inventory has an empty band under the bar, where its tabs were. Its slots' places come from `BodyInventoryMenu` (shared with the server), so moving them up is a change of its own; for 4.3 (one style).
+- The Logs tab's row under the bar is empty until the Codex (4.2) gives it sections.
+
+## UI 6.5c, the owner's answer: "Shield Up" (2026-11-07)
+- The owner's answer of 2026-11-07 on the decisions page (https://claude.ai/artifact/CMS2fv2ALcGZQ365tAcaLG, `shield-title`): the Climate Shield's title is **"Shield Up"**, with the same subtitle. The title's lang text changes from "Climate Shield"; the key and `ClimateShield.announceTo` stay. `HudShortFormsTest` still checks that both fit a GUI 320 wide.
+- The subtitle now reads **"The storms are over."** (it was "is up. The storms are over.", written to follow "Climate Shield").
+- Docs: `docs/design/earth.md` (the 6.5c line) and the `announceTo` comment.
+- Seen in the client: "Shield Up" over "The storms are over." after `/void_reclaimer debug shield down`, then `up`, on Earth.
+- **In-game checklist:** `/execute in void_reclaimer:ruined_earth run tp @s 100 150 100` (creative), `/void_reclaimer debug shield down`, then `/void_reclaimer debug shield up`: "Shield Up" over "The storms are over.".
+
+## UI 6.5c: the Climate Shield's title, the low-power warning sound (2026-11-07)
+- Plan step 6.5c, approved by the owner on 2026-11-07: the Shield and low power get messages that match how much they matter.
+- **The Climate Shield going up** (`earth/ClimateShield.raise`, so by a hand at a pylon, the Monolith's button or `debug shield up`): every player on Earth sees the title "Climate Shield" over the subtitle "is up. The storms are over.", in vanilla's default title times (about 5 s), and hears `void_reclaimer:shield_up` (vanilla's beacon activating, pitched down, until real audio exists). A player elsewhere isn't told. The one chat line that went only to the raiser is gone, with its lang key.
+- **Low power starting** (`energy/Energy.update`): the red action-bar line as before, plus a short warning sound only that player hears, `void_reclaimer:low_power` (vanilla's beacon deactivating, pitched up). It plays once, as low power starts, not while it lasts.
+- Both sounds are subtitled ("Climate Shield rises", "Low power warning"). `ui.md` now counts 11 sounds.
+- Test support: `TestPlayers.recordPackets` keeps the game's own packets of the given classes (titles, sounds) sent to a test player, as `record` does for our payloads.
+- Tests: GameTest `everyoneOnEarthIsToldItIsUp` (the title, subtitle and sound in that order on Earth, nothing off Earth, nothing again when it is already up); `zeroEnergyEntersLowPower` now also checks the warning sounds once over 22 ticks; unit `HudShortFormsTest.theClimateShieldsTitleFitsTheSmallestGui` (the title at four times and the subtitle at twice the font's size, each within 320). Faults caught: no announcement (the Earth player was told nothing); the warning on leaving low power, not on entering (0 warnings); the whole sentence as the title (464 px).
+- Seen in a client (1280x720, GUI 3, on Earth with `debug shield up`): the title and subtitle centred, clear of the HUD's corners and the chat. 720p caps the GUI at 3, so the 320-wide case is checked by the unit test only.
+- **In-game checklist:** `/execute in void_reclaimer:ruined_earth run tp @s 100 150 100` (creative, or you fall), `/void_reclaimer debug shield down`, then `/void_reclaimer debug shield up`: "Climate Shield" over "is up. The storms are over.", with a beacon sound. In survival, `/void_reclaimer energy set @s 0`: a short power-down sound once, with the red line.
+
+## Known issues
+- The sounds are placeholders (vanilla beacon sounds), as all ours are until the owner's audio.
+
+## UI fixes from the 7 November screenshots (2026-11-07)
+- Four of the six problems found while taking the UI screenshots (https://claude.ai/artifact/NSmqq4p5QKf2qHwB6SP9s3), all client-side:
+  - **The milestone tab opens at its start.** Vanilla centres a tab on its whole tree, and ours opened on empty space. `AdvancementTabStartMixin` sets the first scroll for our tabs only, from `client/screen/MilestoneTabStart` (the root at the left edge, halfway down a tall tree; vanilla's centre when the tree fits).
+  - **Background opacity is a slider.** NeoForge's config screen gives a slider only to whole-number options with fewer than 256 steps, so the option is now `hud.backgroundOpacityPercent`, 0 to 100. A new key: an old `backgroundOpacity = 1.0` was read as 1 percent when the key was kept, which made the backgrounds nearly clear.
+  - **"W A S D" no longer splits across lines** in the flight and Helm hints: the four keys are joined by non-breaking spaces, which the game's line breaker never breaks at, and `assets/minecraft/font/default.json` adds a 4 px space for U+00A0 (the vanilla font had no glyph for it).
+  - **The hint card is drawn above the chat**, so a long chat line runs behind the card instead of across its text, and the card hides while the chat is open.
+- Tests: `MilestoneTabStartTest` (3). Fault caught: the tab's scroll set back to vanilla's centre. All 1215 unit tests pass.
+- Seen in a client (1280x720): the tab opens with the core icon at the left, vertically centred; the opacity slider reads 100 and the old key left the config file; the Helm card reads "W A S D push it along my view," on one line; a long chat line is cut off behind the card; with the chat open the card is gone.
+- **In-game checklist:** press L and open the Void Reclaimer tab: its first milestone is in view at the left. Mods, Void Reclaimer, Config, Client, HUD: "HUD background opacity" is a slider at 100. Sit at a Helm (`/void_reclaimer scene ship`, `/void_reclaimer debug sit`, `/void_reclaimer hint show @s helm`) and say a long line in chat.
+
+## Known issues
+- Still open from the screenshots, for the next PR (`ui-hud-keepout`): Jade's box at the top centre draws over the dust readout and signal; marker labels (WRECK) sit on the dust meter at the top left.
+
+## UI 4.3c: the owner's answers to 4.3a and 4.3b (2026-11-07)
+- The owner answered six of the 4.3 calls on the decisions page (https://claude.ai/artifact/CMS2fv2ALcGZQ365tAcaLG), each against the default built:
+  - **One red for text and marks alike:** `Kit.CRITICAL` is the status red `#C8363B`, not the lighter `#F27270`. `KitColoursTest` holds it to a 2.5:1 floor (it reads at 2.68:1 on the plum) instead of 4.5:1, so it can't get darker.
+  - **Worse stats dim, with a down arrow, no colour:** in the assembly view a stat a swap makes worse reads `5.0 > 4.2 ↓` in `Kit.DIM`; better stays green.
+  - **A pulsing outline for a Blueprint's wanted sockets:** the socket keeps its own marker colour (by kind, or a worn part's tint) and gets an 11x11 ring round it whose alpha rises and falls every 1.2 s (`AssemblyMarkers.pulse`).
+  - **Sunlight back to yellow:** the Backup Core's sunlight bar is `#FFE08A` again.
+  - **The reserves back beside the body:** the inventory's dust reserves sit under the body preview on the right again, where they were before 4.3b (the box ends at 152); the band stays closed, so the preview starts at the tab bar and is 132 px tall, 20 more than before 4.3b. The space under the hotbar is empty again, as before 4.3b.
+  - **The blueprint grid back to steel blue** `#4C7FA8` on the view's navy.
+- Tests: `AssemblyMarkersTest.aWantedSocketsRingPulsesInItsOwnColour`; `KitColoursTest` with the critical floor.
+- Seen in the client (1280x720, GUI 3): the steel-blue grid; the ring pulsing round the Back socket after a Blueprint of the basic mech was saved and two thrusters taken off; the reserves under the body; the yellow sunlight bar; Core Mk II's preview reading `4.3 > 4.6 ↓` and `0.035 > 0.033 ↓` dim beside green energy and sun charging.
+- **In-game checklist:** carry a saved Body Blueprint, take a part off, open the assembly view: the socket that differs pulses. Hover a heavier part: the worse rows are dim with ↓. Open the inventory: the reserves are beside the body. Open a Backup Core: the sunlight bar is yellow.
+
+## Known issues
+- **The change box can run past the view's left edge:** with a long label and a long value (Core Mk II: "Sun charging" and `0.035 > 0.033 ↓`) it is about 14 GUI px wider than the view at 1280x720, so it covers the tree's edge. It draws on top, like a tooltip, and stays readable. The arrow added about 10 px of that. Shortening "Acceleration" doesn't help, because "Sun charging" is as wide. A fix would put a value under its label when the box doesn't fit.
+
+## UI 3.2b: the AI says what came online (2026-11-07)
+- The plan's 3.2, second and last part. When the "systems online" boot plays, the AI writes one line in the chat about what came online, so it can be read again once the boot's second is over: "Wreck Finder online. It marks my wrecks and shells on the HUD, however far off they are, in the level I am in." The name is in the boot's cyan.
+- **Where the text comes from:** a sensor's own lang line `<its description id>.online` (all seven built-in sensors have one, in the first person like the Codex); a frame's `body.<namespace>.size.<path>.online`, else the shared "The Body tab shows its mounts and how much mass it carries." A sensor with no line, such as an addon's, still boots but writes nothing. A pack or an addon gives its own sensor or frame a line by adding the key (`docs/design/extension-points.md`).
+- Code: `client/hud/BootLayer.log`, `SystemsBoot.onlineKey` and `logKey` (pure), lang in `ModLangProvider`.
+- **Tests:** `BootLogTest` (3): every sensor module in `ModItems` has its `.online` line and it takes no arguments, and the count matches every `ModuleStats.simple(ModuleKind.SENSOR` there; the line's shape has the name then the text; its own line wins over the fallback, and an addon's sensor with no line gets none.
+- Fault-checked with `tools/fault.py` in one run: `logKey` always giving the fallback, and the Wreck Finder's line taken out of `en_us.json`; both caught.
+- Seen in the client (vrtest): `body preset @s mech` wrote "Mech frame online. The Body tab shows its mounts and how much mass it carries." with "Mech frame" in cyan; fitting the Wreck Finder wrote its line under the boot.
+- **In-game checklist:** `/void_reclaimer body preset @s mech` from a Drone: the boot plays and the chat reads "Mech frame online. The Body tab shows its mounts and how much mass it carries."; `/void_reclaimer body fit @s void_reclaimer:wreck_finder`: "Wreck Finder online. It marks my wrecks ..."; take it off and fit it again: nothing; open the chat (T): the lines are there.
+
+## UI 4.7a: the Backup Core's screen says why it can't charge, and keeps a typed name (2026-11-07)
+- The plan's 4.7, small screens keep input and say why, part a (b: the Probe's boxes get labels and units).
+- **Why it can't charge**, under the sunlight bar (the panel is 12 px taller): "All 3 charges are full." (dim: nothing is wrong); else, while the Charge button is grey, the dust short in the Replicator's own words, "Needs 6 more Metallic." (caution amber); and "No sunlight: the sky above is blocked." (amber) when no sky light reaches the core. The rule is `CoreCharging.whyNoCharge` and `whyNoSun` (pure). The sky light is the server's own formula, now `BackupCoreBlockEntity.skyLight`, so the screen and the charging agree.
+- **A typed name is kept:** through a resize (the box keeps what was typed), and when the screen closes by Done, Esc or walking away, the name goes to the server as Rename would send it, the way a sign keeps its text. It was lost unless Rename or Enter was pressed.
+- **Tests:** `CoreChargingTest.theScreenSaysWhyTheCoreCantCharge` (no line while it can charge; full first, whatever the dust; dust short with how much), `theScreenSaysWhenNoSunlightReachesTheCore` (dark says so; deep space's dim sun doesn't; a full core doesn't), `theReasonsFitInsideTheCorePanel` (each line within the panel's 200 px, measured with `HudShortFormsTest.width`, now public). Fault-checked with `tools/fault.py` in one run: the full check removed, and dark only below zero light; both caught.
+- **Not seen in the client** (the session ran out of room). **In-game checklist:** place a Backup Core and open it: with 3 charges, "All 3 charges are full." in grey; `/void_reclaimer core list @s` to read charges; with less than 10 Metallic, an amber "Needs N more Metallic."; put a block on top: "No sunlight: the sky above is blocked."; type a name and press Esc: reopen, the core has it; type a name and resize the window: the box keeps it.
+
+## UI 4.4c follow-up: the Fabricator's focus keeps its recipe when the list sorts again (2026-11-07)
+- **The bug, found in 4.4c's client check:** Enter on a Fabricator row queues a job, the job takes items from the body, and the list sorts again by what the body can afford. The ring stayed on the same row while another recipe moved under it, so a second Enter could make something else, and the narrator would read the new recipe only if the player waited.
+- **The fix:** `FabricatorScreen.sort` notes the recipe of the row the keyboard is on and, after sorting, scrolls so that recipe stays on the same row, or as near as the list's ends allow, moving the focus with it (`RecipeRows.follow`, pure). Typing in the search box is unchanged: the focus is in the box then.
+- **Tests:** `RecipeRowsTest.theFocusMovesWithItsRecipeWhenTheListSortsAgain` (the same row with the list scrolled, near the top, near the end, a short list).
+- Fault-checked with `tools/fault.py`: the scroll allowed past the list's last full page, caught. **Not seen in the client** (the unit test covers the placing; the screen code only applies it).
+
+## UI 4.4c: the Fabricator's list answers the keyboard and the narrator (2026-11-07)
+- The plan's 4.4, keyboard and narration, part c: the Fabricator's recipe list. The Replicator's queue, the body tree and the parts are still to come.
+- **The list's rows are widgets now** (`FabricatorScreen.FabricatorRow`, one over each of the six shown rows; the screen still draws them and takes the mouse's clicks). Tab reaches them right after the search box, so a player can type, Tab to what was found and make it: Tab now leaves the search box, which used to keep it. The AI's cyan rings the row the keyboard reached. The arrows move between rows, and Down from the last row scrolls the list on, up from the first back (`RecipeRows.scrollAfter`). Enter makes one and Shift+Enter fills the queue, as a click and a shift-click do (`FabricatorScreen.queue`, shared with the click).
+- **The narrator reads a row** as its tooltip shows it, in the test's example: "Iron Pickaxe, 3 x Iron Ingot (you carry 1), Each job: 40 energy, 2 s. You don't carry what this takes. Recipe 4 of 30" (`RecipeRows.fabricator`, pure; lang `narrator.void_reclaimer.fabricator.position`), then vanilla's "Press Enter to activate" while it has the focus. The tooltip's own last line ("Click to make one…") is left out.
+- **The F6 layout check** no longer lists the rows as click regions (`debugRegions`): they are widgets now, and the old regions showed as six false overlaps with them.
+- **Tests:** `RecipeRowsTest` gains the Fabricator row's words, with and without what's missing. Fault-checked with `tools/fault.py`: the missing line read for a recipe that can be made, caught.
+- **Seen in the client:** typed "iron" in the search, Tab ringed Block of Iron; Down and Enter queued an Iron Axe (16 iron to 13, 8 sticks to 6; it came out in the Output); Down past the sixth row scrolled the list; a mouse click on a row queued Iron Door with no ring. `quick.sh gui` reports no overlaps. The narrator's speech wasn't heard (no speech engine in the headless client).
+
+## UI 4.4b: the Codex Journal's log rows answer the keyboard and the narrator (2026-11-07)
+- The plan's 4.4, keyboard and narration, part b: the Journal's log list (the Codex's Journal page). The queue, the body tree, the parts and the Fabricator list are still to come.
+- **The log rows are widgets now** (`ReplicatorScreen.JournalRow`, one over each of the four shown rows; the screen still draws them). Tab reaches them after the Codex's page chips, and the arrows move between them. The AI's cyan rings the row the keyboard reached; a mouse click opens a log as before, with no ring. Down from the last row scrolls the list on, and up from the first back. Enter or Space opens the log in the right column, as a click does.
+- **The narrator reads a row** as "<title>. Entry 7 of 9" (`RecipeRows.journal`, pure; lang `narrator.void_reclaimer.journal.position`), then vanilla's "Press Enter to activate" while it has the focus. The open log's text is the row's hint, so choosing a log reads its text out, and reaching the open one reads it too.
+- **One base for both lists:** the recipe rows (4.4a) and the log rows share `ReplicatorScreen.ListRow` (silent, draws nothing, the arrows scroll at the ends, `ringed()` for the screen's ring).
+- **Tests:** `RecipeRowsTest` gains a Journal row's words and the Journal's four-of-nine scroll. Fault-checked with `tools/fault.py` in one run: the position read one low, and the arrows scrolling past the list's end; both caught.
+- **Seen in the client** (after `showcase kit`): Tab put the ring on a log row; Up moved to the first row and then scrolled the list back one; Enter opened "Seed Vault"; a mouse click opened "Ark White" (its text in the right column) with no ring. The narrator's speech wasn't heard (the headless client has no speech engine). Milestone toasts covered the right column for half a minute after `showcase kit`.
+
+## UI 4.7b: the Probe Launcher's boxes get labels and its stats units (2026-11-07)
+- The plan's 4.7, small screens keep input and say why, part b (a, the Backup Core, landed as 43e0fecb). The plan's 4.7 is finished.
+- **Each aim box has a label above it**, in dim grey: "X east", "Y up", "Z south", the axis as F3 shows it and the way it counts up. The boxes had none (the audit's C12): the words were only in the narration. The labels hide in blind mode, where "Facing N°, up N°" takes that row. The aim row moved down 10 px for them, and the panel is 10 px taller (`ProbeMenu.AIM_Y`, `STATUS_Y`, `INVENTORY_Y`, `HOTBAR_Y`; layout only).
+- **The stats say what each number is**, on two lines beside the payload: "Range: 250 blocks" (the goggles' wording) and "64 RPM, 80% power". The one line "250 blocks, 64 RPM, 80%" didn't say what the percent was, and at a five-digit range it ran past the panel's edge. Lang: `screen.void_reclaimer.probe.range` and `.drive` replace `.stats`.
+- **Tests:** `ProbeLabelsTest.eachBoxHasALabelThatFitsOverIt` (each label within the 38 px box) and `theStatsNameTheirUnitsAndFitBesideThePayload` (the units are there, and both lines fit the 118 px beside the payload at the widest numbers: a five-digit range, 256 RPM, 100%). `HudShortFormsTest.width` knows the comma now. Fault-checked with `tools/fault.py` in one run on the generated lang: a label too wide for its box, and the power's word dropped; both caught.
+- **Seen in the client:** the labels over the boxes and the two stats lines, no overlaps (`quick.sh gui`); in blind mode the labels give way to the heading line.
+
+## UI 4.4a: the Replicator's recipe rows answer the keyboard and the narrator (2026-11-07)
+- The plan's 4.4, keyboard and narration, part a: the Replicator's recipe rows. The queue, the logs, the body tree, the parts and the Fabricator list are still to come.
+- **The rows are widgets now** (`ReplicatorScreen.RecipeRow`, one over each of the five shown rows; the screen still draws them). Tab reaches them after the category chips, and the arrows move between them. The AI's cyan rings the row the keyboard reached; a mouse click selects as before, with no ring and no click sound. Down from the last row scrolls the list on, and up from the first back (`RecipeRows.scrollAfter`). Enter or Space chooses the design, as a click does.
+- **The narrator reads a row**, in the test's example: "Mechanical Drill. New design, 10 Metallic, 4 Ice, 6 seconds. Design 3 of 12", then vanilla's "Press Enter to activate" while it has the focus (our own texts may not name a fixed key, `BoundKeysInTextTest`). A locked row reads "Locked." and its milestone hint, never the "???" it shows (`RecipeRows.narration`, pure). The lang keys are `narrator.void_reclaimer.recipe.*`.
+- **Tests:** `RecipeRowsTest` (3): a design row's words in order, a locked row's hint instead of "???", and the arrows scrolling only past the shown ends and never past either end of the list. Fault-checked with `tools/fault.py` in one run: the scroll at the last row removed, and a locked row reading "???"; both caught.
+- **Seen in the client:** Tab put the ring on the third row; four Downs moved to the last row and then scrolled the list two designs on; Enter chose Nanite Swarm (its description showed); a mouse click chose Charging Pad with no ring. The narrator's speech wasn't heard: the headless client has no speech engine, so the unit test is what checks its words.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

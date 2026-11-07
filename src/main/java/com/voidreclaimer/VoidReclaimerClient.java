@@ -46,7 +46,11 @@ public final class VoidReclaimerClient {
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
         com.voidreclaimer.client.render.MachineRotorRenderer.init();
         modBus.addListener(VoidReclaimerClient::onRegisterItemColors);
+        // Each Holo Projector mode's picture: ours, then RegisterHoloRenderersEvent for addons, once every mod's listeners are in.
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
+                event.enqueueWork(com.voidreclaimer.client.render.holo.HoloRenderers::collect));
         SensorEchoPayload.clientHandler = ClientSensorController::onEcho;
+        com.voidreclaimer.network.StationPreviewPayload.clientHandler = com.voidreclaimer.client.render.StationPreviewRenderer::onPreview;
         com.voidreclaimer.flight.ThrusterFlight.pushed = com.voidreclaimer.client.input.ClientFlightController::onPush;
         com.voidreclaimer.flight.ThrusterFlight.crashed = com.voidreclaimer.client.input.ClientFlightController::onCrash;
         com.voidreclaimer.network.HelmReadoutPayload.clientHandler = com.voidreclaimer.client.input.ClientPilotController::onReadout;
@@ -143,6 +147,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("pilot"), com.voidreclaimer.client.hud.PilotHudLayer::render);
         // The centre slot: drawn over the crosshair, under everything at the edges and the corners.
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, com.voidreclaimer.client.hud.ProgradeLayer.ID, com.voidreclaimer.client.hud.ProgradeLayer::render);
+        event.registerAbove(com.voidreclaimer.client.hud.ProgradeLayer.ID, com.voidreclaimer.client.hud.DockingLayer.ID, com.voidreclaimer.client.hud.DockingLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("planetary_grid"), com.voidreclaimer.client.hud.PlanetaryGridLayer::render);
         // Above the chat, so a long chat line runs behind the card, not across its text; the card hides while the chat is open.
         event.registerAbove(VanillaGuiLayers.CHAT, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);

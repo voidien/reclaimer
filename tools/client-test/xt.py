@@ -1,5 +1,5 @@
 # Drives the headless test client on Xvfb display :99 through XTest (see the client-test skill, .claude/skills/client-test/SKILL.md).
-# Usage: xt.py click X Y | sclick X Y | rclick | hover X Y | scroll N | type "text" | key KEYSYM [hold_seconds] | chord ctrl+f | mdrag DX DY [steps [shot.png]] | drag X Y DX DY [steps] | move DX DY
+# Usage: xt.py click X Y | sclick X Y | rclick | hover X Y | scroll N | type "text" | key KEYSYM [hold_seconds] | key shift+Down (= chord) | chord ctrl+f | mdrag DX DY [steps [shot.png]] | drag X Y DX DY [steps] | move DX DY
 import ctypes, sys, time
 X = ctypes.cdll.LoadLibrary('libX11.so.6'); T = ctypes.cdll.LoadLibrary('libXtst.so.6')
 X.XOpenDisplay.restype = ctypes.c_void_p; X.XStringToKeysym.restype = ctypes.c_ulong
@@ -10,8 +10,13 @@ T.XTestFakeMotionEvent.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, 
 T.XTestFakeRelativeMotionEvent.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_ulong]
 X.XFlush.argtypes = [ctypes.c_void_p]
 d = X.XOpenDisplay(b':99')
+def keysym(sym):
+    # An unknown name used to send nothing and say nothing ("shift+Down" did, 2026-11-07): stop instead.
+    ks = X.XStringToKeysym(sym.encode())
+    if ks == 0: sys.exit(f'xt.py: no key named {sym!r}; X keysym names, e.g. Down, Return, Shift_L; modifiers with a key: shift+Down')
+    return ks
 def key(sym, down):
-    kc = X.XKeysymToKeycode(d, X.XStringToKeysym(sym.encode())); T.XTestFakeKeyEvent(d, kc, down, 0); X.XFlush(d)
+    kc = X.XKeysymToKeycode(d, keysym(sym)); T.XTestFakeKeyEvent(d, kc, down, 0); X.XFlush(d)
 def tap(sym, hold=0.09, after=0.08):
     key(sym, 1); time.sleep(hold); key(sym, 0); time.sleep(after)
 SYM = {'(': 'parenleft', ')': 'parenright', '^': 'asciicircum', ' ': 'space', '/': 'slash', ':': 'colon', '_': 'underscore', '.': 'period', '-': 'minus', '@': 'at', '~': 'asciitilde', '=': 'equal', ',': 'comma', '[': 'bracketleft', ']': 'bracketright', '"': 'quotedbl', '{': 'braceleft', '}': 'braceright'}
@@ -43,13 +48,14 @@ elif a[1] == 'type':  # type "text" [seconds_between_keys]: flat out by default,
         tap(s, 0.015, 0.015) if gap == 0 else tap(s)
         if ch in SHIFT: key('Shift_L', 0)
         time.sleep(gap)
-elif a[1] == 'key':
-    tap(a[2], float(a[3]) if len(a) > 3 else 0.05)
-elif a[1] == 'chord':  # chord ctrl+f : hold the modifiers, tap the last key
+elif a[1] == 'chord' or (a[1] == 'key' and '+' in a[2][:-1]):  # chord ctrl+f, or key shift+Down: hold the modifiers, tap the last key
     parts = [{'ctrl': 'Control_L', 'shift': 'Shift_L', 'alt': 'Alt_L'}.get(x, x) for x in a[2].split('+')]
+    for m in parts: keysym(m)  # every name checked before any is pressed, so a bad last key leaves no modifier held
     for m in parts[:-1]: key(m, 1)
     tap(parts[-1])
     for m in reversed(parts[:-1]): key(m, 0)
+elif a[1] == 'key':
+    tap(a[2], float(a[3]) if len(a) > 3 else 0.05)
 elif a[1] == 'look':  # look YAW PITCH SENSITIVITY: turn the view by real mouse motion, in degrees. SENSITIVITY is mouseSensitivity from options.txt.
     speed = float(a[4]) * 0.6 + 0.2
     degrees = speed * speed * speed * 8 * 0.15  # Degrees a pixel, as the game works it out.

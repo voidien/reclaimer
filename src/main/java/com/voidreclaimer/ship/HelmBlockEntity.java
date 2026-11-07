@@ -62,6 +62,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private static final int TOP_TICKS = 20;
     /** Ticks between looks for the vessel's name and the clamp that holds it: a station can carry thousands of block entities. */
     private static final int NAME_TICKS = 20;
+    /** Ticks between looks for the nearest free Docking Clamp; the approach's numbers are worked out every tick. */
+    private static final int APPROACH_TICKS = 10;
     /** The longest name the HUD is sent; its row cuts a name to fit anyway. */
     static final int NAME_LIMIT = 64;
     private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
@@ -88,6 +90,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private boolean named;
     /** The thrusters aboard (the station's too while docked), counted with the names, for the goggles. */
     private int thrusters;
+    /** The clamp the approach is shown to (server only, not saved), and the game time it was picked; picked again every {@link #APPROACH_TICKS}. */
+    @Nullable
+    private DockingClampBlockEntity approachClamp;
+    private long approachPicked = -APPROACH_TICKS;
     /** What the goggles said when the client was last told (server), and what it was told (client). */
     private int shown;
     private Goggles seen = Goggles.NONE;
@@ -155,12 +161,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * coverage of the thrusters (see {@link ThrustAllocator#translationCoverage}); {@code velocity} is the ship's speed
      * along the Helm's forward, right and up axes in blocks per second; {@code spin} is its turning rate as the pilot
      * reads it, roll right, nose up and yaw right, in degrees per second. {@code vessel} is the vessel's name, {@code docked} whether
-     * a Docking Clamp holds it and {@code dockedTo} that station's name; a name is "" when there is none.
+     * a Docking Clamp holds it and {@code dockedTo} that station's name; a name is "" when there is none. {@code approach} is the way in
+     * to the nearest free Docking Clamp on another ship within {@link DockingApproach#RANGE}, for docking mode (UI 5.3); null when there
+     * is none, or while docked.
      */
     public record Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity,
                           int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked,
-                          String dockedTo) {
-        public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL, "", false, "");
+                          String dockedTo, @Nullable DockingApproach approach) {
+        public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL, "", false, "",
+                null);
         public static final StreamCodec<ByteBuf, Readout> STREAM_CODEC = StreamCodec.of(Readout::write, Readout::read);
 
         public double speed() {
@@ -182,12 +191,17 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             ByteBufCodecs.STRING_UTF8.encode(buf, r.vessel);
             buf.writeBoolean(r.docked);
             ByteBufCodecs.STRING_UTF8.encode(buf, r.dockedTo);
+            buf.writeBoolean(r.approach != null);
+            if (r.approach != null) {
+                DockingApproach.STREAM_CODEC.encode(buf, r.approach);
+            }
         }
 
         private static Readout read(ByteBuf buf) {
             return new Readout(buf.readBoolean(), buf.readInt(), floats(buf, 6), floats(buf, 6), buf.readFloat(), buf.readFloat(),
                     buf.readInt(), buf.readInt(), floats(buf, 3), floats(buf, 3), Attitude.STREAM_CODEC.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf), buf.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(buf));
+                    ByteBufCodecs.STRING_UTF8.decode(buf), buf.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(buf),
+                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null);
         }
 
         private static void floats(ByteBuf buf, double[] values) {
@@ -490,7 +504,23 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 -Math.toDegrees(spinShipFrame.dot(frame.up()))};
         return new Readout(true, thrusters.size(), ThrustAllocator.translationCoverage(model, frame),
                 ThrustAllocator.rotationCoverage(model, frame), fuel, fuelCapacity, energy, energyCapacity, velocity, spin,
-                Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()), vessel, docked, dockedTo);
+                Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()), vessel, docked, dockedTo,
+                docked ? null : approach(server, ship, frame));
+    }
+
+    /** The way in to the nearest free clamp within range, or null; the clamp is picked again every {@link #APPROACH_TICKS}, or once it goes. */
+    @Nullable
+    private DockingApproach approach(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
+        long now = server.getGameTime();
+        if (now - approachPicked >= APPROACH_TICKS || approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
+            approachClamp = DockingApproach.nearestClamp(server, ship);
+            approachPicked = now;
+        }
+        if (approachClamp == null) {
+            return null;
+        }
+        DockingApproach approach = DockingApproach.of(server, ship, frame, approachClamp);
+        return approach == null || approach.distance() > DockingApproach.RANGE ? null : approach;
     }
 
     @Override
