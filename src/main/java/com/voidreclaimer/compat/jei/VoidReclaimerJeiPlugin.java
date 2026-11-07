@@ -131,6 +131,14 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         }
     }
 
+    /** "+" on a crafting recipe, or one of the Fabricator's own, looked up from the Fabricator queues it there ({@link FabricatorTransfer}). */
+    @Override
+    public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration) {
+        var helper = registration.getTransferHelper();
+        registration.addRecipeTransferHandler(new FabricatorTransfer<>(mezz.jei.api.constants.RecipeTypes.CRAFTING, helper), mezz.jei.api.constants.RecipeTypes.CRAFTING);
+        registration.addRecipeTransferHandler(new FabricatorTransfer<>(FabricatingJeiCategory.TYPE, helper), FabricatingJeiCategory.TYPE);
+    }
+
     /** Freezing is done with an Encased Fan, so looking up the fan's uses finds it. */
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
