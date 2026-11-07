@@ -80,7 +80,7 @@ public final class OreProspectorLayer {
             int colour = FastColor.ARGB32.lerp(PALER, 0xFF000000 | mark.block().defaultMapColor().col, 0xFFFFFFFF);
             Vec3 at = Vec3.atCenterOf(mark.at());
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), at.subtract(eyes).normalize(), mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
-            graphics.fill(point.x() - 2, point.y() - 2, point.x() + 2, point.y() + 2, colour);
+            MarkerShape.ORE.draw(graphics, point.x(), point.y(), colour);
             if (i < LABELLED) {
                 Component label = Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), Math.round(at.distanceTo(eyes)));
                 int textWidth = mc.font.width(label);

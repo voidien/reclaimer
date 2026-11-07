@@ -146,7 +146,7 @@ public final class DustSensorLayer {
                                int width, int height, Component label, int color) {
         ScreenProjection.Point point = ScreenProjection.project(camera, direction, fov, width, height, MARKER_MARGIN, MARKER_BOTTOM_MARGIN);
         int argb = (color & 0xFF000000) == 0 ? 0xFF000000 | color : color;
-        graphics.fill(point.x() - 2, point.y() - 2, point.x() + 2, point.y() + 2, argb);
+        MarkerShape.DUST_CLOUD.draw(graphics, point.x(), point.y(), argb);
         int textWidth = font.width(label);
         int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
         int textY = point.y() + (point.y() > height / 2 ? -12 : 5);

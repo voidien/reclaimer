@@ -15,7 +15,6 @@ public final class RockMarkerLayer {
     private static final double REACH = 48.0;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
-    private static final int HALF_SIZE = 1;
 
     private RockMarkerLayer() {}
 
@@ -28,7 +27,7 @@ public final class RockMarkerLayer {
         for (DebrisRock rock : mc.level.getEntitiesOfClass(DebrisRock.class, player.getBoundingBox().inflate(REACH))) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), rock.position().subtract(eyes).normalize(),
                     mc.options.fov().get(), graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
-            graphics.fill(point.x() - HALF_SIZE, point.y() - HALF_SIZE, point.x() + HALF_SIZE + 1, point.y() + HALF_SIZE + 1, COLOR);
+            MarkerShape.ROCK.draw(graphics, point.x(), point.y(), COLOR);
         }
     }
 }
