@@ -47,7 +47,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * from the pilot's keys ({@link PilotInput}, synced from the client) through {@link ThrustAllocator}. The ship's forward is
  * the way the chair faces; right and up follow. Without a ship (the Helm stands in the world) it does nothing.
  */
-public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
+public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
+        com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final String CONTROLLER = "helm";
     /** Below this speed (blocks per second) or spin (radians per second) a hold treats the ship as stopped. */
     static final double HOLD_DEADBAND = 0.05;
@@ -85,6 +86,68 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     private boolean docked;
     private String dockedTo = "";
     private boolean named;
+    /** The thrusters aboard (the station's too while docked), counted with the names, for the goggles. */
+    private int thrusters;
+    /** What the goggles said when the client was last told (server), and what it was told (client). */
+    private int shown;
+    private Goggles seen = Goggles.NONE;
+
+    /**
+     * What the goggles say of a Helm: who sits in it, the vessel it stands on and the station holding that vessel, and how many thrusters
+     * it can fire. The client only hears them from the server, in the block's update tag.
+     */
+    record Goggles(String pilot, boolean onShip, String vessel, boolean docked, String dockedTo, int thrusters) {
+        static final Goggles NONE = new Goggles("", false, "", false, "", 0);
+
+        CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putString("pilot", pilot);
+            tag.putBoolean("on_ship", onShip);
+            tag.putString("vessel", vessel);
+            tag.putBoolean("docked", docked);
+            tag.putString("docked_to", dockedTo);
+            tag.putInt("thrusters", thrusters);
+            return tag;
+        }
+
+        static Goggles read(CompoundTag tag) {
+            return new Goggles(tag.getString("pilot"), tag.getBoolean("on_ship"), tag.getString("vessel"), tag.getBoolean("docked"),
+                    tag.getString("docked_to"), tag.getInt("thrusters"));
+        }
+
+        void lines(List<net.minecraft.network.chat.Component> lines) {
+            if (pilot.isEmpty()) {
+                say(lines, net.minecraft.ChatFormatting.GRAY, "helm.no_pilot");
+            } else {
+                say(lines, net.minecraft.ChatFormatting.AQUA, "helm.pilot", pilot);
+            }
+            if (!onShip) {
+                say(lines, net.minecraft.ChatFormatting.GOLD, "helm.not_on_vessel");
+                return;
+            }
+            if (vessel.isBlank()) {
+                say(lines, net.minecraft.ChatFormatting.GRAY, "helm.vessel_unnamed");
+            } else {
+                say(lines, net.minecraft.ChatFormatting.GRAY, "helm.vessel", vessel);
+            }
+            if (docked) {
+                if (dockedTo.isBlank()) {
+                    say(lines, net.minecraft.ChatFormatting.AQUA, "helm.docked_unnamed");
+                } else {
+                    say(lines, net.minecraft.ChatFormatting.AQUA, "helm.docked", dockedTo);
+                }
+            }
+            if (thrusters > 0) {
+                say(lines, net.minecraft.ChatFormatting.GRAY, "helm.thrusters", thrusters);
+            } else {
+                say(lines, net.minecraft.ChatFormatting.GOLD, "helm.no_thrusters");
+            }
+        }
+
+        private static void say(List<net.minecraft.network.chat.Component> lines, net.minecraft.ChatFormatting style, String key, Object... args) {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, style, key, args);
+        }
+    }
 
     /** What the Helm saw last tick: whether it is on a ship, how many thrusters, and what the ship can do. */
     /**
@@ -243,6 +306,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
         if (ship != null && (!helm.named || level.getGameTime() % NAME_TICKS == 0)) {
             helm.names(server, ship);
         }
+        if (level.getGameTime() % NAME_TICKS == 0) {
+            int now = com.voidreclaimer.machine.MachineGoggles.shown(helm::addMachineLines);
+            if (now != helm.shown) {
+                helm.shown = now;
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            }
+        }
         if (pilot == null || ship == null) {
             if (pilot != null) {
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
@@ -357,19 +427,29 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     }
 
     /**
-     * Looks up the vessel's name, and whether a Docking Clamp holds it. Docking moves the vessel's blocks into the station's plot, so
-     * the Helm then stands on the station, and only the clamp whose docked blocks include this Helm still knows the vessel's name.
+     * Looks up the vessel's name, and whether a Docking Clamp holds it, and counts the thrusters aboard for the goggles. Docking moves the
+     * vessel's blocks into the station's plot, so the Helm then stands on the station, and only the clamp whose docked blocks include this
+     * Helm still knows the vessel's name.
      */
     private void names(ServerLevel server, ServerSubLevel ship) {
         named = true;
         String own = ship.getName() == null ? "" : ship.getName();
+        DockingClampBlockEntity holder = null;
+        int count = 0;
         for (BlockPos at : Ships.blocksOf(server, ship)) {
-            if (server.getBlockEntity(at) instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
-                vessel = limited(clamp.dockedName());
-                docked = true;
-                dockedTo = limited(own);
-                return;
+            BlockEntity entity = server.getBlockEntity(at);
+            if (entity instanceof ThrusterLike) {
+                count++;
+            } else if (holder == null && entity instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
+                holder = clamp;
             }
+        }
+        thrusters = count;
+        if (holder != null) {
+            vessel = limited(holder.dockedName());
+            docked = true;
+            dockedTo = limited(own);
+            return;
         }
         vessel = limited(own);
         docked = false;
@@ -419,9 +499,29 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     }
 
     @Override
+    public boolean addToGoggleTooltip(List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** Its pilot, its vessel and the station holding it, and its thrusters: on the server as they are, on a client as it was told. */
+    @Override
+    public void addMachineLines(List<net.minecraft.network.chat.Component> lines) {
+        goggles().lines(lines);
+    }
+
+    private Goggles goggles() {
+        if (!(level instanceof ServerLevel server)) {
+            return seen;
+        }
+        Player pilot = pilot();
+        return new Goggles(pilot == null ? "" : pilot.getName().getString(), Ships.shipAt(server, worldPosition) != null, vessel, docked, dockedTo, thrusters);
+    }
+
+    @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.putBoolean(CHAIR_TURNED, chairTurned);
+        tag.put("goggles", goggles().save());
         return tag;
     }
 
@@ -434,6 +534,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         chairTurned = tag.getBoolean(CHAIR_TURNED);
+        if (tag.contains("goggles")) {
+            seen = Goggles.read(tag.getCompound("goggles"));
+        }
     }
 
     @Override

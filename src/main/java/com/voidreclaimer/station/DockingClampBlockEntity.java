@@ -36,7 +36,8 @@ import org.joml.Vector3d;
  * their own ship, which inherits the station's pose and velocity. The visitor must be level and within
  * {@value #ALIGN_DEGREES} degrees of a quarter turn relative to the station, since blocks only move by quarter turns.
  */
-public class DockingClampBlockEntity extends BlockEntity {
+public class DockingClampBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
+        com.voidreclaimer.machine.MachineGoggles.Readout {
     /** Ticks between looks for a visitor while powered and empty. */
     static final int LOOK_TICKS = 5;
     /** How far from a quarter turn, and from level, a visitor may be. */
@@ -50,6 +51,62 @@ public class DockingClampBlockEntity extends BlockEntity {
     private CompoundTag dockedData = new CompoundTag();
     private boolean dockedByPower;
     private Status status = Status.IDLE;
+    /** What the goggles said when the client was last told (server), and what it was told (client). */
+    private int shown;
+    private Goggles seen = Goggles.NONE;
+
+    /**
+     * What the goggles say of a clamp: the vessel it holds, how many blocks and how it lets go; or, holding none, why. The client only hears
+     * them from the server, in the block's update tag.
+     */
+    record Goggles(boolean onStation, int held, String name, boolean byPower, Status status) {
+        static final Goggles NONE = new Goggles(false, 0, "", false, Status.IDLE);
+
+        CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putBoolean("on_station", onStation);
+            tag.putInt("held", held);
+            tag.putString("name", name);
+            tag.putBoolean("by_power", byPower);
+            tag.putString("status", status.name());
+            return tag;
+        }
+
+        static Goggles read(CompoundTag tag) {
+            Status status;
+            try {
+                status = Status.valueOf(tag.getString("status"));
+            } catch (IllegalArgumentException unknown) {
+                status = Status.IDLE;
+            }
+            return new Goggles(tag.getBoolean("on_station"), tag.getInt("held"), tag.getString("name"), tag.getBoolean("by_power"), status);
+        }
+
+        void lines(List<net.minecraft.network.chat.Component> lines) {
+            if (held > 0) {
+                if (name.isBlank()) {
+                    say(lines, net.minecraft.ChatFormatting.AQUA, "clamp.holding_unnamed", held);
+                } else {
+                    say(lines, net.minecraft.ChatFormatting.AQUA, "clamp.holding", name, held);
+                }
+                say(lines, net.minecraft.ChatFormatting.GRAY, byPower ? "clamp.lets_go_unpowered" : "clamp.lets_go_on_use");
+            } else if (!onStation) {
+                say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.not_on_station");
+            } else {
+                switch (status) {
+                    case NO_VISITOR -> say(lines, net.minecraft.ChatFormatting.GRAY, "clamp.no_visitor");
+                    case MISALIGNED -> say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.misaligned");
+                    case BLOCKED -> say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.blocked");
+                    case FAILED -> say(lines, net.minecraft.ChatFormatting.GOLD, "clamp.failed");
+                    default -> say(lines, net.minecraft.ChatFormatting.GRAY, "clamp.empty");
+                }
+            }
+        }
+
+        private static void say(List<net.minecraft.network.chat.Component> lines, net.minecraft.ChatFormatting style, String key, Object... args) {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, style, key, args);
+        }
+    }
 
     public DockingClampBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DOCKING_CLAMP.get(), pos, state);
@@ -89,6 +146,13 @@ public class DockingClampBlockEntity extends BlockEntity {
         } else if (powered) {
             if (clamp.dock() == Status.DOCKED) {
                 clamp.dockedByPower = true;
+            }
+        }
+        if (level.getGameTime() % 20 == 0) {
+            int now = com.voidreclaimer.machine.MachineGoggles.shown(clamp::addMachineLines);
+            if (now != clamp.shown) {
+                clamp.shown = now;
+                level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
             }
         }
     }
@@ -236,6 +300,37 @@ public class DockingClampBlockEntity extends BlockEntity {
     }
 
     @Override
+    public boolean addToGoggleTooltip(List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** What it holds and how it lets go, or why it holds nothing: on the server as it is, on a client as it was told. */
+    @Override
+    public void addMachineLines(List<net.minecraft.network.chat.Component> lines) {
+        goggles().lines(lines);
+    }
+
+    private Goggles goggles() {
+        if (!(level instanceof ServerLevel server)) {
+            return seen;
+        }
+        return new Goggles(Ships.shipAt(server, worldPosition) != null, docked.size(), dockedName, dockedByPower, status);
+    }
+
+    /** The client gets what the goggles show, not the docked blocks or the vessel's data. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.put("goggles", goggles().save());
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         docked.clear();
@@ -245,6 +340,9 @@ public class DockingClampBlockEntity extends BlockEntity {
         dockedName = tag.getString("docked_name");
         dockedData = tag.getCompound("docked_data");
         dockedByPower = tag.getBoolean("docked_by_power");
+        if (tag.contains("goggles")) {
+            seen = Goggles.read(tag.getCompound("goggles"));
+        }
     }
 
     @Override

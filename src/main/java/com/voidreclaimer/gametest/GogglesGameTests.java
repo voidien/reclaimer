@@ -205,4 +205,37 @@ public class GogglesGameTests {
                     .thenSucceed();
         });
     }
+
+    /** Off a vessel, a Helm and a Docking Clamp say why they can do nothing, and the client is told it. (Docked, in StationGameTests.) */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesReadAHelmAndAClampOffAVessel(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(219_200, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.HELM.get().defaultBlockState(), 3);
+            level.setBlock(pos.east(2), ModBlocks.DOCKING_CLAMP.get().defaultBlockState(), 3);
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) level.getBlockEntity(pos);
+            var clamp = (com.voidreclaimer.station.DockingClampBlockEntity) level.getBlockEntity(pos.east(2));
+            helper.startSequence()
+                    .thenExecuteAfter(2, () -> {
+                        String helmSays = ClimateShieldGameTests.goggles(helm::addMachineLines);
+                        helper.assertTrue(helmSays.contains("No pilot") && helmSays.contains("Not on a vessel") && !helmSays.contains("Thrusters"),
+                                "a Helm off a vessel: " + helmSays);
+                        String clampSays = ClimateShieldGameTests.goggles(clamp::addMachineLines);
+                        helper.assertTrue(clampSays.contains("Not on a station"), "a clamp off a station: " + clampSays);
+                        var helmTag = helm.getUpdateTag(level.registryAccess());
+                        helper.assertTrue(helmTag.getCompound("goggles").contains("on_ship") && !helmTag.getCompound("goggles").getBoolean("on_ship"),
+                                "the client is not told the Helm is off a vessel: " + helmTag);
+                        var clampTag = clamp.getUpdateTag(level.registryAccess());
+                        helper.assertTrue(clampTag.contains("goggles") && !clampTag.contains("docked") && !clampTag.contains("docked_data"),
+                                "the client is sent the wrong clamp data: " + clampTag);
+                    })
+                    .thenExecute(() -> {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+                        level.setBlock(pos.east(2), Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenSucceed();
+        });
+    }
 }

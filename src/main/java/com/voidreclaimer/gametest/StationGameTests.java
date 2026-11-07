@@ -506,6 +506,9 @@ public final class StationGameTests {
                             helper.assertTrue(visitorGone, "the visiting ship still exists on its own");
                             helper.assertTrue(joined, "the visitor's block did not join the station in front of the clamp");
                             helper.assertTrue(("vr_test_" + pos.getX()).equals(afterDock.dockedName()), "docked name " + afterDock.dockedName());
+                            String holding = ClimateShieldGameTests.goggles(afterDock::addMachineLines);
+                            helper.assertTrue(holding.contains("Holding vr_test_" + pos.getX() + ", 3 blocks") && holding.contains("Lets go when its power is cut"),
+                                    "a powered clamp holding a vessel: " + holding);
                             // Set down with a ship docked, the clamp's hold on the visitor's blocks would be lost: refused.
                             StationAssembly.Result setDown = StationAssembly.disassemble(coreOf(space, "Dock"));
                             helper.assertTrue(setDown == StationAssembly.Result.DOCKED, "setting down with a ship docked: " + setDown);
@@ -516,9 +519,11 @@ public final class StationGameTests {
                                 boolean freed = afterRelease != null && !afterRelease.isDocked() && space.getBlockState(afterRelease.front()).isAir();
                                 int stones = released == null ? 0 : (int) StationAssembly.blocksOf(space, released).stream()
                                         .filter(p -> space.getBlockState(p).is(Blocks.STONE)).count();
+                                String empty = afterRelease == null ? "no clamp" : ClimateShieldGameTests.goggles(afterRelease::addMachineLines);
                                 remove(server, space, pos, "Dock");
                                 remove(server, space, pos, "vr_test_" + pos.getX());
                                 helper.assertTrue(freed, "the clamp did not let go: " + (afterRelease == null ? "no clamp" : afterRelease.status()));
+                                helper.assertTrue(empty.contains("Empty: power it"), "a clamp that let go: " + empty);
                                 helper.assertTrue(released != null && stones == 3, "the released ship is not the three-stone bar: " + stones);
                                 helper.succeed();
                             });
@@ -631,6 +636,12 @@ public final class StationGameTests {
                             var held = ((com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos())).readout();
                             helper.assertTrue(held.docked() && "DockSeat".equals(held.dockedTo()) && vessel.equals(held.vessel()),
                                     "a docked Helm reads docked " + held.docked() + " to '" + held.dockedTo() + "' as '" + held.vessel() + "'");
+                            var dockedHelm = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos());
+                            String helmSays = ClimateShieldGameTests.goggles(dockedHelm::addMachineLines);
+                            helper.assertTrue(helmSays.contains("Pilot: " + pilot.getName().getString()) && helmSays.contains("Vessel: " + vessel)
+                                    && helmSays.contains("Docked: DockSeat") && helmSays.contains("No thrusters"), "a docked Helm's goggles: " + helmSays);
+                            String clampSays = ClimateShieldGameTests.goggles(clamp::addMachineLines);
+                            helper.assertTrue(clampSays.contains("Holding " + vessel) && clampSays.contains("Sneak-use it to let go"), "a clamp docked by hand: " + clampSays);
                             var released = clamp.release();
                             helper.assertTrue(released == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "the clamp did not let go: " + released);
                             var ship = shipNamed(space, "vr_test_" + pos.getX());
