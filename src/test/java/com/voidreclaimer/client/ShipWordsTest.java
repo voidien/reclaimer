@@ -1,0 +1,62 @@
+package com.voidreclaimer.client;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The owner's names (docs/design/ui.md, "Names"): the Ship size class shows as Frigate and ships built from blocks are vessels, so no
+ * text the player reads says "ship" but the story's own ships, in the relic and schematic logs. Ids keep "ship".
+ */
+class ShipWordsTest {
+    private static final Pattern SHIP = Pattern.compile("(?i)\\bships?\\b");
+
+    @Test
+    void onlyTheStorySaysShip() throws Exception {
+        List<String> found = new ArrayList<>();
+        for (Map.Entry<String, JsonElement> line : lang().entrySet()) {
+            if (says(line.getKey(), line.getValue().getAsString())) {
+                found.add(line.getKey() + " (\"" + line.getValue().getAsString() + "\")");
+            }
+        }
+        assertEquals(List.of(), found, "texts saying ship: the size class is a Frigate and a block ship a vessel");
+    }
+
+    @Test
+    void theCheckCatchesWhatItShould() {
+        assertTrue(says("message.void_reclaimer.x", "The ship came through"));
+        assertTrue(says("key.void_reclaimer.x", "Ship: Roll Left"));
+        assertTrue(says("hud.void_reclaimer.x", "NO SHIP"));
+        assertTrue(!says("log.void_reclaimer.relic_log_x.text", "the ships used to call home"), "the story keeps its ships");
+        assertTrue(!says("item.void_reclaimer.x", "Test Starship"), "a longer word");
+    }
+
+    @Test
+    void theSizeClassReadsFrigate() throws Exception {
+        JsonObject lang = lang();
+        assertEquals("Frigate", lang.get("body.void_reclaimer.size.ship").getAsString());
+        assertEquals("Frigate", lang.get("body.void_reclaimer.chassis.ship").getAsString());
+    }
+
+    /** Whether the text under {@code key} says ship where the player reads it. The config screen's names follow in 7.1c. */
+    static boolean says(String key, String text) {
+        return !key.startsWith("log.") && !key.contains(".configuration.") && SHIP.matcher(text).find();
+    }
+
+    private static JsonObject lang() throws Exception {
+        try (Reader in = new InputStreamReader(ShipWordsTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(in).getAsJsonObject();
+        }
+    }
+}

@@ -56,7 +56,7 @@ public final class ThrusterGameTests {
             gyroscope.command(new org.joml.Vector3d(0.0, 1.0, 0.0), rate, new org.joml.Vector3d(), gyroscope.storedEnergy());
             helper.assertTrue(Math.abs(gyroscope.turnNow() - Math.toDegrees(rate)) < 1e-6 && gyroscope.storedEnergy() == perTick, "turn " + gyroscope.turnNow() + ", energy " + gyroscope.storedEnergy());
             // Its goggles, and the turn a client is sent, which only the server knows.
-            helper.assertTrue(ClimateShieldGameTests.goggles(gyroscope::addMachineLines).contains("Turning the ship"), "a turning Gyroscope's goggles: " + ClimateShieldGameTests.goggles(gyroscope::addMachineLines));
+            helper.assertTrue(ClimateShieldGameTests.goggles(gyroscope::addMachineLines).contains("Turning the vessel"), "a turning Gyroscope's goggles: " + ClimateShieldGameTests.goggles(gyroscope::addMachineLines));
             helper.assertTrue(gyroscope.getUpdateTag(level.registryAccess()).getDouble("turn") == gyroscope.turnNow(), "the client is not sent the turn: " + gyroscope.getUpdateTag(level.registryAccess()));
             gyroscope.command(new org.joml.Vector3d(0.0, 0.005, 0.0), rate, new org.joml.Vector3d(), gyroscope.storedEnergy());
             helper.assertTrue(gyroscope.turnNow() == 0.0 && gyroscope.storedEnergy() == perTick, "a ship at rest bled a tiny throttle: " + gyroscope.storedEnergy());

@@ -45,7 +45,7 @@ public final class ModLangProvider extends LanguageProvider {
 
         add("hud.void_reclaimer.speed", "%s b/s");
         add("hud.void_reclaimer.speed_to", "%s b/s to %s");
-        add("hud.void_reclaimer.speed_to_ship", "%s b/s to the ship");
+        add("hud.void_reclaimer.speed_to_ship", "%s b/s to the vessel");
         add("hud.void_reclaimer.dampener_on", "Dampener ON");
         add("hud.void_reclaimer.dampener_on.short", "DMP ON");
         add("hud.void_reclaimer.afterburner", "Burner %s%%");
@@ -181,7 +181,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("container.void_reclaimer.railgun.linked", "%s: %s%%, %s of %s");
         add("message.void_reclaimer.sensor_card.read", "Catcher read: use the card on a Cargo Railgun");
         add("message.void_reclaimer.sensor_card.empty", "This card has read no Catcher yet");
-        add("message.void_reclaimer.sensor_card.no_ship", "This Catcher's ship can't be found");
+        add("message.void_reclaimer.sensor_card.no_ship", "This Catcher's vessel can't be found");
         add("message.void_reclaimer.sensor_card.other_world", "That Catcher is in another world");
         add("message.void_reclaimer.sensor_card.too_far", "That Catcher is %s blocks off, and this railgun reaches %s");
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
@@ -417,22 +417,22 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SHIP_SHELL.get(), "Remote Shell: Frigate");
         add(ModItems.SHUTTLE_SHELL.get(), "Remote Shell: Shuttle");
         add(ModItems.TITAN_SHELL.get(), "Remote Shell: Titan");
-        add("message.void_reclaimer.ship_portal.crossed", "The ship came through the portal.");
+        add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
         add("message.void_reclaimer.portal.stays_in_orbit", "This body is too big for the portal. Take a Shuttle down.");
-        add("message.void_reclaimer.ship_portal.too_big", "The ship does not fit through the gate.");
-        add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the ship can cross.");
-        add("message.void_reclaimer.ship_portal.blocked", "The far side of the portal is not clear for the ship.");
-        add("message.void_reclaimer.ship_portal.no_way_back", "The portal leads nowhere for a ship.");
+        add("message.void_reclaimer.ship_portal.too_big", "The vessel does not fit through the gate.");
+        add("message.void_reclaimer.ship_portal.docked", "Release what is docked before the vessel can cross.");
+        add("message.void_reclaimer.ship_portal.blocked", "The far side of the portal is not clear for the vessel.");
+        add("message.void_reclaimer.ship_portal.no_way_back", "The portal leads nowhere for a vessel.");
         add("message.void_reclaimer.clamp.docked", "Docked.");
         add("message.void_reclaimer.clamp.released", "Released.");
-        add("message.void_reclaimer.clamp.not_on_ship", "The clamp must be built into a ship or station.");
-        add("message.void_reclaimer.clamp.no_visitor", "No ship is touching the clamp.");
-        add("message.void_reclaimer.clamp.misaligned", "The visiting ship must be level and square to the station.");
-        add("message.void_reclaimer.clamp.blocked", "The visiting ship would overlap the station.");
+        add("message.void_reclaimer.clamp.not_on_ship", "The clamp must be built into a vessel or station.");
+        add("message.void_reclaimer.clamp.no_visitor", "No vessel is touching the clamp.");
+        add("message.void_reclaimer.clamp.misaligned", "The visiting vessel must be level and square to the station.");
+        add("message.void_reclaimer.clamp.blocked", "The visiting vessel would overlap the station.");
         add("message.void_reclaimer.clamp.empty", "Nothing is docked.");
         add("message.void_reclaimer.clamp.failed", "The clamp could not do that.");
         add("message.void_reclaimer.clamp.idle", "The clamp is idle.");
-        add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A ship that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own ship.");
+        add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station with its face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
         add("container.void_reclaimer.station", "Station");
         add("container.void_reclaimer.station_anchor", "Outpost");
         add("station.void_reclaimer.name.anchor.before", "%s Anchor");
@@ -477,25 +477,25 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.launch.failed", "The launch complex could not be assembled.");
         add("replicator.void_reclaimer.description.station_anchor", "A small starter station core. Build it into a platform and sneak-use it: up to 2,000 connected blocks become one floating station, named after the anchor. The Replicator works a little faster nearby. The full Station Core comes later.");
         add("replicator.void_reclaimer.description.station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station, named after the core. Right-click opens the station's chest. The Replicator works faster nearby, and a Backup Core aboard respawns you wherever the station has moved to.");
-        add("key.void_reclaimer.toggle_rcs_lock", "Toggle RCS Lock (ship)");
+        add("key.void_reclaimer.toggle_rcs_lock", "Toggle RCS Lock (vessel)");
         add("key.void_reclaimer.toggle_aim_steering", "Switch Helm Steering (mouse or aim)");
         add("key.void_reclaimer.free_look", "Free Look (hold, at the Helm)");
         add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");
         add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
         add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
-        add("message.void_reclaimer.mouse_steering", "Helm steering: the mouse turns the ship");
-        add("message.void_reclaimer.aim_steering", "Helm steering: the ship swings to where you look");
-        add("message.void_reclaimer.rcs_lock_on", "RCS lock: ON. The ship holds its heading.");
-        add("message.void_reclaimer.rcs_lock_off", "RCS lock: OFF. The ship keeps spinning until you stop it.");
-        add("key.void_reclaimer.roll_left", "Ship: Roll Left");
-        add("key.void_reclaimer.roll_right", "Ship: Roll Right");
-        add("key.void_reclaimer.pitch_up", "Ship: Nose Up");
-        add("key.void_reclaimer.pitch_down", "Ship: Nose Down");
-        add("key.void_reclaimer.yaw_left", "Ship: Yaw Left");
-        add("key.void_reclaimer.yaw_right", "Ship: Yaw Right");
-        add("hud.void_reclaimer.pilot.no_ship", "NOT ON A SHIP");
-        add("hud.void_reclaimer.pilot.no_ship.short", "NO SHIP");
+        add("message.void_reclaimer.mouse_steering", "Helm steering: the mouse turns the vessel");
+        add("message.void_reclaimer.aim_steering", "Helm steering: the vessel swings to where you look");
+        add("message.void_reclaimer.rcs_lock_on", "RCS lock: ON. The vessel holds its heading.");
+        add("message.void_reclaimer.rcs_lock_off", "RCS lock: OFF. The vessel keeps spinning until you stop it.");
+        add("key.void_reclaimer.roll_left", "Vessel: Roll Left");
+        add("key.void_reclaimer.roll_right", "Vessel: Roll Right");
+        add("key.void_reclaimer.pitch_up", "Vessel: Nose Up");
+        add("key.void_reclaimer.pitch_down", "Vessel: Nose Down");
+        add("key.void_reclaimer.yaw_left", "Vessel: Yaw Left");
+        add("key.void_reclaimer.yaw_right", "Vessel: Yaw Right");
+        add("hud.void_reclaimer.pilot.no_ship", "NOT ON A VESSEL");
+        add("hud.void_reclaimer.pilot.no_ship.short", "NO VESSEL");
         add("hud.void_reclaimer.pilot.no_thrusters", "NO THRUSTERS");
         add("hud.void_reclaimer.pilot.no_thrusters.short", "NO THR");
         add("hud.void_reclaimer.pilot.rcs_on", "RCS lock ON");
@@ -816,7 +816,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.thruster.slow", "Its shaft is too slow to feed it fuel");
         add("goggles.void_reclaimer.thruster.not_here", "It only fires on Earth, where there is air to burn");
         add("goggles.void_reclaimer.thruster.off", "Switched off in the settings");
-        add("goggles.void_reclaimer.gyroscope.turning", "Turning the ship, %s° a second faster each second");
+        add("goggles.void_reclaimer.gyroscope.turning", "Turning the vessel, %s° a second faster each second");
         add("goggles.void_reclaimer.gyroscope.idle", "Idle: a Helm turns it");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");
         add("goggles.void_reclaimer.launch.waiting", "Waiting for a payload");
@@ -962,7 +962,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.low_power.text", "Thrusters, tools and the Replicator are offline until I recover. Sunlight recharges me; "
                 + "in the dark a trickle still does.");
         add("hint.void_reclaimer.helm.title", "Helm linked");
-        add("hint.void_reclaimer.helm.text", "The mouse turns the ship. %1$s %2$s %3$s %4$s push it along my view, %5$s and %6$s up and down, "
+        add("hint.void_reclaimer.helm.text", "The mouse turns the vessel. %1$s %2$s %3$s %4$s push it along my view, %5$s and %6$s up and down, "
                 + "%7$s and %8$s roll it. %9$s gets me up.");
         add("jei.void_reclaimer.time", "%s s");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
@@ -1040,11 +1040,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.cargo_railgun.text_5", "A redstone signal fires it");
         add("void_reclaimer.ponder.cargo_railgun.text_6", "The Catcher needs power to catch. Without it, or without room, the crate lands beside it to be fetched");
         add("void_reclaimer.ponder.cargo_railgun.text_7", "Funnels and pipes take what it caught out of the Catcher");
-        add("void_reclaimer.ponder.ship_parts.header", "Flying a Ship on Forge Energy");
-        add("void_reclaimer.ponder.ship_parts.text_1", "These run on Forge Energy, and only push or turn a ship they are built into");
-        add("void_reclaimer.ponder.ship_parts.text_2", "An Ion Thruster pushes the ship away from its nozzle. Weaker than a Chemical Thruster, it needs no fuel and no shaft");
-        add("void_reclaimer.ponder.ship_parts.text_3", "An RCS Thruster is a small jet: away from the ship's centre of mass, it turns the ship");
-        add("void_reclaimer.ponder.ship_parts.text_4", "A Reaction Wheel Gyroscope turns the ship with no thrust at all, wherever it sits");
+        add("void_reclaimer.ponder.ship_parts.header", "Flying a Vessel on Forge Energy");
+        add("void_reclaimer.ponder.ship_parts.text_1", "These run on Forge Energy, and only push or turn a vessel they are built into");
+        add("void_reclaimer.ponder.ship_parts.text_2", "An Ion Thruster pushes the vessel away from its nozzle. Weaker than a Chemical Thruster, it needs no fuel and no shaft");
+        add("void_reclaimer.ponder.ship_parts.text_3", "An RCS Thruster is a small jet: away from the vessel's centre of mass, it turns the vessel");
+        add("void_reclaimer.ponder.ship_parts.text_4", "A Reaction Wheel Gyroscope turns the vessel with no thrust at all, wherever it sits");
         add("void_reclaimer.ponder.ship_parts.text_5", "A redstone signal opens a thruster's throttle. A Helm flies them all, and asks the Gyroscope to turn");
         add("void_reclaimer.ponder.ship_parts.text_6", "Engineer's Goggles show whether each one fires, and its power");
         add("void_reclaimer.ponder.bio_engine.header", "Flying on Earth with a Bio Engine");
@@ -1080,13 +1080,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.station.text_2", "Right-click it to open the station's chest. The Replicator works faster near it");
         add("void_reclaimer.ponder.station.text_3", "A Backup Core aboard brings you back wherever the station has gone");
         add("void_reclaimer.ponder.station.text_4", "Build a Docking Clamp into it, its face outward");
-        add("void_reclaimer.ponder.station.text_5", "A ship touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it");
-        add("void_reclaimer.ponder.station.text_6", "Power off, or sneak-use again, and it goes free as its own ship");
-        add("void_reclaimer.ponder.helm.header", "Flying a Ship from the Helm");
-        add("void_reclaimer.ponder.helm.text_1", "The Helm is a block ship's pilot's chair. Build it in facing the way the ship's nose should point");
-        add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the ship, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll");
-        add("void_reclaimer.ponder.helm.text_3", "It flies through the ship's thrusters, and turns with its Gyroscopes and its jets off the centre of mass");
-        add("void_reclaimer.ponder.helm.text_4", "Hold %1$s to look around without turning the ship, and press %2$s to get up");
+        add("void_reclaimer.ponder.station.text_5", "A vessel touching its face, level and square, docks while the clamp is powered, or after a sneak-use. It joins the station and moves with it");
+        add("void_reclaimer.ponder.station.text_6", "Power off, or sneak-use again, and it goes free as its own vessel");
+        add("void_reclaimer.ponder.helm.header", "Flying a Vessel from the Helm");
+        add("void_reclaimer.ponder.helm.text_1", "The Helm is a vessel's pilot's chair. Build it in facing the way the vessel's nose should point");
+        add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll");
+        add("void_reclaimer.ponder.helm.text_3", "It flies through the vessel's thrusters, and turns with its Gyroscopes and its jets off the centre of mass");
+        add("void_reclaimer.ponder.helm.text_4", "Hold %1$s to look around without turning the vessel, and press %2$s to get up");
         add("void_reclaimer.ponder.shield_pylon.header", "Charging a Shield Pylon");
         add("void_reclaimer.ponder.shield_pylon.text_1", "A Shield Pylon stands in one of the planet's corner sectors, once every sector is healed and a Data Monolith stands");
         add("void_reclaimer.ponder.shield_pylon.text_2", "Set down, it shows a ghost to fill with Pylon Stone. It narrows as it rises, 60 blocks in all: only its base is shown here");
@@ -1117,12 +1117,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.cloud_siphon.text_2", "A shaft runs it, and it condenses the cloud into that cloud's raw material");
         add("void_reclaimer.ponder.cloud_siphon.text_3", "The denser the cloud and the faster the shaft, the more it makes");
         add("void_reclaimer.ponder.cloud_siphon.text_4", "Hoppers, funnels and belts take what it makes. When it is full it waits, and nothing is lost");
-        add("void_reclaimer.ponder.chemical_thruster.header", "Pushing a Ship with a Chemical Thruster");
-        add("void_reclaimer.ponder.chemical_thruster.text_1", "A Chemical Thruster pushes the ship it is built into, away from its nozzle");
+        add("void_reclaimer.ponder.chemical_thruster.header", "Pushing a Vessel with a Chemical Thruster");
+        add("void_reclaimer.ponder.chemical_thruster.text_1", "A Chemical Thruster pushes the vessel it is built into, away from its nozzle");
         add("void_reclaimer.ponder.chemical_thruster.text_2", "It needs a shaft turning at its back");
         add("void_reclaimer.ponder.chemical_thruster.text_3", "Pipes fill it with fuel");
         add("void_reclaimer.ponder.chemical_thruster.text_4", "Redstone opens the throttle: the stronger the signal, the harder it pushes");
-        add("void_reclaimer.ponder.chemical_thruster.text_5", "A pilot at a Helm sets the throttle too, and off-centre it also turns the ship");
+        add("void_reclaimer.ponder.chemical_thruster.text_5", "A pilot at a Helm sets the throttle too, and off-centre it also turns the vessel");
         add("void_reclaimer.ponder.electrolyzer.header", "Splitting Water with the Electrolyzer");
         add("void_reclaimer.ponder.electrolyzer.text_1", "The Electrolyzer runs from a shaft through two opposite sides");
         add("void_reclaimer.ponder.electrolyzer.text_2", "The faster the shaft turns, the faster it works");
@@ -1142,7 +1142,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("log.void_reclaimer.earthfall.title", "Log: Earthfall");
         add("log.void_reclaimer.earthfall.text", "[Placeholder, lore text pending.] Air. Weight. A horizon. The old world is under the ash, "
                 + "and the air itself can carry a hull: propellers, envelopes and burners are in the drafts now.");
-        add("replicator.void_reclaimer.description.aeronautics_wooden_propeller", "A small propeller for a shaft. Spins up in air and pushes the ship along its axis; useless in vacuum.");
+        add("replicator.void_reclaimer.description.aeronautics_wooden_propeller", "A small propeller for a shaft. Spins up in air and pushes the vessel along its axis; useless in vacuum.");
         add("replicator.void_reclaimer.description.aeronautics_andesite_propeller", "A sturdier small propeller: more push per turn than wood.");
         add("replicator.void_reclaimer.description.aeronautics_smart_propeller", "A small propeller whose pitch follows a signal, for finer control.");
         add("replicator.void_reclaimer.description.aeronautics_propeller_bearing", "A bearing that assembles the blocks in front of it into a large propeller and spins them.");
@@ -1156,7 +1156,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.aeronautics_mounted_potato_cannon", "A potato cannon on a mount. There is nothing to shoot; it is a conversation piece.");
         for (String colour : List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
                 "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")) {
-            add("replicator.void_reclaimer.description.aeronautics_" + colour + "_envelope", "Envelope fabric. Build a closed hull of it over a burner or steam vent and the hot air lifts the ship.");
+            add("replicator.void_reclaimer.description.aeronautics_" + colour + "_envelope", "Envelope fabric. Build a closed hull of it over a burner or steam vent and the hot air lifts the vessel.");
             add("replicator.void_reclaimer.description.aeronautics_" + colour + "_envelope_encased_shaft", "A shaft through the envelope, so a motor inside can drive propellers outside.");
         }
         add("milestone.void_reclaimer.dyson_tier_1", "First Launches");
@@ -1228,7 +1228,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ION_DRIVE.get(), "Ion Drive");
         add(ModItems.RCS_JETS.get(), "RCS Jets");
         add(ModItems.TRACTOR_BEAM.get(), "Tractor Beam");
-        add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that ship is too heavy.");
+        add("message.void_reclaimer.tractor_beam.too_heavy", "Tractor Beam: that vessel is too heavy.");
         add("message.void_reclaimer.repair_arm.no_power", "Repair Arm: no power.");
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");
@@ -1325,7 +1325,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.TITAN_BAY_DOOR.get(), "Titan Bay Door");
         add(ModItems.TITAN_PYLON.get(), "Titan Pylon");
         add(ModItems.TITAN_NACELLE.get(), "Titan Nacelle");
-        add("item.void_reclaimer.titan_saucer.tooltip", "Core section of a Titan, a ship over 60 blocks long. Needs a Core Mk IV.");
+        add("item.void_reclaimer.titan_saucer.tooltip", "Core section of a Titan, a body over 60 blocks long. Needs a Core Mk IV.");
         add("item.void_reclaimer.drone_hull.tooltip", "Core section: installing it makes the body a Drone.");
         add("item.void_reclaimer.mech_torso.tooltip", "Core section: installing it makes the body a Mech.");
         add("item.void_reclaimer.ship_keel.tooltip", "Core section of a Frigate. Needs a Core Mk III.");
@@ -1498,16 +1498,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.uplink_seat", "Leave the main body here and run a Remote Shell from afar. The body stays on the seat and slowly charges.");
         add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
-        add("replicator.void_reclaimer.description.hull_plating", "Eight plates to build a ship or station from, lighter than stone. The Fabricator turns them into light alloy or armored plates.");
+        add("replicator.void_reclaimer.description.hull_plating", "Eight plates to build a vessel or station from, lighter than stone. The Fabricator turns them into light alloy or armored plates.");
         add("replicator.void_reclaimer.description.viewport", "Four windows for a hull: steel-framed glass, sturdier than glass. Six make sixteen thin panes.");
         add("replicator.void_reclaimer.description.hazard_plating", "Eight Hull Plates in yellow and black stripes, to mark a dock, an edge or a door. Eight plates around a dye paint them too, in plum, cyan, pale, dark or hazard.");
-        add("replicator.void_reclaimer.description.hull_frame", "Four steel beams, the skeleton of a ship: stronger than a plate and lighter. Place them along any axis. Three plates in a column make six.");
+        add("replicator.void_reclaimer.description.hull_frame", "Four steel beams, the skeleton of a vessel: stronger than a plate and lighter. Place them along any axis. Three plates in a column make six.");
         add("replicator.void_reclaimer.description.hull_truss", "Eight open lattices of struts, for long reaches that must weigh little; you can see through them. Five frames make eight, or a Mechanical Saw cuts a frame into two.");
         add("replicator.void_reclaimer.description.hull_door", "A steel door two blocks tall, with a window. It opens by hand, by redstone, or from a computer. Six plates make three.");
         add("replicator.void_reclaimer.description.hull_hatch", "Two steel hatches for a floor, a ceiling or a wall. They open by hand, by redstone, or from a computer. Six plates make two.");
         add("replicator.void_reclaimer.description.sliding_hatch", "Two steel panels that slide aside, on a floor, a ceiling or a wall. Touching ones facing the same way join into one door, up to 16 by 16, wide enough for a shuttle. They open by hand, by redstone, or from a computer.");
         add("replicator.void_reclaimer.description.iris_hatch", "Four iris segments. Lay them in a square on a floor, a ceiling or a wall, from one block up to 16 by 16, and they are one iris whose blades draw back from the middle until the whole square is clear, wide enough for a shuttle. They open by hand, by redstone, or from a computer, partway too.");
-        add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a ship, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
+        add("replicator.void_reclaimer.description.hull_lamp", "Four lights for a vessel, dark without Forge Energy. Touching lights share their power, so one cable lights a row; a redstone signal switches them off. Three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
@@ -1539,9 +1539,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.portal_igniter", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
         add("replicator.void_reclaimer.description.planetary_grid", "Hold it to see ruined Earth's 16 sectors and which ones are restored, from anywhere.");
         add("replicator.void_reclaimer.description.terraforming_spire", "The heart of a Spire tower. Build a 5 x 5 base of Scaffold or Portal Frame with this block in the middle of one side, with four corner pillars 9 tall, then sneak-use it. Feed it a Catalyst Core, Purified Water, Bio-Nutrient Slurry and rotation, and it restores one sector of ruined Earth.");
-        add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a block ship. Build it into the ship with the nozzle pointing away from where you want to go, turn it with a shaft, pipe in Nebulite Propellant, and open the throttle with redstone.");
-        add("replicator.void_reclaimer.description.ion_thruster", "Pushes a block ship on Forge Energy. Weaker than a Chemical Thruster, but it needs no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
-        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a block ship. Build it in and sit down: the mouse turns the ship, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The ship's nose is the way the chair faces.");
+        add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a vessel. Build it into the vessel with the nozzle pointing away from where you want to go, turn it with a shaft, pipe in Nebulite Propellant, and open the throttle with redstone.");
+        add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy. Weaker than a Chemical Thruster, but it needs no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
+        add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Build it in and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to queue the Replicator jobs for any parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
@@ -1634,13 +1634,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.signal_mapper", "A sensor that shows coverage on a small map on the HUD: your relays, what the lit ones reach, and the seat you are linked from. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.data_monolith", "Stands in a healed sector and calls survivors back to it, one to a sector. Set it down and a ghost shows what to fill with Monolith Stone. Runs on Forge Energy.");
         add("replicator.void_reclaimer.description.shield_pylon", "One of four, in the planet's corner sectors, once every sector is healed and a Data Monolith stands. Set it down and a ghost shows what to fill with Pylon Stone.");
-        add("replicator.void_reclaimer.description.shield_cell", "What a Shield Pylon charges from, with Bio-Nutrient Slurry. Each takes 64, and they don't stack, so a load wants a ship with a hold.");
+        add("replicator.void_reclaimer.description.shield_cell", "What a Shield Pylon charges from, with Bio-Nutrient Slurry. Each takes 64, and they don't stack, so a load wants a vessel with a hold.");
         add("replicator.void_reclaimer.description.pylon_stone", "What a Shield Pylon is raised from, a block at a time, with the Nanite Swarm. A pylon takes about 2,600.");
         add("replicator.void_reclaimer.description.monolith_stone", "What a Data Monolith is raised from, a block at a time, with the Nanite Swarm. A Monolith takes about 450.");
         add("replicator.void_reclaimer.description.relic_scanner", "A sensor that pings far past any beacon and marks the nearest wreck of each size on the HUD. Each ping costs a large share of your energy.");
         add("replicator.void_reclaimer.description.ore_prospector", "A sensor that marks the nearest vein of each ore on the HUD, through any rock, with its kind and how far off it is, and pings faster as you close in.");
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
-        add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");
+        add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small vessel, it tugs the vessel toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Frigate, Shuttle or Titan. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
         add("replicator.void_reclaimer.description.mining_laser", "A drill you don't have to fly up to: it grinds asteroid rock to dust from 16 blocks off, half as fast as the Mechanical Drill and for three times the energy. For a Mech or bigger.");
