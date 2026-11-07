@@ -1,8 +1,0 @@
-## UI 1.4b: the next objective on the HUD (2026-11-06)
-The second of two PRs for step 1.4 of the UI plan (`docs/design/ui.md`): the first of the Logs tab's Objectives is pinned on the HUD, as the owner chose (on by default, with a switch).
-- **Where:** top left, 4 px under the dust meter (`DustMeterLayer.bottom`: one 11 px row per dust kind, or nothing where the meter is hidden), and never above y 36, so on a narrow screen it clears the weather line and the Dust Sensor panel, which are centred at the top. Layout in `client/hud/PinnedObjectiveLayout`.
-- **What:** the objective's title in cyan, the line with its numbers ("143 / 200 of one kind of dust"), and a 2 px cyan bar, all 150 px wide; longer text is cut with an ellipsis. It changes when the server sends new objectives, about once a second while they change.
-- **When:** hidden with F1, F3 and while any screen is open (the Logs tab shows all three there). `hud.pinnedObjective = false` in `void_reclaimer-client.toml` turns it off. Objectives from another world never show in this one (`ClientObjectives` keeps the connection they came on).
-- **Tests:** `PinnedObjectiveLayoutTest` (fastTest): under the meter, below the top lines with no meter or a short one, clear of the crosshair on a 240 px tall screen, in the left half of a 320 px wide one, and the bar never spills.
-
-**Test checklist:** a new world: after the boot, "First Dust" and "0 / 1 kinds of dust" (or the like) show under the dust meter with an empty bar; gather dust and it moves on to the next. Open any screen: it goes, and comes back on close. F1 and F3 hide it. Set `pinnedObjective = false` in the client config: it goes. GUI scales 1 to 4: it never covers the dust meter, the weather line or the crosshair.
