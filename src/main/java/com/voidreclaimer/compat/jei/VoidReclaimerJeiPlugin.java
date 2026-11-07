@@ -5,7 +5,9 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import com.voidreclaimer.client.screen.FabricatorScreen;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import java.util.Optional;
 import mezz.jei.api.gui.builder.IClickableIngredientFactory;
 import mezz.jei.api.gui.handlers.IGuiProperties;
@@ -153,6 +155,18 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
                         return screen instanceof com.voidreclaimer.client.screen.Kit.Framed framed ? java.util.List.of(framed.frameArea()) : java.util.List.of();
                     }
                 });
+        // The Fabricator's list, Grid and queue draw items that are no slots, so JEI is told which is under the mouse (UI 4.6c).
+        registration.addGuiContainerHandler(FabricatorScreen.class, new IGuiContainerHandler<FabricatorScreen>() {
+            @Override
+            public Optional<? extends IClickableIngredient<?>> getClickableIngredientUnderMouse(IClickableIngredientFactory factory,
+                                                                                               FabricatorScreen screen, double mouseX, double mouseY) {
+                ReplicatorScreen.ItemHit hit = screen.itemAt(mouseX, mouseY);
+                if (hit == null || hit.stack().isEmpty()) {
+                    return Optional.empty();
+                }
+                return factory.createBuilder(hit.stack()).buildWithArea(hit.x(), hit.y(), hit.width(), hit.height());
+            }
+        });
         registration.addGuiScreenHandler(ReplicatorScreen.class, new IScreenHandler<ReplicatorScreen>() {
             @Override
             public IGuiProperties apply(ReplicatorScreen screen) {
@@ -202,7 +216,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
             public Optional<? extends IClickableIngredient<?>> getClickableIngredientUnderMouse(IClickableIngredientFactory factory,
                                                                                                ReplicatorScreen screen, double mouseX, double mouseY) {
                 ReplicatorScreen.ItemHit hit = screen.itemAt(mouseX, mouseY);
-                if (hit == null) {
+                if (hit == null || hit.stack().isEmpty()) {
                     return Optional.empty();
                 }
                 return factory.createBuilder(hit.stack()).buildWithArea(hit.x(), hit.y(), hit.width(), hit.height());

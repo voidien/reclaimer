@@ -78,6 +78,9 @@ final class BodyPanel {
     /** The part the mouse is on and would fit, or null. */
     @Nullable
     private Preview preview;
+    /** The item the mouse was on when the panel was last drawn, or null; see {@link #itemAt}. */
+    @Nullable
+    private ReplicatorScreen.ItemHit lastItem;
 
     /** A part that could go in, for the assembly view to show before it is installed. */
     record Preview(String socket, @Nullable BodyData.Mount mount, ItemStack stack) {}
@@ -132,6 +135,7 @@ final class BodyPanel {
             selectedMount = null;
         }
         Hover hover = new Hover();
+        lastItem = null;
         renderTree(graphics, view, mouseX, mouseY);
         if (selectedSocket == null) {
             renderStats(graphics, player, view.stats());
@@ -141,6 +145,9 @@ final class BodyPanel {
         }
         // The assembly view shows a fitting part on the model, and says so beside it: a tooltip here would cover the ghost.
         boolean shownOnModel = preview != null && layout.bottom() != Integer.MAX_VALUE;
+        if (!hover.stack.isEmpty()) {
+            lastItem = new ReplicatorScreen.ItemHit(hover.stack, hover.x, hover.y, SLOT, SLOT);
+        }
         if (!hover.stack.isEmpty() && !shownOnModel) {
             List<Component> lines = new ArrayList<>(net.minecraft.client.gui.screens.Screen.getTooltipFromItem(Minecraft.getInstance(), hover.stack));
             if (hover.line != null) {
@@ -154,6 +161,25 @@ final class BodyPanel {
         ItemStack stack = ItemStack.EMPTY;
         @Nullable
         Component line;
+        /** Where {@link #stack} is drawn, for JEI's lookups. */
+        int x;
+        int y;
+
+        void item(ItemStack stack, int x, int y) {
+            this.stack = stack;
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+    /**
+     * The item under the mouse when the panel was last drawn, for JEI's recipe and uses keys (UI 4.6c): an installed section or module,
+     * a part that fits, or a design to queue. Null over anything else, or once the mouse has left it.
+     */
+    @Nullable
+    ReplicatorScreen.ItemHit itemAt(double mouseX, double mouseY) {
+        ReplicatorScreen.ItemHit hit = lastItem;
+        return hit != null && inside(mouseX, mouseY, hit.x(), hit.y(), hit.width(), hit.height()) ? hit : null;
     }
 
     private void renderTree(GuiGraphics graphics, BodyView view, int mouseX, int mouseY) {
@@ -290,7 +316,7 @@ final class BodyPanel {
         } else {
             graphics.renderItem(section, tx, ty - 2);
             if (inside(mouseX, mouseY, tx, ty - 2, SLOT, SLOT)) {
-                hover.stack = section;
+                hover.item(section, tx, ty - 2);
             }
             graphics.drawString(font, font.plainSubstrByWidth(section.getHoverName().getString(), rightWidth() - 60), tx + 18, ty + 2,
                     Kit.TEXT, false);
@@ -329,7 +355,7 @@ final class BodyPanel {
                     graphics.renderItem(module, mx, ty);
                 }
                 if (over) {
-                    hover.stack = module;
+                    hover.item(module, mx, ty);
                     hover.line = mount.kind().displayName().copy().withColor(Kit.DIM);
                     if (module.isEmpty()) {
                         hover.stack = ItemStack.EMPTY;
@@ -387,7 +413,7 @@ final class BodyPanel {
                 graphics.fill(sx, sy, sx + SLOT, sy + SLOT, 0xA0101418);
             }
             if (over) {
-                hover.stack = stack;
+                hover.item(stack, sx, sy);
                 if (check == BodyRules.Check.OK) {
                     preview = new Preview(socketId, mount, stack);
                 }
@@ -464,7 +490,7 @@ final class BodyPanel {
             graphics.renderOutline(sx, sy, SLOT, SLOT, Kit.RIM);
             graphics.renderItem(result, sx, sy);
             if (over) {
-                hover.stack = result;
+                hover.item(result, sx, sy);
                 hover.line = Component.translatable("body.void_reclaimer.click_queue").withColor(Kit.ACCENT);
             }
             var id = recipes.get(i).id();
