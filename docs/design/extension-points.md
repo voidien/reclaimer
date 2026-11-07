@@ -152,6 +152,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `PlanetRestoredEvent` | Event | Once, when the last sector of ruined Earth is restored, right after its `SectorRestoredEvent`. The debug command that sets the map does not fire it (`api.event`) |
 | `SectorRestoredEvent` | Event | After a sector of ruined Earth first counts as restored, with its number and the new count |
 | `void_reclaimer:planet_sectors` | Data component (Integer) | One bit per restored sector; any item carrying it is kept up to date only by `PlanetaryGridItem`, and the map layer shows it in either hand |
+| `void_reclaimer:planet_marks` | Data component (`earth/PlanetMarks`, synced, not saved) | Three bit sets of sectors: a Spire tower at work, an assembled tower, a raised Data Monolith; kept up to date only by `PlanetaryGridItem`, from the server's `spires` list (towers in loaded chunks, not saved) and saved `monoliths` list on Earth (UI 6.4) |
 | `#void_reclaimer:dyson/satellite_payloads` | Item tag | Items the Launch Complex launches as one Dyson Swarm Satellite each (`MassDriver.isSatellite`, kept from the old Mass Driver) |
 | `#void_reclaimer:dyson/truss_payloads` | Item tag | Items the Launch Complex launches as one Dyson Shell Truss Module each (`MassDriver.isTruss`) |
 | `#void_reclaimer:portal_frame` | Block tag | Blocks that may form an Atmospheric Portal's frame, light with a Portal Igniter and hold its panes (the Portal Frame by default; `PortalGameTests.anyBlockInThePortalFrameTagMakesAFrame`) |
