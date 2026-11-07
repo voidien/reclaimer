@@ -35,6 +35,11 @@ public enum HelperStatus {
         return waiting ? WAITING : WORKING;
     }
 
+    /** Whether the drone has left its job to charge, flying there or charging: all the client knows of the trip. */
+    public boolean onTripToCharge() {
+        return this == GOING_HOME || this == CHARGING;
+    }
+
     /** The status a synced byte names; an unknown one is {@link #IDLE}. */
     public static HelperStatus byId(int id) {
         return id >= 0 && id < VALUES.length ? VALUES[id] : IDLE;
