@@ -97,9 +97,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int top;
     /** How far the kit's frame reaches out round the panel on this screen ({@link Kit#margin}). */
     private int margin;
-    /** Where each tab starts, and their width, for the new-design dots. */
+    /** Where each category chip starts, and their width, for the new-design dots. */
     private int[] tabLefts = new int[0];
     private int tabWidth;
+    /** The category chips under the one tab bar (AiTabs), shown on the Replicator tab only. */
+    private final List<KitButton> chips = new ArrayList<>();
+    /** The category the Replicator tab of the bar goes back to. */
+    private int lastRecipeTab;
     /** The category tabs that hold a new design, worked out each tick. */
     private final java.util.Set<Integer> tabsWithNew = new java.util.HashSet<>();
     /** New designs whose rows this screen has shown: they lose their dot once the tab changes or the screen closes. */
@@ -139,20 +143,20 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         categoryTabs = categories.size();
         logsTab = categoryTabs;
         bodyTab = categoryTabs + 1;
-        // Six tabs fit at full width; datapacks may add more, which then share the row.
-        tabWidth = Math.min(50, (WIDTH - 12) / (bodyTab + 1) - 2);
-        tabLefts = new int[bodyTab + 1];
-        int tabX = left + 6;
-        for (int i = 0; i <= bodyTab; i++) {
+        // The one tab bar of the AI's screens, then the Replicator tab's own row: its categories as chips. Five fit at their widest;
+        // datapacks may add more, which then share the row.
+        AiTabs.add(this::addRenderableWidget, left, top, this::aiTab, this::openAiTab);
+        chips.clear();
+        tabWidth = AiTabs.chipWidth(categoryTabs, WIDTH - 12);
+        tabLefts = new int[categoryTabs];
+        int chipX = left + 6;
+        for (int i = 0; i < categoryTabs; i++) {
             int index = i;
-            tabLefts[i] = tabX;
-            Component label = i < categoryTabs ? ReplicatorCategories.title(categories.get(i))
-                    : Component.translatable(i == logsTab ? "replicator.void_reclaimer.tab.logs" : "replicator.void_reclaimer.tab.body");
-            addRenderableWidget(new KitButton(tabX, top + 18, tabWidth, 16, label, b -> selectTab(index), () -> tab == index));
-            tabX += tabWidth + 2;
+            tabLefts[i] = chipX;
+            chips.add(addRenderableWidget(new KitButton(chipX, top + AiTabs.ROW_TOP, tabWidth, AiTabs.ROW_HEIGHT,
+                    ReplicatorCategories.title(categories.get(i)), b -> selectTab(index), () -> tab == index)));
+            chipX += tabWidth + 2;
         }
-        addRenderableWidget(KitButton.of(Component.translatable("menu.void_reclaimer.inventory"),
-                b -> PacketDistributor.sendToServer(com.voidreclaimer.network.OpenInventoryPayload.INSTANCE), left + WIDTH - 60, top + 2, 56, 14));
         if (start == Start.LOGS) {
             tab = logsTab;
         } else if (start == Start.BODY) {
@@ -161,7 +165,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         start = Start.RECIPES;
         bodyPanel = new BodyPanel(font, left + 6, top + 38, WIDTH - 12);
         assemblyButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.assembly"),
-                b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 112, top + 2, 50, 14));
+                b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
         replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
                 left + 6, top + HEIGHT - 24, 90, 18));
         collectButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.collect"),
@@ -237,7 +241,24 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return null;
     }
 
+    /** Which tab of the one bar is open. */
+    private int aiTab() {
+        return tab == bodyTab ? AiTabs.BODY : tab == logsTab ? AiTabs.LOGS : AiTabs.REPLICATOR;
+    }
+
+    private void openAiTab(int index) {
+        switch (index) {
+            case AiTabs.INVENTORY -> PacketDistributor.sendToServer(com.voidreclaimer.network.OpenInventoryPayload.INSTANCE);
+            case AiTabs.BODY -> selectTab(bodyTab);
+            case AiTabs.LOGS -> selectTab(logsTab);
+            default -> selectTab(categoryTabs == 0 ? logsTab : Math.min(lastRecipeTab, categoryTabs - 1));
+        }
+    }
+
     private void selectTab(int index) {
+        if (index < categoryTabs) {
+            lastRecipeTab = index;
+        }
         draggingBar = false;
         sendSeen();
         tab = index;
@@ -287,6 +308,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
                 && com.voidreclaimer.replicator.RecipeInputs.plan(com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()), selected.value().inputs()) != null;
         collectButton.active = !data.buffer().isEmpty();
+        for (KitButton chip : chips) {
+            chip.visible = recipeTab;
+        }
         tabsWithNew.clear();
         com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
         if (!fresh.recipes().isEmpty() && minecraft.level != null) {
@@ -312,14 +336,20 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return;
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
-        for (int i : tabsWithNew) {
-            if (i < tabLefts.length) {
-                Kit.newDot(graphics, tabLefts[i] + tabWidth - Kit.DOT - 1, top + 19);
+        if (tab < categoryTabs) {
+            for (int i : tabsWithNew) {
+                if (i < tabLefts.length) {
+                    Kit.newDot(graphics, AiTabs.dotX(tabLefts[i], tabWidth), AiTabs.dotY(top + AiTabs.ROW_TOP));
+                }
             }
+        } else if (!tabsWithNew.isEmpty()) {
+            // Away from the recipes, the bar's Replicator tab carries the dot.
+            Kit.newDot(graphics, AiTabs.dotX(left + AiTabs.x(AiTabs.REPLICATOR), AiTabs.WIDTHS[AiTabs.REPLICATOR]), AiTabs.dotY(top + AiTabs.TOP));
         }
-        Kit.label(graphics, font, title, left + 6, top + 6, ACCENT);
         if (!Energy.canPowerSystems(player)) {
-            Kit.label(graphics, font, Component.translatable("replicator.void_reclaimer.paused"), left + 120, top + 6, 0xFFFF6060);
+            // Right of the tab bar, in the frame's title row.
+            Component paused = Component.translatable("replicator.void_reclaimer.paused");
+            Kit.label(graphics, font, paused, left + WIDTH - 8 - font.width(paused), top + 6, 0xFFFF6060);
         }
         if (tab == bodyTab) {
             bodyPanel.render(graphics, player, mouseX, mouseY);
@@ -854,8 +884,17 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // R opens the Replicator tab from the bar's other tabs and closes from its own; E opens the Inventory (AiTabs).
         if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode)) {
-            onClose();
+            if (aiTab() == AiTabs.REPLICATOR) {
+                onClose();
+            } else {
+                openAiTab(AiTabs.REPLICATOR);
+            }
+            return true;
+        }
+        if (minecraft.options.keyInventory.matches(keyCode, scanCode)) {
+            openAiTab(AiTabs.INVENTORY);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
