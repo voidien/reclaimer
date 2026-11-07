@@ -722,10 +722,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width("...")) + "...";
     }
 
-    /** A row of the Logs list: a milestone's log, or a hint the player has seen, kept to read again (docs/design/ui.md, "Hints"). */
+    /**
+     * A row of the Logs list: a milestone's log, a hint the player has seen (docs/design/ui.md, "Hints"), or a system that came online
+     * ("Systems online"), kept to read again.
+     */
     private record LogRow(Component title, Component text) {}
 
-    /** The milestones' logs in the order they were reached, then the hints seen, in the order they came. */
+    /** The milestones' logs in the order they were reached, then the hints seen, then the systems that came online, each in the order they came. */
     private List<LogRow> logRows(ReplicatorData data) {
         var access = minecraft.level.registryAccess();
         List<LogRow> rows = new ArrayList<>();
@@ -738,6 +741,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 com.voidreclaimer.api.hint.Hint hint = hints.get(id);
                 if (hint != null) {
                     rows.add(new LogRow(Component.translatable("replicator.void_reclaimer.hint_log", hint.title(id)), hint.text(id)));
+                }
+            }
+        }
+        if (minecraft.player != null) {
+            for (com.voidreclaimer.body.OnlineSystems.Entry entry : minecraft.player.getData(ModAttachments.ONLINE_SYSTEMS).online()) {
+                com.voidreclaimer.client.hud.BootLayer.Row online = com.voidreclaimer.client.hud.BootLayer.row(access, entry);
+                if (online != null) {
+                    rows.add(new LogRow(Component.translatable("replicator.void_reclaimer.online_log", online.name()), online.text()));
                 }
             }
         }

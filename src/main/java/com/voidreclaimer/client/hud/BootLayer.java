@@ -1,10 +1,13 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.OnlineSystems;
+import com.voidreclaimer.registry.OrderedRegistry;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -17,6 +20,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -29,8 +34,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * "Systems online": for a second after the body takes a frame of a new size class, or a sensor not fitted before this session, a scan line
- * lights the HUD from top to bottom and the screen says what came online (docs/design/ui.md, "Systems online"), and the AI writes a line
- * in the chat about it. With flashing reduced, the words fade in and out instead. Nothing at joining or coming back: the body was already there. When it plays is {@link SystemsBoot}'s.
+ * lights the HUD from top to bottom and the screen says what came online (docs/design/ui.md, "Systems online"). With flashing reduced, the
+ * words fade in and out instead. Nothing at joining or coming back: the body was already there. When it plays is {@link SystemsBoot}'s.
+ * The AI's line about it is a row in the Codex's Journal, from the server's log ({@link #row}), not a chat line.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class BootLayer {
@@ -43,9 +49,6 @@ public final class BootLayer {
     private static final int COLOR_VEIL = 0x50000000;
     /** The box behind the words, at their full alpha: they cross the chat and the markers for their second, and must still read. */
     private static final int COLOR_BACK = 0x90000000;
-    /** The chat line's shape, and the text of a frame with no line of its own. */
-    static final String LOG = "hud.void_reclaimer.boot.log";
-    static final String FRAME_LOG = "hud.void_reclaimer.boot.log.frame";
     private static final int GLOW = 6;
     private static final int PAD = 3;
 
@@ -83,28 +86,43 @@ public final class BootLayer {
         if (change.frame() != null) {
             SizeClass sizeClass = Bodies.view(player).sizes().apply(size);
             Component name = sizeClass == null ? Component.literal(size.location().getPath()) : sizeClass.displayName(size.location());
-            Component online = Component.translatable("hud.void_reclaimer.boot.frame", name);
-            start(online);
-            log(online, SystemsBoot.onlineKey("body." + size.location().getNamespace() + ".size." + size.location().getPath()), FRAME_LOG);
+            start(Component.translatable("hud.void_reclaimer.boot.frame", name));
         } else if (change.part() != null) {
-            Component online = new ItemStack(change.part()).getHoverName();
-            start(online);
-            log(online, SystemsBoot.onlineKey(change.part().getDescriptionId()), null);
+            start(new ItemStack(change.part()).getHoverName());
         }
     }
 
+    /** A Journal row about a system that came online: what it is ("Mech frame", "Wreck Finder") and the AI's line about it. */
+    public record Row(Component name, Component text) {}
+
     /**
-     * The AI's line in the chat about what came online, where it stays to be read again: "Wreck Finder online. It marks my wrecks ...". The
-     * text is the thing's own {@code .online} line, else {@code fallback}; with neither, as for an addon's sensor with no line, there is none.
-     * Our own lines name their keys as bound ({@link SystemsBoot#keys}).
+     * The Journal's row for {@code entry} of the server's log (docs/design/ui.md, "Systems online"): its name, and the thing's own
+     * {@code .online} line, else a frame's frame line ({@link SystemsBoot#rowKey}). Our own lines name their keys as bound
+     * ({@link SystemsBoot#keys}). Null when there is none: a size class or an item no pack has any more, or a sensor with no line, such as
+     * an addon's.
      */
-    private static void log(Component online, String own, @Nullable String fallback) {
-        String key = SystemsBoot.logKey(own, fallback, I18n::exists);
-        if (key != null) {
-            Minecraft.getInstance().gui.getChat().addMessage(
-                    Component.translatable(LOG, online.copy().withColor(COLOR_TEXT),
-                            Component.translatable(key, SystemsBoot.keys(key).stream().map(Component::keybind).toArray())));
+    @Nullable
+    public static Row row(RegistryAccess access, OnlineSystems.Entry entry) {
+        Component name;
+        String descriptionId;
+        if (entry.kind() == OnlineSystems.Kind.FRAME) {
+            SizeClass size = OrderedRegistry.get(access, VoidReclaimerRegistries.SIZE_CLASS, ResourceKey.create(VoidReclaimerRegistries.SIZE_CLASS, entry.id()));
+            if (size == null) {
+                return null;
+            }
+            name = Component.translatable("hud.void_reclaimer.boot.frame", size.displayName(entry.id()));
+            descriptionId = SystemsBoot.frameId(entry.id());
+        } else {
+            // A defaulted registry gives air for an id it doesn't have: ask for the id itself.
+            if (!BuiltInRegistries.ITEM.containsKey(entry.id())) {
+                return null;
+            }
+            Item item = BuiltInRegistries.ITEM.get(entry.id());
+            name = new ItemStack(item).getHoverName();
+            descriptionId = item.getDescriptionId();
         }
+        String key = SystemsBoot.rowKey(entry.kind(), descriptionId, I18n::exists);
+        return key == null ? null : new Row(name, Component.translatable(key, SystemsBoot.keys(key).stream().map(Component::keybind).toArray()));
     }
 
     /** Plays the boot for {@code online} from its start. */

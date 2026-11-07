@@ -1,11 +1,13 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.body.OnlineSystems;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The HUD's "systems online" boot (docs/design/ui.md, "Systems online"): when it plays, and how it looks at each moment of its second.
@@ -50,12 +52,30 @@ public final class SystemsBoot {
         return new Change<>(null, null);
     }
 
+    /** The text of a frame's Journal row when it has no line of its own. */
+    public static final String FRAME_LOG = "hud.void_reclaimer.boot.log.frame";
+
     /**
-     * The lang key of the AI's own line in the chat when the thing named by {@code descriptionId} comes online: the item's description id
-     * (or a size class's name key) and {@code .online}. A pack or an addon gives its sensor or frame a line by adding that key.
+     * The lang key of the AI's own line about the thing named by {@code descriptionId} coming online, kept as a row in the Codex's Journal:
+     * the item's description id (or a size class's name key, {@link #frameId}) and {@code .online}. A pack or an addon gives its sensor or
+     * frame a line by adding that key.
      */
     public static String onlineKey(String descriptionId) {
         return descriptionId + ".online";
+    }
+
+    /** The name key a size class's line hangs from: {@code body.<namespace>.size.<path>}. */
+    public static String frameId(ResourceLocation size) {
+        return "body." + size.getNamespace() + ".size." + size.getPath();
+    }
+
+    /**
+     * The lang key of the Journal row's text for a system that came online, named by {@code descriptionId}: its own line, else for a frame
+     * the frame line; null for a sensor with none, such as an addon's, which gets no row.
+     */
+    @Nullable
+    public static String rowKey(OnlineSystems.Kind kind, String descriptionId, Predicate<String> exists) {
+        return logKey(onlineKey(descriptionId), kind == OnlineSystems.Kind.FRAME ? FRAME_LOG : null, exists);
     }
 
     /**
@@ -75,7 +95,7 @@ public final class SystemsBoot {
         return KEYS.getOrDefault(lineKey, List.of());
     }
 
-    /** The line the AI writes: its own when the language has it, else {@code fallback}, which is null when there is none and so no line. */
+    /** The line the AI keeps: its own when the language has it, else {@code fallback}, which is null when there is none and so no line. */
     @Nullable
     public static String logKey(String own, @Nullable String fallback, Predicate<String> exists) {
         return exists.test(own) ? own : fallback;
