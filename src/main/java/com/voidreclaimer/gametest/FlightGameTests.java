@@ -7,10 +7,14 @@ import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.flight.FlightStats;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModSounds;
+import java.util.List;
 import dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LivingEntityMovementExtension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
@@ -122,10 +126,15 @@ public final class FlightGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 22_000.5, 80, 0.5);
         try {
             setEnergy(player, 0.05f);
+            List<Packet<?>> sounds = TestPlayers.recordPackets(player, ClientboundSoundPacket.class);
             player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.of(true, false, false, false, false, false));
             tick(player, 2);
             EnergyData data = player.getData(ModAttachments.ENERGY);
             helper.assertTrue(data.lowPower(), "thrusting to zero did not enter low power: " + data);
+            // A short warning as it goes in, once: staying in low power is quiet.
+            tick(player, 20);
+            long warnings = sounds.stream().filter(packet -> ((ClientboundSoundPacket) packet).getSound().value() == ModSounds.LOW_POWER.get()).count();
+            helper.assertTrue(warnings == 1, "the low-power warning sounded " + warnings + " times");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

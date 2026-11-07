@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -115,19 +116,41 @@ final class TestPlayers {
         return recording.got();
     }
 
+    /** What a test asked to see of the game's own packets sent to a test player: see {@link #recordPackets}. */
+    private record PacketRecording(Set<Class<?>> kinds, List<Packet<?>> got) {}
+
+    private static final Map<UUID, PacketRecording> PACKET_RECORDINGS = new ConcurrentHashMap<>();
+
+    /**
+     * From now on, keeps every packet of exactly these classes (titles, sounds) the server sends {@code player}, oldest first, in the list returned,
+     * until {@link #stopRecording}. A bundle's packets count one by one.
+     */
+    static List<Packet<?>> recordPackets(ServerPlayer player, Class<?>... kinds) {
+        PacketRecording recording = new PacketRecording(Set.of(kinds), new CopyOnWriteArrayList<>());
+        PACKET_RECORDINGS.put(player.getUUID(), recording);
+        return recording.got();
+    }
+
     static void stopRecording(ServerPlayer player) {
         RECORDINGS.remove(player.getUUID());
+        PACKET_RECORDINGS.remove(player.getUUID());
     }
 
     private static void noteSent(UUID player, Object message) {
         Recording recording = RECORDINGS.get(player);
-        if (recording == null) {
+        PacketRecording packets = PACKET_RECORDINGS.get(player);
+        if (recording == null && packets == null) {
             return;
         }
         if (message instanceof ClientboundBundlePacket bundle) {
             bundle.subPackets().forEach(packet -> noteSent(player, packet));
-        } else if (message instanceof ClientboundCustomPayloadPacket packet && recording.types().contains(packet.payload().type())) {
+            return;
+        }
+        if (recording != null && message instanceof ClientboundCustomPayloadPacket packet && recording.types().contains(packet.payload().type())) {
             recording.got().add(packet.payload());
+        }
+        if (packets != null && message instanceof Packet<?> packet && packets.kinds().contains(packet.getClass())) {
+            packets.got().add(packet);
         }
     }
 
