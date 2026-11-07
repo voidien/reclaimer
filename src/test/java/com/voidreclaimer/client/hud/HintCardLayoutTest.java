@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -49,5 +50,25 @@ class HintCardLayoutTest {
         assertEquals(20_000L, HintCardLayout.lastsMs(20, 1.0));
         assertEquals(50_000L, HintCardLayout.lastsMs(20, 2.5));
         assertEquals(15_000L, HintCardLayout.lastsMs(30, 0.5));
+    }
+
+    /**
+     * The docking readout under the crosshair ends 62 px under the middle; on a short screen the card would cover it (the T14 saw the
+     * "Helm linked" hint over it at GUI 640 x 360), so the card waits. On a tall screen they never meet and nothing changes.
+     */
+    @Test
+    void theCardWaitsWhereItWouldCoverTheDockingReadout() {
+        assertEquals(DockingLayer.top(360) + DockingLayer.ROWS * HudPiece.ROW, DockingLayer.bottom(360));
+        assertTrue(HintCardLayout.reaches(360, HintCardLayout.height(1, 3), DockingLayer.bottom(360)), "the case the T14 saw, 640 x 360");
+        assertTrue(HintCardLayout.reaches(240, HintCardLayout.height(1, 1), DockingLayer.bottom(240)), "the smallest GUI, a one-line hint");
+        for (int lines = 1; lines <= 6; lines++) {
+            int height = HintCardLayout.height(1, lines);
+            assertFalse(HintCardLayout.reaches(540, height, DockingLayer.bottom(540)), lines + " lines at 540 high");
+            assertFalse(HintCardLayout.reaches(480, height, DockingLayer.bottom(480)), lines + " lines at 480 high");
+        }
+        int height = HintCardLayout.height(1, 2);
+        int edge = HintCardLayout.y(400, height);
+        assertFalse(HintCardLayout.reaches(400, height, edge), "a card just touching the block's bottom edge is clear of it");
+        assertTrue(HintCardLayout.reaches(400, height, edge + 1));
     }
 }
