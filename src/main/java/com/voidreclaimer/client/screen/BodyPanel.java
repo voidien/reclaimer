@@ -855,6 +855,21 @@ final class BodyPanel {
         area = null;
     }
 
+    /**
+     * Takes over where the last panel was: its chosen socket and mount, its area filter and where the tree was scrolled. A host
+     * screen sets itself up again, with a new panel, when JEI hands it back or the window resizes; without this the Body tab came
+     * back with nothing chosen. Null, on a screen's first set-up, keeps nothing.
+     */
+    void keepPlace(@Nullable BodyPanel last) {
+        if (last == null) {
+            return;
+        }
+        area = last.area;
+        selectedSocket = last.selectedSocket;
+        selectedMount = last.selectedMount;
+        scroll = last.scroll;
+    }
+
     /** Back to the body's stats. */
     void clearSelection() {
         selectedSocket = null;

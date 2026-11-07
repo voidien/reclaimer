@@ -200,7 +200,9 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             tab = bodyTab;
         }
         start = Start.RECIPES;
+        BodyPanel lastPanel = bodyPanel;
         bodyPanel = new BodyPanel(font, left + 6, top + 38, WIDTH - 12);
+        bodyPanel.keepPlace(lastPanel);
         assemblyButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.assembly"),
                 b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
         // The Body tab's socket tree and part places (UI 4.4e, f), right after its Assembly button in the Tab order.
