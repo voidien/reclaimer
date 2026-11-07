@@ -6,8 +6,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
- * The Replicator screen's list rows for the keyboard and the narrator (UI 4.4): what a recipe row (a), a Journal row (b), a Fabricator row (c) or a
- * queued job (d) says, how the arrow keys scroll a list at its ends, and where a job moves. Pure: the screen gives it the names and numbers.
+ * The Replicator screen's list rows for the keyboard and the narrator (UI 4.4): what a recipe row (a), a Journal row (b), a Fabricator row (c), a
+ * queued job (d) or a row of the body's socket tree (e) says, how the arrow keys scroll a list at its ends, and where a job moves. Pure: the screen gives it the names and numbers.
  */
 public final class RecipeRows {
     public static final String LOCKED = "narrator.void_reclaimer.recipe.locked";
@@ -19,6 +19,10 @@ public final class RecipeRows {
     public static final String FABRICATOR_POSITION = "narrator.void_reclaimer.fabricator.position";
     /** A queued job: what Enter does to it (cancel), what it makes, how far along it is, and where it is. */
     public static final String JOB = "narrator.void_reclaimer.queue.job";
+    /** A row of the body's socket tree: the socket, the section in it, and where the row is. */
+    public static final String SOCKET = "narrator.void_reclaimer.body.socket";
+    /** Said after a socket whose details the panel shows, as Enter on it again closes them. */
+    public static final String SOCKET_OPEN = "narrator.void_reclaimer.body.open";
     /** The Fabricator's own line for a recipe the body can't make now. */
     public static final String FABRICATOR_MISSING = "screen.void_reclaimer.fabricator.missing";
     /** Vanilla's own line for a focused button, in every language; ours may not name a fixed key (BoundKeysInTextTest). */
@@ -81,6 +85,15 @@ public final class RecipeRows {
      */
     public static Component job(int index, int count, Component name, float fraction) {
         return Component.translatable(JOB, name, Math.round(Math.clamp(fraction, 0f, 1f) * 100), index + 1, count);
+    }
+
+    /**
+     * What the narrator reads for the socket tree's row at {@code index} of {@code count} (UI 4.4e): the socket's name, the section in it
+     * ({@code section}, the panel's "no section" line when empty), that its details are shown when {@code open}, then where the row is.
+     */
+    public static Component socket(int index, int count, Component name, Component section, boolean open) {
+        MutableComponent line = Component.translatable(SOCKET, name, section, index + 1, count);
+        return open ? line.append(". ").append(Component.translatable(SOCKET_OPEN)) : line;
     }
 
     /**
