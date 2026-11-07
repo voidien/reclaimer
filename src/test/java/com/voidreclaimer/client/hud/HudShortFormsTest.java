@@ -29,7 +29,9 @@ class HudShortFormsTest {
             Map.entry("hud.void_reclaimer.pilot.energy.short", new Object[] {100}),
             Map.entry("hud.void_reclaimer.pilot.fuel.short", new Object[] {100}),
             Map.entry("hud.void_reclaimer.pilot.no_ship.short", new Object[0]),
-            Map.entry("hud.void_reclaimer.pilot.no_thrusters.short", new Object[0]));
+            Map.entry("hud.void_reclaimer.pilot.no_thrusters.short", new Object[0]),
+            Map.entry("hud.void_reclaimer.pilot.steer_mouse.short", new Object[0]),
+            Map.entry("hud.void_reclaimer.pilot.steer_aim.short", new Object[0]));
     /** The smallest GUI the HUD is laid out for. */
     private static final int SMALLEST_GUI = 320;
 
@@ -56,6 +58,43 @@ class HudShortFormsTest {
             wide.add("low energy (\"" + lowEnergy + "\")");
         }
         assertTrue(wide.isEmpty(), "short forms wider than the " + room + " px right of the hotbar at GUI " + SMALLEST_GUI + ": " + wide);
+    }
+
+    /**
+     * The pilot's axis rows break only between groups, and take at most {@link PilotHudLayer#AXIS_ROWS} rows each: in words where they
+     * fit on that many, otherwise in codes, which must fit on that many on the smallest GUI.
+     */
+    @Test
+    void everyAxisRowTakesAtMostTwoRowsOnTheSmallestGui() throws Exception {
+        JsonObject lang = lang();
+        int room = HudSlots.rightOfHotbarRoom(SMALLEST_GUI);
+        for (PilotHudLayer.Group[] form : new PilotHudLayer.Group[][] {PilotHudLayer.MOVE_SHORT, PilotHudLayer.TURN_SHORT}) {
+            int[] widths = new int[form.length];
+            for (int i = 0; i < form.length; i++) {
+                for (String text : form[i].texts()) {
+                    widths[i] += (widths[i] > 0 ? PilotHudLayer.LABEL_GAP : 0) + width(lang.get("hud.void_reclaimer.pilot." + text).getAsString());
+                }
+                assertTrue(widths[i] <= room, form[i].texts() + " is " + widths[i] + " px, wider than the " + room + " px room");
+            }
+            int rows = PilotHudLayer.rows(widths, PilotHudLayer.GROUP_GAP, room).size();
+            assertTrue(rows <= PilotHudLayer.AXIS_ROWS, form[0].texts() + "...: the short form takes " + rows + " rows at GUI " + SMALLEST_GUI);
+        }
+    }
+
+    /** The words show from GUI 480 up; on the smallest GUI they would take three rows each, so the codes show there. */
+    @Test
+    void theAxisRowsShowInWordsFromGui480() throws Exception {
+        JsonObject lang = lang();
+        for (PilotHudLayer.Group[] words : new PilotHudLayer.Group[][] {PilotHudLayer.MOVE, PilotHudLayer.TURN}) {
+            int[] widths = new int[words.length];
+            for (int i = 0; i < words.length; i++) {
+                for (String text : words[i].texts()) {
+                    widths[i] += (widths[i] > 0 ? PilotHudLayer.LABEL_GAP : 0) + width(lang.get("hud.void_reclaimer.pilot." + text).getAsString());
+                }
+            }
+            assertTrue(PilotHudLayer.inWords(widths, HudSlots.rightOfHotbarRoom(480)), words[0].word() + "...: in words at GUI 480");
+            assertTrue(!PilotHudLayer.inWords(widths, HudSlots.rightOfHotbarRoom(SMALLEST_GUI)), words[0].word() + "...: codes at GUI 320");
+        }
     }
 
     @Test

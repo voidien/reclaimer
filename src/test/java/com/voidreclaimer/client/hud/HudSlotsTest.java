@@ -27,11 +27,12 @@ class HudSlotsTest {
     private static final int[] RIGHT_OF_HOTBAR = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
             ModuleHudLayer.HEIGHT};
     /**
-     * Right of the hotbar while piloting, at its tallest: both axis rows wrapped into two, the thrusters, energy, fuel, the two holds,
-     * the speed and the Leave Seat line wrapped into two, then the tether and the tool module.
+     * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,
+     * energy, fuel, the two holds, the steering mode, the speed and the Leave Seat line wrapped into two, then the tether and the tool
+     * module.
      */
     private static final int[] PILOTING = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
-            HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT};
+            HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, 2 * HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT};
     /** The top centre at its tallest: the sensor outside a cloud with the hum (clear, signal, its bar), the ore followed, the weather. */
     private static final int[] TOP_CENTRE = {DustSensorLayer.LINE, DustSensorLayer.LINE, DustSensorLayer.BAR_PIECE, HudPiece.ROW, HudPiece.ROW};
     /** The sensor's bar, the narrowest the top centre gets with its tallest pieces showing. */
@@ -111,9 +112,6 @@ class HudSlotsTest {
                 }
             }
             assertTrue(HudSlots.rightOfHotbarRoom(screen[0]) >= SPEED_WIDTH, "the speed line is cut at " + screen[0] + " wide");
-            // The turn axes ("RR" to "YR"): half a row always fits, so a wrapped row shows whole.
-            int halfTurnRow = 3 * 2 * GLYPH + 2 * PilotHudLayer.LABEL_GAP;
-            assertTrue(HudSlots.rightOfHotbarRoom(screen[0]) >= halfTurnRow, "the pilot's turn axes are cut at " + screen[0] + " wide");
         }
     }
 
