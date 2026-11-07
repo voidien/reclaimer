@@ -89,4 +89,16 @@ class StationMathTest {
         assertEquals(1, StationMath.stepsAt(0.25, 9), "never slower than no bonus");
         assertEquals(1, StationMath.stepsAt(Double.NaN, 9));
     }
+
+    @Test
+    void theTiltIsHowFarUpLeansFromStraightUp() {
+        assertEquals(0.0, StationMath.tiltDegrees(new Quaterniond()), 1e-9, "upright");
+        assertEquals(0.0, StationMath.tiltDegrees(yaw(73.0)), 1e-9, "a turn about the vertical is no tilt");
+        assertEquals(14.0, StationMath.tiltDegrees(new Quaterniond().rotateX(Math.toRadians(14.0))), 1e-9, "pitched 14 degrees");
+        assertEquals(30.0, StationMath.tiltDegrees(new Quaterniond().rotateZ(Math.toRadians(-30.0))), 1e-9, "rolled 30 degrees the other way");
+        assertEquals(180.0, StationMath.tiltDegrees(new Quaterniond().rotateX(Math.PI)), 1e-9, "upside down");
+        Quaterniond justLevel = new Quaterniond().rotateX(Math.toRadians(9.9));
+        assertTrue(StationMath.isLevel(justLevel, StationMath.LEVEL_TOLERANCE_DEGREES) && StationMath.tiltDegrees(justLevel) < 10.0,
+                "the tilt agrees with the level check");
+    }
 }

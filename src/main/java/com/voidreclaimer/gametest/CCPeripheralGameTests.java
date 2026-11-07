@@ -790,10 +790,13 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.StationPeripheral();
             var core = place(level, pos, ModBlocks.STATION_CORE.get(), com.voidreclaimer.station.StationCoreBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging");
+            requireMethods(helper, Lookup.of(level, pos), "Station Core", "getName", "setName", "isAssembled", "assemble", "disassemble", "getPosition", "getFilledSlots", "getDronesCharging", "preview");
             lua.setName(core, "Relay Nine");
             helper.assertTrue("Relay Nine".equals(lua.getName(core)) && !lua.isAssembled(core) && lua.getFilledSlots(core) == 0, "a fresh core reads wrongly");
             helper.assertTrue(lua.getPosition(core).get("x") == pos.getX() + 0.5, "position " + lua.getPosition(core));
+            var preview = lua.preview(core);
+            helper.assertTrue("assemble".equals(preview.get("action")) && "nothing".equals(preview.get("problem"))
+                    && Integer.valueOf(com.voidreclaimer.Config.STATION_MAX_BLOCKS.get()).equals(preview.get("limit")), "a lone core's preview: " + preview);
             helper.assertTrue("nothing".equals(lua.assemble(core)), "assembling a lone core: " + lua.assemble(core));
             helper.assertTrue("not_assembled".equals(lua.disassemble(core)), "disassembling a core in the world: " + lua.disassemble(core));
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
@@ -808,11 +811,12 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.StationAnchorPeripheral();
             var anchor = place(level, pos, ModBlocks.STATION_ANCHOR.get(), com.voidreclaimer.station.StationAnchorBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition");
+            requireMethods(helper, Lookup.of(level, pos), "Station Anchor", "getName", "setName", "isAssembled", "assemble", "disassemble", "getMaxBlocks", "getPosition", "preview");
             lua.setName(anchor, "Waystone");
             helper.assertTrue("Waystone".equals(lua.getName(anchor)) && !lua.isAssembled(anchor), "a fresh anchor reads wrongly");
             helper.assertTrue(lua.getMaxBlocks(anchor) == com.voidreclaimer.Config.ANCHOR_MAX_BLOCKS.get(), "max blocks " + lua.getMaxBlocks(anchor));
             helper.assertTrue(lua.getPosition(anchor).get("x") == pos.getX() + 0.5, "position " + lua.getPosition(anchor));
+            helper.assertTrue("nothing".equals(lua.preview(anchor).get("problem")), "a lone anchor's preview: " + lua.preview(anchor));
             helper.assertTrue("nothing".equals(lua.assemble(anchor)), "assembling a lone anchor: " + lua.assemble(anchor));
             helper.assertTrue("not_assembled".equals(lua.disassemble(anchor)), "disassembling an anchor in the world: " + lua.disassemble(anchor));
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
