@@ -15,8 +15,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * The body's inventory (E): the slots the body has, in a panel like the Replicator's with a tab strip that leads to the
- * Replicator, Body and Logs tabs. Rows the body has not unlocked are darkened. R opens the Replicator, or over an item shows its JEI recipes.
+ * The body's inventory (E): the slots the body has, in a panel like the Replicator's under the one tab bar of the AI's screens
+ * ({@link AiTabs}), with Break Down at the foot of the slots. Rows the body has not unlocked are darkened. R opens the Replicator, or over an
+ * item shows its JEI recipes.
  */
 public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMenu> implements Kit.Framed {
     static final int WIDTH = 320;
@@ -41,15 +42,12 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     protected void init() {
         super.init();
         margin = Kit.margin(WIDTH, HEIGHT, width, height);
-        int x = leftPos + 6;
-        // The open tab: lit, and pressing it does nothing.
-        addRenderableWidget(new KitButton(x, topPos + 18, 60, 16, Component.translatable("menu.void_reclaimer.inventory"), b -> {}, () -> true));
-        x += 62;
-        x = tab(x, 66, "replicator.void_reclaimer.tab.replicator", ReplicatorScreen.Start.RECIPES);
-        x = tab(x, 44, "replicator.void_reclaimer.tab.body", ReplicatorScreen.Start.BODY);
-        x = tab(x, 44, "replicator.void_reclaimer.tab.logs", ReplicatorScreen.Start.LOGS);
+        // The one tab bar of the AI's screens (AiTabs), the Inventory lit.
+        AiTabs.add(this::addRenderableWidget, leftPos, topPos, () -> AiTabs.INVENTORY, index -> minecraft.setScreen(new ReplicatorScreen(
+                index == AiTabs.BODY ? ReplicatorScreen.Start.BODY : index == AiTabs.LOGS ? ReplicatorScreen.Start.LOGS : ReplicatorScreen.Start.RECIPES)));
+        // An action, not a tab: at the foot of the slots' panel.
         breakDown = addRenderableWidget(KitButton.of(Component.translatable("menu.void_reclaimer.break_down"), b -> pressBreakDown(),
-                x, topPos + 18, leftPos + WIDTH - 6 - x, 16));
+                leftPos + 8, topPos + HEIGHT - 8 - 16, 9 * 18, 16));
         breakDown.setTooltip(Tooltip.create(Component.translatable("menu.void_reclaimer.break_down.hint")));
         breakDown.active = false;
     }
@@ -71,11 +69,6 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
         breakDown.active = carrying;
         armedFor = carrying ? Math.max(0, armedFor - 1) : 0;
         breakDown.setMessage(Component.translatable(armedFor > 0 ? "menu.void_reclaimer.break_down.sure" : "menu.void_reclaimer.break_down"));
-    }
-
-    private int tab(int x, int width, String key, ReplicatorScreen.Start start) {
-        addRenderableWidget(KitButton.of(Component.translatable(key), b -> minecraft.setScreen(new ReplicatorScreen(start)), x, topPos + 18, width, 16));
-        return x + width + 2;
     }
 
     @Override
@@ -126,6 +119,10 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        // A new design waits in the Replicator: its tab carries the dot (docs/design/ui.md, "New designs").
+        if (minecraft.player != null && !minecraft.player.getData(com.voidreclaimer.registry.ModAttachments.NEW_DESIGNS).recipes().isEmpty()) {
+            Kit.newDot(graphics, AiTabs.dotX(leftPos + AiTabs.x(AiTabs.REPLICATOR), AiTabs.WIDTHS[AiTabs.REPLICATOR]), AiTabs.dotY(topPos + AiTabs.TOP));
+        }
         for (Slot slot : menu.slots) {
             if (menu.isLocked(slot)) {
                 graphics.fill(leftPos + slot.x - 1, topPos + slot.y - 1, leftPos + slot.x + 17, topPos + slot.y + 17, LOCKED);

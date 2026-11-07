@@ -1,0 +1,79 @@
+package com.voidreclaimer.client.screen;
+
+import java.util.function.Function;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import net.minecraft.network.chat.Component;
+
+/**
+ * The one tab bar of the AI's own screens (UI 4.1; docs/design/ui.md, "The AI's screens"): Inventory, Replicator, Body and Logs, in that
+ * order and in the same place at the top of every one of them, the open tab lit. Under it each tab keeps a row of its own: the Replicator's
+ * recipe categories as chips, the Body's Assembly button. E opens the Inventory and R the Replicator from anywhere in them; the key of the
+ * tab already open closes.
+ */
+public final class AiTabs {
+    public static final int INVENTORY = 0;
+    public static final int REPLICATOR = 1;
+    public static final int BODY = 2;
+    public static final int LOGS = 3;
+    /** Each tab's width, in the order above. */
+    static final int[] WIDTHS = {58, 64, 40, 40};
+    static final int GAP = 2;
+    /** The bar's top and height, from the panel's top: it sits in the frame's title row. */
+    public static final int TOP = 2;
+    public static final int HEIGHT = 14;
+    /** The row under the bar: the Replicator's chips, the Body's Assembly button. */
+    public static final int ROW_TOP = 19;
+    public static final int ROW_HEIGHT = 14;
+    /** The widest a chip gets, when there are few. */
+    static final int CHIP_MOST = 56;
+    private static final String[] KEYS = {"menu.void_reclaimer.inventory", "replicator.void_reclaimer.tab.replicator",
+            "replicator.void_reclaimer.tab.body", "replicator.void_reclaimer.tab.logs"};
+
+    private AiTabs() {}
+
+    /**
+     * Adds the bar to a screen whose panel starts at {@code left, top}, through {@code add} (the screen's {@code addRenderableWidget}).
+     * {@code current} says which tab is lit, as it changes; pressing another calls {@code open} with its index, and pressing the lit one does
+     * nothing.
+     */
+    public static void add(Function<KitButton, KitButton> add, int left, int top, IntSupplier current, IntConsumer open) {
+        for (int i = 0; i < WIDTHS.length; i++) {
+            int index = i;
+            add.apply(new KitButton(left + x(i), top + TOP, WIDTHS[i], HEIGHT, Component.translatable(KEYS[i]), b -> {
+                if (current.getAsInt() != index) {
+                    open.accept(index);
+                }
+            }, () -> current.getAsInt() == index));
+        }
+    }
+
+    /** Where tab {@code index} starts, from the panel's left; {@code x(4)} is past the last one. */
+    public static int x(int index) {
+        int x = 6;
+        for (int i = 0; i < index; i++) {
+            x += WIDTHS[i] + GAP;
+        }
+        return x;
+    }
+
+    /** Where the bar ends on the right, from the panel's left. */
+    public static int end() {
+        return x(WIDTHS.length) - GAP;
+    }
+
+    /** A new-design dot's left for a button at {@code x}, {@code width} wide: on its top right corner, clear of its label. */
+    public static int dotX(int x, int width) {
+        return x + width - Kit.DOT + 2;
+    }
+
+    /** A new-design dot's top for a button whose top is {@code y}. */
+    public static int dotY(int y) {
+        return y - 2;
+    }
+
+    /** Each of {@code count} chips' width across {@code room}: {@link #CHIP_MOST} at most, narrower when a datapack adds many. */
+    public static int chipWidth(int count, int room) {
+        return Math.max(1, Math.min(CHIP_MOST, (room + GAP) / Math.max(1, count) - GAP));
+    }
+}
