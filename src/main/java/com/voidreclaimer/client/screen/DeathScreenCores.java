@@ -30,7 +30,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Adds a "Restore at" panel to the death screen: a card for the free deep space spawn, one for every Backup Core with a charge (name,
  * charge pips, distance from where you died) and one for every Remote Shell, plus a short line from the AI under the score. The choice
- * is sent to the server, which uses it when the vanilla Respawn button is pressed. Cards that don't fit the screen are left out.
+ * is sent to the server, which uses it when the vanilla Respawn button is pressed. When they don't all fit, a "+N more" button under them
+ * pages through them (and the mouse wheel over them scrolls), so every card can be reached on the shortest screen (docs/design/ui.md,
+ * "Respawn cards").
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class DeathScreenCores {
@@ -44,9 +46,15 @@ public final class DeathScreenCores {
     private static final int TEXT = 0xFFE6F2FF;
     private static final int DIM = 0xFF8899AA;
     private static final int ACCENT = 0xFF7FD4FF;
+    private static final int MORE_HEIGHT = 12;
 
     private static Choice selected = Choice.SPAWN;
     private static final List<Card> cards = new ArrayList<>();
+    /** The first card on show and how many show; the rest wait behind {@link #more}. */
+    private static int first;
+    private static int shown;
+    @javax.annotation.Nullable
+    private static More more;
     /** The shells the server said can be woken in at this death. */
     private static List<ShellRow> shells = List.of();
 
@@ -94,6 +102,57 @@ public final class DeathScreenCores {
             onChoose.run();
         }
 
+        /** Enter or Space chooses the focused card, so the keyboard alone can pick one. */
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if (active && visible && net.minecraft.client.gui.navigation.CommonInputs.selected(keyCode)) {
+                onChoose.run();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+
+    /** Under the cards when they don't all fit: "+N more" pages on, and on the last page "Back to the first" goes back. */
+    private static final class More extends AbstractWidget {
+        More(int x, int y) {
+            super(x, y, CARD_WIDTH, MORE_HEIGHT, Component.empty());
+        }
+
+        @Override
+        public Component getMessage() {
+            int after = cards.size() - first - shown;
+            return after > 0 ? Component.translatable("screen.void_reclaimer.respawn.more", after)
+                    : Component.translatable("screen.void_reclaimer.respawn.back");
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            graphics.fill(getX(), getY(), getX() + width, getY() + height, 0xF0000000 | ((isHoveredOrFocused() ? Kit.ROW : Kit.INSET) & 0xFFFFFF));
+            graphics.renderOutline(getX(), getY(), width, height, isHoveredOrFocused() ? ACCENT : Kit.RIM);
+            Font font = Minecraft.getInstance().font;
+            graphics.drawCenteredString(font, getMessage(), getX() + width / 2, getY() + 2, ACCENT);
+        }
+
+        @Override
+        public void onClick(double mouseX, double mouseY) {
+            page();
+        }
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if (active && visible && net.minecraft.client.gui.navigation.CommonInputs.selected(keyCode)) {
+                page();
+                return true;
+            }
+            return false;
+        }
+
         @Override
         protected void updateWidgetNarration(NarrationElementOutput output) {
             defaultButtonNarrationText(output);
@@ -106,6 +165,9 @@ public final class DeathScreenCores {
             return;
         }
         cards.clear();
+        more = null;
+        first = 0;
+        shown = 0;
         selected = Choice.SPAWN;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
@@ -138,22 +200,50 @@ public final class DeathScreenCores {
             add(event, new Choice(Optional.empty(), Optional.of(row.shell())), Component.translatable("screen.void_reclaimer.respawn.shell", row.number()), detail, y);
         }
         select(Choice.SPAWN);
+        shown = RespawnCards.shown(cards.size(), event.getScreen().height - GAP - TOP, CARD_HEIGHT, GAP, MORE_HEIGHT);
+        if (shown < cards.size()) {
+            more = new More(X, TOP + shown * (CARD_HEIGHT + GAP));
+            event.addListener(more);
+        }
+        layout();
         clearOfTheCards(event);
+    }
+
+    /** Shows the cards from {@link #first} in the slots, and hides the others so neither the mouse nor Tab reaches them. */
+    private static void layout() {
+        for (int i = 0; i < cards.size(); i++) {
+            Card card = cards.get(i);
+            card.visible = i >= first && i < first + shown;
+            card.setY(TOP + Math.max(0, i - first) * (CARD_HEIGHT + GAP));
+        }
+    }
+
+    private static void page() {
+        first = RespawnCards.nextPage(first, cards.size(), shown);
+        layout();
+    }
+
+    /** The mouse wheel over the cards moves them a card at a time. */
+    @SubscribeEvent
+    static void onScroll(ScreenEvent.MouseScrolled.Pre event) {
+        if (!(event.getScreen() instanceof DeathScreen) || more == null || event.getMouseX() >= RIGHT_OF_CARDS || event.getScrollDeltaY() == 0) {
+            return;
+        }
+        first = RespawnCards.scrolled(first, event.getScrollDeltaY() > 0 ? -1 : 1, cards.size(), shown);
+        layout();
+        event.setCanceled(true);
     }
 
     /** On a narrow window the screen's own buttons would sit under the cards: they move right, and a wide window leaves them alone. */
     private static void clearOfTheCards(ScreenEvent.Init.Post event) {
         for (var widget : event.getListenersList()) {
-            if (widget instanceof AbstractWidget button && !(widget instanceof Card) && button.getX() < RIGHT_OF_CARDS) {
+            if (widget instanceof AbstractWidget button && !(widget instanceof Card) && !(widget instanceof More) && button.getX() < RIGHT_OF_CARDS) {
                 button.setX(RIGHT_OF_CARDS);
             }
         }
     }
 
     private static void add(ScreenEvent.Init.Post event, Choice choice, Component name, Component detail, int y) {
-        if (y + CARD_HEIGHT > event.getScreen().height - GAP) {
-            return;
-        }
         Card card = new Card(X, y, choice, name, detail, () -> select(choice));
         event.addListener(card);
         cards.add(card);
