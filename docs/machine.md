@@ -21,7 +21,7 @@ Moved from `HANDOFF.md` on 2026-11-06 (the owner's rule on where text goes): fac
 - `runData` no longer hangs at start-up: `RenderClassesFirstMixin` ended the deadlock between Create and Veil (`main` went from 20 of 118 runs failed or hung to 0 of 30). CI runs it once under a `timeout`, with a thread dump just before the cut-off, so a hang there is a new bug to read, not to run again. Veil 4.5.2 and Create 6.0.10 still have the race, so the mixin stays.
 
 ## The other machines (moved from `HANDOFF.md`, 2026-11-06)
-This desktop (four GameTest slots) and the ThinkPad T14 (`reclaimer-bot-thinkpad`, one at a time) work together: each reviews the other's risky PRs, and those reviews have found something real almost every time. The old PC's RAM is faulty, so it runs no GameTests.
+This desktop (four GameTest slots) and the ThinkPad T14 (`reclaimer-t14`, one at a time) work together: each reviews the other's risky PRs, and those reviews have found something real almost every time. Since 2026-11-07 (owner) the T14 also runs the full set on `main` after every third code merge, between its own jobs, and builds Phase 6 of the UI plan while this desktop builds Phase 4. The old PC's RAM is faulty, so it runs no GameTests.
 
 ## Create Aeronautics spike (branch `claude/aeronautics-spike`, never merge)
 - Full results are in `AERONAUTICS_SPIKE.md` on that branch. Aeronautics and Sable are required dependencies since the Foundations phase; ships came in 7b.
