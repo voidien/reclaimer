@@ -571,9 +571,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.steer_aim.short", "STR AIM");
         add("hud.void_reclaimer.boot", "SYSTEMS ONLINE");
         add("hud.void_reclaimer.boot.frame", "%s frame");
-        // The AI's line in the chat when a frame or a sensor comes online (UI 3.2b): "<what> online. <what it shows>". A sensor's own line
-        // is "<its description id>.online", a frame's "body.<ns>.size.<path>.online", else the frame line below; a sensor without one has none.
-        add("hud.void_reclaimer.boot.log", "%s online. %s");
+        // The AI's line when a frame or a sensor comes online, kept as a row in the Codex's Journal (UI 3.2b; "Online: <what>" is the
+        // row's title). A sensor's own line is "<its description id>.online", a frame's "body.<ns>.size.<path>.online", else the frame
+        // line below; a sensor without one has no row.
         add("hud.void_reclaimer.boot.log.frame", "The Body tab shows its mounts and how much mass it carries.");
         add("item.void_reclaimer.dust_sensor.online", "It reads the cloud I am in at the top of the HUD, and %s sends a pulse that points me to the nearest one.");
         add("item.void_reclaimer.storm_scanner.online", "It sees weather coming sooner: the top of the HUD says what kind, how strong, and where its rocks come from.");
@@ -1113,6 +1113,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.empty_tab", "No designs in this category yet.");
         add("replicator.void_reclaimer.no_logs", "No log entries.");
         add("replicator.void_reclaimer.hint_log", "Hint: %s");
+        add("replicator.void_reclaimer.online_log", "Online: %s");
         add("replicator.void_reclaimer.drag_hint", "drag to reorder");
         add("menu.void_reclaimer.inventory", "Inventory");
         add("menu.void_reclaimer.inventory.dust", "Dust reserves");
