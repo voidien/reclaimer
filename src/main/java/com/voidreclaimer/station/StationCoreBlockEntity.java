@@ -22,7 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * and disassembled from here (see {@link StationAssembly}), listed and marked on the HUD ({@link Stations}), a faster
  * Replicator nearby, and a respawn point that moves with it when a Backup Core is aboard.
  */
-public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart {
+public class StationCoreBlockEntity extends BaseContainerBlockEntity implements StationHeart,
+        com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final int SLOTS = 27;
     public static final String DEFAULT_NAME_KEY = "container.void_reclaimer.station";
     /** With {@code .before} or {@code .after}: an unnamed station's name round its word. */
@@ -34,6 +35,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     private UUID owner;
     /** The station's own name; empty means the default. Set from the item's custom name when placed, or by CC. */
     private String stationName = "";
+    private final StationGoggles goggles = new StationGoggles();
 
     public StationCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_CORE.get(), pos, state);
@@ -83,6 +85,32 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
             }
         }
         return count;
+    }
+
+    public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, StationCoreBlockEntity core) {
+        core.goggles.tick(core);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** The station's name, how big it is, and how much faster the Replicator works near it. */
+    @Override
+    public void addMachineLines(java.util.List<Component> lines) {
+        goggles.lines(this, lines);
+    }
+
+    /** The client gets what the goggles show, never the chest. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return goggles.updateTag(this);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -151,6 +179,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
         }
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
         stationName = tag.getString("station_name");
+        goggles.load(tag);
     }
 
     @Override

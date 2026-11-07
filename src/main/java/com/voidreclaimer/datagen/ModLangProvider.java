@@ -878,6 +878,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.misaligned", "Empty: the vessel must be level and square to the station");
         add("goggles.void_reclaimer.clamp.blocked", "Empty: the vessel would overlap the station");
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
+        add("goggles.void_reclaimer.station.name", "Station: %s");
+        add("goggles.void_reclaimer.station.assembled", "Assembled: %s of up to %s blocks");
+        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: sneak-use to assemble up to %s blocks");
+        add("goggles.void_reclaimer.station.replicator", "The Replicator works %s× as fast within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");
         add("goggles.void_reclaimer.launch.waiting", "Waiting for a payload");
         add("goggles.void_reclaimer.launch.slow", "The shaft is too slow to wind it up");

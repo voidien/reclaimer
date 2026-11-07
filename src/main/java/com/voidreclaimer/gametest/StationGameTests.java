@@ -52,6 +52,10 @@ public final class StationGameTests {
                 StationCoreBlockEntity moved = coreOf(space, "Outpost 7");
                 helper.assertTrue(moved != null && moved.ship() != null, "no assembled core named Outpost 7");
                 helper.assertTrue("Outpost 7".equals(moved.ship().getName()), "the ship is named " + moved.ship().getName());
+                String says = ClimateShieldGameTests.goggles(moved::addMachineLines);
+                helper.assertTrue(says.contains("Station: Outpost 7") && says.contains("Assembled: 4 of up to"), "the core's goggles: " + says);
+                helper.assertTrue(moved.getUpdateTag(space.registryAccess()).getCompound("goggles").getBoolean("assembled"),
+                        "the client is not told the core is a station");
                 StationList list = space.getData(ModAttachments.STATIONS);
                 StationList.Entry entry = list.stations().stream().filter(e -> e.name().equals("Outpost 7")).findFirst().orElse(null);
                 helper.assertTrue(entry != null && entry.assembled(), "the station list does not show the station: " + list);
@@ -97,6 +101,9 @@ public final class StationGameTests {
                 StationList.Entry entry = list.stations().stream().filter(e -> e.name().equals("Waystone 2")).findFirst().orElse(null);
                 helper.assertTrue(entry != null && entry.assembled(), "the station list does not show the station: " + list);
                 helper.assertTrue(entry.replicatorSpeed() == com.voidreclaimer.Config.ANCHOR_REPLICATOR_SPEED.get(), "listed with speed " + entry.replicatorSpeed());
+                var moved = heartOf(space, "Waystone 2", com.voidreclaimer.station.StationAnchorBlockEntity.class);
+                String says = moved == null ? "no anchor" : ClimateShieldGameTests.goggles(moved::addMachineLines);
+                helper.assertTrue(says.contains("Station: Waystone 2") && says.contains("Assembled: 4 of up to 2000 blocks"), "the anchor's goggles: " + says);
                 command(server, space, pos, "sable remove @e[name=Waystone 2,limit=1]");
                 helper.succeed();
             });
@@ -1230,13 +1237,18 @@ public final class StationGameTests {
 
     /** The assembled Station Core named {@code name}, found through its ship. */
     static StationCoreBlockEntity coreOf(ServerLevel space, String name) {
+        return heartOf(space, name, StationCoreBlockEntity.class);
+    }
+
+    /** The block entity of {@code type} aboard the ship named {@code name}, as a station's moved heart. */
+    static <T> T heartOf(ServerLevel space, String name, Class<T> type) {
         for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
             if (ship.isRemoved() || !name.equals(ship.getName())) {
                 continue;
             }
             for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
-                if (space.getBlockEntity(p) instanceof StationCoreBlockEntity core) {
-                    return core;
+                if (type.isInstance(space.getBlockEntity(p))) {
+                    return type.cast(space.getBlockEntity(p));
                 }
             }
         }
