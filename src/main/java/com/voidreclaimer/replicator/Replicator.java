@@ -142,6 +142,24 @@ public final class Replicator {
         return true;
     }
 
+    /**
+     * Cancels job {@code index} only if it still makes {@code recipe}, the job the screen showed there: a click on a queue that has moved on
+     * since (a double-click, the job ahead finishing) cancels nothing rather than the job behind it, as the Fabricator's cancel does.
+     */
+    public static boolean cancel(ServerPlayer player, int index, ResourceLocation recipe) {
+        return makes(player, index, recipe) && cancel(player, index);
+    }
+
+    /** Moves queued job {@code from} to {@code to} only if it still makes {@code recipe}, the job the screen showed there (as {@link #cancel(ServerPlayer, int, ResourceLocation)}). */
+    public static boolean move(ServerPlayer player, int from, int to, ResourceLocation recipe) {
+        return makes(player, from, recipe) && move(player, from, to);
+    }
+
+    private static boolean makes(ServerPlayer player, int index, ResourceLocation recipe) {
+        List<ReplicatorJob> jobs = data(player).jobs();
+        return index >= 0 && index < jobs.size() && jobs.get(index).recipe().equals(recipe);
+    }
+
     /** Moves queued job {@code from} to {@code to} (see {@link ReplicatorLogic#reorder}). Returns whether the queue changed. */
     public static boolean move(ServerPlayer player, int from, int to) {
         ReplicatorData data = data(player);

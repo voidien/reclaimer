@@ -13,7 +13,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Client to server: a Replicator screen action. The server validates everything (unlock, queue size, dust). */
+/**
+ * Client to server: a Replicator screen action. The server validates everything (unlock, queue size, dust).
+ *
+ * @param recipe for {@link Action#QUEUE}, what to make; for {@link Action#CANCEL} and {@link Action#MOVE}, what the job at {@code index}
+ *               makes as the screen saw it, so a click on a queue that has moved on since (a double-click, a job that just finished)
+ *               does nothing rather than act on the job behind it; a cancel or move without one does nothing
+ */
 public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> recipe, int index, int to) implements CustomPacketPayload {
     public static final Type<ReplicatorActionPayload> TYPE = new Type<>(VoidReclaimer.id("replicator_action"));
 
@@ -35,13 +41,13 @@ public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> 
         return new ReplicatorActionPayload(Action.QUEUE, Optional.of(recipe), 0, 0);
     }
 
-    public static ReplicatorActionPayload cancel(int index) {
-        return new ReplicatorActionPayload(Action.CANCEL, Optional.empty(), index, 0);
+    public static ReplicatorActionPayload cancel(int index, ResourceLocation recipe) {
+        return new ReplicatorActionPayload(Action.CANCEL, Optional.of(recipe), index, 0);
     }
 
-    /** Moves queued job {@code from} to position {@code to}; the job being worked on (index 0) never moves. */
-    public static ReplicatorActionPayload move(int from, int to) {
-        return new ReplicatorActionPayload(Action.MOVE, Optional.empty(), from, to);
+    /** Moves queued job {@code from}, which makes {@code recipe}, to position {@code to}; the job being worked on (index 0) never moves. */
+    public static ReplicatorActionPayload move(int from, int to, ResourceLocation recipe) {
+        return new ReplicatorActionPayload(Action.MOVE, Optional.of(recipe), from, to);
     }
 
     public static ReplicatorActionPayload collect() {
@@ -57,11 +63,21 @@ public record ReplicatorActionPayload(Action action, Optional<ResourceLocation> 
         if (!(context.player() instanceof ServerPlayer player)) {
             return;
         }
-        switch (payload.action()) {
-            case QUEUE -> payload.recipe().ifPresent(id -> Replicator.queue(player, id));
-            case CANCEL -> Replicator.cancel(player, payload.index());
+        payload.apply(player);
+    }
+
+    /** Does what the screen asked for {@code player}, on the server thread. Returns whether a cancel or move changed the queue (else false). */
+    public boolean apply(ServerPlayer player) {
+        switch (action) {
+            case QUEUE -> recipe.ifPresent(id -> Replicator.queue(player, id));
+            case CANCEL -> {
+                return recipe.map(id -> Replicator.cancel(player, index, id)).orElse(false);
+            }
             case COLLECT -> Replicator.collect(player);
-            case MOVE -> Replicator.move(player, payload.index(), payload.to());
+            case MOVE -> {
+                return recipe.map(id -> Replicator.move(player, index, to, id)).orElse(false);
+            }
         }
+        return false;
     }
 }
