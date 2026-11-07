@@ -159,17 +159,17 @@ git rm -r -q --cached --ignore-unmatch art/rd/index.html
 git add src
 git status --short | head -20
 git commit -m "RD staging: promoted art and variants"
-git push -u origin art-staging
+git push -u forge art-staging
 ```
 - `git add src` picks up what you promoted into the mod; the page `index.html` is left out because `--index` rebuilds it.
 - Check the `git status` output: lines starting with `A` or `M` mean something will be committed. An empty list means nothing was added, and the push would carry nothing.
-- If the push is rejected, `git push -u --force-with-lease origin art-staging` (only for this branch).
+- If the push is rejected, `git push -u --force-with-lease forge art-staging` (only for this branch).
 
 On the other device (or for someone reviewing):
 ```
 git checkout main && git pull
-git fetch origin art-staging
-git checkout origin/art-staging -- art/rd src
+git fetch forge art-staging
+git checkout forge/art-staging -- art/rd src
 git reset -q art/rd src
 python3 tools/art/rd_generate.py --index
 ```

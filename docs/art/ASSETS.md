@@ -1,18 +1,9 @@
 # Art asset list
 
-Everything the mod draws, as of `main` on 2026-10-29 (after Phase 8 and art drop 1), plus what the plan still needs. The list is for generating art with Retro Diffusion (RD); `assets.csv` next to this file has every row with its full prompt, ready for batch work.
+Everything the mod draws, as of `main` on 2026-11-07, plus what the plan still needs. The list is for generating art with Retro Diffusion (RD); `assets.csv` next to this file has every row with its full prompt, ready for batch work. `python3 tools/art/asset_list.py` writes both from the game's own files (items, blocks, modules, models and animations), so rerun it whenever art or content changes.
 
 ## At a glance
-| What | Count | How |
-|---|---|---|
-| Placeholder textures (programmer art, made by us) | 51 | RD image: 43 item icons + 8 block textures |
-| Art drop 1 icons, block faces, HUD sprites (redo for one consistent style) | 49 | RD image |
-| Art drop 1 3D models: 3 body rigs, 3 first-person rigs, 30 sections, 4 modules | 40 | RD 3D (blocky), then fitted to our bone names |
-| Art drop 1 body animations | 16 | RD 3D animate, then renamed and retargeted |
-| Art drop 1 body skins (80: a base texture and an accent mask per model) | 80 | Base comes with the RD 3D model; accent masks painted in Blockbench |
-| Module models missing for the body (5b) | 9 | RD 3D (blocky) |
-| New optional HUD/GUI/sky sprites (need a small code change to show) | 7 | RD image |
-| Future-phase assets (Phases 7b, 9, 11–14, later tracks) | 20 | Mixed, per row |
+The counts by group and status are generated: see "Counts (generated)" below the workflow notes. **Placeholder** is programmer art made by us, **art drop 1** is the first RD batch (redo optional), **RD art** was promoted with `--promote`, **owner art** was handed over directly, and **missing** has no file yet.
 
 ## Retro Diffusion's modes used here
 - **RD image:** pixel images. Item icons, tileable block textures (its tiling option is best at 16x16 or 32x32), block faces, HUD/GUI and sky sprites.
@@ -90,7 +81,27 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 ## The list
 
-### Tools & modules (61)
+## Counts (generated)
+
+| Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art |
+|---|---|---|---|---|---|---|
+| Tools & modules | 65 | 51 | 0 | 12 | 2 | 0 |
+| Body sections | 46 | 16 | 0 | 30 | 0 | 0 |
+| Materials | 29 | 4 | 0 | 0 | 25 | 0 |
+| Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
+| Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
+| Blocks | 124 | 113 | 0 | 3 | 8 | 0 |
+| HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
+| Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
+| Sky | 1 | 0 | 1 | 0 | 0 | 0 |
+| Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
+| Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
+| Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
+| Missing module models | 28 | 0 | 28 | 0 | 0 | 0 |
+| Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
+| Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
+
+### Tools & modules (65)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -155,8 +166,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | brass_trim | `item/brass_trim.png` | 16x16 | no | art drop 1 (redo optional) | decorative curved brass trim plate with rivets (cosmetic part) |  |
 | cogwheel_crown | `item/cogwheel_crown.png` | 16x16 | no | art drop 1 (redo optional) | ring of small brass cogwheels forming a crown (cosmetic part) |  |
 | hull_door | `item/hull_door.png` | 16x16 | no | placeholder | steel ship door with a square window in the top half, standing upright |  |
+| core_mk3 | `item/core_mk3.png` | 16x16 | no | placeholder | heavy power core: steel shell, bright cyan-white center, three rings of cog teeth |  |
+| core_mk4 | `item/core_mk4.png` | 16x16 | no | placeholder | dense dark power core with a blazing white-cyan center and rings of cog teeth like a corona |  |
+| helper_drone | `item/helper_drone.png` | 16x16 | no | placeholder | small cargo drone with four rotors and a claw underneath, andesite and brass |  |
+| helm | `item/helm.png` | 16x16 | no | placeholder | ship helm console: brass control panel with two levers and a small cyan screen | Icon of the Helm block; the block itself is the GeckoLib model block/helm. |
 
-### Body sections (30)
+### Body sections (46)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -190,8 +205,24 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | ship_sensor_mast | `item/ship_sensor_mast.png` | 16x16 | no | art drop 1 (redo optional) | tall thin sensor mast with a cyan beacon on top (item icon of a body part) |  |
 | ship_ventral_fin | `item/ship_ventral_fin.png` | 16x16 | no | art drop 1 (redo optional) | downward starship fin, andesite with brass edge (item icon of a body part) |  |
 | ship_wing | `item/ship_wing.png` | 16x16 | no | art drop 1 (redo optional) | short starship wing with copper heat fins (item icon of a body part) |  |
+| shuttle_nose | `item/shuttle_nose.png` | 16x16 | no | placeholder | rounded shuttle nose cone, pale hull plates with a dark tip (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| shuttle_windshield | `item/shuttle_windshield.png` | 16x16 | no | placeholder | shuttle cockpit windshield, wide dark cyan glass in a pale frame (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| shuttle_dome | `item/shuttle_dome.png` | 16x16 | no | placeholder | small round shuttle roof dome, pale plating (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| shuttle_hull | `item/shuttle_hull.png` | 16x16 | no | placeholder | shuttle hull section, pale plating with thin seams (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| shuttle_ridge | `item/shuttle_ridge.png` | 16x16 | no | placeholder | shuttle dorsal ridge, a raised pale fin along the back (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| shuttle_strut | `item/shuttle_strut.png` | 16x16 | no | placeholder | shuttle landing strut, a folded steel leg with a flat foot (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| shuttle_nacelle | `item/shuttle_nacelle.png` | 16x16 | no | placeholder | shuttle engine nacelle, a pale pod with a glowing nozzle (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| shuttle_aft | `item/shuttle_aft.png` | 16x16 | no | placeholder | shuttle aft section with two engine bells (item icon of a body part) | Icon only: this section is part of the Shuttle's one whole model. |
+| titan_saucer | `item/titan_saucer.png` | 16x16 | no | placeholder | wide flat disc-shaped hull section of a huge starship, grey plating with window rows (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
+| titan_neck | `item/titan_neck.png` | 16x16 | no | placeholder | thick connecting neck section of a huge starship (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
+| titan_bridge | `item/titan_bridge.png` | 16x16 | no | placeholder | raised bridge dome of a huge starship with lit windows (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
+| titan_deflector | `item/titan_deflector.png` | 16x16 | no | placeholder | round glowing dish set in a starship hull (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
+| titan_nacelle | `item/titan_nacelle.png` | 16x16 | no | placeholder | long engine nacelle of a huge starship with a glowing blue strip (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
+| titan_pylon | `item/titan_pylon.png` | 16x16 | no | placeholder | angled pylon strut that holds an engine nacelle (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
+| titan_bay_door | `item/titan_bay_door.png` | 16x16 | no | placeholder | large hangar bay door with horizontal panels (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
+| titan_sensor_array | `item/titan_sensor_array.png` | 16x16 | no | placeholder | sensor array panel with small lit lenses (item icon of a body part) | Icon only: this section is part of the Titan's one whole model. |
 
-### Materials (28)
+### Materials (29)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -223,8 +254,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | rcs_thruster | `item/rcs_thruster.png` | 16x16 | no | RD art (promoted) | small maneuvering thruster block with a nozzle and propellant line |  |
 | reaction_wheel_gyroscope | `item/reaction_wheel_gyroscope.png` | 16x16 | no | RD art (promoted) | gyroscope with a spinning brass wheel inside a frame |  |
 | atmospheric_catalyst_core | `item/atmospheric_catalyst_core.png` | 16x16 | no | RD art (promoted) | glowing green-blue crystal core inside a metal cage |  |
+| void_alloy | `item/void_alloy.png` | 16x16 | no | placeholder | dark violet-black metal ingot with a faint purple shimmer |  |
 
-### Unfinished (Sequenced Assembly) (7)
+### Unfinished (Sequenced Assembly) (8)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -235,6 +267,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | incomplete_reaction_wheel_gyroscope | `item/incomplete_reaction_wheel_gyroscope.png` | 16x16 | no | RD art (promoted) | half-built gyroscope with a spinning brass wheel inside a frame, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
 | incomplete_atmospheric_catalyst_core | `item/incomplete_atmospheric_catalyst_core.png` | 16x16 | no | RD art (promoted) | half-built glowing green-blue crystal core inside a metal cage, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
 | incomplete_high_output_solar_sail | `item/incomplete_high_output_solar_sail.png` | 16x16 | no | RD art (promoted) | half-built folded gold-and-blue solar sail panel, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
+| incomplete_quantum_receiver | `item/incomplete_quantum_receiver.png` | 16x16 | no | placeholder | half-built receiver dish on a brass mount, panels missing, exposed frame | Create convention: the finished block icon with pieces missing. |
 
 ### Fluid buckets (7)
 
@@ -248,7 +281,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (82)
+### Blocks (124)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -330,6 +363,48 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | electrolyzer_end | `block/electrolyzer_end.png` | 16x16 | no | RD art (promoted) | machine end face: andesite casing with a shaft hole in the middle |  |
 | spinner_side | `block/spinner_side.png` | 16x16 | no | RD art (promoted) | machine side: brass casing with a spinning spool of black thread visible | Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends; the spool could spin later (GeckoLib). |
 | spinner_end | `block/spinner_end.png` | 16x16 | no | RD art (promoted) | machine end face: brass casing with a shaft hole in the middle |  |
+| asteroid_coal_ore | `block/asteroid_coal_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded black coal lumps | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_copper_ore | `block/asteroid_copper_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded orange and green copper veins | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_gold_ore | `block/asteroid_gold_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded bright gold flecks | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_iron_ore | `block/asteroid_iron_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded pale tan iron ore flecks | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_lead_ore | `block/asteroid_lead_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded dull blue-grey lead nuggets | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_lithium_ore | `block/asteroid_lithium_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded pale pink-white lithium crystals | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_nickel_ore | `block/asteroid_nickel_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded pale yellow-green nickel grains | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_platinum_ore | `block/asteroid_platinum_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded bright silver-white platinum flecks | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_quartz_ore | `block/asteroid_quartz_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded white quartz crystals | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_redstone_ore | `block/asteroid_redstone_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded glowing red redstone specks | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_void_alloy_ore | `block/asteroid_void_alloy_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded dark violet crystals with a faint glow | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_zinc_ore | `block/asteroid_zinc_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded pale blue-green zinc flecks | An ore inside asteroid rock: it tiles like the rock around it. |
+| rich_asteroid_silicate | `block/rich_asteroid_silicate.png` | 16x16 | yes | placeholder | sandy tan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_silicate. |
+| rich_asteroid_ice | `block/rich_asteroid_ice.png` | 16x16 | yes | placeholder | pale cyan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_ice. |
+| rich_asteroid_carbon | `block/rich_asteroid_carbon.png` | 16x16 | yes | placeholder | dark grey-violet space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_carbon. |
+| rich_asteroid_metallic | `block/rich_asteroid_metallic.png` | 16x16 | yes | placeholder | silver-grey space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_metallic. |
+| chemical_thruster_side | `block/chemical_thruster_side.png` | 16x16 | no | placeholder | steel thruster casing with copper fuel lines |  |
+| chemical_thruster_back | `block/chemical_thruster_back.png` | 16x16 | no | placeholder | steel back plate with a fuel pipe inlet and four bolts |  |
+| chemical_thruster_nozzle | `block/chemical_thruster_nozzle.png` | 16x16 | no | placeholder | dark round thruster bell seen end on, an orange glow in its throat |  |
+| ion_thruster_side | `block/ion_thruster_side.png` | 16x16 | no | placeholder | slim andesite thruster casing with a violet coil band |  |
+| ion_thruster_back | `block/ion_thruster_back.png` | 16x16 | no | placeholder | andesite back plate with a cable socket |  |
+| ion_thruster_nozzle | `block/ion_thruster_nozzle.png` | 16x16 | no | placeholder | narrow ion nozzle seen end on with a violet glow |  |
+| cloud_siphon_side | `block/cloud_siphon_side.png` | 16x16 | no | placeholder | brass casing with a small dust gauge window |  |
+| cloud_siphon_end | `block/cloud_siphon_end.png` | 16x16 | no | placeholder | wide intake grille with a faint cyan glow behind it |  |
+| docking_clamp_face | `block/docking_clamp_face.png` | 16x16 | no | placeholder | docking clamp face: square steel collar with four yellow and black clamp jaws |  |
+| docking_clamp_side | `block/docking_clamp_side.png` | 16x16 | no | placeholder | steel casing with a yellow and black hazard band |  |
+| docking_clamp_back | `block/docking_clamp_back.png` | 16x16 | no | placeholder | plain steel back plate with four bolts |  |
+| holo_projector_top | `block/holo_projector_top.png` | 16x16 | no | placeholder | dark plate with a round cyan glowing lens array |  |
+| holo_projector_side | `block/holo_projector_side.png` | 16x16 | no | placeholder | dark steel casing with a thin cyan strip |  |
+| holo_projector_bottom | `block/holo_projector_bottom.png` | 16x16 | no | placeholder | plain dark steel base plate |  |
+| kinetic_drive_base_side | `block/kinetic_drive_base_side.png` | 16x16 | no | placeholder | andesite casing with a brass gear housing |  |
+| kinetic_drive_base_end | `block/kinetic_drive_base_end.png` | 16x16 | no | placeholder | andesite casing with a shaft hole in the middle |  |
+| launch_controller_front | `block/launch_controller_front.png` | 16x16 | no | placeholder | control panel with a small screen and a red launch button |  |
+| launch_controller_side | `block/launch_controller_side.png` | 16x16 | no | placeholder | steel casing with a cable conduit |  |
+| launch_controller_top | `block/launch_controller_top.png` | 16x16 | no | placeholder | steel top plate with vents |  |
+| magnetic_barrel_nozzle | `block/magnetic_barrel_nozzle.png` | 16x16 | no | placeholder | end of a magnetic launch barrel: copper rings around a dark bore |  |
+| payload_chamber | `block/payload_chamber.png` | 16x16 | no | placeholder | steel chamber casing with a hatch and copper coil bands |  |
+| quantum_receiver_side | `block/quantum_receiver_side.png` | 16x16 | no | placeholder | brass mount casing with cable ribs |  |
+| quantum_receiver_end | `block/quantum_receiver_end.png` | 16x16 | no | placeholder | receiver mount face with a cyan energy focus |  |
+| station_core_side | `block/station_core_side.png` | 16x16 | no | placeholder | steel station core casing with a glowing cyan band and corner rivets | The Uplink Seat uses these faces too. |
+| station_core_top | `block/station_core_top.png` | 16x16 | no | placeholder | top of the station core: a round cyan-lit hub | The Uplink Seat uses these faces too. |
+| station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts | The Uplink Seat uses these faces too. |
 | ashen_slag | `block/ashen_slag.png` | 16x16 | yes | placeholder | grey-black ashen slag ground with cinders | The whole ruined Earth surface: it must tile without visible seams. The Spire turns it into soil. |
 | portal_frame | `block/portal_frame.png` | 16x16 | no | placeholder | brass and andesite portal frame block with a pale-blue inlay | Built into a flat rectangle (up to 32 x 32 inside) around the Atmospheric Portal. |
 | atmospheric_portal | `block/atmospheric_portal.png` | 16x16 | no | placeholder | swirling pale-blue atmosphere, translucent | The portal pane: drawn translucent on a thin plate. Still static; an animated strip (like the Nether portal) can come later. |
@@ -355,6 +430,13 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | milestone_toast_icon | `gui/sprites/toast/milestone.png` | 16x16 | no | missing (future) | pixel art icon of a glowing AI core with a data spark | Toast shows no icon now; code change needed. |
 | ai_core_glyph | `gui/sprites/icon/ai_core.png` | 16x16 | no | placeholder | pixel art glyph of a glowing AI core, cyan ring round a bright eye, brass mounting ticks | The Replicator's mark: its Codex page (the page's sprite) and its JEI category. Placeholder drawn by script until RD art. |
 | mod_logo | `src/main/resources/logo.png` | 500x100 | no | owner art | pixel art game logo banner: "VOID RECLAIMER" on one line in rusted metal letters with cyan and magenta neon, over stars | neoforge.mods.toml logoFile, drawn unblurred (logoBlur false) in the mod list. |
+
+### Holo-displays (2)
+
+| Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
+|---|---|---|---|---|---|---|
+| holo_panel | `holo/panel.png` | 16x16 | no | placeholder | pixel art translucent hologram panel, faint scanlines, white and light grey, 16x16 | Tinted in code, so keep it white and grey. HoloTexturesTest checks the texel the globe marks sample: it must stay opaque white. |
+| holo_glow | `holo/glow.png` | 16x16 | no | placeholder | pixel art soft round glow, white fading to transparent, 16x16 | Tinted in code, so keep it white. |
 
 ### Sky (1)
 
@@ -446,13 +528,58 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Future phases (18)
+### Missing module models (28)
+
+| Model | File | Texture | Status | Prompt | Bones to keep |
+|---|---|---|---|---|---|
+| storm_scanner | `geo/module/storm_scanner.geo.json` | 64x64 tex | missing | small brass dish on a stubby mast with a cyan lightning-shaped needle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| signal_mapper | `geo/module/signal_mapper.geo.json` | 64x64 tex | missing | small brass slate with a glowing cyan grid and three bright dots on it; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| wreck_finder | `geo/module/wreck_finder.geo.json` | 64x64 tex | missing | small brass compass with an amber needle in a dark casing; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| ore_prospector | `geo/module/ore_prospector.geo.json` | 64x64 tex | missing | stubby brass probe with a dark grip and a pale teal crystal set in its tip; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| relic_scanner | `geo/module/relic_scanner.geo.json` | 64x64 tex | missing | a long dark antenna with a dish and one amber lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| minds_eye | `geo/module/minds_eye.geo.json` | 64x64 tex | missing | a single round dark lens in a brass ring, a faint blue point at its centre; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| cloud_collector | `geo/module/cloud_collector.geo.json` | 64x64 tex | missing | cloud_collector; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| core_mk3 | `geo/module/core_mk3.geo.json` | 64x64 tex | missing | heavy power core: steel shell, bright cyan-white center, three rings of cog teeth; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| core_mk4 | `geo/module/core_mk4.geo.json` | 64x64 tex | missing | dense dark power core with a blazing white-cyan center and rings of cog teeth like a corona; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| ion_drive | `geo/module/ion_drive.geo.json` | 64x64 tex | missing | slim andesite drive with a violet glow at a narrow nozzle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| rcs_jets | `geo/module/rcs_jets.geo.json` | 64x64 tex | missing | small square brass block with four tiny nozzles pointing out of its corners; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| runaway_thruster | `geo/module/runaway_thruster.geo.json` | 64x64 tex | missing | a scorched oversized thruster bell, cracked, with a faint orange glow inside; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| ark_cell | `geo/module/ark_cell.geo.json` | 64x64 tex | missing | heavy pale cylinder battery with a small green lamp, old and scuffed; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| cargo_hold | `geo/module/cargo_hold.geo.json` | 64x64 tex | missing | a battered square cargo container with rust at its corners; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| seed_vault | `geo/module/seed_vault.geo.json` | 64x64 tex | missing | a sealed frosted steel canister with a small green seedling stamped on it; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| dust_compressor_mk1 | `geo/module/dust_compressor_mk1.geo.json` | 64x64 tex | missing | squat andesite pressure canister with one brass band, dust compressed inside; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| dust_compressor_mk2 | `geo/module/dust_compressor_mk2.geo.json` | 64x64 tex | missing | heavier steel pressure canister with two bright bands and a small gauge; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| dust_compressor_mk3 | `geo/module/dust_compressor_mk3.geo.json` | 64x64 tex | missing | dense dark pressure canister with three glowing cyan bands; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| hull_plating_mk1 | `geo/module/hull_plating_mk1.geo.json` | 64x64 tex | missing | single riveted andesite armour plate with a brass edge; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| hull_plating_mk2 | `geo/module/hull_plating_mk2.geo.json` | 64x64 tex | missing | two overlapping riveted steel armour plates; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| hull_plating_mk3 | `geo/module/hull_plating_mk3.geo.json` | 64x64 tex | missing | thick dark layered armour plate with cyan seams; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| afterburner | `geo/module/afterburner.geo.json` | 64x64 tex | missing | short flared brass nozzle with an orange glow in its throat; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| uplink_module | `geo/module/uplink_module.geo.json` | 64x64 tex | missing | squat andesite box with a small brass dish on top and one cyan signal lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| landing_module | `geo/module/landing_module.geo.json` | 64x64 tex | missing | stubby andesite landing strut with a brass foot and a small downward vent; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| deflector | `geo/module/deflector.geo.json` | 64x64 tex | missing | small dished steel emitter with a cyan ring and a faint shield glow; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| toxic_air_filter | `geo/module/toxic_air_filter.geo.json` | 64x64 tex | missing | small brass respirator housing with a slotted grille and a green-tinted glass eye; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| gyro_stabiliser | `geo/module/gyro_stabiliser.geo.json` | 64x64 tex | missing | squat brass gimbal ring with a spinning steel flywheel in its middle; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| ion_shielding | `geo/module/ion_shielding.geo.json` | 64x64 tex | missing | thin brass cage around a glowing cyan coil, with a copper earth strap; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+
+### Entity and block models (GeckoLib) (9)
+
+| Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
+|---|---|---|---|---|---|---|
+| titan (entity) | `entity/titan.png` | 256x307 tex | no | owner art | Titan frame: the whole capital ship as one model; boxy Minecraft-style model | In use (the Titan body); its sections show or hide parts of it. Promote with --promote-as entity/titan. Animations: warp_cruise, bay_open. |
+| shuttle (entity) | `entity/shuttle.png` | 256x418 tex | no | owner art | Shuttle frame: the whole shuttle as one model; boxy Minecraft-style model | In use (the Shuttle body). Promote with --promote-as entity/shuttle. Animations: engines_firing, hatch_open, hatch_ramp. |
+| mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: the helper drone draws it at half size; holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
+| mass_driver (entity) | `entity/mass_driver.png` | 1024x1408 tex | no | owner art | long electromagnetic launch rail with copper coils and brass rings; boxy Minecraft-style model | In use: the launch complex's Mass Driver. Promote with --promote-as entity/mass_driver. Animations: idle. |
+| station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
+| mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig of the Mech; boxy Minecraft-style model | Not used yet (a later Mech body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
+| starship (entity) | `entity/starship.png` | 256x472 tex | no | placeholder | Test Starship: a placeholder for checking RD models in game; boxy Minecraft-style model | Placeholder: swap in any RD model to test it (PROGRESS.md, "Test Starship"). Promote with --promote-as entity/starship. Animations: ignite_prep, gear_cycle. |
+| spire_tower (entity) | `entity/spire_tower.png` | 64x64 tex | no | placeholder | tall terraforming spire: heavy base, ribbed column, glowing green emitter top; boxy Minecraft-style model | Programmer placeholder: drawn over the 5 x 5 tower, about 24 blocks tall. Promote with --promote-as entity/spire_tower. Animations: idle. |
+| helm (block) | `block/helm.png` | 128x92 tex | no | placeholder | ship helm console: brass control panel with levers and a small cyan screen; boxy Minecraft-style model | Programmer placeholder: the Helm block, which turns to face the pilot. Promote with --promote-as block/helm. Animations: turn_180. |
+
+### Future phases (13)
 
 | Phase | Asset | What | Method | Prompt idea | Notes |
 |---|---|---|---|---|---|
-| 7b | space_thruster | block model | RD 3D blocky -> Minecraft Java | Create-style space thruster block: andesite casing, copper bell nozzle on one face, shaft input on the back | Kinetic block: Create draws the turning shaft itself, so leave a shaft hole. Static block model: Java export. |
-| 7b | helm | block model | RD 3D blocky -> Minecraft Java | ship helm console: brass control panel with levers and a small cyan screen | Steers a block ship. |
-| 9 | kinetic_mass_driver | animated multiblock (1x1x3) | RD 3D blocky + animate (GeckoLib) | long electromagnetic launch rail: base with copper coils, barrel with brass rings, muzzle with a cyan glow | Animations: charge, launch, cool down. GeckoLib block entity, so export .bbmodel, not Java. |
+| 7b | space_thruster | block model | RD 3D blocky -> Minecraft Java | Create-style space thruster block: andesite casing, copper bell nozzle on one face, shaft input on the back | Kinetic block: Create draws the turning shaft itself, so leave a shaft hole. Static block model: Java export. The Chemical and Ion Thrusters are plain cubes with face textures for now (rows under Blocks). |
 | 9 | quantum_receiver_dish | animated block | RD 3D blocky + animate (GeckoLib) | large receiver dish on a brass mount, cyan energy focus at the center | Turns to track the beam; bigger than one block. |
 | 9 | power_beam | effect texture | RD image (VFX animation) | vertical beam of soft cyan-white light, fading at the edges, 16x64 strip | Drawn from the Dyson swarm to the receiver. |
 | 9 | dyson_swarm_sprites | sky textures | RD image | tiny satellites / lattice segments / shell panels around a sun, pixel art, transparent | DysonSky draws these procedurally now; textures optional. |
@@ -462,10 +589,7 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | 11 | drop_pod | animated entity | RD 3D blocky + animate (GeckoLib) | scorched landing pod, brass ribs and heat shield underside | Animations: fall, land, open. |
 | 11 | industrial_mech | body or entity | RD 3D blocky + animate (GeckoLib) | heavy industrial mech, copper and andesite, hazard stripes | Defined in the design doc; if it is a body chassis it follows the socket contract. |
 | 11 | planetary_grid_hud | GUI | RD image | pixel art 4x4 planetary sector map, dark screen with cyan grid lines | 256x256 GUI sprite. |
-| 12 | spire_tower | animated multiblock | RD 3D blocky + animate (GeckoLib) | tall terraforming spire: heavy base, ribbed column, glowing green emitter top | Drawn over the 5 x 5 tower, standing on its origin, about 24 blocks tall. Promote with --promote-as entity/spire_tower. Genesis Pulse animation on the emitter. |
 | 13 | data_monolith | block model | RD 3D blocky | tall black monolith with faint cyan circuit lines and an output drawer | Design not settled in the doc yet. |
 | 14 | restoration_hud | GUI | RD image | pixel art planet restoration progress panel, green and blue | 256x256 GUI sprite. |
-| later | helper_drone | animated entity | RD 3D blocky + animate (GeckoLib) | small cargo drone with a claw and rotors, Create style | Animations: fly, pick up, drop off. |
-| later | asteroid ores | blocks | RD image | asteroid rock with embedded crystal veins, one per dust kind | Polish track: ore veins in asteroids. Four tileable textures. |
-| later | cloud_collector | module item + model | RD image + RD 3D blocky | module with a wide scoop that pulls particles from a dust cloud | Raw-item collector part (polish track). |
+| later | helper_drone | animated entity | RD 3D blocky + animate (GeckoLib) | small cargo drone with a claw and rotors, Create style | Drawn now with the Mining Probe model at half size; its own model is optional. Animations: fly, pick up, drop off. |
 
