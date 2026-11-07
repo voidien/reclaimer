@@ -936,8 +936,10 @@ public final class ModCommands {
         var pages = com.voidreclaimer.codex.Codex.ordered(source.registryAccess());
         // Under the headings the Systems list shows; a page naming a category no pack has says so, under "Other".
         for (var section : com.voidreclaimer.codex.Codex.sections(source.registryAccess(), pages)) {
-            String heading = "[" + section.title().getString() + "]" + section.category().map(key -> " " + key.location()).orElse("");
-            source.sendSuccess(() -> Component.literal(heading), false);
+            // The title as a component, so it reads in the player's own language rather than the server's.
+            Component heading = Component.literal("[").append(section.title()).append("]")
+                    .append(section.category().map(key -> " " + key.location()).orElse(""));
+            source.sendSuccess(() -> heading, false);
             for (var entry : section.pages()) {
                 com.voidreclaimer.api.codex.CodexEntry page = entry.getValue();
                 boolean has = com.voidreclaimer.codex.Codex.open(page, data::isUnlocked);
