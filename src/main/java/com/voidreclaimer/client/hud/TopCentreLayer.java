@@ -73,6 +73,7 @@ public final class TopCentreLayer {
             left = Math.min(left, band.centre() - (Math.min(band.room(), piece.width()) + 1) / 2);
         }
         bottom = tops[pieces.size() - 1] + heights[pieces.size() - 1];
+        HudKeepOut.claim("top_centre", graphics, band.left(), tops[0], band.left() + band.room(), bottom);
     }
 
     /**
@@ -91,6 +92,17 @@ public final class TopCentreLayer {
     /** Where the stack, or the boss bars over it, ended this frame: 0 when nothing showed. */
     public static int bottom() {
         return bottom;
+    }
+
+    /**
+     * The top for a box {@code w} by {@code h} at {@code x, y} that another mod draws at the top centre (Jade's), moved under the stack
+     * (or the boss bars over it) when it would cover it: the stack stays where it is and the other box moves.
+     */
+    public static int below(int x, int y, int w, int h, int guiWidth) {
+        if (bottom <= 0 || left >= guiWidth) {
+            return y;
+        }
+        return KeepOut.below(x, y, w, h, List.of(new int[] {left, 0, guiWidth - left, bottom}), 2);
     }
 
     /** Where the stack, or the boss bars over it, started on the left this frame: the screen's width when nothing showed. */

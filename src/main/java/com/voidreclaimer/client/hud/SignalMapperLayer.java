@@ -68,6 +68,7 @@ public final class SignalMapperLayer {
         RenderSystem.disableBlend();
         Component label = Component.translatable("hud.void_reclaimer.signal_mapper", radius);
         graphics.drawString(mc.font, label, x + HoloMapImage.SIZE - mc.font.width(label), TOP + HoloMapImage.SIZE + LABEL_GAP, TEXT);
+        HudKeepOut.claim("signal_map", graphics, x - 1, 0, graphics.guiWidth(), TOP + HoloMapImage.SIZE + LABEL_GAP + mc.font.lineHeight);
     }
 
     private static void show(Minecraft mc, SignalMapperPayload map) {

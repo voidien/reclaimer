@@ -9,8 +9,7 @@
 - **In-game checklist:** press L and open the Void Reclaimer tab: its first milestone is in view at the left. Mods, Void Reclaimer, Config, Client, HUD: "HUD background opacity" is a slider at 100. Sit at a Helm (`/void_reclaimer scene ship`, `/void_reclaimer debug sit`, `/void_reclaimer hint show @s helm`) and say a long line in chat.
 
 ## Known issues
-- At a Helm, chat lines cross the vessel name, heading and pitch rows beside the attitude box (left of the hotbar); seen at 1280x720, GUI 2. For the next PR, with the other HUD overlaps.
-- Still open from the screenshots, for the next PR: Jade's box at the top centre draws over the dust readout and signal; marker labels (WRECK) sit on the dust meter at the top left.
+- Still open from the screenshots, for the next PR (`ui-hud-keepout`): Jade's box at the top centre draws over the dust readout and signal; marker labels (WRECK) sit on the dust meter at the top left.
 
 ## Decisions pending (for the owner)
 - **The card over the chat** (made without the owner): the card wins while both show (it lasts about 30 seconds; chat stays readable with T), and it hides while the chat is open. It also now draws above the F3 screen.

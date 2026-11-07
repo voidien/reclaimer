@@ -37,6 +37,7 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
+        com.voidreclaimer.client.hud.JadeClearance.register(registration);
         registration.registerBlockComponent(MachineLines.INSTANCE, Block.class);
     }
 

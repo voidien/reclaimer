@@ -81,6 +81,7 @@ public final class OreProspectorLayer {
         List<int[]> labels = new ArrayList<>();
         for (EdgeMark mark : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
+            point = HudKeepOut.clear(point);
             MarkerShape.ORE.draw(graphics, point.x(), point.y(), mark.colour());
             if (mark.label() != null) {
                 int textWidth = mark.labelWidth();
@@ -93,6 +94,7 @@ public final class OreProspectorLayer {
                         y = taken[1] + step;
                     }
                 }
+                y = HudKeepOut.labelY(x, y, textWidth);
                 labels.add(new int[] {x, y, textWidth});
                 graphics.drawString(mc.font, mark.label(), x, y, mark.colour());
             }

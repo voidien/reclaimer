@@ -111,6 +111,7 @@ public final class DustMeterLayer {
         });
         float alpha = DustMeterFade.alpha(now - lastChange, inCloud || mc.screen != null);
         drawRows(graphics, mc, player, X, Y, alpha, mc.screen != null, HudBackground.of(TRACK));
+        HudKeepOut.claim("dust_meter", graphics, 0, 0, right(mc.font, player), bottom(player));
     }
 
     /**

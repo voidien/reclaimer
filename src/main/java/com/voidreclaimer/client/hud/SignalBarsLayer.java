@@ -32,5 +32,6 @@ public final class SignalBarsLayer {
             int x = left + bar * (BAR_WIDTH + BAR_GAP);
             graphics.fill(x, bottom - (bar + 1) * BAR_STEP, x + BAR_WIDTH, bottom, bar < lit ? colour : UNLIT);
         }
+        HudKeepOut.claim("signal_bars", graphics, left, 0, graphics.guiWidth(), bottom);
     }
 }
