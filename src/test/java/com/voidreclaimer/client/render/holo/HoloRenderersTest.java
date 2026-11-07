@@ -6,14 +6,19 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.api.holo.HoloModeRenderer;
+import com.voidreclaimer.api.holo.HoloPicture;
+import com.voidreclaimer.api.holo.HoloProjector;
 import com.voidreclaimer.display.HoloDisplay;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -64,5 +69,47 @@ class HoloRenderersTest {
         HoloModeRenderer other = (picture, pose, buffers) -> { };
         assertThrows(IllegalStateException.class, () -> HoloRenderers.register(HoloDisplay.Mode.GLOBE, other));
         assertThrows(IllegalStateException.class, () -> HoloRenderers.register(VoidReclaimer.id("map"), other));
+    }
+
+    /** An addon's picture that wraps ours, say: a built-in renderer draws its lines instead of failing on a cast. */
+    @Test
+    void aBuiltInHandedAnotherPictureDrawsItsLines() {
+        Map<ResourceLocation, HoloModeRenderer> found = new HashMap<>();
+        HoloProjectorRenderer.builtIns(found::put);
+        for (Map.Entry<ResourceLocation, HoloModeRenderer> entry : found.entrySet()) {
+            Foreign shown = new Foreign(List.of("hello"));
+            entry.getValue().render(shown, null, null);
+            assertEquals(List.of("hello"), shown.drawn, entry.getKey() + " drew the other picture's lines");
+            Foreign blank = new Foreign(List.of());
+            entry.getValue().render(blank, null, null);
+            assertNull(blank.drawn, entry.getKey() + " drew nothing for a picture with no lines");
+        }
+    }
+
+    /** A picture that is not the projector renderer's own; it remembers the lines it was asked to draw. */
+    private static final class Foreign implements HoloPicture {
+        private final List<String> lines;
+        List<String> drawn;
+
+        Foreign(List<String> lines) {
+            this.lines = lines;
+        }
+
+        @Override public HoloProjector projector() { return null; }
+        @Override public List<String> lines() { return lines; }
+        @Override public int color() { return 0xFFFFFF; }
+        @Override public float size() { return 1; }
+        @Override public float height() { return 1; }
+        @Override public boolean billboard() { return true; }
+        @Override public float time() { return 0; }
+        @Override public float partialTick() { return 0; }
+        @Override public float flicker() { return 1; }
+        @Override public float spin() { return 0; }
+        @Override public void raise(PoseStack pose, MultiBufferSource buffers) { }
+
+        @Override
+        public void drawLines(List<String> lines, float height, PoseStack pose, MultiBufferSource buffers) {
+            drawn = lines;
+        }
     }
 }
