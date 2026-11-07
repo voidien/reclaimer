@@ -64,6 +64,9 @@ public final class PlanetaryGridGameTests {
                 // Its own sector only: another test's tower may be at work elsewhere on the planet meanwhile.
                 helper.assertTrue(marks.isWorking(sector) && marks.inProgress() >= 1, "a pulsing tower's sector is not in progress: " + marks);
                 helper.assertTrue(marks.hasTower(sector), "the tower is not marked: " + marks);
+                // A Holo Projector's Earth globe samples the same marks (UI 6.4d).
+                PlanetMarks globe = com.voidreclaimer.display.HoloGlobes.sample(earth.getServer()).marks();
+                helper.assertTrue(globe.isWorking(sector) && globe.hasTower(sector), "the globe does not mark the tower at work: " + globe);
 
                 EarthRestoration.set(earth, SectorMap.NONE.with(sector));
                 PlanetaryGridItem.refresh(grid, earth.getServer());
