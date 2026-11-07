@@ -327,10 +327,21 @@ final class BodyPanel {
         return 2 + summaryWidth + COUNTER_GAP + counterWidth + 2 > treeWidth;
     }
 
-    /** Opens a socket's details, or closes them if they are open: a row's click and its Enter. */
+    /** Opens a socket's details, or closes them if they are open: a row's click. */
     private void toggle(String socketId) {
         selectedSocket = socketId.equals(selectedSocket) ? null : socketId;
         selectedMount = null;
+    }
+
+    /**
+     * A row's Enter: opens its socket's details and never closes them (the owner's answer of 2026-11-07). On the open socket it does
+     * nothing, so its chosen mount stays.
+     */
+    void open(String socketId) {
+        if (!socketId.equals(selectedSocket)) {
+            selectedSocket = socketId;
+            selectedMount = null;
+        }
     }
 
     /** Sockets in joint-tree order (children under their parent), filtered by area. */
@@ -882,7 +893,7 @@ final class BodyPanel {
     }
 
     /**
-     * A shown row of the socket tree (UI 4.4e): Tab and the arrows reach it, Enter opens or closes its socket's details as a click does,
+     * A shown row of the socket tree (UI 4.4e): Tab and the arrows reach it, Enter opens its socket's details (a click also closes them),
      * and the narrator reads the socket, its section and where the row is ({@link RecipeRows#socket}). Down from the last shown row
      * scrolls the tree on, up from the first back. It draws nothing and takes no clicks: the panel draws the row, the ring when the
      * keyboard reached it, and handles the mouse itself.
@@ -920,7 +931,7 @@ final class BodyPanel {
         public void onPress() {
             Row row = row();
             if (row != null) {
-                toggle(row.socket().id());
+                open(row.socket().id());
             }
         }
 
