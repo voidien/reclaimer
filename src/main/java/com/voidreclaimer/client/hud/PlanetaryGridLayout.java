@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.earth.Sectors;
+import java.util.List;
 
 /** Where the Planetary Grid's map sits on the screen, pure: at the right edge, centred, north at the top. */
 public final class PlanetaryGridLayout {
@@ -9,6 +10,15 @@ public final class PlanetaryGridLayout {
     /** The map's width and height. */
     public static final int SIZE = Sectors.GRID * CELL + (Sectors.GRID - 1) * GAP;
     public static final int MARGIN = 8;
+
+    // A cell's glyphs, as rectangles {left, top, right, bottom} relative to the cell, right and bottom exclusive. They never
+    // overlap, so all three show at once, and stay 2 px inside the cell, clear of the 1 px outline of the player's sector.
+    /** A sector in progress: a cyan plus, 10 px across with arms 2 px thick, in the middle (UI 6.4a). */
+    public static final List<int[]> PLUS = List.of(new int[] {4, 8, 14, 10}, new int[] {8, 4, 10, 8}, new int[] {8, 10, 10, 14});
+    /** A raised Data Monolith: a pillar 2 px wide and 4 tall at the lower left (UI 6.4b). */
+    public static final List<int[]> MONOLITH = List.of(new int[] {2, 12, 4, 16});
+    /** A Spire tower: a needle 1 px wide under a cap 3 px wide, 5 tall in all, at the lower right (UI 6.4b). */
+    public static final List<int[]> TOWER = List.of(new int[] {13, 11, 16, 12}, new int[] {14, 12, 15, 16});
 
     private PlanetaryGridLayout() {}
 
