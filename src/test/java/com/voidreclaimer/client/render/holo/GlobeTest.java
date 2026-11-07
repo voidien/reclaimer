@@ -137,4 +137,14 @@ class GlobeTest {
             assertTrue(apart > 0.1, "sector " + sector + "'s needle and pillar overlap: " + apart);
         }
     }
+
+    @Test
+    void aMarkPulsesByItsBrightness() {
+        assertEquals(GlobeLook.MARK, GlobeLook.markLit(1));
+        int half = GlobeLook.markLit(0.5f);
+        for (int shift : new int[] {16, 8, 0}) {
+            assertEquals(Math.round((GlobeLook.MARK >> shift & 0xFF) * 0.5f), half >> shift & 0xFF, "channel at " + shift);
+        }
+        assertEquals(0, GlobeLook.markLit(0) & 0xFFFFFF);
+    }
 }

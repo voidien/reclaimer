@@ -29,9 +29,9 @@ final class HoloGlobeRenderer {
     private static final float PILLAR_HALF_WIDTH = 0.045f;
     private static final float PILLAR_HALF_HEIGHT = 0.06f;
     private static final float MARK_LIFT = 1.08f;
-    /** An opaque white point of the panel texture, so a mark is one colour. */
-    private static final float FLAT_U = 0.5f;
-    private static final float FLAT_V = 0.5f;
+    /** An opaque white texel of the panel texture (row 10 of 16, between its scanlines), so a mark is one colour; {@code HoloTexturesTest} checks it. */
+    static final float FLAT_U = 0.5f;
+    static final float FLAT_V = 10.5f / 16;
 
     private HoloGlobeRenderer() {}
 
@@ -56,7 +56,7 @@ final class HoloGlobeRenderer {
         // ground in front of a mark on the far side covers it, and ground behind a near mark is kept from drawing over it.
         // In a translucent buffer of their own the ground was drawn over them (batches can be reordered, by ImmediatelyFast too).
         VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(HoloStyle.PANEL));
-        int mark = HoloStyle.argb(GlobeLook.MARK, flicker);
+        int mark = HoloStyle.argb(GlobeLook.markLit(flicker), 1);
         Vector3f toViewer = facing.transform(new Vector3f(0, 0, 1));
         for (int sector = 0; sector < Sectors.COUNT; sector++) {
             if (marks.hasTower(sector)) {

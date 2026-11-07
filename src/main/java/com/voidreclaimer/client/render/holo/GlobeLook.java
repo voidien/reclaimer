@@ -89,6 +89,11 @@ public final class GlobeLook {
         return new float[] {(float) (Math.sin(polar) * Math.cos(around)), (float) Math.cos(polar), (float) (Math.sin(polar) * Math.sin(around))};
     }
 
+    /** A mark's colour at the globe's flicker: drawn solid, a mark pulses by its brightness, not its alpha. */
+    public static int markLit(float flicker) {
+        return scale(MARK, Math.max(0, Math.min(1, flicker)));
+    }
+
     private static int scale(int rgb, float by) {
         int r = Math.round((rgb >> 16 & 0xFF) * by);
         int g = Math.round((rgb >> 8 & 0xFF) * by);
