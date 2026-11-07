@@ -1,0 +1,10 @@
+{
+  "criteria": {
+    "reached": {
+      "trigger": "void_reclaimer:milestone",
+      "conditions": {
+        "milestone": "awakening"
+      }
+    }
+  }
+}

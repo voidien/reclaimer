@@ -296,4 +296,30 @@ public final class ExtensionGameTests {
             TestPlayers.remove(player);
         }
     }
+
+    /**
+     * The advancement trigger {@code void_reclaimer:milestone}: the test pack's {@code milestone_mirror} names {@code awakening} (a bare
+     * name, so ours) and is met when the player reaches it, and again by the catch-up a log-in runs for milestones reached before.
+     */
+    @GameTest(template = "empty")
+    public static void theMilestoneTriggerMirrorsAMilestone(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 197_500.5, 80, 0.5);
+        try {
+            net.minecraft.advancements.AdvancementHolder mirror = player.server.getAdvancements()
+                    .get(ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "milestone_mirror"));
+            helper.assertTrue(mirror != null, "the test pack's milestone_mirror advancement is missing");
+            TestPlayers.notYetAwake(player);
+            player.getAdvancements().revoke(mirror, "reached");
+            helper.assertFalse(player.getAdvancements().getOrStartProgress(mirror).isDone(), "the mirror is done before Awakening");
+            Replicator.checkMilestones(player);
+            helper.assertTrue(Replicator.data(player).isUnlocked(Milestones.AWAKENING), "Awakening not reached");
+            helper.assertTrue(player.getAdvancements().getOrStartProgress(mirror).isDone(), "reaching Awakening didn't meet the mirror");
+            player.getAdvancements().revoke(mirror, "reached");
+            com.voidreclaimer.replicator.MilestoneAdvancements.catchUp(player);
+            helper.assertTrue(player.getAdvancements().getOrStartProgress(mirror).isDone(), "the catch-up didn't meet the mirror");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
 }
