@@ -156,13 +156,17 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
 - **The same guard for `ShipCrashEvent` and `ShipPushedEvent`** (`ship/ShipCrash.java`, `ship/ShipPush.java`), which post outside `ship/motion`: `ShipEvents` would move to `ship/` and go public. Left out to keep this PR to the physics step.
 - A `/void_reclaimer debug stations` command listing the level's stations with "loaded" or "out of sight" for each (the review raised it too) would make this list easy to check in a world.
 - **`debug village`**: a Monolith's houses, each one's site, how far built, and which cells it is building round, so a stuck or odd house can be read without the screen.
+- **A `debug layers` command** that lists every GUI layer registered this session, ours, vanilla's and other mods', with whether each is hidden: the ids for `hiddenLayers` without reading code, and a quick way to find which layer draws something odd.
+- **The HUD sweep could keep the chat fresh:** a `chat` option for `quick.sh hud` that says a few lines just before each size's shot, so every sheet shows where the chat sits at all eight sizes. Today the chat fades (10 s) before the small sizes, which are the ones it crowds.
+- **Jade's tooltip** also sits at the top centre by default and is not part of the stack, so it can still cover the sensor's lines. Jade lets a player move it; our own default could move it lower, or the stack could step aside while it shows. Not built.
+- **Reduce flashing could also steady Running Lights:** their patterns come from data, so a datapack pattern could strobe. With the option on, a body's lights could hold their brightest level. Not built: it changes how a part the player chose looks.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
 - **Hover flight:** controlled landings take no fall damage; a body with no thrust walks on Earth; the Mech engages its thrusters with Space and disengages on landing; `flight.hoverWeightFactor` 0.12 ("Hover flight on Earth" parts 2 and 3, "Hover tuning").
 - **Electricity bridge:** the Cloud Siphon's 40 FE per tick and 4000 FE buffer; only the Siphon takes FE; whether the body's energy should charge from FE ("Electricity bridge").
 - **RCS block:** runs on Forge Energy; a full cube for now ("7b ships, part 3").
-- **Helm:** does nothing without a ship; the seat sits 0.35 blocks up the chair; vanilla sneak-to-dismount; Shift is heave-down only while another axis is held ("Helm, part 1").
+- **Helm:** does nothing without a ship; the seat sits 0.35 blocks up the chair ("Helm, part 1").
 - **Earth flight:** the wind's top speed (1.5 blocks/s), swing period (a minute), cell size (96) and coupling (0.02); whether ruined Earth's air pressure should be about 1 at ground level instead of 0.6 ("Earth flight, part 1"); the dust costs and times of the Aeronautics recipes and which parts have Create routes ("Earth flight, part 2").
 - **Stations:** the station block limit (50,000), range (8) and Replicator speed (2); the Station Core recipe (80/60/40/100 dust, 2 minutes, Starship milestone) ("Stations, part 1").
 - **Docking Clamp:** the 10-degree alignment tolerance and the 5-tick look; the recipe (40/30/10/60 dust) ("Stations, part 2").
@@ -256,6 +260,12 @@ From the second half of the 2026-11-06 stretch; each is the default taken alone 
 - **`STOP_SHARE` (a quarter) is a constant, not config** (default). Should "about zero" be a config number?
 - **What villagers may dig away** (default: the tag above, Earth's natural ground). A player's dirt or stone counts as ground and is dug away. Say if they should dig nothing at all (a house on a slope would then wait for a flatter site).
 - Survivors from before the tag: left counting for every Monolith in reach (the safe default, nothing changes for them). The other choice is that the nearest Monolith claims them on its next tick.
+- **Locked recipes, spoilers (UI plan, 2026-11-06):** the plan page's answer is "Show all, as now" (changed three times there), but in the chat briefing you picked "Next milestone only, the rest folded". I followed the page: step 1.5 keeps every locked row visible with its condition and only adds new-unlock marks. Folding later rows into "N more designs later" is a small change if you meant the chat answer.
+- **The orbit camera has its own invert, not vanilla's "Invert Mouse".** Default taken: a separate option, off, so turning one doesn't flip the other. The other way: follow vanilla's. Reversible: `OrbitCamera.onClientTick`.
+- **What gives way at the bottom of the screen.** Default taken: the chat rises over the HUD (the HUD keeps its places, so a player's eye finds the bars where they always are), and the energy cells rise over a long health bar rather than the bar getting shorter. The other way: keep the chat where vanilla puts it and move the HUD instead. Reversible: `ChatClearance` and `HudSlots.rightHeightOverHealth`.
+- **The pilot's rows stay right-aligned** against the screen's edge, while the flight readout, the tether and the module in the same stack start at its left (5 px right of the hotbar). Default taken: keep each where the player knows it. The other way: all left-aligned, one column. Reversible: `HudPiece.right` in `PilotHudLayer.pieces`.
+- **Long lines on the narrowest screens are cut, not moved.** At GUI width 320 (640x480 at 2) there are 62 px right of the hotbar, so "THRUSTERS OFFLINE" and long ship names end in "...". The other place, above the hotbar's right end, is where the hint card, the held item's name and the action bar show. Default: cut. Moving the stack above the energy cells on narrow screens is a small change if you'd rather see whole words there.
+- **Very large GUI sizes are not shot.** The plan asked for 1280x720, 1920x1080 and 2560x1080 at scales 1 to 4. The sweep covers every one of those GUI sizes at 360 high or less by an equal smaller window, and 1080p at 2 and 2560x1080 at 2, but not 1920x1080 or 2560x1080 at scale 1 (GUI sizes bigger than the 1280x720 screen). Those spread the HUD out and are the least likely to overlap. Default: leave them out. Covering them would mean a bigger headless screen and moving the game's window to its corner on every start.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -1000,7 +1010,7 @@ Same method; every Modrinth entry now pinned by version id, the two CurseForge m
 - `HelmPeripheral` (read-only: on-ship, pilot, thruster count, what the ship can do each way, fuel and energy totals), per the standing rule.
 - **Tests:** `ThrustAllocatorTest` (10, pure: every axis, angled thrusters, the centre of mass, coverage, the pilot's right for all four facings, the codec), `CCPeripheralGameTests.theHelmIsAPeripheral`, and two real-ship `AeronauticsGameTests`: a seated pilot pressing W moves the ship ahead through its stern thruster, and the arrow key yaws it through a bow jet while no keys means no movement. Mutation-checked: an allocator that opens nothing and a Helm that never commands each fail both pilot tests.
 - **Found on the way:** the pilot's right is `forward x up`, not `up x forward` (Minecraft is left-handed); a wrong sign slipped through the ship tests, which cannot tell left from right on a straight push, and is now pinned by unit tests. In the test harness a cross-dimension teleport can leave a stale `ServerPlayer` reference: compare players by UUID. A `DirectionalKineticBlock` takes its shaft from the face opposite its nozzle, which the test ship's motor placement first got wrong.
-- **Decisions pending (taken unattended):** without a ship the Helm does nothing (no "walk the block" mode); the seat sits 0.35 blocks up the chair; leaving is vanilla's sneak-to-dismount, and Shift is heave-down only while another axis is held.
+- **Decisions pending (taken unattended):** without a ship the Helm does nothing (no "walk the block" mode); the seat sits 0.35 blocks up the chair; leaving is vanilla's sneak-to-dismount, and Shift is heave-down only while another axis is held. (Answered 2026-11-06 on the UI plan page: a Leave Seat key on Backspace, Shift always heave-down; UI step 5.1.)
 - **Not seen in a client:** the chair model, the sit animation, riding a moving ship, the keys. The holds (RCS lock and dampener), the HUD and camera roll are PRs 2 and 3.
 
 ### Placeholder assets
@@ -4461,6 +4471,253 @@ The 12 decisions pending from the 2026-11-06 stretches, answered on https://clau
 - Review bug: a miner whose mine point lay in an unloaded chunk read the 17³ blocks round it on every scan (`HelperDrone.findRock`/`isRock`), which loaded, and in new space generated, that chunk every `helper.pause` ticks, against the `helper/` rule that a drone never loads a chunk. `isRock` now checks `level.isLoaded` first; such a miner finds no rock and waits, as with no rock in reach.
 - Test: `HelperMiningGameTests.aMinerWithItsMinePointUnloadedLoadsNoChunk` (mine point at 90,600 / 48,000; the chunk stays unloaded for 40 ticks). Fault-checked: without the guard it fails.
 - Known issue: a miner whose mine point is beyond the loaded chunks now waits until the player comes near. Before, it loaded the chunk, found rock and flew off, only to stop where entities stop ticking.
+
+## Three items had no model (2026-11-06)
+Found while checking UI 1.5b: the Replicator's Parts list showed the Filter Cartridge as purple and black checks.
+- **Item models:** the Filter Cartridge, the Ion Shield Upgrade and the Shield Cell had textures but no item model, so they showed the missing-model checks everywhere (inventory, Replicator, JEI). `ModItemModelProvider` now makes a plain one for each.
+- **Two stray textures:** `textures/block/asteroid_platinum #b8d4e8_ore.png` and `asteroid_quartz #f2eee6_ore.png`, left over from making the ore textures (1df3b137), are gone. Their names are not valid resource paths, so the game only logged "Invalid path in pack" for them and never used them; the real `asteroid_platinum_ore.png` and `asteroid_quartz_ore.png` stay.
+- **`AssetFilesTest`** (unit, no game): every item texture has an item model, and every file under our assets has a name the game can load.
+
+**Test checklist:** in the game, the three items show their pictures in the inventory and in the Replicator's lists (Parts holds the Filter Cartridge). The client log has no "Unable to load model: 'void_reclaimer:item/" and no "Invalid path in pack: void_reclaimer:" lines.
+
+## UI 1.1: text names the bound keys (2026-11-06)
+The first step of the UI plan (`docs/design/ui.md`, new in this PR, with the style guide and the owner's answers on the audit and plan pages). Every line that named a fixed key now names it as the player has it bound, so a rebind or an AZERTY keyboard reads right.
+- **The boot log** (`log.void_reclaimer.awakening.text`): "press %s to open the replicator", filled by a keybind component that the built-in Awakening milestone gives in its `log_text` (`replicator/Milestones.builtin`). No new field: a milestone's texts were already components, so a datapack names a key the same way.
+- **The Helm and Tether Anchor descriptions** in the Replicator: the recipes give their description with keybind arguments (`ModRecipeProvider.replicatorNamingKeys`): WASD, Space/Shift, roll, pitch, yaw and Free Look for the Helm; Tether Recall for the anchor.
+- **The Helm's Ponder scene** passes the bound keys' names (`MachineScenes.boundKeys`; Ponder fills its text with `String.format`).
+- **The falling warning** on the HUD names the jump key, in capitals.
+- **The Photo Mode key** is called "Photo Mode"; its own fixed keys were already listed in `docs/debug-commands.md`.
+- **`BoundKeysInTextTest`** fails any lang line naming a bare key (press/hold + a letter, WASD, Space/Shift, Q/E, Left Alt, arrow keys, middle mouse; "Shift-click" in a screen and "right-click"/"sneak-use" stay), any built-in recipe description or milestone text whose lang line has placeholders the data doesn't fill, and any keybind argument that names no key mapping.
+- **Not changed:** the debug showcase's signs (`debug/showcase`) still say "WASD", "Q/E" and "Hold G": they are a builder's tool, not the player's text.
+
+**Test checklist (client):**
+1. A fresh survival world: R, Logs tab, "Log 0001: Boot" ends "press R to open the replicator". Rebind Open Replicator to P in Controls; the log says P.
+2. Controls: the Photo Mode key reads "Photo Mode".
+3. `/void_reclaimer milestone grant @s void_reclaimer:starship` and `... first_structure`: the Replicator's Helm row's description names W A S D, Space, Left Shift, Q/E, the arrows and Left Alt; the Tether Anchor's names G.
+4. Ponder on a Helm (hold W over it in JEI or the inventory): the second text names WASD, Space/Left Shift and Q/E, the last Left Alt.
+5. As a Mech, walk off a ledge: "FALLING: SPACE FOR THRUSTERS".
+
+## UI 2.2d: camera comfort: the ship's roll, the orbit camera's mouse (2026-11-06)
+The fourth part of step 2.2 of the UI plan, HUD and Comfort options (`docs/design/ui.md`, "Config").
+- **A new `camera` section** in the client config.
+- **`shipViewRoll`, on by default:** at a Helm the view rolls with the ship, as before. Off, the view stays upright and the ship banks around it, for players a rolling view makes uneasy. The view still follows the nose when the mouse steers.
+- **`orbitSensitivity` (0.1 to 3, 1 by default) and `orbitInvertY` (off):** how fast the mouse swings the third-person orbit camera, and whether its up and down swap. The assembly view's drag keeps its own speed.
+- **Test:** `OrbitStateTest.thePlayersSensitivityScalesTheTurnAndInvertSwapsUpAndDown`. With the invert dropped it fails ("up and down swap"). The roll's switch is one check in `ShipCamera`, an event handler no unit test reaches. Not seen in the client: the test scene's ship sits level, so the roll needs a banked ship.
+
+## Known issues
+- **Step 2.2 is not finished: HUD scale and opacity are left.** Neither is a small change, so neither was started unattended:
+  - *Scale:* every layer lays itself out from the GUI's width and height (`HudSlots`, vanilla's `leftHeight` and `rightHeight`, the chat), so a scaled layer needs those sizes divided by its scale. The likely way: scale only the free-standing corner pieces (the dust meter, the pinned objective, the markers' labels) and leave the slots by the hotbar at the GUI scale, which vanilla's own pieces there share.
+  - *Opacity:* ImmediatelyFast batches the HUD's draws (`docs/toolchain.md`), so a tint set around a layer may not reach what it drew. Each draw would take its colour through one helper that scales the alpha (vanilla's font keeps an alpha of 4 and up; sprites take a colour through `blitSprite`'s tinted form or the shader colour, to be checked with ImmediatelyFast on). About 19 layers to touch; one PR per few layers.
+
+## UI 2.2a: every config option named (2026-11-06)
+The first part of step 2.2 of the UI plan, HUD and Comfort options (`docs/design/ui.md`, "Config"). NeoForge's config screen showed every option of ours as a raw key, such as `void_reclaimer.configuration.specksDensity`, because none had a name in the lang file.
+- **Names from the config itself:** `datagen/ConfigNames` walks the client and common config specs on `runData` and writes a name for every option and section (the common config has 266 options): a hand-written one for the client's options, else one made from the option's own name, split at its capitals and digits, with FE, RPM, HUD, RCS, X, Y and Z kept in capitals.
+- **Tooltips:** an option's comment becomes its tooltip, with "%" kept as one and without the "Range:" line NeoForge adds to a ranged option's comment, because with a lang tooltip the screen draws the range itself. Options of one name in different sections share a key (the screen looks a name up without its section), so a shared key gets no tooltip and the screen shows each option's own comment.
+- **Test:** `ConfigNamesTest` checks every name and tooltip `ConfigNames` makes is in `en_us.json` as made, so a new option or a changed comment without `runData` fails it, and checks how a name is made.
+- **Fault:** with the "Range:" line kept, the lang file no longer matches and both tests fail. Not looked at in the client's config screen yet: the key it reads (`<modid>.configuration.<name>`) was read from NeoForge 21.1's `ConfigurationScreen`.
+
+## UI 2.2b: hide any HUD layer by id (2026-11-06)
+The second part of step 2.2 of the UI plan, HUD and Comfort options (`docs/design/ui.md`, "Hiding a layer").
+- **The option:** `hud.hiddenLayers` in the client config, a list of GUI layer ids, empty by default. A bare name is ours (`dust_meter`), any other mod's or vanilla's is written in full (`minecraft:experience_bar`); a name that is no id is left out. Its comment lists our layers and what each draws.
+- **How:** `client/hud/HiddenLayers` cancels NeoForge's `RenderGuiLayerEvent.Pre` for a listed layer, and reads the list again only when the config hands it a new one.
+- **The slots stay right:** a hidden `right_of_hotbar` notes that it showed nothing, so the chat doesn't keep rising over it, and a hidden `top_centre` still notes the boss bars, so the pinned objective goes under those and not under the hidden stack.
+- **Test:** `HiddenLayersTest` checks how the names read as ids, with a bare name ours and a bad one left out, and that a hidden stack takes no room.
+- **Seen in the client:** with `hiddenLayers = ["dust_meter", "right_of_hotbar"]`, seated at a Helm, the dust meter and the whole stack right of the hotbar (the pilot's rows, the tool module) were gone and the rest drew as before.
+
+## Known issues
+- **A hidden dust meter leaves its room:** the pinned objective keeps its place under where the dust meter would be, so a gap shows over it. It could move up when `dust_meter` is hidden; left for step 2.5 (HUD work done once a tick), which touches how the top left is laid out.
+
+## UI 1.3c: the hint card (2026-11-06)
+The last of three PRs for step 1.3 of the UI plan (`docs/design/ui.md`), one-time hints: the player now sees them.
+- **`HintPayload`** (server to client): show a hint's card, or take it down. The server (`hint/Hints`) sends it when a hint is shown, when the player does what it teaches (its `until`), when a pack drops it, and on `hint reset`. A card whose time is up isn't taken down by the server: the client times it, so a longer Notification Time keeps it longer.
+- **The card** (`client/hud/HintCardLayer`, layout in `HintCardLayout`): the kit card of the milestone toast, centred above the hotbar with its bottom 76 px up, clear of the action bar, the falling warning and the held item's name. Title in cyan, then the text, which names the bound keys. Up to 240 px wide, with an 8 px gutter on a narrow screen. Hidden with F1; a new hint replaces the card on show; a card from another world never shows.
+- **The Logs tab** lists each hint seen as "Hint: <title>", after the milestones' logs, in the order they came; its text is the hint's. The tab still opens on the newest milestone's log, which a toast sends the player to read. Long log titles are cut with an ellipsis in the list and wrap on the right.
+- **Tests:** `HintCardLayoutTest` (fastTest): clear of the action bar at any height and line count, fits a 320 px screen with its gutter, lasts longer with a longer Notification Time. `HintGameTests.theClientIsToldWhenToShowAndWhenItIsDone`: the client is told to show, told when it is done, and not told when the time is up.
+
+**Test checklist:** a new world: after the boot, the "Thrusters online" card shows above the hotbar, naming your bound keys; thrust and it goes within a second. `/void_reclaimer hint show @s tether` shows the tether card; it goes after 20 s (longer with a longer Notification Time in Accessibility settings). Open the Replicator's Logs: "Hint: Thrusters online" and "Hint: …" rows below the milestone logs; the tab still opens on the newest milestone log. F1 hides the card. GUI scales 1 to 4: the card never covers the hotbar, the bars or the action bar.
+
+Fault-checked: telling the client on time-up, and not telling it when done, each fail `theClientIsToldWhenToShowAndWhenItIsDone`. Seen in the headless client at GUI scale 3 (world vrui1): the flight card centred above the bars and hotbar, naming the bound keys, clear of the speed readout.
+
+## UI 1.3a: hints as data (2026-11-06)
+The first of three PRs for step 1.3 of the UI plan (`docs/design/ui.md`), one-time hints: a small kit card above the hotbar the first time something becomes true, naming the bound key. This one is the data and the registries; nothing shows yet. 1.3b adds the server check, the seen list, the event and the payload; 1.3c draws the card and keeps each hint in the Logs.
+- **`void_reclaimer:hint`**, a synced datapack registry (`api.hint.Hint`): `when` (a condition id; a bare name is ours), optional `until` (done: the card goes, and it is never shown if this is already true), `after` (a milestone first), `order` (default 100), `seconds` (default 20, 1 to 600), `title` and `text` (defaults `hint.<ns>.<path>.title` and `.text`).
+- **`void_reclaimer:hint_condition`**, a code registry (`api.hint.HintCondition`, `boolean test(ServerPlayer)`). Built in (`hint/HintConditions`): `always`, `thrusting`, `dust_sensor_fitted`, `tool_fitted`, `tethered`, `low_power`.
+- **Five built-in hints** (`hint/BuiltinHints`, written by datagen), each text naming its keys as keybind components:
+  - `flight`: after the boot, until the first thrust, 30 s. "Thrusters online / W A S D thrust along my view, Space and Left Shift up and down. Let go and the dampener stops me; Z switches it off."
+  - `dust_sensor`: a Dust Sensor fitted. "B sends a pulse. Its echo gives a rough heading to the nearest cloud, and how strong it is."
+  - `tool`: any tool fitted. "A tool works from an empty hand. Hold Left Alt to choose which tool is active."
+  - `tether`: clipped to an anchor. "I can drift a little way before the line pulls me back. Far from it, hold G to be reeled home."
+  - `low_power`: low power mode. "Thrusters, tools and the Replicator are offline until I recover. Sunlight recharges me; in the dark a trickle still does."
+- `docs/design/extension-points.md` lists both registries; `docs/design/structure.md` has `hint/` and `api/hint`.
+- **Tests:** `HintTest` (off the `fastTest` list, as text components need the game; a bare condition is ours, every field reads, defaults, a 0 s card refused, default lang keys from the id, each built-in hint names a built-in condition and has its lang lines); `BoundKeysInTextTest` now checks hint texts' placeholders and keybinds too.
+
+**Test checklist:** nothing to see in the game yet (1.3c draws the card). `./gradlew test --tests '*HintTest'` and `./gradlew fastTest --tests '*BoundKeysInTextTest'` pass; a world loads with the new registry (`/void_reclaimer` commands still work, no registry error in the log).
+
+Fault-checked: a bare `when` read as `minecraft:`, a 0 s card allowed and a missing lang line each fail `HintTest`; a key argument dropped from `flight.json` fails `BoundKeysInTextTest`.
+
+## UI 1.3b: hints come up on the server (2026-11-06)
+The second of three PRs for step 1.3 of the UI plan (`docs/design/ui.md`), one-time hints. The server now decides when each hint comes up and remembers what each player has seen; nothing is drawn yet (1.3c sends the card to the client and keeps each hint in the Logs).
+- **`hint/Hints`** checks each player about once a second, after a two-second grace at login and respawn (as milestones do). One card at a time: the card on show ends when its hint is done (`until` true), its time is up or a pack dropped it; with none on show, the first unseen hint that is due, by `order` then id, is shown. Due means its `after` milestone is reached and its `when` is true. A hint whose `until` is already true when it comes up (the player flew before the flight hint) is marked seen and never shown. A hint naming a condition no mod registers is logged once and waits, unseen, for a mod that does.
+- **`hint/HintData`**, the `void_reclaimer:hints` attachment: the ids seen, in order. Saved, kept on death, synced to the owner (the Logs list them in 1.3c). An id no hint has any more is kept, so a pack that comes back doesn't show its hints again; an old save reads as none seen. The card on show is a transient attachment (`hint_showing`): a card lost to a logout isn't shown again.
+- **`HintShownEvent`** (`api.event`), cancellable, fired before a hint is shown for the first time: cancelled, it isn't shown and counts as seen, for a pack that teaches the same thing its own way. Listed in `docs/design/extension-points.md`.
+- **Debug commands** (`docs/debug-commands.md`): `hint list <player>`, `hint show <player> <hint>` and `hint reset <player> [<hint>]`.
+- **Tests:** `HintGameTests` (5), with three hints in the GameTest pack (`after_boot`, `done_by_power`, `unknown_condition`): a hint waits for its milestone, shows once and never again; one already done is never shown, and one on show ends once done or when its time is up; an unknown condition waits unseen; a cancelled hint counts as seen; the built-in hints wait for their conditions, so a new body sees only the flight hint, after the boot. `HintDataTest` (fastTest): a bare id is ours, an unknown id is kept, the synced copy matches, seeing and forgetting.
+- No reviewer agent: the saved data is a plain list of ids, read leniently, and nothing is sent to the client yet.
+
+**Test checklist:** nothing drawn yet. In a new world, after the boot, `/void_reclaimer hint list @s` shows `flight` on show and seen; thrust, and within a second it shows none on show; `hint reset @s` and it comes back only if not thrusting; `hint show @s tether` shows it whatever the conditions.
+
+Fault-checked: the milestone wait skipped, the done early-out dropped and the event's cancel ignored are each caught by the GameTest meant for them (4 failed); a bare id read as `minecraft:` fails `HintDataTest`. Test players start awake, so the tests that wait for the boot call `TestPlayers.notYetAwake` first.
+
+## UI 2.1b: the bars over the hotbar, and the chat (2026-11-06)
+The third HUD slot of step 2.1 of the UI plan (`docs/design/ui.md`, "HUD slots"): the left of and over the hotbar. It fixes three overlaps from the audit's sweep. Vanilla's chat sits 40 px over the screen's bottom whatever is there, so on every GUI narrower than about 840 (720p at 2, 1080p at 3 and up) it covered the health numbers, and while piloting the attitude indicator. A big body's health bar ran under the energy cells. And the health bar told vanilla it took 2 px more than its bar, not counting its numbers, so vanilla's armour row would have been drawn on them.
+- **The chat rises** (`client/hud/ChatClearance`, on NeoForge's `CustomizeGuiOverlayEvent.Chat`): it ends a pixel over the highest thing it reaches at the bottom of the screen: the stack over the hotbar's left half (the health bar and its numbers, vanilla's armour), the right half's (the energy cells, vanilla's air), the stack right of the hotbar (which now notes its top each frame), and the pilot's attitude indicator with its two rows. It never goes lower than vanilla's 40 px or than another mod put it, and it listens at low priority so a mod that places the chat itself goes first. NeoForge 21.1 moves the chat by the change in Y divided by the chat's scale; `HudSlots.chatPosY` multiplies it back so the chat lands where meant at any chat scale.
+- **The energy cells rise over a long health bar:** a bar that would end within a pixel of the cells (from about 70 max health) sets vanilla's `Gui.rightHeight` so the cells go a pixel over its outline, beside its numbers. A short bar leaves them where they were.
+- **The health bar claims its numbers:** `HealthBarMath.taken` is the bar, its numbers and a pixel, so the next row on the left (vanilla's armour) goes over them. The bar itself is where it was (`HealthBarMath.top`).
+- **The attitude indicator** takes its place from `HudSlots` (the same spot as before), and its two rows stay on the screen on the smallest GUI: right-aligned to the box, they started at x -29 at GUI width 320.
+- **Test:** `HudSlotsTest.theBottomOfTheScreenClearsAtAnyWidth` puts the hotbar, vanilla's experience bar and armour, the health bar and its numbers, the energy cells, the stack right of the hotbar at its tallest, the attitude indicator (off a ship and on one) and the chat's lowest line on screen at once, for bodies of 20, 60, 200, 600 and 2000 health, at GUI widths 320, 480 and 960, and fails any overlap or anything off the screen. Two more tests check the chat rises only over what it reaches and undoes NeoForge's scale.
+- **Seen in the client** (`quick.sh hud left busy`, then six chat lines shot at GUI 320x240, 480x270 and 427x240): the chat's last line ends just over "20 / 20" at each, where vanilla's covered the numbers; the energy cells, the stack right of the hotbar and the top centre are where 2.1a and 2.1c put them. The sweep's own shots run longer than the chat lasts, so the small sizes were shot by hand.
+
+## Known issues
+- **Vanilla's experience level** (the green number over the hotbar's middle) shows on a health bar long enough to reach the middle (about 55 max health and up) once the player has a level. Not moved here: the mod may not give experience at all; if it does, the level could move or the bar could stop short of the middle.
+- **While typing,** vanilla draws the open chat in its own place, over the HUD as before; only the chat shown while flying rises.
+- **The hint card** over the hotbar's middle is not something the chat rises over, so on a narrow GUI fresh chat lines can sit on it until they fade.
+- **The pilot column** against the right edge still overlaps the stack right of the hotbar on a narrow GUI: it joins that stack in 2.1d.
+
+## UI 2.1d: the pilot's rows join the stack right of the hotbar (2026-11-06)
+The last HUD slot of step 2.1 of the UI plan (`docs/design/ui.md`, "HUD slots"). While sitting at a Helm, the pilot's column of rows (axes, thrusters, supplies, the holds, the speed) was drawn up from 20 px over the screen's bottom against the right edge, on its own, so on a narrow GUI it ran over the stack right of the hotbar (the tether, the tool module) and its longest rows ran left over the hotbar.
+- **One stack:** `PilotHudLayer.pieces` gives the rows to `RightOfHotbarLayer` as its lowest pieces, in the old order bottom up: the turn axes, the move axes, the thrusters, energy and fuel (only the kinds the ship carries), the RCS lock, the dampener, then the speed or why there is none. The tether and the tool module sit over them. The rows stay against the screen's right edge (`HudPiece.right`, 2 px from it, was 4), and a row longer than the room is cut with "..." like the rest of the stack.
+- **An axis row wider than its room wraps:** the turn axes ("RR RL NU ND YL YR", 87 px) are wider than the 62 px right of the hotbar on the smallest GUI, so there the second three go on the lower row and the first three over them (`PilotHudLayer.upperLabels`). Half a row always fits.
+- **The `void_reclaimer:pilot` layer** now draws only the attitude indicator left of the hotbar; the rows go with `void_reclaimer:right_of_hotbar`.
+- **The chat** rises over the taller stack while piloting, as it does over the stack right of the hotbar (2.1b).
+- **Test:** `HudSlotsTest` checks the stack right of the hotbar at its tallest while piloting too (both axis rows wrapped, eight rows more, then the tether and the module) against every other slot and the chat, at GUI widths 320, 480 and 960; it also checks half a turn row fits on each. `PilotHudLayerTest.anAxisRowWiderThanItsRoomWrapsIntoTwo` checks the wrap; with `upperLabels` always 0 it fails ("the first three go on a row over the rest").
+- **Seen in the client** (`scene ship`, `debug sit`, `quick.sh hud pilot`): at GUI 640x360 the rows sit under the module's name against the right edge, the turn row whole; at GUI 320x240 the turn row wraps into "RR RL NU" over "ND YL YR" and nothing meets the hotbar, the energy cells or the module.
+
+## Known issues
+- **A supply row is cut on a narrow GUI:** "LOW ENERGY 3.0k/16.0k FE" is about 140 px, so right of the hotbar it shows whole only from GUI width about 480 (1080p at 4); narrower it reads "LOW ENER...". Before this it showed whole but ran over the hotbar. At GUI 320 "Dampener ON" (66 px) is cut too, to "Dampener ...". Step 2.4 (units and words) can shorten it, for example by dropping the unit or the capacity when the room is short.
+
+## UI 2.1a: the stack right of the hotbar (2026-11-06)
+The first of the HUD slots in step 2.1 of the UI plan (`docs/design/ui.md`, "HUD slots"). It fixes the afterburner/tether clash from the audit (finding A1): both lines were drawn at 30 px from the bottom, so with a warm burner and a clipped tether one sat on the other.
+- **One stack:** the flight readout, the afterburner, the tether and the tool module are now one GUI layer, `void_reclaimer:right_of_hotbar` (`client/hud/RightOfHotbarLayer`), replacing the `tether` and `module` layers. Lowest first: the dampener or a flight warning, the speed, the afterburner while it is warm, the tether, the module. Each sits on the one below whatever shows, so the module no longer floats at a fixed height over a gap or onto a line.
+- **Cut to the room:** a line longer than the room between the hotbar and the screen's edge ends in "..." instead of running off the screen. On the smallest GUI (320 wide) that is 62 px: the speed shows whole, "Dampener ON" is cut.
+- **The parts:** `HudSlots` is the placing math (no game classes), `HudPiece` a piece (a height and a drawer, with `line` and `cut`). `FlightHudLayer` still draws the nose marker and the falling warning itself; its lines, the tether's and the module's are pieces now.
+- **Test:** `HudSlotsTest` (fastTest) puts every piece of the stack on screen at once with the hotbar at GUI widths 320, 480 and 960 and fails any overlap or anything off the screen, and checks that the speed line is never cut. The top-centre stack (2.1c) and the health, chat and pilot fixes (2.1b) add their pieces to it.
+- **Seen in the client** (2026-11-06, `quick.sh hud slots busy` on a full Mech): at all eight sizes the tool module sits right on the speed line instead of floating over a gap, and at the smallest GUI it reads "Mechani..." and the dampener "Dampener ..." where both ran off the screen before. The afterburner and tether lines were not lit in the client (the burner needs its module fitted and sprint held with thrust); `HudSlotsTest` covers their places.
+
+**Test checklist:** `tools/heavy.sh tools/client-test/quick.sh start vrui1`, fly, `/void_reclaimer body preset @s mech full`, hold the afterburner until the "Burner" line shows, clip the tether: the lines read dampener, speed, burner, tether, module from the bottom, none on another. `quick.sh hud slots` (the 2.0 sweep): at every size the stack is right of the hotbar and on the screen; at 640x480 at 2 the longer lines end in "...".
+
+## UI 2.1c: the stack at the top centre (2026-11-06)
+The second HUD slot of step 2.1 of the UI plan (`docs/design/ui.md`, "HUD slots"). It fixes the crowded top centre from the audit: the weather line (y 4), the Dust Sensor's lines (y 6, 17 and 28) and the Ore Prospector's "following" line (y 22) were each drawn at their own height, so a storm warning sat on "No dust detected", and all of them sat on a boss bar.
+- **One stack:** the sensor's lines, the followed ore and the weather are now one GUI layer, `void_reclaimer:top_centre` (`client/hud/TopCentreLayer`), replacing the `weather` layer. Top first: the sensor (its kind and density over a bar in a cloud; "clear", then the hum and its bar outside), the ore the prospector follows, the weather. Each sits under the one before whatever shows. The plan puts alerts at its top; none exist yet.
+- **Under the boss bars:** the layer notes each boss bar as vanilla draws it (`CustomizeGuiOverlayEvent.BossEventProgress`, at lowest priority so a bar another mod hides doesn't count) and starts 3 px under the last. With none it starts at y 4.
+- **Clear of the dust meter:** on the smallest GUI a centred storm warning reached the dust meter's amounts at the top left (2 px apart in the first shot; a longer weather name would cover them). Where the widest line would come within 4 px of the meter, the stack moves right just enough, and a line too wide even then is cut to the room between the meter and the edge (`HudSlots.topCentreBand`, `DustMeterLayer.right`). On wider screens it stays centred.
+- **The pinned objective clears it:** the layer notes where it ended and where it started on the left each frame. When that would reach the objective's 150 px at the top left (the smallest GUIs), the objective goes 4 px under the stack; otherwise it stays where it was (under the dust meter, never above y 36). The top centre is registered last so it draws before the objective in the same frame.
+- **Cut to its band:** a line wider than the room left on both sides of the stack's centre ends in "...". The cloud's title is cut so its dust icon still fits on its left.
+- **Moved, not changed:** the sensor's markers and echo are still drawn by `DustSensorLayer`, the prospector's marks by `OreProspectorLayer`; their lines are pieces now (`DustSensorLayer.pieces`, `OreProspectorLayer.piece`, `WeatherLayer.piece`). The sensor's panel moves up 2 px (it started at 6, the stack at 4).
+- **Test:** `HudSlotsTest` now puts the top centre at its tallest on screen with the stack right of the hotbar and the pinned objective, with and without a boss bar, with the top centre as narrow as the sensor's bar and as wide as the screen, at GUI widths 320, 480 and 960, and fails any overlap or anything off the screen. It also puts the dust meter in, with amounts of four digits. `PinnedObjectiveLayoutTest` checks the objective goes under the stack where they would meet and holds still where they would not. Faults caught: `HudSlots.down` placing each piece after adding its height, the objective's rule flipped, the stack ignoring the boss bars, the band ignoring the dust meter.
+- **Seen in the client** (`quick.sh hud top busy`): at all eight sizes "No dust detected" and the storm warning are on two lines, the warning under; at 320x240 the warning ends 4 px right of the meter's amounts, and the pinned objective is under the meter.
+
+## Known issues
+- On the smallest GUI a vanilla boss bar (182 px, centred) crosses the dust meter. The mod shows no boss bars itself; only commands and other mods do. `HudSlotsTest` names the pair as known.
+
+**Test checklist:** `tools/heavy.sh tools/client-test/quick.sh start vrui1`, then `quick.sh hud top busy`: at every size "No dust detected" and the storm warning are on two lines, the warning under; at 640x480 at 2 the pinned objective is under the warning. With an Ore Prospector fitted and an ore picked with its key, its line sits between the sensor's and the weather's. A boss bar (`/bossbar add t "Test"` then `/bossbar set minecraft:t players @s`) pushes the stack under it.
+
+## UI 2.0: the HUD sweep (2026-11-06)
+The first step of Phase 2 of the UI plan (`docs/design/ui.md`, "HUD sweep"): one command shoots the HUD at every GUI size that matters and joins the shots on one sheet, so a layout change is checked in one look and not by hand at each scale.
+- **`tools/client-test/quick.sh hud NAME [STATE]`:** with the headless client in a world, it resizes the game's window and sets the GUI scale eight times, shoots each, and puts them on `build/client-shots/hud-NAME.png`, each labelled with its window, scale, GUI size and who plays at that size. The window and scale go back to 1280x720 at 3 after.
+- **The sizes:** a layout depends only on the GUI size (the window over the scale), so smaller windows inside the 1280x720 screen stand in for big monitors. 1280x720 at 1 (1280x720), 960x540 at 1 (1080p at 2), 1280x540 at 1 (2560x1080 at 2), 1280x720 at 2 (1080p at 3 and 1440p at 4), 1280x540 at 2 (2560x1080 at 4), 960x540 at 2 (1080p at 4), 1280x720 at 3 (427x240, 720p at its largest) and 640x480 at 2 (320x240, the smallest GUI the game allows).
+- **States:** `tools/client-test/hud_setup.txt` holds named blocks of commands that light the HUD first. `busy` gives a full Mech, dust of all four kinds, low energy, a hint card and an ion storm; `first` a hint card; `calm` ends the storm.
+- **Why not a bigger screen:** shots, clicks (`gclick` takes scale-3 coordinates on a 1280x720 window) and the loading check all read the screen's corner, and the game centres its window on the screen when it opens, so a bigger Xvfb would move everything. Smaller windows need no change to any of them.
+- **Seen on the first run** (client checked, 2026-11-06): `hud base` and `hud busy busy` each made a sheet of eight in about 18 s; afterwards the window was 1280x720 at the screen's corner at scale 3, the geometry `gclick` assumes (a click itself was not tried), and `hud x nosuch` was refused. The busy sheet shows the audit's clashes at every size: the storm warning drawn over the sensor's "No dust detected" at the top centre, and the tool module's name floating over a gap above the speed. At the smallest GUI (320 wide) "Mechanical Drill" runs off the right edge and the storm warning comes within a few pixels of the dust meter's numbers. Steps 2.1a and 2.1c fix these.
+
+**Test checklist:** `tools/heavy.sh tools/client-test/quick.sh start vrui1`, then `tools/client-test/quick.sh hud base`: a sheet of eight shots, each the whole game window and nothing else, labelled. `quick.sh hud busy busy`: the same with every meter lit. After either, `quick.sh shot after` is 1280x720 at scale 3 and `gclick` still lands where it did. `quick.sh hud x nosuch` says there is no such state.
+
+## UI 1.5b: a dot on each new design (2026-11-06)
+The second of two PRs for step 1.5 of the UI plan (`docs/design/ui.md`, "New designs"): the Replicator marks what a milestone just unlocked, as the vanilla recipe book does.
+- **The dot:** `Kit.newDot`, a 5 px white square in a dark outline (white, as the frame's cyan rivets hid a cyan one), drawn in front of items. It sits on the top left corner of a new design's slot, and near the top right of any category tab that holds one.
+- **Seen means shown:** a new row the list has drawn is remembered; the screen tells the server (`DesignsSeenPayload`, in pieces of at most 256 ids) when the tab changes or the screen closes. So the dots stay while the player looks, and are gone the next time. A tab's dot goes once its new rows have been shown. Rows scrolled past without being drawn keep their dot.
+- **Not here:** locked rows never carry a dot (a design is new only once its milestone is reached). JEI and the inventory's own tab bar are untouched.
+
+**Test checklist:** a new world: open the Replicator. The boot's designs and their tab carry a white dot. Close and reopen: gone. `/void_reclaimer milestone grant @s void_reclaimer:first_dust`, open the Replicator: First Dust's designs and their tabs have dots; the boot's don't. Switch to a tab with dots and back: that tab's dots are gone, the other tab's stay until it is opened. Scroll a long tab so a new row is never drawn, close, reopen: that row still has its dot. `/void_reclaimer designs new @s` agrees with what the screen shows. GUI scales 1 to 4: the dot stays on the slot's corner and the tab's edge.
+
+## UI 1.5a: new designs, kept by the server (2026-11-06)
+The first of two PRs for step 1.5 of the UI plan (`docs/design/ui.md`), new-unlock marks: the server now knows which designs are new. The next PR draws the dots.
+- **`replicator/NewDesigns`**, a new player attachment (`void_reclaimer:new_designs`; saved, kept on death, synced to the owner): the ids of the Replicator recipes unlocked but not yet shown in the list. `Replicator.store` fills it whenever the player's milestones change, so reaching one in play, a grant and `milestone grant` all count; a milestone taken away (`milestone revoke`) takes its designs back out. A save from before this has none, so an old world shows no dots. An id no recipe has any more is kept and simply never shows.
+- **`DesignsSeenPayload`** (client to server, at most 256 ids): the rows the screen showed lose their mark; an id that wasn't new changes nothing.
+- **Debug:** `/void_reclaimer designs new <player>` lists them; `designs seen <player>` marks all seen (`docs/debug-commands.md`).
+- **Tests:** `NewDesignsGameTests` (x 185k and 190k): the boot's designs are new for a new player and First Dust's aren't; granting First Dust marks its designs and no others'; revoking it takes them back; seeing one design clears only that one, and an unknown id is ignored. `NewDesignsTest` (fastTest): bare ids are ours, unknown ones kept, an old save starts empty, a save round-trips, and removing nothing keeps the same data so nothing is synced.
+
+**Test checklist:** a new world: `/void_reclaimer designs new @s` lists the four boot designs. `/void_reclaimer milestone grant @s first_dust`: the list grows by First Dust's designs. `/void_reclaimer designs seen @s`: none left. Nothing on screen changes yet.
+
+## UI 1.4a: objectives in the order of play (2026-11-06)
+The first of two PRs for step 1.4 of the UI plan (`docs/design/ui.md`): the Objectives panel at the top of the Logs tab now reads in the order a player meets the milestones. The panel lists them by milestone order, and the built-in orders had drifted from `docs/progression.md`'s order of play.
+- **Diversified (two kinds) now comes before First Structure**, whose Backup Core takes all four dusts: orders 2 and 3, were 3 and 2. `docs/progression.md` swaps its rows 3 and 4 to match.
+- **The first three Dyson tiers sit between Starship and Earth**: tier 1 at 51, tier 2 (which opens the portal) at 52, tier 3 at 61, after Earthfall (60); they were 100 to 102, after everything. So after Starship the panel shows Dyson tier 1, Dyson tier 2, Earthfall, where it used to show Earthfall, Restoration and the Climate Shield. Tier 4 stays at 103. `docs/progression.md` lists Earthfall as 7a and Dyson tier 3 as 7b.
+- Nothing opens or closes: an order only sorts the checks, the Logs and the panel. A datapack's own orders still win.
+- **Tests** (`ObjectivesTest`, full `test` task): the built-in orders follow the order of play; after Starship the next three are Dyson tiers 1 and 2, then Earthfall.
+
+**Test checklist:** a new world with one dust kind gathered: the Logs tab's Objectives read Diversified, First Structure, Expansion (it was First Structure first). `/void_reclaimer milestone grant @s starship` (with what comes before it): the Objectives read Dyson tier 1, Dyson tier 2, Earthfall.
+
+## UI 1.4b: the next objective on the HUD (2026-11-06)
+The second of two PRs for step 1.4 of the UI plan (`docs/design/ui.md`): the first of the Logs tab's Objectives is pinned on the HUD, as the owner chose (on by default, with a switch).
+- **Where:** top left, 4 px under the dust meter (`DustMeterLayer.bottom`: one 11 px row per dust kind, or nothing where the meter is hidden), and never above y 36, so on a narrow screen it clears the weather line and the Dust Sensor panel, which are centred at the top. Layout in `client/hud/PinnedObjectiveLayout`.
+- **What:** the objective's title in cyan, the line with its numbers ("143 / 200 of one kind of dust"), and a 2 px cyan bar, all 150 px wide; longer text is cut with an ellipsis. It changes when the server sends new objectives, about once a second while they change.
+- **When:** hidden with F1, F3 and while any screen is open (the Logs tab shows all three there). `hud.pinnedObjective = false` in `void_reclaimer-client.toml` turns it off. Objectives from another world never show in this one (`ClientObjectives` keeps the connection they came on).
+- **Tests:** `PinnedObjectiveLayoutTest` (fastTest): under the meter, below the top lines with no meter or a short one, clear of the crosshair on a 240 px tall screen, in the left half of a 320 px wide one, and the bar never spills.
+
+**Test checklist:** a new world: after the boot, "First Dust" and "0 / 1 kinds of dust" (or the like) show under the dust meter with an empty bar; gather dust and it moves on to the next. Open any screen: it goes, and comes back on close. F1 and F3 hide it. Set `pinnedObjective = false` in the client config: it goes. GUI scales 1 to 4: it never covers the dust meter, the weather line or the crosshair.
+
+## UI 2.2c: reduce flashing (2026-11-06)
+The third part of step 2.2 of the UI plan, HUD and Comfort options (`docs/design/ui.md`, "Config").
+- **The option:** `hud.reduceFlashing` in the client config, off by default. On, the HUD's blinking warnings are steady: the health bar is red all the time below a quarter, the empty energy cells are red all the time at low power, and the lost signal's countdown stays on screen. The static of a weak link or an ion storm keeps one still pattern instead of a new one every tick, still denser the weaker the signal.
+- **How:** `client/hud/Flashing` holds the blink and the static's seed as pure functions, read by `HealthBarLayer`, `EnergyBarLayer` and `StaticLayer`.
+- **Not covered:** a wreck's distant blink (`RelicBeaconRenderer`, a second's fade once in 5 seconds), the holograms' flicker (85 to 100% brightness) and a body's Running Lights. The first two are slow fades; Running Lights blink in a pattern the player chose by fitting them, read from data (`LightPattern`), so a pattern could flash fast: an idea for the owner below.
+- **The owner's rule** (`docs/design/ui.md`, "Style guide": motion only for meaning, and it obeys reduce flashing) has nothing else to cover yet: there is no boot animation or alarm.
+- **Test:** `FlashingTest` checks a warning blinks, shows all the time with less flashing, and the static keeps one seed; with `shown` ignoring the option it fails ("a warning reduced to steady shows at tick 5"). Not seen in the client: a blink needs shots timed apart.
+
+## UI 1.7: every respawn card reachable (2026-11-06)
+Step 1.7 of the UI plan (`docs/design/ui.md`), the last of Phase 1: the death screen's "Restore at" cards no longer drop the ones that don't fit.
+- **Paging:** as many cards show as fit under "Restore at:"; when some don't, a "+N more" button under them shows the next page, the last page ending on the last card, and there it reads "Back to the first". Before, a fifth Backup Core or shell on a 240 px tall screen simply wasn't there.
+- **Mouse wheel:** over the cards it moves them one at a time, stopping at the ends.
+- **Keyboard:** cards out of view are hidden, so Tab skips them; Enter or Space now chooses the focused card (it did nothing before) and presses the more button.
+- **Tests:** `RespawnCardsTest` (fastTest): cards that fit all show; when they don't, the button fits under them on the shortest screen, and one too many gives its slot to the button; paging reaches every card and goes back to the first; the wheel stops at the ends.
+
+**Test checklist:** `/void_reclaimer milestone grant @s void_reclaimer:expansion`, place five Backup Cores and charge them (or give a test world several), set the GUI scale so the window is 240 px tall (1280x720 at scale 3), then `/kill`. "Restore at:" lists the spawn card and three or four cores, then "+N more". Press it: the next cores. On the last page it reads "Back to the first". Scroll over the cards: they move one at a time. Tab to a card and press Enter: it lights as chosen; respawn: you wake at that core. On a tall window every card shows and there is no button.
+
+**Checked:** `RespawnCardsTest` 7/7 in fastTest. Faults caught: the last page not wrapping to the first, the wheel running past the first card, and the more button's room left out (caught at 64 px of room, after the test was made to try every room from 44 to 400 px; at 146 px both answers were 4). Not yet seen in the client: the death screen needs several owned, charged Backup Cores, so it is checked with the HUD sweep's client run (`ui-hud-sweep.md`).
+
+## UI 1.6b: scroll bars on the Replicator's lists (2026-11-06)
+The second of two PRs for step 1.6 of the UI plan (`docs/design/ui.md`): the design list and the log list show how much is out of view.
+- **`client/screen/ScrollBar`** (pure): the track, the thumb's size (how much of the list is in view, never under 8 px so a long list's thumb is easy to grab) and place, and the offset for a mouse height. **`Kit.scrollBar`** draws it: a dark track and a steel thumb, cyan while held.
+- **The Replicator:** each list's bar stands in the 8 px gap right of its box. Drag the thumb, or press the track and the thumb's middle jumps there; the mouse wheel still scrolls. A list that fits shows none. The bars replace the "1-5/12" count that sat under the lists.
+- **Tests:** `ScrollBarTest` (fastTest): no bar for a list that fits; the thumb's size follows the share in view and stays grabbable; it runs the whole track, and an offset out of range still draws inside; holding a grabbed thumb still keeps every offset of lists of 6, 12, 37 and 500 rows; dragging past the ends stops there; a press on the track centres the thumb.
+
+**Test checklist:** a world with Expansion granted: the Replicator's busiest tab shows a bar right of the list, its thumb about half the track for 10 designs. Drag it down: the rows follow and stop at the last. Press low on the track: the thumb jumps there. The mouse wheel still scrolls and the thumb follows. A tab whose designs fit shows no bar. The Logs tab: with more than four logs, the same bar beside the log list. GUI scales 1 to 4: the bar never touches the list's box or the right column.
+
+## UI 1.2: the milestone toast says what to do (2026-11-06)
+The second step of the UI plan (`docs/design/ui.md`). The toast for a reached milestone said "New log entry" and the log's title on vanilla's advancement sprite, and left the player to guess where to look. It now says what the milestone brought and the bound key that opens it.
+- **The card:** a new `Kit.card` (the kit's plum in a steel rim and a dark outline, with a cyan bar down the left), 180 px wide, growing with its text: the log title in cyan, then "+4 new designs. Press R to open the Replicator.", "A new design. Press R …" or, for a milestone with no designs (relic logs, Dyson tiers 1 and 4, paints, the shield's thanks), "Press R to read it in the Logs." The key is a keybind component, so it names the key as bound. The count is the client's Replicator recipes with that milestone, so a datapack's own designs count. The 1.3 hint card will use the same `Kit.card`.
+- **It goes when it has done its job:** opening the Replicator after the toast showed hides it; otherwise it stays 10 s (was 6) times the Notification Time option. A toast that arrives while the Replicator is open stays its full time.
+- **R goes where the toast points:** while a log-only toast waits (and no design toast), the Replicator key opens the Logs tab (`ClientReplicatorController.start`).
+- `toast.void_reclaimer.log` ("New log entry") is gone; `toast.void_reclaimer.design`, `.designs` and `.read` replace it.
+- **`MilestoneToastTextTest`:** which line for 0, 1 and N designs, the Replicator key as the argument, each line's placeholders matching its arguments (count before key), the design count per milestone, and the card's height growing with wrapped lines.
+
+**Test checklist (client):**
+1. A fresh survival world: the boot toast reads "Log 0001: Boot" (cyan) over "+4 new designs. Press R to open the Replicator." on the kit card, at GUI scales 1 to 4. Press R: the Recipes tab opens and the toast slides away.
+2. `/void_reclaimer milestone grant @s void_reclaimer:starship`: a toast counts Starship's designs. Wait 10 s without opening anything: it goes.
+3. Grant a milestone with no designs (`... schematic_ark_white` has one; `... shield_thanks` has none): "Press R to read it in the Logs."; R opens the Logs tab.
+4. With the Replicator open, grant a milestone: the toast shows over the screen for its full 10 s.
+5. Rebind Open Replicator to O in Controls; the next toast says O.
+6. Accessibility, Notification Time 2x: the toast stays 20 s.
+
+## UI 1.6a: the Replicator says why it can't make something (2026-11-06)
+The first of two PRs for step 1.6 of the UI plan (`docs/design/ui.md`). An unlocked design whose Replicate button is off now says why, in caution amber at the top of the detail box under the list (up to two lines; the description keeps the lines left):
+- "The queue is full: wait for a job to finish."
+- "Needs room for 950 Metallic; you can hold 200. Storage Pods and Dust Compressors add room." A price bigger than the body holds comes before any shortage, since no amount of gathering pays it.
+- "Needs 830 more Metallic." The first kind short, in the price's order.
+- "Needs 2 more Iron Ingot." An item the job takes, once the dust is there.
+- The rule is `replicator/WhyNot`, pure, with `WhyNotTest` (runs in `fastTest`): each reason, their order, and nothing to say when the design can be queued, a hair under the price included (as `DustCost.canAfford` has it).
+
+**Test checklist:** a new world: select a design you can't afford: the amber line says how much more of which dust. `/void_reclaimer dust set @s metallic 0` and pick the Mech frame or another big price: "Needs room for …". Queue five jobs: "The queue is full". A recipe with items (a Fabricator part) with none held: "Needs N more …". Everything you can make: no amber line, and the description fills the box as before.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
