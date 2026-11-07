@@ -18,7 +18,8 @@ import net.minecraft.util.FormattedCharSequence;
 /**
  * The hint card (docs/design/ui.md, "Hints"): a kit card centred above the hotbar with the hint's title and text, which names the bound
  * keys. The server says when to show it and when the player has done what it teaches; it goes by itself after the hint's seconds times
- * the player's Notification Time. One at a time: a new hint replaces the card on show.
+ * the player's Notification Time. One at a time: a new hint replaces the card on show. It keeps over the hotbar while the stacks beside it
+ * reach its height, as at a Helm ({@link HintCardLayout#width}).
  */
 public final class HintCardLayer {
     private static final int TEXT = 0xFFF4F6F7;
@@ -63,7 +64,7 @@ public final class HintCardLayer {
             return;
         }
         Font font = mc.font;
-        int width = HintCardLayout.width(graphics.guiWidth());
+        int width = HintCardLayout.width(graphics.guiWidth(), graphics.guiHeight(), besideTop(mc, graphics.guiHeight()));
         if (width != splitFor) {
             int textWidth = HintCardLayout.textWidth(width);
             title = font.split(hint.title(showing), textWidth);
@@ -84,5 +85,17 @@ public final class HintCardLayer {
             graphics.drawString(font, line, x + HintCardLayout.TEXT_X, lineY, TEXT, false);
             lineY += HintCardLayout.LINE;
         }
+    }
+
+    /**
+     * The highest top of what stands beside the hotbar: the stack right of it, drawn just before the card this frame, and at a Helm the
+     * attitude box left of it with its rows.
+     */
+    private static int besideTop(Minecraft mc, int guiHeight) {
+        int top = RightOfHotbarLayer.top();
+        if (mc.player != null && com.voidreclaimer.client.input.ClientPilotController.isPiloting(mc.player)) {
+            top = Math.min(top, HudSlots.attitudeTop(guiHeight, com.voidreclaimer.client.input.ClientPilotController.readout().onShip()));
+        }
+        return top;
     }
 }
