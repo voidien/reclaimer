@@ -28,6 +28,8 @@ public final class BuiltinCodex {
     public static final ResourceKey<CodexEntry> DUST = key("dust");
     public static final ResourceKey<CodexEntry> DUST_SENSOR = key("dust_sensor");
     public static final ResourceKey<CodexEntry> REPLICATOR = key("replicator");
+    /** The AI core glyph, a GUI sprite: the Replicator's own mark, on its Codex page and its JEI category. */
+    public static final ResourceLocation AI_CORE = VoidReclaimer.id("icon/ai_core");
     public static final ResourceKey<CodexEntry> BODY = key("body");
     public static final ResourceKey<CodexEntry> TOOLS = key("tools");
     public static final ResourceKey<CodexEntry> BACKUP_CORE = key("backup_core");
@@ -69,8 +71,9 @@ public final class BuiltinCodex {
         map.put(DUST, entry(DUST, BASICS, Milestones.AWAKENING, 20, "metallic_grains", List.of(), null, null));
         map.put(DUST_SENSOR, entry(DUST_SENSOR, BASICS, Milestones.AWAKENING, 30, "dust_sensor", List.of("key.void_reclaimer.sensor_pulse"), null,
                 "dust_sensor", "key.void_reclaimer.sensor_pulse"));
-        map.put(REPLICATOR, entry(REPLICATOR, MAKING, Milestones.AWAKENING, 40, null, List.of("key.void_reclaimer.replicator"), null, null,
-                "key.void_reclaimer.replicator"));
+        // The Replicator is built into the AI and has no item, so its page draws the AI core glyph (the owner's answer of 2026-11-07).
+        map.put(REPLICATOR, withSprite(entry(REPLICATOR, MAKING, Milestones.AWAKENING, 40, null, List.of("key.void_reclaimer.replicator"), null,
+                null, "key.void_reclaimer.replicator"), AI_CORE));
         // The assembly key is unbound by default (the Body tab has a button), so the text names the tab and the list shows the key.
         map.put(BODY, entry(BODY, SELF, Milestones.AWAKENING, 50, "drone_hull", List.of("key.void_reclaimer.assembly"), null, null));
         map.put(TOOLS, entry(TOOLS, MAKING, Milestones.FIRST_DUST, 60, "mechanical_drill", List.of("key.void_reclaimer.module_wheel"), null,
@@ -85,6 +88,11 @@ public final class BuiltinCodex {
                         "key.void_reclaimer.free_look")));
         map.put(EARTH, entry(EARTH, RESTORATION, Milestones.EARTHFALL, 120, "portal_frame", List.of(), "terraforming_spire", "terraforming_spire"));
         return map;
+    }
+
+    private static CodexEntry withSprite(CodexEntry page, ResourceLocation sprite) {
+        return new CodexEntry(page.after(), page.order(), page.icon(), page.keys(), page.ponder(), page.recipes(), page.title(), page.text(),
+                page.category(), Optional.of(sprite));
     }
 
     private static String[] with(String[] first, String... more) {
