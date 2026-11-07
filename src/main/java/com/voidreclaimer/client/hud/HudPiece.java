@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,11 +11,14 @@ import net.minecraft.util.FormattedCharSequence;
 
 /**
  * One thing in a HUD slot this frame (docs/design/ui.md, "HUD slots"): how wide and tall it is, and how to draw it at (x, y) in
- * {@code room} px of width. The slot places it ({@link HudSlots}); the piece only draws, and is cut to the room when wider.
+ * {@code room} px of width. The slot places it ({@link HudSlots}); the piece only draws, and is cut to the room when wider
+ * (or, from {@link #fitted}, shown in a shorter form or wrapped).
  */
 public record HudPiece(int width, int height, Drawer drawer) {
     /** A line of text and the space under it. */
     public static final int ROW = 10;
+    /** The most rows a line wraps onto when even its shortest form is wider than its slot ({@link #fitted}). */
+    public static final int MAX_ROWS = 3;
     private static final String CUT = "...";
 
     /** Draws a piece at its place: {@code x} is the slot's left edge and {@code room} its width. */
@@ -42,6 +46,41 @@ public record HudPiece(int width, int height, Drawer drawer) {
             FormattedCharSequence shown = cut(font, text, room);
             graphics.drawString(font, shown, x + room - font.width(shown), y, colour);
         });
+    }
+
+    /**
+     * A line in its first form that fits in {@code room}, the forms given longest first, against the slot's right edge or from its left
+     * (docs/design/ui.md, "HUD slots"). When none fits, the last wraps onto as many rows as it needs, up to {@link #MAX_ROWS}, rather than
+     * being cut; past that it is cut.
+     */
+    public static HudPiece fitted(int room, int colour, boolean right, Component... forms) {
+        Font font = Minecraft.getInstance().font;
+        int[] widths = new int[forms.length];
+        for (int i = 0; i < forms.length; i++) {
+            widths[i] = font.width(forms[i]);
+        }
+        Component form = forms[firstFitting(room, widths)];
+        List<FormattedCharSequence> rows = font.width(form) <= room ? List.of() : font.split(form, Math.max(1, room));
+        if (rows.size() < 2 || rows.size() > MAX_ROWS) {
+            return right ? right(form, colour) : line(form, colour);
+        }
+        int width = rows.stream().mapToInt(font::width).max().orElse(0);
+        return new HudPiece(width, ROW * rows.size(), (graphics, x, y, slotRoom) -> {
+            for (int i = 0; i < rows.size(); i++) {
+                FormattedCharSequence row = rows.get(i);
+                graphics.drawString(font, row, right ? x + slotRoom - font.width(row) : x, y + i * ROW, colour);
+            }
+        });
+    }
+
+    /** Which of a line's forms, {@code widths} wide and longest first, shows in {@code room}: the first that fits, or the last. */
+    static int firstFitting(int room, int... widths) {
+        for (int i = 0; i < widths.length; i++) {
+            if (widths[i] <= room) {
+                return i;
+            }
+        }
+        return widths.length - 1;
     }
 
     /** {@code text} as drawn in {@code room} px: whole when it fits, otherwise cut and ended with "...", keeping its style. */

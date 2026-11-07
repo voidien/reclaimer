@@ -20,8 +20,12 @@ import org.junit.jupiter.api.Test;
 class HudSlotsTest {
     /** Width and height of each GUI size checked. */
     private static final int[][] SCREENS = {{320, 240}, {480, 270}, {960, 540}};
-    /** Right of the hotbar at its tallest: dampener, speed, afterburner, tether, then the tool module (an item icon and its name). */
-    private static final int[] RIGHT_OF_HOTBAR = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, ModuleHudLayer.HEIGHT};
+    /**
+     * Right of the hotbar at its tallest: a flight warning wrapped onto two rows, the speed to a ship with a long name wrapped as far as a
+     * line wraps, the afterburner, the tether, then the tool module (an item icon and its name).
+     */
+    private static final int[] RIGHT_OF_HOTBAR = {2 * HudPiece.ROW, HudPiece.MAX_ROWS * HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
+            ModuleHudLayer.HEIGHT};
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows wrapped into two, the thrusters, energy, fuel, the two holds and
      * the speed, then the tether and the tool module.

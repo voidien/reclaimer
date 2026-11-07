@@ -81,19 +81,22 @@ public final class FlightHudLayer {
 
     /**
      * The readout's lines for the stack right of the hotbar, lowest first: the dampener or a warning, the speed, and the afterburner while
-     * it is warm. Nothing while the thrusters are off.
+     * it is warm. Nothing while the thrusters are off. A line wider than {@code room} shows its short form, or wraps.
      */
-    static void pieces(Player player, List<HudPiece> out) {
+    static void pieces(Player player, int room, List<HudPiece> out) {
         if (!ThrusterFlight.isActive(player)) {
             return;
         }
         Component status;
+        Component shortStatus = null;
         int color;
         if (!Energy.canPowerSystems(player)) {
             status = Component.translatable("hud.void_reclaimer.thrusters_offline");
+            shortStatus = Component.translatable("hud.void_reclaimer.thrusters_offline.short");
             color = COLOR_WARNING;
         } else if (ThrusterFlight.weight(player) > 0.0 && !player.getData(ModAttachments.FLIGHT_SETTINGS).dampener()) {
             status = Component.translatable("hud.void_reclaimer.falling");
+            shortStatus = Component.translatable("hud.void_reclaimer.falling.short");
             color = COLOR_WARNING;
         } else if (ThrusterFlight.weight(player) > 0.0 && FlightStats.of(player).acceleration() < ThrusterFlight.weight(player)) {
             status = Component.translatable("hud.void_reclaimer.too_heavy");
@@ -106,23 +109,26 @@ public final class FlightHudLayer {
             color = COLOR_NORMAL;
         } else if (player.getData(ModAttachments.FLIGHT_SETTINGS).dampener()) {
             status = Component.translatable("hud.void_reclaimer.dampener_on");
+            shortStatus = Component.translatable("hud.void_reclaimer.dampener_on.short");
             color = COLOR_NORMAL;
         } else {
             status = Component.translatable("hud.void_reclaimer.dampener_off");
+            shortStatus = Component.translatable("hud.void_reclaimer.dampener_off.short");
             color = COLOR_DIM;
         }
-        out.add(HudPiece.line(status, color));
+        out.add(shortStatus == null ? HudPiece.fitted(room, color, false, status) : HudPiece.fitted(room, color, false, status, shortStatus));
 
         double speed = player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND;
-        out.add(HudPiece.line(speedLine(speed, player), COLOR_NORMAL));
+        out.add(HudPiece.fitted(room, COLOR_NORMAL, false, speedLine(speed, player)));
 
         // Above the speed: how much burn is left, or how far it has to cool.
         AfterburnerState burner = player.getData(ModAttachments.AFTERBURNER);
         if (burner.heat() > 0f) {
             int percent = Math.round(burner.heat() * 100f);
-            Component line = burner.overheated() ? Component.translatable("hud.void_reclaimer.afterburner_cooling", percent)
-                    : Component.translatable("hud.void_reclaimer.afterburner", 100 - percent);
-            out.add(HudPiece.line(line, burner.overheated() ? COLOR_WARNING : COLOR_NORMAL));
+            String key = burner.overheated() ? "hud.void_reclaimer.afterburner_cooling" : "hud.void_reclaimer.afterburner";
+            int shown = burner.overheated() ? percent : 100 - percent;
+            out.add(HudPiece.fitted(room, burner.overheated() ? COLOR_WARNING : COLOR_NORMAL, false, Component.translatable(key, shown),
+                    Component.translatable(key + ".short", shown)));
         }
     }
 }
