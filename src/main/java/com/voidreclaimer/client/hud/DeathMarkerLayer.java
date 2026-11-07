@@ -41,7 +41,7 @@ public final class DeathMarkerLayer {
         int height = graphics.guiHeight();
         ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), target.subtract(eyes).normalize(),
                 mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
-        graphics.fill(point.x() - 2, point.y() - 2, point.x() + 2, point.y() + 2, COLOR);
+        MarkerShape.DEATH.draw(graphics, point.x(), point.y(), COLOR);
         Component label = Component.translatable("hud.void_reclaimer.death_marker", Math.round(distance));
         int textWidth = font.width(label);
         int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);

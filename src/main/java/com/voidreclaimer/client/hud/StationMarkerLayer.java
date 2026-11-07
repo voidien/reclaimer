@@ -39,7 +39,7 @@ public final class StationMarkerLayer {
             double distance = eyes.distanceTo(target);
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), target.subtract(eyes).normalize(),
                     mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
-            graphics.fill(point.x() - 2, point.y() - 2, point.x() + 2, point.y() + 2, COLOR);
+            MarkerShape.STATION.draw(graphics, point.x(), point.y(), COLOR);
             Component label = Component.translatable("hud.void_reclaimer.station_marker", station.name(), Math.round(distance));
             int textWidth = font.width(label);
             int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);

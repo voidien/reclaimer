@@ -51,7 +51,7 @@ public final class WreckFinderLayer {
             WreckFinder.Mark mark = nearest.get(i);
             int colour = mark.home() ? HOME : mark.wreck() ? WRECK : SHELL;
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
-            graphics.fill(point.x() - 2, point.y() - 2, point.x() + 2, point.y() + 2, colour);
+            MarkerShape.WRECK.draw(graphics, point.x(), point.y(), colour);
             if (i < LABELLED) {
                 Component label = Component.translatable(mark.home() ? "hud.void_reclaimer.wreck_finder.home" : mark.wreck() ? "hud.void_reclaimer.wreck_finder.wreck" : "hud.void_reclaimer.wreck_finder.shell", Math.round(mark.at().distanceTo(eyes)));
                 int textWidth = mc.font.width(label);

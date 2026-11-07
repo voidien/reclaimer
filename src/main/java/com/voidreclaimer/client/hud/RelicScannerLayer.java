@@ -51,7 +51,7 @@ public final class RelicScannerLayer {
             Vec3 at = Vec3.atCenterOf(mark.at());
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), at.subtract(eyes).normalize(), mc.options.fov().get(),
                     graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
-            graphics.fill(point.x() - 2, point.y() - 2, point.x() + 2, point.y() + 2, COLOUR);
+            MarkerShape.RELIC.draw(graphics, point.x(), point.y(), COLOUR);
             String size = RelicScanner.Size.values()[Mth.clamp(mark.size(), 0, RelicScanner.Size.values().length - 1)].name().toLowerCase(Locale.ROOT);
             Component label = Component.translatable("hud.void_reclaimer.relic_scanner", Component.translatable("hud.void_reclaimer.relic_scanner." + size), Math.round(at.distanceTo(eyes)));
             int width = mc.font.width(label);
