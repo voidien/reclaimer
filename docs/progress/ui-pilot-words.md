@@ -1,0 +1,12 @@
+## UI 5.2a: the pilot's axis rows in words, and the steering mode (2026-11-07)
+- The plan's 5.2 ("labels instead of axis codes"), first part. Right of the hotbar at a Helm, the twelve codes ("F B R L U D", "RR RL NU ND YL YR") are now words: FWD BACK LEFT RIGHT UP DOWN, each lit by the ship's reach that way, and ROLL L R, PITCH U D, YAW L R, where the axis word is lit when both ways are covered, partly lit when either has any, and each letter by its own way.
+- A row too wide for its room breaks between groups, never inside one (`PilotHudLayer.rows`, as few rows as fit, each as full as it can be). Where the words take more than two rows (GUI 320: three each, which pushed the stack into the top centre under a boss bar), the row shows its short form, codes in pairs: "F B  L R  U D" and "RL RR  PU PD" over "YL YR" (`PilotHudLayer.inWords`). From GUI 480 up the words show. `HudSlotsTest`'s tallest pilot stack is two rows per axis row plus the steering row, and finds no overlap.
+- New row above the speed: "Steering MOUSE" or "Steering AIM" (short "STR MOUSE", "STR AIM"), from the player's flight settings, so no new network data.
+- Tests: `PilotHudLayerTest` (rows, colours, every way shown once in each form), `HudShortFormsTest` (the codes fit two rows on GUI 320, the words show at GUI 480, the steering short forms fit), `HudSlotsTest` (the taller stack). Faults in `rows`, the colours and the fallback were each caught.
+- Seen in the client (vrui1, `scene ship`, `debug sit`): "FWD BACK LEFT RIGHT" over "UP DOWN", "ROLL L R  PITCH U D" over "YAW L R", BACK dim on a ship with no thruster that way, "Steering MOUSE".
+- **In-game checklist:** sit at a Helm on a vessel: the rows read in words, lit where thrusters face; at the smallest GUI (scale 4 on 1280x720 is 320 wide) the codes show in pairs; press the steering key: the row switches between MOUSE and AIM.
+- Still to come in 5.2: the vessel's name, docked state, a prograde marker, vertical speed on Earth.
+
+## Decisions pending (for the owner)
+- **The words** (made without the owner): pushes as FWD BACK LEFT RIGHT UP DOWN; turns as ROLL, PITCH and YAW, each with its two ways as letters (the key names say "Nose Up", the HUD's attitude line already says PIT, so PITCH). Short forms keep codes like the rest ("STR MOUSE", beside "DMP ON", "THR 4"); the turn codes became RL RR PU PD YL YR (was NU ND), to match PITCH.
+- **The steering row always shows, in the normal colour** (made without the owner): it is a mode, not an on/off.
