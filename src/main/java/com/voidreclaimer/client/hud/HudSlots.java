@@ -1,5 +1,7 @@
 package com.voidreclaimer.client.hud;
 
+import java.util.List;
+
 /**
  * Where the HUD's stacking slots sit (docs/design/ui.md, "HUD slots"). A slot holds pieces in a fixed order, each placed against the one
  * before it, so two never overlap however many show, and each is cut to the room the slot has. Plain numbers, so the overlap test
@@ -23,6 +25,23 @@ public final class HudSlots {
     public static final int UNDER_BOSS = 3;
     /** Between the stack at the top centre and the dust meter at the top left. */
     public static final int BESIDE_METER = 4;
+    /**
+     * Where vanilla starts the stacks over the hotbar's two halves ({@code Gui.leftHeight} and {@code rightHeight}): the next 9 px row
+     * there is drawn from {@code guiHeight} less the height, and each row adds 10 to it.
+     */
+    public static final int OVER_HOTBAR = 39;
+    /** The ten energy cells, ending at the hotbar's right end. */
+    public static final int ENERGY_WIDTH = 81;
+    /** Vanilla's chat ends this far over the screen's bottom. */
+    public static final int CHAT_BOTTOM = 40;
+    /** Between the chat and what it rises over. */
+    public static final int CHAT_GAP = 1;
+    /** Half the pilot's attitude box, and the rows over it while on a ship (the heading, then pitch and roll). */
+    public static final int ATTITUDE_HALF = 22;
+    public static final int ATTITUDE_ROWS = 2;
+    /** Between the attitude box's outline and the hotbar's left end, and between it and the screen's bottom. */
+    public static final int ATTITUDE_BESIDE = 10;
+    public static final int ATTITUDE_ABOVE = 13;
 
     private HudSlots() {}
 
@@ -81,5 +100,76 @@ public final class HudSlots {
             edge += heights[i];
         }
         return tops;
+    }
+
+    /** Whether a health bar {@code healthWidth} wide, from the hotbar's left end, ends at least a pixel short of the energy cells. */
+    public static boolean healthBesideEnergy(int healthWidth) {
+        return healthWidth + 1 < 2 * HOTBAR_HALF - ENERGY_WIDTH;
+    }
+
+    /**
+     * The stack over the hotbar's right half ({@code Gui.rightHeight}) once a health bar {@code healthWidth} by {@code healthHeight} is drawn
+     * from {@code leftHeight}: as it was while the bar ends beside the energy cells, otherwise high enough that the cells' 9 px end a pixel
+     * over the bar's outline.
+     */
+    public static int rightHeightOverHealth(int rightHeight, int leftHeight, int healthWidth, int healthHeight) {
+        return healthBesideEnergy(healthWidth) ? rightHeight : Math.max(rightHeight, leftHeight + healthHeight + 2);
+    }
+
+    /** The centre of the pilot's attitude box, left of the hotbar near the screen's bottom. */
+    public static int attitudeX(int guiWidth) {
+        return guiWidth / 2 - HOTBAR_HALF - ATTITUDE_BESIDE - ATTITUDE_HALF - 1;
+    }
+
+    public static int attitudeY(int guiHeight) {
+        return guiHeight - ATTITUDE_ABOVE - ATTITUDE_HALF - 1;
+    }
+
+    /** The top of the attitude box's outline, or of the rows over it while on a ship. */
+    public static int attitudeTop(int guiHeight, boolean onShip) {
+        int box = attitudeY(guiHeight) - ATTITUDE_HALF - 1;
+        return onShip ? box - 1 - ATTITUDE_ROWS * HudPiece.ROW : box;
+    }
+
+    /** Something at the bottom of the screen the chat rises over: from x {@code left} rightward, its top at {@code top}. */
+    public record Below(int left, int top) {}
+
+    /** The stack over the hotbar's left half, from vanilla's {@code Gui.leftHeight}: its top is a row under where the next row would go. */
+    public static Below overHotbarLeft(int guiWidth, int guiHeight, int leftHeight) {
+        return new Below(guiWidth / 2 - HOTBAR_HALF, guiHeight - leftHeight + HudPiece.ROW);
+    }
+
+    /** The stack over the hotbar's right half (the energy cells, vanilla's air), from {@code Gui.rightHeight}. */
+    public static Below overHotbarRight(int guiWidth, int guiHeight, int rightHeight) {
+        return new Below(guiWidth / 2 + HOTBAR_HALF - ENERGY_WIDTH, guiHeight - rightHeight + HudPiece.ROW);
+    }
+
+    /** The chat's right edge: from {@code posX}, its lines {@code chatWidth} wide in a background 12 px wider, all at {@code scale}. */
+    public static int chatRight(int posX, int chatWidth, double scale) {
+        return posX + (int) Math.ceil((Math.ceil(chatWidth / scale) + 12) * scale);
+    }
+
+    /**
+     * Where the chat's lowest line ends: vanilla's {@link #CHAT_BOTTOM} over the screen's bottom, or a pixel over the highest top of what
+     * it reaches below. The chat starts at the screen's left edge, so it reaches what starts left of {@code chatRight}.
+     */
+    public static int chatBottom(int chatRight, int guiHeight, List<Below> below) {
+        int bottom = guiHeight - CHAT_BOTTOM;
+        for (Below thing : below) {
+            if (chatRight > thing.left()) {
+                bottom = Math.min(bottom, thing.top() - CHAT_GAP);
+            }
+        }
+        return bottom;
+    }
+
+    /**
+     * The Y for NeoForge's chat event ({@code CustomizeGuiOverlayEvent.Chat}, given {@code posY}) that ends the chat at {@code bottom}, or
+     * {@code posY} when that is as high already. NeoForge 21.1 moves the chat by the change in Y divided by the chat's scale, so the change
+     * is multiplied back.
+     */
+    public static int chatPosY(int posY, int guiHeight, int bottom, double scale) {
+        int vanilla = guiHeight - CHAT_BOTTOM;
+        return Math.min(posY, vanilla - (int) Math.ceil((vanilla - bottom) * scale));
     }
 }

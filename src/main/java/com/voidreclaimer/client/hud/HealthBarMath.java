@@ -22,8 +22,23 @@ public final class HealthBarMath {
     public static final float SEGMENT = 100f;
     /** Notches closer than this many pixels are left out, so a huge bar doesn't turn into a comb. */
     public static final int MIN_NOTCH_GAP = 3;
+    /** The numbers sit this far over the bar's top. */
+    public static final int NUMBERS_ABOVE = 10;
 
     private HealthBarMath() {}
+
+    /**
+     * The bar's top, given vanilla's {@code Gui.leftHeight}: it ends where vanilla's 9 px hearts, drawn from {@code guiHeight - leftHeight},
+     * ended.
+     */
+    public static int top(int guiHeight, int leftHeight, int height) {
+        return guiHeight - leftHeight + 9 - height;
+    }
+
+    /** How much of {@code Gui.leftHeight} the bar and its numbers take: the next 9 px row there (vanilla's armour) ends a pixel over the numbers. */
+    public static int taken(int height) {
+        return height + NUMBERS_ABOVE + 1;
+    }
 
     /** 0 for the starter body up to 1 for a huge one, on a log scale. */
     public static float size(float maxHealth) {
