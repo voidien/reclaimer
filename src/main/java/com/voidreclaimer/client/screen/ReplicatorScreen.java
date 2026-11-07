@@ -866,6 +866,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // Controls waiting for a key takes every mouse button first, over the tabs and buttons too, as vanilla's key binds screen does.
+        if (codexView() && codex.mouseBinds(codexPage, button)) {
+            return true;
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -1048,6 +1052,15 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        // A modifier let go alone while Controls waits becomes the key (KeyCapture).
+        if (codexView() && codex.keyReleased(codexPage, keyCode)) {
+            return true;
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     /**
