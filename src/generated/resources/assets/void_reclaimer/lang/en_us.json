@@ -1364,7 +1364,7 @@
   "narrator.void_reclaimer.body.socket": "%s: %s. Socket %s of %s",
   "narrator.void_reclaimer.fabricator.position": "Recipe %s of %s",
   "narrator.void_reclaimer.journal.position": "Entry %s of %s",
-  "narrator.void_reclaimer.queue.job": "Cancel %s: %s%% made. Job %s of %s",
+  "narrator.void_reclaimer.queue.job": "%s: %s%% made. Job %s of %s",
   "narrator.void_reclaimer.recipe.cost": "%s %s",
   "narrator.void_reclaimer.recipe.locked": "Locked. %s",
   "narrator.void_reclaimer.recipe.new": "New design",

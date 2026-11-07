@@ -17,11 +17,11 @@ public final class RecipeRows {
     public static final String POSITION = "narrator.void_reclaimer.recipe.position";
     public static final String JOURNAL_POSITION = "narrator.void_reclaimer.journal.position";
     public static final String FABRICATOR_POSITION = "narrator.void_reclaimer.fabricator.position";
-    /** A queued job: what Enter does to it (cancel), what it makes, how far along it is, and where it is. */
+    /** A queued job: what it makes, how far along it is, and where it is. */
     public static final String JOB = "narrator.void_reclaimer.queue.job";
     /** A row of the body's socket tree: the socket, the section in it, and where the row is. */
     public static final String SOCKET = "narrator.void_reclaimer.body.socket";
-    /** Said after a socket whose details the panel shows, as Enter on it again closes them. */
+    /** Said after a socket whose details the panel shows. */
     public static final String SOCKET_OPEN = "narrator.void_reclaimer.body.open";
     /** A part's place beside the socket tree: where it is among the places shown. */
     public static final String PART = "narrator.void_reclaimer.body.part";
@@ -91,11 +91,20 @@ public final class RecipeRows {
     }
 
     /**
-     * What the narrator reads for the queued job at {@code index} of {@code count}: that Enter cancels it, as its "x" does, what it makes,
-     * how much of it is made ({@code fraction}, 0 to 1, as a whole percent), and where it is in the queue (job 1 is being made).
+     * What the narrator reads for the queued job at {@code index} of {@code count}: what it makes, how much of it is made
+     * ({@code fraction}, 0 to 1, as a whole percent), and where it is in the queue (job 1 is being made). It says nothing of the key that
+     * cancels it ({@link #cancels}), as our text may not name a fixed key.
      */
     public static Component job(int index, int count, Component name, float fraction) {
         return Component.translatable(JOB, name, Math.round(Math.clamp(fraction, 0f, 1f) * 100), index + 1, count);
+    }
+
+    /**
+     * Whether a key pressed on a focused job cancels it, as its "x" does: Delete or Backspace (the owner's answer of 2026-11-07). Enter
+     * does nothing there, so a stray Enter can't lose a running job's progress.
+     */
+    public static boolean cancels(int key) {
+        return key == org.lwjgl.glfw.GLFW.GLFW_KEY_DELETE || key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE;
     }
 
     /**
