@@ -26,7 +26,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Decoding what comes out of a wreck, at any raised and lit Monolith. A log is a milestone with a {@code log_decoded} criterion, so it reaches the
- * Logs tab and its toast like any other, and a pack adds one with a data file. The clock is the world's, so a decode finishes even if you left.
+ * Codex's Journal and its toast like any other, and a pack adds one with a data file. The clock is the world's, so a decode finishes even if you left.
  */
 public final class Archives {
     private static final int TICKS_PER_SECOND = 20;

@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * The first objective, pinned at the top left under the dust meter (docs/design/ui.md, "Objectives"): its title, how far the player has
- * come, and a thin bar. The Logs tab lists the next three. On by default; the client config's {@code hud.pinnedObjective} turns it off.
+ * come, and a thin bar. The Codex's Journal lists the next three. On by default; the client config's {@code hud.pinnedObjective} turns it off.
  * Hidden with F1, F3 and while a screen is open. Layout in {@link PinnedObjectiveLayout}.
  */
 public final class PinnedObjectiveLayer {

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 
 /**
- * The milestones a player works toward next, for the Objectives panel at the top of the Logs tab (the owner's answers of 2026-11-04):
+ * The milestones a player works toward next, for the Objectives panel at the top of the Codex's Journal (the owner's answers of 2026-11-04):
  * in milestone order, those not reached whose own prerequisites are, leaving out discoveries (what a wreck teaches, relic logs). Pure.
  */
 public final class Objectives {
