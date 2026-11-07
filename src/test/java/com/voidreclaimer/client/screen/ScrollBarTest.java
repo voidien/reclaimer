@@ -39,9 +39,13 @@ class ScrollBarTest {
     void draggingTheThumbGivesBackItsOffset() {
         for (int total : new int[] {6, 12, 37, 500}) {
             ScrollBar bar = new ScrollBar(TOP, HEIGHT, 5, total);
+            int travel = HEIGHT - bar.thumbHeight();
+            // A list with more offsets than the thumb has pixels to travel can only come back to within one pixel's worth of rows.
+            int slack = bar.furthest() <= travel ? 0 : (int) Math.ceil((double) bar.furthest() / travel);
             for (int offset = 0; offset <= bar.furthest(); offset++) {
                 // Grabbed 3 px into the thumb and held still: the list stays where it is.
-                assertEquals(offset, bar.offsetAt(bar.thumbTop(offset) + 3, 3), "total " + total + ", offset " + offset);
+                int back = bar.offsetAt(bar.thumbTop(offset) + 3, 3);
+                assertEquals(offset, back, slack, "total " + total + ", offset " + offset);
             }
         }
     }
