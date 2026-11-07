@@ -1,0 +1,69 @@
+package com.voidreclaimer.helper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+
+/**
+ * What a held Helper Drone item shows in the world (pure): each linked block with the word for what it is, the legs of the route between
+ * them, and where a drone is flying in its current phase.
+ */
+public final class LinkMarks {
+    private LinkMarks() {}
+
+    /** A linked block and the lang key of its label. */
+    public record Mark(BlockPos pos, String key) {}
+
+    /** A leg of the route, from one linked block to the next. */
+    public record Leg(BlockPos from, BlockPos to) {}
+
+    private static final String KEY = "hud.void_reclaimer.helper.link.";
+
+    /** Every linked block, in the order the drone works them: where it takes from, then where it brings to. */
+    public static List<Mark> marks(HelperLinks links) {
+        List<Mark> marks = new ArrayList<>(3);
+        links.source().ifPresent(pos -> marks.add(new Mark(pos, KEY + "source")));
+        links.mine().ifPresent(pos -> marks.add(new Mark(pos, KEY + "mine")));
+        links.collect().ifPresent(pos -> marks.add(new Mark(pos, KEY + "collect")));
+        links.destination().ifPresent(pos -> marks.add(new Mark(pos, KEY + "destination")));
+        return marks;
+    }
+
+    /**
+     * The route the drone flies between its links: from its source or mine point to its destination. A collector brings its dust to its
+     * owner, who moves, so its route has no leg; a half-linked drone has none either.
+     */
+    public static List<Leg> legs(HelperLinks links) {
+        if (links.collecting()) {
+            return List.of();
+        }
+        Optional<BlockPos> from = links.source().or(links::mine);
+        if (from.isEmpty() || links.destination().isEmpty()) {
+            return List.of();
+        }
+        return List.of(new Leg(from.get(), links.destination().get()));
+    }
+
+    /**
+     * The linked block a drone is flying to in its current phase, or empty when it is idle, waiting or at work. A miner flying to rock
+     * shows its mine point: the rock it chose is near it, and only the server knows which.
+     */
+    public static Optional<BlockPos> heading(HelperLinks links, Ferry.Phase ferry, Mining.Phase mining, Collecting.Phase collecting) {
+        if (links.collecting()) {
+            return collecting == Collecting.Phase.TO_POINT ? links.collect() : Optional.empty();
+        }
+        if (links.mining()) {
+            return switch (mining) {
+                case TO_ROCK -> links.mine();
+                case TO_DESTINATION -> links.destination();
+                default -> Optional.empty();
+            };
+        }
+        return switch (ferry) {
+            case TO_SOURCE -> links.source();
+            case TO_DESTINATION -> links.destination();
+            default -> Optional.empty();
+        };
+    }
+}

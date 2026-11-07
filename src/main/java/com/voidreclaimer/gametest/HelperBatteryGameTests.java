@@ -219,7 +219,9 @@ public final class HelperBatteryGameTests {
                     // Low enough to fly slowly, so it still has its load when it next looks at its battery.
                     .thenExecute(() -> drone.setBattery(0.03f))
                     .thenWaitUntil(() -> helper.assertTrue(drone.goingHome(), "a low drone stayed at its job"))
+                    .thenExecute(() -> helper.assertTrue(drone.mark() == com.voidreclaimer.helper.HelperStatus.GOING_HOME, "mark on the way: " + drone.mark()))
                     .thenWaitUntil(() -> helper.assertTrue(drone.status().getContents() instanceof TranslatableContents says && says.getKey().endsWith(".charging"), "the drone never reached the pad: " + drone.status().getContents()))
+                    .thenWaitUntil(() -> helper.assertTrue(drone.mark() == com.voidreclaimer.helper.HelperStatus.CHARGING, "mark at the pad: " + drone.mark()))
                     .thenExecute(() -> helper.assertTrue(!drone.carried().isEmpty(), "the drone lost its cargo on the way"))
                     .thenWaitUntil(() -> helper.assertTrue(pad.dronesCharging() == 1 && drone.battery() > 0.04f, "the pad is not charging the drone: " + drone.battery()))
                     .thenExecute(() -> drone.setBattery(0.95f))
