@@ -31,6 +31,22 @@ class HudSlotsTest {
     /** Vanilla's first boss bar: its name from y 3, the bar at 12 to 17. */
     private static final int BOSS_NAME_TOP = 3;
     private static final int BOSS_TOP = 12;
+    /** Max health of the bodies checked: the Drone's 20, then up past where the health bar reaches its full size. */
+    private static final float[] MAX_HEALTH = {20, 60, 200, 600, 2000};
+    /** A digit's or slash's width in the game's font, and a space's. */
+    private static final int GLYPH = 6;
+    private static final int SPACE = 4;
+    /** A line of text with its shadow, and a row of vanilla's icons (hearts, armour). */
+    private static final int TEXT_HEIGHT = 9;
+    private static final int ICONS = 81;
+    /** Vanilla's experience bar, between the hotbar and the stacks over it. */
+    private static final int XP_TOP = 29;
+    private static final int XP_HEIGHT = 5;
+    /** The chat at its default width and scale; a line of it. */
+    private static final int CHAT_WIDTH = 320;
+    private static final int CHAT_LINE = 9;
+    /** The pilot's widest row over the attitude box, "PIT +90 ROL -180". */
+    private static final int TILT_ROW = 88;
 
     private record Rect(String name, int x, int y, int width, int height) {
         boolean meets(Rect other) {
@@ -130,6 +146,106 @@ class HudSlotsTest {
                 // Known: on the smallest GUI vanilla's boss bar crosses the dust meter. The mod shows none itself (docs/design/ui.md).
                 boolean known = rect.name.equals("boss bar") && rects.get(j).name.equals("dust meter");
                 if (rect.meets(rects.get(j)) && !known) {
+                    fail(rect.name + " overlaps " + rects.get(j).name + at);
+                }
+            }
+        }
+    }
+
+    @Test
+    void theChatRisesOnlyOverWhatItReaches() {
+        int height = 240;
+        List<HudSlots.Below> below = List.of(new HudSlots.Below(69, 190), new HudSlots.Below(400, 100));
+        assertEquals(189, HudSlots.chatBottom(332, height, below));
+        assertEquals(height - HudSlots.CHAT_BOTTOM, HudSlots.chatBottom(60, height, below), "nothing reached: where vanilla puts it");
+        assertEquals(height - HudSlots.CHAT_BOTTOM, HudSlots.chatBottom(332, height, List.of(new HudSlots.Below(0, 230))), "never lower than vanilla");
+        assertEquals(332, HudSlots.chatRight(0, CHAT_WIDTH, 1.0));
+    }
+
+    @Test
+    void theChatsYUndoesNeoForgesScale() {
+        int vanilla = 240 - HudSlots.CHAT_BOTTOM;
+        assertEquals(vanilla - 20, HudSlots.chatPosY(vanilla, 240, vanilla - 20, 1.0));
+        // At half scale NeoForge moves the chat twice the change in Y.
+        assertEquals(vanilla - 10, HudSlots.chatPosY(vanilla, 240, vanilla - 20, 0.5));
+        assertEquals(vanilla - 30, HudSlots.chatPosY(vanilla - 30, 240, vanilla - 20, 1.0), "another mod's higher chat stays");
+    }
+
+    /**
+     * The bars over the hotbar, vanilla's experience bar and armour, the stack right of the hotbar, the attitude indicator and the chat's
+     * lowest line never meet, for every body from the Drone to past the health bar's full size, flying, piloting off a ship and on one.
+     */
+    @Test
+    void theBottomOfTheScreenClearsAtAnyWidth() {
+        for (int[] screen : SCREENS) {
+            for (float maxHealth : MAX_HEALTH) {
+                for (int pilot = 0; pilot < 3; pilot++) {
+                    checkBottom(screen[0], screen[1], maxHealth, pilot);
+                }
+            }
+        }
+    }
+
+    /** The bottom of the screen with everything showing; {@code pilot} 0 flying, 1 at a Helm off a ship, 2 on one. */
+    private static void checkBottom(int width, int height, float maxHealth, int pilot) {
+        List<Rect> rects = new ArrayList<>();
+        int hotbarX = width / 2 - HudSlots.HOTBAR_HALF;
+        rects.add(new Rect("hotbar", hotbarX, height - HudSlots.HOTBAR_HEIGHT, HudSlots.HOTBAR_HALF * 2, HudSlots.HOTBAR_HEIGHT));
+        rects.add(new Rect("experience bar", hotbarX, height - XP_TOP, HudSlots.HOTBAR_HALF * 2, XP_HEIGHT));
+
+        int leftHeight = HudSlots.OVER_HOTBAR;
+        int rightHeight = HudSlots.OVER_HOTBAR;
+        int barWidth = HealthBarMath.width(maxHealth);
+        int barHeight = HealthBarMath.height(maxHealth);
+        int barTop = HealthBarMath.top(height, leftHeight, barHeight);
+        rects.add(new Rect("health bar", hotbarX - 1, barTop - 1, barWidth + 2, barHeight + 2));
+        int digits = String.valueOf(Math.round(maxHealth)).length();
+        rects.add(new Rect("health numbers", hotbarX, barTop - HealthBarMath.NUMBERS_ABOVE, 2 * digits * GLYPH + GLYPH + 2 * SPACE, TEXT_HEIGHT));
+        rightHeight = HudSlots.rightHeightOverHealth(rightHeight, leftHeight, barWidth, barHeight);
+        leftHeight += HealthBarMath.taken(barHeight);
+        // Vanilla's next row on the left, the armour, and on the right the energy cells in the food's place.
+        rects.add(new Rect("armour", hotbarX, height - leftHeight, ICONS, TEXT_HEIGHT));
+        leftHeight += HudPiece.ROW;
+        rects.add(new Rect("energy cells", width / 2 + HudSlots.HOTBAR_HALF - HudSlots.ENERGY_WIDTH, height - rightHeight, HudSlots.ENERGY_WIDTH,
+                TEXT_HEIGHT));
+        rightHeight += HudPiece.ROW;
+
+        int[] tops = HudSlots.up(height, RIGHT_OF_HOTBAR);
+        for (int i = 0; i < RIGHT_OF_HOTBAR.length; i++) {
+            rects.add(new Rect("right of the hotbar " + i, HudSlots.rightOfHotbarX(width), tops[i], HudSlots.rightOfHotbarRoom(width),
+                    RIGHT_OF_HOTBAR[i]));
+        }
+
+        List<HudSlots.Below> below = new ArrayList<>();
+        below.add(HudSlots.overHotbarLeft(width, height, leftHeight));
+        below.add(HudSlots.overHotbarRight(width, height, rightHeight));
+        below.add(new HudSlots.Below(HudSlots.rightOfHotbarX(width), tops[tops.length - 1]));
+        if (pilot > 0) {
+            boolean onShip = pilot == 2;
+            int cx = HudSlots.attitudeX(width);
+            int cy = HudSlots.attitudeY(height);
+            int half = HudSlots.ATTITUDE_HALF;
+            rects.add(new Rect("attitude box", cx - half - 1, cy - half - 1, 2 * half + 2, 2 * half + 2));
+            int left = cx - half - 1;
+            if (onShip) {
+                int rowX = PilotHudLayer.rowX(cx, TILT_ROW);
+                int rowsTop = HudSlots.attitudeTop(height, true);
+                rects.add(new Rect("attitude rows", rowX, rowsTop, TILT_ROW, HudSlots.ATTITUDE_ROWS * HudPiece.ROW - 1));
+                left = Math.min(left, rowX);
+            }
+            below.add(new HudSlots.Below(left, HudSlots.attitudeTop(height, onShip)));
+        }
+        int chatRight = HudSlots.chatRight(0, CHAT_WIDTH, 1.0);
+        int chatBottom = HudSlots.chatBottom(chatRight, height, below);
+        rects.add(new Rect("chat", 0, chatBottom - CHAT_LINE, Math.min(width, chatRight), CHAT_LINE));
+
+        String at = " at " + width + "x" + height + " with " + Math.round(maxHealth) + " health"
+                + (pilot == 0 ? "" : pilot == 1 ? ", at a Helm off a ship" : ", at a Helm on a ship");
+        for (int i = 0; i < rects.size(); i++) {
+            Rect rect = rects.get(i);
+            assertTrue(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height, rect.name + " is off the screen" + at);
+            for (int j = i + 1; j < rects.size(); j++) {
+                if (rect.meets(rects.get(j))) {
                     fail(rect.name + " overlaps " + rects.get(j).name + at);
                 }
             }

@@ -30,7 +30,7 @@ public final class PilotHudLayer {
     /** Height of a text row. */
     private static final int ROW = 10;
     /** Half the attitude box, in pixels, and how many pixels a degree of pitch moves the horizon. */
-    static final int ATTITUDE_HALF = 22;
+    static final int ATTITUDE_HALF = HudSlots.ATTITUDE_HALF;
     static final double PIXELS_PER_DEGREE = 0.5;
     /** A thruster axis counts as covered from this fraction of a full push. */
     static final double COVERED = 0.5;
@@ -76,7 +76,7 @@ public final class PilotHudLayer {
             row(graphics, font, right, y, Component.translatable("hud.void_reclaimer.speed", String.format("%.1f", readout.speed())), COLOR_NORMAL);
         }
 
-        attitude(graphics, font, graphics.guiWidth() / 2 - 96 - ATTITUDE_HALF - 6, graphics.guiHeight() - 10 - ATTITUDE_HALF - 4, readout.attitude(), readout.onShip());
+        attitude(graphics, font, HudSlots.attitudeX(graphics.guiWidth()), HudSlots.attitudeY(graphics.guiHeight()), readout.attitude(), readout.onShip());
     }
 
     /** One right-aligned row; returns the y of the row above. */
@@ -139,9 +139,27 @@ public final class PilotHudLayer {
             Component heading = Component.translatable("hud.void_reclaimer.pilot.heading", String.format("%03d", (int) Math.round(attitude.heading()) % 360));
             Component tilt = Component.translatable("hud.void_reclaimer.pilot.tilt",
                     String.format("%+d", (int) Math.round(attitude.pitch())), String.format("%+d", (int) Math.round(attitude.roll())));
-            graphics.drawString(font, heading, cx + half + 1 - font.width(heading), cy - half - 2 - 2 * ROW, COLOR_NORMAL);
-            graphics.drawString(font, tilt, cx + half + 1 - font.width(tilt), cy - half - 2 - ROW, COLOR_NORMAL);
+            int top = cy - half - 2 - HudSlots.ATTITUDE_ROWS * ROW;
+            graphics.drawString(font, heading, rowX(cx, font.width(heading)), top, COLOR_NORMAL);
+            graphics.drawString(font, tilt, rowX(cx, font.width(tilt)), top + ROW, COLOR_NORMAL);
         }
+    }
+
+    /** Where a row over the attitude box starts: right-aligned to the box centred on {@code cx}, kept on the screen. */
+    static int rowX(int cx, int width) {
+        return Math.max(HudSlots.EDGE, cx + ATTITUDE_HALF + 1 - width);
+    }
+
+    /** The attitude indicator's left edge: its box's, or its widest row's while on a ship. The chat rises over it ({@link ChatClearance}). */
+    static int attitudeLeft(Font font, int guiWidth, boolean onShip) {
+        int cx = HudSlots.attitudeX(guiWidth);
+        int left = cx - ATTITUDE_HALF - 1;
+        if (onShip) {
+            int widest = Math.max(font.width(Component.translatable("hud.void_reclaimer.pilot.heading", "000")),
+                    font.width(Component.translatable("hud.void_reclaimer.pilot.tilt", "+90", "-180")));
+            left = Math.min(left, rowX(cx, widest));
+        }
+        return left;
     }
 
     /** 1234 -> "1.2k", 1234567 -> "1.2M"; small numbers stay whole. */

@@ -13,9 +13,13 @@ import net.minecraft.world.entity.player.Player;
  * and a line longer than the room left on the screen is cut.
  */
 public final class RightOfHotbarLayer {
+    /** The stack's top this frame, the screen's height when nothing shows: the chat rises over it ({@link ChatClearance}). */
+    private static int top = Integer.MAX_VALUE;
+
     private RightOfHotbarLayer() {}
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        top = graphics.guiHeight();
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || !(mc.getCameraEntity() instanceof Player player)) {
             return;
@@ -33,5 +37,10 @@ public final class RightOfHotbarLayer {
         for (int i = 0; i < pieces.size(); i++) {
             pieces.get(i).drawer().draw(graphics, x, tops[i], room);
         }
+        top = tops[tops.length - 1];
+    }
+
+    public static int top() {
+        return top;
     }
 }

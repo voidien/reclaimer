@@ -8,8 +8,8 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Replaces the vanilla hearts: one bar left of the hotbar, longer and taller for bigger bodies ({@link HealthBarMath}),
- * with notches every 100 health and the numbers above it. Drawn with {@link GuiGraphics#fill} only, so HUD batching mods
- * keep working.
+ * with notches every 100 health and the numbers above it. A bar that reaches the energy cells puts them over it
+ * (docs/design/ui.md, "HUD slots"). Drawn with {@link GuiGraphics#fill} only, so HUD batching mods keep working.
  */
 public final class HealthBarLayer {
     private static final int OUTLINE = 0xFF101418;
@@ -18,7 +18,6 @@ public final class HealthBarLayer {
     private static final int FILL_LOW = 0xFFFF8A8A;
     private static final int NOTCH = 0x66000000;
     private static final int TEXT = 0xFFFFFFFF;
-    private static final int TEXT_GAP = 10;
 
     private HealthBarLayer() {}
 
@@ -37,12 +36,12 @@ public final class HealthBarLayer {
         float health = Math.min(player.getHealth(), max);
         int width = HealthBarMath.width(max);
         int height = HealthBarMath.height(max);
-        int x = graphics.guiWidth() / 2 - 91;
+        int x = graphics.guiWidth() / 2 - HudSlots.HOTBAR_HALF;
         // Bottom edge where the hearts' bottom was (they were 9 tall), the numbers above the bar.
-        int y = graphics.guiHeight() - gui.leftHeight + 9 - height;
+        int y = HealthBarMath.top(graphics.guiHeight(), gui.leftHeight, height);
         boolean low = health <= max * 0.25f && (gui.getGuiTicks() / 5) % 2 == 0;
 
-        graphics.drawString(mc.font, Math.round(health) + " / " + Math.round(max), x, y - TEXT_GAP, TEXT, true);
+        graphics.drawString(mc.font, Math.round(health) + " / " + Math.round(max), x, y - HealthBarMath.NUMBERS_ABOVE, TEXT, true);
         graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, OUTLINE);
         graphics.fill(x, y, x + width, y + height, BACK);
         int filled = HealthBarMath.fill(health, max, width);
@@ -52,6 +51,9 @@ public final class HealthBarLayer {
         for (int notch : HealthBarMath.notches(max, width)) {
             graphics.fill(x + notch, y, x + notch + 1, y + height, NOTCH);
         }
-        gui.leftHeight += height + 2;
+        // A bar too long to end beside the energy cells puts them over it (this layer draws before theirs); the next row on the left,
+        // vanilla's armour, goes over the numbers.
+        gui.rightHeight = HudSlots.rightHeightOverHealth(gui.rightHeight, gui.leftHeight, width, height);
+        gui.leftHeight += HealthBarMath.taken(height);
     }
 }
