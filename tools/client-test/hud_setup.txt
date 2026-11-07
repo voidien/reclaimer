@@ -1,0 +1,22 @@
+# HUD states for `tools/client-test/quick.sh hud NAME [STATE]` (docs/debug-commands.md). A block is "[state]" and then the commands
+# that light it, one a line, run in order through the command file before the shots. Lines starting with # are notes.
+# A state adds to what is on screen already: `hud` never takes anything away, so start a busy run from a fresh world.
+
+# Every meter at once: a full Mech (so the module bar and the sensors), dust of all four kinds, a hint card, low energy and a storm warning.
+[busy]
+/void_reclaimer body preset @s mech full
+/void_reclaimer dust set @s void_reclaimer:silicate 40
+/void_reclaimer dust set @s void_reclaimer:metallic 25
+/void_reclaimer dust set @s void_reclaimer:ice 10
+/void_reclaimer dust set @s void_reclaimer:carbon 5
+/void_reclaimer energy set @s 5
+/void_reclaimer hint show @s void_reclaimer:low_power
+/void_reclaimer weather start void_reclaimer:ion_storm
+
+# The first minutes: a hint card over the starting HUD.
+[first]
+/void_reclaimer hint show @s void_reclaimer:flight
+
+# Calm again: the storm ended.
+[calm]
+/void_reclaimer weather stop

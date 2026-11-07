@@ -194,11 +194,12 @@ All start with `/vrphoto`, and they run on the client.
 | `look YAW PITCH` | Turns the view by real mouse motion, in degrees, worked out from the game's mouse sensitivity. Helm and body steering can only be checked this way |
 | `mine SECONDS` | Holds the left mouse button, to break a block |
 | `use [SECONDS]` | Clicks the right mouse button, or holds it for SECONDS, to use a tool or a block |
+| `hud NAME [STATE]` | The HUD at eight GUI sizes on one sheet, `build/client-shots/hud-NAME.png`: it resizes the game's window inside the 1280x720 screen and sets the GUI scale for each (1280x720 at 1, 960x540 at 1, 1280x540 at 1, 1280x720 at 2, 1280x540 at 2, 960x540 at 2, 1280x720 at 3, 640x480 at 2), each shot labelled with its GUI size and who plays at it, then puts back 1280x720 at 3. STATE runs a block of `hud_setup.txt` first (`busy`: every meter lit; `first`: a hint card; `calm`: the storm ended). A layout depends only on the GUI size, so a smaller window stands in for a big monitor (docs/design/ui.md, "HUD sweep") |
 | `stop` | Closes the game |
 
 Run these from bash. In zsh, a variable holding a command does not split into words.
 
-Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_world.sh` (makes the test world once), `jei_shots.py` (screenshots JEI's recipe views), `fresh_world.py NAME [--from vrtest] [--seed N] [--creative]` (a new world with another world's settings, a new player and nothing generated, without the menus).
+Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_world.sh` (makes the test world once), `jei_shots.py` (screenshots JEI's recipe views), `fresh_world.py NAME [--from vrtest] [--seed N] [--creative]` (a new world with another world's settings, a new player and nothing generated, without the menus), `hud_setup.txt` (the named HUD states `quick.sh hud` can light first, a block of commands each).
 
 `tools/showcase.sh [--fresh|--no-build] [all|<wing>|<exhibit>]` builds the showcase world `vrshowcase` in the headless client (a new one with `--fresh`, or the first time; `--no-build` only photographs it), waits for the builder, tours every exhibit and photographs it: `build/showcase/<id>.png` and `.txt`, `index.png` with all of them, and `report.txt` with what the builder said. It holds the heavy-job lock while it runs. The world stays in `run/saves/vrshowcase`.
 
