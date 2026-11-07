@@ -671,6 +671,13 @@ public final class ModCommands {
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(hintIds(ctx.getSource()), builder))
                                                 .executes(ctx -> resetHints(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                         ResourceLocationArgument.getId(ctx, "hint")))))))
+                .then(Commands.literal("designs")
+                        .then(Commands.literal("new")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> listNewDesigns(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("seen")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> seeAllDesigns(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("body")
                         .then(Commands.literal("reset")
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -880,6 +887,20 @@ public final class ModCommands {
         }
         ResourceLocation ours = VoidReclaimer.id(id.getPath());
         return id.getNamespace().equals("minecraft") && hints.containsKey(ours) ? ours : null;
+    }
+
+    private static int listNewDesigns(CommandSourceStack source, ServerPlayer player) {
+        var recipes = com.voidreclaimer.replicator.NewDesigns.of(player).recipes();
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + recipes.size() + " new designs"
+                + (recipes.isEmpty() ? "" : ": " + String.join(", ", recipes.stream().map(ResourceLocation::toString).toList()))), false);
+        return recipes.size();
+    }
+
+    private static int seeAllDesigns(CommandSourceStack source, ServerPlayer player) {
+        int count = com.voidreclaimer.replicator.NewDesigns.of(player).recipes().size();
+        com.voidreclaimer.replicator.NewDesigns.store(player, com.voidreclaimer.replicator.NewDesigns.EMPTY);
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + count + " designs marked seen"), true);
+        return count;
     }
 
     private static int listHints(CommandSourceStack source, ServerPlayer player) {

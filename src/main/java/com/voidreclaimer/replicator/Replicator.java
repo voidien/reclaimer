@@ -336,7 +336,12 @@ public final class Replicator {
     }
 
     public static void store(ServerPlayer player, ReplicatorData data) {
+        List<ResourceKey<Milestone>> before = player.getData(ModAttachments.REPLICATOR).unlocked();
         player.setData(ModAttachments.REPLICATOR, data);
         player.syncData(ModAttachments.REPLICATOR);
+        // Every way a milestone comes or goes passes here (play, grant, commands), so its designs are marked new here.
+        if (!before.equals(data.unlocked())) {
+            NewDesigns.unlockedChanged(player, before, data.unlocked());
+        }
     }
 }
