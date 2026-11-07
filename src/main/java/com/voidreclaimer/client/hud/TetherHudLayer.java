@@ -5,14 +5,12 @@ import com.voidreclaimer.client.input.ClientTetherController;
 import com.voidreclaimer.tether.Tether;
 import com.voidreclaimer.tether.TetherData;
 import com.voidreclaimer.tether.TetherPhysics;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import java.util.List;
 
-/** Small text readout above the flight readout: tether distance, recall hold progress, or the active recall. */
+/** The tether's line in the stack right of the hotbar ({@link RightOfHotbarLayer}), above the flight readout: its length, the recall hold, or the recall under way. */
 public final class TetherHudLayer {
     private static final int COLOR_NORMAL = 0x9FE8FF;
     private static final int COLOR_TAUT = 0xFFAA40;
@@ -21,11 +19,7 @@ public final class TetherHudLayer {
 
     private TetherHudLayer() {}
 
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || !(mc.getCameraEntity() instanceof Player player)) {
-            return;
-        }
+    static void piece(Player player, List<HudPiece> out) {
         Vec3 anchor = Tether.anchorPoint(player);
         if (anchor == null) {
             return;
@@ -51,6 +45,6 @@ public final class TetherHudLayer {
         } else {
             return;
         }
-        graphics.drawString(mc.font, text, graphics.guiWidth() / 2 + 96, graphics.guiHeight() - 30, color);
+        out.add(HudPiece.line(text, color));
     }
 }

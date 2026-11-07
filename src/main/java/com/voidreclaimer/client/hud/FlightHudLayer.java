@@ -9,12 +9,15 @@ import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import java.util.List;
 
-/** Speed and dampener readout to the right of the hotbar while thrusters are active. */
+/**
+ * The flight readout. Drawn here: the nose marker of a big body and the falling warning of a walking Mech. The speed and dampener lines go
+ * to the stack right of the hotbar ({@link RightOfHotbarLayer}) while thrusters are active.
+ */
 public final class FlightHudLayer {
     private static final int COLOR_NORMAL = 0x9FE8FF;
     private static final int COLOR_DIM = 0x6F8A99;
@@ -74,13 +77,16 @@ public final class FlightHudLayer {
             return;
         }
         renderNose(graphics, mc, player, deltaTracker.getGameTimeDeltaPartialTick(true));
-        Font font = mc.font;
-        int x = graphics.guiWidth() / 2 + 96;
-        int y = graphics.guiHeight() - 20;
+    }
 
-        double speed = player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND;
-        graphics.drawString(font, speedLine(speed, player), x, y, COLOR_NORMAL);
-
+    /**
+     * The readout's lines for the stack right of the hotbar, lowest first: the dampener or a warning, the speed, and the afterburner while
+     * it is warm. Nothing while the thrusters are off.
+     */
+    static void pieces(Player player, List<HudPiece> out) {
+        if (!ThrusterFlight.isActive(player)) {
+            return;
+        }
         Component status;
         int color;
         if (!Energy.canPowerSystems(player)) {
@@ -105,7 +111,10 @@ public final class FlightHudLayer {
             status = Component.translatable("hud.void_reclaimer.dampener_off");
             color = COLOR_DIM;
         }
-        graphics.drawString(font, status, x, y + 10, color);
+        out.add(HudPiece.line(status, color));
+
+        double speed = player.getDeltaMovement().subtract(ShipFrame.speed(player)).length() * FlightStats.TICKS_PER_SECOND;
+        out.add(HudPiece.line(speedLine(speed, player), COLOR_NORMAL));
 
         // Above the speed: how much burn is left, or how far it has to cool.
         AfterburnerState burner = player.getData(ModAttachments.AFTERBURNER);
@@ -113,7 +122,7 @@ public final class FlightHudLayer {
             int percent = Math.round(burner.heat() * 100f);
             Component line = burner.overheated() ? Component.translatable("hud.void_reclaimer.afterburner_cooling", percent)
                     : Component.translatable("hud.void_reclaimer.afterburner", 100 - percent);
-            graphics.drawString(font, line, x, y - 10, burner.overheated() ? COLOR_WARNING : COLOR_NORMAL);
+            out.add(HudPiece.line(line, burner.overheated() ? COLOR_WARNING : COLOR_NORMAL));
         }
     }
 }
