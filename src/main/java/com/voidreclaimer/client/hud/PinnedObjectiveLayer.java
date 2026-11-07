@@ -35,7 +35,7 @@ public final class PinnedObjectiveLayer {
         ObjectivesPayload.Entry objective = objectives.get(0);
         Font font = mc.font;
         int x = PinnedObjectiveLayout.X;
-        int y = PinnedObjectiveLayout.y(DustMeterLayer.bottom(player));
+        int y = PinnedObjectiveLayout.y(DustMeterLayer.bottom(player), TopCentreLayer.bottom(), TopCentreLayer.left());
         graphics.drawString(font, cut(font, objective.title().getString()), x, y, Kit.CYAN);
         graphics.drawString(font, cut(font, objective.line().getString()), x, y + PinnedObjectiveLayout.LINE, TEXT);
         int barY = y + 2 * PinnedObjectiveLayout.LINE;

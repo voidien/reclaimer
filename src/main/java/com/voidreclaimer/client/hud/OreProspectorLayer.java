@@ -43,8 +43,6 @@ public final class OreProspectorLayer {
     private static final float PING_PITCH_FAR = 0.9f;
     private static final float PING_PITCH_NEAR = 1.5f;
     private static final int FOLLOWING = 0xFF9FE8FF;
-    /** Clear of the boss bar. */
-    private static final int FOLLOWING_Y = 22;
 
     private static List<OreProspector.Mark> marks = List.of();
     private static long heardAt;
@@ -99,9 +97,12 @@ public final class OreProspectorLayer {
                 graphics.drawString(mc.font, label, x, y, colour);
             }
         }
-        if (followed != null) {
-            Component line = Component.translatable("hud.void_reclaimer.ore_prospector.following", followed.getName());
-            graphics.drawString(mc.font, line, (width - mc.font.width(line)) / 2, FOLLOWING_Y, FOLLOWING);
+    }
+
+    /** The ore the ping follows, a line in the stack at the top centre ({@link TopCentreLayer}) under the Dust Sensor's. */
+    static void piece(Minecraft mc, List<HudPiece> out) {
+        if (followed != null && showing(mc)) {
+            out.add(HudPiece.centred(Component.translatable("hud.void_reclaimer.ore_prospector.following", followed.getName()), FOLLOWING));
         }
     }
 

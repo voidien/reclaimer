@@ -1,14 +1,15 @@
 package com.voidreclaimer.client.hud;
 
 /**
- * Where the pinned objective goes (docs/design/ui.md, "Objectives"): at the left edge, under the dust meter and below the lines centred at
- * the top of the screen, which reach this corner on a narrow screen. Pure, so {@code PinnedObjectiveLayoutTest} can check it.
+ * Where the pinned objective goes (docs/design/ui.md, "Objectives"): at the left edge, under the dust meter, and under the stack at the top
+ * centre ({@link TopCentreLayer}) when that reaches this corner on a narrow screen. Pure, so {@code PinnedObjectiveLayoutTest} and
+ * {@code HudSlotsTest} can check it.
  */
 public final class PinnedObjectiveLayout {
     public static final int X = 4;
     /** The widest line; a longer one is cut with an ellipsis. */
     public static final int WIDTH = 150;
-    /** Below the weather line (from 4) and the Dust Sensor panel (6 to 31), both centred at the top. */
+    /** It never sits higher than this, so it holds still on a wide screen as the lines at the top come and go. */
     public static final int CLEAR_OF_TOP = 32;
     static final int GAP = 4;
     public static final int LINE = 10;
@@ -17,9 +18,16 @@ public final class PinnedObjectiveLayout {
 
     private PinnedObjectiveLayout() {}
 
-    /** The top of the title, given where the dust meter ends (0 when it isn't shown). */
-    public static int y(int meterBottom) {
-        return Math.max(meterBottom, CLEAR_OF_TOP) + GAP;
+    /**
+     * The top of the title, given where the dust meter ends (0 when it isn't shown) and where the stack at the top centre ends and starts
+     * on the left (0 and the screen's width when it shows nothing). It goes under that stack when the two would meet side by side.
+     */
+    public static int y(int meterBottom, int centreBottom, int centreLeft) {
+        int clear = CLEAR_OF_TOP;
+        if (centreLeft < X + WIDTH + GAP) {
+            clear = Math.max(clear, centreBottom);
+        }
+        return Math.max(meterBottom, clear) + GAP;
     }
 
     /** How many of {@link #WIDTH}'s pixels the bar fills for {@code share} (0 to 1). */
