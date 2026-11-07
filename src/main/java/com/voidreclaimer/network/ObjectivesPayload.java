@@ -12,7 +12,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Server to client: the player's next objectives for the Logs tab's panel, worked out on the server (it alone knows the Dyson Sphere,
+ * Server to client: the player's next objectives for the Codex Journal's panel, worked out on the server (it alone knows the Dyson Sphere,
  * the sectors and the archive), sent when they change ({@code replicator/ObjectivesSync}).
  */
 public record ObjectivesPayload(List<Entry> objectives) implements CustomPacketPayload {

@@ -6,29 +6,29 @@ import java.util.function.IntSupplier;
 import net.minecraft.network.chat.Component;
 
 /**
- * The one tab bar of the AI's own screens (UI 4.1; docs/design/ui.md, "The AI's screens"): Inventory, Replicator, Body and Logs, in that
+ * The one tab bar of the AI's own screens (UI 4.1; docs/design/ui.md, "The AI's screens"): Inventory, Replicator, Body and Codex, in that
  * order and in the same place at the top of every one of them, the open tab lit. Under it each tab keeps a row of its own: the Replicator's
- * recipe categories as chips, the Body's Assembly button. E opens the Inventory and R the Replicator from anywhere in them; the key of the
+ * recipe categories as chips, the Body's Assembly button, the Codex's pages (Journal, Systems, Controls). E opens the Inventory and R the Replicator from anywhere in them; the key of the
  * tab already open closes.
  */
 public final class AiTabs {
     public static final int INVENTORY = 0;
     public static final int REPLICATOR = 1;
     public static final int BODY = 2;
-    public static final int LOGS = 3;
+    public static final int CODEX = 3;
     /** Each tab's width, in the order above. */
     static final int[] WIDTHS = {58, 64, 40, 40};
     static final int GAP = 2;
     /** The bar's top and height, from the panel's top: it sits in the frame's title row. */
     public static final int TOP = 2;
     public static final int HEIGHT = 14;
-    /** The row under the bar: the Replicator's chips, the Body's Assembly button. */
+    /** The row under the bar: the Replicator's chips, the Body's Assembly button, the Codex's chips. */
     public static final int ROW_TOP = 19;
     public static final int ROW_HEIGHT = 14;
     /** The widest a chip gets, when there are few. */
     static final int CHIP_MOST = 56;
     private static final String[] KEYS = {"menu.void_reclaimer.inventory", "replicator.void_reclaimer.tab.replicator",
-            "replicator.void_reclaimer.tab.body", "replicator.void_reclaimer.tab.logs"};
+            "replicator.void_reclaimer.tab.body", "replicator.void_reclaimer.tab.codex"};
 
     private AiTabs() {}
 

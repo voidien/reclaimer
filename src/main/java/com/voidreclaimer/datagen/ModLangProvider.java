@@ -775,7 +775,22 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.tab.tools", "Tools");
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
-        add("replicator.void_reclaimer.tab.logs", "Logs");
+        add("replicator.void_reclaimer.tab.codex", "Codex");
+        // The Codex tab's pages (UI 4.2b, client/screen/CodexView).
+        add("replicator.void_reclaimer.codex.journal", "Journal");
+        add("replicator.void_reclaimer.codex.systems", "Systems");
+        add("replicator.void_reclaimer.codex.controls", "Controls");
+        add("replicator.void_reclaimer.codex.no_pages", "Nothing here yet.");
+        add("replicator.void_reclaimer.codex.keys", "Keys");
+        add("replicator.void_reclaimer.codex.unbound", "Not bound");
+        add("replicator.void_reclaimer.codex.change_keys", "Change Keys");
+        add("replicator.void_reclaimer.codex.movement", "Movement");
+        add("replicator.void_reclaimer.codex.key.forward", "Thrust forward");
+        add("replicator.void_reclaimer.codex.key.back", "Thrust back");
+        add("replicator.void_reclaimer.codex.key.left", "Thrust left");
+        add("replicator.void_reclaimer.codex.key.right", "Thrust right");
+        add("replicator.void_reclaimer.codex.key.jump", "Thrust up");
+        add("replicator.void_reclaimer.codex.key.sneak", "Thrust down");
         add("replicator.void_reclaimer.replicate", "Replicate");
         add("replicator.void_reclaimer.collect", "Collect output");
         add("commands.void_reclaimer.link.census", "Carried: %s items. Lying nearby: %s items.");
@@ -1063,7 +1078,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.replicator.unknown_recipe", "Unknown design.");
         add("toast.void_reclaimer.designs", "+%1$s new designs. Press %2$s to open the Replicator.");
         add("toast.void_reclaimer.design", "A new design. Press %s to open the Replicator.");
-        add("toast.void_reclaimer.read", "Press %s to read it in the Logs.");
+        add("toast.void_reclaimer.read", "Press %s to read it in the Codex.");
         // One-time hint cards (BuiltinHints): what came online, then what to do with the bound key.
         add("hint.void_reclaimer.flight.title", "Thrusters online");
         add("hint.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. "

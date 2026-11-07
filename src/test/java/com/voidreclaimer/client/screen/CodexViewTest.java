@@ -1,0 +1,45 @@
+package com.voidreclaimer.client.screen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.VoidReclaimer;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+class CodexViewTest {
+    /** The Replicator screen's content box: 320 wide less 6 px each side, from under the chips (38) to above the buttons (236 - 28). */
+    private static final int BOX_WIDTH = 320 - 12;
+    private static final int BOX_HEIGHT = 236 - 28 - 38;
+
+    @Test
+    void theListsRowsFitTheBox() {
+        assertTrue(CodexView.ROWS * CodexView.ROW <= BOX_HEIGHT, CodexView.ROWS + " rows of " + CodexView.ROW + " overflow " + BOX_HEIGHT);
+    }
+
+    @Test
+    void thePageKeepsRoomForItsText() {
+        // About 30 characters a line: below that a page of three sentences turns into a column.
+        int width = CodexView.textWidth(BOX_WIDTH);
+        assertTrue(width >= 170, "the text is " + width + " px wide");
+        assertEquals(BOX_WIDTH, CodexView.LIST_WIDTH + 8 + width + 8 + Kit.SCROLL_BAR + 2, "the list, the gap and the page fill the box");
+    }
+
+    @Test
+    void theJournalIsTheFirstChip() {
+        assertEquals(CodexView.Page.JOURNAL, CodexView.Page.values()[0]);
+    }
+
+    @Test
+    void theLastChosenPageStaysChosenElseTheFirst() {
+        ResourceLocation flight = VoidReclaimer.id("flight");
+        ResourceLocation dust = VoidReclaimer.id("dust");
+        ResourceLocation helm = VoidReclaimer.id("helm");
+        List<ResourceLocation> pages = List.of(flight, dust);
+        assertEquals(1, CodexView.chosen(pages, dust));
+        assertEquals(0, CodexView.chosen(pages, helm), "a page not open yet (or gone with its datapack) falls back to the first");
+        assertEquals(0, CodexView.chosen(pages, null), "nothing chosen yet");
+        assertEquals(0, CodexView.chosen(List.of(), dust), "no pages: the view draws its empty line, and nothing is chosen");
+    }
+}
