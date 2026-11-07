@@ -21,13 +21,15 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The Codex's pages (docs/design/ui.md, "The Codex"; {@code codex/Codex}), with the GameTest pack's own page {@code test_entry}: open from
- * the start (no {@code after}), first by its order, with an icon no mod has.
+ * The Codex's pages (docs/design/ui.md, "The Codex"; {@code codex/Codex}), with the GameTest pack's own pages: {@code test_entry}, open
+ * from the start (no {@code after}), first by its order, with an icon no mod has and a category no pack has; and
+ * {@code test_category_page}, last by its order, under the pack's own {@code test_category} (order 5, between Basics and Making).
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class CodexGameTests {
     private static final ResourceLocation TEST_ENTRY = ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "test_entry");
+    private static final ResourceLocation TEST_CATEGORY_PAGE = ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "test_category_page");
 
     private CodexGameTests() {}
 
@@ -72,6 +74,31 @@ public final class CodexGameTests {
         helper.assertTrue(after.contains(BuiltinCodex.REPLICATOR.location()), "the Replicator's page didn't open: " + after);
         helper.assertTrue(!after.contains(BuiltinCodex.TOOLS.location()), "a First Dust page at the boot: " + after);
         helper.succeed();
+    }
+
+    /**
+     * The pages group under their categories, by the categories' order, with "Other" last: a pack's category sits by its order among
+     * the built-in ones, and a page naming a category no pack has keeps that id and shows under "Other".
+     */
+    @GameTest(template = "empty")
+    public static void pagesGroupUnderTheirCategories(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        List<Codex.Section> sections = Codex.sections(access, Codex.ordered(access));
+        List<String> headings = sections.stream().map(section -> section.category().map(key -> key.location().toString()).orElse("other")).toList();
+        helper.assertTrue(headings.equals(List.of("void_reclaimer:basics", "void_reclaimer_test:test_category", "void_reclaimer:making",
+                "void_reclaimer:self", "void_reclaimer:vessels", "void_reclaimer:restoration", "other")), "headings: " + headings);
+        helper.assertTrue(pages(sections.get(0)).indexOf(BuiltinCodex.FLIGHT.location()) == 0, "Flight doesn't open Basics: " + pages(sections.get(0)));
+        helper.assertTrue(pages(sections.get(1)).equals(List.of(TEST_CATEGORY_PAGE)), "the pack's category: " + pages(sections.get(1)));
+        helper.assertTrue(sections.get(1).title().getString().equals("A pack's category"), "the pack's heading: " + sections.get(1).title().getString());
+        helper.assertTrue(pages(sections.getLast()).equals(List.of(TEST_ENTRY)), "under Other: " + pages(sections.getLast()));
+        CodexEntry entry = access.registryOrThrow(VoidReclaimerRegistries.CODEX).get(TEST_ENTRY);
+        helper.assertTrue(entry != null && entry.category().map(key -> key.location().getPath().equals("no_such_category")).orElse(false),
+                "the unknown category wasn't kept: " + (entry == null ? null : entry.category()));
+        helper.succeed();
+    }
+
+    private static List<ResourceLocation> pages(Codex.Section section) {
+        return section.pages().stream().map(Map.Entry::getKey).map(ResourceKey::location).toList();
     }
 
     private static List<ResourceLocation> ids(ServerPlayer player) {
