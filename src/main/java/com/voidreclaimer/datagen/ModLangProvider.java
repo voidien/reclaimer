@@ -1098,6 +1098,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("menu.void_reclaimer.inventory.locked", "Locked: install storage to unlock this row");
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
+        // What the narrator reads for a recipe row (client/screen/RecipeRows).
+        add("narrator.void_reclaimer.recipe.locked", "Locked. %s");
+        add("narrator.void_reclaimer.recipe.new", "New design");
+        add("narrator.void_reclaimer.recipe.cost", "%s %s");
+        add("narrator.void_reclaimer.recipe.time", "%s seconds");
+        add("narrator.void_reclaimer.recipe.position", "Design %s of %s");
         add("jei.void_reclaimer.cost_tooltip", "%s: %s needed");
         add("jei.void_reclaimer.cost_found", "Found in %s clouds (about 1 cloud in %s).");
         add("jei.void_reclaimer.cost_found.most", "Found in %s clouds (most clouds).");
