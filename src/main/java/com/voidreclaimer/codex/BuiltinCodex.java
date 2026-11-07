@@ -2,6 +2,7 @@ package com.voidreclaimer.codex;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.codex.CodexCategory;
 import com.voidreclaimer.api.codex.CodexEntry;
 import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.replicator.Milestones;
@@ -18,7 +19,8 @@ import net.minecraft.resources.ResourceLocation;
  * The mod's own Codex pages, written by datagen to {@code data/void_reclaimer/void_reclaimer/codex/}, each opening at the milestone that
  * opens its system (docs/progression.md, "The order of play"). A text that names a key gives it as a keybind component, so the page names
  * the key as the player has it bound (docs/design/ui.md, "Keys in text"); {@code keys} lists only our own mappings, as vanilla's names
- * ("Jump") read wrong in space.
+ * ("Jump") read wrong in space. Each page sits under one of the built-in {@link #CATEGORIES} (the owner's answer of 2026-11-07, "Add
+ * categories"), written to {@code data/void_reclaimer/void_reclaimer/codex_category/}.
  */
 public final class BuiltinCodex {
     public static final ResourceKey<CodexEntry> FLIGHT = key("flight");
@@ -34,6 +36,25 @@ public final class BuiltinCodex {
     public static final ResourceKey<CodexEntry> HELM = key("helm");
     public static final ResourceKey<CodexEntry> EARTH = key("earth");
 
+    /** What the AI is and how it gets about: flight, energy, dust and the sensor. */
+    public static final ResourceKey<CodexCategory> BASICS = category("basics");
+    /** What the AI makes things with: the Replicator, tools and machines. */
+    public static final ResourceKey<CodexCategory> MAKING = category("making");
+    /** The AI's body and what keeps it going: the body, Backup Cores and the tether. */
+    public static final ResourceKey<CodexCategory> SELF = category("self");
+    /** Ships built from blocks, and their Helm. */
+    public static final ResourceKey<CodexCategory> VESSELS = category("vessels");
+    /** Earth and its restoration. */
+    public static final ResourceKey<CodexCategory> RESTORATION = category("restoration");
+
+    /** The built-in categories, ten apart so a pack can put its own between them. */
+    public static final Map<ResourceKey<CodexCategory>, CodexCategory> CATEGORIES = Map.of(
+            BASICS, new CodexCategory(0, Optional.empty()),
+            MAKING, new CodexCategory(10, Optional.empty()),
+            SELF, new CodexCategory(20, Optional.empty()),
+            VESSELS, new CodexCategory(30, Optional.empty()),
+            RESTORATION, new CodexCategory(40, Optional.empty()));
+
     private static final String[] MOVE = {"key.forward", "key.left", "key.back", "key.right", "key.jump", "key.sneak"};
 
     public static final Map<ResourceKey<CodexEntry>, CodexEntry> ALL = all();
@@ -42,27 +63,27 @@ public final class BuiltinCodex {
 
     private static Map<ResourceKey<CodexEntry>, CodexEntry> all() {
         Map<ResourceKey<CodexEntry>, CodexEntry> map = new LinkedHashMap<>();
-        map.put(FLIGHT, entry(FLIGHT, Milestones.AWAKENING, 0, "thruster_mk1", List.of("key.void_reclaimer.toggle_dampener",
+        map.put(FLIGHT, entry(FLIGHT, BASICS, Milestones.AWAKENING, 0, "thruster_mk1", List.of("key.void_reclaimer.toggle_dampener",
                 "key.void_reclaimer.orbit_camera"), null, "thruster_mk1", with(MOVE, "key.void_reclaimer.toggle_dampener")));
-        map.put(ENERGY, entry(ENERGY, Milestones.AWAKENING, 10, "solar_core_mk1", List.of(), null, "solar_core_mk1"));
-        map.put(DUST, entry(DUST, Milestones.AWAKENING, 20, "metallic_grains", List.of(), null, null));
-        map.put(DUST_SENSOR, entry(DUST_SENSOR, Milestones.AWAKENING, 30, "dust_sensor", List.of("key.void_reclaimer.sensor_pulse"), null,
+        map.put(ENERGY, entry(ENERGY, BASICS, Milestones.AWAKENING, 10, "solar_core_mk1", List.of(), null, "solar_core_mk1"));
+        map.put(DUST, entry(DUST, BASICS, Milestones.AWAKENING, 20, "metallic_grains", List.of(), null, null));
+        map.put(DUST_SENSOR, entry(DUST_SENSOR, BASICS, Milestones.AWAKENING, 30, "dust_sensor", List.of("key.void_reclaimer.sensor_pulse"), null,
                 "dust_sensor", "key.void_reclaimer.sensor_pulse"));
-        map.put(REPLICATOR, entry(REPLICATOR, Milestones.AWAKENING, 40, null, List.of("key.void_reclaimer.replicator"), null, null,
+        map.put(REPLICATOR, entry(REPLICATOR, MAKING, Milestones.AWAKENING, 40, null, List.of("key.void_reclaimer.replicator"), null, null,
                 "key.void_reclaimer.replicator"));
         // The assembly key is unbound by default (the Body tab has a button), so the text names the tab and the list shows the key.
-        map.put(BODY, entry(BODY, Milestones.AWAKENING, 50, "drone_hull", List.of("key.void_reclaimer.assembly"), null, null));
-        map.put(TOOLS, entry(TOOLS, Milestones.FIRST_DUST, 60, "mechanical_drill", List.of("key.void_reclaimer.module_wheel"), null,
+        map.put(BODY, entry(BODY, SELF, Milestones.AWAKENING, 50, "drone_hull", List.of("key.void_reclaimer.assembly"), null, null));
+        map.put(TOOLS, entry(TOOLS, MAKING, Milestones.FIRST_DUST, 60, "mechanical_drill", List.of("key.void_reclaimer.module_wheel"), null,
                 "mechanical_drill", "key.void_reclaimer.module_wheel"));
-        map.put(BACKUP_CORE, entry(BACKUP_CORE, Milestones.FIRST_DUST, 70, "backup_core", List.of(), "backup_core", "backup_core"));
-        map.put(TETHER, entry(TETHER, Milestones.FIRST_STRUCTURE, 80, "tether_anchor", List.of("key.void_reclaimer.recall"), null,
+        map.put(BACKUP_CORE, entry(BACKUP_CORE, SELF, Milestones.FIRST_DUST, 70, "backup_core", List.of(), "backup_core", "backup_core"));
+        map.put(TETHER, entry(TETHER, SELF, Milestones.FIRST_STRUCTURE, 80, "tether_anchor", List.of("key.void_reclaimer.recall"), null,
                 "tether_anchor", "key.void_reclaimer.recall"));
-        map.put(MACHINES, entry(MACHINES, Milestones.DIVERSIFIED, 90, "electrolyzer", List.of(), "electrolyzer", "electrolyzer"));
-        map.put(HELM, entry(HELM, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock",
+        map.put(MACHINES, entry(MACHINES, MAKING, Milestones.DIVERSIFIED, 90, "electrolyzer", List.of(), "electrolyzer", "electrolyzer"));
+        map.put(HELM, entry(HELM, VESSELS, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock",
                 "key.void_reclaimer.toggle_aim_steering", "key.void_reclaimer.free_look", "key.void_reclaimer.leave_seat"), "helm", "helm",
                 with(MOVE, "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat",
                         "key.void_reclaimer.free_look")));
-        map.put(EARTH, entry(EARTH, Milestones.EARTHFALL, 120, "portal_frame", List.of(), "terraforming_spire", "terraforming_spire"));
+        map.put(EARTH, entry(EARTH, RESTORATION, Milestones.EARTHFALL, 120, "portal_frame", List.of(), "terraforming_spire", "terraforming_spire"));
         return map;
     }
 
@@ -76,11 +97,11 @@ public final class BuiltinCodex {
      * A page opening at {@code after}, its text the lang line with {@code textKeys}, in order, as the placeholders' keybind arguments
      * (none: the default text). Item names are ours.
      */
-    private static CodexEntry entry(ResourceKey<CodexEntry> entry, ResourceKey<Milestone> after, int order, String icon, List<String> keys,
-                                    String ponder, String recipes, String... textKeys) {
+    private static CodexEntry entry(ResourceKey<CodexEntry> entry, ResourceKey<CodexCategory> category, ResourceKey<Milestone> after, int order,
+                                    String icon, List<String> keys, String ponder, String recipes, String... textKeys) {
         Optional<Component> text = textKeys.length == 0 ? Optional.empty() : Optional.of(Component.translatable(
                 CodexEntry.key(entry.location(), ".text"), Arrays.stream(textKeys).map(Component::keybind).toArray()));
-        return new CodexEntry(Optional.of(after), order, id(icon), keys, id(ponder), id(recipes), Optional.empty(), text);
+        return new CodexEntry(Optional.of(after), order, id(icon), keys, id(ponder), id(recipes), Optional.empty(), text, Optional.of(category));
     }
 
     private static Optional<ResourceLocation> id(String name) {
@@ -89,5 +110,9 @@ public final class BuiltinCodex {
 
     private static ResourceKey<CodexEntry> key(String name) {
         return ResourceKey.create(VoidReclaimerRegistries.CODEX, VoidReclaimer.id(name));
+    }
+
+    private static ResourceKey<CodexCategory> category(String name) {
+        return ResourceKey.create(VoidReclaimerRegistries.CODEX_CATEGORY, VoidReclaimer.id(name));
     }
 }

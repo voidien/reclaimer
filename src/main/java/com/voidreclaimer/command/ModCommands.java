@@ -933,17 +933,24 @@ public final class ModCommands {
     private static int listCodex(CommandSourceStack source, ServerPlayer player) {
         com.voidreclaimer.replicator.ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         int open = 0;
-        for (var entry : com.voidreclaimer.codex.Codex.ordered(source.registryAccess())) {
-            com.voidreclaimer.api.codex.CodexEntry page = entry.getValue();
-            boolean has = com.voidreclaimer.codex.Codex.open(page, data::isUnlocked);
-            open += has ? 1 : 0;
-            String line = (has ? "open  " : "locked  ") + entry.getKey().location() + ", order " + page.order()
-                    + page.after().map(after -> ", after " + after.location()).orElse("")
-                    + page.icon().map(icon -> ", icon " + icon).orElse("")
-                    + (page.keys().isEmpty() ? "" : ", keys " + String.join(" ", page.keys()))
-                    + page.ponder().map(ponder -> ", ponder " + ponder).orElse("")
-                    + page.recipes().map(recipes -> ", recipes " + recipes).orElse("");
-            source.sendSuccess(() -> Component.literal(line), false);
+        var pages = com.voidreclaimer.codex.Codex.ordered(source.registryAccess());
+        // Under the headings the Systems list shows; a page naming a category no pack has says so, under "Other".
+        for (var section : com.voidreclaimer.codex.Codex.sections(source.registryAccess(), pages)) {
+            String heading = "[" + section.title().getString() + "]" + section.category().map(key -> " " + key.location()).orElse("");
+            source.sendSuccess(() -> Component.literal(heading), false);
+            for (var entry : section.pages()) {
+                com.voidreclaimer.api.codex.CodexEntry page = entry.getValue();
+                boolean has = com.voidreclaimer.codex.Codex.open(page, data::isUnlocked);
+                open += has ? 1 : 0;
+                String line = (has ? "  open  " : "  locked  ") + entry.getKey().location() + ", order " + page.order()
+                        + page.after().map(after -> ", after " + after.location()).orElse("")
+                        + (section.category().isEmpty() ? page.category().map(category -> ", category " + category.location() + " (none such)").orElse("") : "")
+                        + page.icon().map(icon -> ", icon " + icon).orElse("")
+                        + (page.keys().isEmpty() ? "" : ", keys " + String.join(" ", page.keys()))
+                        + page.ponder().map(ponder -> ", ponder " + ponder).orElse("")
+                        + page.recipes().map(recipes -> ", recipes " + recipes).orElse("");
+                source.sendSuccess(() -> Component.literal(line), false);
+            }
         }
         int count = open;
         source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " has " + count + " Codex pages"), false);

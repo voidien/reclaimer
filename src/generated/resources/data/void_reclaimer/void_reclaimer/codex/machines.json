@@ -1,5 +1,6 @@
 {
   "after": "void_reclaimer:diversified",
+  "category": "void_reclaimer:making",
   "icon": "void_reclaimer:electrolyzer",
   "order": 90,
   "ponder": "void_reclaimer:electrolyzer",

@@ -1,5 +1,6 @@
 {
   "after": "void_reclaimer:first_dust",
+  "category": "void_reclaimer:self",
   "icon": "void_reclaimer:backup_core",
   "order": 70,
   "ponder": "void_reclaimer:backup_core",

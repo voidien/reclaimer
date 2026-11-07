@@ -1,5 +1,6 @@
 {
   "after": "void_reclaimer:first_structure",
+  "category": "void_reclaimer:self",
   "icon": "void_reclaimer:tether_anchor",
   "keys": [
     "key.void_reclaimer.recall"
