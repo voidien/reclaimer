@@ -2,6 +2,8 @@ package com.voidreclaimer.datagen;
 
 import java.util.List;
 
+import com.voidreclaimer.ClientConfig;
+import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
@@ -1461,6 +1463,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.energy.set", "Set energy of %s to %s");
         add("commands.void_reclaimer.energy.low_power", "low power");
         add("commands.void_reclaimer.energy.online", "online");
+
+        // A name for every config option and section, for NeoForge's config screen (docs/design/ui.md, "Config").
+        ConfigNames.entries(List.of(ClientConfig.SPEC, Config.SPEC)).forEach(this::add);
     }
 
     private static String readable(String id) {
