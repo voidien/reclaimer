@@ -17,7 +17,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a to c). How to choose one is vanilla's line, so it isn't here. */
+/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a to d). How to choose one is vanilla's line, so it isn't here. */
 class RecipeRowsTest {
     private static JsonObject lang;
 
@@ -81,6 +81,24 @@ class RecipeRowsTest {
         assertEquals(new RecipeRows.Place(0, 1), RecipeRows.follow(1, 4, 6, 30), "near the top the list can't scroll back far enough");
         assertEquals(new RecipeRows.Place(24, 5), RecipeRows.follow(29, 0, 6, 30), "near the end the row moves down instead");
         assertEquals(new RecipeRows.Place(0, 3), RecipeRows.follow(3, 0, 6, 4), "a short list never scrolls");
+    }
+
+    @Test
+    void aQueuedJobSaysEnterCancelsItThenWhatItMakesHowFarAlongAndWhereItIs() {
+        assertEquals("Cancel Iron Axe: 40% made. Job 1 of 3", english(RecipeRows.job(0, 3, Component.literal("Iron Axe"), 0.404f)));
+        assertEquals("Cancel 4 Iron Plate: 0% made. Job 3 of 3", english(RecipeRows.job(2, 3, Component.literal("4 Iron Plate"), 0f)));
+        assertEquals("Cancel Iron Axe: 100% made. Job 1 of 1", english(RecipeRows.job(0, 1, Component.literal("Iron Axe"), 1.2f)), "never past 100%");
+    }
+
+    @Test
+    void aWaitingJobMovesOnePlaceButNeverInFrontOfTheRunningOne() {
+        // Four jobs; job 0 is being made.
+        assertEquals(2, RecipeRows.moveTo(1, 4, true), "down one place");
+        assertEquals(1, RecipeRows.moveTo(2, 4, false), "up one place");
+        assertEquals(-1, RecipeRows.moveTo(1, 4, false), "not in front of the running job");
+        assertEquals(-1, RecipeRows.moveTo(0, 4, true), "the running job never moves");
+        assertEquals(-1, RecipeRows.moveTo(3, 4, true), "not past the last job");
+        assertEquals(-1, RecipeRows.moveTo(4, 4, false), "a place with no job");
     }
 
     /** {@code text} in English, from our lang file; a key it lacks fails the test. */
