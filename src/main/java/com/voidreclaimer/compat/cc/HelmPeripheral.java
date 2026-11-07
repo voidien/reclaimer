@@ -1,10 +1,13 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import javax.annotation.Nullable;
 
@@ -103,6 +106,42 @@ public final class HelmPeripheral implements GenericPeripheral {
     public final Map<String, Double> getAttitude(HelmBlockEntity helm) {
         var a = helm.readout().attitude();
         return named(new String[] {"pitch", "roll", "heading"}, new double[] {a.pitch(), a.roll(), a.heading()});
+    }
+
+    /**
+     * The way in to the nearest free Docking Clamp on another ship within 64 blocks of the hull, or nil when there is none or the vessel
+     * is docked: {@code station} (its name, absent when it has none), {@code distance} (blocks from the hull to the cell in front of the
+     * clamp), {@code closing} (blocks a second toward it, negative when backing off), {@code drift} (the speed against the station along
+     * the Helm's forward, right and up), {@code yaw} and {@code level} (degrees off a quarter turn and off level against the station),
+     * {@code tolerance} (how far off each may be), {@code powered}, {@code faceClear}, {@code ready} (the clamp would take the vessel on
+     * touching), {@code point} (the cell's middle in the world: x, y, z) and, for two seconds after the clamp turned the vessel away,
+     * {@code refused} ("misaligned", or "blocked" when its landing cells were taken).
+     */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getApproach(HelmBlockEntity helm) {
+        DockingApproach a = helm.readout().approach();
+        if (a == null) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (!a.station().isEmpty()) {
+            out.put("station", a.station());
+        }
+        out.put("distance", a.distance());
+        out.put("closing", a.closing());
+        out.put("drift", named(new String[] {"forward", "right", "up"}, a.drift()));
+        out.put("yaw", a.yaw());
+        out.put("level", a.level());
+        out.put("tolerance", a.tolerance());
+        out.put("powered", a.powered());
+        out.put("faceClear", a.faceClear());
+        out.put("ready", a.ready());
+        out.put("point", Map.of("x", a.point().x, "y", a.point().y, "z", a.point().z));
+        if (a.refused() != DockingClampBlockEntity.Status.IDLE) {
+            out.put("refused", a.refused().name().toLowerCase(Locale.ROOT));
+        }
+        return out;
     }
 
     private static Map<String, Double> named(String[] names, double[] values) {

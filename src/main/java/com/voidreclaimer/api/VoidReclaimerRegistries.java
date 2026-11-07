@@ -56,6 +56,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.hint.Hint>> HINT = key("hint");
     /** Synced datapack registry: the Codex's pages, one per system, shown once their milestone is reached. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.codex.CodexEntry>> CODEX = key("codex");
+    /** Synced datapack registry: the headings the Codex's Systems list groups its pages under. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.codex.CodexCategory>> CODEX_CATEGORY = key("codex_category");
     /** Code registry: what brings a hint up, and what means it is done. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.hint.HintCondition>> HINT_CONDITION = key("hint_condition");
     /** Code registry: what shelters a body from weather. */

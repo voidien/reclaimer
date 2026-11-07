@@ -81,19 +81,25 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
             NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> hideLockedIfChanged());
         }
         hideLocked();
-        RecipeViewer.set(stack -> runtime.getRecipesGui().show(madeFrom(runtime, stack)), stack -> hasRecipes(runtime, madeFrom(runtime, stack)));
+        RecipeViewer.set(stack -> runtime.getRecipesGui().show(madeFrom(runtime, stack)), stack -> hasRecipes(runtime, madeFrom(runtime, stack)),
+                stack -> runtime.getRecipesGui().show(usedIn(runtime, stack)), stack -> hasRecipes(runtime, usedIn(runtime, stack)));
     }
 
     @Override
     public void onRuntimeUnavailable() {
         runtime = null;
         LOCKED.clear();
-        RecipeViewer.set(null, null);
+        RecipeViewer.set(null, null, null, null);
     }
 
     /** The focus on how {@code stack} is made. */
     private static IFocus<ItemStack> madeFrom(IJeiRuntime runtime, ItemStack stack) {
         return runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, stack);
+    }
+
+    /** The focus on what {@code stack} is used in. */
+    private static IFocus<ItemStack> usedIn(IJeiRuntime runtime, ItemStack stack) {
+        return runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, stack);
     }
 
     /** Whether JEI shows any recipe for {@code focus} now; hidden ones don't count. */
