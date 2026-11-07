@@ -5,7 +5,9 @@ import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from progress_fold import fold, sections
+import tempfile
+
+from progress_fold import fold, main, sections
 
 PROGRESS = """# Progress
 
@@ -47,6 +49,39 @@ class Fold(unittest.TestCase):
     def test_text_before_a_heading_is_refused(self):
         with self.assertRaises(ValueError):
             sections("no heading\n## A\n")
+
+
+class MainTest(unittest.TestCase):
+    """main() run on a scratch repository, never on this one."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.tmp.name)
+        (self.root / "docs" / "progress").mkdir(parents=True)
+        (self.root / "PROGRESS.md").write_text(PROGRESS)
+        self.note = self.root / "docs" / "progress" / "a.md"
+        self.note.write_text("## A: done\n- A.\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def untouched(self):
+        self.assertTrue(self.note.exists())
+        self.assertEqual(PROGRESS, (self.root / "PROGRESS.md").read_text())
+
+    def test_help_folds_nothing(self):
+        self.assertEqual(0, main(["--help"], self.root))
+        self.assertEqual(0, main(["-h"], self.root))
+        self.untouched()
+
+    def test_an_argument_is_refused_before_a_file_is_touched(self):
+        self.assertEqual(2, main(["docs/progress/a.md"], self.root))
+        self.untouched()
+
+    def test_no_arguments_folds(self):
+        self.assertEqual(0, main([], self.root))
+        self.assertFalse(self.note.exists())
+        self.assertIn("## A: done", (self.root / "PROGRESS.md").read_text())
 
 
 if __name__ == "__main__":

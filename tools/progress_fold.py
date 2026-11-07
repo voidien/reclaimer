@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Folds docs/progress/*.md into PROGRESS.md and deletes them: python3 tools/progress_fold.py
+"""Folds docs/progress/*.md into PROGRESS.md and deletes them: python3 tools/progress_fold.py (no arguments; -h prints this)
 
 Each PR writes its entry to its own docs/progress/<slug>.md, so two PRs never conflict over the same spot in PROGRESS.md.
 A file is one or more "## " sections. The sections "## Ideas for the owner" and "## Decisions pending (for the owner)" add
@@ -53,8 +53,17 @@ def fold(progress, fragments):
     return "\n".join(lines) + "\n"
 
 
-def main():
-    root = pathlib.Path(__file__).resolve().parent.parent
+def main(argv=None, root=None):
+    """Folds the notes under root (the repository by default). It takes no arguments: -h or --help prints how it works, and
+    anything else is refused before a file is touched, as a fold run by mistake rewrites PROGRESS.md and deletes the notes."""
+    args = sys.argv[1:] if argv is None else argv
+    if args in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if args:
+        print(f"progress_fold.py takes no arguments (got {' '.join(args)}); -h prints how it works", file=sys.stderr)
+        return 2
+    root = pathlib.Path(__file__).resolve().parent.parent if root is None else pathlib.Path(root)
     files = sorted(f for f in (root / "docs" / "progress").glob("*.md") if f.name != "README.md")
     if not files:
         print("nothing to fold")
