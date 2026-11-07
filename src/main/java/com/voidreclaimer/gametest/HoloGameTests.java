@@ -103,10 +103,10 @@ public final class HoloGameTests {
             // A plain use does nothing: the block is not a button.
             player.setShiftKeyDown(false);
             player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
-            helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.TEXT, "a plain use changed the projector");
+            helper.assertTrue(projector.display().shows(HoloDisplay.Mode.TEXT), "a plain use changed the projector");
             player.setShiftKeyDown(true);
             player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
-            helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.READOUT, "a sneak-use did not pick a readout");
+            helper.assertTrue(projector.display().shows(HoloDisplay.Mode.READOUT), "a sneak-use did not pick a readout");
             var first = projector.display().source();
             helper.assertTrue(ModRegistries.HOLO_READOUTS.containsKey(first), "picked " + first);
             int kinds = ModRegistries.HOLO_READOUTS.size();
@@ -280,7 +280,7 @@ public final class HoloGameTests {
             display.activeSource = DisplaySource.getAll(level, nixie).get(0);
             display.targetLine = 0;
             display.updateGatheredData();
-            helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.TEXT, "mode " + projector.display().mode());
+            helper.assertTrue(projector.display().shows(HoloDisplay.Mode.TEXT), "mode " + projector.display().mode());
             helper.assertTrue(projector.display().text(0).startsWith("from create"), "lines " + projector.display().texts());
             helper.assertTrue(projector.display().text(1).equals("kept"), "a link wiped another line: " + projector.display().texts());
             helper.succeed();
@@ -337,13 +337,13 @@ public final class HoloGameTests {
             script.run("seen = holo.get(addr)");
             helper.assertTrue(script.globals().get("seen") instanceof Map<?, ?> seen && "text".equals(seen.get("mode")), "holo.get: " + script.globals().get("seen"));
             script.run("holo.globe(addr, \"earth\")");
-            helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.GLOBE && HoloGlobes.EARTH.equals(projector.display().subject()), "holo.globe did not take");
+            helper.assertTrue(projector.display().shows(HoloDisplay.Mode.GLOBE) && HoloGlobes.EARTH.equals(projector.display().subject()), "holo.globe did not take");
             script.run("holo.map(addr)");
-            helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.MAP, "holo.map did not take");
+            helper.assertTrue(projector.display().shows(HoloDisplay.Mode.MAP), "holo.map did not take");
             script.run("holo.ship(addr)");
-            helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.SHIP, "holo.ship did not take");
+            helper.assertTrue(projector.display().shows(HoloDisplay.Mode.SHIP), "holo.ship did not take");
             script.run("holo.source(\"" + address + "\", \"clock\")");
-            helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.READOUT, "the source did not take");
+            helper.assertTrue(projector.display().shows(HoloDisplay.Mode.READOUT), "the source did not take");
             // Out of reach is a script error, not a write.
             HoloProjectorBlockEntity far = place(level, pos.east(30));
             String farAddress = (pos.getX() + 30) + "," + pos.getY() + "," + pos.getZ();
@@ -430,7 +430,7 @@ public final class HoloGameTests {
             projector.setSource(HoloDisplay.DEFAULT_SOURCE);
             projector.setModel(VoidReclaimer.id("entity/mining_probe"));
             helper.runAfterDelay(30, () -> {
-                helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.MODEL, "mode " + projector.display().mode());
+                helper.assertTrue(projector.display().shows(HoloDisplay.Mode.MODEL), "mode " + projector.display().mode());
                 helper.assertTrue(projector.display().lines().isEmpty(), "readout lines came back: " + projector.display().texts());
                 HolderLookup.Provider registries = level.registryAccess();
                 CompoundTag saved = projector.saveWithFullMetadata(registries);
@@ -485,15 +485,15 @@ public final class HoloGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HoloProjectorBlockEntity projector = place(level, pos);
             projector.setShip();
-            helper.assertTrue(projector.display().mode() == HoloDisplay.Mode.SHIP, "mode " + projector.display().mode());
+            helper.assertTrue(projector.display().shows(HoloDisplay.Mode.SHIP), "mode " + projector.display().mode());
             HolderLookup.Provider registries = level.registryAccess();
             CompoundTag saved = projector.saveWithFullMetadata(registries);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             HoloProjectorBlockEntity restored = place(level, pos);
             restored.loadWithComponents(saved, registries);
-            helper.assertTrue(restored.display().mode() == HoloDisplay.Mode.SHIP, "mode after a load " + restored.display().mode());
+            helper.assertTrue(restored.display().shows(HoloDisplay.Mode.SHIP), "mode after a load " + restored.display().mode());
             restored.setLine(0, "text", HoloDisplay.NO_COLOR);
-            helper.assertTrue(restored.display().mode() == HoloDisplay.Mode.TEXT, "text did not replace the ship");
+            helper.assertTrue(restored.display().shows(HoloDisplay.Mode.TEXT), "text did not replace the ship");
             helper.succeed();
         });
     }
@@ -576,6 +576,60 @@ public final class HoloGameTests {
             level.setData(com.voidreclaimer.registry.ModAttachments.RELAYS, com.voidreclaimer.link.Relays.of(level).without(lit).without(dark));
             level.removeBlock(pos, false);
             helper.succeed();
+        });
+    }
+
+    /** UI 6.4d: an addon's mode runs its refresh when chosen and on its own beat, is saved by id, and gives way to text. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void anAddonsModeRefreshesOnItsOwnBeatAndIsSaved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(132_000, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HoloProjectorBlockEntity projector = place(level, pos);
+            GameTestPack.TALLIES.remove(pos);
+            projector.show(GameTestPack.TALLY.location(), "east");
+            helper.assertTrue(projector.display().texts().equals(List.of("tally 1")), "choosing the mode did not refresh it: " + projector.display().texts());
+            helper.assertTrue("east".equals(projector.subject()), "subject " + projector.subject());
+            helper.runAfterDelay(40, () -> {
+                int tally = GameTestPack.TALLIES.getOrDefault(pos, 0);
+                // Every 5 ticks for 40: about 8 more, give or take where the beat fell.
+                helper.assertTrue(tally >= 7 && tally <= 10, "the ticker refreshed it " + (tally - 1) + " times in 40 ticks");
+                HolderLookup.Provider registries = level.registryAccess();
+                CompoundTag saved = projector.saveWithFullMetadata(registries);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                HoloProjectorBlockEntity restored = place(level, pos);
+                restored.loadWithComponents(saved, registries);
+                helper.assertTrue(restored.display().shows(GameTestPack.TALLY.location()), "mode after a load " + restored.display().mode());
+                restored.setLine(1, "mine", HoloDisplay.NO_COLOR);
+                helper.assertTrue(restored.display().shows(HoloDisplay.Mode.TEXT), "text did not replace the mode");
+                helper.assertTrue(restored.display().texts().equals(List.of("", "mine")), "the mode's lines were kept: " + restored.display().texts());
+                level.removeBlock(pos, false);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** UI 6.4d: a mode that is not registered (its addon removed) is kept through a save and does nothing. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aModeThatIsGoneIsKeptAndDoesNothing(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(132_100, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            HoloProjectorBlockEntity projector = place(level, pos);
+            ResourceLocation gone = ResourceLocation.fromNamespaceAndPath("removed_addon", "radar");
+            projector.show(gone, "");
+            int syncs = projector.syncs();
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(projector.syncs() == syncs, "a mode with no server half was sent " + (projector.syncs() - syncs) + " times");
+                HolderLookup.Provider registries = level.registryAccess();
+                CompoundTag saved = projector.saveWithFullMetadata(registries);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                HoloProjectorBlockEntity restored = place(level, pos);
+                restored.loadWithComponents(saved, registries);
+                helper.assertTrue(restored.display().shows(gone), "the unknown mode was dropped: " + restored.display().mode());
+                level.removeBlock(pos, false);
+                helper.succeed();
+            });
         });
     }
 }

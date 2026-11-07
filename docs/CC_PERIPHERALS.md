@@ -361,7 +361,7 @@ Lines count from 1. Writing text switches the projector to text and `setSource` 
 | `setShip()` | shows a miniature of the ship the projector stands on, or else the nearest within 64 blocks |
 | `setMap()` | shows a top-down map of the blocks around the projector, with dust, bodies and ships |
 | `setNetworkMap()` | shows a map of this dimension's relays and what the lit ones reach, zoomed out to show them all |
-| `getMode()` | `"text"`, `"readout"`, `"model"`, `"body"`, `"globe"`, `"ship"` or `"map"` |
+| `getMode()` | `"text"`, `"readout"`, `"model"`, `"body"`, `"globe"`, `"ship"` or `"map"`, or an addon's mode by its whole id (`"addon:radar"`) |
 | `getSource()` | the chosen readout kind's id |
 | `setSource(id)` | shows a readout from now on (a bare id means ours); `true`, or `false, "unknown_source"` |
 | `getSources()` | every readout kind's id, sorted |
