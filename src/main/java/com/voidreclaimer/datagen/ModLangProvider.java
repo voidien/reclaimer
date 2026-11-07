@@ -543,6 +543,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.steer_mouse.short", "STR MOUSE");
         add("hud.void_reclaimer.pilot.steer_aim", "Steering AIM");
         add("hud.void_reclaimer.pilot.steer_aim.short", "STR AIM");
+        add("hud.void_reclaimer.boot", "SYSTEMS ONLINE");
+        add("hud.void_reclaimer.boot.frame", "%s frame");
         add("hud.void_reclaimer.pilot.vertical", "Vertical %s b/s");
         add("hud.void_reclaimer.pilot.vertical.short", "VS %s");
         add("hud.void_reclaimer.pilot.vessel_unnamed", "Vessel");

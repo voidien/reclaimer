@@ -79,7 +79,7 @@ public final class ClientConfig {
                         + " Ore Prospector's ore and the weather), right_of_hotbar (the flight readout, the tether, the tool module and the Helm's rows),"
                         + " pilot (the Helm's attitude box), prograde (the Helm's prograde marker), hint, link_static, flight (the falling and hover warnings), planetary_grid, rock_markers,"
                         + " signal_bars, signal_mapper, wreck_finder, relic_scanner, ore_prospector (the veins' marks), death_marker, station_markers,"
-                        + " dust_sensor (the cloud's marks)."
+                        + " dust_sensor (the cloud's marks), boot (the \"systems online\" second at a new frame or sensor)."
                         + " Any other mod's or vanilla's by its full id, such as minecraft:experience_bar.")
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
         BUILDER.pop();

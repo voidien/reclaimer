@@ -160,5 +160,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("dust_sensor"), DustSensorLayer::render);
         // Registered last, so it draws first after the boss bars: the pinned objective reads where it ended this frame.
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.TopCentreLayer.ID, com.voidreclaimer.client.hud.TopCentreLayer::render);
+        // Over everything, the chat too: for its second the boot is the whole screen's.
+        event.registerAboveAll(com.voidreclaimer.client.hud.BootLayer.ID, com.voidreclaimer.client.hud.BootLayer::render);
     }
 }
