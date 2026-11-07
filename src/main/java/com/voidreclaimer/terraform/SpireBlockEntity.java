@@ -438,6 +438,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         if (elapsed >= 0 && com.voidreclaimer.relic.SeedVault.near(server, worldPosition)) {
             pulseTick(server);
         }
+        // The planet's list of towers, for the Planetary Grid: written only when this tower's row changes.
+        Spires.note(this);
     }
 
     private void pulseTick(ServerLevel server) {

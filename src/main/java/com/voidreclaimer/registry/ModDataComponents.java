@@ -21,6 +21,13 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<Integer>> PLANET_SECTORS = COMPONENTS.registerComponentType("planet_sectors",
             builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /**
+     * What stands on the planet as a Planetary Grid last read it: towers at work, towers and raised Monoliths (see {@code earth.PlanetMarks},
+     * UI 6.4). Synced but never saved: the server's lists are, and the grid reads them again within a second.
+     */
+    public static final Supplier<DataComponentType<com.voidreclaimer.earth.PlanetMarks>> PLANET_MARKS = COMPONENTS.registerComponentType("planet_marks",
+            builder -> builder.networkSynchronized(com.voidreclaimer.earth.PlanetMarks.STREAM_CODEC));
+
     /** Nanite Swarm build distance in blocks. */
     public static final Supplier<DataComponentType<Integer>> NANITE_RANGE = COMPONENTS.registerComponentType("nanite_range",
             builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
