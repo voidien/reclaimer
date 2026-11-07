@@ -102,6 +102,24 @@ class CodexEntryTest {
     }
 
     /**
+     * A page may name its own uses item, a bare id ours; without one, Uses opens its recipes item; the constructor from before {@code uses}
+     * makes a page with none.
+     */
+    @Test
+    void usesIsItsOwnFieldElseTheRecipesItem() {
+        ResourceLocation grains = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "metallic_grains");
+        ResourceLocation thruster = ResourceLocation.fromNamespaceAndPath("void_reclaimer", "thruster_mk1");
+        assertEquals(grains, parse("{\"recipes\": \"thruster_mk1\", \"uses\": \"metallic_grains\"}").usesItem().orElseThrow());
+        assertEquals(grains, parse("{\"uses\": \"metallic_grains\"}").usesItem().orElseThrow(), "Uses without Recipes");
+        assertEquals(thruster, parse("{\"recipes\": \"thruster_mk1\"}").usesItem().orElseThrow());
+        assertEquals(Optional.empty(), parse("{}").usesItem());
+        CodexEntry old = new CodexEntry(Optional.empty(), 1, Optional.empty(), List.of(), Optional.empty(), Optional.of(thruster), Optional.empty(),
+                Optional.empty(), Optional.empty(), Optional.empty());
+        assertEquals(Optional.empty(), old.uses());
+        assertEquals(thruster, old.usesItem().orElseThrow());
+    }
+
+    /**
      * Pages group under their categories by the categories' order and then id, each keeping the pages' own order; a page with no
      * category, or one no pack has, goes under "Other", last; a category with none of the pages has no heading.
      */
