@@ -144,7 +144,8 @@ public final class VoidReclaimerClient {
         // The centre slot: drawn over the crosshair, under everything at the edges and the corners.
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, com.voidreclaimer.client.hud.ProgradeLayer.ID, com.voidreclaimer.client.hud.ProgradeLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("planetary_grid"), com.voidreclaimer.client.hud.PlanetaryGridLayer::render);
-        event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);
+        // Above the chat, so a long chat line runs behind the card, not across its text; the card hides while the chat is open.
+        event.registerAbove(VanillaGuiLayers.CHAT, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);
         // Registered after the hint card, so it draws just before it: the card reads how high the stack reached this frame.
         event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.RightOfHotbarLayer.ID, com.voidreclaimer.client.hud.RightOfHotbarLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("rock_markers"), com.voidreclaimer.client.hud.RockMarkerLayer::render);
