@@ -42,8 +42,9 @@ public final class HealthBarLayer {
         boolean low = health <= max * 0.25f && Flashing.shown(Flashing.reduced(), gui.getGuiTicks(), 5);
 
         graphics.drawString(mc.font, Math.round(health) + " / " + Math.round(max), x, y - HealthBarMath.NUMBERS_ABOVE, TEXT, true);
-        graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, OUTLINE);
-        graphics.fill(x, y, x + width, y + height, BACK);
+        // A frame, not a fill under the track, so a see-through track (the background opacity) shows the world behind it.
+        graphics.renderOutline(x - 1, y - 1, width + 2, height + 2, OUTLINE);
+        graphics.fill(x, y, x + width, y + height, HudBackground.of(BACK));
         int filled = HealthBarMath.fill(health, max, width);
         if (filled > 0) {
             graphics.fill(x, y, x + filled, y + height, low ? FILL_LOW : FILL);

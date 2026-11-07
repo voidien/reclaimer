@@ -61,7 +61,7 @@ public final class SignalMapperLayer {
             return;
         }
         int x = graphics.guiWidth() - MARGIN - HoloMapImage.SIZE;
-        graphics.fill(x - 1, TOP - 1, x + HoloMapImage.SIZE + 1, TOP + HoloMapImage.SIZE + 1, BACKGROUND);
+        graphics.fill(x - 1, TOP - 1, x + HoloMapImage.SIZE + 1, TOP + HoloMapImage.SIZE + 1, HudBackground.of(BACKGROUND));
         graphics.renderOutline(x - 1, TOP - 1, HoloMapImage.SIZE + 2, HoloMapImage.SIZE + 2, FRAME);
         RenderSystem.enableBlend();
         graphics.blit(MAP, x, TOP, 0f, 0f, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE, HoloMapImage.SIZE);

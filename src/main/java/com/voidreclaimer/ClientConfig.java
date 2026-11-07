@@ -24,6 +24,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue ORBIT_INVERT_Y;
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
     public static final ModConfigSpec.IntValue HUD_SCALE;
+    public static final ModConfigSpec.DoubleValue BACKGROUND_OPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
 
     static {
@@ -69,6 +70,10 @@ public final class ClientConfig {
                         + " right), as the GUI scale they are drawn at, 1 to 6, whatever the GUI scale is. A corner grows only as far as its"
                         + " quarter of the screen. Whole steps keep every pixel sharp. 0 follows the GUI scale.")
                 .defineInRange("hudScale", 0, 0, 6);
+        BACKGROUND_OPACITY = BUILDER
+                .comment("How solid the HUD's backgrounds are, from 0 (clear) to 1: the bars' empty tracks (dust, health, the Dust Sensor, the pinned"
+                        + " objective), the box behind the signal map and the planetary grid's backdrop. The bars' fill, the text and the marks stay solid.")
+                .defineInRange("backgroundOpacity", 1.0, 0.0, 1.0);
         HIDDEN_LAYERS = BUILDER
                 .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter, pinned_objective, top_centre (the Dust Sensor's lines, the"
                         + " Ore Prospector's ore and the weather), right_of_hotbar (the flight readout, the tether, the tool module and the Helm's rows),"

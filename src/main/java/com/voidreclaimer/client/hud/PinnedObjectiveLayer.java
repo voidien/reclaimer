@@ -41,7 +41,7 @@ public final class PinnedObjectiveLayer {
         graphics.drawString(font, cut(font, objective.title().getString()), x, y, Kit.CYAN);
         graphics.drawString(font, cut(font, objective.line().getString()), x, y + PinnedObjectiveLayout.LINE, TEXT);
         int barY = y + 2 * PinnedObjectiveLayout.LINE;
-        graphics.fill(x, barY, x + PinnedObjectiveLayout.WIDTH, barY + 2, BAR_BACK);
+        graphics.fill(x, barY, x + PinnedObjectiveLayout.WIDTH, barY + 2, HudBackground.of(BAR_BACK));
         int filled = PinnedObjectiveLayout.filled(objective.share());
         if (filled > 0) {
             graphics.fill(x, barY, x + filled, barY + 2, Kit.CYAN);
