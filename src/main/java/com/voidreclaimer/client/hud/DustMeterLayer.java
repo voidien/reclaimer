@@ -27,6 +27,8 @@ public final class DustMeterLayer {
     /** Between the icon and the bar, and between the bar and the amount. */
     private static final int ICON_GAP = 3;
     private static final int AMOUNT_GAP = 4;
+    /** The bars' empty tracks, as the inventory screen draws them; the HUD's at the background opacity. */
+    public static final int TRACK = 0x90202028;
 
     private static final Map<ResourceLocation, Integer> SHOWN = new HashMap<>();
     private static long lastChange;
@@ -94,11 +96,14 @@ public final class DustMeterLayer {
         float alpha = DustMeterFade.alpha(now - lastChange, inCloud || mc.screen != null);
         int alphaBits = Math.round(alpha * 255) << 24;
 
-        drawRows(graphics, mc, player, X, Y, alpha, mc.screen != null);
+        drawRows(graphics, mc, player, X, Y, alpha, mc.screen != null, HudBackground.of(TRACK));
     }
 
-    /** The dust rows (icon, bar, amount and optionally the name) with the first row at {@code x, y}; the HUD meter and the inventory screen share it. */
-    public static void drawRows(GuiGraphics graphics, Minecraft mc, Player player, int x, int y, float alpha, boolean names) {
+    /**
+     * The dust rows (icon, bar, amount and optionally the name) with the first row at {@code x, y}, the bars' empty tracks in {@code track}
+     * (its alpha times {@code alpha}); the HUD meter and the inventory screen share it.
+     */
+    public static void drawRows(GuiGraphics graphics, Minecraft mc, Player player, int x, int y, float alpha, boolean names, int track) {
         DustData dust = player.getData(ModAttachments.DUST);
         int alphaBits = Math.round(alpha * 255) << 24;
         float capacity = DustData.capacity(player);
@@ -107,7 +112,7 @@ public final class DustMeterLayer {
             int color = alphaBits | (entry.kind().color() & 0xFFFFFF);
             DustIcons.draw(graphics, player.registryAccess(), entry.id(), x, y, alpha);
             int barX = x + DustIcons.SIZE + ICON_GAP;
-            graphics.fill(barX, y + 2, barX + BAR_WIDTH, y + 6, ((int) (alpha * 0x90) << 24) | 0x202028);
+            graphics.fill(barX, y + 2, barX + BAR_WIDTH, y + 6, ((int) (alpha * (track >>> 24)) << 24) | track & 0xFFFFFF);
             int filled = Mth.clamp(Math.round(amount / capacity * BAR_WIDTH), 0, BAR_WIDTH);
             if (filled > 0) {
                 graphics.fill(barX, y + 2, barX + filled, y + 6, color);

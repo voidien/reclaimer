@@ -110,7 +110,7 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x1, y1, x2, y2, scale, 0.0625f, mouseX, mouseY, player);
             com.voidreclaimer.client.render.body.BodyRenderer.setPosed(false);
             graphics.drawString(font, Component.translatable("menu.void_reclaimer.inventory.dust"), x1, y2 + 6, ACCENT, false);
-            DustMeterLayer.drawRows(graphics, minecraft, player, x1, y2 + 18, 1f, true);
+            DustMeterLayer.drawRows(graphics, minecraft, player, x1, y2 + 18, 1f, true, DustMeterLayer.TRACK);
         }
     }
 

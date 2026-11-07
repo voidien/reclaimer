@@ -1617,6 +1617,8 @@
   "void_reclaimer.configuration.asteroids.tooltip": "Mining asteroids with the Mechanical Drill and the Matter Harvester.",
   "void_reclaimer.configuration.atTopSpeed": "At top speed",
   "void_reclaimer.configuration.atTopSpeed.tooltip": "The share of its health a body loses in a head-on hit at its top speed. It grows with the square of the speed over the safe one. At 1 such a hit destroys it.\nDefault: 1.0",
+  "void_reclaimer.configuration.backgroundOpacity": "HUD background opacity",
+  "void_reclaimer.configuration.backgroundOpacity.tooltip": "How solid the HUD's backgrounds are, from 0 (clear) to 1: the bars' empty tracks (dust, health, the Dust Sensor, the pinned objective), the box behind the signal map and the planetary grid's backdrop. The bars' fill, the text and the marks stay solid.\nDefault: 1.0",
   "void_reclaimer.configuration.backupCore": "Backup core",
   "void_reclaimer.configuration.backupCore.tooltip": "Backup Cores.",
   "void_reclaimer.configuration.baseRange": "Base range",

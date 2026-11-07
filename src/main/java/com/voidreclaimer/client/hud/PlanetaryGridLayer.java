@@ -42,7 +42,7 @@ public final class PlanetaryGridLayer {
         int top = PlanetaryGridLayout.top(height);
         int size = PlanetaryGridLayout.SIZE;
         int textY = top + size + PADDING + 2;
-        graphics.fill(left - PADDING, top - PADDING, left + size + PADDING, textY + mc.font.lineHeight + 1, BACKDROP);
+        graphics.fill(left - PADDING, top - PADDING, left + size + PADDING, textY + mc.font.lineHeight + 1, HudBackground.of(BACKDROP));
         SectorMap map = PlanetaryGridItem.map(held);
         for (int sector = 0; sector < Sectors.COUNT; sector++) {
             int x = PlanetaryGridLayout.cellX(sector, width);
