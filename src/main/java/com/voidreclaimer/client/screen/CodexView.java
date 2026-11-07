@@ -27,7 +27,6 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.settings.KeyModifier;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * The Codex tab's Systems and Controls pages (UI 4.2b; docs/design/ui.md, "The Codex"); its Journal is the Replicator screen's own log
@@ -105,6 +104,8 @@ final class CodexView {
     /** The key mapping being changed on Controls, waiting for a key (the owner's answer of 2026-11-07); null for none. */
     @Nullable
     private KeyMapping editing;
+    /** What the keys pressed while {@link #editing} waits make of it: the modifier held so far. */
+    private final KeyCapture capture = new KeyCapture();
 
     CodexView(Font font) {
         this.font = font;
@@ -378,32 +379,62 @@ final class CodexView {
         return row < shown ? from + row : -1;
     }
 
-    /** Whether a press of mouse button {@code button} binds the key being changed: the middle and side buttons; left and right choose. */
-    static boolean bindsMouse(int button) {
-        return button > GLFW.GLFW_MOUSE_BUTTON_RIGHT;
-    }
-
     /** Stops waiting for a key, as when the view changes. */
     void stopEditing() {
         editing = null;
     }
 
-    /** A key while Controls waits for one: Esc gives up, any other key becomes the mapping's; false when not waiting. */
+    /** Whether Controls is waiting for a key: then it takes every key and mouse button before anything else on the screen. */
+    boolean waiting(Page page) {
+        return page == Page.CONTROLS && editing != null;
+    }
+
+    /** A key going down while Controls waits for one ({@link KeyCapture}); false when not waiting. */
     boolean keyPressed(Page page, int keyCode, int scanCode) {
-        if (page != Page.CONTROLS || editing == null) {
+        if (!waiting(page)) {
             return false;
         }
-        if (keyCode != GLFW.GLFW_KEY_ESCAPE) {
-            bind(editing, InputConstants.getKey(keyCode, scanCode));
-        }
-        editing = null;
+        finish(capture.press(keyCode, scanCode, KeyModifier.isKeyCodeModifier(InputConstants.getKey(keyCode, scanCode))));
         return true;
     }
 
-    /** Binds {@code mapping} to {@code key} alone (no Ctrl, Shift or Alt with it), saves the options and rebuilds the key lookup. */
-    private static void bind(KeyMapping mapping, InputConstants.Key key) {
+    /** A key coming up while Controls waits for one: a modifier let go alone becomes the key; false when not waiting. */
+    boolean keyReleased(Page page, int keyCode) {
+        if (!waiting(page)) {
+            return false;
+        }
+        finish(capture.release(keyCode));
+        return true;
+    }
+
+    /** A mouse button while Controls waits for a key: any button, left and right too, becomes the key; false when not waiting. */
+    boolean mouseBinds(Page page, int button) {
+        if (!waiting(page)) {
+            return false;
+        }
+        finish(capture.button(button));
+        return true;
+    }
+
+    /** Ends waiting with {@code bound}, binding it unless Esc gave up; null keeps waiting. */
+    private void finish(@Nullable KeyCapture.Bound bound) {
+        if (bound == null || editing == null) {
+            return;
+        }
+        if (!bound.givenUp()) {
+            KeyModifier modifier = bound.modifier() == KeyCapture.NONE ? KeyModifier.NONE
+                    : KeyModifier.getKeyModifier(InputConstants.Type.KEYSYM.getOrCreate(bound.modifier()));
+            InputConstants.Key key = bound.mouse() ? InputConstants.Type.MOUSE.getOrCreate(bound.code())
+                    : InputConstants.getKey(bound.code(), bound.scanCode());
+            bind(editing, modifier, key);
+        }
+        editing = null;
+    }
+
+    /** Binds {@code mapping} to {@code key} with {@code modifier} held, saves the options and rebuilds the key lookup. */
+    private static void bind(KeyMapping mapping, KeyModifier modifier, InputConstants.Key key) {
         Minecraft minecraft = Minecraft.getInstance();
-        mapping.setKeyModifierAndCode(KeyModifier.NONE, key);
+        mapping.setKeyModifierAndCode(modifier, key);
         minecraft.options.setKey(mapping, key);
         KeyMapping.resetMapping();
     }
@@ -487,9 +518,12 @@ final class CodexView {
                 : Optional.empty();
     }
 
-    /** The item whose uses {@code page} opens: its {@code recipes} item, when the recipe viewer shows a recipe that uses it now (UI 4.2g). */
+    /**
+     * The item whose uses {@code page} opens: its {@code uses} item, else its {@code recipes} item, when the recipe viewer shows a recipe
+     * that uses it now (UI 4.2g).
+     */
     static Optional<ItemStack> uses(CodexEntry page) {
-        return RecipeViewer.present() ? page.recipes().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).filter(RecipeViewer::hasUses)
+        return RecipeViewer.present() ? page.usesItem().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).filter(RecipeViewer::hasUses)
                 : Optional.empty();
     }
 
@@ -542,9 +576,7 @@ final class CodexView {
     }
 
     boolean mouseClicked(Page page, ReplicatorData data, double mouseX, double mouseY, int button) {
-        if (page == Page.CONTROLS && editing != null && bindsMouse(button)) {
-            bind(editing, InputConstants.Type.MOUSE.getOrCreate(button));
-            editing = null;
+        if (mouseBinds(page, button)) {
             return true;
         }
         if (page == Page.SYSTEMS) {
@@ -570,11 +602,12 @@ final class CodexView {
             if (press(Bar.CONTROLS, controlsBar(lines.size()), right - 2 - Kit.SCROLL_BAR, controlsScroll, mouseX, mouseY)) {
                 return true;
             }
-            // A key row waits for a key; a press anywhere else gives up waiting.
+            // A key row waits for a key; once it waits, every press is the new key (mouseBinds, above).
             int row = mouseX >= left && mouseX < right - 2 - Kit.SCROLL_BAR
                     ? rowAt(top + 4, controlsScroll, Math.min(controlRows(), lines.size() - controlsScroll), mouseY) : -1;
             KeyMapping mapping = row >= 0 ? lines.get(row).mapping() : null;
-            editing = mapping == null || mapping == editing ? null : mapping;
+            editing = mapping;
+            capture.reset();
             return mapping != null;
         }
         return false;

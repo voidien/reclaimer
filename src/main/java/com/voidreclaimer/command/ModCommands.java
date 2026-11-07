@@ -951,7 +951,8 @@ public final class ModCommands {
                         + page.sprite().map(sprite -> ", sprite " + sprite).orElse("")
                         + (page.keys().isEmpty() ? "" : ", keys " + String.join(" ", page.keys()))
                         + page.ponder().map(ponder -> ", ponder " + ponder).orElse("")
-                        + page.recipes().map(recipes -> ", recipes " + recipes).orElse("");
+                        + page.recipes().map(recipes -> ", recipes " + recipes).orElse("")
+                        + page.uses().map(uses -> ", uses " + uses).orElse("");
                 source.sendSuccess(() -> Component.literal(line), false);
             }
         }

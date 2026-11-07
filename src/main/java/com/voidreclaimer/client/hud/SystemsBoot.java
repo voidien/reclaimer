@@ -1,6 +1,8 @@
 package com.voidreclaimer.client.hud;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -54,6 +56,23 @@ public final class SystemsBoot {
      */
     public static String onlineKey(String descriptionId) {
         return descriptionId + ".online";
+    }
+
+    /**
+     * The keys our own lines name, by line (the owner's answer of 2026-11-07: name the keys in our own lines): key mappings by name, given to
+     * the line in this order as keybind arguments, so it names each key as the player has it bound. A pack's or an addon's line has none
+     * here, since nothing could pass it a key, and names none.
+     */
+    private static final Map<String, List<String>> KEYS = Map.of(
+            "item.void_reclaimer.dust_sensor.online", List.of("key.void_reclaimer.sensor_pulse"),
+            "item.void_reclaimer.signal_mapper.online", List.of("key.void_reclaimer.signal_map"),
+            "item.void_reclaimer.ore_prospector.online", List.of("key.void_reclaimer.prospector_ore"),
+            "item.void_reclaimer.minds_eye.online", List.of("key.void_reclaimer.prospector_ore"),
+            "item.void_reclaimer.relic_scanner.online", List.of("key.void_reclaimer.relic_scan"));
+
+    /** The key mappings the line {@code lineKey} names, in its placeholders' order; none for a line not ours or naming no key. */
+    public static List<String> keys(String lineKey) {
+        return KEYS.getOrDefault(lineKey, List.of());
     }
 
     /** The line the AI writes: its own when the language has it, else {@code fallback}, which is null when there is none and so no line. */

@@ -68,7 +68,8 @@ public final class BuiltinCodex {
         map.put(FLIGHT, entry(FLIGHT, BASICS, Milestones.AWAKENING, 0, "thruster_mk1", List.of("key.void_reclaimer.toggle_dampener",
                 "key.void_reclaimer.orbit_camera"), null, "thruster_mk1", with(MOVE, "key.void_reclaimer.toggle_dampener")));
         map.put(ENERGY, entry(ENERGY, BASICS, Milestones.AWAKENING, 10, "solar_core_mk1", List.of(), null, "solar_core_mk1"));
-        map.put(DUST, entry(DUST, BASICS, Milestones.AWAKENING, 20, "metallic_grains", List.of(), null, null));
+        // Dust has no recipe of its own; its Uses button shows what grains become (the owner's answer of 2026-11-07: Uses as its own field).
+        map.put(DUST, withUses(entry(DUST, BASICS, Milestones.AWAKENING, 20, "metallic_grains", List.of(), null, null), "metallic_grains"));
         map.put(DUST_SENSOR, entry(DUST_SENSOR, BASICS, Milestones.AWAKENING, 30, "dust_sensor", List.of("key.void_reclaimer.sensor_pulse"), null,
                 "dust_sensor", "key.void_reclaimer.sensor_pulse"));
         // The Replicator is built into the AI and has no item, so its page draws the AI core glyph (the owner's answer of 2026-11-07).
@@ -92,7 +93,12 @@ public final class BuiltinCodex {
 
     private static CodexEntry withSprite(CodexEntry page, ResourceLocation sprite) {
         return new CodexEntry(page.after(), page.order(), page.icon(), page.keys(), page.ponder(), page.recipes(), page.title(), page.text(),
-                page.category(), Optional.of(sprite));
+                page.category(), Optional.of(sprite), page.uses());
+    }
+
+    private static CodexEntry withUses(CodexEntry page, String uses) {
+        return new CodexEntry(page.after(), page.order(), page.icon(), page.keys(), page.ponder(), page.recipes(), page.title(), page.text(),
+                page.category(), page.sprite(), id(uses));
     }
 
     private static String[] with(String[] first, String... more) {

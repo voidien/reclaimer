@@ -866,6 +866,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // Controls waiting for a key takes every mouse button first, over the tabs and buttons too, as vanilla's key binds screen does.
+        if (codexView() && codex.mouseBinds(codexPage, button)) {
+            return true;
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -1048,6 +1052,15 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        // A modifier let go alone while Controls waits becomes the key (KeyCapture).
+        if (codexView() && codex.keyReleased(codexPage, keyCode)) {
+            return true;
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     /**
@@ -1261,15 +1274,18 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         @Override
         public void playDownSound(SoundManager sounds) {}
 
+        /** Enter does nothing on a job: Delete or Backspace cancels it ({@link RecipeRows#cancels}). */
         @Override
-        public void onPress() {
-            if (visible && index < jobs().size()) {
-                PacketDistributor.sendToServer(ReplicatorActionPayload.cancel(index));
-            }
-        }
+        public void onPress() {}
 
         @Override
         public boolean keyPressed(int key, int scan, int modifiers) {
+            if (visible && RecipeRows.cancels(key)) {
+                if (index < jobs().size()) {
+                    PacketDistributor.sendToServer(ReplicatorActionPayload.cancel(index));
+                }
+                return true;
+            }
             if (visible && Screen.hasShiftDown() && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP)) {
                 int target = RecipeRows.moveTo(index, jobs().size(), key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
                 if (target >= 0) {
@@ -1279,7 +1295,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 // Taken either way: Shift with an arrow moves a job or nothing, never only the focus.
                 return true;
             }
-            return super.keyPressed(key, scan, modifiers);
+            // Not Enter or Space: a button's press, which a job doesn't have.
+            return false;
         }
 
         @Override
@@ -1299,10 +1316,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 ItemStack result = job.result();
                 name = result.getCount() > 1 ? Component.literal(result.getCount() + " ").append(result.getHoverName()) : result.getHoverName();
             }
+            // No usage line: vanilla's says Enter, which does nothing on a job.
             output.add(NarratedElementType.TITLE, RecipeRows.job(index, jobs.size(), name, job.fraction()));
-            if (isFocused()) {
-                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
-            }
         }
     }
 

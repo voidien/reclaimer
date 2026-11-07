@@ -1,0 +1,9 @@
+## The Codex's Controls: a key can take Ctrl, Shift or Alt, and any mouse button binds
+- The owner's answer of 2026-11-07 on the decisions page (call "since-key-edit"): "Allow modifiers" and "Allow the mouse buttons". New pure `client/screen/KeyCapture` decides what a waiting key row makes of the presses: a key binds with the modifier held as it went down (Ctrl + G), a modifier pressed and let go alone binds alone (Left Shift), any mouse button binds, left and right included, with a held modifier too; Esc still keeps the old key. `CodexView` binds through `KeyMapping.setKeyModifierAndCode`, as NeoForge's key binds screen does, and `ReplicatorScreen` hands a waiting row every click before its tabs and buttons and every key release.
+- Change Keys still opens vanilla's key binds screen, now only needed for other mods' keys. The hover hint says a modifier key may be held and a mouse button clicked (no key named, `BoundKeysInTextTest`).
+- Docs: `docs/design/ui.md` ("The Codex", the Controls sentence).
+- Tests: `KeyCaptureTest` (7); `CodexViewTest` loses the middle-button-only test. Fault caught with `tools/fault.py`: with the held modifier dropped, two tests fail. Seen in the client: Dust Sensor Pulse became CTRL + G, then Left Button, then Left Shift; a click on the Inventory tab while waiting bound Left Button and stayed on Controls; Esc kept the old key.
+
+## Decisions pending (for the owner)
+- **A click elsewhere no longer gives up waiting** (follows from the answer, made without the owner): with the left button bindable, a click anywhere while a row waits becomes its key, as on vanilla's key binds screen, and only Esc keeps the old one. The other choice is to bind only clicks on the waiting row itself.
+- **A modifier held before the row was clicked doesn't count** (made without the owner): it has to be pressed while the row waits. One modifier per key, the first pressed, as NeoForge allows.
