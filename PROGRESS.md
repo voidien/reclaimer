@@ -4735,11 +4735,12 @@ The first of two PRs for step 1.6 of the UI plan (`docs/design/ui.md`). An unloc
 - **2.3 checked in the client for one kind only:** after `/kill` and a respawn in the world vrui1, the way back to the lost body shows the cross, 5 x 5 at GUI scale 3, with its label under it. The other six kinds draw through the same call and are tested as pixels, not seen in the game.
 - **The Wreck Finder's three kinds share the triangle.** Home, a wreck and a shell differ by colour and by the label on the nearest few, not by shape.
 
-## UI 2.2c and 2.3 seen in the client (2026-11-06)
+## UI 2.2c, 2.2d and 2.3 seen in the client (2026-11-06)
 Checks at the end of the unattended UI stretch, in the headless client (world vrui1, 1280x720 at GUI scale 3); no code changed.
 - **2.2c, reduce flashing, checked:** in survival at 2 of 12 health, the health bar's fill sampled six times 0.1 s apart alternates between its low colour (`#FF8A8A`) and its red (`#D64545`) with `hud.reduceFlashing = false`, and holds the low colour in every sample with it `true`. The energy cells and the static were not looked at. The body heals about a point a second, so `/damage @s N minecraft:magic` has to take it under a quarter in one go (the creative player is immune to `/damage`). The world went back to creative and the option back to false afterwards.
 - **2.3, marker shapes:** the lost body's cross, seen after `/kill` and a respawn (in the 2.3 entry).
-- **Still not seen in the game:** 1.7's respawn card paging (needs five charged Backup Cores) and 2.2d's ship roll switch (needs a ship rolled at a Helm).
+- **2.2d, the ship's roll, checked:** at the Helm of `scene ship` (`debug sit`), the ship at roll +67 after holding Q: with `camera.shipViewRoll = true` the ship's blocks stay square to the screen and the attitude indicator's horizon tilts; with it `false` the view stays upright and the blocks stand tilted. The option went back to true afterwards. The orbit camera's sensitivity and invert were not looked at. The `/kill` for 2.3 left the lost body's wreck about 10 m from the Helm in vrui1.
+- **Still not seen in the game:** 1.7's respawn card paging (needs five charged Backup Cores).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
