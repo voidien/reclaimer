@@ -1,0 +1,31 @@
+{
+  "parent": "void_reclaimer:milestones/expansion",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:starship"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.starship.hint"
+    },
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:ship_keel"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.starship"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

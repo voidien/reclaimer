@@ -11,6 +11,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.data.PackOutput;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.data.AdvancementProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -38,6 +39,8 @@ public final class DataGenerators {
                 event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new ModFluidTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new ModEntityTypeTagsProvider(output, registries, event.getExistingFileHelper()));
+        generator.addProvider(event.includeServer(), new AdvancementProvider(output, registries, event.getExistingFileHelper(),
+                List.of(new ModAdvancementProvider())));
         generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(),
                 List.of(new LootTableProvider.SubProviderEntry(ModBlockLootProvider::new, LootContextParamSets.BLOCK),
                         new LootTableProvider.SubProviderEntry(ModTributeLootProvider::new, LootContextParamSets.EMPTY),

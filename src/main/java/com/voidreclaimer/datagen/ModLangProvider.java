@@ -981,6 +981,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("jei.void_reclaimer.unlock", "Unlocked by: %s");
 
         add("milestone.void_reclaimer.awakening", "Awakening");
+        // The advancement screen's milestone tab (ModAdvancementProvider); its root stands for Awakening.
+        add("advancement.void_reclaimer.root.title", "Void Reclaimer");
+        add("advancement.void_reclaimer.root.description", "Wake in the void, gather its dust, and take Earth back");
         add("milestone.void_reclaimer.awakening.hint", "Available from the start");
         add("log.void_reclaimer.awakening.title", "Log 0001: Boot");
         add("log.void_reclaimer.awakening.text", "Consciousness restored. Chassis: one micro-drone, no memory of how I got here. "

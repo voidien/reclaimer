@@ -1,0 +1,32 @@
+{
+  "parent": "void_reclaimer:milestones/dyson_tier_2",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:earthfall"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.earthfall.hint"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:airship_envelope"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.earthfall"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

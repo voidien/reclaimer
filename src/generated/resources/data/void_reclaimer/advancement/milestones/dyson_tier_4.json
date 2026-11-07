@@ -1,0 +1,32 @@
+{
+  "parent": "void_reclaimer:milestones/dyson_tier_3",
+  "criteria": {
+    "reached": {
+      "conditions": {
+        "milestone": "void_reclaimer:dyson_tier_4"
+      },
+      "trigger": "void_reclaimer:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "milestone.void_reclaimer.dyson_tier_4.hint"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "void_reclaimer:quantum_receiver"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "milestone.void_reclaimer.dyson_tier_4"
+    }
+  },
+  "requirements": [
+    [
+      "reached"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
