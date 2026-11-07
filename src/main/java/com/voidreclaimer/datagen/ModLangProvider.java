@@ -257,6 +257,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("title.void_reclaimer.shield_up", "Shield Up");
         add("title.void_reclaimer.shield_up.subtitle", "The storms are over.");
         add("screen.void_reclaimer.monolith.raise_shield", "Raise the Shield");
+        add("screen.void_reclaimer.monolith.raise_shield.not_ready", "Charge all four Shield Pylons first.");
+        add("screen.void_reclaimer.monolith.shield_up", "The Climate Shield is up.");
         add("milestone.void_reclaimer.relic_log_the_count", "The Count");
         add("milestone.void_reclaimer.relic_log_the_count.hint", "Decode it at a Data Monolith");
         add("log.void_reclaimer.relic_log_the_count.title", "Log: The Count");
