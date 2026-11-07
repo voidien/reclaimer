@@ -1,0 +1,4 @@
+## The body's socket tree: its page counter no longer runs into the summary line
+- On the Replicator's Body tab, the tree's footer read "All sections installed 1-10/16": the page counter sat 40 px from the tree's right edge, one space after the summary, and a longer translation would have drawn over it. The counter now goes under the summary whenever the two, with an 8 px gap and the tree's margins, don't fit side by side (`BodyPanel.counterBelow`), and sits at the tree's right edge by its own width when they do. The assembly view's narrower tree already put it under; that case is unchanged.
+- Tests: unit `BodyPanelFooterTest` (3; text widths from `HudShortFormsTest.width`). Two faults caught (a 1 px gap; never under).
+- Seen in the client (2026-11-07, mech preset): the Body tab shows "All sections installed" with "1-10/16" under it; `quick.sh gui` reports "No overlaps".
