@@ -93,7 +93,7 @@ class CodexEntryTest {
         assertTrue(Codex.open(later, milestone -> milestone.location().getPath().equals("first_dust")));
     }
 
-    /** Each built-in page reads back, opens at a milestone, has its title and text lines, and no two share an order. */
+    /** Each built-in page reads back, opens at a milestone, has its title and text lines and a scene for its Ponder link, and no two share an order. */
     @Test
     void theBuiltInPagesAreWhole() throws Exception {
         JsonObject lang;
@@ -109,6 +109,12 @@ class CodexEntryTest {
         // Twelve built in; BuiltinCodex itself isn't loaded here, as its milestone keys would load every built-in milestone's items.
         assertTrue(files.size() >= 12, "codex files: " + files);
         Set<Integer> orders = new java.util.HashSet<>();
+        // A page's Ponder button shows only when Ponder has scenes for its item (UI 4.2c): our scenes are registered by block id.
+        Path root = Path.of("").toAbsolutePath();
+        while (!Files.exists(root.resolve("CLAUDE.md"))) {
+            root = root.getParent();
+        }
+        String scenes = Files.readString(root.resolve("src/main/java/com/voidreclaimer/client/ponder/VoidReclaimerPonderPlugin.java"));
         for (Path file : files) {
             String name = file.getFileName().toString().replace(".json", "");
             JsonElement json;
@@ -119,6 +125,8 @@ class CodexEntryTest {
             if (page.after().isEmpty()) {
                 problems.add(name + ": opens before the boot");
             }
+            page.ponder().filter(id -> !scenes.contains("ModBlocks." + id.getPath().toUpperCase(java.util.Locale.ROOT) + ".getId()"))
+                    .ifPresent(id -> problems.add(name + ": no Ponder scene for " + id));
             if (!orders.add(page.order())) {
                 problems.add(name + ": shares order " + page.order());
             }
