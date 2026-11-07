@@ -27,10 +27,10 @@ import net.minecraft.world.item.ItemStack;
  * table of every key the open pages list, after the movement keys, under each page's title. Both scroll with the wheel and a bar.
  */
 final class CodexView {
-    /** The Codex's three chips, in order. */
+    /** The Codex's three chips, in order: Systems first (the owner's answer of 2026-11-07); a log's toast still opens the Journal. */
     enum Page {
-        JOURNAL("replicator.void_reclaimer.codex.journal"),
         SYSTEMS("replicator.void_reclaimer.codex.systems"),
+        JOURNAL("replicator.void_reclaimer.codex.journal"),
         CONTROLS("replicator.void_reclaimer.codex.controls");
 
         final String key;
@@ -53,7 +53,7 @@ final class CodexView {
     static final List<String> MOVEMENT = List.of("key.forward", "key.back", "key.left", "key.right", "key.jump", "key.sneak");
 
     /** What the tab opened on last, for the rest of the session. */
-    private static Page lastPage = Page.JOURNAL;
+    private static Page lastPage = Page.SYSTEMS;
     @Nullable
     private static ResourceLocation lastChosen;
 

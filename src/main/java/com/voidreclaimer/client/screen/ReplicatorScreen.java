@@ -99,7 +99,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private final List<KitButton> chips = new ArrayList<>();
     private final List<KitButton> codexChips = new ArrayList<>();
     private CodexView codex;
-    private CodexView.Page codexPage = CodexView.Page.JOURNAL;
+    private CodexView.Page codexPage = CodexView.Page.SYSTEMS;
     private KitButton keysButton;
     /** Under the chosen Systems page: its Ponder scenes and its recipes in JEI, each shown only when the page has one (UI 4.2c). */
     private KitButton ponderButton;
