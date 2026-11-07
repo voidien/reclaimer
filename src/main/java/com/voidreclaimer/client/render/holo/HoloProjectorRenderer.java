@@ -3,6 +3,9 @@ package com.voidreclaimer.client.render.holo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.voidreclaimer.api.holo.HoloModeRenderer;
+import com.voidreclaimer.api.holo.HoloPicture;
+import com.voidreclaimer.api.holo.HoloProjector;
 import com.voidreclaimer.client.render.body.BodyRenderer;
 import com.voidreclaimer.display.HoloDisplay;
 import com.voidreclaimer.display.HoloGlobes;
@@ -14,6 +17,7 @@ import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.List;
+import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.Font;
@@ -38,7 +42,8 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
  * Draws what a Holo Projector shows, in the air above the block: a faint panel, the text on it and a soft beam down to the
  * block. Everything goes into the frame's shared buffers (no endBatch, no Tesselator), and at full brightness, so a hologram
  * reads the same in the dark of space. Only drawn through the normal block entity pass; {@link HoloTransform} keeps a
- * billboard facing the viewer on a moving ship.
+ * billboard facing the viewer on a moving ship. Each mode's picture comes from {@link HoloRenderers} by the mode's id; a mode this
+ * client has no renderer for shows its lines, or "NO RENDERER".
  */
 public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProjectorBlockEntity> {
     private static final int VIEW_DISTANCE = 48;
@@ -65,97 +70,157 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
 
     @Override
     public void render(HoloProjectorBlockEntity projector, float partialTick, PoseStack pose, MultiBufferSource buffers, int packedLight, int packedOverlay) {
-        HoloDisplay display = projector.display();
         if (projector.getLevel() == null) {
             return;
         }
         float time = projector.getLevel().getGameTime() + partialTick;
-        float flicker = HoloStyle.flicker(time, projector.getBlockPos().asLong());
-        ResourceLocation mode = display.mode();
-        if (mode.equals(HoloDisplay.Mode.MODEL)) {
-            drawModel(projector, display, time, flicker, partialTick, pose, buffers);
-        } else if (mode.equals(HoloDisplay.Mode.BODY)) {
-            drawBody(display, time, flicker, partialTick, pose, buffers);
-        } else if (mode.equals(HoloDisplay.Mode.GLOBE)) {
-            drawGlobe(projector, display, time, flicker, pose, buffers);
-        } else if (mode.equals(HoloDisplay.Mode.SHIP)) {
-            drawShip(projector, display, time, flicker, pose, buffers);
-        } else if (mode.equals(HoloDisplay.Mode.MAP)) {
-            drawMap(projector, display, time, flicker, pose, buffers);
-        } else if (!display.lines().isEmpty()) {
-            // Text, a readout, or a mode the client has no picture for: its lines, if it has any.
-            drawText(projector, display, time, flicker, pose, buffers);
+        Picture picture = new Picture(projector, projector.display(), time, partialTick, HoloStyle.flicker(time, projector.getBlockPos().asLong()), font);
+        HoloModeRenderer renderer = HoloRenderers.get(picture.display.mode());
+        if (renderer != null) {
+            renderer.render(picture, pose, buffers);
+        } else if (!picture.display.lines().isEmpty()) {
+            // A mode this client has no picture for, an addon's on the server only say: its lines.
+            drawText(picture, pose, buffers);
+        } else {
+            drawText(picture.with(picture.display.withLines(List.of("NO RENDERER", picture.display.modeName()))), pose, buffers);
         }
     }
 
-    private void drawModel(HoloProjectorBlockEntity projector, HoloDisplay display, float time, float flicker, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+    /** The built-in modes' pictures; text and a readout draw their lines, and nothing when they have none. */
+    static void builtIns(BiConsumer<ResourceLocation, HoloModeRenderer> register) {
+        HoloModeRenderer lines = (picture, pose, buffers) -> {
+            if (!picture.lines().isEmpty()) {
+                drawText(own(picture), pose, buffers);
+            }
+        };
+        register.accept(HoloDisplay.Mode.TEXT, lines);
+        register.accept(HoloDisplay.Mode.READOUT, lines);
+        register.accept(HoloDisplay.Mode.MODEL, (picture, pose, buffers) -> drawModel(own(picture), pose, buffers));
+        register.accept(HoloDisplay.Mode.BODY, (picture, pose, buffers) -> drawBody(own(picture), pose, buffers));
+        register.accept(HoloDisplay.Mode.GLOBE, (picture, pose, buffers) -> drawGlobe(own(picture), pose, buffers));
+        register.accept(HoloDisplay.Mode.SHIP, (picture, pose, buffers) -> drawShip(own(picture), pose, buffers));
+        register.accept(HoloDisplay.Mode.MAP, (picture, pose, buffers) -> drawMap(own(picture), pose, buffers));
+    }
+
+    /** The built-in pictures reach the block entity and the whole display; every picture this renderer hands out is a {@link Picture}. */
+    private static Picture own(HoloPicture picture) {
+        return (Picture) picture;
+    }
+
+    /** One frame of one projector's picture. {@code display} may differ from the projector's own, for a caption or a message. */
+    record Picture(HoloProjectorBlockEntity entity, HoloDisplay display, float time, float partialTick, float flicker, Font font) implements HoloPicture {
+        Picture with(HoloDisplay other) {
+            return new Picture(entity, other, time, partialTick, flicker, font);
+        }
+
+        @Override
+        public HoloProjector projector() {
+            return entity;
+        }
+
+        @Override
+        public List<String> lines() {
+            return display.texts();
+        }
+
+        @Override
+        public int color() {
+            return display.color();
+        }
+
+        @Override
+        public float size() {
+            return HoloTransform.MODEL_SIZE * display.scale();
+        }
+
+        @Override
+        public float height() {
+            return display.height();
+        }
+
+        @Override
+        public boolean billboard() {
+            return display.billboard();
+        }
+
+        @Override
+        public float spin() {
+            return HoloTransform.spin(time);
+        }
+
+        @Override
+        public void raise(PoseStack pose, MultiBufferSource buffers) {
+            pose.translate(0.5, 1, 0.5);
+            beam(pose, buffers, display.height(), flicker);
+            pose.translate(0, display.height() + size() / 2, 0);
+        }
+
+        @Override
+        public void drawLines(List<String> texts, float at, PoseStack pose, MultiBufferSource buffers) {
+            drawText(with(display.withLines(texts).withHeight(at)), pose, buffers);
+        }
+    }
+
+    private static void drawModel(Picture picture, PoseStack pose, MultiBufferSource buffers) {
+        HoloDisplay display = picture.display();
         ResourceLocation id = ResourceLocation.tryParse(display.subject());
         BakedGeoModel baked = id == null ? null : HoloModels.baked(id);
         if (baked == null) {
-            drawText(projector, display.withLines(List.of("NO MODEL", display.subject())), time, flicker, pose, buffers);
+            drawText(picture.with(display.withLines(List.of("NO MODEL", display.subject()))), pose, buffers);
             return;
         }
-        float size = HoloTransform.MODEL_SIZE * display.scale();
         pose.pushPose();
-        pose.translate(0.5, 1, 0.5);
-        beam(pose, buffers, display.height(), flicker);
-        pose.translate(0, display.height() + size / 2, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(HoloTransform.spin(time)));
-        HoloModels.draw(pose, buffers, id, baked, size, HoloStyle.MODEL_ALPHA * flicker, partialTick);
+        picture.raise(pose, buffers);
+        pose.mulPose(Axis.YP.rotationDegrees(picture.spin()));
+        HoloModels.draw(pose, buffers, id, baked, picture.size(), HoloStyle.MODEL_ALPHA * picture.flicker(), picture.partialTick());
         pose.popPose();
     }
 
-    private void drawBody(HoloDisplay display, float time, float flicker, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+    private static void drawBody(Picture picture, PoseStack pose, MultiBufferSource buffers) {
         LocalPlayer viewer = Minecraft.getInstance().player;
         if (viewer == null) {
             return;
         }
-        float size = HoloTransform.MODEL_SIZE * display.scale();
         pose.pushPose();
-        pose.translate(0.5, 1, 0.5);
-        beam(pose, buffers, display.height(), flicker);
-        pose.translate(0, display.height() + size / 2, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(HoloTransform.spin(time)));
-        BodyRenderer.drawHologram(viewer, size, HoloStyle.MODEL_ALPHA * flicker, partialTick, pose, buffers);
+        picture.raise(pose, buffers);
+        pose.mulPose(Axis.YP.rotationDegrees(picture.spin()));
+        BodyRenderer.drawHologram(viewer, picture.size(), HoloStyle.MODEL_ALPHA * picture.flicker(), picture.partialTick(), pose, buffers);
         pose.popPose();
     }
 
-    private void drawShip(HoloProjectorBlockEntity projector, HoloDisplay display, float time, float flicker, PoseStack pose, MultiBufferSource buffers) {
+    private static void drawShip(Picture picture, PoseStack pose, MultiBufferSource buffers) {
+        HoloProjectorBlockEntity projector = picture.entity();
         SubLevel ship = HoloShips.shipFor(projector.getLevel(), projector.getBlockPos());
         if (ship == null) {
-            drawText(projector, display.withLines(List.of("NO SHIP")), time, flicker, pose, buffers);
+            drawText(picture.with(picture.display().withLines(List.of("NO SHIP"))), pose, buffers);
             return;
         }
         HoloMesh mesh = HoloShips.mesh(ship, projector.getLevel().getGameTime());
         if (mesh == null || mesh.vertices() == 0) {
             return;
         }
-        float size = HoloTransform.MODEL_SIZE * display.scale();
-        HoloTransform.Fit fit = HoloTransform.fit(mesh.box(), size);
+        HoloTransform.Fit fit = HoloTransform.fit(mesh.box(), picture.size());
         pose.pushPose();
-        pose.translate(0.5, 1, 0.5);
-        beam(pose, buffers, display.height(), flicker);
-        pose.translate(0, display.height() + size / 2, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(HoloTransform.spin(time)));
+        picture.raise(pose, buffers);
+        pose.mulPose(Axis.YP.rotationDegrees(picture.spin()));
         pose.scale(fit.scale(), fit.scale(), fit.scale());
         pose.translate(-fit.centerX(), -fit.centerY(), -fit.centerZ());
         mesh.replay(pose.last(), buffers.getBuffer(RenderType.entityTranslucentEmissive(TextureAtlas.LOCATION_BLOCKS, false)),
-                HoloStyle.argb(HoloStyle.MODEL_TINT, HoloStyle.MODEL_ALPHA * flicker));
+                HoloStyle.argb(HoloStyle.MODEL_TINT, HoloStyle.MODEL_ALPHA * picture.flicker()));
         pose.popPose();
     }
 
-    private void drawMap(HoloProjectorBlockEntity projector, HoloDisplay display, float time, float flicker, PoseStack pose, MultiBufferSource buffers) {
+    private static void drawMap(Picture picture, PoseStack pose, MultiBufferSource buffers) {
+        HoloProjectorBlockEntity projector = picture.entity();
+        float flicker = picture.flicker();
         ResourceLocation texture = projector.mapImage().length == 0 ? null : HoloMaps.texture(projector, projector.getLevel().getGameTime());
         if (texture == null) {
             return;
         }
-        float size = HoloTransform.MODEL_SIZE * display.scale();
-        float pixel = size / HoloMapImage.SIZE;
+        float pixel = picture.size() / HoloMapImage.SIZE;
         pose.pushPose();
-        pose.translate(0.5, 1, 0.5);
-        beam(pose, buffers, display.height(), flicker);
-        pose.translate(0, display.height() + size / 2, 0);
-        pose.mulPose(turn(projector, display, pose));
+        picture.raise(pose, buffers);
+        pose.mulPose(turn(projector, picture.display(), pose));
         pose.scale(pixel, -pixel, pixel);
         pose.translate(-HoloMapImage.SIZE / 2f, -HoloMapImage.SIZE / 2f, 0);
         Matrix4f matrix = pose.last().pose();
@@ -204,26 +269,29 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         vertex(glow, pose, matrix, px - DOT, py - DOT, DOT_LIFT, DOT_U, DOT_V, color);
     }
 
-    private void drawGlobe(HoloProjectorBlockEntity projector, HoloDisplay display, float time, float flicker, PoseStack pose, MultiBufferSource buffers) {
-        float size = HoloTransform.MODEL_SIZE * display.scale();
+    private static void drawGlobe(Picture picture, PoseStack pose, MultiBufferSource buffers) {
+        HoloDisplay display = picture.display();
+        float size = picture.size();
+        float flicker = picture.flicker();
         Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
         pose.pushPose();
-        pose.translate(0.5, 1, 0.5);
-        beam(pose, buffers, display.height(), flicker);
-        pose.translate(0, display.height() + size / 2, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(HoloTransform.spin(time)));
+        picture.raise(pose, buffers);
+        pose.mulPose(Axis.YP.rotationDegrees(picture.spin()));
         Quaternionf parent = pose.last().pose().getNormalizedRotation(new Quaternionf());
         if (HoloGlobes.EARTH.equals(display.subject())) {
             HoloGlobeRenderer.earth(pose, buffers, display.progress(), size / 2, flicker);
         } else {
-            HoloGlobeRenderer.dyson(pose, buffers, display.progress(), size / 2, flicker, time, HoloTransform.billboard(parent, camera));
+            HoloGlobeRenderer.dyson(pose, buffers, display.progress(), size / 2, flicker, picture.time(), HoloTransform.billboard(parent, camera));
         }
         pose.popPose();
-        drawText(projector, display.withLines(HoloGlobes.caption(display.subject(), display.progress())).withHeight(display.height() + size * (1 + CAPTION_GAP)),
-                time, flicker, pose, buffers);
+        picture.drawLines(HoloGlobes.caption(display.subject(), display.progress()), display.height() + size * (1 + CAPTION_GAP), pose, buffers);
     }
 
-    private void drawText(HoloProjectorBlockEntity projector, HoloDisplay display, float time, float flicker, PoseStack pose, MultiBufferSource buffers) {
+    private static void drawText(Picture picture, PoseStack pose, MultiBufferSource buffers) {
+        HoloProjectorBlockEntity projector = picture.entity();
+        HoloDisplay display = picture.display();
+        float flicker = picture.flicker();
+        Font font = picture.font();
         HoloTextLayout layout = display == projector.display()
                 ? HoloCaches.layout(projector, entry -> HoloTextLayout.of(entry.display(), font::width))
                 : HoloTextLayout.of(display, font::width);
@@ -237,8 +305,8 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         pose.mulPose(turn(projector, display, pose));
         pose.scale(pixel, -pixel, pixel);
         pose.translate(-layout.width() / 2f, -layout.height() / 2f, 0);
-        panel(pose, buffers, layout, HoloStyle.scroll(time), flicker);
-        text(pose, buffers, layout, flicker);
+        panel(pose, buffers, layout, HoloStyle.scroll(picture.time()), flicker);
+        text(font, pose, buffers, layout, flicker);
         pose.popPose();
     }
 
@@ -282,7 +350,7 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         vertex(panel, pose, matrix, 0, 0, 0, 0, scroll, color);
     }
 
-    private void text(PoseStack pose, MultiBufferSource buffers, HoloTextLayout layout, float flicker) {
+    private static void text(Font font, PoseStack pose, MultiBufferSource buffers, HoloTextLayout layout, float flicker) {
         Matrix4f matrix = pose.last().pose();
         for (HoloTextLayout.Row row : layout.rows()) {
             font.drawInBatch(row.text(), row.x(), row.y(), HoloStyle.argb(row.color(), flicker), false, matrix, buffers,
