@@ -160,6 +160,7 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
 - **The HUD sweep could keep the chat fresh:** a `chat` option for `quick.sh hud` that says a few lines just before each size's shot, so every sheet shows where the chat sits at all eight sizes. Today the chat fades (10 s) before the small sizes, which are the ones it crowds.
 - **Jade's tooltip** also sits at the top centre by default and is not part of the stack, so it can still cover the sensor's lines. Jade lets a player move it; our own default could move it lower, or the stack could step aside while it shows. Not built.
 - **Reduce flashing could also steady Running Lights:** their patterns come from data, so a datapack pattern could strobe. With the option on, a body's lights could hold their brightest level. Not built: it changes how a part the player chose looks.
+- **A `debug markers` command** that puts one fake mark of every kind on the HUD (rock, ore, dust cloud, station, the lost body, relic, wreck), some in view and some on the screen's edges, with their labels. UI 2.3's shapes could then be checked in one shot of the HUD sweep; today only the lost body's cross is quick to light (`/kill` and a respawn), and the others need a storm, a scan or a named station.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -266,6 +267,9 @@ From the second half of the 2026-11-06 stretch; each is the default taken alone 
 - **The pilot's rows stay right-aligned** against the screen's edge, while the flight readout, the tether and the module in the same stack start at its left (5 px right of the hotbar). Default taken: keep each where the player knows it. The other way: all left-aligned, one column. Reversible: `HudPiece.right` in `PilotHudLayer.pieces`.
 - **Long lines on the narrowest screens are cut, not moved.** At GUI width 320 (640x480 at 2) there are 62 px right of the hotbar, so "THRUSTERS OFFLINE" and long ship names end in "...". The other place, above the hotbar's right end, is where the hint card, the held item's name and the action bar show. Default: cut. Moving the stack above the energy cells on narrow screens is a small change if you'd rather see whole words there.
 - **Very large GUI sizes are not shot.** The plan asked for 1280x720, 1920x1080 and 2560x1080 at scales 1 to 4. The sweep covers every one of those GUI sizes at 360 high or less by an equal smaller window, and 1080p at 2 and 2560x1080 at 2, but not 1920x1080 or 2560x1080 at scale 1 (GUI sizes bigger than the 1280x720 screen). Those spread the HUD out and are the least likely to overlap. Default: leave them out. Covering them would mean a bigger headless screen and moving the game's window to its corner on every start.
+- **Which shape each kind of mark gets** (UI 2.3, built unattended): rock dot, ore square, dust cloud plus, station ring, the lost body a cross, relic diamond, wreck triangle. A different pick is one line each in `MarkerShape`.
+- **HUD scale (UI 2.2e, not started; needs a design).** The HUD's layout comes from the GUI's width and height (`HudSlots`, vanilla's `leftHeight` and `rightHeight`, the chat's rise), so scaling every layer would break the stacks. The default I'd take: scale only the free-standing corner pieces (the dust meter, the pinned objective, the signal bars and maps at the top right), by 0.5 steps, each placed from its scaled size. The question: is that enough, or should the stacks scale too (which means the slots measure in scaled pixels)?
+- **HUD opacity (UI 2.2e, not started; needs a design).** ImmediatelyFast batches the HUD's draws, so a tint set around a layer may not reach them; each draw would route its colour's alpha through one helper, and vanilla's font draws an alpha under 4 fully opaque, so text needs a floor. The default I'd take: one opacity for our backgrounds and bars only, text left solid. The question: backgrounds only, or text too?
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -4718,6 +4722,17 @@ The first of two PRs for step 1.6 of the UI plan (`docs/design/ui.md`). An unloc
 - The rule is `replicator/WhyNot`, pure, with `WhyNotTest` (runs in `fastTest`): each reason, their order, and nothing to say when the design can be queued, a hair under the price included (as `DustCost.canAfford` has it).
 
 **Test checklist:** a new world: select a design you can't afford: the amber line says how much more of which dust. `/void_reclaimer dust set @s metallic 0` and pick the Mech frame or another big price: "Needs room for …". Queue five jobs: "The queue is full". A recipe with items (a Fabricator part) with none held: "Needs N more …". Everything you can make: no amber line, and the description fills the box as before.
+
+## UI 2.3: a shape per marker kind (2026-11-06)
+- New `client/hud/MarkerShape`: a 5 x 5 pixel shape, centred on the mark, drawn as one fill per run of pixels. Each kind of mark has its own: a debris rock a small dot (as before), an ore a square, a dust cloud a plus, a station a ring, the lost body a cross, a relic a diamond, a wreck, shell or home a triangle. Before this every mark was the same 4 x 4 square (the rock's 3 x 3), told apart by colour alone.
+- The seven marker layers draw through it: `RockMarkerLayer`, `OreProspectorLayer`, `DustSensorLayer`, `StationMarkerLayer`, `DeathMarkerLayer`, `RelicScannerLayer`, `WreckFinderLayer`. The labels keep their places (5 px under the mark, or 12 px over it), clear of the 5 px shape.
+- `docs/design/ui.md`: a "Marker shapes" bullet in the HUD style guide; the plan line marks 2.2a to d and 2.3 done, and 2.2e (HUD scale and opacity) waiting on a design.
+- Tests: `MarkerShapeTest` (3): no two kinds share a shape, every shape is the same both sides of its centre, and the fills draw exactly the shape's pixels. Fault-checked with `tools/fault.py`: a wreck drawn as a relic's diamond is caught ("kinds 5 and 6 share the shape diamond").
+- **In-game checklist:** with a Storm Scanner in a storm, the debris rocks are 3 x 3 dots; a body with the Ore Prospector, Dust Sensor, Relic Scanner and Wreck Finder fitted show a square, a plus, a diamond and a triangle; a named station shows a ring; after a death the way back shows a cross. Each label still sits clear of its mark at the screen's top and bottom edges.
+
+## Known issues
+- **2.3 checked in the client for one kind only:** after `/kill` and a respawn in the world vrui1, the way back to the lost body shows the cross, 5 x 5 at GUI scale 3, with its label under it. The other six kinds draw through the same call and are tested as pixels, not seen in the game.
+- **The Wreck Finder's three kinds share the triangle.** Home, a wreck and a shell differ by colour and by the label on the nearest few, not by shape.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
