@@ -5,10 +5,12 @@ import com.voidreclaimer.debug.HelmTrace;
 import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.network.HelmReadoutPayload;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.motion.ShipKeeper;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.registry.ModBlockEntities;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -57,6 +59,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
     /** Held: the chair rests facing whoever walks up to it, so if it went back when the turn ended, its backrest would stand in front of the pilot. */
     /** Ticks between looks at the block above, for the top of the chair. */
     private static final int TOP_TICKS = 20;
+    /** Ticks between looks for the vessel's name and the clamp that holds it: a station can carry thousands of block entities. */
+    private static final int NAME_TICKS = 20;
+    /** The longest name the HUD is sent; its row cuts a name to fit anyway. */
+    static final int NAME_LIMIT = 64;
     private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -74,17 +80,24 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
      */
     @Nullable
     private HelmSeat seat;
+    /** The vessel's name, whether a clamp holds it and the station's name (a name "" when none); looked up every {@link #NAME_TICKS}. */
+    private String vessel = "";
+    private boolean docked;
+    private String dockedTo = "";
+    private boolean named;
 
     /** What the Helm saw last tick: whether it is on a ship, how many thrusters, and what the ship can do. */
     /**
      * What the Helm sees of its ship, for the HUD and the peripheral. {@code move} and {@code turn} are the six-way
      * coverage of the thrusters (see {@link ThrustAllocator#translationCoverage}); {@code velocity} is the ship's speed
      * along the Helm's forward, right and up axes in blocks per second; {@code spin} is its turning rate as the pilot
-     * reads it, roll right, nose up and yaw right, in degrees per second.
+     * reads it, roll right, nose up and yaw right, in degrees per second. {@code vessel} is the vessel's name, {@code docked} whether
+     * a Docking Clamp holds it and {@code dockedTo} that station's name; a name is "" when there is none.
      */
     public record Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity,
-                          int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude) {
-        public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL);
+                          int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked,
+                          String dockedTo) {
+        public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL, "", false, "");
         public static final StreamCodec<ByteBuf, Readout> STREAM_CODEC = StreamCodec.of(Readout::write, Readout::read);
 
         public double speed() {
@@ -103,11 +116,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
             floats(buf, r.velocity);
             floats(buf, r.spin);
             Attitude.STREAM_CODEC.encode(buf, r.attitude);
+            ByteBufCodecs.STRING_UTF8.encode(buf, r.vessel);
+            buf.writeBoolean(r.docked);
+            ByteBufCodecs.STRING_UTF8.encode(buf, r.dockedTo);
         }
 
         private static Readout read(ByteBuf buf) {
             return new Readout(buf.readBoolean(), buf.readInt(), floats(buf, 6), floats(buf, 6), buf.readFloat(), buf.readFloat(),
-                    buf.readInt(), buf.readInt(), floats(buf, 3), floats(buf, 3), Attitude.STREAM_CODEC.decode(buf));
+                    buf.readInt(), buf.readInt(), floats(buf, 3), floats(buf, 3), Attitude.STREAM_CODEC.decode(buf),
+                    ByteBufCodecs.STRING_UTF8.decode(buf), buf.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(buf));
         }
 
         private static void floats(ByteBuf buf, double[] values) {
@@ -223,6 +240,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
         ServerSubLevel ship = Ships.shipAt(server, pos);
+        if (ship != null && (!helm.named || level.getGameTime() % NAME_TICKS == 0)) {
+            helm.names(server, ship);
+        }
         if (pilot == null || ship == null) {
             if (pilot != null) {
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
@@ -336,6 +356,30 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
         return torque;
     }
 
+    /**
+     * Looks up the vessel's name, and whether a Docking Clamp holds it. Docking moves the vessel's blocks into the station's plot, so
+     * the Helm then stands on the station, and only the clamp whose docked blocks include this Helm still knows the vessel's name.
+     */
+    private void names(ServerLevel server, ServerSubLevel ship) {
+        named = true;
+        String own = ship.getName() == null ? "" : ship.getName();
+        for (BlockPos at : Ships.blocksOf(server, ship)) {
+            if (server.getBlockEntity(at) instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
+                vessel = limited(clamp.dockedName());
+                docked = true;
+                dockedTo = limited(own);
+                return;
+            }
+        }
+        vessel = limited(own);
+        docked = false;
+        dockedTo = "";
+    }
+
+    static String limited(String name) {
+        return name.length() <= NAME_LIMIT ? name : name.substring(0, NAME_LIMIT);
+    }
+
     /** Sends the readout to the pilot for the HUD. */
     private void tell(@Nullable Player pilot) {
         if (pilot instanceof ServerPlayer player) {
@@ -366,7 +410,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity {
                 -Math.toDegrees(spinShipFrame.dot(frame.up()))};
         return new Readout(true, thrusters.size(), ThrustAllocator.translationCoverage(model, frame),
                 ThrustAllocator.rotationCoverage(model, frame), fuel, fuelCapacity, energy, energyCapacity, velocity, spin,
-                Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()));
+                Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()), vessel, docked, dockedTo);
     }
 
     @Override

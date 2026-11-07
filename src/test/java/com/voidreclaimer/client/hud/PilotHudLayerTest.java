@@ -5,7 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.voidreclaimer.ship.Attitude;
+import com.voidreclaimer.ship.HelmBlockEntity;
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
 class PilotHudLayerTest {
@@ -71,5 +76,35 @@ class PilotHudLayerTest {
 
     private static List<String> spans(List<int[]> rows) {
         return rows.stream().map(r -> r[0] + "-" + r[1]).toList();
+    }
+
+    @Test
+    void theVesselRowNamesTheVesselOrTheStationHoldingIt() {
+        assertEquals(List.of("Kestrel"), texts(PilotHudLayer.vesselForms(readout("Kestrel", false, ""))));
+        assertEquals(List.of("hud.void_reclaimer.pilot.vessel_unnamed"), texts(PilotHudLayer.vesselForms(readout(" ", false, ""))));
+        // Docked, the station's name, falling back to the word alone where it does not fit; never the vessel's own name.
+        assertEquals(List.of("hud.void_reclaimer.pilot.docked(Test Station)", "hud.void_reclaimer.pilot.docked.short"),
+                texts(PilotHudLayer.vesselForms(readout("Kestrel", true, "Test Station"))));
+        assertEquals(List.of("hud.void_reclaimer.pilot.docked.short"), texts(PilotHudLayer.vesselForms(readout("Kestrel", true, ""))));
+    }
+
+    @Test
+    void aRowOverTheAttitudeBoxHasTheWidestRowsRoomAndStaysOnTheScreen() {
+        int cx = 200;
+        assertEquals(88, PilotHudLayer.rowRoom(cx, 88));
+        // Near the screen's left the rows start at its edge, and the room is what is left of it.
+        assertEquals(30 + PilotHudLayer.ATTITUDE_HALF + 1 - HudSlots.EDGE, PilotHudLayer.rowRoom(30, 88));
+    }
+
+    private static HelmBlockEntity.Readout readout(String vessel, boolean docked, String dockedTo) {
+        return new HelmBlockEntity.Readout(true, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL,
+                vessel, docked, dockedTo);
+    }
+
+    /** A literal's text, or a translation's key with its arguments in brackets. */
+    private static List<String> texts(List<Component> forms) {
+        return forms.stream().map(c -> c.getContents() instanceof TranslatableContents t
+                ? t.getKey() + (t.getArgs().length == 0 ? "" : "(" + String.join(",", java.util.Arrays.stream(t.getArgs()).map(String::valueOf).toList()) + ")")
+                : ((PlainTextContents) c.getContents()).text()).toList();
     }
 }

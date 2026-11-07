@@ -63,6 +63,11 @@ public class DockingClampBlockEntity extends BlockEntity {
         return dockedName;
     }
 
+    /** Whether {@code pos}, in the station's plot, is one of the docked vessel's blocks. */
+    public boolean holds(BlockPos pos) {
+        return docked.contains(pos);
+    }
+
     public Status status() {
         return status;
     }

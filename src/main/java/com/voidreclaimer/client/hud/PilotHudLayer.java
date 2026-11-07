@@ -18,6 +18,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.joml.Vector3d;
 
 /**
@@ -100,7 +101,7 @@ public final class PilotHudLayer {
             return;
         }
         HelmBlockEntity.Readout readout = ClientPilotController.readout();
-        attitude(graphics, mc.font, HudSlots.attitudeX(graphics.guiWidth()), HudSlots.attitudeY(graphics.guiHeight()), readout.attitude(), readout.onShip());
+        attitude(graphics, mc.font, HudSlots.attitudeX(graphics.guiWidth()), HudSlots.attitudeY(graphics.guiHeight()), readout);
     }
 
     /**
@@ -309,7 +310,8 @@ public final class PilotHudLayer {
     }
 
     /** An artificial horizon in a box centred on ({@code cx}, {@code cy}): the sky and ground roll and slide with the ship. */
-    static void attitude(GuiGraphics graphics, Font font, int cx, int cy, Attitude attitude, boolean onShip) {
+    static void attitude(GuiGraphics graphics, Font font, int cx, int cy, HelmBlockEntity.Readout readout) {
+        Attitude attitude = readout.attitude();
         int half = ATTITUDE_HALF;
         graphics.fill(cx - half - 1, cy - half - 1, cx + half + 1, cy + half + 1, 0xC0101820);
         graphics.enableScissor(cx - half, cy - half, cx + half, cy + half);
@@ -328,15 +330,45 @@ public final class PilotHudLayer {
         graphics.fill(cx - half + 3, cy, cx - 4, cy + 1, COLOR_LINE);
         graphics.fill(cx + 4, cy, cx + half - 3, cy + 1, COLOR_LINE);
         graphics.fill(cx - 1, cy - 1, cx + 1, cy + 1, COLOR_LINE);
-        if (onShip) {
-            // Two short rows above the box, right-aligned to it: the heading, then pitch and roll.
+        if (readout.onShip()) {
+            // Three short rows above the box, right-aligned to it: the vessel's name or where it is docked, the heading, then pitch and
+            // roll. The name takes no more room than the widest of the other two, and is cut to it.
+            int room = rowRoom(cx, widestRow(font));
+            List<Component> forms = vesselForms(readout);
+            int[] widths = forms.stream().mapToInt(font::width).toArray();
+            FormattedCharSequence name = HudPiece.cut(font, forms.get(HudPiece.firstFitting(room, widths)), room);
             Component heading = Component.translatable("hud.void_reclaimer.pilot.heading", String.format("%03d", (int) Math.round(attitude.heading()) % 360));
             Component tilt = Component.translatable("hud.void_reclaimer.pilot.tilt",
                     String.format("%+d", (int) Math.round(attitude.pitch())), String.format("%+d", (int) Math.round(attitude.roll())));
             int top = cy - half - 2 - HudSlots.ATTITUDE_ROWS * ROW;
-            graphics.drawString(font, heading, rowX(cx, font.width(heading)), top, COLOR_NORMAL);
-            graphics.drawString(font, tilt, rowX(cx, font.width(tilt)), top + ROW, COLOR_NORMAL);
+            graphics.drawString(font, name, rowX(cx, font.width(name)), top, COLOR_NORMAL);
+            graphics.drawString(font, heading, rowX(cx, font.width(heading)), top + ROW, COLOR_NORMAL);
+            graphics.drawString(font, tilt, rowX(cx, font.width(tilt)), top + 2 * ROW, COLOR_NORMAL);
         }
+    }
+
+    /**
+     * The row naming the vessel, its forms longest first: while a Docking Clamp holds it, "Docked: <station>", then "Docked"; otherwise
+     * the vessel's name, or "Vessel" when it has none.
+     */
+    static List<Component> vesselForms(HelmBlockEntity.Readout readout) {
+        if (readout.docked()) {
+            Component docked = Component.translatable("hud.void_reclaimer.pilot.docked.short");
+            return readout.dockedTo().isBlank() ? List.of(docked)
+                    : List.of(Component.translatable("hud.void_reclaimer.pilot.docked", readout.dockedTo()), docked);
+        }
+        return List.of(readout.vessel().isBlank() ? Component.translatable("hud.void_reclaimer.pilot.vessel_unnamed") : Component.literal(readout.vessel()));
+    }
+
+    /** The widest of the rows over the attitude box that show numbers: the heading, or pitch and roll at their widest. */
+    static int widestRow(Font font) {
+        return Math.max(font.width(Component.translatable("hud.void_reclaimer.pilot.heading", "000")),
+                font.width(Component.translatable("hud.void_reclaimer.pilot.tilt", "+90", "-180")));
+    }
+
+    /** How wide a row over the box centred on {@code cx} may be, when the widest is {@code widest}: from that row's left edge to the box's right. */
+    static int rowRoom(int cx, int widest) {
+        return cx + ATTITUDE_HALF + 1 - rowX(cx, widest);
     }
 
     /** Where a row over the attitude box starts: right-aligned to the box centred on {@code cx}, kept on the screen. */
@@ -349,9 +381,7 @@ public final class PilotHudLayer {
         int cx = HudSlots.attitudeX(guiWidth);
         int left = cx - ATTITUDE_HALF - 1;
         if (onShip) {
-            int widest = Math.max(font.width(Component.translatable("hud.void_reclaimer.pilot.heading", "000")),
-                    font.width(Component.translatable("hud.void_reclaimer.pilot.tilt", "+90", "-180")));
-            left = Math.min(left, rowX(cx, widest));
+            left = Math.min(left, rowX(cx, widestRow(font)));
         }
         return left;
     }

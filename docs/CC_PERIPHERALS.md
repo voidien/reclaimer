@@ -138,6 +138,9 @@ Read-only: a computer cannot take the stick.
 | `getVelocity()` | the ship's speed along the Helm's axes, blocks per second: `{ surge, sway, heave, speed }` |
 | `getSpin()` | its turning rate, degrees per second, as the pilot reads it: `{ rollRight, noseUp, yawRight }` |
 | `getAttitude()` | degrees: `{ pitch, roll, heading }` (nose above the horizon, roll to the right, compass bearing of the nose) |
+| `getVesselName()` | the vessel's name, or nil; while docked still the vessel's, not the station's |
+| `isDocked()` | whether a station's Docking Clamp holds the vessel |
+| `getDockedTo()` | the name of the station holding it, or nil when not docked or the station has no name |
 
 ## Station Core (`StationPeripheral`)
 What a player can do at the core by hand.

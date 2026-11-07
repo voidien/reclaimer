@@ -62,6 +62,22 @@ class HudShortFormsTest {
     }
 
     /**
+     * The vessel's row over the attitude box gets the room of the widest row there, pitch and roll at their widest: on the smallest GUI
+     * the words it falls back on fit whole.
+     */
+    @Test
+    void theVesselRowsWordsFitOverTheAttitudeBoxOnTheSmallestGui() throws Exception {
+        JsonObject lang = lang();
+        int widest = Math.max(width(String.format(lang.get("hud.void_reclaimer.pilot.tilt").getAsString(), "+90", "-180")),
+                width(String.format(lang.get("hud.void_reclaimer.pilot.heading").getAsString(), "000")));
+        int room = PilotHudLayer.rowRoom(HudSlots.attitudeX(SMALLEST_GUI), widest);
+        for (String key : List.of("hud.void_reclaimer.pilot.docked.short", "hud.void_reclaimer.pilot.vessel_unnamed")) {
+            String text = lang.get(key).getAsString();
+            assertTrue(width(text) <= room, key + " (\"" + text + "\", " + width(text) + " px) is wider than the " + room + " px over the attitude box");
+        }
+    }
+
+    /**
      * The pilot's axis rows break only between groups, and take at most {@link PilotHudLayer#AXIS_ROWS} rows each: in words where they
      * fit on that many, otherwise in codes, which must fit on that many on the smallest GUI.
      */
@@ -134,10 +150,13 @@ class HudShortFormsTest {
                 width += c == 'I' ? 4 : 2;
             } else if (c == ':' || c == '.') {
                 width += 2;
-            } else if (c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '%' || c == '/' || c == '+' || c == '-') {
+            } else if (c == 'i' || c == 'l' || c == 't' || c == 'f' || c == 'k') {
+                // Minecraft's narrow small letters, with the pixel between glyphs.
+                width += c == 'i' ? 2 : c == 'l' ? 3 : c == 't' ? 4 : 5;
+            } else if (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '%' || c == '/' || c == '+' || c == '-') {
                 width += 6;
             } else {
-                throw new IllegalArgumentException("no width known for '" + c + "' in \"" + text + "\": a short form is capitals, digits, signs and %");
+                throw new IllegalArgumentException("no width known for '" + c + "' in \"" + text + "\": a short form is letters, digits, signs and %");
             }
         }
         return width;
