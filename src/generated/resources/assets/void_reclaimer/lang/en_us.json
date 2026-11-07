@@ -587,6 +587,8 @@
   "hud.void_reclaimer.docking.backing_off": "BACKING OFF %s b/s",
   "hud.void_reclaimer.docking.clamp": "DOCK: %s b",
   "hud.void_reclaimer.docking.closing": "CLOSING %s b/s",
+  "hud.void_reclaimer.docking.drift": "DRIFT %s %s %s %s b/s",
+  "hud.void_reclaimer.docking.drift_none": "NO SIDEWAYS DRIFT",
   "hud.void_reclaimer.docking.face_blocked": "CLAMP FACE BLOCKED",
   "hud.void_reclaimer.docking.line_up": "LINE UP TO DOCK",
   "hud.void_reclaimer.docking.ready": "READY: TOUCH THE CLAMP",

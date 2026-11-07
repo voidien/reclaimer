@@ -596,6 +596,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.docking.line_up", "LINE UP TO DOCK");
         add("hud.void_reclaimer.docking.refused_misaligned", "TURNED AWAY: LINE UP");
         add("hud.void_reclaimer.docking.refused_blocked", "TURNED AWAY: NO ROOM");
+        // Docking mode's sideways drift (the owner's answer of 2026-11-07): the vessel's speed across the way in, in the Helm's frame.
+        add("hud.void_reclaimer.docking.drift", "DRIFT %s %s %s %s b/s");
+        add("hud.void_reclaimer.docking.drift_none", "NO SIDEWAYS DRIFT");
         add("hud.void_reclaimer.pilot.vessel_unnamed", "Vessel");
         add("hud.void_reclaimer.pilot.docked", "Docked: %s");
         add("hud.void_reclaimer.pilot.docked.short", "Docked");
