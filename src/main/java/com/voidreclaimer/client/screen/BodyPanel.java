@@ -62,6 +62,8 @@ final class BodyPanel {
     private static final int TREE_ROW = 11;
     static final int TREE_ROWS = 10;
     private static final int MIN_TREE_ROWS = 3;
+    /** Part places with a widget: a full inventory of parts that fit, and a section's mounts. */
+    private static final int PART_SPOTS = 48;
     /** Room under the tree for its summary and page lines. */
     private static final int FOOTER = 24;
     private static final int[] ACCENTS = {0x7FD4FF, 0xF2C14E, 0xFFB347, 0x7CFC8A, 0x5EEAD4, 0xC792EA, 0xFF6B6B, 0xFFFFFF};
@@ -87,7 +89,12 @@ final class BodyPanel {
     private ReplicatorScreen.ItemHit lastItem;
     /** One widget per tree row the panel can show, for the keyboard and the narrator (UI 4.4e); the host screen adds them. */
     private final List<TreeRow> treeRows = new ArrayList<>();
-    /** Whether the host shows the panel, so its tree rows can be reached. */
+    /** One widget per part place the details can show (UI 4.4f): mounts, parts that fit, designs to queue; placed as they are drawn. */
+    private final List<PartSpot> partSpots = new ArrayList<>();
+    /** Part places given out this frame, and how many the last frame had, for "Part N of M". */
+    private int partCount;
+    private int lastPartCount;
+    /** Whether the host shows the panel, so its rows and part places can be reached. */
     private boolean shown = true;
     /** The tree as last drawn: its rows, and how many fit. */
     private List<Row> lastRows = List.of();
@@ -128,19 +135,43 @@ final class BodyPanel {
         for (int i = 0; i < layout.treeRows(); i++) {
             treeRows.add(new TreeRow(i));
         }
+        for (int i = 0; i < PART_SPOTS; i++) {
+            partSpots.add(new PartSpot(i));
+        }
     }
 
-    /** The tree's row widgets, for the host screen to add where they belong in its Tab order. */
-    List<? extends AbstractButton> treeRows() {
-        return treeRows;
+    /** The panel's widgets, the tree's rows then the part places, for the host screen to add where they belong in its Tab order. */
+    List<? extends AbstractButton> widgets() {
+        List<AbstractButton> widgets = new ArrayList<>(treeRows);
+        widgets.addAll(partSpots);
+        return widgets;
     }
 
-    /** Whether the host shows the panel now (the Replicator's Body tab): a hidden panel's rows can't be reached. */
-    void showTree(boolean shown) {
+    /** Whether the host shows the panel now (the Replicator's Body tab): a hidden panel's widgets can't be reached. */
+    void show(boolean shown) {
         this.shown = shown;
         if (!shown) {
             treeRows.forEach(row -> row.visible = false);
+            partSpots.forEach(spot -> spot.visible = false);
         }
+    }
+
+    /**
+     * Gives the next part place to the slot drawn at ({@code sx}, {@code sy}): Enter there runs {@code action}, as a click on it does,
+     * and the narrator reads {@code line} for its index among the places shown. Rings it when the keyboard reached it.
+     */
+    private void spot(GuiGraphics graphics, int sx, int sy, java.util.function.BiFunction<Integer, Integer, Component> line, Runnable action) {
+        if (partCount < partSpots.size()) {
+            PartSpot spot = partSpots.get(partCount);
+            spot.setRectangle(SLOT, SLOT, sx, sy);
+            spot.line = line;
+            spot.action = action;
+            spot.visible = shown;
+            if (spot.ringed()) {
+                graphics.renderOutline(sx - 1, sy - 1, SLOT + 2, SLOT + 2, Kit.ACCENT);
+            }
+        }
+        partCount++;
     }
 
     private int rightX() {
@@ -155,6 +186,7 @@ final class BodyPanel {
 
     void render(GuiGraphics graphics, LocalPlayer player, int mouseX, int mouseY) {
         regions.clear();
+        partCount = 0;
         preview = null;
         BodyView view = Bodies.view(player);
         if (selectedSocket != null && view.chassis().socket(selectedSocket) == null) {
@@ -170,6 +202,10 @@ final class BodyPanel {
         } else {
             renderSocket(graphics, player, view, mouseX, mouseY, hover);
         }
+        for (int i = partCount; i < partSpots.size(); i++) {
+            partSpots.get(i).visible = false;
+        }
+        lastPartCount = partCount;
         // The assembly view shows a fitting part on the model, and says so beside it: a tooltip here would cover the ghost.
         boolean shownOnModel = preview != null && layout.bottom() != Integer.MAX_VALUE;
         if (!hover.stack.isEmpty()) {
@@ -400,7 +436,11 @@ final class BodyPanel {
                         hover.stack = ItemStack.EMPTY;
                     }
                 }
-                regions.add(new Region(mx, ty, SLOT, SLOT, () -> selectedMount = mount.equals(selectedMount) ? null : mount));
+                Runnable choose = () -> selectedMount = mount.equals(selectedMount) ? null : mount;
+                regions.add(new Region(mx, ty, SLOT, SLOT, choose));
+                boolean chosen = mount.equals(selectedMount);
+                spot(graphics, mx, ty, (i, n) -> RecipeRows.mount(i, n, mount.kind().displayName(), module.isEmpty() ? null : module.getHoverName(), chosen),
+                        choose);
                 mx += STEP;
                 if (mx + SLOT > rightX() + rightWidth()) {
                     mx = tx;
@@ -460,7 +500,10 @@ final class BodyPanel {
                         ? Component.translatable("body.void_reclaimer.click_install").withColor(Kit.ACCENT)
                         : Component.translatable(BodyRules.messageKey(check)).withColor(Kit.CAUTION);
             }
-            regions.add(new Region(sx, sy, SLOT, SLOT, () -> install(player, view, socketId, mount, slot, stack)));
+            Runnable fit = () -> install(player, view, socketId, mount, slot, stack);
+            regions.add(new Region(sx, sy, SLOT, SLOT, fit));
+            Component blocked = check == BodyRules.Check.OK ? null : Component.translatable(BodyRules.messageKey(check));
+            spot(graphics, sx, sy, (n, of) -> RecipeRows.install(n, of, stack.getHoverName(), blocked), fit);
         }
         Socket partner = BodyPairs.partner(view.chassis(), socketId);
         if (partner != null) {
@@ -533,7 +576,9 @@ final class BodyPanel {
                 hover.line = Component.translatable("body.void_reclaimer.click_queue").withColor(Kit.ACCENT);
             }
             var id = recipes.get(i).id();
-            regions.add(new Region(sx, sy, SLOT, SLOT, () -> PacketDistributor.sendToServer(ReplicatorActionPayload.queue(id))));
+            Runnable queue = () -> PacketDistributor.sendToServer(ReplicatorActionPayload.queue(id));
+            regions.add(new Region(sx, sy, SLOT, SLOT, queue));
+            spot(graphics, sx, sy, (n, of) -> RecipeRows.queue(n, of, result.getHoverName()), queue);
         }
     }
 
@@ -739,14 +784,14 @@ final class BodyPanel {
     // ---- input --------------------------------------------------------------------------------------------
 
     /**
-     * Where this panel's clicks go right now, for the GUI layout debug. A tree row's region is left out where its row widget (UI 4.4e)
-     * already marks the same place: the debug lists widgets itself, and one place listed twice is not an overlap.
+     * Where this panel's clicks go right now, for the GUI layout debug. A region is left out where a tree row or part place widget
+     * (UI 4.4e, f) already marks the same place: the debug lists widgets itself, and one place listed twice is not an overlap.
      */
     List<com.voidreclaimer.debug.GuiLayout.Rect> debugRegions() {
         List<com.voidreclaimer.debug.GuiLayout.Rect> rects = new ArrayList<>();
         for (int i = 0; i < regions.size(); i++) {
             Region region = regions.get(i);
-            if (treeRows.stream().anyMatch(row -> row.visible && row.getX() == region.x() && row.getY() == region.y()
+            if (widgets().stream().anyMatch(row -> row.visible && row.getX() == region.x() && row.getY() == region.y()
                     && row.getWidth() == region.w() && row.getHeight() == region.h())) {
                 continue;
             }
@@ -881,6 +926,59 @@ final class BodyPanel {
             Component part = section.isEmpty() ? Component.translatable("body.void_reclaimer.empty_socket") : section.getHoverName();
             output.add(NarratedElementType.TITLE,
                     RecipeRows.socket(scroll + slot, lastRows.size(), socketName(socketId), part, socketId.equals(selectedSocket)));
+            if (isFocused()) {
+                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
+            }
+        }
+    }
+
+    /**
+     * A part's place in the details (UI 4.4f): a mount on the open section, a part in the inventory that fits, or a design to queue. Tab
+     * and the arrows reach it, Enter does what a click on it does (choose the mount, install the part, with Shift its pair too, or queue
+     * the design), and the narrator reads what Enter would do and "Part N of M" ({@link RecipeRows#mount}, {@link RecipeRows#install},
+     * {@link RecipeRows#queue}). The panel gives the places out as it draws them ({@link #spot}); like a tree row, it draws nothing and
+     * takes no clicks.
+     */
+    private final class PartSpot extends AbstractButton {
+        final int index;
+        java.util.function.BiFunction<Integer, Integer, Component> line = (i, n) -> Component.empty();
+        Runnable action = () -> {};
+
+        PartSpot(int index) {
+            super(0, 0, SLOT, SLOT, Component.empty());
+            this.index = index;
+            visible = false;
+        }
+
+        boolean ringed() {
+            return visible && isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard();
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            return false;
+        }
+
+        /** Silent, as a slot was before it was a widget. */
+        @Override
+        public void playDownSound(SoundManager sounds) {}
+
+        @Override
+        public void onPress() {
+            if (visible) {
+                action.run();
+            }
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            if (!visible || index >= lastPartCount) {
+                return;
+            }
+            output.add(NarratedElementType.TITLE, line.apply(index, lastPartCount));
             if (isFocused()) {
                 output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
             }

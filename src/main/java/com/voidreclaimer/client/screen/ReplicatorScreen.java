@@ -203,8 +203,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         bodyPanel = new BodyPanel(font, left + 6, top + 38, WIDTH - 12);
         assemblyButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.assembly"),
                 b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
-        // The Body tab's socket tree (UI 4.4e), right after its Assembly button in the Tab order.
-        bodyPanel.treeRows().forEach(this::addRenderableWidget);
+        // The Body tab's socket tree and part places (UI 4.4e, f), right after its Assembly button in the Tab order.
+        bodyPanel.widgets().forEach(this::addRenderableWidget);
         replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
                 left + 6, top + HEIGHT - 24, 90, 18));
         // Next in the Tab order, the queued jobs (UI 4.4d), then Collect under them.
@@ -396,7 +396,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         recipesButton.visible = codexLink(CodexView::recipes).isPresent();
         usesButton.visible = codexLink(CodexView::uses).isPresent();
         assemblyButton.visible = tab == bodyTab;
-        bodyPanel.showTree(tab == bodyTab);
+        bodyPanel.show(tab == bodyTab);
         replicateButton.active = recipeTab && selected != null && data.isUnlocked(selected.value().milestone())
                 && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
                 && com.voidreclaimer.replicator.RecipeInputs.plan(com.voidreclaimer.replicator.RecipeInputs.slots(player.getInventory()), selected.value().inputs()) != null;

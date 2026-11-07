@@ -17,7 +17,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a to e). How to choose one is vanilla's line, so it isn't here. */
+/** The Replicator screen's list rows for the keyboard and the narrator (UI 4.4a to f). How to choose one is vanilla's line, so it isn't here. */
 class RecipeRowsTest {
     private static JsonObject lang;
 
@@ -107,6 +107,18 @@ class RecipeRowsTest {
                 english(RecipeRows.socket(1, 9, Component.literal("Hips"), Component.literal("Basic Hips"), false)));
         assertEquals("Left arm: No section installed. Socket 9 of 9. Details shown",
                 english(RecipeRows.socket(8, 9, Component.literal("Left arm"), Component.translatable("body.void_reclaimer.empty_socket"), true)));
+    }
+
+    @Test
+    void aPartPlaceSaysWhatEnterDoesThenWhereItIs() {
+        assertEquals("Tool mount: Mining Drill. Part 1 of 5",
+                english(RecipeRows.mount(0, 5, Component.literal("Tool"), Component.literal("Mining Drill"), false)));
+        assertEquals("Sensor mount: empty. Its modules listed. Part 2 of 5",
+                english(RecipeRows.mount(1, 5, Component.literal("Sensor"), null, true)));
+        assertEquals("Install Basic Hips. Part 3 of 5", english(RecipeRows.install(2, 5, Component.literal("Basic Hips"), null)));
+        assertEquals("Titan Hips. Too heavy for this frame. Part 4 of 5",
+                english(RecipeRows.install(3, 5, Component.literal("Titan Hips"), Component.literal("Too heavy for this frame"))));
+        assertEquals("Queue Dust Sensor in the Replicator. Part 5 of 5", english(RecipeRows.queue(4, 5, Component.literal("Dust Sensor"))));
     }
 
     /** {@code text} in English, from our lang file; a key it lacks fails the test. */

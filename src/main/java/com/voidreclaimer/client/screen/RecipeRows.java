@@ -7,7 +7,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 /**
  * The Replicator screen's list rows for the keyboard and the narrator (UI 4.4): what a recipe row (a), a Journal row (b), a Fabricator row (c), a
- * queued job (d) or a row of the body's socket tree (e) says, how the arrow keys scroll a list at its ends, and where a job moves. Pure: the screen gives it the names and numbers.
+ * queued job (d), a row of the body's socket tree (e) or a part's place beside it (f) says, how the arrow keys scroll a list at its ends, and where a job moves. Pure: the screen gives it the names and numbers.
  */
 public final class RecipeRows {
     public static final String LOCKED = "narrator.void_reclaimer.recipe.locked";
@@ -23,6 +23,17 @@ public final class RecipeRows {
     public static final String SOCKET = "narrator.void_reclaimer.body.socket";
     /** Said after a socket whose details the panel shows, as Enter on it again closes them. */
     public static final String SOCKET_OPEN = "narrator.void_reclaimer.body.open";
+    /** A part's place beside the socket tree: where it is among the places shown. */
+    public static final String PART = "narrator.void_reclaimer.body.part";
+    /** A mount on the open section: its kind and the module on it, or {@link #EMPTY_MOUNT}. */
+    public static final String MOUNT = "narrator.void_reclaimer.body.mount";
+    public static final String EMPTY_MOUNT = "narrator.void_reclaimer.body.mount_empty";
+    /** Said after the mount whose modules the panel lists, as Enter on it again closes the list. */
+    public static final String CHOSEN = "narrator.void_reclaimer.body.chosen";
+    /** A part in the inventory that fits: Enter installs it. */
+    public static final String INSTALL = "narrator.void_reclaimer.body.install";
+    /** A design that makes a part that fits: Enter queues it. */
+    public static final String QUEUE = "narrator.void_reclaimer.body.queue";
     /** The Fabricator's own line for a recipe the body can't make now. */
     public static final String FABRICATOR_MISSING = "screen.void_reclaimer.fabricator.missing";
     /** Vanilla's own line for a focused button, in every language; ours may not name a fixed key (BoundKeysInTextTest). */
@@ -94,6 +105,35 @@ public final class RecipeRows {
     public static Component socket(int index, int count, Component name, Component section, boolean open) {
         MutableComponent line = Component.translatable(SOCKET, name, section, index + 1, count);
         return open ? line.append(". ").append(Component.translatable(SOCKET_OPEN)) : line;
+    }
+
+    /**
+     * What the narrator reads for the mount at {@code index} of the {@code count} part places shown (UI 4.4f): its kind, the module on it
+     * ({@code module} null when empty), that its modules are listed when {@code chosen}, then where it is.
+     */
+    public static Component mount(int index, int count, Component kind, @Nullable Component module, boolean chosen) {
+        MutableComponent line = Component.translatable(MOUNT, kind, module == null ? Component.translatable(EMPTY_MOUNT) : module);
+        if (chosen) {
+            line.append(". ").append(Component.translatable(CHOSEN));
+        }
+        return at(line, index, count);
+    }
+
+    /**
+     * What the narrator reads for an inventory part at {@code index} of {@code count} (UI 4.4f): "Install" and its name, or its name and
+     * why it can't go in ({@code blocked}, the panel's own reason) when it can't, then where it is.
+     */
+    public static Component install(int index, int count, Component name, @Nullable Component blocked) {
+        return at(blocked == null ? Component.translatable(INSTALL, name) : name.copy().append(". ").append(blocked), index, count);
+    }
+
+    /** What the narrator reads for a design that makes a part that fits, at {@code index} of {@code count} (UI 4.4f). */
+    public static Component queue(int index, int count, Component name) {
+        return at(Component.translatable(QUEUE, name), index, count);
+    }
+
+    private static Component at(MutableComponent line, int index, int count) {
+        return line.append(". ").append(Component.translatable(PART, index + 1, count));
     }
 
     /**
