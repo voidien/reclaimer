@@ -51,7 +51,7 @@ public final class StarshipExhibit implements Exhibit {
     @Override
     public List<String> label() {
         return List.of("The test starship: a placeholder model at",
-                "the Ship size class's scale, for checking",
+                "the Frigate size class's scale, for checking",
                 "models and animations in the game",
                 "It drifts round its spot and loops its gear",
                 "Right-click it to play its ignition once",

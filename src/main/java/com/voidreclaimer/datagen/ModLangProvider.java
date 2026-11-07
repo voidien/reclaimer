@@ -414,7 +414,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.monolith.dark", "Data Monolith dark: %s of %s FE, needs %s FE/t");
         add(ModItems.DRONE_SHELL.get(), "Remote Shell: Drone");
         add(ModItems.MECH_SHELL.get(), "Remote Shell: Mech");
-        add(ModItems.SHIP_SHELL.get(), "Remote Shell: Ship");
+        add(ModItems.SHIP_SHELL.get(), "Remote Shell: Frigate");
         add(ModItems.SHUTTLE_SHELL.get(), "Remote Shell: Shuttle");
         add(ModItems.TITAN_SHELL.get(), "Remote Shell: Titan");
         add("message.void_reclaimer.ship_portal.crossed", "The ship came through the portal.");
@@ -703,7 +703,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.title", "Replicator");
         add("recipe.void_reclaimer.drone_kit", "Drone Kit");
         add("recipe.void_reclaimer.mech_core_kit", "Mech Core Kit");
-        add("recipe.void_reclaimer.ship_core_kit", "Ship Core Kit");
+        add("recipe.void_reclaimer.ship_core_kit", "Frigate Core Kit");
         add("recipe.void_reclaimer.titan_core_kit", "Titan Core Kit");
         add("recipe.void_reclaimer.shuttle_core_kit", "Shuttle Core Kit");
         add("commands.void_reclaimer.body.preset", "%s now has a complete %s body");
@@ -711,7 +711,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("milestone.void_reclaimer.starship.hint", "Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a High-Efficiency Solar Cell and a Micro-Alloy Sheet");
         add("log.void_reclaimer.starship.title", "Log: The Starship");
         add("log.void_reclaimer.starship.text", "[Placeholder, lore text pending.] Ice, carbon, silicon and metal: one finished part from each. "
-                + "The drafts for a ship-sized body are complete.");
+                + "The drafts for a frigate-sized body are complete.");
         add("replicator.void_reclaimer.tab.tools", "Tools");
         add("replicator.void_reclaimer.tab.modules", "Modules");
         add("replicator.void_reclaimer.tab.blocks", "Blocks");
@@ -1253,8 +1253,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("light_pattern.void_reclaimer.double_flash", "Double flash");
         add("light_pattern.void_reclaimer.beacon", "Beacon");
         add("light_pattern.void_reclaimer.steady", "Steady");
-        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Ship.");
-        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Ship.");
+        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Frigate.");
+        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Frigate.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
         add("tooltip.void_reclaimer.module.dyson_solar", "+%s%% solar per Dyson tier");
@@ -1294,12 +1294,12 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.MECH_SHIN.get(), "Mech Shin");
         add(ModItems.MECH_SHIN_MK2.get(), "Mech Shin Mk II");
         add(ModItems.MECH_FOOT.get(), "Mech Foot");
-        add(ModItems.SHIP_KEEL.get(), "Ship Keel");
-        add(ModItems.SHIP_BOW.get(), "Ship Bow");
-        add(ModItems.SHIP_BRIDGE.get(), "Ship Bridge");
+        add(ModItems.SHIP_KEEL.get(), "Frigate Keel");
+        add(ModItems.SHIP_BOW.get(), "Frigate Bow");
+        add(ModItems.SHIP_BRIDGE.get(), "Frigate Bridge");
         add(ModItems.SHIP_HULL_SEGMENT.get(), "Hull Segment");
         add(ModItems.SHIP_HULL_SEGMENT_MK2.get(), "Hull Segment Mk II");
-        add(ModItems.SHIP_WING.get(), "Ship Wing");
+        add(ModItems.SHIP_WING.get(), "Frigate Wing");
         add(ModItems.SHIP_ENGINE_NACELLE.get(), "Engine Nacelle");
         add(ModItems.SHIP_ENGINE_NACELLE_MK2.get(), "Engine Nacelle Mk II");
         add(ModItems.SHIP_HARDPOINT.get(), "Hardpoint");
@@ -1316,7 +1316,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SHUTTLE_AFT.get(), "Shuttle Aft Section");
         add(ModItems.SHUTTLE_STRUT.get(), "Shuttle Strut");
         add(ModItems.SHUTTLE_NACELLE.get(), "Shuttle Nacelle");
-        add("item.void_reclaimer.shuttle_hull.tooltip", "Core section of a Shuttle, a second Ship layout. Needs a Core Mk III.");
+        add("item.void_reclaimer.shuttle_hull.tooltip", "Core section of a Shuttle, a second Frigate layout. Needs a Core Mk III.");
         add(ModItems.TITAN_SAUCER.get(), "Titan Saucer");
         add(ModItems.TITAN_NECK.get(), "Titan Neck");
         add(ModItems.TITAN_BRIDGE.get(), "Titan Bridge");
@@ -1328,7 +1328,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.titan_saucer.tooltip", "Core section of a Titan, a ship over 60 blocks long. Needs a Core Mk IV.");
         add("item.void_reclaimer.drone_hull.tooltip", "Core section: installing it makes the body a Drone.");
         add("item.void_reclaimer.mech_torso.tooltip", "Core section: installing it makes the body a Mech.");
-        add("item.void_reclaimer.ship_keel.tooltip", "Core section of a Ship. Needs a Core Mk III.");
+        add("item.void_reclaimer.ship_keel.tooltip", "Core section of a Frigate. Needs a Core Mk III.");
         add("tooltip.void_reclaimer.section", "%s section · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.core", "%s (core section) · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.budget", "budget +%s");
@@ -1347,7 +1347,7 @@ public final class ModLangProvider extends LanguageProvider {
                 java.util.Map.entry("mech_torso", "Mech torso"), java.util.Map.entry("pelvis", "Pelvis"), java.util.Map.entry("head", "Head"),
                 java.util.Map.entry("upper_arm", "Upper arm"), java.util.Map.entry("forearm", "Forearm"), java.util.Map.entry("hand", "Hand"),
                 java.util.Map.entry("thigh", "Thigh"), java.util.Map.entry("shin", "Shin"), java.util.Map.entry("foot", "Foot"),
-                java.util.Map.entry("ship_keel", "Ship keel"), java.util.Map.entry("bow", "Bow"), java.util.Map.entry("bridge", "Bridge"),
+                java.util.Map.entry("ship_keel", "Frigate keel"), java.util.Map.entry("bow", "Bow"), java.util.Map.entry("bridge", "Bridge"),
                 java.util.Map.entry("hull_segment", "Hull segment"), java.util.Map.entry("wing", "Wing"),
                 java.util.Map.entry("engine_nacelle", "Engine nacelle"), java.util.Map.entry("hardpoint", "Hardpoint"),
                 java.util.Map.entry("cargo_bay", "Cargo bay"), java.util.Map.entry("sensor_mast", "Sensor mast"),
@@ -1357,7 +1357,7 @@ public final class ModLangProvider extends LanguageProvider {
         }
         add("body.void_reclaimer.chassis.drone", "Drone");
         add("body.void_reclaimer.chassis.mech", "Mech");
-        add("body.void_reclaimer.chassis.ship", "Ship");
+        add("body.void_reclaimer.chassis.ship", "Frigate");
         add("body.void_reclaimer.chassis.titan", "Titan");
         add("body.void_reclaimer.chassis.shuttle", "Shuttle");
         add("body.void_reclaimer.area.all", "All");
@@ -1395,7 +1395,7 @@ public final class ModLangProvider extends LanguageProvider {
         }
         add("body.void_reclaimer.size.drone", "Drone");
         add("body.void_reclaimer.size.mech", "Mech");
-        add("body.void_reclaimer.size.ship", "Ship");
+        add("body.void_reclaimer.size.ship", "Frigate");
         add("body.void_reclaimer.size.shuttle", "Shuttle");
         add("body.void_reclaimer.size.titan", "Titan");
         add("body.void_reclaimer.casing.andesite", "Andesite");
@@ -1438,7 +1438,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_such_mount", "That section has no such mount.");
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
-        add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Ship wears it.");
+        add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Frigate wears it.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
@@ -1522,10 +1522,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.mech_shell_reduced", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_parts", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.mech_shell_premium", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_cheap", "A Ship body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_reduced", "A Ship body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_parts", "A Ship body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.ship_shell_premium", "A Ship body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.ship_shell_cheap", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.ship_shell_reduced", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.ship_shell_parts", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.ship_shell_premium", "A Frigate body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.shuttle_shell_cheap", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.shuttle_shell_reduced", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.shuttle_shell_parts", "A Shuttle body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
@@ -1534,7 +1534,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.titan_shell_reduced", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_parts", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.titan_shell_premium", "An empty Titan body built on real parts. Set it down, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 by 3 inside (the Ship needs about 12 by 6), then light it with a Portal Igniter.");
+        add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 by 3 inside (the Frigate needs about 12 by 6), then light it with a Portal Igniter.");
         add("replicator.void_reclaimer.description.holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Create Display Link, or sneak-use it with an empty hand to pick a built-in readout.");
         add("replicator.void_reclaimer.description.portal_igniter", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
         add("replicator.void_reclaimer.description.planetary_grid", "Hold it to see ruined Earth's 16 sectors and which ones are restored, from anywhere.");
@@ -1545,14 +1545,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to queue the Replicator jobs for any parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
-        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a Ship's cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a Frigate's cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
-        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Ship's cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Frigate's cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
         add("replicator.void_reclaimer.description.core_mk2", "A larger core with more energy and faster solar charging. Lets you install tier 2 parts.");
-        add("replicator.void_reclaimer.description.core_mk3", "A core with far more energy. Required before the tier 3 Ship and Shuttle parts can be installed.");
+        add("replicator.void_reclaimer.description.core_mk3", "A core with far more energy. Required before the tier 3 Frigate and Shuttle parts can be installed.");
         add("replicator.void_reclaimer.description.core_mk4", "The best core. Required for the tier 4 Titan parts.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
@@ -1588,21 +1588,21 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.gondola_hull", "Four blocks of light hull for what hangs under an envelope, at half the weight of a normal block.");
         add("replicator.void_reclaimer.description.scaffold", "Eight cheap building blocks. Place them by hand or build with them using the Nanite Swarm.");
         add("replicator.void_reclaimer.description.sensor_dome", "A dome on the Drone with a mount for one sensor module, such as the Dust Sensor.");
-        add("replicator.void_reclaimer.description.ship_bow", "The front of a Ship. Adds a little hull strength and dust intake.");
-        add("replicator.void_reclaimer.description.ship_bridge", "The Ship's bridge. It extends your reach and has a sensor mount.");
-        add("replicator.void_reclaimer.description.ship_cargo_bay", "A Ship cargo bay with a storage mount for more room.");
-        add("replicator.void_reclaimer.description.ship_core_kit", "The three main Ship pieces: keel, bridge and bow, cheaper as a set.");
-        add("replicator.void_reclaimer.description.ship_dorsal_spine", "A spine along the top of the Ship. It adds hull strength and a cosmetic mount.");
-        add("replicator.void_reclaimer.description.ship_engine_nacelle", "A Ship engine pod with two thruster mounts.");
+        add("replicator.void_reclaimer.description.ship_bow", "The front of a Frigate. Adds a little hull strength and dust intake.");
+        add("replicator.void_reclaimer.description.ship_bridge", "The Frigate's bridge. It extends your reach and has a sensor mount.");
+        add("replicator.void_reclaimer.description.ship_cargo_bay", "A Frigate cargo bay with a storage mount for more room.");
+        add("replicator.void_reclaimer.description.ship_core_kit", "The three main Frigate pieces: keel, bridge and bow, cheaper as a set.");
+        add("replicator.void_reclaimer.description.ship_dorsal_spine", "A spine along the top of the Frigate. It adds hull strength and a cosmetic mount.");
+        add("replicator.void_reclaimer.description.ship_engine_nacelle", "A Frigate engine pod with two thruster mounts.");
         add("replicator.void_reclaimer.description.ship_engine_nacelle_mk2", "A lighter, tougher engine pod with two thruster mounts.");
-        add("replicator.void_reclaimer.description.ship_hardpoint", "A Ship hardpoint with a tool mount.");
-        add("replicator.void_reclaimer.description.ship_hull_segment", "A hull segment. It adds mass budget and strength to the Ship.");
+        add("replicator.void_reclaimer.description.ship_hardpoint", "A Frigate hardpoint with a tool mount.");
+        add("replicator.void_reclaimer.description.ship_hull_segment", "A hull segment. It adds mass budget and strength to the Frigate.");
         add("replicator.void_reclaimer.description.ship_hull_segment_mk2", "A better hull segment with more strength and a storage mount.");
-        add("replicator.void_reclaimer.description.ship_keel", "The core of a Ship body. It holds your power core and storage; every other Ship piece attaches to it.");
-        add("replicator.void_reclaimer.description.ship_rcs_cluster", "Small thrusters that help the Ship turn faster.");
+        add("replicator.void_reclaimer.description.ship_keel", "The core of a Frigate body. It holds your power core and storage; every other Frigate piece attaches to it.");
+        add("replicator.void_reclaimer.description.ship_rcs_cluster", "Small thrusters that help the Frigate turn faster.");
         add("replicator.void_reclaimer.description.ship_sensor_mast", "A mast with a sensor mount that also extends your reach.");
-        add("replicator.void_reclaimer.description.ship_ventral_fin", "A fin under the Ship. It adds stability and strength, and has a cosmetic mount.");
-        add("replicator.void_reclaimer.description.ship_wing", "A Ship wing. It helps the Ship turn and has a cosmetic mount.");
+        add("replicator.void_reclaimer.description.ship_ventral_fin", "A fin under the Frigate. It adds stability and strength, and has a cosmetic mount.");
+        add("replicator.void_reclaimer.description.ship_wing", "A Frigate wing. It helps the Frigate turn and has a cosmetic mount.");
         add("replicator.void_reclaimer.description.shuttle_aft", "The rear of a Shuttle, with a storage mount.");
         add("replicator.void_reclaimer.description.shuttle_core_kit", "The three main Shuttle pieces: hull, windshield and nose, cheaper as a set.");
         add("replicator.void_reclaimer.description.shuttle_dome", "A dome on the Shuttle with a sensor mount.");
@@ -1625,8 +1625,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.dust_compressor_mk3", "Holds 2400 more of every dust kind in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.hull_plating_mk1", "Adds 4 health and some mass in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk2", "Adds 12 health and more mass in a utility mount. Needs a Core Mk III.");
-        add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Ship, Shuttle or Titan.");
-        add("replicator.void_reclaimer.description.gyro_stabiliser", "A big body turns faster with no thrust lost. Goes in a utility mount, on a Ship or larger, and needs a Core Mk III.");
+        add("replicator.void_reclaimer.description.uplink_module", "A seat a body carries with it: press the Uplink key to pick a shell and run it from where the body stands, at a seat's range. Goes in a utility mount on a Frigate, Shuttle or Titan.");
+        add("replicator.void_reclaimer.description.gyro_stabiliser", "A big body turns faster with no thrust lost. Goes in a utility mount, on a Frigate or larger, and needs a Core Mk III.");
         add("replicator.void_reclaimer.description.ion_shielding", "Fit it to a shell and an ion storm can't thin the link to it, so a weak link holds. Goes in a utility mount, and needs a Core Mk II.");
         add("replicator.void_reclaimer.description.ion_shield_upgrade", "Use it on a Relay or an Uplink Seat. A link through nothing but shielded relays, from a shielded seat, doesn't feel an ion storm: one without on the chain lets the storm in. It comes back when the block is broken.");
         add("replicator.void_reclaimer.description.toxic_air_filter", "Keeps Earth's toxic air off the body completely, burning Filter Cartridges from the inventory while it is exposed. Goes in a utility mount.");
@@ -1642,7 +1642,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wreck_finder", "A sensor that marks your wrecks and shells on the HUD, however far off they are, in the level you are in. An ion storm blinds it.");
         add("replicator.void_reclaimer.description.tractor_beam", "A tool that draws in loose items within 16 blocks while it is the active one. Used on a small ship, it tugs the ship toward you, up to a walking pace.");
         add("replicator.void_reclaimer.description.rcs_jets", "Small jets for a thruster mount. They add little push, but they swing your drift onto the nose much faster and they strengthen the side and vertical keys. Needs a Core Mk II.");
-        add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Ship, Shuttle or Titan. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
+        add("replicator.void_reclaimer.description.ion_drive", "A thruster with little push and a very high top speed, for a Frigate, Shuttle or Titan. A body goes as fast as its best thruster, so one Ion Drive among stronger engines lifts them all.");
         add("replicator.void_reclaimer.description.mining_laser", "A drill you don't have to fly up to: it grinds asteroid rock to dust from 16 blocks off, half as fast as the Mechanical Drill and for three times the energy. For a Mech or bigger.");
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
