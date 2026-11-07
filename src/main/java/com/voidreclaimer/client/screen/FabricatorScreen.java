@@ -204,8 +204,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         sort();
     }
 
-    /** The list as the search box filters it: what the body can make first, then by name. */
+    /**
+     * The list as the search box filters it: what the body can make first, then by name. A row the keyboard is on keeps its recipe: when
+     * a job queued from it changes what the body can afford, the list scrolls and the focus moves with that recipe, so a second Enter
+     * makes the same thing again.
+     */
     private void sort() {
+        FabricatorRow focusedRow = getFocused() instanceof FabricatorRow row ? row : null;
+        RecipeHolder<?> kept = focusedRow == null ? null : focusedRow.recipe();
         String typed = search == null ? "" : search.getValue().trim().toLowerCase(Locale.ROOT);
         List<RecipeHolder<?>> list = new ArrayList<>();
         for (RecipeHolder<?> holder : all) {
@@ -218,6 +224,14 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
                 .thenComparing(holder -> holder.id().toString()));
         shown = list;
         scroll = Mth.clamp(scroll, 0, Math.max(0, shown.size() - ROWS));
+        int index = kept == null ? -1 : shown.indexOf(kept);
+        if (index >= 0) {
+            RecipeRows.Place place = RecipeRows.follow(index, focusedRow.slot, ROWS, shown.size());
+            scroll = place.scroll();
+            if (rows.get(place.slot()) != focusedRow) {
+                setFocused(rows.get(place.slot()));
+            }
+        }
         showRows();
     }
 

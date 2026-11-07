@@ -1,0 +1,5 @@
+## UI 4.4c follow-up: the Fabricator's focus keeps its recipe when the list sorts again (2026-11-07)
+- **The bug, found in 4.4c's client check:** Enter on a Fabricator row queues a job, the job takes items from the body, and the list sorts again by what the body can afford. The ring stayed on the same row while another recipe moved under it, so a second Enter could make something else, and the narrator would read the new recipe only if the player waited.
+- **The fix:** `FabricatorScreen.sort` notes the recipe of the row the keyboard is on and, after sorting, scrolls so that recipe stays on the same row, or as near as the list's ends allow, moving the focus with it (`RecipeRows.follow`, pure). Typing in the search box is unchanged: the focus is in the box then.
+- **Tests:** `RecipeRowsTest.theFocusMovesWithItsRecipeWhenTheListSortsAgain` (the same row with the list scrolled, near the top, near the end, a short list).
+- Fault-checked with `tools/fault.py`: the scroll allowed past the list's last full page, caught. **Not seen in the client** (the unit test covers the placing; the screen code only applies it).
