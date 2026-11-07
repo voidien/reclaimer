@@ -1,0 +1,7 @@
+{
+  "after": "void_reclaimer:earthfall",
+  "icon": "void_reclaimer:portal_frame",
+  "order": 120,
+  "ponder": "void_reclaimer:terraforming_spire",
+  "recipes": "void_reclaimer:terraforming_spire"
+}
