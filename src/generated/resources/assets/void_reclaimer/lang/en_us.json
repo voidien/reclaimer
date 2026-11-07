@@ -1635,6 +1635,8 @@
   "replicator.void_reclaimer.why.storage": "Needs room for %s %s; you can hold %s. Storage Pods and Dust Compressors add room.",
   "screen.void_reclaimer.core.charge": "Charge (M%s S%s)",
   "screen.void_reclaimer.core.charges": "Charges",
+  "screen.void_reclaimer.core.dark": "No sunlight: the sky above is blocked.",
+  "screen.void_reclaimer.core.full": "All %s charges are full.",
   "screen.void_reclaimer.core.name": "Core name",
   "screen.void_reclaimer.core.rename": "Rename",
   "screen.void_reclaimer.core.sunlight": "Sunlight",
