@@ -62,6 +62,14 @@ class HudSlotsTest {
     /** The pilot's widest row over the attitude box, "PIT +90 ROL -180". */
     private static final int TILT_ROW = 88;
 
+    /**
+     * The chat may draw over docking mode's block, as it does over the crosshair: at its default 320 px it crosses the middle of any
+     * screen under 640 GUI px wide, and more than a few lines reach the crosshair, so a piece in the centre slot cannot stay clear of it.
+     */
+    private static boolean chatOverTheCentre(Rect a, Rect b) {
+        return a.name.equals("chat") && b.name.equals("docking block") || a.name.equals("docking block") && b.name.equals("chat");
+    }
+
     private record Rect(String name, int x, int y, int width, int height) {
         boolean meets(Rect other) {
             return x < other.x + other.width && other.x < x + width && y < other.y + other.height && other.y < y + height;
@@ -273,6 +281,10 @@ class HudSlotsTest {
                 int rowsTop = HudSlots.attitudeTop(height, true);
                 rects.add(new Rect("attitude rows", rowX, rowsTop, TILT_ROW, HudSlots.ATTITUDE_ROWS * HudPiece.ROW - 1));
                 left = Math.min(left, rowX);
+                // Docking mode's block under the crosshair, at its widest.
+                int dockingWidth = DockingLayer.room(width, height, TILT_ROW);
+                rects.add(new Rect("docking block", width / 2 - dockingWidth / 2, DockingLayer.top(height), dockingWidth,
+                        DockingLayer.ROWS * HudPiece.ROW - 1));
             }
             below.add(new HudSlots.Below(left, HudSlots.attitudeTop(height, onShip)));
         }
@@ -286,7 +298,7 @@ class HudSlotsTest {
             Rect rect = rects.get(i);
             assertTrue(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height, rect.name + " is off the screen" + at);
             for (int j = i + 1; j < rects.size(); j++) {
-                if (rect.meets(rects.get(j))) {
+                if (rect.meets(rects.get(j)) && !chatOverTheCentre(rect, rects.get(j))) {
                     fail(rect.name + " overlaps " + rects.get(j).name + at);
                 }
             }

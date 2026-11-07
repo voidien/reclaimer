@@ -555,6 +555,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.boot.frame", "%s frame");
         add("hud.void_reclaimer.pilot.vertical", "Vertical %s b/s");
         add("hud.void_reclaimer.pilot.vertical.short", "VS %s");
+        // Docking mode (UI 5.3b): the block under the crosshair near a free Docking Clamp.
+        add("hud.void_reclaimer.docking.station", "DOCK %s: %s b");
+        add("hud.void_reclaimer.docking.clamp", "DOCK: %s b");
+        add("hud.void_reclaimer.docking.closing", "CLOSING %s b/s");
+        add("hud.void_reclaimer.docking.backing_off", "BACKING OFF %s b/s");
+        add("hud.void_reclaimer.docking.align", "YAW %s° LEVEL %s° MAX %s°");
+        add("hud.void_reclaimer.docking.ready", "READY: TOUCH THE CLAMP");
+        add("hud.void_reclaimer.docking.unpowered", "CLAMP NEEDS REDSTONE");
+        add("hud.void_reclaimer.docking.face_blocked", "CLAMP FACE BLOCKED");
+        add("hud.void_reclaimer.docking.line_up", "LINE UP TO DOCK");
+        add("hud.void_reclaimer.docking.refused_misaligned", "TURNED AWAY: LINE UP");
+        add("hud.void_reclaimer.docking.refused_blocked", "TURNED AWAY: NO ROOM");
         add("hud.void_reclaimer.pilot.vessel_unnamed", "Vessel");
         add("hud.void_reclaimer.pilot.docked", "Docked: %s");
         add("hud.void_reclaimer.pilot.docked.short", "Docked");

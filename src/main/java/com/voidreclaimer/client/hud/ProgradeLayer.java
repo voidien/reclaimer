@@ -105,8 +105,8 @@ public final class ProgradeLayer {
         return Prograde.world(ship.renderPose(partial).orientation(), helm.getValue(HelmBlock.FACING), readout.velocity());
     }
 
-    /** {@code shape} centred on ({@code x}, {@code y}), a fill for each run of set pixels in a row. */
-    private static void draw(GuiGraphics graphics, int x, int y, List<String> shape, int colour) {
+    /** {@code shape}, {@link #SIZE} px square, centred on ({@code x}, {@code y}), a fill for each run of set pixels in a row; the docking target's too. */
+    static void draw(GuiGraphics graphics, int x, int y, List<String> shape, int colour) {
         for (int row = 0; row < SIZE; row++) {
             String pixels = shape.get(row);
             int column = 0;
