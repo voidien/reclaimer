@@ -53,6 +53,11 @@ public final class CodexGameTests {
         CodexEntry pack = pages.get(TEST_ENTRY);
         helper.assertTrue(pack != null, "the pack's page didn't load");
         helper.assertTrue(pack.icon().map(icon -> icon.getPath().equals("no_such_item")).orElse(false), "the unknown icon wasn't kept: " + pack.icon());
+        helper.assertTrue(pack.sprite().map(sprite -> sprite.getPath().equals("no_such_sprite")).orElse(false),
+                "the pack's sprite wasn't kept: " + pack.sprite());
+        CodexEntry replicator = pages.get(BuiltinCodex.REPLICATOR);
+        helper.assertTrue(replicator != null && replicator.sprite().map(sprite -> sprite.equals(BuiltinCodex.AI_CORE)).orElse(false),
+                "the Replicator's page has no AI core glyph: " + (replicator == null ? null : replicator.sprite()));
         helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
         helper.succeed();
     }

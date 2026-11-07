@@ -5,6 +5,7 @@
     "key.void_reclaimer.replicator"
   ],
   "order": 40,
+  "sprite": "void_reclaimer:icon/ai_core",
   "text": {
     "translate": "codex.void_reclaimer.replicator.text",
     "with": [

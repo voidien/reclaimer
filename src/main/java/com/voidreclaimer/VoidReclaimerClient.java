@@ -143,6 +143,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("pilot"), com.voidreclaimer.client.hud.PilotHudLayer::render);
         // The centre slot: drawn over the crosshair, under everything at the edges and the corners.
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, com.voidreclaimer.client.hud.ProgradeLayer.ID, com.voidreclaimer.client.hud.ProgradeLayer::render);
+        event.registerAbove(com.voidreclaimer.client.hud.ProgradeLayer.ID, com.voidreclaimer.client.hud.DockingLayer.ID, com.voidreclaimer.client.hud.DockingLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("planetary_grid"), com.voidreclaimer.client.hud.PlanetaryGridLayer::render);
         // Above the chat, so a long chat line runs behind the card, not across its text; the card hides while the chat is open.
         event.registerAbove(VanillaGuiLayers.CHAT, VoidReclaimer.id("hint"), com.voidreclaimer.client.hud.HintCardLayer::render);

@@ -948,6 +948,7 @@ public final class ModCommands {
                         + page.after().map(after -> ", after " + after.location()).orElse("")
                         + (section.category().isEmpty() ? page.category().map(category -> ", category " + category.location() + " (none such)").orElse("") : "")
                         + page.icon().map(icon -> ", icon " + icon).orElse("")
+                        + page.sprite().map(sprite -> ", sprite " + sprite).orElse("")
                         + (page.keys().isEmpty() ? "" : ", keys " + String.join(" ", page.keys()))
                         + page.ponder().map(ponder -> ", ponder " + ponder).orElse("")
                         + page.recipes().map(recipes -> ", recipes " + recipes).orElse("");

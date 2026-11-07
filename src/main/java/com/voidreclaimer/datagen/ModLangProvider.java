@@ -553,8 +553,31 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.steer_aim.short", "STR AIM");
         add("hud.void_reclaimer.boot", "SYSTEMS ONLINE");
         add("hud.void_reclaimer.boot.frame", "%s frame");
+        // The AI's line in the chat when a frame or a sensor comes online (UI 3.2b): "<what> online. <what it shows>". A sensor's own line
+        // is "<its description id>.online", a frame's "body.<ns>.size.<path>.online", else the frame line below; a sensor without one has none.
+        add("hud.void_reclaimer.boot.log", "%s online. %s");
+        add("hud.void_reclaimer.boot.log.frame", "The Body tab shows its mounts and how much mass it carries.");
+        add("item.void_reclaimer.dust_sensor.online", "It reads the cloud I am in at the top of the HUD, and its pulse points me to the nearest one.");
+        add("item.void_reclaimer.storm_scanner.online", "It sees weather coming sooner: the top of the HUD says what kind, how strong, and where its rocks come from.");
+        add("item.void_reclaimer.signal_mapper.online", "A small map on the HUD shows my relays, what the lit ones reach, and the seat I am linked from.");
+        add("item.void_reclaimer.wreck_finder.online", "It marks my wrecks and shells on the HUD, however far off they are, in the level I am in.");
+        add("item.void_reclaimer.ore_prospector.online", "It marks the nearest vein of each ore on the HUD, through any rock, and pings faster as I close in.");
+        add("item.void_reclaimer.relic_scanner.online", "Its long-range ping marks the nearest wreck of each size on the HUD. Each ping takes a large share of my energy.");
+        add("item.void_reclaimer.minds_eye.online", "It marks ore at twice a Prospector's range, and wrecks of every size. It drains my energy all the time it is fitted.");
         add("hud.void_reclaimer.pilot.vertical", "Vertical %s b/s");
         add("hud.void_reclaimer.pilot.vertical.short", "VS %s");
+        // Docking mode (UI 5.3b): the block under the crosshair near a free Docking Clamp.
+        add("hud.void_reclaimer.docking.station", "DOCK %s: %s b");
+        add("hud.void_reclaimer.docking.clamp", "DOCK: %s b");
+        add("hud.void_reclaimer.docking.closing", "CLOSING %s b/s");
+        add("hud.void_reclaimer.docking.backing_off", "BACKING OFF %s b/s");
+        add("hud.void_reclaimer.docking.align", "YAW %s° LEVEL %s° MAX %s°");
+        add("hud.void_reclaimer.docking.ready", "READY: TOUCH THE CLAMP");
+        add("hud.void_reclaimer.docking.unpowered", "CLAMP NEEDS REDSTONE");
+        add("hud.void_reclaimer.docking.face_blocked", "CLAMP FACE BLOCKED");
+        add("hud.void_reclaimer.docking.line_up", "LINE UP TO DOCK");
+        add("hud.void_reclaimer.docking.refused_misaligned", "TURNED AWAY: LINE UP");
+        add("hud.void_reclaimer.docking.refused_blocked", "TURNED AWAY: NO ROOM");
         add("hud.void_reclaimer.pilot.vessel_unnamed", "Vessel");
         add("hud.void_reclaimer.pilot.docked", "Docked: %s");
         add("hud.void_reclaimer.pilot.docked.short", "Docked");
@@ -708,6 +731,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.core.charge", "Charge (M%s S%s)");
         add("screen.void_reclaimer.core.charges", "Charges");
         add("screen.void_reclaimer.core.sunlight", "Sunlight");
+        // UI 4.7a: why the core can't charge, under its sunlight bar. Both fit the 200 px inside the panel (CoreChargingTest).
+        add("screen.void_reclaimer.core.full", "All %s charges are full.");
+        add("screen.void_reclaimer.core.dark", "No sunlight: the sky above is blocked.");
         add("screen.void_reclaimer.respawn.title", "Restore at:");
         add("screen.void_reclaimer.respawn.spawn", "Deep space spawn (free)");
         add("screen.void_reclaimer.respawn.core", "%s (%s)");

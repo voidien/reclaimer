@@ -2,6 +2,7 @@ package com.voidreclaimer.client.screen;
 
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.core.CoreCharging;
+import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.network.CoreActionPayload;
 import com.voidreclaimer.registry.ModAttachments;
@@ -15,15 +16,22 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
-/** Backup Core UI: rename the core, see its charges and sunlight progress, and charge it instantly with dust. */
+/**
+ * Backup Core UI: rename the core, see its charges and sunlight progress, and charge it instantly with dust. It says why it can't charge
+ * (docs/design/ui.md, "Why not"), and a typed name is kept: through a resize, and on closing, which renames the core as a sign keeps its text.
+ */
 public final class BackupCoreScreen extends Screen {
     private static final int WIDTH = 220;
-    private static final int HEIGHT = 120;
+    private static final int HEIGHT = 132;
+    /** The two lines under the sunlight bar: why the Charge button is grey, then why the bar is still. */
+    private static final int WHY_TOP = 78;
     /** Sunlight gets its own colour, not energy's cyan (the owner's answer of 2026-11-07). */
     private static final int SUNLIGHT = 0xFFFFE08A;
 
     private final BlockPos pos;
     private EditBox nameBox;
+    /** The name as typed, kept when the screen is laid out again (a resize); null until the player types. */
+    private String typed;
     private Button chargeButton;
     private int left;
     private int top;
@@ -45,7 +53,8 @@ public final class BackupCoreScreen extends Screen {
         BackupCoreBlockEntity core = core();
         nameBox = addRenderableWidget(new EditBox(font, left + 10, top + 22, WIDTH - 80, 16, Component.translatable("screen.void_reclaimer.core.name")));
         nameBox.setMaxLength(BackupCoreBlockEntity.MAX_NAME_LENGTH);
-        nameBox.setValue(core == null ? "" : core.name());
+        nameBox.setValue(typed != null ? typed : core == null ? "" : core.name());
+        nameBox.setResponder(value -> typed = value);
         addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.core.rename"), b -> rename())
                 .bounds(left + WIDTH - 66, top + 20, 56, 20).build(KitButton::new));
         chargeButton = addRenderableWidget(Button.builder(Component.translatable("screen.void_reclaimer.core.charge",
@@ -62,6 +71,15 @@ public final class BackupCoreScreen extends Screen {
         if (core != null && !name.isEmpty() && !name.equals(core.name())) {
             PacketDistributor.sendToServer(CoreActionPayload.rename(pos, name));
         }
+    }
+
+    /** A name typed but not yet sent goes when the screen closes, whichever way: Done, Esc or walking away. */
+    @Override
+    public void removed() {
+        if (typed != null) {
+            rename();
+        }
+        super.removed();
     }
 
     @Override
@@ -107,6 +125,19 @@ public final class BackupCoreScreen extends Screen {
         int filled = Mth.clamp(Math.round(core.sunFraction() * 100), 0, 100);
         if (filled > 0) {
             graphics.fill(barX, y + 2, barX + filled, y + 6, SUNLIGHT);
+        }
+        // The reasons, under the bar: why the Charge button is grey (dim when it is only full), then why the bar is still.
+        y = top + WHY_TOP;
+        var access = minecraft.level.registryAccess();
+        var charge = CoreCharging.whyNoCharge(core.charges(), DustKinds.ordered(access, CoreCharging.CHARGE_COST.amounts().keySet()),
+                minecraft.player.getData(ModAttachments.DUST), DustData.capacity(minecraft.player), kind -> DustKinds.name(access, kind));
+        if (charge.isPresent()) {
+            graphics.drawString(font, charge.get(), left + 10, y, core.charges() >= CoreCharging.MAX_CHARGES ? Kit.DIM : Kit.CAUTION, false);
+            y += 10;
+        }
+        var dark = CoreCharging.whyNoSun(core.charges(), BackupCoreBlockEntity.skyLight(minecraft.level, pos));
+        if (dark.isPresent()) {
+            graphics.drawString(font, dark.get(), left + 10, y, Kit.CAUTION, false);
         }
     }
 

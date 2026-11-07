@@ -1,6 +1,8 @@
 package com.voidreclaimer.compat.jei;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.codex.BuiltinCodex;
 import com.voidreclaimer.client.hud.DustIcons;
 import com.voidreclaimer.dust.DustKinds;
 import net.minecraft.ChatFormatting;
@@ -29,7 +31,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 
 /**
  * JEI category listing Replicator recipes with their dust cost per kind (each kind's own icon, and in its tooltip where that dust is found), build
- * time and unlocking milestone. Its icon is the four dust kinds, as the Replicator is built in and has no item (UI 4.6a).
+ * time and unlocking milestone. Its icon is the AI core glyph, the Replicator's own mark, as it is built in and has no item (the owner's
+ * answer of 2026-11-07; it was the four dust kinds in a square).
  */
 final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<ReplicatorRecipe>> {
     static final RecipeType<RecipeHolder<ReplicatorRecipe>> TYPE = RecipeType.createFromDeferredVanilla(ModRecipeTypes.REPLICATOR).get();
@@ -43,7 +46,7 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
     private static final int COST_Y = 4;
     private static final int COST_STEP = 30;
 
-    private final IDrawable icon = new DustKindsIcon();
+    private final IDrawable icon = new AiCoreIcon();
 
     ReplicatorJeiCategory(IGuiHelper guiHelper) {}
 
@@ -140,8 +143,8 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
         return DustKinds.ordered(access, recipe.cost().amounts().keySet()).stream().filter(kind -> recipe.cost().get(kind) > 0f).toList();
     }
 
-    /** The category's icon: the four dust kinds' icons in a square, the Replicator's whole diet. */
-    private static final class DustKindsIcon implements IDrawable {
+    /** The category's icon: the AI core glyph ({@link BuiltinCodex#AI_CORE}), as on the Replicator's Codex page. */
+    private static final class AiCoreIcon implements IDrawable {
         @Override
         public int getWidth() {
             return 16;
@@ -154,19 +157,10 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
 
         @Override
         public void draw(GuiGraphics graphics, int x, int y) {
-            var level = Minecraft.getInstance().level;
-            if (level == null) {
-                return;
-            }
-            List<ResourceLocation> kinds = DustKinds.all(level.registryAccess()).stream().map(DustKinds.Entry::id).toList();
-            graphics.pose().pushPose();
-            graphics.pose().translate(x, y, 0);
-            // Two icons of nine to a side make eighteen; the square is sixteen.
-            graphics.pose().scale(16f / (2 * DustIcons.SIZE), 16f / (2 * DustIcons.SIZE), 1f);
-            for (int i = 0; i < Math.min(4, kinds.size()); i++) {
-                DustIcons.draw(graphics, level.registryAccess(), kinds.get(i), (i % 2) * DustIcons.SIZE, (i / 2) * DustIcons.SIZE, 1f);
-            }
-            graphics.pose().popPose();
+            // The glyph's corners are transparent.
+            RenderSystem.enableBlend();
+            graphics.blitSprite(BuiltinCodex.AI_CORE, x, y, 16, 16);
+            RenderSystem.disableBlend();
         }
     }
 
