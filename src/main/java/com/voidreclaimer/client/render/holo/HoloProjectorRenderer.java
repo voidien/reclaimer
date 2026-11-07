@@ -71,17 +71,20 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         }
         float time = projector.getLevel().getGameTime() + partialTick;
         float flicker = HoloStyle.flicker(time, projector.getBlockPos().asLong());
-        switch (display.mode()) {
-            case TEXT, READOUT -> {
-                if (!display.lines().isEmpty()) {
-                    drawText(projector, display, time, flicker, pose, buffers);
-                }
-            }
-            case MODEL -> drawModel(projector, display, time, flicker, partialTick, pose, buffers);
-            case BODY -> drawBody(display, time, flicker, partialTick, pose, buffers);
-            case GLOBE -> drawGlobe(projector, display, time, flicker, pose, buffers);
-            case SHIP -> drawShip(projector, display, time, flicker, pose, buffers);
-            case MAP -> drawMap(projector, display, time, flicker, pose, buffers);
+        ResourceLocation mode = display.mode();
+        if (mode.equals(HoloDisplay.Mode.MODEL)) {
+            drawModel(projector, display, time, flicker, partialTick, pose, buffers);
+        } else if (mode.equals(HoloDisplay.Mode.BODY)) {
+            drawBody(display, time, flicker, partialTick, pose, buffers);
+        } else if (mode.equals(HoloDisplay.Mode.GLOBE)) {
+            drawGlobe(projector, display, time, flicker, pose, buffers);
+        } else if (mode.equals(HoloDisplay.Mode.SHIP)) {
+            drawShip(projector, display, time, flicker, pose, buffers);
+        } else if (mode.equals(HoloDisplay.Mode.MAP)) {
+            drawMap(projector, display, time, flicker, pose, buffers);
+        } else if (!display.lines().isEmpty()) {
+            // Text, a readout, or a mode the client has no picture for: its lines, if it has any.
+            drawText(projector, display, time, flicker, pose, buffers);
         }
     }
 

@@ -14,32 +14,42 @@ public final class HoloGoggles {
     private HoloGoggles() {}
 
     public static void lines(HoloDisplay display, List<Component> lines) {
-        switch (display.mode()) {
-            case TEXT -> {
-                if (display.lines().isEmpty()) {
-                    MachineGoggles.say(lines, ChatFormatting.GRAY, "holo.empty");
-                } else if (display.lines().size() == 1) {
-                    MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.text_one");
-                } else {
-                    MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.text", display.lines().size());
-                }
+        ResourceLocation mode = display.mode();
+        if (mode.equals(HoloDisplay.Mode.TEXT)) {
+            if (display.lines().isEmpty()) {
+                MachineGoggles.say(lines, ChatFormatting.GRAY, "holo.empty");
+            } else if (display.lines().size() == 1) {
+                MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.text_one");
+            } else {
+                MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.text", display.lines().size());
             }
-            case READOUT -> MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.readout", sourceName(display.source()));
-            case MODEL -> MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.model", display.subject());
-            case BODY -> MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.body");
-            case GLOBE -> {
-                if (HoloGlobes.EARTH.equals(display.subject())) {
-                    MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.globe_earth");
-                } else if (HoloGlobes.DYSON.equals(display.subject())) {
-                    MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.globe_dyson");
-                } else {
-                    MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.globe", display.subject());
-                }
+        } else if (mode.equals(HoloDisplay.Mode.READOUT)) {
+            MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.readout", sourceName(display.source()));
+        } else if (mode.equals(HoloDisplay.Mode.MODEL)) {
+            MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.model", display.subject());
+        } else if (mode.equals(HoloDisplay.Mode.BODY)) {
+            MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.body");
+        } else if (mode.equals(HoloDisplay.Mode.GLOBE)) {
+            if (HoloGlobes.EARTH.equals(display.subject())) {
+                MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.globe_earth");
+            } else if (HoloGlobes.DYSON.equals(display.subject())) {
+                MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.globe_dyson");
+            } else {
+                MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.globe", display.subject());
             }
-            case SHIP -> MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.ship");
-            case MAP -> MachineGoggles.say(lines, ChatFormatting.AQUA, display.showsNetwork() ? "holo.network" : "holo.map");
+        } else if (mode.equals(HoloDisplay.Mode.SHIP)) {
+            MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.ship");
+        } else if (mode.equals(HoloDisplay.Mode.MAP)) {
+            MachineGoggles.say(lines, ChatFormatting.AQUA, display.showsNetwork() ? "holo.network" : "holo.map");
+        } else {
+            MachineGoggles.say(lines, ChatFormatting.AQUA, "holo.mode", modeName(mode));
         }
         MachineGoggles.say(lines, ChatFormatting.GRAY, "holo.next");
+    }
+
+    /** An addon's mode's name: {@code holo_mode.<namespace>.<path>} in the lang file, its id without one. */
+    public static Component modeName(ResourceLocation mode) {
+        return Component.translatableWithFallback("holo_mode." + mode.getNamespace() + "." + mode.getPath(), mode.toString());
     }
 
     /** A readout kind's name: {@code holo_readout.<namespace>.<path>} in the lang file, its id without one. */

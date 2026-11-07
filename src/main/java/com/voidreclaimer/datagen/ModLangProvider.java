@@ -929,6 +929,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.holo.ship", "Showing: its vessel in miniature");
         add("goggles.void_reclaimer.holo.map", "Showing: a map of the blocks around it");
         add("goggles.void_reclaimer.holo.network", "Showing: the relay network");
+        add("goggles.void_reclaimer.holo.mode", "Showing: %s");
         add("goggles.void_reclaimer.holo.next", "Sneak-use: the next readout");
         add("goggles.void_reclaimer.station.replicator", "The Replicator works %s× as fast within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");

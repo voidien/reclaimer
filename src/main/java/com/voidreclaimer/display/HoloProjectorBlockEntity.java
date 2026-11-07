@@ -2,6 +2,8 @@ package com.voidreclaimer.display;
 
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.Config;
+import com.voidreclaimer.api.holo.HoloMode;
+import com.voidreclaimer.api.holo.HoloProjector;
 import com.voidreclaimer.api.holo.HoloReadout;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModRegistries;
@@ -29,11 +31,12 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A placed Holo Projector: its {@link HoloDisplay}, its owner, and on the server the refresh of a readout. Every change goes
- * through {@link #apply}, which saves and resends only when something really changed, so a steady readout costs no packets.
+ * A placed Holo Projector: its {@link HoloDisplay}, its owner, and on the server the refresh of the mode it shows (a
+ * {@link HoloMode} from {@code void_reclaimer:holo_mode}). Every change goes through {@link #apply}, which saves and resends
+ * only when something really changed, so a steady readout costs no packets.
  */
 public final class HoloProjectorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.voidreclaimer.machine.MachineGoggles.Readout, HoloProjector {
     /** How a network map draws: the projector, a lit relay, a dark one, and what the lit ones reach. */
     public static final HoloNetworkMap.Colours NETWORK_COLOURS = new HoloNetworkMap.Colours(
             MapColor.SNOW.getPackedId(MapColor.Brightness.HIGH) & 0xFF, MapColor.DIAMOND.getPackedId(MapColor.Brightness.HIGH) & 0xFF,
@@ -76,12 +79,38 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         return revision;
     }
 
+    @Override
+    public ResourceLocation mode() {
+        return display.mode();
+    }
+
+    @Override
+    public ResourceLocation source() {
+        return display.source();
+    }
+
+    @Override
+    public String subject() {
+        return display.subject();
+    }
+
+    @Override
+    public void show(ResourceLocation mode, String subject) {
+        apply(display.withMode(mode, subject));
+        refresh();
+    }
+
+    @Override
+    public void showLines(List<String> lines) {
+        apply(display.withReadoutLines(lines));
+    }
+
     /** Writes one line (from 0) as text; false for a line beyond the cap. */
     public boolean setLine(int index, String text, int color) {
         if (!HoloDisplay.fits(index)) {
             return false;
         }
-        apply(display.withLine(index, text, color));
+        apply(display.withLine(index, text, color, HoloModes.keepsWrittenLines(display.mode())));
         return true;
     }
 
@@ -128,13 +157,13 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     /** Shows a map of this level's relays and draws its first picture at once. */
     public void setNetworkMap() {
         apply(display.withNetworkMap());
-        refreshMap();
+        refresh();
     }
 
     /** Shows a map of the blocks around the projector and draws its first picture at once. */
     public void setMap() {
         apply(display.withMap());
-        refreshMap();
+        refresh();
     }
 
     /** The newest map picture: empty before the first. See {@link HoloMapImage}. */
@@ -212,11 +241,21 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
         apply(display.withBillboard(billboard));
     }
 
-    /** Composes a readout's lines or a globe's progress now; a projector showing anything else keeps what it has. */
+    /**
+     * Runs the shown mode's server work now: a readout composes its lines, a globe samples its progress, a map draws its
+     * picture. A mode with none, or one that is not registered, keeps what it has.
+     */
+    @Override
     public void refresh() {
-        if (display.mode() == HoloDisplay.Mode.READOUT) {
-            apply(display.withReadoutLines(compose(display)));
-        } else if (display.mode() == HoloDisplay.Mode.GLOBE && level != null && level.getServer() != null) {
+        HoloMode mode = HoloModes.get(display.mode());
+        if (mode != null && level != null && !level.isClientSide()) {
+            mode.refresh().refresh(this);
+        }
+    }
+
+    /** The globe's newest progress (the {@code globe} mode's work). */
+    void refreshGlobe() {
+        if (level != null && level.getServer() != null) {
             apply(display.withProgress(HoloGlobes.sample(level.getServer())));
         }
     }
@@ -239,12 +278,9 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, HoloProjectorBlockEntity projector) {
-        long tick = level.getGameTime() + pos.asLong();
-        if (tick % Config.HOLO_REFRESH_TICKS.get() == 0) {
-            projector.refresh();
-        }
-        if (projector.display.mode() == HoloDisplay.Mode.MAP && tick % Config.HOLO_MAP_REFRESH_TICKS.get() == 0) {
-            projector.refreshMap();
+        HoloMode mode = HoloModes.get(projector.display.mode());
+        if (mode != null && mode.due(level.getGameTime() + pos.asLong())) {
+            mode.refresh().refresh(projector);
         }
     }
 
@@ -274,7 +310,7 @@ public final class HoloProjectorBlockEntity extends BlockEntity implements com.s
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
-        if (display.mode() == HoloDisplay.Mode.MAP) {
+        if (display.shows(HoloDisplay.Mode.MAP)) {
             tag.putByteArray("map", mapImage);
             tag.putInt("mapRadius", mapRadius);
         }

@@ -6,18 +6,17 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModCodecs;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.util.StringRepresentable;
 
 /**
  * What a Holo Projector shows. Immutable: every change makes a new value, so a projector can tell whether anything changed.
  * The last writer wins: a program's text switches to {@link Mode#TEXT}, choosing a source switches to {@link Mode#READOUT}.
+ * The modes are a registry, {@code void_reclaimer:holo_mode} ({@link HoloModes}); this record only keeps the id.
  *
  * @param lines     up to {@link #MAX_LINES} lines; trailing blank lines are dropped
  * @param color     colour of lines that have none of their own, 0xRRGGBB
- * @param mode      what the projector is showing
+ * @param mode      what the projector is showing, an id in {@code void_reclaimer:holo_mode} (an unknown id is kept)
  * @param source    the readout kind (registry id; an unknown id is kept and shows nothing)
  * @param scale     size of the picture, {@link #MIN_SCALE} to {@link #MAX_SCALE}
  * @param height    blocks from the top of the projector to the picture, 0 to {@link #MAX_HEIGHT}
@@ -26,7 +25,7 @@ import net.minecraft.util.StringRepresentable;
  *                  {@link Mode#MAP} of relays and not of blocks; unused by the others
  * @param progress  what a globe shows, from the server; see {@link HoloGlobes}
  */
-public record HoloDisplay(List<Line> lines, int color, Mode mode, ResourceLocation source, float scale, float height, boolean billboard, String subject, HoloGlobes.Progress progress) {
+public record HoloDisplay(List<Line> lines, int color, ResourceLocation mode, ResourceLocation source, float scale, float height, boolean billboard, String subject, HoloGlobes.Progress progress) {
     /** The {@code subject} of a map of the relays. */
     public static final String NETWORK = "network";
     public static final int MAX_LINES = 8;
@@ -40,16 +39,20 @@ public record HoloDisplay(List<Line> lines, int color, Mode mode, ResourceLocati
     public static final ResourceLocation DEFAULT_SOURCE = VoidReclaimer.id("clock");
     public static final HoloDisplay EMPTY = new HoloDisplay(List.of(), DEFAULT_COLOR, Mode.TEXT, DEFAULT_SOURCE, 1f, 0.5f, true, "", HoloGlobes.Progress.NONE);
 
-    /** What the projector is showing. Saved by name, so new modes keep old saves readable. */
-    public enum Mode implements StringRepresentable {
-        TEXT, READOUT, MODEL, BODY, GLOBE, SHIP, MAP;
+    /**
+     * The built-in modes' ids. Saves before the registry wrote them bare ({@code "text"}), which reads as ours, so they keep
+     * their meaning.
+     */
+    public static final class Mode {
+        public static final ResourceLocation TEXT = VoidReclaimer.id("text");
+        public static final ResourceLocation READOUT = VoidReclaimer.id("readout");
+        public static final ResourceLocation MODEL = VoidReclaimer.id("model");
+        public static final ResourceLocation BODY = VoidReclaimer.id("body");
+        public static final ResourceLocation GLOBE = VoidReclaimer.id("globe");
+        public static final ResourceLocation SHIP = VoidReclaimer.id("ship");
+        public static final ResourceLocation MAP = VoidReclaimer.id("map");
 
-        public static final Codec<Mode> CODEC = StringRepresentable.fromEnum(Mode::values);
-
-        @Override
-        public String getSerializedName() {
-            return name().toLowerCase(Locale.ROOT);
-        }
+        private Mode() {}
     }
 
     /** One line of text and its colour ({@link #NO_COLOR} for the display's). */
@@ -69,7 +72,7 @@ public record HoloDisplay(List<Line> lines, int color, Mode mode, ResourceLocati
     public static final Codec<HoloDisplay> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Line.CODEC.listOf().lenientOptionalFieldOf("lines", List.of()).forGetter(HoloDisplay::lines),
             Codec.INT.optionalFieldOf("color", DEFAULT_COLOR).forGetter(HoloDisplay::color),
-            Mode.CODEC.lenientOptionalFieldOf("mode", Mode.TEXT).forGetter(HoloDisplay::mode),
+            ModCodecs.ID.lenientOptionalFieldOf("mode", Mode.TEXT).forGetter(HoloDisplay::mode),
             ModCodecs.ID.lenientOptionalFieldOf("source", DEFAULT_SOURCE).forGetter(HoloDisplay::source),
             Codec.FLOAT.optionalFieldOf("scale", 1f).forGetter(HoloDisplay::scale),
             Codec.FLOAT.optionalFieldOf("height", 0.5f).forGetter(HoloDisplay::height),
@@ -103,16 +106,31 @@ public record HoloDisplay(List<Line> lines, int color, Mode mode, ResourceLocati
         return index >= 0 && index < lines.size() ? lines.get(index).text() : "";
     }
 
+    /** Whether it shows this mode. */
+    public boolean shows(ResourceLocation id) {
+        return mode.equals(id);
+    }
+
+    /** The mode's name for a program: the bare path for ours ({@code "text"}), the whole id for an addon's. */
+    public String modeName() {
+        return mode.getNamespace().equals(VoidReclaimer.MOD_ID) ? mode.getPath() : mode.toString();
+    }
+
     public List<String> texts() {
         return lines.stream().map(Line::text).toList();
     }
 
-    /** With one line written, as text (a readout's lines are dropped first); a line beyond the cap changes nothing. */
-    public HoloDisplay withLine(int index, String text, int lineColor) {
+    /**
+     * With one line written, as text; a line beyond the cap changes nothing.
+     *
+     * @param keepLines whether the lines shown stay, the shown mode's {@code keepsWrittenLines} (text keeps them, a
+     *                  readout's are dropped first)
+     */
+    public HoloDisplay withLine(int index, String text, int lineColor, boolean keepLines) {
         if (!fits(index)) {
             return this;
         }
-        List<Line> next = new ArrayList<>(mode == Mode.TEXT ? lines : List.of());
+        List<Line> next = new ArrayList<>(keepLines ? lines : List.of());
         while (next.size() <= index) {
             next.add(Line.BLANK);
         }
@@ -144,6 +162,11 @@ public record HoloDisplay(List<Line> lines, int color, Mode mode, ResourceLocati
         return new HoloDisplay(lines, color, Mode.READOUT, id, scale, height, billboard, subject, progress);
     }
 
+    /** Showing any mode from now on, with its own setting (empty for none) and no lines: for an addon's mode. */
+    public HoloDisplay withMode(ResourceLocation id, String setting) {
+        return new HoloDisplay(List.of(), color, id, source, scale, height, billboard, setting, progress);
+    }
+
     /** Showing a GeckoLib model from now on. The server cannot tell whether it exists: a client without it says so. */
     public HoloDisplay withModel(ResourceLocation id) {
         return new HoloDisplay(List.of(), color, Mode.MODEL, source, scale, height, billboard, id.toString(), progress);
@@ -171,7 +194,7 @@ public record HoloDisplay(List<Line> lines, int color, Mode mode, ResourceLocati
 
     /** Whether this is a map of the relays. */
     public boolean showsNetwork() {
-        return mode == Mode.MAP && NETWORK.equals(subject);
+        return mode.equals(Mode.MAP) && NETWORK.equals(subject);
     }
 
     /** Showing one of {@link HoloGlobes#NAMES} from now on. */

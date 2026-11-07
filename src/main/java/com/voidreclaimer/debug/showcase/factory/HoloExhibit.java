@@ -62,7 +62,7 @@ final class HoloExhibit extends FactoryExhibit {
     List<String> problems(Site site) {
         List<String> problems = new ArrayList<>();
         HoloDisplay readout = display(site, READOUT);
-        if (readout == null || readout.mode() != HoloDisplay.Mode.READOUT || !readout.source().equals(VoidReclaimer.id("electrolyzer"))) {
+        if (readout == null || !readout.shows(HoloDisplay.Mode.READOUT) || !readout.source().equals(VoidReclaimer.id("electrolyzer"))) {
             problems.add("the rig's projector does not read the Electrolyzer: " + (readout == null ? "none" : readout.source()));
         }
         HoloDisplay text = display(site, TEXT);
@@ -70,7 +70,7 @@ final class HoloExhibit extends FactoryExhibit {
             problems.add("the text projector shows " + (text == null ? "nothing" : text.texts()));
         }
         HoloDisplay globe = display(site, GLOBE);
-        if (globe == null || globe.mode() != HoloDisplay.Mode.GLOBE) {
+        if (globe == null || !globe.shows(HoloDisplay.Mode.GLOBE)) {
             problems.add("the globe projector shows " + (globe == null ? "nothing" : globe.mode()));
         }
         return problems;
