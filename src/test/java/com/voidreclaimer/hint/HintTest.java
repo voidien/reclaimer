@@ -86,8 +86,8 @@ class HintTest {
         try (var list = Files.list(Path.of(HintTest.class.getResource("/data/void_reclaimer/void_reclaimer/hint").toURI()))) {
             files = list.toList();
         }
-        // Five built in; BuiltinHints itself isn't loaded here, as its milestone key would load every built-in milestone's items.
-        assertTrue(files.size() >= 5, "hint files: " + files);
+        // Six built in; BuiltinHints itself isn't loaded here, as its milestone key would load every built-in milestone's items.
+        assertTrue(files.size() >= 6, "hint files: " + files);
         for (Path file : files) {
             String name = file.getFileName().toString().replace(".json", "");
             JsonElement json;

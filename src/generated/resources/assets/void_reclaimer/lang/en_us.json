@@ -480,6 +480,8 @@
   "hint.void_reclaimer.dust_sensor.title": "Dust Sensor online",
   "hint.void_reclaimer.flight.text": "%1$s %2$s %3$s %4$s thrust along my view, %5$s and %6$s up and down. Let go and the dampener stops me; %7$s switches it off.",
   "hint.void_reclaimer.flight.title": "Thrusters online",
+  "hint.void_reclaimer.helm.text": "The mouse turns the ship. %1$s %2$s %3$s %4$s push it along my view, %5$s and %6$s up and down, %7$s and %8$s roll it. %9$s gets me up.",
+  "hint.void_reclaimer.helm.title": "Helm linked",
   "hint.void_reclaimer.low_power.text": "Thrusters, tools and the Replicator are offline until I recover. Sunlight recharges me; in the dark a trickle still does.",
   "hint.void_reclaimer.low_power.title": "Power exhausted",
   "hint.void_reclaimer.tether.text": "I can drift a little way before the line pulls me back. Far from it, hold %s to be reeled home.",
