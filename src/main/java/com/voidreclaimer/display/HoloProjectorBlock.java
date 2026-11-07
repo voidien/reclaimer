@@ -86,6 +86,6 @@ public class HoloProjectorBlock extends BaseEntityBlock {
 
     /** A readout kind's name: {@code holo_readout.<namespace>.<path>} in the lang file, its id without one. */
     public static Component sourceName(ResourceLocation source) {
-        return Component.translatableWithFallback("holo_readout." + source.getNamespace() + "." + source.getPath(), source.toString());
+        return HoloGoggles.sourceName(source);
     }
 }

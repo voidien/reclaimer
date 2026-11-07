@@ -32,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
  * A placed Holo Projector: its {@link HoloDisplay}, its owner, and on the server the refresh of a readout. Every change goes
  * through {@link #apply}, which saves and resends only when something really changed, so a steady readout costs no packets.
  */
-public final class HoloProjectorBlockEntity extends BlockEntity {
+public final class HoloProjectorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
+        com.voidreclaimer.machine.MachineGoggles.Readout {
     /** How a network map draws: the projector, a lit relay, a dark one, and what the lit ones reach. */
     public static final HoloNetworkMap.Colours NETWORK_COLOURS = new HoloNetworkMap.Colours(
             MapColor.SNOW.getPackedId(MapColor.Brightness.HIGH) & 0xFF, MapColor.DIAMOND.getPackedId(MapColor.Brightness.HIGH) & 0xFF,
@@ -278,6 +279,17 @@ public final class HoloProjectorBlockEntity extends BlockEntity {
             tag.putInt("mapRadius", mapRadius);
         }
         return tag;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /** What it shows and how to move it on; the client has the whole display already, so it needs nothing more sent. */
+    @Override
+    public void addMachineLines(List<net.minecraft.network.chat.Component> lines) {
+        HoloGoggles.lines(display, lines);
     }
 
     @Override

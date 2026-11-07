@@ -274,4 +274,30 @@ public class GogglesGameTests {
                     .thenSucceed();
         });
     }
+
+    /** A Holo Projector says what it shows: empty, a readout by name, a relay map; the client reads the same from the display it has. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theGogglesReadAHoloProjector(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(219_280, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var projector = HoloGameTests.place(level, pos);
+            helper.startSequence()
+                    .thenExecuteAfter(2, () -> {
+                        String empty = ClimateShieldGameTests.goggles(projector::addMachineLines);
+                        helper.assertTrue(empty.contains("Empty: a program or a Display Link writes to it") && empty.contains("Sneak-use: the next readout"),
+                                "an empty projector: " + empty);
+                        projector.setSource(VoidReclaimer.id("clock"));
+                        String readout = ClimateShieldGameTests.goggles(projector::addMachineLines);
+                        helper.assertTrue(readout.contains("Showing: Mission clock"), "a clock readout: " + readout);
+                        projector.setNetworkMap();
+                        String network = ClimateShieldGameTests.goggles(projector::addMachineLines);
+                        helper.assertTrue(network.contains("Showing: the relay network"), "a relay map: " + network);
+                        var tag = projector.getUpdateTag(level.registryAccess());
+                        helper.assertTrue(tag.contains("display"), "the client is not sent the display the goggles read: " + tag);
+                    })
+                    .thenExecute(() -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3))
+                    .thenSucceed();
+        });
+    }
 }
