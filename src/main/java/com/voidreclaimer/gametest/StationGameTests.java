@@ -3,9 +3,11 @@ package com.voidreclaimer.gametest;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.command;
 
+import com.voidreclaimer.network.StationPreviewPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.PreviewArming;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.station.StationList;
@@ -14,8 +16,10 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -187,6 +191,64 @@ public final class StationGameTests {
                     helper.succeed();
                 });
             });
+        });
+    }
+
+    /**
+     * UI 6.1: a sneak-use on a heart previews, sending its outline and arming nothing else; a second on the same heart assembles. A use
+     * on another heart, a run-out preview or a failed one does not go ahead, and going ahead clears the outline.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSneakUsePreviewsThenAssembles(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(117_800, 200, 3_000);
+        BlockPos lone = pos.east(6);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            command(server, space, pos, "setblock " + lone.getX() + " " + lone.getY() + " " + lone.getZ() + " void_reclaimer:station_core[facing=north]");
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            StationCoreBlockEntity other = (StationCoreBlockEntity) space.getBlockEntity(lone);
+            core.setStationName("TwoStep");
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() - 2.5);
+            try {
+                List<CustomPacketPayload> sent = TestPlayers.record(player, StationPreviewPayload.TYPE);
+                long now = space.getGameTime();
+                helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "the first use did more than preview");
+                helper.assertTrue(sent.size() == 1 && sent.get(0) instanceof StationPreviewPayload outline && outline.cells().size() == 4
+                        && outline.problems().isEmpty() && !outline.setDown(), "the outline sent: " + sent);
+                helper.assertTrue(PreviewArming.SERVER.armed(player.getUUID(), core.id(), false, now), "the preview did not arm");
+
+                helper.assertTrue(StationAssembly.use(other, player) == null, "a lone core went ahead");
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), false, now), "the first preview survived a use on another heart");
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), other.id(), false, now), "a failed preview armed");
+                helper.assertTrue(StationAssembly.use(other, player) == null, "a failed preview went ahead on the second use");
+
+                // A set-down preview armed on a core that sits in the world (it was set down in between) only previews again.
+                PreviewArming.SERVER.arm(player.getUUID(), core.id(), true, now);
+                helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "a preview of the other job went ahead");
+                PreviewArming.SERVER.forget(player.getUUID());
+
+                PreviewArming.SERVER.arm(player.getUUID(), core.id(), false, now - PreviewArming.TICKS - 1);
+                helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "a run-out preview went ahead");
+                helper.assertTrue(StationAssembly.use(core, player) == StationAssembly.Result.ASSEMBLED, "the second use did not assemble");
+                helper.assertTrue(sent.get(sent.size() - 1) instanceof StationPreviewPayload last && last.clears(), "going ahead left the outline: " + sent);
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), false, space.getGameTime()), "still armed after going ahead");
+
+                // The words for a landing in the way name how many and where the nearest is, from where the player looks.
+                StationAssembly.Check blocked = new StationAssembly.Check(true, StationAssembly.Result.BLOCKED, 4, 50, List.of(pos),
+                        List.of(pos.below(4), pos.below(9)), 0.0);
+                String words = StationAssembly.preview(core, blocked, Vec3.atCenterOf(pos), 0f, 320).getString();
+                helper.assertTrue(words.contains("2 blocks are in the way") && words.contains("4 blocks below you"), "the words: " + words);
+                command(server, space, pos, "sable remove @e[name=TwoStep,limit=1]");
+                helper.succeed();
+            } finally {
+                TestPlayers.stopRecording(player);
+                TestPlayers.remove(player);
+                PreviewArming.SERVER.forget(player.getUUID());
+            }
         });
     }
 
@@ -755,6 +817,72 @@ public final class StationGameTests {
     }
 
     /**
+     * A Helm shows the way in to the nearest free clamp (docking mode, UI 5.3): the station's name, how far the hull is from the
+     * clamp's face, and how far off it is turned, against the tolerance. When the clamp then turns the ship away for being turned
+     * too far, the readout says why.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHelmShowsTheWayInToAClamp(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(117_800, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 7) + " minecraft:stone");
+            command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + (z + 6) + " void_reclaimer:helm[facing=north]");
+            command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south(6));
+                command(server, space, pos, "setblock " + x + " " + y + " " + z + " void_reclaimer:station_core[facing=north]");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+                command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("DockAhead");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+                // The Helm picks its clamp again every ten ticks.
+                helper.runAfterDelay(15, () -> {
+                    var visitor = shipNamed(space, "vr_test_" + pos.getX());
+                    helper.assertTrue(visitor != null, "no visitor ship");
+                    var helm = com.voidreclaimer.ship.Ships.helmNearest(space, visitor,
+                            new Vec3(visitor.logicalPose().position().x(), visitor.logicalPose().position().y(), visitor.logicalPose().position().z()));
+                    helper.assertTrue(helm != null, "no Helm on the visitor");
+                    var ahead = helm.readout().approach();
+                    helper.assertTrue(ahead != null, "the Helm sees no clamp two blocks ahead");
+                    // The hull starts at z + 5 and the cell in front of the clamp is z + 3, so its middle is a block and a half away.
+                    helper.assertTrue("DockAhead".equals(ahead.station()) && ahead.distance() > 1.0 && ahead.distance() < 2.0,
+                            "the approach names '" + ahead.station() + "' " + ahead.distance() + " blocks away");
+                    helper.assertTrue(ahead.yaw() < 1.0 && ahead.level() < 1.0 && ahead.tolerance() == 10.0,
+                            "a ship built square reads yaw " + ahead.yaw() + ", level " + ahead.level() + " against " + ahead.tolerance());
+                    helper.assertTrue(!ahead.powered() && ahead.faceClear() && !ahead.ready()
+                            && ahead.refused() == com.voidreclaimer.station.DockingClampBlockEntity.Status.IDLE,
+                            "an unpowered clamp reads powered " + ahead.powered() + ", clear " + ahead.faceClear() + ", refused " + ahead.refused());
+                    // Twenty degrees off is past the tolerance, and the hull still covers the clamp's front cell, so it is turned away as misaligned.
+                    var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(visitor);
+                    body.teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9),
+                            new Quaterniond(visitor.logicalPose().orientation()).rotateY(Math.toRadians(20)));
+                    helper.runAfterDelay(5, () -> {
+                        var clamp = clampOf(space, "DockAhead");
+                        helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        var tried = clamp.dock();
+                        helper.runAfterDelay(3, () -> {
+                            var turned = helm.readout().approach();
+                            remove(server, space, pos, "DockAhead");
+                            remove(server, space, pos, "vr_test_" + pos.getX());
+                            helper.assertTrue(tried == com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED, "the clamp answered " + tried);
+                            helper.assertTrue(turned != null && turned.refused() == com.voidreclaimer.station.DockingClampBlockEntity.Status.MISALIGNED
+                                    && turned.yaw() > 15.0 && !turned.ready(),
+                                    "after the refusal the approach reads " + (turned == null ? "nothing" : "refused " + turned.refused() + ", yaw " + turned.yaw()));
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * A clamp asks every ship what sits in its front cell, in that ship's own coordinates. From far away those coordinates run
      * on into another ship's plot, and the block found there is not the far ship's: the far ship must not count as a visitor.
      */
@@ -815,7 +943,7 @@ public final class StationGameTests {
         });
     }
 
-    private static String shipsOver(ServerLevel level, BlockPos pos, net.minecraft.server.level.ServerPlayer player) {
+    private static String shipsOver(ServerLevel level, BlockPos pos, ServerPlayer player) {
         StringBuilder text = new StringBuilder("player at " + player.blockPosition() + " in " + player.level().dimension().location() + ", block there " + level.getBlockState(pos) + ", ships:");
         for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).getAllSubLevels()) {
             text.append(' ').append(ship.isRemoved() ? "removed" : "at").append(' ').append(ship.logicalPose().position());
@@ -1237,7 +1365,7 @@ public final class StationGameTests {
                 helper.assertTrue(engine.tank().getFluidAmount() > 0, "the engine has no fuel");
                 helper.assertTrue(engine.works(), "the engine won't run here, at " + engine.getSpeed() + " RPM");
                 var where = ship.logicalPose().position();
-                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x(), where.y() + 3.0, where.z());
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x(), where.y() + 3.0, where.z());
                 helper.assertTrue(com.voidreclaimer.ship.HelmSeats.sitNearest(player, 16.0), "debug sit found no Helm");
                 helper.assertTrue(player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat, "debug sit left the player on " + player.getVehicle());
                 TestPlayers.remove(player);

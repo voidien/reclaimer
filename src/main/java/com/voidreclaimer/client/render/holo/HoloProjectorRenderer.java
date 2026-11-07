@@ -88,23 +88,38 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
 
     /** The built-in modes' pictures; text and a readout draw their lines, and nothing when they have none. */
     static void builtIns(BiConsumer<ResourceLocation, HoloModeRenderer> register) {
-        HoloModeRenderer lines = (picture, pose, buffers) -> {
+        HoloModeRenderer lines = builtIn((picture, pose, buffers) -> {
             if (!picture.lines().isEmpty()) {
-                drawText(own(picture), pose, buffers);
+                drawText(picture, pose, buffers);
             }
-        };
+        });
         register.accept(HoloDisplay.Mode.TEXT, lines);
         register.accept(HoloDisplay.Mode.READOUT, lines);
-        register.accept(HoloDisplay.Mode.MODEL, (picture, pose, buffers) -> drawModel(own(picture), pose, buffers));
-        register.accept(HoloDisplay.Mode.BODY, (picture, pose, buffers) -> drawBody(own(picture), pose, buffers));
-        register.accept(HoloDisplay.Mode.GLOBE, (picture, pose, buffers) -> drawGlobe(own(picture), pose, buffers));
-        register.accept(HoloDisplay.Mode.SHIP, (picture, pose, buffers) -> drawShip(own(picture), pose, buffers));
-        register.accept(HoloDisplay.Mode.MAP, (picture, pose, buffers) -> drawMap(own(picture), pose, buffers));
+        register.accept(HoloDisplay.Mode.MODEL, builtIn(HoloProjectorRenderer::drawModel));
+        register.accept(HoloDisplay.Mode.BODY, builtIn(HoloProjectorRenderer::drawBody));
+        register.accept(HoloDisplay.Mode.GLOBE, builtIn(HoloProjectorRenderer::drawGlobe));
+        register.accept(HoloDisplay.Mode.SHIP, builtIn(HoloProjectorRenderer::drawShip));
+        register.accept(HoloDisplay.Mode.MAP, builtIn(HoloProjectorRenderer::drawMap));
     }
 
-    /** The built-in pictures reach the block entity and the whole display; every picture this renderer hands out is a {@link Picture}. */
-    private static Picture own(HoloPicture picture) {
-        return (Picture) picture;
+    /** A built-in picture, drawn from the block entity and the whole display. */
+    @FunctionalInterface
+    interface Drawer {
+        void draw(Picture picture, PoseStack pose, MultiBufferSource buffers);
+    }
+
+    /**
+     * A built-in renderer: it needs this renderer's own {@link Picture}. Handed another {@link HoloPicture} (an addon's renderer that
+     * wraps ours, say), it draws that picture's lines, as a mode with no renderer does, rather than throw.
+     */
+    static HoloModeRenderer builtIn(Drawer drawer) {
+        return (picture, pose, buffers) -> {
+            if (picture instanceof Picture own) {
+                drawer.draw(own, pose, buffers);
+            } else if (!picture.lines().isEmpty()) {
+                picture.drawLines(picture.lines(), picture.height(), pose, buffers);
+            }
+        };
     }
 
     /** One frame of one projector's picture. {@code display} may differ from the projector's own, for a caption or a message. */

@@ -10,10 +10,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -27,8 +29,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * "Systems online": for a second after the body takes a frame of a new size class, or a sensor not fitted before this session, a scan line
- * lights the HUD from top to bottom and the screen says what came online (docs/design/ui.md, "Systems online"). With flashing reduced, the
- * words fade in and out instead. Nothing at joining or coming back: the body was already there. When it plays is {@link SystemsBoot}'s.
+ * lights the HUD from top to bottom and the screen says what came online (docs/design/ui.md, "Systems online"), and the AI writes a line
+ * in the chat about it. With flashing reduced, the words fade in and out instead. Nothing at joining or coming back: the body was already there. When it plays is {@link SystemsBoot}'s.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class BootLayer {
@@ -41,6 +43,9 @@ public final class BootLayer {
     private static final int COLOR_VEIL = 0x50000000;
     /** The box behind the words, at their full alpha: they cross the chat and the markers for their second, and must still read. */
     private static final int COLOR_BACK = 0x90000000;
+    /** The chat line's shape, and the text of a frame with no line of its own. */
+    static final String LOG = "hud.void_reclaimer.boot.log";
+    static final String FRAME_LOG = "hud.void_reclaimer.boot.log.frame";
     private static final int GLOW = 6;
     private static final int PAD = 3;
 
@@ -78,9 +83,25 @@ public final class BootLayer {
         if (change.frame() != null) {
             SizeClass sizeClass = Bodies.view(player).sizes().apply(size);
             Component name = sizeClass == null ? Component.literal(size.location().getPath()) : sizeClass.displayName(size.location());
-            start(Component.translatable("hud.void_reclaimer.boot.frame", name));
+            Component online = Component.translatable("hud.void_reclaimer.boot.frame", name);
+            start(online);
+            log(online, SystemsBoot.onlineKey("body." + size.location().getNamespace() + ".size." + size.location().getPath()), FRAME_LOG);
         } else if (change.part() != null) {
-            start(new ItemStack(change.part()).getHoverName());
+            Component online = new ItemStack(change.part()).getHoverName();
+            start(online);
+            log(online, SystemsBoot.onlineKey(change.part().getDescriptionId()), null);
+        }
+    }
+
+    /**
+     * The AI's line in the chat about what came online, where it stays to be read again: "Wreck Finder online. It marks my wrecks ...". The
+     * text is the thing's own {@code .online} line, else {@code fallback}; with neither, as for an addon's sensor with no line, there is none.
+     */
+    private static void log(Component online, String own, @Nullable String fallback) {
+        String key = SystemsBoot.logKey(own, fallback, I18n::exists);
+        if (key != null) {
+            Minecraft.getInstance().gui.getChat().addMessage(
+                    Component.translatable(LOG, online.copy().withColor(COLOR_TEXT), Component.translatable(key)));
         }
     }
 

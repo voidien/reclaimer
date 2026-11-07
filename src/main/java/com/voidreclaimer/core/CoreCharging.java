@@ -1,6 +1,13 @@
 package com.voidreclaimer.core;
 
+import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.replicator.DustCost;
+import com.voidreclaimer.replicator.WhyNot;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /** Pure Backup Core charge rules. */
 public final class CoreCharging {
@@ -37,6 +44,27 @@ public final class CoreCharging {
     /** Fraction 0..1 of the way to the next charge. */
     public static float fraction(int progress, int needed) {
         return Math.min(1f, progress / (float) ((long) needed * FULL_SKY_LIGHT));
+    }
+
+    /**
+     * Why the core screen's Charge button is grey, or empty when it isn't (docs/design/ui.md, "Why not"): every charge is full, or the dust
+     * is short, said as the Replicator says it ("Needs 4 more Metallic."). {@code kinds} is the price's kinds in order, {@code capacity}
+     * how much of each kind the body holds.
+     */
+    public static Optional<Component> whyNoCharge(int charges, List<ResourceLocation> kinds, DustData dust, float capacity,
+            Function<ResourceLocation, Component> kindName) {
+        if (charges >= MAX_CHARGES) {
+            return Optional.of(Component.translatable("screen.void_reclaimer.core.full", MAX_CHARGES));
+        }
+        return WhyNot.of(false, CHARGE_COST, kinds, dust, capacity, kindName, List.of());
+    }
+
+    /**
+     * Why the sunlight bar is still, or empty while it fills: no sky light reaches the core ({@code skyLight} is what {@link #sunTick} is
+     * given). A full core's bar is still too, but the charge line already says it is full.
+     */
+    public static Optional<Component> whyNoSun(int charges, int skyLight) {
+        return charges < MAX_CHARGES && skyLight <= 0 ? Optional.of(Component.translatable("screen.void_reclaimer.core.dark")) : Optional.empty();
     }
 
     /** @param progress light-ticks toward the next charge */

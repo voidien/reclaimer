@@ -214,9 +214,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.blind", "Blind");
         add("screen.void_reclaimer.probe.heading", "Facing %s°, up %s°");
         add("screen.void_reclaimer.probe.fire", "Fire");
-        add("screen.void_reclaimer.probe.axis.0", "East");
-        add("screen.void_reclaimer.probe.axis.1", "Height");
-        add("screen.void_reclaimer.probe.axis.2", "South");
+        add("screen.void_reclaimer.probe.axis.0", "X east");
+        add("screen.void_reclaimer.probe.axis.1", "Y up");
+        add("screen.void_reclaimer.probe.axis.2", "Z south");
         add("screen.void_reclaimer.probe.ready", "Ready: %s s away");
         add("screen.void_reclaimer.probe.no_payload", "Needs a payload");
         add("screen.void_reclaimer.probe.no_casing", "Needs a casing");
@@ -224,7 +224,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.probe.out_of_range", "Out of range");
         add("screen.void_reclaimer.probe.no_rotation", "The shaft is too slow");
         add("screen.void_reclaimer.probe.no_energy", "Not enough power");
-        add("screen.void_reclaimer.probe.stats", "%s blocks, %s RPM, %s%%");
+        add("screen.void_reclaimer.probe.range", "Range: %s blocks");
+        add("screen.void_reclaimer.probe.drive", "%s RPM, %s%% power");
         add("replicator.void_reclaimer.description.probe_launcher", "Fires a Remote Shell or a Relay to a far place. It is short and slow as built and only comes good with many Launcher Coils.");
         add("replicator.void_reclaimer.description.probe_casing", "What a Probe Launcher's payload rides in. One a shot.");
         add("replicator.void_reclaimer.description.launcher_coil", "Takes a Probe Launcher another 500 blocks, and a little faster. It holds twelve.");
@@ -450,8 +451,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("station.void_reclaimer.name.anchor.after", "Anchor %s");
         add("station.void_reclaimer.name.station.before", "%s Station");
         add("station.void_reclaimer.name.station.after", "Station %s");
-        add("message.void_reclaimer.station_anchor.status_unassembled", "Station Anchor of %s: sits in the world. Sneak-use to make the blocks connected to it a station, up to %s blocks.");
-        add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %s: assembled (up to %s blocks). Sneak-use to set it down.");
+        add("message.void_reclaimer.station_anchor.status_unassembled", "Station Anchor of %1$s: sits in the world. %3$s + %4$s shows what would become the station, up to %2$s blocks; %3$s + %4$s again assembles it.");
+        add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %1$s: assembled (up to %2$s blocks). %3$s + %4$s shows where it would land; %3$s + %4$s again sets it down.");
         add("hud.void_reclaimer.station_marker", "%s %s b");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
@@ -479,6 +480,23 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station.docked", "Release what is docked before setting the station down.");
         add("message.void_reclaimer.station.outside_world", "The station cannot be set down here: part of it would be outside the world.");
         add("message.void_reclaimer.station.failed", "The station could not be assembled here.");
+        // UI 6.1: a station's preview, the first sneak-use on its heart. Keys are passed as key names; colours are never named.
+        add("message.void_reclaimer.station.preview.block", "%s block");
+        add("message.void_reclaimer.station.preview.blocks", "%s blocks");
+        add("message.void_reclaimer.station.preview.assemble", "Gathers %s, up to %s. %s + %s again to assemble.");
+        add("message.void_reclaimer.station.preview.set_down", "Sets down here: the landing is outlined. %s + %s again to set it down.");
+        add("message.void_reclaimer.station.preview.too_big", "More than %s are connected; the outline shows where the count stopped.");
+        add("message.void_reclaimer.station.preview.not_level", "The station is %s° off level; it must be within %s°.");
+        add("message.void_reclaimer.station.preview.blocked", "%s are in the way of the landing; the nearest is %s %s.");
+        add("message.void_reclaimer.station.preview.blocked.one", "%s is in the way of the landing, %s %s.");
+        add("message.void_reclaimer.station.preview.outside_above", "%s would be outside the world, above the build limit.");
+        add("message.void_reclaimer.station.preview.outside_below", "%s would be outside the world, below its floor.");
+        add("message.void_reclaimer.way.ahead", "ahead of you");
+        add("message.void_reclaimer.way.behind", "behind you");
+        add("message.void_reclaimer.way.left", "to your left");
+        add("message.void_reclaimer.way.right", "to your right");
+        add("message.void_reclaimer.way.above", "above you");
+        add("message.void_reclaimer.way.below", "below you");
         add("message.void_reclaimer.launch.assembled", "Launch complex assembled.");
         add("message.void_reclaimer.launch.disassembled", "Launch complex set down.");
         add("message.void_reclaimer.launch.already_assembled", "The launch complex is already assembled.");
@@ -553,8 +571,31 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.steer_aim.short", "STR AIM");
         add("hud.void_reclaimer.boot", "SYSTEMS ONLINE");
         add("hud.void_reclaimer.boot.frame", "%s frame");
+        // The AI's line in the chat when a frame or a sensor comes online (UI 3.2b): "<what> online. <what it shows>". A sensor's own line
+        // is "<its description id>.online", a frame's "body.<ns>.size.<path>.online", else the frame line below; a sensor without one has none.
+        add("hud.void_reclaimer.boot.log", "%s online. %s");
+        add("hud.void_reclaimer.boot.log.frame", "The Body tab shows its mounts and how much mass it carries.");
+        add("item.void_reclaimer.dust_sensor.online", "It reads the cloud I am in at the top of the HUD, and its pulse points me to the nearest one.");
+        add("item.void_reclaimer.storm_scanner.online", "It sees weather coming sooner: the top of the HUD says what kind, how strong, and where its rocks come from.");
+        add("item.void_reclaimer.signal_mapper.online", "A small map on the HUD shows my relays, what the lit ones reach, and the seat I am linked from.");
+        add("item.void_reclaimer.wreck_finder.online", "It marks my wrecks and shells on the HUD, however far off they are, in the level I am in.");
+        add("item.void_reclaimer.ore_prospector.online", "It marks the nearest vein of each ore on the HUD, through any rock, and pings faster as I close in.");
+        add("item.void_reclaimer.relic_scanner.online", "Its long-range ping marks the nearest wreck of each size on the HUD. Each ping takes a large share of my energy.");
+        add("item.void_reclaimer.minds_eye.online", "It marks ore at twice a Prospector's range, and wrecks of every size. It drains my energy all the time it is fitted.");
         add("hud.void_reclaimer.pilot.vertical", "Vertical %s b/s");
         add("hud.void_reclaimer.pilot.vertical.short", "VS %s");
+        // Docking mode (UI 5.3b): the block under the crosshair near a free Docking Clamp.
+        add("hud.void_reclaimer.docking.station", "DOCK %s: %s b");
+        add("hud.void_reclaimer.docking.clamp", "DOCK: %s b");
+        add("hud.void_reclaimer.docking.closing", "CLOSING %s b/s");
+        add("hud.void_reclaimer.docking.backing_off", "BACKING OFF %s b/s");
+        add("hud.void_reclaimer.docking.align", "YAW %s° LEVEL %s° MAX %s°");
+        add("hud.void_reclaimer.docking.ready", "READY: TOUCH THE CLAMP");
+        add("hud.void_reclaimer.docking.unpowered", "CLAMP NEEDS REDSTONE");
+        add("hud.void_reclaimer.docking.face_blocked", "CLAMP FACE BLOCKED");
+        add("hud.void_reclaimer.docking.line_up", "LINE UP TO DOCK");
+        add("hud.void_reclaimer.docking.refused_misaligned", "TURNED AWAY: LINE UP");
+        add("hud.void_reclaimer.docking.refused_blocked", "TURNED AWAY: NO ROOM");
         add("hud.void_reclaimer.pilot.vessel_unnamed", "Vessel");
         add("hud.void_reclaimer.pilot.docked", "Docked: %s");
         add("hud.void_reclaimer.pilot.docked.short", "Docked");
@@ -708,6 +749,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.core.charge", "Charge (M%s S%s)");
         add("screen.void_reclaimer.core.charges", "Charges");
         add("screen.void_reclaimer.core.sunlight", "Sunlight");
+        // UI 4.7a: why the core can't charge, under its sunlight bar. Both fit the 200 px inside the panel (CoreChargingTest).
+        add("screen.void_reclaimer.core.full", "All %s charges are full.");
+        add("screen.void_reclaimer.core.dark", "No sunlight: the sky above is blocked.");
         add("screen.void_reclaimer.respawn.title", "Restore at:");
         add("screen.void_reclaimer.respawn.spawn", "Deep space spawn (free)");
         add("screen.void_reclaimer.respawn.core", "%s (%s)");
@@ -733,6 +777,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.portal.descent_lander", "Through the portal, over the far side of Earth, above the debris belt. The Landing Module will bring you down. The way back is the gate at the planet's centre.");
         add("message.void_reclaimer.portal.descent", "Through the portal, over the far side of Earth, above the debris belt. Thrusters powered, dampener on, and a Mech engages them first. Ease off the way down before the ground: a landing at speed is a crash. The way back is the gate at the planet's centre.");
         add("hud.void_reclaimer.death_marker", "WRECK %s b");
+        add("hud.void_reclaimer.way_home", "GATE %s b");
 
         add("commands.void_reclaimer.sky.era.get", "Ruined Earth sky era: %s");
         add("commands.void_reclaimer.sky.era.set", "Ruined Earth sky era set to %s");
@@ -923,7 +968,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
         add("goggles.void_reclaimer.station.name", "Station: %s");
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of up to %s blocks");
-        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: sneak-use to assemble up to %s blocks");
+        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: %s + %s shows what it would gather, up to %s blocks");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");
         add("goggles.void_reclaimer.holo.text_one", "Showing: one line of text");
@@ -1071,6 +1116,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("menu.void_reclaimer.inventory.locked", "Locked: install storage to unlock this row");
         add("replicator.void_reclaimer.tab.replicator", "Replicator");
         add("replicator.void_reclaimer.cost_tooltip", "%s: %s held, %s needed");
+        // What the narrator reads for a recipe row (client/screen/RecipeRows).
+        add("narrator.void_reclaimer.recipe.locked", "Locked. %s");
+        add("narrator.void_reclaimer.recipe.new", "New design");
+        add("narrator.void_reclaimer.recipe.cost", "%s %s");
+        add("narrator.void_reclaimer.recipe.time", "%s seconds");
+        add("narrator.void_reclaimer.recipe.position", "Design %s of %s");
+        add("narrator.void_reclaimer.journal.position", "Entry %s of %s");
+        add("narrator.void_reclaimer.queue.job", "Cancel %s: %s%% made. Job %s of %s");
+        add("narrator.void_reclaimer.fabricator.position", "Recipe %s of %s");
+        add("narrator.void_reclaimer.body.socket", "%s: %s. Socket %s of %s");
+        add("narrator.void_reclaimer.body.open", "Details shown");
         add("jei.void_reclaimer.cost_tooltip", "%s: %s needed");
         add("jei.void_reclaimer.cost_found", "Found in %s clouds (about 1 cloud in %s).");
         add("jei.void_reclaimer.cost_found.most", "Found in %s clouds (most clouds).");

@@ -20,6 +20,7 @@ public final class MarkerShape {
     public static final MarkerShape PLUS = of("plus", "..#..", "..#..", "#####", "..#..", "..#..");
     public static final MarkerShape CROSS = of("cross", "#...#", ".#.#.", "..#..", ".#.#.", "#...#");
     public static final MarkerShape TRIANGLE = of("triangle", "..#..", "..#..", ".###.", ".###.", "#####");
+    public static final MarkerShape BARS = of("bars", ".#.#.", ".#.#.", ".#.#.", ".#.#.", ".#.#.");
 
     /** A debris rock (Storm Scanner): small, since there are many. */
     public static final MarkerShape ROCK = DOT;
@@ -35,9 +36,11 @@ public final class MarkerShape {
     public static final MarkerShape RELIC = DIAMOND;
     /** A wreck, a shell or home (the Wreck Finder); their colours tell them apart. */
     public static final MarkerShape WRECK = TRIANGLE;
+    /** The way home on Earth: the return gate's two posts. */
+    public static final MarkerShape GATE = BARS;
 
     /** Every kind of mark, each of which must have a shape of its own. */
-    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK);
+    public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE);
 
     private final String name;
     private final List<String> rows;

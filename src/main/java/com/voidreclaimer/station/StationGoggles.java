@@ -49,7 +49,7 @@ public final class StationGoggles {
             if (assembled) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "station.assembled", blocks, max);
             } else {
-                MachineGoggles.say(lines, ChatFormatting.GRAY, "station.not_assembled", max);
+                MachineGoggles.say(lines, ChatFormatting.GRAY, "station.not_assembled", Component.keybind("key.sneak"), Component.keybind("key.use"), max);
             }
             if (speed > 1.0) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "station.replicator", times(speed), times(range));

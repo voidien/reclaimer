@@ -111,6 +111,11 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         return clean.length() > MAX_NAME_LENGTH ? clean.substring(0, MAX_NAME_LENGTH) : clean;
     }
 
+    /** The sky light a core at {@code pos} charges by: the server's charging and the core screen's "why" both read it. */
+    public static int skyLight(Level level, BlockPos pos) {
+        return Math.max(0, level.getBrightness(LightLayer.SKY, pos.above()) - level.getSkyDarken());
+    }
+
     static void serverTick(Level level, BlockPos pos, BlockState state, BackupCoreBlockEntity core) {
         // Nothing lists a core again when it moves (its block is new, wherever it went), so the core does it: once its owner is online.
         if (!core.listed && core.owner != null && --core.relistIn <= 0 && level instanceof ServerLevel serverLevel) {
@@ -120,7 +125,7 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         if (level.getGameTime() % SUN_UPDATE_TICKS != 0 || core.charges >= CoreCharging.MAX_CHARGES) {
             return;
         }
-        int sky = Math.max(0, level.getBrightness(LightLayer.SKY, pos.above()) - level.getSkyDarken());
+        int sky = skyLight(level, pos);
         CoreCharging.State next = CoreCharging.sunTick(core.charges, core.sunProgress, SUN_UPDATE_TICKS, sky, Config.CORE_SUN_TICKS.get());
         core.sunProgress = next.progress();
         if (next.charges() != core.charges) {
