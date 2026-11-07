@@ -157,7 +157,7 @@ public class UplinkSeatBlockEntity extends BlockEntity implements IonShieldable 
         }
         Links.requestLink(player, shell, id, result -> {
             if (result != Links.Result.LINKED) {
-                player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.name()), true);
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.text()), true);
             }
         });
     }
