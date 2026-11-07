@@ -69,7 +69,8 @@ class DockingLayerTest {
     void theRowsSayTheStationTheClosingAndTheAlignment() {
         List<DockingLayer.Row> rows = DockingLayer.rows(approach(12, 1, true, true, Status.IDLE));
         assertEquals(DockingLayer.ROWS, rows.size());
-        assertEquals(Kit.CAUTION, rows.get(2).colour(), "the alignment is amber past the tolerance");
+        assertEquals(Kit.CAUTION, rows.get(3).colour(), "the alignment is amber past the tolerance");
+        assertEquals("hud.void_reclaimer.docking.drift_none", key(rows.get(2)), "drifting only forward is no sideways drift");
         assertEquals("hud.void_reclaimer.docking.backing_off",
                 key(DockingLayer.rows(new DockingApproach("", 3, -0.4, new double[3], 0, 0, 10, true, true, Status.IDLE, Vec3.ZERO)).get(1)));
         assertEquals("hud.void_reclaimer.docking.clamp",
@@ -78,6 +79,36 @@ class DockingLayerTest {
         assertEquals("hud.void_reclaimer.docking.closing",
                 key(DockingLayer.rows(new DockingApproach("", 3, -0.01, new double[3], 0, 0, 10, true, true, Status.IDLE, Vec3.ZERO)).get(1)),
                 "holding still is not backing off");
+    }
+
+    /** The drift row says which way the vessel drifts across the way in, right then up, from the Helm's frame, and how fast. */
+    @Test
+    void theDriftRowSaysWhichWayAndHowFast() {
+        DockingLayer.Row row = DockingLayer.drift(drifting(0.8, -0.3, 1.25));
+        assertEquals("hud.void_reclaimer.docking.drift", key(row));
+        Object[] args = ((net.minecraft.network.chat.contents.TranslatableContents) row.text().getContents()).getArgs();
+        assertEquals("hud.void_reclaimer.pilot.left", key(args[0]), "drifting left");
+        assertEquals("0.3", args[1], "the speed without its sign");
+        assertEquals("hud.void_reclaimer.pilot.up", key(args[2]), "drifting up");
+        assertEquals("1.3", args[3]);
+        Object[] shortArgs = ((net.minecraft.network.chat.contents.TranslatableContents) row.shortText().getContents()).getArgs();
+        assertEquals("hud.void_reclaimer.pilot.left.short", key(shortArgs[0]), "the short form names the way by a letter");
+        assertEquals("hud.void_reclaimer.pilot.up.short", key(shortArgs[2]));
+        Object[] other = ((net.minecraft.network.chat.contents.TranslatableContents) DockingLayer.drift(drifting(0, 0.2, -0.04)).text()
+                .getContents()).getArgs();
+        assertEquals("hud.void_reclaimer.pilot.right", key(other[0]));
+        assertEquals("hud.void_reclaimer.pilot.up", key(other[2]), "under the dead band counts as no way, not down");
+        assertEquals("0.0", other[3]);
+        assertEquals("hud.void_reclaimer.pilot.down",
+                key(((net.minecraft.network.chat.contents.TranslatableContents) DockingLayer.drift(drifting(0, 0, -0.5)).text()
+                        .getContents()).getArgs()[2]), "one axis drifting is enough to show the row");
+        assertEquals("hud.void_reclaimer.docking.drift_none", key(DockingLayer.drift(drifting(5, 0.04, -0.04))),
+                "under the dead band both ways, however fast it closes");
+    }
+
+    private static DockingApproach drifting(double forward, double right, double up) {
+        return new DockingApproach("DockAhead", 3.5, forward, new double[] {forward, right, up}, 0, 0, 10.0, true, true, Status.IDLE,
+                Vec3.ZERO);
     }
 
     /** Every row at its longest fits {@link DockingLayer#WIDEST}, so only a long station name is ever cut. */
@@ -89,7 +120,9 @@ class DockingLayerTest {
                 String.format(lang.get("hud.void_reclaimer.docking.clamp").getAsString(), "64.0"),
                 String.format(lang.get("hud.void_reclaimer.docking.closing").getAsString(), "999.9"),
                 String.format(lang.get("hud.void_reclaimer.docking.backing_off").getAsString(), "999.9"),
-                String.format(lang.get("hud.void_reclaimer.docking.align").getAsString(), "45", "180", "10")));
+                String.format(lang.get("hud.void_reclaimer.docking.align").getAsString(), "45", "180", "10"),
+                lang.get("hud.void_reclaimer.docking.drift_none").getAsString(),
+                driftRow(lang, "")));
         for (String verdict : VERDICTS) {
             rows.add(lang.get("hud.void_reclaimer.docking." + verdict).getAsString());
         }
@@ -108,14 +141,36 @@ class DockingLayerTest {
         int room = DockingLayer.room(320, 240, tilt);
         assertTrue(room < DockingLayer.WIDEST, "the attitude rows stand beside the block at 320x240: " + room);
         assertEquals(DockingLayer.WIDEST, DockingLayer.room(427, 240, tilt), "but not on a wider screen");
+        List<String> rows = new java.util.ArrayList<>(List.of(driftRow(lang, ".short"),
+                lang.get("hud.void_reclaimer.docking.drift_none").getAsString()));
         for (String verdict : VERDICTS) {
-            String row = lang.get("hud.void_reclaimer.docking." + verdict).getAsString();
+            rows.add(lang.get("hud.void_reclaimer.docking." + verdict).getAsString());
+        }
+        for (String row : rows) {
             assertTrue(HudShortFormsTest.width(row) <= room, "'" + row + "' is " + HudShortFormsTest.width(row) + " px, the room " + room);
         }
     }
 
+    /** The drift row at its widest: the widest way words and three-figure speeds each way. */
+    private static String driftRow(JsonObject lang, String form) {
+        String widestSide = widest(lang, "hud.void_reclaimer.pilot.left" + form, "hud.void_reclaimer.pilot.right" + form);
+        String widestRise = widest(lang, "hud.void_reclaimer.pilot.up" + form, "hud.void_reclaimer.pilot.down" + form);
+        return String.format(lang.get("hud.void_reclaimer.docking.drift").getAsString(), widestSide, "999.9", widestRise, "999.9");
+    }
+
+    private static String widest(JsonObject lang, String a, String b) {
+        String first = lang.get(a).getAsString();
+        String second = lang.get(b).getAsString();
+        return HudShortFormsTest.width(first) >= HudShortFormsTest.width(second) ? first : second;
+    }
+
     private static String key(DockingLayer.Row row) {
         return ((net.minecraft.network.chat.contents.TranslatableContents) row.text().getContents()).getKey();
+    }
+
+    private static String key(Object component) {
+        return ((net.minecraft.network.chat.contents.TranslatableContents) ((net.minecraft.network.chat.Component) component).getContents())
+                .getKey();
     }
 
     private static JsonObject lang() throws Exception {

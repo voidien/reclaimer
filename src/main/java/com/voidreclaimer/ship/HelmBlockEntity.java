@@ -162,8 +162,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * along the Helm's forward, right and up axes in blocks per second; {@code spin} is its turning rate as the pilot
      * reads it, roll right, nose up and yaw right, in degrees per second. {@code vessel} is the vessel's name, {@code docked} whether
      * a Docking Clamp holds it and {@code dockedTo} that station's name; a name is "" when there is none. {@code approach} is the way in
-     * to the nearest free Docking Clamp on another ship within {@link DockingApproach#RANGE}, for docking mode (UI 5.3); null when there
-     * is none, or while docked.
+     * to the nearest free Docking Clamp on another ship within config {@code ship.dockingRange} (64 by default), for docking mode
+     * (UI 5.3); null when there is none, or while docked.
      */
     public record Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity,
                           int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked,
@@ -513,14 +513,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private DockingApproach approach(ServerLevel server, ServerSubLevel ship, ThrustAllocator.Frame frame) {
         long now = server.getGameTime();
         if (now - approachPicked >= APPROACH_TICKS || approachClamp != null && (approachClamp.isRemoved() || approachClamp.isDocked())) {
-            approachClamp = DockingApproach.nearestClamp(server, ship);
+            approachClamp = DockingApproach.nearestClamp(server, ship, Config.DOCKING_RANGE.get());
             approachPicked = now;
         }
         if (approachClamp == null) {
             return null;
         }
         DockingApproach approach = DockingApproach.of(server, ship, frame, approachClamp);
-        return approach == null || approach.distance() > DockingApproach.RANGE ? null : approach;
+        return approach == null || approach.distance() > Config.DOCKING_RANGE.get() ? null : approach;
     }
 
     @Override

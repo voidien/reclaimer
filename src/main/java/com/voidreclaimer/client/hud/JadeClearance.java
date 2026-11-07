@@ -5,8 +5,10 @@ import snownee.jade.api.IWailaClientRegistration;
 
 /**
  * Jade's box sits at the top centre, where the Dust Sensor's, the Ore Prospector's and the weather's lines are (docs/design/ui.md, "HUD
- * slots"): it moves under them, and ours stay put. Jade works out its box every frame and then calls this before drawing it at the box's
- * place. Reached only from the Jade plugin's client registration, so only with Jade, on the client.
+ * slots"): it moves under them, and ours stay put. A wide box (a block with long lines) also reaches the dust meter and the pinned
+ * objective at the top left on a narrow screen, so it moves under every top piece that claimed its box this frame ({@link HudKeepOut}),
+ * as the HUD's marks do. Jade works out its box every frame and then calls this before drawing it at the box's place. Reached only from
+ * the Jade plugin's client registration, so only with Jade, on the client.
  */
 public final class JadeClearance {
     private JadeClearance() {}
@@ -14,7 +16,8 @@ public final class JadeClearance {
     public static void register(IWailaClientRegistration registration) {
         registration.addBeforeRenderCallback((box, rect, graphics, accessor) -> {
             Rect2i at = rect.rect;
-            at.setY(TopCentreLayer.below(at.getX(), at.getY(), at.getWidth(), at.getHeight(), graphics.guiWidth()));
+            int y = TopCentreLayer.below(at.getX(), at.getY(), at.getWidth(), at.getHeight(), graphics.guiWidth());
+            at.setY(KeepOut.below(at.getX(), y, at.getWidth(), at.getHeight(), HudKeepOut.rects(), 2));
             // False draws the box; true would cancel it.
             return false;
         });

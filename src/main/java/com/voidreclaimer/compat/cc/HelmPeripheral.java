@@ -109,8 +109,8 @@ public final class HelmPeripheral implements GenericPeripheral {
     }
 
     /**
-     * The way in to the nearest free Docking Clamp on another ship within 64 blocks of the hull, or nil when there is none or the vessel
-     * is docked: {@code station} (its name, absent when it has none), {@code distance} (blocks from the hull to the cell in front of the
+     * The way in to the nearest free Docking Clamp on another ship within config {@code ship.dockingRange} blocks of the hull (64 by
+     * default), or nil when there is none or the vessel is docked: {@code station} (its name, absent when it has none), {@code distance} (blocks from the hull to the cell in front of the
      * clamp), {@code closing} (blocks a second toward it, negative when backing off), {@code drift} (the speed against the station along
      * the Helm's forward, right and up), {@code yaw} and {@code level} (degrees off a quarter turn and off level against the station),
      * {@code tolerance} (how far off each may be), {@code powered}, {@code faceClear}, {@code ready} (the clamp would take the vessel on
