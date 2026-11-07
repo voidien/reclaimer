@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
+import javax.annotation.Nullable;
 
 /**
  * Dust Sensor HUD (only with a sensor):
@@ -43,15 +44,27 @@ public final class DustSensorLayer {
     private static final int MARKER_BOTTOM_MARGIN = 72;
     private static final int TEXT = 0xCFE8FF;
 
+    /** What the sensor reads at the eyes, sampled once a tick for the markers and the lines both. */
+    private static final PerTick<DustField.Sample> SAMPLE = new PerTick<>();
+
     private DustSensorLayer() {}
+
+    /** The densest cloud at {@code player}'s eyes this tick, or null outside deep space. */
+    @Nullable
+    private static DustField.Sample sample(Player player) {
+        return SAMPLE.get(player, () -> {
+            DustField field = DustField.of(player.level());
+            return field == null ? null : field.sample(player.getEyePosition());
+        });
+    }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || !(mc.getCameraEntity() instanceof Player player) || !DustSensor.has(player) || WeatherScramble.of(mc.level) > 0f) {
             return;
         }
-        DustField field = DustField.of(player.level());
-        if (field == null) {
+        DustField.Sample sample = sample(player);
+        if (sample == null) {
             return;
         }
         Font font = mc.font;
@@ -60,7 +73,6 @@ public final class DustSensorLayer {
         int height = graphics.guiHeight();
         double fov = mc.options.fov().get();
         Vec3 eyes = player.getEyePosition();
-        DustField.Sample sample = field.sample(eyes);
 
         if (sample.inCloud()) {
             DustCloud cloud = sample.cloud();
@@ -96,11 +108,10 @@ public final class DustSensorLayer {
         if (!DustSensor.has(player) || WeatherScramble.of(mc.level) > 0f) {
             return;
         }
-        DustField field = DustField.of(player.level());
-        if (field == null) {
+        DustField.Sample sample = sample(player);
+        if (sample == null) {
             return;
         }
-        DustField.Sample sample = field.sample(player.getEyePosition());
         if (sample.inCloud()) {
             DustCloud cloud = sample.cloud();
             int kindColor = DustKinds.color(player.registryAccess(), cloud.kind());
