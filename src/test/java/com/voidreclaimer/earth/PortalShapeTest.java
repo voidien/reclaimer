@@ -34,6 +34,37 @@ class PortalShapeTest {
         return PortalShape.find(frame::contains, pos -> !frame.contains(pos) && !solid.contains(pos), start, axis);
     }
 
+    private static PortalShape.Problem problem(Set<BlockPos> frame, Set<BlockPos> solid, BlockPos clicked) {
+        return PortalShape.problemAround(frame::contains, pos -> !frame.contains(pos) && !solid.contains(pos), clicked);
+    }
+
+    @Test
+    void aFrameThatDoesNotLightSaysWhy() {
+        BlockPos bar = ORIGIN.below().east(2);
+        Set<BlockPos> gap = ring(Direction.Axis.X, 6, 6);
+        gap.remove(ORIGIN.west().above(2));
+        assertEquals(PortalShape.Problem.OPEN, problem(gap, Set.of(), bar), "a gap in the side");
+        Set<BlockPos> stoneInTheRing = ring(Direction.Axis.X, 6, 6);
+        stoneInTheRing.remove(ORIGIN.above(6).east(3));
+        assertEquals(PortalShape.Problem.OPEN, problem(stoneInTheRing, Set.of(ORIGIN.above(6).east(3)), bar), "a stone in the top bar");
+        assertEquals(PortalShape.Problem.BLOCKED, problem(ring(Direction.Axis.X, 6, 6), Set.of(ORIGIN.east(3).above(3)), bar), "a stone in the middle");
+        assertEquals(PortalShape.Problem.BLOCKED, problem(ring(Direction.Axis.X, 6, 6), Set.of(ORIGIN.east(2)), bar), "a stone on the clicked block");
+        assertEquals(PortalShape.Problem.TOO_SMALL, problem(ring(Direction.Axis.X, 2, 5), Set.of(), ORIGIN.below()), "too narrow");
+        assertEquals(PortalShape.Problem.TOO_SMALL, problem(ring(Direction.Axis.X, 5, 2), Set.of(), ORIGIN.below().east()), "too low");
+        assertEquals(PortalShape.Problem.TOO_BIG, problem(ring(Direction.Axis.X, 40, 4), Set.of(), ORIGIN.below()), "too wide, clicked at one end");
+        assertEquals(PortalShape.Problem.TOO_BIG, problem(ring(Direction.Axis.Z, 4, 40), Set.of(), ORIGIN.below().south()), "too tall");
+        assertEquals(PortalShape.Problem.OPEN, problem(Set.of(ORIGIN), Set.of(), ORIGIN), "one frame block alone");
+    }
+
+    @Test
+    void findAroundFindsTheFrameFromItsRing() {
+        Set<BlockPos> frame = ring(Direction.Axis.X, 6, 6);
+        for (BlockPos clicked : new BlockPos[] {ORIGIN.below().east(2), ORIGIN.west().above(3), ORIGIN.above(6).east(5)}) {
+            PortalShape.Rect rect = PortalShape.findAround(frame::contains, pos -> !frame.contains(pos), clicked).orElseThrow();
+            assertEquals(ORIGIN, rect.bottomLeft(), clicked.toString());
+        }
+    }
+
     @Test
     void findsAShipSizedFrameFromAnyInteriorBlock() {
         Set<BlockPos> frame = ring(Direction.Axis.X, 12, 6);
