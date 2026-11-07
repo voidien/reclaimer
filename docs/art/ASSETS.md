@@ -335,7 +335,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | atmospheric_portal | `block/atmospheric_portal.png` | 16x16 | no | placeholder | swirling pale-blue atmosphere, translucent | The portal pane: drawn translucent on a thin plate. Still static; an animated strip (like the Nether portal) can come later. |
 | terraforming_spire | `block/terraforming_spire.png` | 16x16 | no | placeholder | terraforming machine face: green-lit brass column with a glowing emitter | The single-block Spire of the Act III slice; the multiblock with its 3D model is a future row. |
 
-### HUD & GUI (15)
+### HUD & GUI (16)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -353,6 +353,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | kit_slot_lit | `gui/sprites/kit/slot_lit.png` | 18x18 | no | owner art | pixel art item slot, steel rim, lit blue inside | Kit 2: a selected slot. |
 | module_wheel | `gui/sprites/hud/module_wheel.png` | 128x128 | no | missing (future) | pixel art radial selection wheel, six segments, dark translucent metal with cyan highlight | Same: code change needed. |
 | milestone_toast_icon | `gui/sprites/toast/milestone.png` | 16x16 | no | missing (future) | pixel art icon of a glowing AI core with a data spark | Toast shows no icon now; code change needed. |
+| ai_core_glyph | `gui/sprites/icon/ai_core.png` | 16x16 | no | placeholder | pixel art glyph of a glowing AI core, cyan ring round a bright eye, brass mounting ticks | The Replicator's mark: its Codex page (the page's sprite) and its JEI category. Placeholder drawn by script until RD art. |
 | mod_logo | `src/main/resources/logo.png` | 500x100 | no | owner art | pixel art game logo banner: "VOID RECLAIMER" on one line in rusted metal letters with cyan and magenta neon, over stars | neoforge.mods.toml logoFile, drawn unblurred (logoBlur false) in the mod list. |
 
 ### Sky (1)

@@ -2,9 +2,11 @@ package com.voidreclaimer.ship;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
@@ -59,7 +61,7 @@ class AttitudeTest {
     void theReadoutRoundTripsThroughItsCodec() {
         HelmBlockEntity.Readout readout = new HelmBlockEntity.Readout(true, 7, new double[] {1, 0, 0.5, 0.5, 0, 0},
                 new double[] {0, 0, 0, 0, 1, 1}, 1200, 4000, 8000, 16000, new double[] {3, -0.5, 0.25}, new double[] {0, 10, -45},
-                new Attitude(12.5, -30, 270), "Kestrel", true, "Test Station");
+                new Attitude(12.5, -30, 270), "Kestrel", true, "Test Station", null);
         ByteBuf buf = Unpooled.buffer();
         HelmBlockEntity.Readout.STREAM_CODEC.encode(buf, readout);
         HelmBlockEntity.Readout back = HelmBlockEntity.Readout.STREAM_CODEC.decode(buf);
@@ -77,7 +79,47 @@ class AttitudeTest {
         assertEquals("Kestrel", back.vessel());
         assertEquals(true, back.docked());
         assertEquals("Test Station", back.dockedTo());
+        assertEquals(null, back.approach(), "no clamp near stays none");
         assertEquals(0, buf.readableBytes(), "the codec left bytes unread");
         assertEquals(Math.sqrt(9 + 0.25 + 0.0625), back.speed(), EPS);
+    }
+
+    /** The way in to a clamp rides along with the readout, the marker's place in doubles so it holds far from the origin. */
+    @Test
+    void theApproachRoundTripsWithTheReadout() {
+        DockingApproach approach = new DockingApproach("Haven", 3.5, -1.25, new double[] {0.5, -0.25, 2}, 4, 12.5, 10, true, false,
+                DockingClampBlockEntity.Status.MISALIGNED, new Vec3(29_999_000.5, -40.5, -1_234_567.5));
+        HelmBlockEntity.Readout readout = new HelmBlockEntity.Readout(true, 2, new double[6], new double[6], 0, 0, 0, 0, new double[3],
+                new double[3], Attitude.LEVEL, "Kestrel", false, "", approach);
+        ByteBuf buf = Unpooled.buffer();
+        HelmBlockEntity.Readout.STREAM_CODEC.encode(buf, readout);
+        DockingApproach back = HelmBlockEntity.Readout.STREAM_CODEC.decode(buf).approach();
+        assertEquals(0, buf.readableBytes(), "the codec left bytes unread");
+        assertEquals("Haven", back.station());
+        assertEquals(3.5, back.distance(), EPS);
+        assertEquals(-1.25, back.closing(), EPS);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(approach.drift(), back.drift(), EPS);
+        assertEquals(4, back.yaw(), EPS);
+        assertEquals(12.5, back.level(), EPS);
+        assertEquals(10, back.tolerance(), EPS);
+        assertEquals(true, back.powered());
+        assertEquals(false, back.faceClear());
+        assertEquals(DockingClampBlockEntity.Status.MISALIGNED, back.refused());
+        assertEquals(approach.point(), back.point(), "the marker's place");
+        assertEquals(false, back.ready(), "a blocked face and a 12.5 degree lean aren't ready");
+    }
+
+    /** Ready means the clamp would take the ship on touching: powered, its face clear, and yaw and lean both within tolerance. */
+    @Test
+    void anApproachIsReadyOnlyWhenTheClampWouldTakeTheShip() {
+        assertEquals(true, approach(true, true, 10, 10).ready(), "on the tolerance counts");
+        assertEquals(false, approach(false, true, 0, 0).ready(), "unpowered");
+        assertEquals(false, approach(true, false, 0, 0).ready(), "face taken");
+        assertEquals(false, approach(true, true, 10.5, 0).ready(), "turned too far");
+        assertEquals(false, approach(true, true, 0, 10.5).ready(), "leaning too far");
+    }
+
+    private static DockingApproach approach(boolean powered, boolean faceClear, double yaw, double level) {
+        return new DockingApproach("", 0, 0, new double[3], yaw, level, 10, powered, faceClear, DockingClampBlockEntity.Status.IDLE, Vec3.ZERO);
     }
 }

@@ -43,6 +43,7 @@ public final class ModPayloads {
         registrar.playToClient(HeldStatePayload.TYPE, HeldStatePayload.STREAM_CODEC, HeldStatePayload::handle);
         registrar.playToServer(HeldMovePayload.TYPE, HeldMovePayload.STREAM_CODEC, HeldMovePayload::handle);
         registrar.playToClient(SensorEchoPayload.TYPE, SensorEchoPayload.STREAM_CODEC, SensorEchoPayload::handle);
+        registrar.playToClient(StationPreviewPayload.TYPE, StationPreviewPayload.STREAM_CODEC, StationPreviewPayload::handle);
         registrar.playToClient(HelmReadoutPayload.TYPE, HelmReadoutPayload.STREAM_CODEC, HelmReadoutPayload::handle);
         registrar.playToClient(SignalMapperPayload.TYPE, SignalMapperPayload.STREAM_CODEC, SignalMapperPayload::handle);
         registrar.playToClient(WreckFinderPayload.TYPE, WreckFinderPayload.STREAM_CODEC, WreckFinderPayload::handle);

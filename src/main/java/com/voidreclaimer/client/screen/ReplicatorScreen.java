@@ -25,7 +25,11 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -97,13 +101,18 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private int tabWidth;
     /** The category chips under the one tab bar (AiTabs), shown on the Replicator tab only. */
     private final List<KitButton> chips = new ArrayList<>();
+    /** The visible recipe rows as widgets, for the keyboard and the narrator; the screen still draws the rows (UI 4.4a). */
+    private final List<RecipeRow> rows = new ArrayList<>();
+    /** The Journal's visible log rows, the same way (UI 4.4b). */
+    private final List<JournalRow> journalRows = new ArrayList<>();
     private final List<KitButton> codexChips = new ArrayList<>();
     private CodexView codex;
     private CodexView.Page codexPage = CodexView.Page.SYSTEMS;
     private KitButton keysButton;
-    /** Under the chosen Systems page: its Ponder scenes and its recipes in JEI, each shown only when the page has one (UI 4.2c). */
+    /** Under the chosen Systems page: its Ponder scenes, and its recipes and uses in JEI (UI 4.2c, 4.2g), each shown only when the page has one. */
     private KitButton ponderButton;
     private KitButton recipesButton;
+    private KitButton usesButton;
     /** The category the Replicator tab of the bar goes back to. */
     private int lastRecipeTab;
     /** The category tabs that hold a new design, worked out each tick. */
@@ -159,6 +168,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                     ReplicatorCategories.title(categories.get(i)), b -> selectTab(index), () -> tab == index)));
             chipX += tabWidth + 2;
         }
+        // Next in the Tab order, the visible recipe rows (UI 4.4a).
+        rows.clear();
+        for (int slot = 0; slot < VISIBLE_ROWS; slot++) {
+            rows.add(addRenderableWidget(new RecipeRow(slot, left + 6, top + 38 + slot * ROW)));
+        }
         // The Codex's own row: its three pages as chips (UI 4.2b).
         codex = new CodexView(font);
         codex.layout(left + 6, top + 38, left + WIDTH - 6, top + HEIGHT - 28);
@@ -167,6 +181,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (CodexView.Page page : CodexView.Page.values()) {
             codexChips.add(addRenderableWidget(new KitButton(left + 6 + page.ordinal() * (codexChip + AiTabs.GAP), top + AiTabs.ROW_TOP,
                     codexChip, AiTabs.ROW_HEIGHT, Component.translatable(page.key), b -> openCodex(page), () -> codexPage == page)));
+        }
+        // Next in the Tab order, the Journal's visible log rows (UI 4.4b).
+        journalRows.clear();
+        for (int slot = 0; slot < LOG_ROWS; slot++) {
+            journalRows.add(addRenderableWidget(new JournalRow(slot, left + 6, top + LOG_TOP + slot * LOG_ROW)));
         }
         if (start == Start.JOURNAL) {
             // Opened to read a new log: the Journal, kept when the screen is laid out again (a resize, back from Change Keys).
@@ -184,18 +203,21 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 b -> minecraft.setScreen(new AssemblyScreen()), left + WIDTH - 6 - 56, top + AiTabs.ROW_TOP, 56, AiTabs.ROW_HEIGHT));
         replicateButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.replicate"), b -> replicate(),
                 left + 6, top + HEIGHT - 24, 90, 18));
+        int collectLeft = left + LIST_WIDTH + 14;
         collectButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.collect"),
-                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), left + LIST_WIDTH + 14, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
+                b -> PacketDistributor.sendToServer(ReplicatorActionPayload.collect()), collectLeft, top + HEIGHT - 24, WIDTH - LIST_WIDTH - 20, 18));
         keysButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.change_keys"),
                 b -> minecraft.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(this, minecraft.options)),
                 left + 6, top + HEIGHT - 24, 90, 18));
-        // Under the Systems page's box, which starts past the list and its gap: half of it each.
-        int linksLeft = left + 6 + CodexView.LIST_WIDTH + 8;
-        int linkWidth = (left + WIDTH - 6 - linksLeft - 2) / 2;
+        // Left of Collect, which keeps its place on every view (the owner's answer of 2026-11-07): a third of the row before it each.
+        int linksLeft = left + 6;
+        int linkWidth = (collectLeft - 2 - linksLeft - 4) / 3;
         ponderButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.ponder"),
                 b -> codexLink(CodexView::ponder).ifPresent(CodexView::openPonder), linksLeft, top + HEIGHT - 24, linkWidth, 18));
         recipesButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.recipes"),
-                b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), left + WIDTH - 6 - linkWidth, top + HEIGHT - 24, linkWidth, 18));
+                b -> codexLink(CodexView::recipes).ifPresent(RecipeViewer::showRecipes), linksLeft + linkWidth + 2, top + HEIGHT - 24, linkWidth, 18));
+        usesButton = addRenderableWidget(KitButton.of(Component.translatable("replicator.void_reclaimer.codex.uses"),
+                b -> codexLink(CodexView::uses).ifPresent(RecipeViewer::showUses), linksLeft + 2 * (linkWidth + 2), top + HEIGHT - 24, linkWidth, 18));
         // Which buttons show, before the first frame rather than a tick later: else every one of them flashes up on opening.
         tick();
     }
@@ -212,6 +234,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     /** The Codex's page {@code page}, remembered for the next time the tab opens. */
     private void openCodex(CodexView.Page page) {
+        codex.stopEditing();
         codexPage = page;
         CodexView.open(page);
     }
@@ -358,10 +381,11 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         boolean recipeTab = tab < categoryTabs;
         replicateButton.visible = recipeTab;
-        collectButton.visible = tab != bodyTab && !codexView();
+        collectButton.visible = tab != bodyTab;
         keysButton.visible = tab == logsTab && codexPage == CodexView.Page.CONTROLS;
         ponderButton.visible = codexLink(CodexView::ponder).isPresent();
         recipesButton.visible = codexLink(CodexView::recipes).isPresent();
+        usesButton.visible = codexLink(CodexView::uses).isPresent();
         assemblyButton.visible = tab == bodyTab;
         replicateButton.active = recipeTab && selected != null && data.isUnlocked(selected.value().milestone())
                 && !data.queueFull() && selected.value().cost().canAfford(player.getData(ModAttachments.DUST))
@@ -370,8 +394,17 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         for (KitButton chip : chips) {
             chip.visible = recipeTab;
         }
+        int recipeCount = recipesForTab(data).size();
+        for (RecipeRow row : rows) {
+            row.visible = recipeTab && scroll + row.slot < recipeCount;
+        }
         for (KitButton chip : codexChips) {
             chip.visible = tab == logsTab;
+        }
+        boolean journal = tab == logsTab && !codexView();
+        int logCount = journal ? logRows(data).size() : 0;
+        for (JournalRow row : journalRows) {
+            row.visible = journal && logScroll + row.slot < logCount;
         }
         tabsWithNew.clear();
         com.voidreclaimer.replicator.NewDesigns fresh = player.getData(ModAttachments.NEW_DESIGNS);
@@ -470,6 +503,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 graphics.fill(x + 1, rowY + 1, x + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW);
             }
             Kit.slot(graphics, x + 2, rowY + 2, holder.equals(selected));
+            if (i - scroll < rows.size() && rows.get(i - scroll).ringed()) {
+                // Reached by Tab or the arrows: the AI's cyan round the row, as a kit button lights up.
+                graphics.renderOutline(x, rowY, LIST_WIDTH, ROW, Kit.ACCENT);
+            }
             if (unlocked) {
                 if (inside(mouseX, mouseY, x, rowY, LIST_WIDTH, ROW)) {
                     rowHover = description(holder);
@@ -706,6 +743,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         logScroll = Mth.clamp(logScroll, 0, furthest);
         for (int i = logScroll; i < Math.min(logs.size(), logScroll + LOG_ROWS); i++) {
             int rowY = y + (i - logScroll) * LOG_ROW;
+            if (i - logScroll < journalRows.size() && journalRows.get(i - logScroll).ringed()) {
+                // Reached by Tab or the arrows, as a recipe row is.
+                graphics.renderOutline(x, rowY, LIST_WIDTH, LOG_ROW, Kit.ACCENT);
+            }
             graphics.drawString(font, cut(logs.get(i).title().getString(), LIST_WIDTH - 8), x + 4, rowY + 2, i == selectedLog ? Kit.ACCENT : Kit.TEXT, false);
         }
         Kit.scrollBar(graphics, barX(), logBar(logs.size()), logScroll, draggingBar);
@@ -812,7 +853,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         if (codexView()) {
-            return codex.mouseClicked(codexPage, data, mouseX, mouseY);
+            return codex.mouseClicked(codexPage, data, mouseX, mouseY, button);
         }
         int x = left + 6;
         int y = top + 38;
@@ -964,6 +1005,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // Controls waiting for a key takes every key first, Esc and R included (Esc gives up waiting rather than closing).
+        if (codexView() && codex.keyPressed(codexPage, keyCode, scanCode)) {
+            return true;
+        }
         // R opens the Replicator tab from the bar's other tabs and closes from its own; E opens the Inventory (AiTabs).
         if (ModKeyMappings.REPLICATOR.matches(keyCode, scanCode)) {
             if (aiTab() == AiTabs.REPLICATOR) {
@@ -978,6 +1023,185 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /**
+     * A visible row of one of the screen's lists as a widget (UI 4.4): Tab and the arrows reach it, Enter or a click chooses what it
+     * shows, and the narrator reads it ({@link RecipeRows}). It draws nothing itself: the screen draws the row, and the ring when the
+     * keyboard reached it.
+     */
+    private abstract class ListRow extends AbstractButton {
+        final int slot;
+        private final int shown;
+
+        ListRow(int slot, int x, int y, int height, int shown) {
+            super(x, y, LIST_WIDTH, height, Component.empty());
+            this.slot = slot;
+            this.shown = shown;
+        }
+
+        /** The list's scroll. */
+        abstract int scroll();
+
+        abstract void scrollTo(int scroll);
+
+        /** The list's length, or -1 when the player is gone. */
+        abstract int count();
+
+        /** Whether the keyboard reached this row, for the ring the screen draws round it. */
+        boolean ringed() {
+            return visible && isFocused() && minecraft.getLastInputType().isKeyboard();
+        }
+
+        /** Silent, as a row was before it was a widget. */
+        @Override
+        public void playDownSound(SoundManager sounds) {}
+
+        /** Down from the last visible row scrolls the list on, and up from the first back; elsewhere the arrows move the focus. */
+        @Override
+        public boolean keyPressed(int key, int scan, int modifiers) {
+            if (visible && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP)) {
+                int count = count();
+                if (count < 0) {
+                    return false;
+                }
+                int next = RecipeRows.scrollAfter(slot, scroll(), shown, count, key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+                if (next != scroll()) {
+                    scrollTo(next);
+                    return true;
+                }
+                return false;
+            }
+            return super.keyPressed(key, scan, modifiers);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
+    }
+
+    /** A visible recipe row (UI 4.4a): Enter or a click chooses its design. */
+    private final class RecipeRow extends ListRow {
+        RecipeRow(int slot, int x, int y) {
+            super(slot, x, y, ROW, VISIBLE_ROWS);
+        }
+
+        @Override
+        int scroll() {
+            return scroll;
+        }
+
+        @Override
+        void scrollTo(int next) {
+            scroll = next;
+        }
+
+        @Override
+        int count() {
+            LocalPlayer player = Minecraft.getInstance().player;
+            return player == null ? -1 : recipesForTab(player.getData(ModAttachments.REPLICATOR)).size();
+        }
+
+        @Nullable
+        private RecipeHolder<ReplicatorRecipe> recipe(List<RecipeHolder<ReplicatorRecipe>> recipes) {
+            return scroll + slot < recipes.size() ? recipes.get(scroll + slot) : null;
+        }
+
+        @Override
+        public void onPress() {
+            LocalPlayer player = Minecraft.getInstance().player;
+            RecipeHolder<ReplicatorRecipe> holder = player == null ? null : recipe(recipesForTab(player.getData(ModAttachments.REPLICATOR)));
+            if (holder != null) {
+                selected = holder;
+            }
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (player == null || minecraft.level == null) {
+                return;
+            }
+            ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
+            List<RecipeHolder<ReplicatorRecipe>> recipes = recipesForTab(data);
+            RecipeHolder<ReplicatorRecipe> holder = recipe(recipes);
+            if (holder == null) {
+                return;
+            }
+            ReplicatorRecipe recipe = holder.value();
+            var access = minecraft.level.registryAccess();
+            Component line;
+            if (!data.isUnlocked(recipe.milestone())) {
+                line = RecipeRows.narration(scroll + slot, recipes.size(), null, false, List.of(), 0, Milestones.hint(access, recipe.milestone()));
+            } else {
+                List<Component> cost = new ArrayList<>();
+                for (ResourceLocation kind : DustKinds.ordered(access, recipe.cost().amounts().keySet())) {
+                    cost.add(Component.translatable(RecipeRows.COST, Mth.ceil(recipe.cost().get(kind)), DustKinds.name(access, kind)));
+                }
+                Component name = recipe.results().size() > 1
+                        ? recipe.displayName().copy().append(" +" + (recipe.results().size() - 1)) : recipe.displayName();
+                line = RecipeRows.narration(scroll + slot, recipes.size(), name, player.getData(ModAttachments.NEW_DESIGNS).has(holder.id()),
+                        cost, Mth.ceil(recipe.ticks() / 20f), Component.empty());
+            }
+            output.add(NarratedElementType.TITLE, line);
+            if (isFocused()) {
+                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
+            }
+        }
+    }
+
+    /**
+     * A visible row of the Journal's log list (UI 4.4b): Enter or a click opens its log in the right column. The narrator reads its title
+     * and where it is, and the open log's text as the hint, so choosing a log reads it out.
+     */
+    private final class JournalRow extends ListRow {
+        JournalRow(int slot, int x, int y) {
+            super(slot, x, y, LOG_ROW, LOG_ROWS);
+        }
+
+        @Override
+        int scroll() {
+            return logScroll;
+        }
+
+        @Override
+        void scrollTo(int next) {
+            logScroll = next;
+        }
+
+        @Override
+        int count() {
+            LocalPlayer player = Minecraft.getInstance().player;
+            return player == null ? -1 : logRows(player.getData(ModAttachments.REPLICATOR)).size();
+        }
+
+        @Override
+        public void onPress() {
+            int count = count();
+            if (logScroll + slot < count) {
+                selectedLog = logScroll + slot;
+            }
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (player == null || minecraft.level == null) {
+                return;
+            }
+            List<LogRow> logs = logRows(player.getData(ModAttachments.REPLICATOR));
+            int index = logScroll + slot;
+            if (index >= logs.size()) {
+                return;
+            }
+            LogRow log = logs.get(index);
+            output.add(NarratedElementType.TITLE, RecipeRows.journal(index, logs.size(), log.title()));
+            if (index == selectedLog) {
+                output.add(NarratedElementType.HINT, log.text());
+            }
+            if (isFocused()) {
+                output.add(NarratedElementType.USAGE, Component.translatable(RecipeRows.USAGE));
+            }
+        }
     }
 
     /** Recipes in the current tab: unlocked ones first (cheapest first), then locked ones. */

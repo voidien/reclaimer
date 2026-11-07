@@ -1,10 +1,13 @@
 package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.VoidReclaimer;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +36,35 @@ class CodexViewTest {
     }
 
     @Test
+    void otherKeysListsEveryKeyNoOpenPageShowsOnceEach() {
+        List<List<String>> open = List.of(List.of("key.dampener", "key.orbit"), List.of());
+        List<List<String>> closed = List.of(List.of("key.map", "key.orbit"), List.of("key.relic", "key.map"));
+        List<String> ours = List.of("key.dampener", "key.replicator", "key.relic", "key.recall");
+        assertEquals(List.of("key.map", "key.relic", "key.replicator", "key.recall"), CodexView.otherKeys(open, closed, ours),
+                "pages not open yet first, by page, then our keys on no page; nothing an open page lists, and nothing twice");
+        assertEquals(List.of(), CodexView.otherKeys(List.of(List.of("key.map")), List.of(), List.of("key.map")), "every key on an open page");
+    }
+
+    @Test
+    void aClickFindsTheControlsRowUnderIt() {
+        int row = CodexView.KEY_ROW;
+        assertEquals(-1, CodexView.rowAt(100, 0, 5, 99), "above the table");
+        assertEquals(0, CodexView.rowAt(100, 0, 5, 100));
+        assertEquals(1, CodexView.rowAt(100, 0, 5, 100 + row));
+        assertEquals(7, CodexView.rowAt(100, 3, 5, 100 + 4 * row + row - 1), "scrolled by 3: the fifth row shown is line 7");
+        assertEquals(-1, CodexView.rowAt(100, 3, 5, 100 + 5 * row), "below the last row shown");
+        assertEquals(-1, CodexView.rowAt(100, 0, 0, 100), "no rows");
+    }
+
+    @Test
+    void onlyTheMiddleAndSideButtonsBindAKey() {
+        assertFalse(CodexView.bindsMouse(0), "left chooses a row");
+        assertFalse(CodexView.bindsMouse(1), "right gives up");
+        assertTrue(CodexView.bindsMouse(2));
+        assertTrue(CodexView.bindsMouse(4));
+    }
+
+    @Test
     void theLastChosenPageStaysChosenElseTheFirst() {
         ResourceLocation flight = VoidReclaimer.id("flight");
         ResourceLocation dust = VoidReclaimer.id("dust");
@@ -42,5 +74,16 @@ class CodexViewTest {
         assertEquals(0, CodexView.chosen(pages, helm), "a page not open yet (or gone with its datapack) falls back to the first");
         assertEquals(0, CodexView.chosen(pages, null), "nothing chosen yet");
         assertEquals(0, CodexView.chosen(List.of(), dust), "no pages: the view draws its empty line, and nothing is chosen");
+    }
+
+    /** Systems' list: each category's heading, then its pages in their order; the next heading after them. */
+    @Test
+    void eachHeadingStandsOverItsPages() {
+        Component basics = Component.literal("Basics");
+        Component other = Component.literal("Other");
+        var rows = CodexView.rows(List.of(Map.entry(basics, List.of("flight", "energy")), Map.entry(other, List.of("pump"))));
+        assertEquals(List.of(new CodexView.Row<>(basics, null), new CodexView.Row<>(null, "flight"), new CodexView.Row<>(null, "energy"),
+                new CodexView.Row<>(other, null), new CodexView.Row<String>(null, "pump")), rows);
+        assertEquals(List.of(), CodexView.rows(List.<Map.Entry<Component, List<String>>>of()));
     }
 }

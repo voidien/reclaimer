@@ -98,7 +98,7 @@ class PilotHudLayerTest {
 
     private static HelmBlockEntity.Readout readout(String vessel, boolean docked, String dockedTo) {
         return new HelmBlockEntity.Readout(true, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL,
-                vessel, docked, dockedTo);
+                vessel, docked, dockedTo, null);
     }
 
     /** A literal's text, or a translation's key with its arguments in brackets. */

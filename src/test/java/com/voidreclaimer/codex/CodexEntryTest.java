@@ -8,6 +8,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import com.voidreclaimer.api.VoidReclaimerRegistries;
+import com.voidreclaimer.api.codex.CodexCategory;
 import com.voidreclaimer.api.codex.CodexEntry;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -16,18 +18,20 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * The Codex registry's data: how a page reads, its default texts, which pages a player has, and that the built-in pages are whole
- * (docs/design/ui.md, "The Codex"). Text components need the game's registries, so this is off the {@code fastTest} list.
+ * The Codex registry's data: how a page reads, its default texts, which pages a player has, how they group under their categories, and
+ * that the built-in pages and categories are whole (docs/design/ui.md, "The Codex"). Text components need the game's registries, so this is off the {@code fastTest} list.
  */
 class CodexEntryTest {
     @BeforeAll
@@ -74,6 +78,63 @@ class CodexEntryTest {
         assertEquals(ResourceLocation.fromNamespaceAndPath("gone_mod", "milestone"), page.after().orElseThrow().location());
     }
 
+    /** A page names its category, bare ids ours; none is none, and so is a page made with the constructor from before categories. */
+    @Test
+    void aPageNamesItsCategory() {
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "basics"),
+                parse("{\"category\": \"basics\"}").category().orElseThrow().location());
+        assertEquals(Optional.empty(), parse("{}").category());
+        CodexEntry old = new CodexEntry(Optional.empty(), 1, Optional.empty(), List.of(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty());
+        assertEquals(Optional.empty(), old.category());
+        assertEquals("codex_category.pack.pumps", ((TranslatableContents) new CodexCategory(0, Optional.empty())
+                .title(ResourceLocation.fromNamespaceAndPath("pack", "pumps")).getContents()).getKey());
+    }
+
+    /** A page may name a GUI sprite, a bare id ours; none is none, and so is a page made with the constructor from before sprites. */
+    @Test
+    void aPageMayDrawASprite() {
+        assertEquals(ResourceLocation.fromNamespaceAndPath("void_reclaimer", "icon/ai_core"), parse("{\"sprite\": \"icon/ai_core\"}").sprite().orElseThrow());
+        assertEquals(Optional.empty(), parse("{}").sprite());
+        CodexEntry old = new CodexEntry(Optional.empty(), 1, Optional.empty(), List.of(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty());
+        assertEquals(Optional.empty(), old.sprite());
+    }
+
+    /**
+     * Pages group under their categories by the categories' order and then id, each keeping the pages' own order; a page with no
+     * category, or one no pack has, goes under "Other", last; a category with none of the pages has no heading.
+     */
+    @Test
+    void pagesGroupUnderTheirCategoriesInOrder() {
+        ResourceKey<CodexCategory> late = category("late");
+        ResourceKey<CodexCategory> early = category("early");
+        ResourceKey<CodexCategory> tied = category("tied");
+        ResourceKey<CodexCategory> empty = category("empty");
+        Map<ResourceKey<CodexCategory>, CodexCategory> categories = Map.of(late, new CodexCategory(10, Optional.empty()),
+                early, new CodexCategory(0, Optional.empty()), tied, new CodexCategory(10, Optional.empty()),
+                empty, new CodexCategory(5, Optional.empty()));
+        List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages = List.of(page("a", late), page("b", early), page("c", category("gone")),
+                page("d", null), page("e", late), page("f", tied));
+        List<Codex.Section> sections = Codex.sections(categories, pages);
+        assertEquals(List.of(Optional.of(early), Optional.of(late), Optional.of(tied), Optional.empty()),
+                sections.stream().map(Codex.Section::category).toList());
+        assertEquals(List.of(List.of("b"), List.of("a", "e"), List.of("f"), List.of("c", "d")),
+                sections.stream().map(section -> section.pages().stream().map(page -> page.getKey().location().getPath()).toList()).toList());
+        assertEquals(Codex.OTHER, ((TranslatableContents) sections.getLast().title().getContents()).getKey());
+        assertEquals(List.of(), Codex.sections(categories, List.of()));
+    }
+
+    private static ResourceKey<CodexCategory> category(String name) {
+        return ResourceKey.create(VoidReclaimerRegistries.CODEX_CATEGORY, ResourceLocation.fromNamespaceAndPath("pack", name));
+    }
+
+    private static Map.Entry<ResourceKey<CodexEntry>, CodexEntry> page(String name, ResourceKey<CodexCategory> category) {
+        return Map.entry(ResourceKey.create(VoidReclaimerRegistries.CODEX, ResourceLocation.fromNamespaceAndPath("pack", name)),
+                new CodexEntry(Optional.empty(), 100, Optional.empty(), List.of(), Optional.empty(), Optional.empty(), Optional.empty(),
+                        Optional.empty(), Optional.ofNullable(category)));
+    }
+
     @Test
     void textsDefaultToLangKeysFromTheId() {
         CodexEntry page = parse("{}");
@@ -93,7 +154,10 @@ class CodexEntryTest {
         assertTrue(Codex.open(later, milestone -> milestone.location().getPath().equals("first_dust")));
     }
 
-    /** Each built-in page reads back, opens at a milestone, has its title and text lines and a scene for its Ponder link, and no two share an order. */
+    /**
+     * Each built-in page reads back, opens at a milestone, sits in a built-in category, has its title and text lines and a scene for its
+     * Ponder link, and no two share an order; each built-in category has its heading's lang line, and so has "Other".
+     */
     @Test
     void theBuiltInPagesAreWhole() throws Exception {
         JsonObject lang;
@@ -109,6 +173,19 @@ class CodexEntryTest {
         // Twelve built in; BuiltinCodex itself isn't loaded here, as its milestone keys would load every built-in milestone's items.
         assertTrue(files.size() >= 12, "codex files: " + files);
         Set<Integer> orders = new java.util.HashSet<>();
+        Set<String> categories = new java.util.HashSet<>();
+        try (var list = Files.list(Path.of(CodexEntryTest.class.getResource("/data/void_reclaimer/void_reclaimer/codex_category").toURI()))) {
+            for (Path file : list.toList()) {
+                String name = file.getFileName().toString().replace(".json", "");
+                categories.add(name);
+                if (!lang.has("codex_category.void_reclaimer." + name)) {
+                    problems.add("category " + name + ": no lang line");
+                }
+            }
+        }
+        if (!lang.has(Codex.OTHER)) {
+            problems.add("no lang line " + Codex.OTHER);
+        }
         // A page's Ponder button shows only when Ponder has scenes for its item (UI 4.2c): our scenes are registered by block id.
         Path root = Path.of("").toAbsolutePath();
         while (!Files.exists(root.resolve("CLAUDE.md"))) {
@@ -125,8 +202,18 @@ class CodexEntryTest {
             if (page.after().isEmpty()) {
                 problems.add(name + ": opens before the boot");
             }
+            if (!page.category().map(key -> key.location().getNamespace().equals("void_reclaimer") && categories.contains(key.location().getPath()))
+                    .orElse(false)) {
+                problems.add(name + ": not in a built-in category: " + page.category());
+            }
             page.ponder().filter(id -> !scenes.contains("ModBlocks." + id.getPath().toUpperCase(java.util.Locale.ROOT) + ".getId()"))
                     .ifPresent(id -> problems.add(name + ": no Ponder scene for " + id));
+            // Each page draws something beside its title: an item, or a sprite our resources have (the Replicator's AI core glyph).
+            if (page.icon().isEmpty() && page.sprite().isEmpty()) {
+                problems.add(name + ": neither an icon nor a sprite");
+            }
+            page.sprite().filter(id -> CodexEntryTest.class.getResource("/assets/" + id.getNamespace() + "/textures/gui/sprites/" + id.getPath() + ".png") == null)
+                    .ifPresent(id -> problems.add(name + ": no sprite " + id));
             if (!orders.add(page.order())) {
                 problems.add(name + ": shares order " + page.order());
             }

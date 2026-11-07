@@ -1,5 +1,6 @@
 {
   "after": "void_reclaimer:awakening",
+  "category": "void_reclaimer:basics",
   "icon": "void_reclaimer:dust_sensor",
   "keys": [
     "key.void_reclaimer.sensor_pulse"

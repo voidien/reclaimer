@@ -1,17 +1,24 @@
 package com.voidreclaimer.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.voidreclaimer.api.codex.CodexEntry;
+import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.codex.Codex;
 import com.voidreclaimer.replicator.ReplicatorData;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -19,12 +26,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.settings.KeyModifier;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The Codex tab's Systems and Controls pages (UI 4.2b; docs/design/ui.md, "The Codex"); its Journal is the Replicator screen's own log
  * view. Systems lists the pages the player has (the synced {@code void_reclaimer:codex} registry and milestones, through {@link Codex}) on
  * the left and the chosen one on the right: its icon and title, its text, then its keys with the keys the player has bound. Controls is one
- * table of every key the open pages list, after the movement keys, under each page's title. Both scroll with the wheel and a bar.
+ * table of keys: the movement keys, then every key the open pages list under each page's title, then every other key under "Other keys".
+ * Both scroll with the wheel and a bar.
  */
 final class CodexView {
     /** The Codex's three chips, in order: Systems first (the owner's answer of 2026-11-07); a log's toast still opens the Journal. */
@@ -40,7 +50,7 @@ final class CodexView {
         }
     }
 
-    /** Systems' page list: its width, and its rows (an icon and a title each). */
+    /** Systems' page list: its width, and its rows (a category's heading, or a page's icon and title). */
     static final int LIST_WIDTH = 110;
     static final int ROW = 17;
     static final int ROWS = 10;
@@ -72,24 +82,29 @@ final class CodexView {
 
     private enum Bar { NONE, LIST, TEXT, CONTROLS }
 
-    /** One line of the chosen page's text or of the Controls table: text, or a heading, or an action with its key. */
-    private record Line(@Nullable FormattedCharSequence text, @Nullable Component label, @Nullable Component key, boolean heading) {
+    /** One line of the chosen page's text or of the Controls table: text, or a heading, or an action with its key and its mapping. */
+    private record Line(@Nullable FormattedCharSequence text, @Nullable Component label, @Nullable Component key, boolean heading,
+            @Nullable KeyMapping mapping) {
         static Line text(FormattedCharSequence text) {
-            return new Line(text, null, null, false);
+            return new Line(text, null, null, false, null);
         }
 
         static Line heading(Component title) {
-            return new Line(null, title, null, true);
+            return new Line(null, title, null, true, null);
         }
 
-        static Line key(Component label, Component key) {
-            return new Line(null, label, key, false);
+        static Line key(Component label, KeyMapping mapping) {
+            return new Line(null, label, bound(mapping), false, mapping);
         }
 
         static Line gap() {
-            return new Line(null, null, null, false);
+            return new Line(null, null, null, false, null);
         }
     }
+
+    /** The key mapping being changed on Controls, waiting for a key (the owner's answer of 2026-11-07); null for none. */
+    @Nullable
+    private KeyMapping editing;
 
     CodexView(Font font) {
         this.font = font;
@@ -125,15 +140,47 @@ final class CodexView {
         if (page == Page.SYSTEMS) {
             renderSystems(graphics, data, mouseX, mouseY);
         } else if (page == Page.CONTROLS) {
-            renderControls(graphics, data);
+            renderControls(graphics, data, mouseX, mouseY);
         }
     }
 
     // ---- Systems ----------------------------------------------------------------------------------------------
 
-    private List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages(ReplicatorData data) {
+    /**
+     * A row of Systems' list: a category's heading (not clickable), or a page under it.
+     *
+     * @param heading the heading's title, for a heading
+     * @param page    the page, for a page
+     */
+    record Row<P>(@Nullable Component heading, @Nullable P page) {}
+
+    /** Systems' list: each category's heading, then its pages, in order (the owner's answer of 2026-11-07, "Add categories"). */
+    static <P> List<Row<P>> rows(List<Map.Entry<Component, List<P>>> sections) {
+        List<Row<P>> rows = new ArrayList<>();
+        for (Map.Entry<Component, List<P>> section : sections) {
+            rows.add(new Row<>(section.getKey(), null));
+            section.getValue().forEach(page -> rows.add(new Row<>(null, page)));
+        }
+        return rows;
+    }
+
+    private List<Row<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>>> rows(ReplicatorData data) {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.level == null ? List.of() : Codex.visible(minecraft.level.registryAccess(), data::isUnlocked);
+        if (minecraft.level == null) {
+            return List.of();
+        }
+        var access = minecraft.level.registryAccess();
+        return rows(Codex.sections(access, Codex.visible(access, data::isUnlocked)).stream()
+                .map(section -> Map.entry(section.title(), section.pages())).toList());
+    }
+
+    /** The open pages in the list's order: by category, then by page order. */
+    private List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages(ReplicatorData data) {
+        return pages(rows(data));
+    }
+
+    private static <P> List<P> pages(List<Row<P>> rows) {
+        return rows.stream().map(Row::page).filter(Objects::nonNull).toList();
     }
 
     private static int chosen(List<Map.Entry<ResourceKey<CodexEntry>, CodexEntry>> pages) {
@@ -147,25 +194,36 @@ final class CodexView {
     }
 
     private void renderSystems(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
-        var pages = pages(data);
+        var rows = rows(data);
+        var pages = pages(rows);
         if (pages.isEmpty()) {
             graphics.drawString(font, Component.translatable("replicator.void_reclaimer.codex.no_pages"), left + 6, top + 6, Kit.DIM, false);
             return;
         }
-        int chosen = chosen(pages);
-        listScroll = Mth.clamp(listScroll, 0, Math.max(0, pages.size() - ROWS));
+        var chosenPage = pages.get(chosen(pages));
+        listScroll = Mth.clamp(listScroll, 0, Math.max(0, rows.size() - ROWS));
         Component hover = null;
-        for (int i = listScroll; i < Math.min(pages.size(), listScroll + ROWS); i++) {
-            var page = pages.get(i);
-            ResourceLocation id = page.getKey().location();
+        for (int i = listScroll; i < Math.min(rows.size(), listScroll + ROWS); i++) {
             int rowY = top + (i - listScroll) * ROW;
+            Component heading = rows.get(i).heading();
+            if (heading != null) {
+                // In the accent colour, like the Controls table's headings, at the foot of its row, over the pages under it.
+                String shown = cut(heading.getString(), LIST_WIDTH - 8);
+                graphics.drawString(font, shown, left + 4, rowY + 8, Kit.ACCENT, false);
+                if (inside(mouseX, mouseY, left, rowY, LIST_WIDTH, ROW) && !shown.equals(heading.getString())) {
+                    hover = heading;
+                }
+                continue;
+            }
+            var page = rows.get(i).page();
+            ResourceLocation id = page.getKey().location();
             boolean over = inside(mouseX, mouseY, left, rowY, LIST_WIDTH, ROW);
-            if (i == chosen) {
+            if (page.getKey().equals(chosenPage.getKey())) {
                 graphics.fill(left + 1, rowY + 1, left + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW_SELECTED);
             } else if (over) {
                 graphics.fill(left + 1, rowY + 1, left + LIST_WIDTH - 1, rowY + ROW - 1, Kit.ROW);
             }
-            icon(page.getValue()).ifPresent(stack -> graphics.renderItem(stack, left + 2, rowY + 1));
+            drawIcon(graphics, sprite(page.getValue()), icon(page.getValue()), left + 2, rowY + 1);
             Component title = page.getValue().title(id);
             String shown = cut(title.getString(), LIST_WIDTH - 24);
             graphics.drawString(font, shown, left + 20, rowY + 5, Kit.TEXT, false);
@@ -173,14 +231,15 @@ final class CodexView {
                 hover = title;
             }
         }
-        Kit.scrollBar(graphics, listBarX(), listBar(pages.size()), listScroll, dragging == Bar.LIST);
+        Kit.scrollBar(graphics, listBarX(), listBar(rows.size()), listScroll, dragging == Bar.LIST);
 
-        var page = pages.get(chosen);
+        var page = chosenPage;
         ResourceLocation id = page.getKey().location();
         int x = textLeft() + 4;
-        Optional<ItemStack> icon = icon(page.getValue());
-        icon.ifPresent(stack -> graphics.renderItem(stack, x, top + 2));
-        int titleX = icon.isPresent() ? x + 20 : x;
+        Optional<ResourceLocation> sprite = sprite(page.getValue());
+        Optional<ItemStack> icon = sprite.isPresent() ? Optional.empty() : icon(page.getValue());
+        drawIcon(graphics, sprite, icon, x, top + 2);
+        int titleX = sprite.isPresent() || icon.isPresent() ? x + 20 : x;
         graphics.drawString(font, cut(page.getValue().title(id).getString(), right - 4 - titleX), titleX, top + 6, Kit.ACCENT, false);
         if (icon.isPresent() && inside(mouseX, mouseY, x, top + 2, 16, 16)) {
             hover = icon.get().getHoverName();
@@ -228,32 +287,125 @@ final class CodexView {
 
     // ---- Controls ---------------------------------------------------------------------------------------------
 
-    /** Movement first, then each open page's keys under its title; a page with none isn't listed. */
+    /**
+     * Movement first, then each open page's keys under its title (a page with none isn't listed), then "Other keys": every other key, so
+     * the table lists them all (the owner's answer of 2026-11-07).
+     */
     private List<Line> controlLines(ReplicatorData data) {
         List<Line> lines = new ArrayList<>();
         lines.add(Line.heading(Component.translatable("replicator.void_reclaimer.codex.movement")));
         for (String name : MOVEMENT) {
             KeyMapping mapping = mapping(name);
             if (mapping != null) {
-                lines.add(Line.key(Component.translatable("replicator.void_reclaimer.codex." + name), bound(mapping)));
+                lines.add(Line.key(Component.translatable("replicator.void_reclaimer.codex." + name), mapping));
             }
         }
-        for (var page : pages(data)) {
-            List<Line> keys = keyLines(page.getValue().keys());
-            if (!keys.isEmpty()) {
-                lines.add(Line.heading(page.getValue().title(page.getKey().location())));
-                lines.addAll(keys);
+        List<List<String>> open = new ArrayList<>();
+        List<List<String>> closed = new ArrayList<>();
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null) {
+            for (var page : Codex.ordered(minecraft.level.registryAccess())) {
+                if (Codex.open(page.getValue(), data::isUnlocked)) {
+                    open.add(page.getValue().keys());
+                    List<Line> keys = keyLines(page.getValue().keys());
+                    if (!keys.isEmpty()) {
+                        lines.add(Line.heading(page.getValue().title(page.getKey().location())));
+                        lines.addAll(keys);
+                    }
+                } else {
+                    closed.add(page.getValue().keys());
+                }
             }
+        }
+        List<String> ours = new ArrayList<>();
+        for (KeyMapping mapping : minecraft.options.keyMappings) {
+            if (ModKeyMappings.CATEGORY.equals(mapping.getCategory())) {
+                ours.add(mapping.getName());
+            }
+        }
+        List<Line> other = keyLines(otherKeys(open, closed, ours));
+        if (!other.isEmpty()) {
+            lines.add(Line.heading(Component.translatable("replicator.void_reclaimer.codex.other_keys")));
+            lines.addAll(other);
         }
         return lines;
     }
 
-    private void renderControls(GuiGraphics graphics, ReplicatorData data) {
+    /**
+     * The keys under "Other keys", once each in this order: those of the pages not open yet, by page, then our own key mappings that no
+     * page lists; none that an open page already lists. The pages not open yet stay unnamed, as Systems doesn't list them either.
+     */
+    static List<String> otherKeys(List<List<String>> open, List<List<String>> closed, List<String> ours) {
+        Set<String> shown = new HashSet<>();
+        open.forEach(shown::addAll);
+        LinkedHashSet<String> other = new LinkedHashSet<>();
+        closed.forEach(other::addAll);
+        other.addAll(ours);
+        other.removeAll(shown);
+        return List.copyOf(other);
+    }
+
+    private void renderControls(GuiGraphics graphics, ReplicatorData data, int mouseX, int mouseY) {
         List<Line> lines = controlLines(data);
         int rows = controlRows();
         controlsScroll = Mth.clamp(controlsScroll, 0, Math.max(0, lines.size() - rows));
-        drawLines(graphics, lines, controlsScroll, rows, left + 6, top + 4, right - left - 12 - Kit.SCROLL_BAR - 2, KEY_ROW);
+        int width = right - left - 12 - Kit.SCROLL_BAR - 2;
+        int over = mouseX >= left + 2 && mouseX < left + 6 + width ? rowAt(top + 4, controlsScroll, Math.min(rows, lines.size() - controlsScroll), mouseY) : -1;
+        boolean overKey = over >= 0 && lines.get(over).mapping() != null;
+        for (int i = controlsScroll; i < Math.min(lines.size(), controlsScroll + rows); i++) {
+            KeyMapping mapping = lines.get(i).mapping();
+            if (mapping != null && (mapping == editing || i == over)) {
+                int rowY = top + 4 + (i - controlsScroll) * KEY_ROW;
+                graphics.fill(left + 2, rowY - 1, left + 6 + width + 2, rowY + KEY_ROW - 1, mapping == editing ? Kit.ROW_SELECTED : Kit.ROW);
+            }
+        }
+        drawLines(graphics, lines, controlsScroll, rows, left + 6, top + 4, width, KEY_ROW);
         Kit.scrollBar(graphics, right - 2 - Kit.SCROLL_BAR, controlsBar(lines.size()), controlsScroll, dragging == Bar.CONTROLS);
+        if (overKey && editing == null) {
+            graphics.renderTooltip(font, font.split(Component.translatable("replicator.void_reclaimer.codex.change_key_hint"), 180), mouseX, mouseY);
+        }
+    }
+
+    /**
+     * The table's line under {@code mouseY}: rows {@code height} apart from {@code y}, the first showing line {@code from}, {@code shown}
+     * of them on screen; -1 off them.
+     */
+    static int rowAt(int y, int from, int shown, double mouseY) {
+        if (mouseY < y) {
+            return -1;
+        }
+        int row = (int) ((mouseY - y) / KEY_ROW);
+        return row < shown ? from + row : -1;
+    }
+
+    /** Whether a press of mouse button {@code button} binds the key being changed: the middle and side buttons; left and right choose. */
+    static boolean bindsMouse(int button) {
+        return button > GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+    }
+
+    /** Stops waiting for a key, as when the view changes. */
+    void stopEditing() {
+        editing = null;
+    }
+
+    /** A key while Controls waits for one: Esc gives up, any other key becomes the mapping's; false when not waiting. */
+    boolean keyPressed(Page page, int keyCode, int scanCode) {
+        if (page != Page.CONTROLS || editing == null) {
+            return false;
+        }
+        if (keyCode != GLFW.GLFW_KEY_ESCAPE) {
+            bind(editing, InputConstants.getKey(keyCode, scanCode));
+        }
+        editing = null;
+        return true;
+    }
+
+    /** Binds {@code mapping} to {@code key} alone (no Ctrl, Shift or Alt with it), saves the options and rebuilds the key lookup. */
+    private static void bind(KeyMapping mapping, InputConstants.Key key) {
+        Minecraft minecraft = Minecraft.getInstance();
+        mapping.setKeyModifierAndCode(KeyModifier.NONE, key);
+        minecraft.options.setKey(mapping, key);
+        KeyMapping.resetMapping();
     }
 
     private int controlRows() {
@@ -268,7 +420,7 @@ final class CodexView {
         for (String name : names) {
             KeyMapping mapping = mapping(name);
             if (mapping != null) {
-                lines.add(Line.key(Component.translatable(mapping.getName()), bound(mapping)));
+                lines.add(Line.key(Component.translatable(mapping.getName()), mapping));
             }
         }
         return lines;
@@ -304,10 +456,12 @@ final class CodexView {
             } else if (line.heading()) {
                 graphics.drawString(font, cut(line.label().getString(), width), x, lineY + 1, Kit.ACCENT, false);
             } else if (line.key() != null) {
-                String key = cut(line.key().getString(), width / 2);
+                Component shownKey = line.mapping() != null && line.mapping() == editing
+                        ? Component.translatable("replicator.void_reclaimer.codex.press_key").withColor(Kit.ACCENT) : line.key();
+                String key = cut(shownKey.getString(), width / 2);
                 int keyWidth = font.width(key);
                 graphics.drawString(font, cut(line.label().getString(), width - keyWidth - 6), x + 4, lineY + 1, Kit.DIM, false);
-                graphics.drawString(font, Component.literal(key).withStyle(line.key().getStyle()), x + width - keyWidth, lineY + 1, Kit.TEXT, false);
+                graphics.drawString(font, Component.literal(key).withStyle(shownKey.getStyle()), x + width - keyWidth, lineY + 1, Kit.TEXT, false);
             }
         }
     }
@@ -333,6 +487,12 @@ final class CodexView {
                 : Optional.empty();
     }
 
+    /** The item whose uses {@code page} opens: its {@code recipes} item, when the recipe viewer shows a recipe that uses it now (UI 4.2g). */
+    static Optional<ItemStack> uses(CodexEntry page) {
+        return RecipeViewer.present() ? page.recipes().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).filter(RecipeViewer::hasUses)
+                : Optional.empty();
+    }
+
     /** Opens {@code stack}'s Ponder scenes; Ponder's back button and Esc come back here. */
     static void openPonder(ItemStack stack) {
         net.createmod.catnip.gui.ScreenOpener.transitionTo(net.createmod.ponder.foundation.ui.PonderUI.of(stack));
@@ -340,6 +500,21 @@ final class CodexView {
 
     private Optional<ItemStack> icon(CodexEntry page) {
         return page.icon().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new);
+    }
+
+    /** {@code page}'s sprite, when a resource pack has it: a page whose sprite no pack has shows its icon's item instead. */
+    private static Optional<ResourceLocation> sprite(CodexEntry page) {
+        return page.sprite().filter(id -> !Minecraft.getInstance().getGuiSprites().getSprite(id).contents().name()
+                .equals(MissingTextureAtlasSprite.getLocation()));
+    }
+
+    /** The page's sprite at {@code x}, {@code y}, 16 by 16, or else its icon's item. */
+    private static void drawIcon(GuiGraphics graphics, Optional<ResourceLocation> sprite, Optional<ItemStack> icon, int x, int y) {
+        if (sprite.isPresent()) {
+            Kit.sprite(graphics, sprite.get(), x, y, 16, 16);
+        } else {
+            icon.ifPresent(stack -> graphics.renderItem(stack, x, y));
+        }
     }
 
     /** {@code text} cut to {@code width}, with an ellipsis where it was cut. */
@@ -366,25 +541,41 @@ final class CodexView {
         return left + LIST_WIDTH + (8 - Kit.SCROLL_BAR) / 2;
     }
 
-    boolean mouseClicked(Page page, ReplicatorData data, double mouseX, double mouseY) {
+    boolean mouseClicked(Page page, ReplicatorData data, double mouseX, double mouseY, int button) {
+        if (page == Page.CONTROLS && editing != null && bindsMouse(button)) {
+            bind(editing, InputConstants.Type.MOUSE.getOrCreate(button));
+            editing = null;
+            return true;
+        }
         if (page == Page.SYSTEMS) {
-            var pages = pages(data);
-            if (press(Bar.LIST, listBar(pages.size()), listBarX(), listScroll, mouseX, mouseY)) {
+            var rows = rows(data);
+            var pages = pages(rows);
+            if (press(Bar.LIST, listBar(rows.size()), listBarX(), listScroll, mouseX, mouseY)) {
                 return true;
             }
             if (!pages.isEmpty() && press(Bar.TEXT, textBar(pageLines(pages.get(chosen(pages)).getValue(),
                     pages.get(chosen(pages)).getKey().location()).size()), right - 2 - Kit.SCROLL_BAR, textScroll, mouseX, mouseY)) {
                 return true;
             }
-            for (int i = listScroll; i < Math.min(pages.size(), listScroll + ROWS); i++) {
-                if (inside(mouseX, mouseY, left, top + (i - listScroll) * ROW, LIST_WIDTH, ROW)) {
-                    lastChosen = pages.get(i).getKey().location();
+            for (int i = listScroll; i < Math.min(rows.size(), listScroll + ROWS); i++) {
+                var row = rows.get(i).page();
+                if (row != null && inside(mouseX, mouseY, left, top + (i - listScroll) * ROW, LIST_WIDTH, ROW)) {
+                    lastChosen = row.getKey().location();
                     textScroll = 0;
                     return true;
                 }
             }
         } else if (page == Page.CONTROLS) {
-            return press(Bar.CONTROLS, controlsBar(controlLines(data).size()), right - 2 - Kit.SCROLL_BAR, controlsScroll, mouseX, mouseY);
+            List<Line> lines = controlLines(data);
+            if (press(Bar.CONTROLS, controlsBar(lines.size()), right - 2 - Kit.SCROLL_BAR, controlsScroll, mouseX, mouseY)) {
+                return true;
+            }
+            // A key row waits for a key; a press anywhere else gives up waiting.
+            int row = mouseX >= left && mouseX < right - 2 - Kit.SCROLL_BAR
+                    ? rowAt(top + 4, controlsScroll, Math.min(controlRows(), lines.size() - controlsScroll), mouseY) : -1;
+            KeyMapping mapping = row >= 0 ? lines.get(row).mapping() : null;
+            editing = mapping == null || mapping == editing ? null : mapping;
+            return mapping != null;
         }
         return false;
     }
@@ -414,7 +605,7 @@ final class CodexView {
             return false;
         }
         switch (dragging) {
-            case LIST -> listScroll = listBar(pages(shown).size()).offsetAt(mouseY, grab);
+            case LIST -> listScroll = listBar(rows(shown).size()).offsetAt(mouseY, grab);
             case TEXT -> {
                 var pages = pages(shown);
                 if (!pages.isEmpty()) {
@@ -439,7 +630,7 @@ final class CodexView {
         int step = (int) Math.signum(scrollY);
         if (page == Page.SYSTEMS) {
             if (mouseX < left + LIST_WIDTH + 8) {
-                listScroll = Mth.clamp(listScroll - step, 0, Math.max(0, pages(data).size() - ROWS));
+                listScroll = Mth.clamp(listScroll - step, 0, Math.max(0, rows(data).size() - ROWS));
             } else {
                 textScroll = Math.max(0, textScroll - step);
             }
