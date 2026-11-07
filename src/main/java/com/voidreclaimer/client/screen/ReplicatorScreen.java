@@ -55,6 +55,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int DETAIL_LINES = 5;
     /** A recipe that takes items keeps the bottom of the detail box for them. */
     private static final int INPUT_DETAIL_LINES = 3;
+    /** The most lines the reason a design can't be queued takes at the top of the detail box. */
+    private static final int WHY_LINES = 2;
     private static final int INPUT_ROW_TOP = 33;
     private static final int INPUT_WIDTH = 44;
     private static final int COST_GAP = 5;
@@ -433,10 +435,21 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return;
         }
         List<net.neoforged.neoforge.common.crafting.SizedIngredient> inputs = selected.value().inputs();
+        int room = inputs.isEmpty() ? DETAIL_LINES : INPUT_DETAIL_LINES;
+        // Why it can't be queued, first and in caution amber (docs/design/ui.md, "Why not"); the description has the lines left.
+        Component why = whyNot(selected.value(), data);
+        if (why != null) {
+            List<net.minecraft.util.FormattedCharSequence> lines = font.split(why, LIST_WIDTH - 12);
+            int shown = Math.min(lines.size(), WHY_LINES);
+            for (int i = 0; i < shown; i++) {
+                graphics.drawString(font, lines.get(i), x, y, Kit.CAUTION, false);
+                y += 9;
+            }
+            room -= shown;
+        }
         Component text = description(selected);
         if (text != null) {
             List<net.minecraft.util.FormattedCharSequence> lines = font.split(text, LIST_WIDTH - 12);
-            int room = inputs.isEmpty() ? DETAIL_LINES : INPUT_DETAIL_LINES;
             for (int i = 0; i < Math.min(lines.size(), room); i++) {
                 graphics.drawString(font, lines.get(i), x, y + i * 9, TEXT, false);
             }
@@ -455,6 +468,23 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             graphics.renderItem(shown[0], inputX, inputY);
             graphics.drawString(font, held + "/" + needed, inputX + 18, inputY + 4, held >= needed ? TEXT : 0xFF5050, false);
         }
+    }
+
+    /** Why {@code recipe} can't be queued now, or null when it can ({@link com.voidreclaimer.replicator.WhyNot}). */
+    @Nullable
+    private Component whyNot(ReplicatorRecipe recipe, ReplicatorData data) {
+        var access = minecraft.level.registryAccess();
+        var slots = com.voidreclaimer.replicator.RecipeInputs.slots(minecraft.player.getInventory());
+        List<com.voidreclaimer.replicator.WhyNot.ItemShort> items = new ArrayList<>();
+        for (var input : recipe.inputs()) {
+            ItemStack[] shown = input.getItems();
+            int missing = input.count() - com.voidreclaimer.replicator.RecipeInputs.held(slots, input);
+            if (missing > 0 && shown.length > 0) {
+                items.add(new com.voidreclaimer.replicator.WhyNot.ItemShort(shown[0].getHoverName(), missing));
+            }
+        }
+        return com.voidreclaimer.replicator.WhyNot.of(data.queueFull(), recipe.cost(), DustKinds.ordered(access, recipe.cost().amounts().keySet()),
+                minecraft.player.getData(ModAttachments.DUST), DustData.capacity(minecraft.player), kind -> DustKinds.name(access, kind), items).orElse(null);
     }
 
     /**

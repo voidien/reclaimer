@@ -32,6 +32,8 @@ public final class Kit {
     public static final int ROW_SELECTED = 0xFF2C5D86;
     public static final int CYAN = 0xFF43D5EA;
     public static final int CYAN_DIM = 0xFF2C5D86;
+    /** The style guide's caution: a warning the player can do something about. */
+    public static final int CAUTION = 0xFFF2A33A;
     /** The new-design dot ({@link #newDot}). */
     public static final int NEW = 0xFFF4FAFF;
 
