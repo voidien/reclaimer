@@ -1,0 +1,3 @@
+## Test client: a key name X doesn't know stops `xt.py`
+- `tools/client-test/xt.py` (under `quick.sh key`) sent nothing and said nothing for a name X doesn't know: `quick.sh key shift+Down` looked like it worked in the 4.4d client check and moved nothing. It now stops with "no key named …" and exit 1, and `key` with a `+` acts as `chord` (`quick.sh key shift+Down` holds Shift and taps Down). A chord checks every name before pressing any, so a bad last key leaves no modifier held down. The client-test skill says so.
+- Checked: `xt.py key shift+Dwn` and `key Dwn` exit 1 with the message; `key shift+Down` and `key Down` exit 0 on Xvfb.
