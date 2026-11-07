@@ -109,7 +109,12 @@ public final class Links {
         /** An addon said no ({@link ShellLinkEvent.Pre}). */
         CANCELLED,
         /** Something threw part way, and the move was undone. */
-        FAILED
+        FAILED;
+
+        /** What the player reads of it, {@code link.void_reclaimer.result.<name>}. */
+        public Component text() {
+            return Component.translatable("link.void_reclaimer.result." + name().toLowerCase(java.util.Locale.ROOT));
+        }
     }
 
     /** A waiting move. No shell means a wake, and {@code end} says why. */

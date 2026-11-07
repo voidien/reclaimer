@@ -40,14 +40,14 @@ public final class ShellOrders {
     public static void give(ServerPlayer player, UUID shell, ShellOrder order) {
         Optional<LinkState.KnownShell> known = Links.state(player).known(shell);
         if (known.isPresent() && !Signal.read(player.server, Links.place(player), known.get().at()).reachable()) {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", Links.Result.OUT_OF_RANGE.name()), true);
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", Links.Result.OUT_OF_RANGE.text()), true);
             return;
         }
         ShellReach.requestOrder(player, shell, host -> {
             host.setOrder(order);
             hold(host);
         }, result ->
-                player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.name()), true));
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.uplink.failed", result.text()), true));
     }
 
     /** A shell far off is loaded but not ticking: this is what starts it, and what keeps it going. */
