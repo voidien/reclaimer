@@ -33,6 +33,9 @@ public final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.PLANETARY_GRID.get());
         withExistingParent("test_starship", mcLoc("item/template_spawn_egg"));
         basicItem(ModItems.HELPER_DRONE.get());
+        basicItem(ModItems.FILTER_CARTRIDGE.get());
+        basicItem(ModItems.ION_SHIELD_UPGRADE.get());
+        basicItem(ModItems.SHIELD_CELL.get());
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             basicItem(material.item().get());
         }
