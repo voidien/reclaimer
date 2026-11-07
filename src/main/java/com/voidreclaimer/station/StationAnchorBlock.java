@@ -77,7 +77,9 @@ public class StationAnchorBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (player.isShiftKeyDown()) {
-            StationAssembly.toggle(anchor, player);
+            if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+                StationAssembly.use(anchor, server);
+            }
         } else {
             player.displayClientMessage(status(anchor), true);
         }
@@ -95,6 +97,7 @@ public class StationAnchorBlock extends BaseEntityBlock {
         /** What a plain right-click says: the station's name, whether it is assembled, and the most blocks it takes. */
     static Component status(StationAnchorBlockEntity anchor) {
         String key = anchor.ship() == null ? "message.void_reclaimer.station_anchor.status_unassembled" : "message.void_reclaimer.station_anchor.status_assembled";
-        return Component.translatable(key, anchor.stationName(), anchor.maxBlocks()).withStyle(ChatFormatting.AQUA);
+        return Component.translatable(key, anchor.stationName(), anchor.maxBlocks(), Component.keybind("key.sneak"), Component.keybind("key.use"))
+                .withStyle(ChatFormatting.AQUA);
     }
 }

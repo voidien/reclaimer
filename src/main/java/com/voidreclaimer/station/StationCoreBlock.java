@@ -78,7 +78,9 @@ public class StationCoreBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (player.isShiftKeyDown()) {
-            StationAssembly.toggle(core, player);
+            if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+                StationAssembly.use(core, server);
+            }
         } else {
             player.openMenu(core);
         }

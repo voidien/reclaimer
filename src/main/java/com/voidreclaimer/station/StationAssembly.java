@@ -1,5 +1,6 @@
 package com.voidreclaimer.station;
 
+import com.voidreclaimer.network.StationPreviewPayload;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
@@ -13,11 +14,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Turns the blocks round a station's heart (a Station Core or Station Anchor) into a station (a Sable ship) and sets a station down again as blocks.
@@ -37,10 +39,74 @@ public final class StationAssembly {
 
     private StationAssembly() {}
 
-    /** Sneak-use at the core: assemble if the core sits in the world, set down if it is a station. Tells the player. */
-    public static void toggle(StationHeart core, Player player) {
-        Result result = core.ship() == null ? assemble(core) : disassemble(core);
-        player.displayClientMessage(message(core, result), true);
+    /**
+     * Sneak-use at a heart, in two steps (UI 6.1). The first previews: the player is told what it would gather or where it would land,
+     * and sees it outlined, with what stops it. A second sneak-use on the same heart while that preview is armed checks again and does
+     * it: assemble if the heart sits in the world, set down if it is a station. A failed preview arms nothing.
+     *
+     * @return what the second step did, or null when this use only previewed
+     */
+    public static Result use(StationHeart heart, ServerPlayer player) {
+        long now = player.serverLevel().getGameTime();
+        if (PreviewArming.SERVER.take(player.getUUID(), heart.id(), now)) {
+            Result result = heart.ship() == null ? assemble(heart) : disassemble(heart);
+            PacketDistributor.sendToPlayer(player, StationPreviewPayload.CLEAR);
+            player.displayClientMessage(message(heart, result), true);
+            return result;
+        }
+        Check check = check(heart);
+        if (check.ok()) {
+            PreviewArming.SERVER.arm(player.getUUID(), heart.id(), now);
+        }
+        PacketDistributor.sendToPlayer(player, StationPreviewPayload.of(check.setDown(), check.cells(), check.problems()));
+        player.displayClientMessage(preview(heart, check, player.getEyePosition(), player.getYRot(), player.level().getMaxBuildHeight()), true);
+        return null;
+    }
+
+    /** {@code n} blocks, as "1 block" or "12 blocks". */
+    static Component blocks(int n) {
+        return Component.translatable(n == 1 ? "message.void_reclaimer.station.preview.block" : "message.void_reclaimer.station.preview.blocks", n);
+    }
+
+    /**
+     * The words for a preview: what it would do and how to go ahead, or what stops it, how many and where. Never names a colour; the
+     * keys are passed as key names, so they read as the player has bound them.
+     *
+     * @param eye  the player's eyes, to say where the nearest problem is
+     * @param yaw  where the player faces
+     * @param top  the level's build limit, to say whether the outside of the world is above or below
+     */
+    public static Component preview(StationHeart heart, Check check, Vec3 eye, float yaw, int top) {
+        String key = "message.void_reclaimer.station.preview.";
+        Component sneak = Component.keybind("key.sneak");
+        Component use = Component.keybind("key.use");
+        Component line = switch (check.outcome()) {
+            case ASSEMBLED -> Component.translatable(key + "assemble", blocks(check.blocks()), check.limit(), sneak, use);
+            case DISASSEMBLED -> Component.translatable(key + "set_down", sneak, use);
+            case TOO_BIG -> Component.translatable(key + "too_big", blocks(check.limit()));
+            case NOT_LEVEL -> Component.translatable(key + "not_level", Math.round(check.tilt()), Math.round(StationMath.LEVEL_TOLERANCE_DEGREES));
+            case BLOCKED -> {
+                Bearing nearest = nearest(check.problems(), eye, yaw);
+                yield Component.translatable(key + (check.problems().size() == 1 ? "blocked.one" : "blocked"), blocks(check.problems().size()),
+                        blocks(nearest.distance()), Component.translatable(nearest.way().key()));
+            }
+            case OUTSIDE_WORLD -> Component.translatable(key + (check.problems().get(0).getY() >= top ? "outside_above" : "outside_below"),
+                    blocks(check.problems().size()));
+            default -> message(heart, check.outcome());
+        };
+        return line.copy().withStyle(check.ok() ? ChatFormatting.AQUA : ChatFormatting.GOLD);
+    }
+
+    /** Where the problem nearest {@code eye} lies. */
+    static Bearing nearest(List<BlockPos> problems, Vec3 eye, float yaw) {
+        Vec3 best = null;
+        for (BlockPos problem : problems) {
+            Vec3 at = Vec3.atCenterOf(problem).subtract(eye);
+            if (best == null || at.lengthSqr() < best.lengthSqr()) {
+                best = at;
+            }
+        }
+        return Bearing.of(best == null ? Vec3.ZERO : best, yaw);
     }
 
     /**

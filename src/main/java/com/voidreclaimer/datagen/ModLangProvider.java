@@ -448,8 +448,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("station.void_reclaimer.name.anchor.after", "Anchor %s");
         add("station.void_reclaimer.name.station.before", "%s Station");
         add("station.void_reclaimer.name.station.after", "Station %s");
-        add("message.void_reclaimer.station_anchor.status_unassembled", "Station Anchor of %s: sits in the world. Sneak-use to make the blocks connected to it a station, up to %s blocks.");
-        add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %s: assembled (up to %s blocks). Sneak-use to set it down.");
+        add("message.void_reclaimer.station_anchor.status_unassembled", "Station Anchor of %1$s: sits in the world. %3$s + %4$s shows what would become the station, up to %2$s blocks; %3$s + %4$s again assembles it.");
+        add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %1$s: assembled (up to %2$s blocks). %3$s + %4$s shows where it would land; %3$s + %4$s again sets it down.");
         add("hud.void_reclaimer.station_marker", "%s %s b");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
@@ -477,6 +477,23 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station.docked", "Release what is docked before setting the station down.");
         add("message.void_reclaimer.station.outside_world", "The station cannot be set down here: part of it would be outside the world.");
         add("message.void_reclaimer.station.failed", "The station could not be assembled here.");
+        // UI 6.1: a station's preview, the first sneak-use on its heart. Keys are passed as key names; colours are never named.
+        add("message.void_reclaimer.station.preview.block", "%s block");
+        add("message.void_reclaimer.station.preview.blocks", "%s blocks");
+        add("message.void_reclaimer.station.preview.assemble", "Gathers %s, up to %s. %s + %s again to assemble.");
+        add("message.void_reclaimer.station.preview.set_down", "Sets down here: the landing is outlined. %s + %s again to set it down.");
+        add("message.void_reclaimer.station.preview.too_big", "More than %s are connected; the outline shows where the count stopped.");
+        add("message.void_reclaimer.station.preview.not_level", "The station is %s° off level; it must be within %s°.");
+        add("message.void_reclaimer.station.preview.blocked", "%s are in the way of the landing; the nearest is %s %s.");
+        add("message.void_reclaimer.station.preview.blocked.one", "%s is in the way of the landing, %s %s.");
+        add("message.void_reclaimer.station.preview.outside_above", "%s would be outside the world, above the build limit.");
+        add("message.void_reclaimer.station.preview.outside_below", "%s would be outside the world, below its floor.");
+        add("message.void_reclaimer.way.ahead", "ahead of you");
+        add("message.void_reclaimer.way.behind", "behind you");
+        add("message.void_reclaimer.way.left", "to your left");
+        add("message.void_reclaimer.way.right", "to your right");
+        add("message.void_reclaimer.way.above", "above you");
+        add("message.void_reclaimer.way.below", "below you");
         add("message.void_reclaimer.launch.assembled", "Launch complex assembled.");
         add("message.void_reclaimer.launch.disassembled", "Launch complex set down.");
         add("message.void_reclaimer.launch.already_assembled", "The launch complex is already assembled.");
@@ -916,7 +933,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
         add("goggles.void_reclaimer.station.name", "Station: %s");
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of up to %s blocks");
-        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: sneak-use to assemble up to %s blocks");
+        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: %s + %s shows what it would gather, up to %s blocks");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");
         add("goggles.void_reclaimer.holo.text_one", "Showing: one line of text");

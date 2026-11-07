@@ -6,6 +6,8 @@ import static com.voidreclaimer.gametest.AeronauticsGameTests.command;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.network.StationPreviewPayload;
+import com.voidreclaimer.station.PreviewArming;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.station.StationList;
@@ -187,6 +189,59 @@ public final class StationGameTests {
                     helper.succeed();
                 });
             });
+        });
+    }
+
+    /**
+     * UI 6.1: a sneak-use on a heart previews, sending its outline and arming nothing else; a second on the same heart assembles. A use
+     * on another heart, a run-out preview or a failed one does not go ahead, and going ahead clears the outline.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSneakUsePreviewsThenAssembles(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(117_800, 200, 3_000);
+        BlockPos lone = pos.east(6);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            command(server, space, pos, "setblock " + lone.getX() + " " + lone.getY() + " " + lone.getZ() + " void_reclaimer:station_core[facing=north]");
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            StationCoreBlockEntity other = (StationCoreBlockEntity) space.getBlockEntity(lone);
+            core.setStationName("TwoStep");
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() - 2.5);
+            try {
+                List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent = TestPlayers.record(player, StationPreviewPayload.TYPE);
+                long now = space.getGameTime();
+                helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "the first use did more than preview");
+                helper.assertTrue(sent.size() == 1 && sent.get(0) instanceof StationPreviewPayload outline && outline.cells().size() == 4
+                        && outline.problems().isEmpty() && !outline.setDown(), "the outline sent: " + sent);
+                helper.assertTrue(PreviewArming.SERVER.armed(player.getUUID(), core.id(), now), "the preview did not arm");
+
+                helper.assertTrue(StationAssembly.use(other, player) == null, "a lone core went ahead");
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), now), "the first preview survived a use on another heart");
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), other.id(), now), "a failed preview armed");
+                helper.assertTrue(StationAssembly.use(other, player) == null, "a failed preview went ahead on the second use");
+
+                PreviewArming.SERVER.arm(player.getUUID(), core.id(), now - PreviewArming.TICKS - 1);
+                helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "a run-out preview went ahead");
+                helper.assertTrue(StationAssembly.use(core, player) == StationAssembly.Result.ASSEMBLED, "the second use did not assemble");
+                helper.assertTrue(sent.get(sent.size() - 1) instanceof StationPreviewPayload last && last.clears(), "going ahead left the outline: " + sent);
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), space.getGameTime()), "still armed after going ahead");
+
+                // The words for a landing in the way name how many and where the nearest is, from where the player looks.
+                StationAssembly.Check blocked = new StationAssembly.Check(true, StationAssembly.Result.BLOCKED, 4, 50, List.of(pos),
+                        List.of(pos.below(4), pos.below(9)), 0.0);
+                String words = StationAssembly.preview(core, blocked, Vec3.atCenterOf(pos), 0f, 320).getString();
+                helper.assertTrue(words.contains("2 blocks are in the way") && words.contains("4 blocks below you"), "the words: " + words);
+                command(server, space, pos, "sable remove @e[name=TwoStep,limit=1]");
+                helper.succeed();
+            } finally {
+                TestPlayers.stopRecording(player);
+                TestPlayers.remove(player);
+                PreviewArming.SERVER.forget(player.getUUID());
+            }
         });
     }
 

@@ -169,6 +169,7 @@ An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rul
 - `ShellLinkEvent.Reason` (`api.event`): why a link ended (left, signal lost, body lost). Each is a rule of remote control, not content.
 - `ShellPrices` (`link`): the settings of the `link.shellPrices` config choice. Each is a preset of recipes, and new prices come from datapack recipes.
 - `RelicScanner.Size` (`relic`): what a Relic Scanner tells apart, read from a design's length. Each is a word on the HUD, not content.
+- `Bearing.Way` (`station`): where a station preview's nearest problem lies from the player (ahead, behind, left, right, above, below). Each is a word in a message, not content.
 - `Archives.State` (`relic`): what a Monolith's archive slot is doing, for its screen. Each is a line of text, not content.
 - `HelperStatus` (`helper`): what the mark over a helper drone says while its item is held (idle, working, waiting, blocked, going to charge, charging). Each is a word over the drone, not content; an unknown synced value reads as idle.
 - `ArtifactStat` (`api.relic`): what an artifact's traits can change. Each needs its own rule where the game reads it; new traits come from datapacks.
