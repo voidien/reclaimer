@@ -8,6 +8,8 @@
 - Tests: `SilhouetteTest` (7), `BearingTest` (4), `PreviewArmingTest` (6); GameTest `aSneakUsePreviewsThenAssembles` (Aeronautics suite): the first use sends a 4-cell outline and arms, another heart, a failed preview, a preview of the other job and a run-out one don't go ahead, the second use assembles and clears the outline, and the words for a blocked landing.
 - **In-game checklist:** build a Station Anchor into a few blocks, sneak-use it: a cyan outline round the blocks and "Gathers N blocks, up to 2000…". Sneak-use again within 10 s: it assembles and the outline goes. Wait past 10 s instead: the outline goes and the next sneak-use previews again. Put a block where the station would land and sneak-use the assembled station: the landing is outlined with the block in amber, crossed, and the line says where it is.
 
+- **Not yet seen in a client** (T14, 2026-11-07): the outline and the action-bar line are covered by the GameTests and unit tests, not by a look. In zero-G Shift thrusts down, so a scripted sneak-use (`quick.sh` with Shift held) drifts off the core before the click, even standing on a barrier. Check the checklist above by hand, or inside a Gravity Generator's field where Shift may sneak.
+
 ## Decisions pending (for the owner)
 Made by `reclaimer` (the UI owner) without the owner, 2026-11-07:
 - **Two steps for a sneak-use** on a station heart, preview then act, 10 seconds apart at most; a failed preview has no second step; CC `assemble()` stays immediate.
@@ -18,3 +20,6 @@ Made by this session:
 - **Direction words** from the way the nearest problem lies most against where the player faces, and up or down against the world.
 - **The outline's 10 seconds run on the wall clock**, the arming on game time: after an Esc pause the outline can be gone while the second step still works. It never shows longer than it stays armed, so it stays (`reclaimer`'s review agreed).
 - **A hull past 65,536 cells** (only with the config raised past its default of 50,000) shows only its bounds.
+
+## Ideas for the owner
+- A `debug use <pos> [sneak]` command that does a use (or sneak-use) of a block from the server as the calling player: a scripted sneak-use can't work in zero-G, where Shift thrusts down, so any sneak-use check (station hearts, Docking Clamp, Break Down) needs it to be seen in the test client.
