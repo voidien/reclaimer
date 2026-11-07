@@ -14,6 +14,32 @@ public final class RespawnCards {
         return String.valueOf(FULL).repeat(full) + String.valueOf(EMPTY).repeat(total - full);
     }
 
+    /**
+     * How many of {@code total} cards show in {@code room} px of screen, each {@code cardHeight} tall with {@code gap} under it: all of them
+     * when they fit, and otherwise as many as leave room for the "more" button ({@code moreHeight}) under them. Never fewer than one.
+     */
+    public static int shown(int total, int room, int cardHeight, int gap, int moreHeight) {
+        int step = cardHeight + gap;
+        // The last card needs no gap under it.
+        if (total * step - gap <= room) {
+            return Math.max(0, total);
+        }
+        return Math.max(1, Math.min(total, (room - moreHeight) / step));
+    }
+
+    /** The first card of the next page: {@code shown} further on, the last page ending on the last card, and after it back to the first. */
+    public static int nextPage(int first, int total, int shown) {
+        if (first + shown >= total) {
+            return 0;
+        }
+        return Math.min(first + shown, Math.max(0, total - shown));
+    }
+
+    /** The first card after the mouse wheel moved the list by {@code rows}, kept inside the list. */
+    public static int scrolled(int first, int rows, int total, int shown) {
+        return Math.max(0, Math.min(first + rows, total - shown));
+    }
+
     /** Whole blocks between the death spot and a core, for "123 m away". */
     public static int blocks(double dx, double dy, double dz) {
         return (int) Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
