@@ -1828,6 +1828,8 @@
   "void_reclaimer.configuration.helmSpeedCap.tooltip": "Top speed of a ship flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A ship on redstone has no cap.\nDefault: 100.0",
   "void_reclaimer.configuration.helper": "Helper",
   "void_reclaimer.configuration.helper.tooltip": "Helper drones.",
+  "void_reclaimer.configuration.hiddenLayers": "Hidden HUD layers",
+  "void_reclaimer.configuration.hiddenLayers.tooltip": "HUD layers to hide, by id. A bare name is this mod's: dust_meter, pinned_objective, top_centre (the Dust Sensor's lines, the Ore Prospector's ore and the weather), right_of_hotbar (the flight readout, the tether, the tool module and the Helm's rows), pilot (the Helm's attitude box), hint, link_static, flight (the falling and hover warnings), planetary_grid, rock_markers, signal_bars, signal_mapper, wreck_finder, relic_scanner, ore_prospector (the veins' marks), death_marker, station_markers, dust_sensor (the cloud's marks). Any other mod's or vanilla's by its full id, such as minecraft:experience_bar.",
   "void_reclaimer.configuration.holdBodies": "Hold bodies",
   "void_reclaimer.configuration.holdBodies.tooltip": "Whether a Gravity Generator's field on a ship holds bodies in that ship's frame. Off until the player can walk in one too; tests turn it on.",
   "void_reclaimer.configuration.holo": "Holo",

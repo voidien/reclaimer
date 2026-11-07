@@ -1,5 +1,6 @@
 package com.voidreclaimer;
 
+import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Client-only presentation settings (motion effects, the HUD, sounds). Registered from {@link VoidReclaimerClient}. */
@@ -18,6 +19,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
     public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
 
     static {
         BUILDER.comment("Sense of motion in deep space.").push("motion");
@@ -53,6 +55,14 @@ public final class ClientConfig {
         PINNED_OBJECTIVE = BUILDER
                 .comment("Show your next objective at the top left, under the dust meter: its name, how far you have come and a bar. The Replicator's Logs tab lists the next three.")
                 .define("pinnedObjective", true);
+        HIDDEN_LAYERS = BUILDER
+                .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter, pinned_objective, top_centre (the Dust Sensor's lines, the"
+                        + " Ore Prospector's ore and the weather), right_of_hotbar (the flight readout, the tether, the tool module and the Helm's rows),"
+                        + " pilot (the Helm's attitude box), hint, link_static, flight (the falling and hover warnings), planetary_grid, rock_markers,"
+                        + " signal_bars, signal_mapper, wreck_finder, relic_scanner, ore_prospector (the veins' marks), death_marker, station_markers,"
+                        + " dust_sensor (the cloud's marks)."
+                        + " Any other mod's or vanilla's by its full id, such as minecraft:experience_bar.")
+                .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
         BUILDER.pop();
 
         BUILDER.push("body");

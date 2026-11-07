@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class TopCentreLayer {
+    public static final ResourceLocation ID = VoidReclaimer.id("top_centre");
     /** Where the boss bars drawn this frame end, 0 for none: noted as vanilla draws them, just before this layer. */
     private static int bossBottom;
     /** The widest boss bar or name drawn this frame. */
@@ -39,11 +41,7 @@ public final class TopCentreLayer {
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
-        int boss = bossBottom;
-        bottom = boss;
-        left = bossWidest > 0 ? graphics.guiWidth() / 2 - (bossWidest + 1) / 2 : graphics.guiWidth();
-        bossBottom = 0;
-        bossWidest = 0;
+        int boss = start(graphics.guiWidth());
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.level == null) {
             return;
@@ -68,6 +66,19 @@ public final class TopCentreLayer {
             left = Math.min(left, band.centre() - (Math.min(band.room(), piece.width()) + 1) / 2);
         }
         bottom = tops[pieces.size() - 1] + heights[pieces.size() - 1];
+    }
+
+    /**
+     * Starts a frame: the stack's ends are the boss bars' until a piece shows, and the bars are noted afresh. Also a frame it is hidden in
+     * ({@link HiddenLayers}), so the pinned objective still goes under the boss bars. Gives where the boss bars end.
+     */
+    static int start(int guiWidth) {
+        int boss = bossBottom;
+        bottom = boss;
+        left = bossWidest > 0 ? guiWidth / 2 - (bossWidest + 1) / 2 : guiWidth;
+        bossBottom = 0;
+        bossWidest = 0;
+        return boss;
     }
 
     /** Where the stack, or the boss bars over it, ended this frame: 0 when nothing showed. */
