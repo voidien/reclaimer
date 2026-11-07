@@ -172,6 +172,23 @@ class DustFieldTest {
     }
 
     @Test
+    void theCostTooltipSaysAboutOneCloudInHowManyHoldsAKind() {
+        List<DustKinds.Entry> kinds = DustKinds.builtinEntries();
+        assertEquals(3, DustKinds.oneCloudIn(kinds, DustKinds.METALLIC), "0.30");
+        assertEquals(3, DustKinds.oneCloudIn(kinds, DustKinds.SILICATE), "0.35");
+        assertEquals(5, DustKinds.oneCloudIn(kinds, DustKinds.ICE), "0.20");
+        assertEquals(7, DustKinds.oneCloudIn(kinds, DustKinds.CARBON), "0.15");
+        ResourceLocation none = ResourceLocation.fromNamespaceAndPath("addon", "none");
+        ResourceLocation most = ResourceLocation.fromNamespaceAndPath("addon", "most");
+        List<DustKinds.Entry> added = List.of(new DustKinds.Entry(most, new DustKind(0, 9.0, 5)), new DustKinds.Entry(none, new DustKind(0, 0.0, 6)),
+                new DustKinds.Entry(DustKinds.ICE, new DustKind(0, 1.0, 2)));
+        assertEquals(0, DustKinds.oneCloudIn(added, none), "in no cloud");
+        assertEquals(1, DustKinds.oneCloudIn(added, most), "nine clouds in ten");
+        assertEquals(10, DustKinds.oneCloudIn(added, DustKinds.ICE));
+        assertEquals(0, DustKinds.oneCloudIn(added, DustKinds.CARBON), "not registered");
+    }
+
+    @Test
     void addedKindsJoinTheWeightsAndZeroWeightKindsStayOut() {
         ResourceLocation plasma = ResourceLocation.fromNamespaceAndPath("addon", "plasma");
         List<DustKinds.Entry> kinds = new ArrayList<>(DustKinds.builtinEntries());

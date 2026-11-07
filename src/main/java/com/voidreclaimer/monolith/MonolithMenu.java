@@ -32,9 +32,11 @@ public class MonolithMenu extends AbstractContainerMenu {
     /** The button that raises the Climate Shield, once all four pylons are full. */
     public static final int RAISE_SHIELD = 0;
     public static final int SLOT_X = 8;
-    public static final int TRIBUTES_Y = 78;
-    public static final int INVENTORY_Y = 108;
-    public static final int HOTBAR_Y = 166;
+    /** The row of its own that Raise the Shield's button keeps, under the lines of text, so every slot sits a row lower (UI 4.6d). */
+    public static final int SHIELD_ROW_Y = 65;
+    public static final int TRIBUTES_Y = 98;
+    public static final int INVENTORY_Y = 128;
+    public static final int HOTBAR_Y = 186;
     public static final int ARCHIVE_X = 152;
     public static final int ARCHIVE_Y = 49;
     /**

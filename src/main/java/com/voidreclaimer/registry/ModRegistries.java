@@ -85,6 +85,8 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.HINT, com.voidreclaimer.api.hint.Hint.CODEC, com.voidreclaimer.api.hint.Hint.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CODEX, com.voidreclaimer.api.codex.CodexEntry.CODEC,
                 com.voidreclaimer.api.codex.CodexEntry.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.CODEX_CATEGORY, com.voidreclaimer.api.codex.CodexCategory.CODEC,
+                com.voidreclaimer.api.codex.CodexCategory.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.MONOLITH_SHAPE, com.voidreclaimer.api.monolith.MonolithShape.CODEC, com.voidreclaimer.api.monolith.MonolithShape.CODEC);
         // Server only: villagers build on the server, and a client only ever sees the blocks.
         event.dataPackRegistry(VoidReclaimerRegistries.HOUSE_DESIGN, com.voidreclaimer.api.monolith.HouseDesign.CODEC);

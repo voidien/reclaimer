@@ -5,7 +5,9 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import com.voidreclaimer.client.screen.FabricatorScreen;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import java.util.Optional;
 import mezz.jei.api.gui.builder.IClickableIngredientFactory;
 import mezz.jei.api.gui.handlers.IGuiProperties;
@@ -38,13 +40,10 @@ import net.neoforged.neoforge.common.NeoForge;
 /** JEI integration; only loaded when JEI is installed (JEI discovers it by annotation). */
 @JeiPlugin
 public final class VoidReclaimerJeiPlugin implements IModPlugin {
-    /** How often the Replicator's locked recipes are checked against the player's milestones: once a second. */
-    private static final int LOCK_CHECK_TICKS = 20;
     private static final LockedRecipes<RecipeHolder<ReplicatorRecipe>> LOCKED = new LockedRecipes<>();
     @Nullable
     private static IJeiRuntime runtime;
     private static boolean listening;
-    private static int ticks;
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -71,7 +70,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
 
     /**
      * Our screens open recipes through JEI while its runtime runs: the Codex's Recipes button (UI 4.2c). The Replicator's locked recipes
-     * are hidden at once, and checked again every second (UI 4.6b).
+     * are hidden at once, and again on the tick a milestone comes or goes or the game mode changes (UI 4.6b).
      */
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
@@ -79,26 +78,28 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         LOCKED.clear();
         if (!listening) {
             listening = true;
-            NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
-                if (++ticks % LOCK_CHECK_TICKS == 0) {
-                    hideLocked();
-                }
-            });
+            NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> hideLockedIfChanged());
         }
         hideLocked();
-        RecipeViewer.set(stack -> runtime.getRecipesGui().show(madeFrom(runtime, stack)), stack -> hasRecipes(runtime, madeFrom(runtime, stack)));
+        RecipeViewer.set(stack -> runtime.getRecipesGui().show(madeFrom(runtime, stack)), stack -> hasRecipes(runtime, madeFrom(runtime, stack)),
+                stack -> runtime.getRecipesGui().show(usedIn(runtime, stack)), stack -> hasRecipes(runtime, usedIn(runtime, stack)));
     }
 
     @Override
     public void onRuntimeUnavailable() {
         runtime = null;
         LOCKED.clear();
-        RecipeViewer.set(null, null);
+        RecipeViewer.set(null, null, null, null);
     }
 
     /** The focus on how {@code stack} is made. */
     private static IFocus<ItemStack> madeFrom(IJeiRuntime runtime, ItemStack stack) {
         return runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, stack);
+    }
+
+    /** The focus on what {@code stack} is used in. */
+    private static IFocus<ItemStack> usedIn(IJeiRuntime runtime, ItemStack stack) {
+        return runtime.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, stack);
     }
 
     /** Whether JEI shows any recipe for {@code focus} now; hidden ones don't count. */
@@ -109,8 +110,22 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
     }
 
     /**
+     * At once (the owner's answer of 2026-11-07): a milestone reaches the client in the Replicator's synced data, so each tick compares
+     * its milestones and the game mode with the last ones seen, and only a change asks JEI. No packet of its own is needed.
+     */
+    private static void hideLockedIfChanged() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (runtime == null || minecraft.player == null) {
+            return;
+        }
+        if (LOCKED.changed(minecraft.player.getData(ModAttachments.REPLICATOR).unlocked(), minecraft.player.isCreative())) {
+            hideLocked();
+        }
+    }
+
+    /**
      * Hides the Replicator recipes the player has not unlocked, as the Replicator shows them as "???", and shows each again once its
-     * milestone is reached. JEI is told only what changed.
+     * milestone is reached. In creative every recipe shows (the owner's answer of 2026-11-07). JEI is told only what changed.
      */
     private static void hideLocked() {
         IJeiRuntime jei = runtime;
@@ -119,14 +134,25 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
             return;
         }
         ReplicatorData data = minecraft.player.getData(ModAttachments.REPLICATOR);
+        boolean creative = minecraft.player.isCreative();
+        LOCKED.seen(data.unlocked(), creative);
         LockedRecipes.Change<RecipeHolder<ReplicatorRecipe>> change = LOCKED.update(
-                minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()), holder -> !data.isUnlocked(holder.value().milestone()));
+                minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()),
+                holder -> LockedRecipes.hides(creative, data.isUnlocked(holder.value().milestone())));
         if (!change.hide().isEmpty()) {
             jei.getRecipeManager().hideRecipes(ReplicatorJeiCategory.TYPE, change.hide());
         }
         if (!change.unhide().isEmpty()) {
             jei.getRecipeManager().unhideRecipes(ReplicatorJeiCategory.TYPE, change.unhide());
         }
+    }
+
+    /** "+" on a crafting recipe, or one of the Fabricator's own, looked up from the Fabricator queues it there ({@link FabricatorTransfer}). */
+    @Override
+    public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration) {
+        var helper = registration.getTransferHelper();
+        registration.addRecipeTransferHandler(new FabricatorTransfer<>(mezz.jei.api.constants.RecipeTypes.CRAFTING, helper), mezz.jei.api.constants.RecipeTypes.CRAFTING);
+        registration.addRecipeTransferHandler(new FabricatorTransfer<>(FabricatingJeiCategory.TYPE, helper), FabricatingJeiCategory.TYPE);
     }
 
     /** Freezing is done with an Encased Fan, so looking up the fan's uses finds it. */
@@ -153,6 +179,18 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
                         return screen instanceof com.voidreclaimer.client.screen.Kit.Framed framed ? java.util.List.of(framed.frameArea()) : java.util.List.of();
                     }
                 });
+        // The Fabricator's list, Grid and queue draw items that are no slots, so JEI is told which is under the mouse (UI 4.6c).
+        registration.addGuiContainerHandler(FabricatorScreen.class, new IGuiContainerHandler<FabricatorScreen>() {
+            @Override
+            public Optional<? extends IClickableIngredient<?>> getClickableIngredientUnderMouse(IClickableIngredientFactory factory,
+                                                                                               FabricatorScreen screen, double mouseX, double mouseY) {
+                ReplicatorScreen.ItemHit hit = screen.itemAt(mouseX, mouseY);
+                if (hit == null || hit.stack().isEmpty()) {
+                    return Optional.empty();
+                }
+                return factory.createBuilder(hit.stack()).buildWithArea(hit.x(), hit.y(), hit.width(), hit.height());
+            }
+        });
         registration.addGuiScreenHandler(ReplicatorScreen.class, new IScreenHandler<ReplicatorScreen>() {
             @Override
             public IGuiProperties apply(ReplicatorScreen screen) {
@@ -202,7 +240,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
             public Optional<? extends IClickableIngredient<?>> getClickableIngredientUnderMouse(IClickableIngredientFactory factory,
                                                                                                ReplicatorScreen screen, double mouseX, double mouseY) {
                 ReplicatorScreen.ItemHit hit = screen.itemAt(mouseX, mouseY);
-                if (hit == null) {
+                if (hit == null || hit.stack().isEmpty()) {
                     return Optional.empty();
                 }
                 return factory.createBuilder(hit.stack()).buildWithArea(hit.x(), hit.y(), hit.width(), hit.height());

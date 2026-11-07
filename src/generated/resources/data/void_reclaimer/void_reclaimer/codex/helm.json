@@ -1,5 +1,6 @@
 {
   "after": "void_reclaimer:starship",
+  "category": "void_reclaimer:vessels",
   "icon": "void_reclaimer:helm",
   "keys": [
     "key.void_reclaimer.toggle_rcs_lock",

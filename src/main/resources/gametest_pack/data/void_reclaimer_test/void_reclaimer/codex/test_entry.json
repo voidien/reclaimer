@@ -2,6 +2,7 @@
   "order": -100,
   "icon": "void_reclaimer_test:no_such_item",
   "keys": ["key.void_reclaimer.recall"],
+  "category": "void_reclaimer_test:no_such_category",
   "title": "A pack's page",
-  "text": "Open from the start, with an icon no mod has."
+  "text": "Open from the start, with an icon no mod has, under a category no pack has."
 }

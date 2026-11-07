@@ -14,11 +14,15 @@ import net.minecraft.world.inventory.Slot;
 /** What a Data Monolith shows: its power, how far the villagers trust you, how the village stands, and what they have left for you. */
 public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implements Kit.Framed {
     private static final int WIDTH = 176;
-    private static final int HEIGHT = 190;
+    private static final int HEIGHT = 210;
     private static final int LOCKED = 0xB00C1218;
     private static final int LINE = 11;
+    /** Raise the Shield's button, in its own row: as tall as a line and a half, its label padded each side. */
+    private static final int BUTTON_HEIGHT = 16;
+    private static final int BUTTON_PAD = 6;
 
     private Button raise;
+    private net.minecraft.client.gui.components.Tooltip notReady;
 
     public MonolithScreen(MonolithMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -29,15 +33,21 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
     @Override
     protected void init() {
         super.init();
-        // Beside the panel, past the kit's frame.
-        raise = addRenderableWidget(KitButton.of(Component.translatable("screen.void_reclaimer.monolith.raise_shield"),
-                button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MonolithMenu.RAISE_SHIELD), leftPos + WIDTH + margin() + 4, topPos, 96, 20));
-        raise.visible = false;
+        // In a row of its own inside the panel, so JEI's lists never cover it and a narrow window never cuts it off (UI 4.6d, the owner's answer
+        // of 2026-11-07). It shows from the start, greyed until the four pylons are charged, so the goal is in sight.
+        Component label = Component.translatable("screen.void_reclaimer.monolith.raise_shield");
+        raise = addRenderableWidget(KitButton.of(label, button -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MonolithMenu.RAISE_SHIELD),
+                leftPos + MonolithMenu.SLOT_X - 1, topPos + MonolithMenu.SHIELD_ROW_Y, font.width(label) + 2 * BUTTON_PAD, BUTTON_HEIGHT));
+        notReady = net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.void_reclaimer.monolith.raise_shield.not_ready"));
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        raise.visible = menu.value(MonolithMenu.SHIELD_READY) != 0;
+        boolean ready = menu.value(MonolithMenu.SHIELD_READY) != 0;
+        // Once it is up the button goes, and the row says so.
+        raise.visible = !com.voidreclaimer.earth.ClimateShield.isUp(minecraft.level);
+        raise.active = ready;
+        raise.setTooltip(ready ? null : notReady);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }
@@ -83,6 +93,9 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.houses", menu.value(MonolithMenu.HOUSES), menu.value(MonolithMenu.HOUSES_ALLOWED),
                 menu.value(MonolithMenu.VILLAGERS)), 8, 20 + 2 * LINE, Kit.TEXT, false);
         graphics.drawString(font, archive(), 8, 20 + 3 * LINE, Kit.TEXT, false);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.tributes"), 8, 68, Kit.DIM, false);
+        if (!raise.visible) {
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.shield_up"), 8, MonolithMenu.SHIELD_ROW_Y + 4, Kit.DIM, false);
+        }
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.tributes"), 8, MonolithMenu.TRIBUTES_Y - 10, Kit.DIM, false);
     }
 }

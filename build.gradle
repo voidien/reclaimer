@@ -283,7 +283,7 @@ tasks.register('fastTest', Test) {
     maxHeapSize = '1G'
     exclude '**/ConfigConditionTest.class', '**/ItemsMadeCriterionTest.class', '**/LinkStateTest.class',
             '**/RecipeDescriptionTest.class', '**/ReplicatorLogicTest.class', '**/RecipeInputsTest.class', '**/ObjectivesTest.class',
-            '**/ExhibitsListedTest.class', '**/HintTest.class', '**/CodexEntryTest.class'
+            '**/ExhibitsListedTest.class', '**/HintTest.class', '**/CodexEntryTest.class', '**/FabricatorShortOfTest.class'
 }
 
 // Mods are constructed in parallel, and Registrate has a race: an addon's callback that arrives between two steps of Create registering
