@@ -27,11 +27,20 @@ public class PlanetaryGridItem extends Item {
         return new SectorMap(stack.getOrDefault(ModDataComponents.PLANET_SECTORS.get(), 0));
     }
 
-    /** Copies the planet's map onto {@code stack} when it differs. */
+    /** What stands on the planet as {@code stack} last read it; nothing on a stack that has not read it. */
+    public static PlanetMarks marks(ItemStack stack) {
+        return stack.getOrDefault(ModDataComponents.PLANET_MARKS.get(), PlanetMarks.NONE);
+    }
+
+    /** Copies the planet's map, and what stands on it, onto {@code stack} when they differ. */
     public static void refresh(ItemStack stack, MinecraftServer server) {
         int restored = EarthRestoration.map(server).restored();
         if (stack.getOrDefault(ModDataComponents.PLANET_SECTORS.get(), 0) != restored) {
             stack.set(ModDataComponents.PLANET_SECTORS.get(), restored);
+        }
+        PlanetMarks marks = com.voidreclaimer.terraform.Spires.marks(server);
+        if (!marks.equals(marks(stack))) {
+            stack.set(ModDataComponents.PLANET_MARKS.get(), marks);
         }
     }
 
@@ -45,5 +54,9 @@ public class PlanetaryGridItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("hud.void_reclaimer.planetary_grid", map(stack).count()));
+        int inProgress = marks(stack).inProgress();
+        if (inProgress > 0) {
+            tooltip.add(Component.translatable("hud.void_reclaimer.planetary_grid.in_progress", inProgress));
+        }
     }
 }

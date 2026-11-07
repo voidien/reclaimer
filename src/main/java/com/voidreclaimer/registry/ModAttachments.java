@@ -170,6 +170,9 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> com.voidreclaimer.monolith.MonolithList.EMPTY)
                     .serialize(com.voidreclaimer.monolith.MonolithList.CODEC)
                     .build());
+    /** Earth's: the assembled Spire towers and whether each is at work (terraform/SpireList, UI 6.4). Saved, not synced. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.terraform.SpireList>> SPIRES = ATTACHMENT_TYPES.register("spires",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.terraform.SpireList.EMPTY).build());
 
     /** The overworld's: dust owed to players by Fabricator jobs that couldn't give it back (fabricator/DustOwed). Saved, not synced. */
     public static final Supplier<AttachmentType<com.voidreclaimer.fabricator.DustOwed>> DUST_OWED = ATTACHMENT_TYPES.register("dust_owed",
