@@ -63,6 +63,19 @@ public class FabricatorGameTests {
         void run(ServerLevel level, FabricatorBlockEntity fabricator, ServerPlayer player);
     }
 
+    /**
+     * {@link Fabricator#queue}, first checking that {@link Fabricator#predict}, which JEI's "+" asks on the client, foresees the same answer.
+     * Only an addon's refusal can't be foreseen. Every queue in these tests goes through here, so the two can't drift apart.
+     */
+    private static Result queue(GameTestHelper helper, ServerPlayer player, FabricatorBlockEntity fabricator, ResourceLocation id) {
+        Result foreseen = Fabricator.predict(player, holder -> !player.level().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING)
+                || player.getRecipeBook().contains(holder), fabricator.jobs().size(), id);
+        Result result = Fabricator.queue(player, fabricator, id);
+        helper.assertTrue(foreseen == result || result == Result.REFUSED && foreseen == Result.QUEUED,
+                "queuing " + id + " foresaw " + foreseen + " but the queue said " + result);
+        return result;
+    }
+
     private static int carried(ServerPlayer player, Item item) {
         return player.getInventory().countItem(item);
     }
@@ -92,13 +105,13 @@ public class FabricatorGameTests {
         BlockPos pos = new BlockPos(270_200, 80, 0);
         withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 3), new ItemStack(Items.IRON_INGOT, 3)), (level, fabricator, player) -> {
             float before = player.getData(ModAttachments.ENERGY).energy();
-            Result result = Fabricator.queue(player, fabricator, vanilla("stick"));
+            Result result = queue(helper, player, fabricator, vanilla("stick"));
             helper.assertTrue(result == Result.QUEUED, "the sticks were not queued: " + result);
             helper.assertTrue(carried(player, Items.OAK_PLANKS) == 1, "planks left in the body: " + carried(player, Items.OAK_PLANKS) + ", want 1");
             float spent = before - player.getData(ModAttachments.ENERGY).energy();
             helper.assertTrue(Math.abs(spent - Config.FABRICATOR_ENERGY.get().floatValue()) < 1e-4f, "energy spent: " + spent + ", want " + Config.FABRICATOR_ENERGY.get());
             helper.assertTrue(crafted(player, Items.STICK) == 0, "the crafting stat counted sticks not yet made: " + crafted(player, Items.STICK));
-            Result bucket = Fabricator.queue(player, fabricator, vanilla("bucket"));
+            Result bucket = queue(helper, player, fabricator, vanilla("bucket"));
             helper.assertTrue(bucket == Result.QUEUED && carried(player, Items.IRON_INGOT) == 0, "the bucket: " + bucket + ", ingots left " + carried(player, Items.IRON_INGOT));
             helper.assertTrue(fabricator.jobs().size() == 2, "jobs queued: " + fabricator.jobs().size());
             // Timed from the first tick of work, not from the queueing: a chunk can take a while to start ticking its blocks.
@@ -145,7 +158,7 @@ public class FabricatorGameTests {
         List<ItemStack> items = List.of(new ItemStack(Items.MILK_BUCKET), new ItemStack(Items.MILK_BUCKET), new ItemStack(Items.MILK_BUCKET),
                 new ItemStack(Items.SUGAR, 2), new ItemStack(Items.EGG), new ItemStack(Items.WHEAT, 3));
         withFabricator(helper, pos, items, (level, fabricator, player) -> {
-            Result result = Fabricator.queue(player, fabricator, vanilla("cake"));
+            Result result = queue(helper, player, fabricator, vanilla("cake"));
             helper.assertTrue(result == Result.QUEUED, "the cake was not queued: " + result);
             helper.assertTrue(carried(player, Items.MILK_BUCKET) == 0 && carried(player, Items.WHEAT) == 0 && carried(player, Items.BUCKET) == 0,
                     "left in the body: milk " + carried(player, Items.MILK_BUCKET) + ", wheat " + carried(player, Items.WHEAT) + ", buckets " + carried(player, Items.BUCKET));
@@ -189,30 +202,30 @@ public class FabricatorGameTests {
                     + damaged.getDamageValue() + " of " + damaged.getMaxDamage() + ", damageable " + damaged.isDamageableItem() + "), enchanted " + enchanted.isEnchanted()
                     + " " + enchanted.get(DataComponents.ENCHANTMENTS));
             float before = player.getData(ModAttachments.ENERGY).energy();
-            Result missing = Fabricator.queue(player, fabricator, vanilla("stick"));
+            Result missing = queue(helper, player, fabricator, vanilla("stick"));
             helper.assertTrue(missing == Result.MISSING_ITEMS, "one plain plank with kept ones: " + missing + ", want MISSING_ITEMS");
             helper.assertTrue(carried(player, Items.OAK_PLANKS) == 7 && fabricator.jobs().isEmpty(), "the refusal took planks: " + carried(player, Items.OAK_PLANKS) + " left of 7");
-            Result special = Fabricator.queue(player, fabricator, vanilla("armor_dye"));
+            Result special = queue(helper, player, fabricator, vanilla("armor_dye"));
             helper.assertTrue(special == Result.NOT_A_RECIPE, "a special recipe: " + special);
-            Result unknown = Fabricator.queue(player, fabricator, VoidReclaimer.id("no_such_recipe"));
+            Result unknown = queue(helper, player, fabricator, VoidReclaimer.id("no_such_recipe"));
             helper.assertTrue(unknown == Result.NOT_A_RECIPE, "a recipe that isn't there: " + unknown);
-            Result smelting = Fabricator.queue(player, fabricator, vanilla("iron_ingot_from_smelting_raw_iron"));
+            Result smelting = queue(helper, player, fabricator, vanilla("iron_ingot_from_smelting_raw_iron"));
             helper.assertTrue(smelting == Result.NOT_A_RECIPE, "a smelting recipe: " + smelting);
             float spent = before - player.getData(ModAttachments.ENERGY).energy();
             helper.assertTrue(spent == 0f, "refusals spent energy: " + spent);
             player.getInventory().add(new ItemStack(Items.OAK_PLANKS, 64));
             for (int i = 0; i < Config.FABRICATOR_QUEUE.get(); i++) {
-                Result filling = Fabricator.queue(player, fabricator, vanilla("stick"));
+                Result filling = queue(helper, player, fabricator, vanilla("stick"));
                 helper.assertTrue(filling == Result.QUEUED, "job " + i + " of a full queue: " + filling);
             }
-            Result full = Fabricator.queue(player, fabricator, vanilla("stick"));
+            Result full = queue(helper, player, fabricator, vanilla("stick"));
             helper.assertTrue(full == Result.QUEUE_FULL, "one past the queue: " + full);
             while (!fabricator.jobs().isEmpty()) {
                 Fabricator.cancel(player, fabricator, 0);
             }
             EnergyData energy = player.getData(ModAttachments.ENERGY);
             player.setData(ModAttachments.ENERGY, new EnergyData(0f, energy.capacity(), true));
-            Result flat = Fabricator.queue(player, fabricator, vanilla("stick"));
+            Result flat = queue(helper, player, fabricator, vanilla("stick"));
             helper.assertTrue(flat == Result.LOW_POWER, "an empty body: " + flat);
             player.setData(ModAttachments.ENERGY, energy);
             // The rule is set and put back within this tick, so no other test sees it.
@@ -224,9 +237,9 @@ public class FabricatorGameTests {
             try {
                 limited.set(true, level.getServer());
                 player.resetRecipes(List.<net.minecraft.world.item.crafting.RecipeHolder<?>>of(stick));
-                locked = Fabricator.queue(player, fabricator, vanilla("stick"));
+                locked = queue(helper, player, fabricator, vanilla("stick"));
                 player.awardRecipes(List.<net.minecraft.world.item.crafting.RecipeHolder<?>>of(stick));
-                learned = Fabricator.queue(player, fabricator, vanilla("stick"));
+                learned = queue(helper, player, fabricator, vanilla("stick"));
             } finally {
                 limited.set(was, level.getServer());
             }
@@ -259,8 +272,8 @@ public class FabricatorGameTests {
             for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
                 fabricator.output().setStackInSlot(slot, new ItemStack(Items.COBBLESTONE, 64));
             }
-            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the first job");
-            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the second job");
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the first job");
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the second job");
             helper.assertTrue(Fabricator.cancel(player, fabricator, 1) && carried(player, Items.OAK_PLANKS) == 2,
                     "a cancel gave back " + carried(player, Items.OAK_PLANKS) + " planks, want 2");
             helper.assertTrue(crafted(player, Items.STICK) == 0, "a cancelled job counted as crafted: " + crafted(player, Items.STICK));
@@ -284,8 +297,8 @@ public class FabricatorGameTests {
     public static void aBrokenFabricatorDropsItsItems(GameTestHelper helper) {
         BlockPos pos = new BlockPos(271_000, 80, 0);
         withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 4)), (level, fabricator, player) -> {
-            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the first job");
-            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the second job");
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the first job");
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the second job");
             fabricator.output().setStackInSlot(0, new ItemStack(Items.STICK, 7));
             level.removeBlock(pos, false);
             List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2));
@@ -302,8 +315,8 @@ public class FabricatorGameTests {
         BlockPos pos = new BlockPos(271_200, 80, 0);
         withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 2), new ItemStack(Items.MILK_BUCKET, 3), new ItemStack(Items.SUGAR, 2),
                 new ItemStack(Items.EGG), new ItemStack(Items.WHEAT, 3)), (level, fabricator, player) -> {
-            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the stick job");
-            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("cake")) == Result.QUEUED, "the cake job");
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the stick job");
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("cake")) == Result.QUEUED, "the cake job");
             fabricator.output().setStackInSlot(5, new ItemStack(Items.STICK, 3));
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(fabricator.jobs().get(0).progress() > 0, "the Fabricator never ticked"))
@@ -357,7 +370,7 @@ public class FabricatorGameTests {
         BlockPos pos = new BlockPos(271_400, 80, 0);
         withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.BIRCH_PLANKS)), (level, fabricator, player) -> {
             helper.assertTrue(player.getInventory().items.get(0).is(Items.OAK_PLANKS), "the oak plank isn't first: " + player.getInventory().items.get(0));
-            Result result = Fabricator.queue(player, fabricator, ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/picker"));
+            Result result = queue(helper, player, fabricator, ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "fabricator/picker"));
             helper.assertTrue(result == Result.QUEUED, "the picker recipe: " + result);
             helper.assertTrue(carried(player, Items.OAK_PLANKS) == 0 && carried(player, Items.BIRCH_PLANKS) == 0,
                     "left: " + carried(player, Items.OAK_PLANKS) + " oak, " + carried(player, Items.BIRCH_PLANKS) + " birch");
@@ -485,7 +498,7 @@ public class FabricatorGameTests {
             menu.quickMoveStack(player, 0);
             helper.assertTrue(carried(player, Items.STICK) == 5 && fabricator.output().getStackInSlot(0).isEmpty(),
                     "a shift-click moved " + carried(player, Items.STICK) + " sticks and left " + fabricator.output().getStackInSlot(0));
-            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the job");
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the job");
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(menu.value(com.voidreclaimer.fabricator.FabricatorMenu.PROGRESS) > 0
                             && menu.value(com.voidreclaimer.fabricator.FabricatorMenu.TOTAL) == Config.FABRICATOR_CRAFT_TICKS.get(),
@@ -505,7 +518,7 @@ public class FabricatorGameTests {
     public static void aShiftClickMakesRoomForAWaitingJob(GameTestHelper helper) {
         BlockPos pos = new BlockPos(273_200, 80, 0);
         withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 2)), (level, fabricator, player) -> {
-            helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the job");
+            helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the job");
             for (int slot = 0; slot < FabricatorBlockEntity.OUTPUT_SLOTS; slot++) {
                 fabricator.output().setStackInSlot(slot, new ItemStack(Items.STICK, 64));
             }
@@ -558,7 +571,7 @@ public class FabricatorGameTests {
             helper.assertTrue(new ItemStack(Items.FLOWER_POT).is(com.voidreclaimer.registry.ModTags.NOT_FABRICATED), "the test pack's tag is missing");
             helper.assertTrue(Fabricator.recipe(level, vanilla("flower_pot")) == null, "the Fabricator still runs the flower pot");
             helper.assertTrue(Fabricator.recipes(level).stream().noneMatch(holder -> holder.id().equals(vanilla("flower_pot"))), "the list still holds the flower pot");
-            Result result = Fabricator.queue(player, fabricator, vanilla("flower_pot"));
+            Result result = queue(helper, player, fabricator, vanilla("flower_pot"));
             helper.assertTrue(result == Result.NOT_A_RECIPE && carried(player, Items.BRICK) == 3, "the flower pot: " + result + ", bricks left " + carried(player, Items.BRICK));
             helper.assertTrue(Fabricator.recipe(level, vanilla("stick")) != null, "the tag kept out a stick too");
             done(helper, level, pos, player);
@@ -600,7 +613,7 @@ public class FabricatorGameTests {
             int full = fabricator.storedEnergy();
             helper.startSequence()
                     .thenExecuteAfter(5, () -> helper.assertTrue(fabricator.storedEnergy() == full, "it spent energy idle: " + fabricator.storedEnergy() + " of " + full))
-                    .thenExecute(() -> helper.assertTrue(Fabricator.queue(player, fabricator, vanilla("stick")) == Result.QUEUED, "the job"))
+                    .thenExecute(() -> helper.assertTrue(queue(helper, player, fabricator, vanilla("stick")) == Result.QUEUED, "the job"))
                     .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, Items.STICK) == 4, "sticks out: " + inOutput(fabricator, Items.STICK)))
                     .thenExecute(() -> {
                         int powered = (total + speed - 1) / speed;
@@ -631,7 +644,7 @@ public class FabricatorGameTests {
         withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT, 5)), (level, fabricator, player) -> {
             player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(12, 0, 0, 0));
             float before = player.getData(ModAttachments.ENERGY).energy();
-            Result result = Fabricator.queue(player, fabricator, testRecipe("dusty"));
+            Result result = queue(helper, player, fabricator, testRecipe("dusty"));
             helper.assertTrue(result == Result.QUEUED, "the dusty recipe: " + result);
             helper.assertTrue(carried(player, Items.IRON_INGOT) == 3 && Math.abs(metallic(player) - 7f) < 1e-4f,
                     "after queuing: iron " + carried(player, Items.IRON_INGOT) + " (want 3), Metallic " + metallic(player) + " (want 7)");
@@ -644,13 +657,13 @@ public class FabricatorGameTests {
             helper.assertTrue(loaded.dust().equals(job.dust()), "the job's dust saved as " + loaded.dust());
             helper.assertTrue(!fabricator.cancelIntoOutput(0), "a computer cancelled a job that took dust");
             // A second job, cancelled: its iron and dust come back.
-            helper.assertTrue(Fabricator.queue(player, fabricator, testRecipe("dusty")) == Result.QUEUED, "the second job");
+            helper.assertTrue(queue(helper, player, fabricator, testRecipe("dusty")) == Result.QUEUED, "the second job");
             helper.assertTrue(Fabricator.cancel(player, fabricator, 1) && carried(player, Items.IRON_INGOT) == 3 && Math.abs(metallic(player) - 7f) < 1e-4f,
                     "after a cancel: iron " + carried(player, Items.IRON_INGOT) + ", Metallic " + metallic(player));
             player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(4, 0, 0, 0));
-            Result poor = Fabricator.queue(player, fabricator, testRecipe("dusty"));
+            Result poor = queue(helper, player, fabricator, testRecipe("dusty"));
             helper.assertTrue(poor == Result.MISSING_DUST && carried(player, Items.IRON_INGOT) == 3, "short of dust: " + poor + ", iron " + carried(player, Items.IRON_INGOT));
-            Result locked = Fabricator.queue(player, fabricator, testRecipe("locked"));
+            Result locked = queue(helper, player, fabricator, testRecipe("locked"));
             helper.assertTrue(locked == Result.LOCKED && carried(player, Items.IRON_INGOT) == 3, "before its milestone: " + locked);
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, Items.CHAIN) == 2, "chains out: " + inOutput(fabricator, Items.CHAIN)))
@@ -675,10 +688,10 @@ public class FabricatorGameTests {
         withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT), named), (level, fabricator, player) -> {
             float capacity = com.voidreclaimer.dust.DustData.capacity(player);
             player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(capacity, 0, 0, 0));
-            Result kept = Fabricator.queue(player, fabricator, testRecipe("dusty"));
+            Result kept = queue(helper, player, fabricator, testRecipe("dusty"));
             helper.assertTrue(kept == Result.MISSING_ITEMS && carried(player, Items.IRON_INGOT) == 2, "a plain ingot and a named one: " + kept);
             player.getInventory().add(new ItemStack(Items.IRON_INGOT));
-            helper.assertTrue(Fabricator.queue(player, fabricator, testRecipe("dusty")) == Result.QUEUED && carried(player, Items.IRON_INGOT) == 1,
+            helper.assertTrue(queue(helper, player, fabricator, testRecipe("dusty")) == Result.QUEUED && carried(player, Items.IRON_INGOT) == 1,
                     "two plain ingots: iron left " + carried(player, Items.IRON_INGOT) + ", want the named one");
             // The reserve fills again while the job waits; the cancel still gives back all 5.
             player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(capacity, 0, 0, 0));
@@ -691,7 +704,7 @@ public class FabricatorGameTests {
             player.getInventory().clearContent();
             player.getInventory().add(new ItemStack(Items.OAK_PLANKS, 4));
             player.getInventory().add(new ItemStack(Items.BIRCH_PLANKS, 4));
-            Result barrel = Fabricator.queue(player, fabricator, testRecipe("planks_first"));
+            Result barrel = queue(helper, player, fabricator, testRecipe("planks_first"));
             helper.assertTrue(barrel == Result.QUEUED && carried(player, Items.OAK_PLANKS) == 0 && carried(player, Items.BIRCH_PLANKS) == 3,
                     "planks first: " + barrel + ", oak " + carried(player, Items.OAK_PLANKS) + ", birch " + carried(player, Items.BIRCH_PLANKS));
             var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
@@ -751,9 +764,9 @@ public class FabricatorGameTests {
             }
             player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(10, 10, 10, 10));
             // Dried Kelp, for belts and the Spout, from dust alone: space has no kelp.
-            Result kelp = Fabricator.queue(player, fabricator, VoidReclaimer.id("fabricator/dried_kelp"));
+            Result kelp = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/dried_kelp"));
             helper.assertTrue(kelp == Result.QUEUED, "the dried kelp: " + kelp);
-            Result result = Fabricator.queue(player, fabricator, VoidReclaimer.id("fabricator/electron_tube"));
+            Result result = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/electron_tube"));
             helper.assertTrue(result == Result.QUEUED && carried(player, Items.REDSTONE) == 0, "the tubes: " + result + ", redstone left " + carried(player, Items.REDSTONE));
             var tube = com.simibubi.create.AllItems.ELECTRON_TUBE.get();
             helper.startSequence()
@@ -817,7 +830,7 @@ public class FabricatorGameTests {
         withFabricator(helper, pos, List.of(new ItemStack(Items.IRON_INGOT, 2)), (level, fabricator, player) -> {
             var server = level.getServer();
             player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(20, 0, 0, 0));
-            helper.assertTrue(Fabricator.queue(player, fabricator, testRecipe("dusty")) == Result.QUEUED, "the dusty job");
+            helper.assertTrue(queue(helper, player, fabricator, testRecipe("dusty")) == Result.QUEUED, "the dusty job");
             // A second job, its owner away: what a save holds for someone who has logged out.
             UUID away = UUID.randomUUID();
             var job = new FabricatorJob(vanilla("stick"), List.of(new ItemStack(Items.STICK, 4)), List.of(), java.util.Optional.of(away),
@@ -851,12 +864,12 @@ public class FabricatorGameTests {
         BlockPos pos = new BlockPos(275_400, 80, 0);
         withFabricator(helper, pos, List.of(new ItemStack(Items.OAK_PLANKS, 4)), (level, fabricator, player) -> {
             player.addTag(TestEventListeners.NO_FABRICATING);
-            Result refused = Fabricator.queue(player, fabricator, vanilla("stick"));
+            Result refused = queue(helper, player, fabricator, vanilla("stick"));
             player.removeTag(TestEventListeners.NO_FABRICATING);
             helper.assertTrue(refused == Result.REFUSED && carried(player, Items.OAK_PLANKS) == 4 && fabricator.jobs().isEmpty(),
                     "a cancelled job: " + refused + ", planks " + carried(player, Items.OAK_PLANKS));
             player.addTag(TestEventListeners.FABRICATOR_BONUS);
-            Result bonus = Fabricator.queue(player, fabricator, vanilla("stick"));
+            Result bonus = queue(helper, player, fabricator, vanilla("stick"));
             player.removeTag(TestEventListeners.FABRICATOR_BONUS);
             helper.assertTrue(bonus == Result.QUEUED && fabricator.jobs().get(0).results().stream().anyMatch(stack -> stack.is(Items.DIAMOND)),
                     "the bonus job makes " + fabricator.jobs().get(0).results());
