@@ -1,0 +1,4 @@
+## Tool: the rest of the owner's plugins are committed (2026-11-07)
+- `.claude/settings.json` gains the five plugins the owner enabled on 2026-11-07 beside jdtls-lsp, pyright-lsp and hookify: commit-commands, claude-md-management, context7, feature-dev and code-simplifier. The owner's answer at the start of the T14's 8-hour stretch: commit them in a small PR.
+- How they fit this repo, for every session: jdtls hover is the quick API check for rule 5 (it indexes only the primary checkout); context7's docs are confirmed with a hover; commit-commands' `/commit` and `/commit-push-pr` are not used here (they skip the identity flags, `fastTest`, verify and `tools/ship.sh`, and the PR one calls GitHub); feature-dev and code-simplifier run sub-agents, so rule 9 applies.
+- No code changes; nothing to check in game.

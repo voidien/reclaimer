@@ -348,7 +348,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
         if (tab == bodyTab) {
             bodyPanel.render(graphics, player, mouseX, mouseY);
-            preview.render(graphics, player, left, top, top + HEIGHT);
+            preview.render(graphics, player, left - margin, top - margin, top + HEIGHT + margin);
             return;
         }
         if (tab < categoryTabs) {
@@ -735,7 +735,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             return false;
         }
         if (tab == bodyTab) {
-            return preview.press(left, top, top + HEIGHT, mouseX, mouseY) || bodyPanel.mouseClicked(player, mouseX, mouseY);
+            return preview.press(left - margin, top - margin, top + HEIGHT + margin, mouseX, mouseY) || bodyPanel.mouseClicked(player, mouseX, mouseY);
         }
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         int x = left + 6;
@@ -862,7 +862,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && tab == bodyTab) {
-            return preview.scroll(left, top, top + HEIGHT, mouseX, mouseY, scrollY) || bodyPanel.mouseScrolled(player, scrollY);
+            return preview.scroll(left - margin, top - margin, top + HEIGHT + margin, mouseX, mouseY, scrollY) || bodyPanel.mouseScrolled(player, scrollY);
         }
         if (player != null && tab < categoryTabs) {
             int max = Math.max(0, recipesForTab(player.getData(ModAttachments.REPLICATOR)).size() - VISIBLE_ROWS);
