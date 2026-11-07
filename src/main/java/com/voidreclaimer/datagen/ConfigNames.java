@@ -36,6 +36,7 @@ public final class ConfigNames {
             Map.entry("hud", "HUD"),
             Map.entry("pinnedObjective", "Pinned objective"),
             Map.entry("reduceFlashing", "Reduce flashing"),
+            Map.entry("hudScale", "HUD corner size"),
             Map.entry("hiddenLayers", "Hidden HUD layers"),
             Map.entry("camera", "Cameras"),
             Map.entry("shipViewRoll", "Roll the view with the ship"),

@@ -6,12 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
  * The HUD's slots never overlap (docs/design/ui.md, "HUD slots"): at the GUI widths of the plan's check, 320 (the smallest GUI), 480
- * (1080p at 4) and 960 (1080p at 2), with every piece of every slot showing at once, with and without a boss bar and the dust meter, no
+ * (1080p at 4) and 960 (1080p at 2), with every piece of every slot showing at once, with and without a boss bar and the dust meter, and
+ * the top left corner at every size the HUD corner size draws it at there ({@link HudScale#topLeft}), no
  * two rectangles meet and all are on the screen. A slot that moves to {@link HudSlots} adds its pieces here.
  */
 class HudSlotsTest {
@@ -96,7 +99,9 @@ class HudSlotsTest {
                 for (boolean meter : new boolean[] {false, true}) {
                     for (int centreWidth : new int[] {SENSOR_BAR, screen[0]}) {
                         for (int[] right : new int[][] {RIGHT_OF_HOTBAR, PILOTING}) {
-                            check(screen[0], screen[1], boss, meter, centreWidth, right);
+                            for (HudScale corner : topLeftScales(screen[0], screen[1])) {
+                                check(screen[0], screen[1], boss, meter, centreWidth, right, corner);
+                            }
                         }
                     }
                 }
@@ -108,8 +113,30 @@ class HudSlotsTest {
         }
     }
 
-    /** Every piece of every slot at once, the top centre's pieces each {@code centreWidth} wide, the stack right of the hotbar {@code right}. */
-    private static void check(int width, int height, boolean boss, boolean meter, int centreWidth, int[] right) {
+    /** Every size the top left corner is drawn at on a GUI {@code width} by {@code height}, at any GUI scale and HUD corner size. */
+    private static Set<HudScale> topLeftScales(int width, int height) {
+        Set<HudScale> scales = new LinkedHashSet<>();
+        for (int gui = 1; gui <= 4; gui++) {
+            for (int setting = 0; setting <= HudScale.MAX; setting++) {
+                scales.add(HudScale.topLeft(gui, setting, width, height));
+            }
+        }
+        return scales;
+    }
+
+    /** {@code x, y, w, h} in the top left corner's frame, as GUI pixels: rounded outwards. */
+    private static Rect inGui(String name, HudScale corner, int x, int y, int w, int h) {
+        double f = corner.factor();
+        int left = (int) Math.floor(x * f);
+        int top = (int) Math.floor(y * f);
+        return new Rect(name, left, top, corner.guiFar(x + w) - left, corner.guiFar(y + h) - top);
+    }
+
+    /**
+     * Every piece of every slot at once, the top centre's pieces each {@code centreWidth} wide, the stack right of the hotbar {@code right},
+     * the top left corner drawn at {@code corner}.
+     */
+    private static void check(int width, int height, boolean boss, boolean meter, int centreWidth, int[] right, HudScale corner) {
         List<Rect> rects = new ArrayList<>();
         rects.add(new Rect("hotbar", width / 2 - HudSlots.HOTBAR_HALF, height - HudSlots.HOTBAR_HEIGHT, HudSlots.HOTBAR_HALF * 2,
                 HudSlots.HOTBAR_HEIGHT));
@@ -131,9 +158,9 @@ class HudSlotsTest {
         if (meter) {
             meterRight = DustMeterLayer.right(METER_AMOUNT);
             meterBottom = DustMeterLayer.bottom(METER_KINDS);
-            rects.add(new Rect("dust meter", PinnedObjectiveLayout.X, 4, meterRight - PinnedObjectiveLayout.X, meterBottom - 4));
+            rects.add(inGui("dust meter", corner, PinnedObjectiveLayout.X, 4, meterRight - PinnedObjectiveLayout.X, meterBottom - 4));
         }
-        HudSlots.Band band = HudSlots.topCentreBand(width, centreWidth, meterRight);
+        HudSlots.Band band = HudSlots.topCentreBand(width, centreWidth, corner.guiFar(meterRight));
         int shown = Math.min(centreWidth, band.room());
         int centreLeft = band.centre() - (shown + 1) / 2;
         int[] downs = HudSlots.down(HudSlots.topCentreTop(bossBottom), TOP_CENTRE);
@@ -145,11 +172,12 @@ class HudSlotsTest {
             centreLeft = Math.min(centreLeft, width / 2 - HudSlots.BOSS_WIDTH / 2);
         }
         // Without the meter the objective sits as high as it can.
-        rects.add(new Rect("pinned objective", PinnedObjectiveLayout.X, PinnedObjectiveLayout.y(meterBottom, centreBottom, centreLeft),
-                PinnedObjectiveLayout.WIDTH, PinnedObjectiveLayout.HEIGHT));
+        int objectiveY = PinnedObjectiveLayout.y(meterBottom, corner.frameFar(centreBottom), corner.frameNear(centreLeft));
+        rects.add(inGui("pinned objective", corner, PinnedObjectiveLayout.X, objectiveY, PinnedObjectiveLayout.WIDTH, PinnedObjectiveLayout.HEIGHT));
 
         String at = " at " + width + "x" + height + (boss ? " under a boss bar" : "") + (meter ? " with the dust meter" : "")
-                + ", the top centre " + shown + " wide" + (right == PILOTING ? ", piloting" : "");
+                + ", the top centre " + shown + " wide" + (right == PILOTING ? ", piloting" : "")
+                + (corner.none() ? "" : ", the top left drawn at " + corner.drawn() + " for GUI " + corner.gui());
         for (int i = 0; i < rects.size(); i++) {
             Rect rect = rects.get(i);
             assertTrue(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= width && rect.y + rect.height <= height, rect.name + " is off the screen" + at);
