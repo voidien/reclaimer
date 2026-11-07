@@ -22,6 +22,7 @@
 #   tools/client-test/quick.sh look YAW PITCH  turn the view by real mouse motion, in degrees: the way to check Helm and body steering
 #   tools/client-test/quick.sh scale N         the GUI scale in the running game, 0 for auto, until it closes (gclick takes scale 3)
 #   tools/client-test/quick.sh reload          copy changed assets and lang into the running game, no restart
+#   tools/client-test/quick.sh hud NAME [STATE] the HUD at eight GUI sizes on one sheet, build/client-shots/hud-NAME.png; STATE from hud_setup.txt
 #   tools/client-test/quick.sh stop            close the game
 #
 # `swap` can change what a method does. Adding, removing or renaming a method or field, or changing a mixin, needs
@@ -238,6 +239,58 @@ key) $XT key "$2" ${3:-} ;;
 scroll) $XT scroll "$2" ;;
 scale) send "/vrphoto scale $2" || exit 1 ;;
 look) $XT look "$2" "$3" "$(sed -n 's/^mouseSensitivity://p' "$ROOT/run/options.txt")" ;;
+hud)
+    # The HUD at the GUI sizes players have, on one sheet (docs/design/ui.md, "HUD sweep"). A layout depends only on the GUI size, the
+    # window over the GUI scale, so smaller windows inside the 1280x720 screen stand in for big monitors: 960x540 at 2 is 1920x1080 at 4.
+    # Each entry: window, scale, and who sees that GUI size. The window goes back to 1280x720 and the scale to 3 after.
+    sizes=(
+        "1280x720 1 720p at 1"
+        "960x540 1 1080p at 2"
+        "1280x540 1 2560x1080 at 2"
+        "1280x720 2 1080p at 3, 1440p at 4"
+        "1280x540 2 2560x1080 at 4"
+        "960x540 2 1080p at 4"
+        "1280x720 3 720p at 3"
+        "640x480 2 the smallest GUI"
+    )
+    [ -n "${2:-}" ] || { echo "usage: quick.sh hud NAME [STATE]" >&2; exit 2; }
+    [ -n "$(pid)" ] || { echo "no game running: use start" >&2; exit 1; }
+    if [ -n "${3:-}" ]; then
+        setup=$(awk -v want="[$3]" '/^\[/ { on = ($0 == want); next } on && /^\// { print }' tools/client-test/hud_setup.txt)
+        [ -n "$setup" ] || { echo "no state [$3] in tools/client-test/hud_setup.txt" >&2; exit 2; }
+        while IFS= read -r line; do send "$line" || exit 1; sleep 0.3; done <<< "$setup"
+        sleep 1
+    fi
+    # The game's window, the only one on the display that maps at the screen's corner. Without a window manager a resize is
+    # granted as asked and keeps the corner, so a shot is always the top-left WxH.
+    win=$(xdotool search --onlyvisible --name 'Minecraft' 2>/dev/null | head -1)
+    [ -n "$win" ] || { echo "no game window on :99" >&2; exit 1; }
+    frames="$SHOTS/hud"
+    mkdir -p "$frames"
+    rm -f "$frames"/*.png
+    sheet=()
+    n=0
+    for entry in "${sizes[@]}"; do
+        read -r size s who <<< "$entry"
+        w=${size%x*}
+        h=${size#*x}
+        xdotool windowsize "$win" "$w" "$h"
+        send "/vrphoto scale $s" || exit 1
+        # A resize rebuilds the frame buffers, and a headless client draws slowly: give it two seconds to settle.
+        sleep 2
+        n=$((n + 1))
+        file="$frames/$(printf '%02d' $n).png"
+        import -window root -crop "${w}x${h}+0+0" +repage "$file"
+        sheet+=(-label "${size} at ${s}: GUI $(((w + s - 1) / s))x$(((h + s - 1) / s)) (${who})" "$file")
+    done
+    xdotool windowsize "$win" 1280 720
+    send "/vrphoto scale $SCALE"
+    # ImageMagick's own default font may be missing, and its labels then come out as boxes.
+    font=$(magick -list font 2>/dev/null | awk '/Font: (DejaVu-Sans|Liberation-Sans|Noto-Sans)$/ {print $2; exit}')
+    magick montage ${font:+-font "$font"} -pointsize 14 -background '#1b1b1f' -fill '#e0e0e0' "${sheet[@]}" \
+        -tile 4x -geometry '640x360>+4+4' "$SHOTS/hud-$2.png"
+    echo "$ROOT/$SHOTS/hud-$2.png"
+    ;;
 stop)
     p=$(pid)
     [ -z "$p" ] || kill "$p"
