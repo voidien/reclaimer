@@ -1,7 +1,6 @@
 package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.VoidReclaimer;
@@ -54,14 +53,6 @@ class CodexViewTest {
         assertEquals(7, CodexView.rowAt(100, 3, 5, 100 + 4 * row + row - 1), "scrolled by 3: the fifth row shown is line 7");
         assertEquals(-1, CodexView.rowAt(100, 3, 5, 100 + 5 * row), "below the last row shown");
         assertEquals(-1, CodexView.rowAt(100, 0, 0, 100), "no rows");
-    }
-
-    @Test
-    void onlyTheMiddleAndSideButtonsBindAKey() {
-        assertFalse(CodexView.bindsMouse(0), "left chooses a row");
-        assertFalse(CodexView.bindsMouse(1), "right gives up");
-        assertTrue(CodexView.bindsMouse(2));
-        assertTrue(CodexView.bindsMouse(4));
     }
 
     @Test

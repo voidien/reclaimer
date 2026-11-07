@@ -1392,7 +1392,7 @@
   "recipe.void_reclaimer.shuttle_core_kit": "Shuttle Core Kit",
   "recipe.void_reclaimer.titan_core_kit": "Titan Core Kit",
   "replicator.void_reclaimer.assembly": "3D view",
-  "replicator.void_reclaimer.codex.change_key_hint": "Click to change this key, then press the new one. Esc keeps the old one.",
+  "replicator.void_reclaimer.codex.change_key_hint": "Click to change this key, then press the new one, with a modifier key held if you like, or click a mouse button. Esc keeps the old one.",
   "replicator.void_reclaimer.codex.change_keys": "Change Keys",
   "replicator.void_reclaimer.codex.controls": "Controls",
   "replicator.void_reclaimer.codex.journal": "Journal",
