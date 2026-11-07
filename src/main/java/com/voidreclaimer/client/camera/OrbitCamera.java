@@ -3,8 +3,10 @@ package com.voidreclaimer.client.camera;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -14,14 +16,17 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
- * Orbit camera: in third person, hold the orbit key (middle mouse by default) and move the mouse to look around your body, scroll
- * to zoom. The body does not turn; releasing the key eases the camera back. The angles are added in NeoForge's
+ * Orbit camera: in third person, press the orbit key (O by default) and move the mouse to look around your body, scroll to zoom;
+ * press it again to stop. The body does not turn while it is on; stopping eases the camera back. A press in first person says it
+ * needs third person, and going to first person stops it. The angles are added in NeoForge's
  * {@code ViewportEvent.ComputeCameraAngles}, which fires before the third-person camera is moved back along its rotation, so the
  * camera swings round the body.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class OrbitCamera {
     private static final OrbitState STATE = new OrbitState();
+    /** Switched on and off by the orbit key; it stays on while a screen is open, without orbiting. */
+    private static boolean on;
     private static boolean held;
     /** Vanilla's mouse turn is the cube of this sum, sensitivity x 0.6 + 0.2, so this gives no turn at all. */
     public static final double NO_TURN = -1.0 / 3.0;
@@ -51,8 +56,25 @@ public final class OrbitCamera {
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        boolean thirdPerson = mc.player != null && mc.screen == null && mc.options.getCameraType() != CameraType.FIRST_PERSON;
-        held = thirdPerson && ModKeyMappings.ORBIT_CAMERA.isDown();
+        boolean behind = mc.player != null && mc.options.getCameraType() != CameraType.FIRST_PERSON;
+        int presses = 0;
+        while (ModKeyMappings.ORBIT_CAMERA.consumeClick()) {
+            presses++;
+        }
+        boolean was = on;
+        on = OrbitState.nextOn(on, presses, behind);
+        if (presses > 0 && mc.player != null) {
+            Component key = Component.keybind(ModKeyMappings.ORBIT_CAMERA.getName());
+            mc.player.displayClientMessage(!behind
+                    ? Component.translatable("message.void_reclaimer.orbit_third_person", Component.keybind("key.togglePerspective"))
+                    : Component.translatable(on ? "message.void_reclaimer.orbit_on" : "message.void_reclaimer.orbit_off", key)
+                            .withStyle(ChatFormatting.AQUA), true);
+        } else if (was && !on && mc.player != null) {
+            mc.player.displayClientMessage(Component.translatable("message.void_reclaimer.orbit_off")
+                    .withStyle(ChatFormatting.AQUA), true);
+        }
+        boolean thirdPerson = behind && mc.screen == null;
+        held = thirdPerson && on;
         double x = mc.mouseHandler.xpos();
         double y = mc.mouseHandler.ypos();
         double dx = haveLast ? x - lastX : 0;
@@ -60,7 +82,7 @@ public final class OrbitCamera {
         lastX = x;
         lastY = y;
         haveLast = true;
-        if (mc.player == null || !thirdPerson) {
+        if (!behind) {
             STATE.reset();
             return;
         }

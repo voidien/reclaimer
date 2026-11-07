@@ -1,8 +1,8 @@
 package com.voidreclaimer.client.camera;
 
 /**
- * The orbit camera's angles and zoom, kept free of rendering classes so they can be unit-tested. While the orbit key is held,
- * mouse movement turns the camera around the body; scrolling zooms. After release the camera eases back behind the body.
+ * The orbit camera's angles and zoom, kept free of rendering classes so they can be unit-tested. While the orbit camera is on,
+ * mouse movement turns the camera around the body; scrolling zooms. Once it is off the camera eases back behind the body.
  * Angles are offsets (degrees) from where the body looks, so the body itself never turns.
  */
 public final class OrbitState {
@@ -72,6 +72,14 @@ public final class OrbitState {
     /** Scroll steps: positive zooms in. Each step changes the distance by 15%. */
     public void scroll(double steps) {
         zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, (float) (zoom * Math.pow(0.85, steps))));
+    }
+
+    /**
+     * Whether the orbit camera is on after a tick with {@code presses} presses of its key: each press switches it, and it is off
+     * whenever the view is not third person ({@code thirdPerson} false), so it never comes back on by itself.
+     */
+    public static boolean nextOn(boolean on, int presses, boolean thirdPerson) {
+        return thirdPerson && (presses % 2 == 1) != on;
     }
 
     public void reset() {

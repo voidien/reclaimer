@@ -68,7 +68,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("dust.void_reclaimer.carbon", "Carbon");
 
         add("key.void_reclaimer.sensor_pulse", "Dust Sensor Pulse");
-        add("key.void_reclaimer.orbit_camera", "Orbit Camera (hold, third person)");
+        add("key.void_reclaimer.orbit_camera", "Orbit Camera (toggle, third person)");
+        add("message.void_reclaimer.orbit_on", "Orbit camera: ON. The mouse looks around me; %s stops it.");
+        add("message.void_reclaimer.orbit_off", "Orbit camera: OFF.");
+        add("message.void_reclaimer.orbit_third_person", "The orbit camera works in third person: %s changes the view.");
         add("key.void_reclaimer.assembly", "Body Assembly");
         add("key.void_reclaimer.photo_mode", "Photo Mode");
         add("screen.void_reclaimer.photo_mode", "Photo mode");
