@@ -25,6 +25,16 @@ class PilotHudLayerTest {
     }
 
     @Test
+    void aSupplysShareRoundsDownButNeverToNothingOrFull() {
+        assertEquals(19, PilotHudLayer.percent(3100, 16000), "19.4% shows 19");
+        assertEquals(1, PilotHudLayer.percent(1, 16000), "a drop left is not empty");
+        assertEquals(99, PilotHudLayer.percent(15999, 16000), "not quite full is not 100");
+        assertEquals(100, PilotHudLayer.percent(16000, 16000));
+        assertEquals(0, PilotHudLayer.percent(0, 16000));
+        assertEquals(0, PilotHudLayer.percent(5, 0), "a tank of nothing");
+    }
+
+    @Test
     void anAxisRowWiderThanItsRoomWrapsIntoTwo() {
         // "RR RL NU ND YL YR" is 87 px; right of the hotbar on the smallest GUI there are 62.
         assertEquals(3, PilotHudLayer.upperLabels(87, 6, 62), "the first three go on a row over the rest");

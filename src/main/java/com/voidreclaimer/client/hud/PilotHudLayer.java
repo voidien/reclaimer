@@ -72,36 +72,68 @@ public final class PilotHudLayer {
         out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.thrusters", readout.thrusters()), COLOR_NORMAL));
         // Supplies: only the kinds the ship carries.
         if (readout.energyCapacity() > 0) {
-            out.add(supply("hud.void_reclaimer.pilot.energy", readout.energy(), readout.energyCapacity()));
+            out.add(supply(room, "hud.void_reclaimer.pilot.energy", readout.energy(), readout.energyCapacity()));
         }
         if (readout.fuelCapacity() > 0) {
-            out.add(supply("hud.void_reclaimer.pilot.fuel", readout.fuel(), readout.fuelCapacity()));
+            out.add(supply(room, "hud.void_reclaimer.pilot.fuel", readout.fuel(), readout.fuelCapacity()));
         }
-        // The holds.
-        out.add(HudPiece.right(Component.translatable(settings.rcsLock() ? "hud.void_reclaimer.pilot.rcs_on" : "hud.void_reclaimer.pilot.rcs_off"),
-                settings.rcsLock() ? COLOR_NORMAL : COLOR_DIM));
-        out.add(HudPiece.right(Component.translatable(settings.dampener() ? "hud.void_reclaimer.dampener_on" : "hud.void_reclaimer.dampener_off"),
-                settings.dampener() ? COLOR_NORMAL : COLOR_DIM));
+        holds(font, room, settings.rcsLock(), settings.dampener(), out);
         // Speed, or why there is none.
         if (!readout.onShip()) {
-            out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.no_ship"), COLOR_WARNING));
+            out.add(HudPiece.fitted(room, COLOR_WARNING, true, Component.translatable("hud.void_reclaimer.pilot.no_ship"),
+                    Component.translatable("hud.void_reclaimer.pilot.no_ship.short")));
         } else if (readout.thrusters() == 0) {
-            out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.no_thrusters"), COLOR_WARNING));
+            out.add(HudPiece.fitted(room, COLOR_WARNING, true, Component.translatable("hud.void_reclaimer.pilot.no_thrusters"),
+                    Component.translatable("hud.void_reclaimer.pilot.no_thrusters.short")));
         } else {
             out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.speed", String.format("%.1f", readout.speed())), COLOR_NORMAL));
         }
     }
 
-    /** A tank's row: amber and marked LOW before it runs dry, so a pilot has time to do something about it, and red once it has. */
-    private static HudPiece supply(String key, double now, double full) {
+    /**
+     * The two holds: the RCS lock's row and the dampener's, each lit while on, or where the two don't both fit in {@code room}, one row
+     * "RCS DMP" with each word lit while its hold is on.
+     */
+    private static void holds(Font font, int room, boolean rcs, boolean dampener, List<HudPiece> out) {
+        Component rcsRow = Component.translatable(rcs ? "hud.void_reclaimer.pilot.rcs_on" : "hud.void_reclaimer.pilot.rcs_off");
+        Component dampenerRow = Component.translatable(dampener ? "hud.void_reclaimer.dampener_on" : "hud.void_reclaimer.dampener_off");
+        if (Math.max(font.width(rcsRow), font.width(dampenerRow)) <= room) {
+            out.add(HudPiece.right(rcsRow, rcs ? COLOR_NORMAL : COLOR_DIM));
+            out.add(HudPiece.right(dampenerRow, dampener ? COLOR_NORMAL : COLOR_DIM));
+            return;
+        }
+        Component joined = Component.translatable("hud.void_reclaimer.pilot.holds",
+                Component.translatable("hud.void_reclaimer.pilot.rcs").withStyle(style -> style.withColor(rcs ? COLOR_NORMAL : COLOR_DIM)),
+                Component.translatable("hud.void_reclaimer.pilot.dampener").withStyle(style -> style.withColor(dampener ? COLOR_NORMAL : COLOR_DIM)));
+        out.add(HudPiece.right(joined, COLOR_DIM));
+    }
+
+    /**
+     * A tank's row: amber and marked LOW before it runs dry, so a pilot has time to do something about it, and red once it has. Where
+     * the amounts don't fit in {@code room} it shows the share left ("ENERGY 19%"), and drops the LOW mark before the share.
+     */
+    private static HudPiece supply(int room, String key, double now, double full) {
         Component line = Component.translatable(key, compact(now), compact(full));
+        Component share = Component.translatable(key + ".short", percent(now, full));
         if (now <= 0) {
-            return HudPiece.right(line, COLOR_WARNING);
+            return HudPiece.fitted(room, COLOR_WARNING, true, line, share);
         }
         if (runningLow(now, full, ClientConfig.HELM_LOW_SUPPLY.get())) {
-            return HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.low", line), COLOR_CAUTION);
+            return HudPiece.fitted(room, COLOR_CAUTION, true, Component.translatable("hud.void_reclaimer.pilot.low", line),
+                    Component.translatable("hud.void_reclaimer.pilot.low", share), share);
         }
-        return HudPiece.right(line, COLOR_NORMAL);
+        return HudPiece.fitted(room, COLOR_NORMAL, true, line, share);
+    }
+
+    /** The whole percent of {@code full} that {@code now} is, rounded down: 1 while any is left, and 100 only when full. */
+    static int percent(double now, double full) {
+        if (now <= 0 || full <= 0) {
+            return 0;
+        }
+        if (now >= full) {
+            return 100;
+        }
+        return Math.max(1, Math.min(99, (int) Math.floor(now * 100.0 / full)));
     }
 
     /** Whether {@code now} of {@code full} is under the share {@code low} and not yet gone. */

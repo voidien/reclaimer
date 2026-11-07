@@ -30,7 +30,7 @@ public final class RightOfHotbarLayer {
         int room = HudSlots.rightOfHotbarRoom(graphics.guiWidth());
         List<HudPiece> pieces = new ArrayList<>(16);
         PilotHudLayer.pieces(mc, room, pieces);
-        FlightHudLayer.pieces(player, pieces);
+        FlightHudLayer.pieces(player, room, pieces);
         TetherHudLayer.piece(player, pieces);
         ModuleHudLayer.piece(player, pieces);
         if (pieces.isEmpty()) {

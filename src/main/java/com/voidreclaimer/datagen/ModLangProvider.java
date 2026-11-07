@@ -26,6 +26,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.falling_engage", "FALLING: %s FOR THRUSTERS");
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
         add("hud.void_reclaimer.falling", "FALLING: DAMPENER OFF");
+        add("hud.void_reclaimer.falling.short", "FALLING: DMP OFF");
         add("message.void_reclaimer.dimension_locked", "Navigation error: no viable route to that destination.");
         add("message.void_reclaimer.no_rest_needed", "A machine has no need of sleep, and this bed isn't yours.");
         add("message.void_reclaimer.no_planetary_anchor", "No planetary anchor detected. This device needs gravity to function.");
@@ -46,10 +47,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.speed_to", "%s b/s to %s");
         add("hud.void_reclaimer.speed_to_ship", "%s b/s to the ship");
         add("hud.void_reclaimer.dampener_on", "Dampener ON");
+        add("hud.void_reclaimer.dampener_on.short", "DMP ON");
         add("hud.void_reclaimer.afterburner", "Burner %s%%");
+        add("hud.void_reclaimer.afterburner.short", "BURN %s%%");
         add("hud.void_reclaimer.afterburner_cooling", "Burner cooling %s%%");
+        add("hud.void_reclaimer.afterburner_cooling.short", "COOL %s%%");
         add("hud.void_reclaimer.dampener_off", "Dampener OFF");
+        add("hud.void_reclaimer.dampener_off.short", "DMP OFF");
         add("hud.void_reclaimer.thrusters_offline", "THRUSTERS OFFLINE");
+        add("hud.void_reclaimer.thrusters_offline.short", "THR OFFLINE");
 
         add("itemGroup.void_reclaimer", "Void Reclaimer");
         add(ModItems.DUST_SENSOR.get(), "Dust Sensor");
@@ -485,11 +491,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.yaw_left", "Ship: Yaw Left");
         add("key.void_reclaimer.yaw_right", "Ship: Yaw Right");
         add("hud.void_reclaimer.pilot.no_ship", "NOT ON A SHIP");
+        add("hud.void_reclaimer.pilot.no_ship.short", "NO SHIP");
         add("hud.void_reclaimer.pilot.no_thrusters", "NO THRUSTERS");
+        add("hud.void_reclaimer.pilot.no_thrusters.short", "NO THR");
         add("hud.void_reclaimer.pilot.rcs_on", "RCS lock ON");
         add("hud.void_reclaimer.pilot.rcs_off", "RCS lock OFF");
+        add("hud.void_reclaimer.pilot.holds", "%s %s");
+        add("hud.void_reclaimer.pilot.rcs", "RCS");
+        add("hud.void_reclaimer.pilot.dampener", "DMP");
         add("hud.void_reclaimer.pilot.fuel", "FUEL %s/%s mB");
+        add("hud.void_reclaimer.pilot.fuel.short", "FUEL %s%%");
         add("hud.void_reclaimer.pilot.energy", "ENERGY %s/%s FE");
+        add("hud.void_reclaimer.pilot.energy.short", "PWR %s%%");
         add("hud.void_reclaimer.pilot.low", "LOW %s");
         add("hud.void_reclaimer.pilot.thrusters", "THR %s");
         add("hud.void_reclaimer.pilot.heading", "HDG %s");
