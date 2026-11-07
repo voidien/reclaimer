@@ -10,6 +10,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.ModDimensions;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -23,6 +24,9 @@ public final class DustMeterLayer {
     private static final int Y = 4;
     private static final int ROW = 11;
     private static final int BAR_WIDTH = 50;
+    /** Between the icon and the bar, and between the bar and the amount. */
+    private static final int ICON_GAP = 3;
+    private static final int AMOUNT_GAP = 4;
 
     private static final Map<ResourceLocation, Integer> SHOWN = new HashMap<>();
     private static long lastChange;
@@ -36,7 +40,30 @@ public final class DustMeterLayer {
 
     /** Where the meter ends at the top left, one row per dust kind, or 0 when it isn't shown; the pinned objective goes under it. */
     static int bottom(Player player) {
-        return shown(player) ? Y + DustKinds.all(player.registryAccess()).size() * ROW : 0;
+        return shown(player) ? bottom(DustKinds.all(player.registryAccess()).size()) : 0;
+    }
+
+    /** Where the meter ends with {@code kinds} rows. */
+    static int bottom(int kinds) {
+        return Y + kinds * ROW;
+    }
+
+    /** Where the meter ends on the right this frame, past its longest amount, or 0 when it isn't shown; the top centre keeps clear of it. */
+    static int right(Font font, Player player) {
+        if (!shown(player)) {
+            return 0;
+        }
+        DustData dust = player.getData(ModAttachments.DUST);
+        int widest = 0;
+        for (DustKinds.Entry entry : DustKinds.all(player.registryAccess())) {
+            widest = Math.max(widest, font.width(Integer.toString(Mth.floor(dust.get(entry.id())))));
+        }
+        return right(widest);
+    }
+
+    /** Where the meter ends on the right with amounts {@code amountWidth} px wide at most. */
+    static int right(int amountWidth) {
+        return X + DustIcons.SIZE + ICON_GAP + BAR_WIDTH + AMOUNT_GAP + amountWidth;
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -79,13 +106,13 @@ public final class DustMeterLayer {
             float amount = dust.get(entry.id());
             int color = alphaBits | (entry.kind().color() & 0xFFFFFF);
             DustIcons.draw(graphics, player.registryAccess(), entry.id(), x, y, alpha);
-            int barX = x + DustIcons.SIZE + 3;
+            int barX = x + DustIcons.SIZE + ICON_GAP;
             graphics.fill(barX, y + 2, barX + BAR_WIDTH, y + 6, ((int) (alpha * 0x90) << 24) | 0x202028);
             int filled = Mth.clamp(Math.round(amount / capacity * BAR_WIDTH), 0, BAR_WIDTH);
             if (filled > 0) {
                 graphics.fill(barX, y + 2, barX + filled, y + 6, color);
             }
-            int textX = barX + BAR_WIDTH + 4;
+            int textX = barX + BAR_WIDTH + AMOUNT_GAP;
             String number = Integer.toString(Mth.floor(amount));
             graphics.drawString(mc.font, number, textX, y, alphaBits | 0xDDDDDD);
             if (names) {

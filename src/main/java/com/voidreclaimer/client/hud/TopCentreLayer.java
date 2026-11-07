@@ -1,0 +1,82 @@
+package com.voidreclaimer.client.hud;
+
+import com.voidreclaimer.VoidReclaimer;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
+
+/**
+ * The stack at the top centre (docs/design/ui.md, "HUD slots"), top first: the Dust Sensor's lines, the ore the Ore Prospector follows,
+ * then the weather. It starts under any boss bars, each piece sits under the one before whatever shows, and it moves right of the dust
+ * meter at the top left where its widest line would reach it ({@link HudSlots#topCentreBand}); a line wider than its band is cut. It notes
+ * where it ended and started this frame for the pinned objective at the top left, which goes under it when the two would meet on a narrow
+ * screen; so it is registered to draw before that layer (VoidReclaimerClient).
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class TopCentreLayer {
+    /** Where the boss bars drawn this frame end, 0 for none: noted as vanilla draws them, just before this layer. */
+    private static int bossBottom;
+    /** The widest boss bar or name drawn this frame. */
+    private static int bossWidest;
+    private static int bottom;
+    private static int left;
+
+    private TopCentreLayer() {}
+
+    /** Notes each boss bar drawn. Lowest priority and not when cancelled, so a bar another mod hides doesn't push the stack down. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        bossBottom = Math.max(bossBottom, event.getY() + HudSlots.BOSS_BAR);
+        bossWidest = Math.max(bossWidest, Math.max(HudSlots.BOSS_WIDTH, Minecraft.getInstance().font.width(event.getBossEvent().getName())));
+    }
+
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        int boss = bossBottom;
+        bottom = boss;
+        left = bossWidest > 0 ? graphics.guiWidth() / 2 - (bossWidest + 1) / 2 : graphics.guiWidth();
+        bossBottom = 0;
+        bossWidest = 0;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || mc.level == null) {
+            return;
+        }
+        List<HudPiece> pieces = new ArrayList<>(6);
+        int meterRight = 0;
+        if (mc.getCameraEntity() instanceof Player player) {
+            DustSensorLayer.pieces(mc, player, pieces);
+            meterRight = DustMeterLayer.right(mc.font, player);
+        }
+        OreProspectorLayer.piece(mc, pieces);
+        WeatherLayer.piece(mc, pieces);
+        if (pieces.isEmpty()) {
+            return;
+        }
+        int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
+        int[] tops = HudSlots.down(HudSlots.topCentreTop(boss), heights);
+        HudSlots.Band band = HudSlots.topCentreBand(graphics.guiWidth(), pieces.stream().mapToInt(HudPiece::width).max().orElse(0), meterRight);
+        for (int i = 0; i < pieces.size(); i++) {
+            HudPiece piece = pieces.get(i);
+            piece.drawer().draw(graphics, band.left(), tops[i], band.room());
+            left = Math.min(left, band.centre() - (Math.min(band.room(), piece.width()) + 1) / 2);
+        }
+        bottom = tops[pieces.size() - 1] + heights[pieces.size() - 1];
+    }
+
+    /** Where the stack, or the boss bars over it, ended this frame: 0 when nothing showed. */
+    public static int bottom() {
+        return bottom;
+    }
+
+    /** Where the stack, or the boss bars over it, started on the left this frame: the screen's width when nothing showed. */
+    public static int left() {
+        return left;
+    }
+}

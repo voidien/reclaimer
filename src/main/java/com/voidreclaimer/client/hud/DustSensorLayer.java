@@ -13,9 +13,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import java.util.List;
 
 /**
  * Dust Sensor HUD (only with a sensor):
@@ -24,11 +26,18 @@ import net.minecraft.world.phys.Vec3;
  *   <li>outside: the hum's signal bar;</li>
  *   <li>after a pulse: the fuzzy echo marker, fading out.</li>
  * </ul>
- * Nothing is drawn in the world; clouds stay invisible.
+ * The lines are pieces of the stack at the top centre ({@link TopCentreLayer}); the markers are drawn here. Nothing is drawn in the world;
+ * clouds stay invisible.
  */
 public final class DustSensorLayer {
-    private static final int PANEL_Y = 6;
+    /** A line of the sensor's, with the 2 px under it. */
+    static final int LINE = 11;
+    /** A bar and the 2 px under it. */
+    static final int BAR_PIECE = 5;
     private static final int BAR_WIDTH = 100;
+    private static final int BAR_HEIGHT = 3;
+    /** Between the dust icon and the title. */
+    private static final int ICON_GAP = 3;
     private static final int MARKER_MARGIN = 24;
     /** Keeps pinned markers above the hotbar, health/energy bars and the flight readout. */
     private static final int MARKER_BOTTOM_MARGIN = 72;
@@ -56,12 +65,6 @@ public final class DustSensorLayer {
         if (sample.inCloud()) {
             DustCloud cloud = sample.cloud();
             int kindColor = DustKinds.color(player.registryAccess(), cloud.kind());
-            Component title = Component.translatable("hud.void_reclaimer.sensor.cloud", DustKinds.name(player.registryAccess(), cloud.kind()),
-                    Math.round(sample.density() * 100));
-            graphics.drawCenteredString(font, title, width / 2, PANEL_Y, kindColor);
-            DustIcons.draw(graphics, player.registryAccess(), cloud.kind(), width / 2 - font.width(title) / 2 - DustIcons.SIZE - 3, PANEL_Y, 1f);
-            bar(graphics, width / 2 - BAR_WIDTH / 2, PANEL_Y + 11, (float) sample.density(), 0xFF000000 | kindColor);
-
             double toCenter = eyes.distanceTo(cloud.center());
             if (toCenter > 2.0) {
                 Vec3 inward = cloud.center().subtract(eyes).normalize();
@@ -69,13 +72,6 @@ public final class DustSensorLayer {
                         Component.translatable("hud.void_reclaimer.sensor.core", Math.round(toCenter)), kindColor);
                 marker(graphics, font, camera, inward.scale(-1), fov, width, height,
                         Component.translatable("hud.void_reclaimer.sensor.edge", Math.round(cloud.radius() - toCenter)), 0x8899AA);
-            }
-        } else {
-            graphics.drawCenteredString(font, Component.translatable("hud.void_reclaimer.sensor.clear"), width / 2, PANEL_Y, 0x8899AA);
-            float signal = ClientSensorController.signal();
-            if (signal > 0f) {
-                graphics.drawCenteredString(font, Component.translatable("hud.void_reclaimer.sensor.signal"), width / 2, PANEL_Y + 11, TEXT);
-                bar(graphics, width / 2 - BAR_WIDTH / 2, PANEL_Y + 22, signal, 0xFF7FD4FF);
             }
         }
 
@@ -92,12 +88,58 @@ public final class DustSensorLayer {
         }
     }
 
-    private static void bar(GuiGraphics graphics, int x, int y, float fraction, int color) {
-        graphics.fill(x, y, x + BAR_WIDTH, y + 3, 0x90202028);
-        int filled = Mth.clamp(Math.round(fraction * BAR_WIDTH), 0, BAR_WIDTH);
-        if (filled > 0) {
-            graphics.fill(x, y, x + filled, y + 3, color);
+    /**
+     * The sensor's lines for the stack at the top centre, top first: inside a cloud its kind and density over a bar; outside, "clear", and
+     * the hum's signal over a bar while there is one. Nothing without a sensor, or while an ion storm blinds it.
+     */
+    static void pieces(Minecraft mc, Player player, List<HudPiece> out) {
+        if (!DustSensor.has(player) || WeatherScramble.of(mc.level) > 0f) {
+            return;
         }
+        DustField field = DustField.of(player.level());
+        if (field == null) {
+            return;
+        }
+        DustField.Sample sample = field.sample(player.getEyePosition());
+        if (sample.inCloud()) {
+            DustCloud cloud = sample.cloud();
+            int kindColor = DustKinds.color(player.registryAccess(), cloud.kind());
+            Component title = Component.translatable("hud.void_reclaimer.sensor.cloud", DustKinds.name(player.registryAccess(), cloud.kind()),
+                    Math.round(sample.density() * 100));
+            Font font = mc.font;
+            int beside = DustIcons.SIZE + ICON_GAP;
+            out.add(new HudPiece(font.width(title) + 2 * beside, LINE, (graphics, x, y, room) -> {
+                // Cut so the icon still fits left of the centred title.
+                FormattedCharSequence shown = HudPiece.cut(font, title, room - 2 * beside);
+                int centre = x + room / 2;
+                graphics.drawCenteredString(font, shown, centre, y, kindColor);
+                DustIcons.draw(graphics, player.registryAccess(), cloud.kind(), centre - font.width(shown) / 2 - beside, y, 1f);
+            }));
+            out.add(bar((float) sample.density(), 0xFF000000 | kindColor));
+        } else {
+            out.add(line(HudPiece.centred(Component.translatable("hud.void_reclaimer.sensor.clear"), 0x8899AA)));
+            float signal = ClientSensorController.signal();
+            if (signal > 0f) {
+                out.add(line(HudPiece.centred(Component.translatable("hud.void_reclaimer.sensor.signal"), TEXT)));
+                out.add(bar(signal, 0xFF7FD4FF));
+            }
+        }
+    }
+
+    /** A centred line at the sensor's spacing. */
+    private static HudPiece line(HudPiece text) {
+        return new HudPiece(text.width(), LINE, text.drawer());
+    }
+
+    private static HudPiece bar(float fraction, int color) {
+        return new HudPiece(BAR_WIDTH, BAR_PIECE, (graphics, x, y, room) -> {
+            int left = x + room / 2 - BAR_WIDTH / 2;
+            graphics.fill(left, y, left + BAR_WIDTH, y + BAR_HEIGHT, 0x90202028);
+            int filled = Mth.clamp(Math.round(fraction * BAR_WIDTH), 0, BAR_WIDTH);
+            if (filled > 0) {
+                graphics.fill(left, y, left + filled, y + BAR_HEIGHT, color);
+            }
+        });
     }
 
     private static void marker(GuiGraphics graphics, Font font, Camera camera, Vec3 direction, double fov,
