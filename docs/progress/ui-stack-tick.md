@@ -1,0 +1,10 @@
+## UI 2.5c: the stacks' lines and the pinned objective's once a tick (2026-11-07)
+- The stack right of the hotbar (`RightOfHotbarLayer`) gathers its pieces once a tick for the room there (`PerTick`, keyed by the body and the room): the pilot's rows, the flight readout, the tether and the tool module make and measure their lines then, not each frame. A frame only places and draws them.
+- The top centre (`TopCentreLayer`) does the same, keyed by the camera's entity: the Dust Sensor's lines, the ore the Ore Prospector follows and the weather. Where the dust meter ends is still read each frame, since the boss bars and the meter's width come with it.
+- The pinned objective (`PinnedObjectiveLayer`) cuts its title and line to the width once a tick, keyed by the objective, so a new objective shows at once.
+- What shows is unchanged. No new pure logic, so no new test: `PerTickTest` (2.5a) covers the memo, and `HudSlotsTest` the stacks' layout.
+- `docs/design/ui.md`: the HUD rule lists the stacks and the pinned objective; the plan line marks 2.5c done, so step 2.5 is finished.
+- **In-game checklist:** the stack right of the hotbar shows speed and the tool module, and the pilot's rows at a Helm; inside a dust cloud with a Dust Sensor the top centre shows its lines; the pinned objective shows at the top left and changes when a milestone is reached; change the GUI scale and the lines are cut to the new room at once.
+
+## Decisions pending (for the owner)
+- **Step 2.5 was split into three PRs** (made without the owner, during the 8h stretch): a, the rock scan and dust samples; b, the markers' order and labels through a shared `EdgeMark`; c, the stacks' lines and the pinned objective's. All three use one memo (`PerTick`) that is worked out afresh on a new tick, a new body or a new room, and leaves what shows unchanged. Ticks come from a client tick counter, not the level's game time, so the memo also moves on while paused and after a language or option change. Data that arrives in the middle of a tick (a marker payload, say) shows on the next one, at most 50 ms late.

@@ -19,6 +19,8 @@ import net.minecraft.world.entity.player.Player;
 public final class PinnedObjectiveLayer {
     private static final int TEXT = 0xFFDDE6EE;
     private static final int BAR_BACK = 0x90202028;
+    /** The objective's two lines, cut to the width once a tick. */
+    private static final PerTick<String[]> LINES = new PerTick<>();
 
     private PinnedObjectiveLayer() {}
 
@@ -38,8 +40,9 @@ public final class PinnedObjectiveLayer {
         // Drawn at the HUD corners' size (HudCorners): the dust meter shares its frame, the top centre doesn't.
         HudScale scale = HudCorners.topLeftScale();
         int y = PinnedObjectiveLayout.y(DustMeterLayer.bottom(player), scale.frameFar(TopCentreLayer.bottom()), scale.frameNear(TopCentreLayer.left()));
-        graphics.drawString(font, cut(font, objective.title().getString()), x, y, Kit.CYAN);
-        graphics.drawString(font, cut(font, objective.line().getString()), x, y + PinnedObjectiveLayout.LINE, TEXT);
+        String[] lines = LINES.get(objective, () -> new String[] {cut(font, objective.title().getString()), cut(font, objective.line().getString())});
+        graphics.drawString(font, lines[0], x, y, Kit.CYAN);
+        graphics.drawString(font, lines[1], x, y + PinnedObjectiveLayout.LINE, TEXT);
         int barY = y + 2 * PinnedObjectiveLayout.LINE;
         graphics.fill(x, barY, x + PinnedObjectiveLayout.WIDTH, barY + 2, HudBackground.of(BAR_BACK));
         int filled = PinnedObjectiveLayout.filled(objective.share());
