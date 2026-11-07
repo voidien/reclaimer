@@ -7,6 +7,7 @@ import com.voidreclaimer.api.hint.HintCondition;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.dust.DustSensor;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.HelmSeat;
 import java.util.List;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -25,8 +26,10 @@ public final class HintConditions {
     public static final String TETHERED = "tethered";
     /** In low power mode: energy hit zero and hasn't yet recovered. */
     public static final String LOW_POWER = "low_power";
+    /** Sitting at a Helm. */
+    public static final String AT_HELM = "at_helm";
     /** Every built-in name, for tests that check the built-in hints name only these. */
-    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER);
+    public static final List<String> NAMES = List.of(ALWAYS, THRUSTING, DUST_SENSOR_FITTED, TOOL_FITTED, TETHERED, LOW_POWER, AT_HELM);
 
     static {
         CONDITIONS.register(ALWAYS, () -> player -> true);
@@ -35,6 +38,7 @@ public final class HintConditions {
         CONDITIONS.register(TOOL_FITTED, () -> player -> Bodies.data(player).hasInstalled(ModuleKind.TOOL, stack -> !stack.isEmpty()));
         CONDITIONS.register(TETHERED, () -> player -> player.getData(ModAttachments.TETHER).clipped());
         CONDITIONS.register(LOW_POWER, () -> player -> player.getData(ModAttachments.ENERGY).lowPower());
+        CONDITIONS.register(AT_HELM, () -> player -> player.getVehicle() instanceof HelmSeat);
     }
 
     private HintConditions() {}

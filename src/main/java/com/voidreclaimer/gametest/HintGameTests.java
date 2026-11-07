@@ -8,16 +8,22 @@ import com.voidreclaimer.hint.HintData;
 import com.voidreclaimer.hint.Hints;
 import com.voidreclaimer.network.HintPayload;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.ship.HelmBlockEntity;
+import com.voidreclaimer.ship.HelmSeat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -118,6 +124,30 @@ public final class HintGameTests {
         Hints.check(player);
         helper.assertTrue(VoidReclaimer.id("flight").equals(Hints.showing(player).id()), "the flight hint: " + Hints.showing(player));
         helper.succeed();
+    }
+
+    /** The Helm's hint waits until the player sits at a Helm, through the real chair (docs/design/ui.md, "Keys"). */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theHelmHintComesUpAtAHelm(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(193_500, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 193_500.5, 80, 2.5);
+            ResourceLocation helm = VoidReclaimer.id("helm");
+            onlyLeave(player, helm);
+            Hints.check(player);
+            helper.assertTrue(Hints.showing(player).id() == null, "shown away from a Helm: " + Hints.showing(player));
+            space.setBlockAndUpdate(pos, ModBlocks.HELM.get().defaultBlockState());
+            boolean seated = space.getBlockEntity(pos) instanceof HelmBlockEntity chair && chair.seat(player);
+            Entity seat = player.getVehicle();
+            helper.assertTrue(seated && seat instanceof HelmSeat, "not seated: " + seat);
+            Hints.check(player);
+            helper.assertTrue(helm.equals(Hints.showing(player).id()), "not shown at the Helm: " + Hints.showing(player));
+            player.stopRiding();
+            seat.discard();
+            space.removeBlock(pos, false);
+            helper.succeed();
+        });
     }
 
     /**

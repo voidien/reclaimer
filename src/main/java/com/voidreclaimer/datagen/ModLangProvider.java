@@ -961,6 +961,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hint.void_reclaimer.low_power.title", "Power exhausted");
         add("hint.void_reclaimer.low_power.text", "Thrusters, tools and the Replicator are offline until I recover. Sunlight recharges me; "
                 + "in the dark a trickle still does.");
+        add("hint.void_reclaimer.helm.title", "Helm linked");
+        add("hint.void_reclaimer.helm.text", "The mouse turns the ship. %1$s %2$s %3$s %4$s push it along my view, %5$s and %6$s up and down, "
+                + "%7$s and %8$s roll it. %9$s gets me up.");
         add("jei.void_reclaimer.time", "%s s");
         add("goggles.void_reclaimer.progress", "Progress: %s%%");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");

@@ -22,6 +22,7 @@ public final class BuiltinHints {
     public static final ResourceKey<Hint> TOOL = key("tool");
     public static final ResourceKey<Hint> TETHER = key("tether");
     public static final ResourceKey<Hint> LOW_POWER = key("low_power");
+    public static final ResourceKey<Hint> HELM = key("helm");
 
     public static final Map<ResourceKey<Hint>, Hint> ALL = all();
 
@@ -39,6 +40,10 @@ public final class BuiltinHints {
         map.put(TETHER, withKeys(TETHER, HintConditions.TETHERED, null, Optional.empty(), 30, Hint.DEFAULT_SECONDS,
                 "key.void_reclaimer.recall"));
         map.put(LOW_POWER, new Hint(id(HintConditions.LOW_POWER), Optional.empty(), Optional.empty(), 40, Hint.DEFAULT_SECONDS));
+        // The first time at a Helm: its keys aren't the body's (Shift lowers the ship, Leave Seat gets up). Long, like the flight hint.
+        map.put(HELM, withKeys(HELM, HintConditions.AT_HELM, null, Optional.empty(), 50, 30,
+                "key.forward", "key.left", "key.back", "key.right", "key.jump", "key.sneak", "key.void_reclaimer.roll_left",
+                "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat"));
         return map;
     }
 

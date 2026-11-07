@@ -1,0 +1,37 @@
+{
+  "order": 50,
+  "seconds": 30,
+  "text": {
+    "translate": "hint.void_reclaimer.helm.text",
+    "with": [
+      {
+        "keybind": "key.forward"
+      },
+      {
+        "keybind": "key.left"
+      },
+      {
+        "keybind": "key.back"
+      },
+      {
+        "keybind": "key.right"
+      },
+      {
+        "keybind": "key.jump"
+      },
+      {
+        "keybind": "key.sneak"
+      },
+      {
+        "keybind": "key.void_reclaimer.roll_left"
+      },
+      {
+        "keybind": "key.void_reclaimer.roll_right"
+      },
+      {
+        "keybind": "key.void_reclaimer.leave_seat"
+      }
+    ]
+  },
+  "when": "void_reclaimer:at_helm"
+}
