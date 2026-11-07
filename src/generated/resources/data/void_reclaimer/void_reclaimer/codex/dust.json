@@ -2,5 +2,6 @@
   "after": "void_reclaimer:awakening",
   "category": "void_reclaimer:basics",
   "icon": "void_reclaimer:metallic_grains",
-  "order": 20
+  "order": 20,
+  "uses": "void_reclaimer:metallic_grains"
 }

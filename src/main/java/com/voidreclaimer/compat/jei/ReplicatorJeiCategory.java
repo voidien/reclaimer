@@ -1,17 +1,11 @@
 package com.voidreclaimer.compat.jei;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.codex.BuiltinCodex;
-import com.voidreclaimer.client.hud.DustIcons;
-import com.voidreclaimer.dust.DustKinds;
-import net.minecraft.ChatFormatting;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import com.voidreclaimer.replicator.Milestones;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
-import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -41,10 +35,6 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
     private static final int HEIGHT = 66;
     private static final int KIT_ROW_Y = 48;
     private static final int KIT_COLUMNS = 8;
-
-    /** One dust cost: its icon, a gap, its number; then the gap to the next. */
-    private static final int COST_Y = 4;
-    private static final int COST_STEP = 30;
 
     private final IDrawable icon = new AiCoreIcon();
 
@@ -98,49 +88,15 @@ final class ReplicatorJeiCategory implements IRecipeCategory<RecipeHolder<Replic
     public void draw(RecipeHolder<ReplicatorRecipe> holder, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
         ReplicatorRecipe recipe = holder.value();
         Font font = Minecraft.getInstance().font;
-        int x = 0;
-        var access = Minecraft.getInstance().level.registryAccess();
-        for (ResourceLocation kind : costs(recipe)) {
-            DustIcons.draw(graphics, access, kind, x, COST_Y - 1, 1f);
-            graphics.drawString(font, Integer.toString(Mth.ceil(recipe.cost().get(kind))), x + DustIcons.SIZE + 1, COST_Y, 0xFF404040, false);
-            x += COST_STEP;
-        }
+        DustCostRow.draw(graphics, Minecraft.getInstance().level.registryAccess(), font, recipe.cost());
         graphics.drawString(font, Component.translatable("jei.void_reclaimer.time", Mth.ceil(recipe.ticks() / 20f)), 0, 20, 0xFF404040, false);
         graphics.drawString(font, Component.translatable("jei.void_reclaimer.unlock", Milestones.title(Minecraft.getInstance().level.registryAccess(), recipe.milestone())), 0, 34, 0xFF606060, false);
     }
 
-    /**
-     * Over a dust cost: the kind's name and how much the job needs, then where that dust is found (the owner's answers of 2026-11-07). JEI
-     * is for reading up, so it leaves out what you hold, which the Replicator shows where you make the thing.
-     */
+    /** Over a dust cost, what it is and where it's found ({@link DustCostRow#tooltip}). */
     @Override
     public void getTooltip(ITooltipBuilder tooltip, RecipeHolder<ReplicatorRecipe> holder, IRecipeSlotsView slots, double mouseX, double mouseY) {
-        var player = Minecraft.getInstance().player;
-        if (player == null || mouseY < COST_Y - 2 || mouseY >= COST_Y + DustIcons.SIZE + 1 || mouseX < 0) {
-            return;
-        }
-        List<ResourceLocation> kinds = costs(holder.value());
-        int index = (int) (mouseX / COST_STEP);
-        if (index >= kinds.size()) {
-            return;
-        }
-        ResourceLocation kind = kinds.get(index);
-        int needed = Mth.ceil(holder.value().cost().get(kind));
-        // Only over the icon and its number, as in the Replicator, not the gap before the next cost.
-        if (mouseX - index * COST_STEP < DustIcons.SIZE + 1 + Minecraft.getInstance().font.width(Integer.toString(needed))) {
-            Component name = DustKinds.name(player.registryAccess(), kind);
-            tooltip.add(Component.translatable("jei.void_reclaimer.cost_tooltip", name, needed));
-            int oneIn = DustKinds.oneCloudIn(DustKinds.all(player.registryAccess()), kind);
-            tooltip.add((oneIn == 0 ? Component.translatable("jei.void_reclaimer.cost_found.none")
-                    : oneIn == 1 ? Component.translatable("jei.void_reclaimer.cost_found.most", name)
-                    : Component.translatable("jei.void_reclaimer.cost_found", name, oneIn)).withStyle(ChatFormatting.GRAY));
-        }
-    }
-
-    /** The kinds the recipe costs, in dust kind order, each drawn {@link #COST_STEP} apart. */
-    private static List<ResourceLocation> costs(ReplicatorRecipe recipe) {
-        var access = Minecraft.getInstance().level.registryAccess();
-        return DustKinds.ordered(access, recipe.cost().amounts().keySet()).stream().filter(kind -> recipe.cost().get(kind) > 0f).toList();
+        DustCostRow.tooltip(tooltip, holder.value().cost(), mouseX, mouseY);
     }
 
     /** The category's icon: the AI core glyph ({@link BuiltinCodex#AI_CORE}), as on the Replicator's Codex page. */

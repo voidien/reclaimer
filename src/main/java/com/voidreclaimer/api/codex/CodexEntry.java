@@ -28,14 +28,17 @@ import net.minecraft.resources.ResourceLocation;
  * @param keys    the key mappings the page lists with the keys the player has bound, by name ({@code key.void_reclaimer.recall}); a
  *                name no key mapping has is left out
  * @param ponder  an item or block whose Ponder scenes the page opens
- * @param recipes an item whose recipes and uses the page opens in JEI, when JEI is installed
+ * @param recipes an item whose recipes the page opens in JEI, when JEI is installed, and whose uses too when it has no {@code uses}
  * @param category the {@link CodexCategory} the Systems list shows the page under; none, or one no pack has, puts it under "Other"
  * @param sprite  a GUI sprite drawn in place of {@code icon}'s item, 16 by 16 ({@code textures/gui/sprites/<path>.png} in a resource
  *                pack), for a system with no item of its own, such as the Replicator; one no resource pack has falls back to the item
+ * @param uses    an item whose uses the page's Uses button opens in JEI (the owner's answer of 2026-11-07: Uses as its own field); none uses
+ *                {@code recipes}
  */
 public record CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Optional<ResourceLocation> icon, List<String> keys,
                          Optional<ResourceLocation> ponder, Optional<ResourceLocation> recipes, Optional<Component> title,
-                         Optional<Component> text, Optional<ResourceKey<CodexCategory>> category, Optional<ResourceLocation> sprite) {
+                         Optional<Component> text, Optional<ResourceKey<CodexCategory>> category, Optional<ResourceLocation> sprite,
+                         Optional<ResourceLocation> uses) {
     public static final int DEFAULT_ORDER = 100;
 
     public static final Codec<CodexEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -48,7 +51,8 @@ public record CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Opti
             ComponentSerialization.CODEC.optionalFieldOf("title").forGetter(CodexEntry::title),
             ComponentSerialization.CODEC.optionalFieldOf("text").forGetter(CodexEntry::text),
             ModCodecs.key(VoidReclaimerRegistries.CODEX_CATEGORY).optionalFieldOf("category").forGetter(CodexEntry::category),
-            ModCodecs.ID.optionalFieldOf("sprite").forGetter(CodexEntry::sprite)
+            ModCodecs.ID.optionalFieldOf("sprite").forGetter(CodexEntry::sprite),
+            ModCodecs.ID.optionalFieldOf("uses").forGetter(CodexEntry::uses)
     ).apply(instance, CodexEntry::new));
 
     public CodexEntry {
@@ -66,6 +70,18 @@ public record CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Opti
                       Optional<ResourceLocation> ponder, Optional<ResourceLocation> recipes, Optional<Component> title, Optional<Component> text,
                       Optional<ResourceKey<CodexCategory>> category) {
         this(after, order, icon, keys, ponder, recipes, title, text, category, Optional.empty());
+    }
+
+    /** A page with no uses item of its own: the constructor from before {@code uses}, kept for addons that call it. */
+    public CodexEntry(Optional<ResourceKey<Milestone>> after, int order, Optional<ResourceLocation> icon, List<String> keys,
+                      Optional<ResourceLocation> ponder, Optional<ResourceLocation> recipes, Optional<Component> title, Optional<Component> text,
+                      Optional<ResourceKey<CodexCategory>> category, Optional<ResourceLocation> sprite) {
+        this(after, order, icon, keys, ponder, recipes, title, text, category, sprite, Optional.empty());
+    }
+
+    /** The item whose uses the page's Uses button opens: its own {@code uses}, else its {@code recipes} item. */
+    public Optional<ResourceLocation> usesItem() {
+        return uses.or(() -> recipes);
     }
 
     /** What the page's title says. */

@@ -44,7 +44,7 @@ public final class CodexGameTests {
                 problems.add("not loaded: " + key.location());
                 continue;
             }
-            for (ResourceLocation item : List.of(page.icon(), page.ponder(), page.recipes()).stream().flatMap(java.util.Optional::stream).toList()) {
+            for (ResourceLocation item : List.of(page.icon(), page.ponder(), page.recipes(), page.uses()).stream().flatMap(java.util.Optional::stream).toList()) {
                 if (!BuiltInRegistries.ITEM.containsKey(item)) {
                     problems.add(key.location() + ": no item " + item);
                 }
@@ -55,6 +55,11 @@ public final class CodexGameTests {
         helper.assertTrue(pack.icon().map(icon -> icon.getPath().equals("no_such_item")).orElse(false), "the unknown icon wasn't kept: " + pack.icon());
         helper.assertTrue(pack.sprite().map(sprite -> sprite.getPath().equals("no_such_sprite")).orElse(false),
                 "the pack's sprite wasn't kept: " + pack.sprite());
+        helper.assertTrue(pack.usesItem().map(uses -> uses.getPath().equals("no_such_uses_item")).orElse(false),
+                "the pack's uses item wasn't kept: " + pack.uses());
+        CodexEntry dust = pages.get(BuiltinCodex.DUST);
+        helper.assertTrue(dust != null && dust.recipes().isEmpty() && dust.usesItem().isPresent(),
+                "the Dust page has no uses item of its own: " + (dust == null ? null : dust.uses()));
         CodexEntry replicator = pages.get(BuiltinCodex.REPLICATOR);
         helper.assertTrue(replicator != null && replicator.sprite().map(sprite -> sprite.equals(BuiltinCodex.AI_CORE)).orElse(false),
                 "the Replicator's page has no AI core glyph: " + (replicator == null ? null : replicator.sprite()));
