@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.VoidReclaimer;
@@ -40,6 +41,25 @@ class CodexViewTest {
         assertEquals(List.of("key.map", "key.relic", "key.replicator", "key.recall"), CodexView.otherKeys(open, closed, ours),
                 "pages not open yet first, by page, then our keys on no page; nothing an open page lists, and nothing twice");
         assertEquals(List.of(), CodexView.otherKeys(List.of(List.of("key.map")), List.of(), List.of("key.map")), "every key on an open page");
+    }
+
+    @Test
+    void aClickFindsTheControlsRowUnderIt() {
+        int row = CodexView.KEY_ROW;
+        assertEquals(-1, CodexView.rowAt(100, 0, 5, 99), "above the table");
+        assertEquals(0, CodexView.rowAt(100, 0, 5, 100));
+        assertEquals(1, CodexView.rowAt(100, 0, 5, 100 + row));
+        assertEquals(7, CodexView.rowAt(100, 3, 5, 100 + 4 * row + row - 1), "scrolled by 3: the fifth row shown is line 7");
+        assertEquals(-1, CodexView.rowAt(100, 3, 5, 100 + 5 * row), "below the last row shown");
+        assertEquals(-1, CodexView.rowAt(100, 0, 0, 100), "no rows");
+    }
+
+    @Test
+    void onlyTheMiddleAndSideButtonsBindAKey() {
+        assertFalse(CodexView.bindsMouse(0), "left chooses a row");
+        assertFalse(CodexView.bindsMouse(1), "right gives up");
+        assertTrue(CodexView.bindsMouse(2));
+        assertTrue(CodexView.bindsMouse(4));
     }
 
     @Test
