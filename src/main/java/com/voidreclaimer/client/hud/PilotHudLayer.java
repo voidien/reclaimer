@@ -8,6 +8,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Attitude;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -56,7 +57,8 @@ public final class PilotHudLayer {
 
     /**
      * The pilot's rows for the stack right of the hotbar, lowest first, each against the screen's right edge: which ways the thrusters
-     * can turn, which ways they can push, how many there are, the ship's supplies, the two holds, then the speed or why there is none.
+     * can turn, which ways they can push, how many there are, the ship's supplies, the two holds, the speed or why there is none, then
+     * the key that gets up from the seat.
      * An axis row wider than {@code room} wraps into two.
      */
     static void pieces(Minecraft mc, int room, List<HudPiece> out) {
@@ -88,6 +90,10 @@ public final class PilotHudLayer {
         } else {
             out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.speed", String.format("%.1f", readout.speed())), COLOR_NORMAL));
         }
+        // How to get up, dim, on top: Shift is heave-down here. The key as bound, in capitals like the rows under it.
+        String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+        out.add(HudPiece.fitted(room, COLOR_DIM, true, Component.translatable("hud.void_reclaimer.pilot.leave", leave),
+                Component.translatable("hud.void_reclaimer.pilot.leave.short", leave)));
     }
 
     /**

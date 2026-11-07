@@ -480,6 +480,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_rcs_lock", "Toggle RCS Lock (ship)");
         add("key.void_reclaimer.toggle_aim_steering", "Switch Helm Steering (mouse or aim)");
         add("key.void_reclaimer.free_look", "Free Look (hold, at the Helm)");
+        add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");
+        add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
+        add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
+        add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
         add("message.void_reclaimer.mouse_steering", "Helm steering: the mouse turns the ship");
         add("message.void_reclaimer.aim_steering", "Helm steering: the ship swings to where you look");
         add("message.void_reclaimer.rcs_lock_on", "RCS lock: ON. The ship holds its heading.");
@@ -1079,7 +1083,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.helm.text_1", "The Helm is a block ship's pilot's chair. Build it in facing the way the ship's nose should point");
         add("void_reclaimer.ponder.helm.text_2", "Right-click to sit. The mouse turns the ship, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, and %7$s/%8$s roll");
         add("void_reclaimer.ponder.helm.text_3", "It flies through the ship's thrusters, and turns with its Gyroscopes and its jets off the centre of mass");
-        add("void_reclaimer.ponder.helm.text_4", "Hold %s to look around without turning the ship");
+        add("void_reclaimer.ponder.helm.text_4", "Hold %1$s to look around without turning the ship, and press %2$s to get up");
         add("void_reclaimer.ponder.shield_pylon.header", "Charging a Shield Pylon");
         add("void_reclaimer.ponder.shield_pylon.text_1", "A Shield Pylon stands in one of the planet's corner sectors, once every sector is healed and a Data Monolith stands");
         add("void_reclaimer.ponder.shield_pylon.text_2", "Set down, it shows a ghost to fill with Pylon Stone. It narrows as it rises, 60 blocks in all: only its base is shown here");

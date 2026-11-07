@@ -785,9 +785,10 @@ final class MachineScenes {
                 .placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(3, 1, 4), Direction.SOUTH));
         scene.idle(100);
 
-        scene.overlay().showText(70).text("Hold %s to look around without turning the ship", boundKeys(ModKeyMappings.FREE_LOOK)).attachKeyFrame()
+        scene.overlay().showText(90).text("Hold %1$s to look around without turning the ship, and press %2$s to get up",
+                        boundKeys(ModKeyMappings.FREE_LOOK, ModKeyMappings.LEAVE_SEAT)).attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(helm));
-        scene.idle(80);
+        scene.idle(100);
     }
 
     /** Structure {@code ponder/shield_pylon.nbt}: a pylon's base, 8 of its 60 layers, with a Receiver's shaft and a slurry pipe in the near tunnels. */

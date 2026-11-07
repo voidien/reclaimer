@@ -68,6 +68,15 @@ class HudShortFormsTest {
     }
 
     @Test
+    void theLeaveSeatLineWrapsOntoTwoRowsWithItsDefaultKey() throws Exception {
+        String text = String.format(lang().get("hud.void_reclaimer.pilot.leave.short").getAsString(), "BACKSPACE");
+        int room = HudSlots.rightOfHotbarRoom(SMALLEST_GUI);
+        int space = text.indexOf(' ');
+        assertTrue(width(text.substring(0, space)) <= room && width(text.substring(space + 1)) <= room,
+                "\"" + text + "\" should break at its first space into two rows that fit");
+    }
+
+    @Test
     void aRowShowsItsFirstFormThatFits() {
         assertEquals(0, HudPiece.firstFitting(62, 60, 40), "the full form when it fits");
         assertEquals(0, HudPiece.firstFitting(62, 62, 40), "a form exactly as wide as the room fits");

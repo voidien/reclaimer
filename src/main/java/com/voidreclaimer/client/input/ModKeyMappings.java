@@ -72,6 +72,10 @@ public final class ModKeyMappings {
     public static final KeyMapping FREE_LOOK = new KeyMapping("key.void_reclaimer.free_look",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
+    /** Gets up from a Helm: Shift is heave-down there, so leaving has its own key (docs/design/ui.md, "Keys"; the owner's answer of 2026-11-06). */
+    public static final KeyMapping LEAVE_SEAT = new KeyMapping("key.void_reclaimer.leave_seat",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
+
     /** The Helm's rotation axes; its translation axes are the movement keys. */
     public static final KeyMapping ROLL_LEFT = new KeyMapping("key.void_reclaimer.roll_left",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
@@ -108,6 +112,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_RCS_LOCK);
         event.register(TOGGLE_AIM_STEERING);
         event.register(FREE_LOOK);
+        event.register(LEAVE_SEAT);
         event.register(ROLL_LEFT);
         event.register(ROLL_RIGHT);
         event.register(PITCH_UP);
