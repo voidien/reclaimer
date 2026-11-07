@@ -287,6 +287,14 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, com.voidreclaimer.hint.HintData.STREAM_CODEC)
                     .build());
 
+    /** Per-player systems that have come online, first time ever (body/OnlineSystems), for the Codex's Journal. Persisted, kept on death, synced to the owner. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.body.OnlineSystems>> ONLINE_SYSTEMS = ATTACHMENT_TYPES.register("online_systems",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.OnlineSystems.EMPTY)
+                    .serialize(com.voidreclaimer.body.OnlineSystems.CODEC)
+                    .copyOnDeath()
+                    .sync((holder, to) -> holder == to, com.voidreclaimer.body.OnlineSystems.STREAM_CODEC)
+                    .build());
+
     /** The Replicator designs unlocked but not yet shown in its list (replicator/NewDesigns). Persisted, kept on death, synced to the owner. */
     public static final Supplier<AttachmentType<com.voidreclaimer.replicator.NewDesigns>> NEW_DESIGNS = ATTACHMENT_TYPES.register("new_designs",
             () -> AttachmentType.builder(() -> com.voidreclaimer.replicator.NewDesigns.EMPTY)
