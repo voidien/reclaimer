@@ -84,22 +84,24 @@ public final class ModuleWheelScreen extends Screen {
             double angle = Math.atan2(dy, dx) + Math.PI / 2 + Math.PI / count;
             hovered = Math.floorMod((int) Math.floor(angle / (Mth.TWO_PI / count)), count);
         }
-        graphics.drawCenteredString(font, title, cx, cy - RADIUS - 30, 0xFF7FD4FF);
+        // Over the world, so the words sit on the kit's plates.
+        Kit.label(graphics, font, title, cx - font.width(title) / 2, cy - RADIUS - 30, Kit.ACCENT);
         for (int i = 0; i < count; i++) {
             double a = -Math.PI / 2 + i * Mth.TWO_PI / count;
             int ix = cx + (int) Math.round(Math.cos(a) * RADIUS);
             int iy = cy + (int) Math.round(Math.sin(a) * RADIUS);
             boolean active = i == view.data().activeTool();
-            int bg = i == hovered ? 0xE02E4A5E : 0xC0101418;
-            graphics.fill(ix - 13, iy - 13, ix + 13, iy + 13, bg);
-            graphics.renderOutline(ix - 13, iy - 13, 26, 26, active ? 0xFF7FD4FF : 0xFF3A4A5A);
+            // A kit cell: the dark outline, a steel rim (cyan on the active tool), the plum inside (the selected row's blue under the mouse).
+            graphics.fill(ix - 14, iy - 14, ix + 14, iy + 14, Kit.OUTLINE);
+            graphics.fill(ix - 13, iy - 13, ix + 13, iy + 13, i == hovered ? Kit.ROW_SELECTED : Kit.INSET);
+            graphics.renderOutline(ix - 13, iy - 13, 26, 26, active ? Kit.CYAN : Kit.RIM);
             ItemStack tool = view.data().module(tools.get(i));
             if (!tool.isEmpty()) {
                 graphics.renderItem(tool, ix - 8, iy - 8);
             }
             if (i == hovered) {
                 Component name = tool.isEmpty() ? Component.translatable("body.void_reclaimer.empty_mount", BodyPanel.socketName(tools.get(i).socket())) : tool.getHoverName();
-                graphics.drawCenteredString(font, name, cx, cy + RADIUS + 22, 0xFFDDE6EE);
+                Kit.label(graphics, font, name, cx - font.width(name) / 2, cy + RADIUS + 22, Kit.TEXT);
             }
         }
         graphics.fill(cx - 1, cy - 1, cx + 1, cy + 1, 0xFFFFFFFF);
