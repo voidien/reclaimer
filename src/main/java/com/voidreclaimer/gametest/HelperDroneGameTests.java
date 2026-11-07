@@ -5,6 +5,7 @@ import com.voidreclaimer.helper.Ferry;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperDroneItem;
 import com.voidreclaimer.helper.HelperLinks;
+import com.voidreclaimer.helper.HelperStatus;
 import com.voidreclaimer.launch.LaunchComplex;
 import com.voidreclaimer.launch.LaunchControllerBlockEntity;
 import com.voidreclaimer.launch.LaunchPad;
@@ -134,6 +135,34 @@ public final class HelperDroneGameTests {
             removeDrones(level, pos);
             player.discard();
             helper.succeed();
+        });
+    }
+
+    /**
+     * UI 6.2: a drone's links and the word over it reach the client through its synced data. A ferry with nothing to take works, then
+     * waits; a half-linked drone is idle.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aDronesLinksAndMarkAreSynced(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_700, Y, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            removeDrones(level, pos);
+            BlockPos a = pos, b = pos.east(6);
+            chest(level, a);
+            chest(level, b);
+            HelperLinks links = HelperLinks.EMPTY.withSource(a).withDestination(b);
+            HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(3)).add(0, 2, 0), links, null);
+            HelperLinks half = HelperLinks.EMPTY.withMine(pos.north(3));
+            HelperDrone idle = HelperDrone.spawn(level, Vec3.atCenterOf(pos.west(3)).add(0, 2, 0), half, null);
+            helper.assertTrue(links.equals(drone.syncedLinks()), "synced links: " + drone.syncedLinks());
+            helper.assertTrue(half.equals(idle.syncedLinks()), "a miner's synced links: " + idle.syncedLinks());
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(drone.mark() == HelperStatus.WORKING, "a linked drone on its way: " + drone.mark()))
+                    .thenExecute(() -> helper.assertTrue(idle.mark() == HelperStatus.IDLE, "a half-linked drone: " + idle.mark()))
+                    .thenWaitUntil(() -> helper.assertTrue(drone.mark() == HelperStatus.WAITING, "nothing to take: " + drone.mark() + ", " + drone.phase()))
+                    .thenExecute(() -> removeDrones(level, pos))
+                    .thenSucceed();
         });
     }
 

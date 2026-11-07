@@ -78,6 +78,12 @@ public class HelperDrone extends Entity implements GeoEntity {
     private static final EntityDataAccessor<Byte> MINE_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> COLLECT_PHASE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> HOLDING = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BOOLEAN);
+    /** The links and the status, for the marks a held Helper Drone item shows (UI 6.2); the client knows nothing else of the job. */
+    private static final EntityDataAccessor<Optional<BlockPos>> LINK_SOURCE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<Optional<BlockPos>> LINK_DESTINATION = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<Optional<BlockPos>> LINK_MINE = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<Optional<BlockPos>> LINK_COLLECT = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<Byte> STATUS = SynchedEntityData.defineId(HelperDrone.class, EntityDataSerializers.BYTE);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.idle");
     private static final RawAnimation THRUST = RawAnimation.begin().thenLoop("animation.void_reclaimer.mining_probe.thrust");
     /** Ticks between two looks at what charges the battery. */
@@ -127,7 +133,7 @@ public class HelperDrone extends Entity implements GeoEntity {
     public static HelperDrone spawn(ServerLevel level, Vec3 pos, HelperLinks links, @Nullable UUID owner) {
         HelperDrone drone = new HelperDrone(ModEntities.HELPER_DRONE.get(), level);
         drone.setPos(pos.x, pos.y, pos.z);
-        drone.links = links;
+        drone.setLinks(links);
         drone.owner = owner;
         if (links.collecting()) {
             drone.setCollectPhase(Collecting.after(Collecting.Phase.IDLE, Collecting.Action.NONE, links.complete(), false, false, false, false, false));
@@ -146,6 +152,44 @@ public class HelperDrone extends Entity implements GeoEntity {
         builder.define(MINE_PHASE, (byte) Mining.Phase.IDLE.ordinal());
         builder.define(COLLECT_PHASE, (byte) Collecting.Phase.IDLE.ordinal());
         builder.define(HOLDING, false);
+        builder.define(LINK_SOURCE, Optional.empty());
+        builder.define(LINK_DESTINATION, Optional.empty());
+        builder.define(LINK_MINE, Optional.empty());
+        builder.define(LINK_COLLECT, Optional.empty());
+        builder.define(STATUS, (byte) HelperStatus.IDLE.ordinal());
+    }
+
+    /** Sets the links and syncs them, so the client can show them and animate the right job. */
+    private void setLinks(HelperLinks links) {
+        this.links = links;
+        entityData.set(LINK_SOURCE, links.source());
+        entityData.set(LINK_DESTINATION, links.destination());
+        entityData.set(LINK_MINE, links.mine());
+        entityData.set(LINK_COLLECT, links.collect());
+    }
+
+    /** The links as synced: the same as {@link #links()} on the server, and the only copy on the client. */
+    public HelperLinks syncedLinks() {
+        return new HelperLinks(entityData.get(LINK_SOURCE), entityData.get(LINK_DESTINATION), entityData.get(LINK_MINE), entityData.get(LINK_COLLECT));
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        super.onSyncedDataUpdated(accessor);
+        if (level().isClientSide && (accessor == LINK_SOURCE || accessor == LINK_DESTINATION || accessor == LINK_MINE || accessor == LINK_COLLECT)) {
+            links = syncedLinks();
+        }
+    }
+
+    /** What the drone's mark says, as synced from the server's last tick. */
+    public HelperStatus mark() {
+        return HelperStatus.byId(entityData.get(STATUS));
+    }
+
+    private HelperStatus markNow() {
+        boolean waiting = links.collecting() ? collectPhase() == Collecting.Phase.WAITING
+                : links.mining() ? minePhase() == Mining.Phase.WAITING : phase() == Ferry.Phase.WAITING;
+        return HelperStatus.of(links.complete(), waiting, route.blocked(), home != null, home != null && home.reachedFrom(position()));
     }
 
     public Collecting.Phase collectPhase() {
@@ -315,6 +359,7 @@ public class HelperDrone extends Entity implements GeoEntity {
             tickFerry(server);
         }
         battery = HelperBattery.next(battery, charging, 0f, Config.HELPER_BATTERY_CAPACITY.get().floatValue());
+        entityData.set(STATUS, (byte) markNow().ordinal());
     }
 
     /**
@@ -675,7 +720,7 @@ public class HelperDrone extends Entity implements GeoEntity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        links = tag.contains("links") ? HelperLinks.CODEC.parse(NbtOps.INSTANCE, tag.get("links")).result().orElse(HelperLinks.EMPTY) : HelperLinks.EMPTY;
+        setLinks(tag.contains("links") ? HelperLinks.CODEC.parse(NbtOps.INSTANCE, tag.get("links")).result().orElse(HelperLinks.EMPTY) : HelperLinks.EMPTY);
         carried = tag.contains("carried") ? ItemStack.parseOptional(registryAccess(), tag.getCompound("carried")) : ItemStack.EMPTY;
         wait = tag.getInt("wait");
         owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;

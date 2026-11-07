@@ -141,6 +141,7 @@ public final class HelperSteeringGameTests {
                 helper.assertTrue(drone.phase() == Ferry.Phase.TO_DESTINATION, "phase: " + drone.phase());
                 helper.assertTrue(drone.blocked(), "the drone should have given up, at " + drone.position());
                 helper.assertTrue(statusKey(drone).endsWith(".status.blocked"), "status: " + statusKey(drone));
+                helper.assertTrue(drone.mark() == com.voidreclaimer.helper.HelperStatus.BLOCKED, "mark: " + drone.mark());
                 helper.assertTrue(!drone.moving(), "a blocked drone still shows thrust");
                 helper.assertTrue(drone.carried().getCount() == 5, "cargo: " + drone.carried());
                 Vec3 held = drone.position();
