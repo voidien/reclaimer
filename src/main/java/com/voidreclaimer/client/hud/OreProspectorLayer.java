@@ -46,6 +46,8 @@ public final class OreProspectorLayer {
 
     private static List<OreProspector.Mark> marks = List.of();
     private static long heardAt;
+    /** The marks nearest first, the nearest few labelled: sorted, coloured and measured once a tick. */
+    private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
     private static int pingIn;
     /** The ore the ping follows, or null for the nearest of any kind. It stays picked with none in reach, and the ping waits for one. */
     private static Block followed;
@@ -71,19 +73,17 @@ public final class OreProspectorLayer {
             return;
         }
         Vec3 eyes = mc.getCameraEntity().getEyePosition();
-        List<OreProspector.Mark> nearest = marks.stream().sorted(Comparator.comparingDouble(mark -> mark.at().distToCenterSqr(eyes))).toList();
+        List<EdgeMark> shown = SHOWN.get(mc.getCameraEntity(), () -> EdgeMark.nearestFirst(marks, eyes, LABELLED, mark -> Vec3.atCenterOf(mark.at()),
+                mark -> FastColor.ARGB32.lerp(PALER, 0xFF000000 | mark.block().defaultMapColor().col, 0xFFFFFFFF),
+                (mark, distance) -> Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), distance), mc.font::width));
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         List<int[]> labels = new ArrayList<>();
-        for (int i = 0; i < nearest.size(); i++) {
-            OreProspector.Mark mark = nearest.get(i);
-            int colour = FastColor.ARGB32.lerp(PALER, 0xFF000000 | mark.block().defaultMapColor().col, 0xFFFFFFFF);
-            Vec3 at = Vec3.atCenterOf(mark.at());
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), at.subtract(eyes).normalize(), mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
-            MarkerShape.ORE.draw(graphics, point.x(), point.y(), colour);
-            if (i < LABELLED) {
-                Component label = Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), Math.round(at.distanceTo(eyes)));
-                int textWidth = mc.font.width(label);
+        for (EdgeMark mark : shown) {
+            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
+            MarkerShape.ORE.draw(graphics, point.x(), point.y(), mark.colour());
+            if (mark.label() != null) {
+                int textWidth = mark.labelWidth();
                 int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
                 int step = point.y() > height / 2 ? -LINE : LINE;
                 int y = point.y() + (step < 0 ? -12 : 5);
@@ -94,7 +94,7 @@ public final class OreProspectorLayer {
                     }
                 }
                 labels.add(new int[] {x, y, textWidth});
-                graphics.drawString(mc.font, label, x, y, colour);
+                graphics.drawString(mc.font, mark.label(), x, y, mark.colour());
             }
         }
     }

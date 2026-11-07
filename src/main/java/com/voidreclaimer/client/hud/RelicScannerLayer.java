@@ -30,6 +30,8 @@ public final class RelicScannerLayer {
 
     private static List<RelicScanner.Mark> marks = List.of();
     private static long heardAt;
+    /** The marks and their labels, measured once a tick. */
+    private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
 
     private RelicScannerLayer() {}
 
@@ -47,16 +49,21 @@ public final class RelicScannerLayer {
             return;
         }
         Vec3 eyes = player.getEyePosition();
-        for (RelicScanner.Mark mark : marks) {
-            Vec3 at = Vec3.atCenterOf(mark.at());
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), at.subtract(eyes).normalize(), mc.options.fov().get(),
+        List<EdgeMark> shown = SHOWN.get(player, () -> EdgeMark.nearestFirst(marks, eyes, marks.size(), mark -> Vec3.atCenterOf(mark.at()), mark -> COLOUR,
+                (mark, distance) -> Component.translatable("hud.void_reclaimer.relic_scanner", Component.translatable("hud.void_reclaimer.relic_scanner." + size(mark)), distance),
+                mc.font::width));
+        for (EdgeMark mark : shown) {
+            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), mc.options.fov().get(),
                     graphics.guiWidth(), graphics.guiHeight(), MARGIN, BOTTOM_MARGIN);
             MarkerShape.RELIC.draw(graphics, point.x(), point.y(), COLOUR);
-            String size = RelicScanner.Size.values()[Mth.clamp(mark.size(), 0, RelicScanner.Size.values().length - 1)].name().toLowerCase(Locale.ROOT);
-            Component label = Component.translatable("hud.void_reclaimer.relic_scanner", Component.translatable("hud.void_reclaimer.relic_scanner." + size), Math.round(at.distanceTo(eyes)));
-            int width = mc.font.width(label);
-            graphics.drawString(mc.font, label, Mth.clamp(point.x() - width / 2, 2, graphics.guiWidth() - width - 2), point.y() + 5, COLOUR);
+            int width = mark.labelWidth();
+            graphics.drawString(mc.font, mark.label(), Mth.clamp(point.x() - width / 2, 2, graphics.guiWidth() - width - 2), point.y() + 5, COLOUR);
         }
+    }
+
+    /** The wreck's size as its lang key ends, the largest for a size this version doesn't know. */
+    private static String size(RelicScanner.Mark mark) {
+        return RelicScanner.Size.values()[Mth.clamp(mark.size(), 0, RelicScanner.Size.values().length - 1)].name().toLowerCase(Locale.ROOT);
     }
 
     @SubscribeEvent
