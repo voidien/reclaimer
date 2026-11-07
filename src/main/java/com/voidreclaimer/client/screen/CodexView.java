@@ -324,9 +324,13 @@ final class CodexView {
                 .flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new);
     }
 
-    /** The item whose recipes {@code page} opens, when there is a recipe viewer (JEI) to open them in (UI 4.2c). */
+    /**
+     * The item whose recipes {@code page} opens, when there is a recipe viewer (JEI) to open them in (UI 4.2c) and it shows one now: not
+     * while the item's only recipes are the Replicator's locked ones (UI 4.6b).
+     */
     static Optional<ItemStack> recipes(CodexEntry page) {
-        return RecipeViewer.present() ? page.recipes().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new) : Optional.empty();
+        return RecipeViewer.present() ? page.recipes().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).filter(RecipeViewer::hasRecipes)
+                : Optional.empty();
     }
 
     /** Opens {@code stack}'s Ponder scenes; Ponder's back button and Esc come back here. */
