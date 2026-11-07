@@ -543,6 +543,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.steer_mouse.short", "STR MOUSE");
         add("hud.void_reclaimer.pilot.steer_aim", "Steering AIM");
         add("hud.void_reclaimer.pilot.steer_aim.short", "STR AIM");
+        add("hud.void_reclaimer.pilot.vertical", "Vertical %s b/s");
+        add("hud.void_reclaimer.pilot.vertical.short", "VS %s");
         add("hud.void_reclaimer.pilot.heading", "HDG %s");
         add("hud.void_reclaimer.pilot.tilt", "PIT %s ROL %s");
         add(ModItems.TERRAFORMING_SPIRE.get(), "Terraforming Spire");

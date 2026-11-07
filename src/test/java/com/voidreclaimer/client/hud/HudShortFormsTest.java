@@ -31,7 +31,8 @@ class HudShortFormsTest {
             Map.entry("hud.void_reclaimer.pilot.no_ship.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.no_thrusters.short", new Object[0]),
             Map.entry("hud.void_reclaimer.pilot.steer_mouse.short", new Object[0]),
-            Map.entry("hud.void_reclaimer.pilot.steer_aim.short", new Object[0]));
+            Map.entry("hud.void_reclaimer.pilot.steer_aim.short", new Object[0]),
+            Map.entry("hud.void_reclaimer.pilot.vertical.short", new Object[] {"-999.9"}));
     /** The smallest GUI the HUD is laid out for. */
     private static final int SMALLEST_GUI = 320;
 
@@ -133,10 +134,10 @@ class HudShortFormsTest {
                 width += c == 'I' ? 4 : 2;
             } else if (c == ':' || c == '.') {
                 width += 2;
-            } else if (c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '%' || c == '/') {
+            } else if (c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '%' || c == '/' || c == '+' || c == '-') {
                 width += 6;
             } else {
-                throw new IllegalArgumentException("no width known for '" + c + "' in \"" + text + "\": a short form is capitals, digits and %");
+                throw new IllegalArgumentException("no width known for '" + c + "' in \"" + text + "\": a short form is capitals, digits, signs and %");
             }
         }
         return width;
