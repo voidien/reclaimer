@@ -7,6 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class OrbitStateTest {
+    /** The owner's call (2026-11-06): the orbit key toggles, it is not held. */
+    @Test
+    void theKeySwitchesItOnAndOffInThirdPersonOnly() {
+        assertTrue(OrbitState.nextOn(false, 1, true), "a press turns it on");
+        assertFalse(OrbitState.nextOn(true, 1, true), "a second press turns it off");
+        assertTrue(OrbitState.nextOn(true, 0, true), "it stays on with no press");
+        assertFalse(OrbitState.nextOn(false, 2, true), "two presses in a tick cancel out");
+        assertFalse(OrbitState.nextOn(false, 1, false), "a press in first person does nothing");
+        assertFalse(OrbitState.nextOn(true, 0, false), "first person turns it off");
+    }
+
     @Test
     void mouseMovementOrbitsOnlyWhileHeld() {
         OrbitState state = new OrbitState();

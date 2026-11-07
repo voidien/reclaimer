@@ -56,9 +56,9 @@ public final class ModKeyMappings {
     public static final KeyMapping MODULE_WHEEL = new KeyMapping("key.void_reclaimer.module_wheel",
             SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
-    /** Hold, in third person, and move the mouse to orbit the camera round the body (middle mouse by default). */
+    /** Press, in third person, to orbit the camera round the body with the mouse, and again to stop (O by default). */
     public static final KeyMapping ORBIT_CAMERA = new KeyMapping("key.void_reclaimer.orbit_camera",
-            KeyConflictContext.IN_GAME, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, CATEGORY);
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
 
     /** Opens the full-window body assembly view. Unbound by default: the Body tab has a button for it. */
     public static final KeyMapping ASSEMBLY = new KeyMapping("key.void_reclaimer.assembly",

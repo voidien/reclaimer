@@ -90,7 +90,7 @@ public final class ClientConfig {
                         + " while the vessel rolls around it.")
                 .define("shipViewRoll", true);
         ORBIT_SENSITIVITY = BUILDER
-                .comment("Orbit camera (hold the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.")
+                .comment("Orbit camera (the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.")
                 .defineInRange("orbitSensitivity", 1.0, 0.1, 3.0);
         ORBIT_INVERT_Y = BUILDER.comment("Orbit camera: swap the mouse's up and down.").define("orbitInvertY", false);
         BUILDER.pop();

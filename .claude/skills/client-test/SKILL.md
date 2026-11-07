@@ -43,7 +43,7 @@ Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). With a re
 - Don't drive a body at a ship you mean to sit in: a body pushes ships now.
 
 ## Test client helper commands
-`tools/client-test/xt.py` has `chord ctrl+f` (modifiers plus a key), `type "text" 0.3` (a gap between keys, for boxes that refilter on every key) and `mdrag DX DY [steps [shot.png]]` (hold the middle mouse button and move; the optional PNG is taken while the button is held, which is how the orbit camera was checked).
+`tools/client-test/xt.py` has `chord ctrl+f` (modifiers plus a key), `type "text" 0.3` (a gap between keys, for boxes that refilter on every key) and `mdrag DX DY [steps [shot.png]]` (hold the middle mouse button and move; the optional PNG is taken while the button is held) and `move DX DY` (move the pointer). The orbit camera is a toggle on O since UI 5.4: `quick.sh key F5`, `quick.sh key o`, then `xt.py move 60 0` a few times swings it round the body. A run directory from before 5.4 keeps middle mouse in `run/options.txt` (`key_key.void_reclaimer.orbit_camera`).
 
 ## Photo mode as a diagnostic
 F8 (photo mode), then G: exact facts about whatever the camera looks at, read from the server. Enter saves `run/screenshots/photo_<time>.png` and a `.txt` beside it with the full facts: read the text file instead of guessing from pixels.
