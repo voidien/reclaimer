@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import java.util.List;
 
 /**
  * Edge-pinned markers for the nearest stations of this level, name and distance, like the death marker. Stations within
@@ -18,9 +19,11 @@ import net.minecraft.world.phys.Vec3;
 public final class StationMarkerLayer {
     static final double ARRIVED = 24.0;
     static final int MOST = 3;
-    private static final int COLOR = 0x9FE8FF;
+    private static final int COLOR = 0xFF9FE8FF;
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
+    /** The nearest few stations and their labels, found and measured once a tick. */
+    private static final PerTick<List<EdgeMark>> SHOWN = new PerTick<>();
 
     private StationMarkerLayer() {}
 
@@ -34,17 +37,17 @@ public final class StationMarkerLayer {
         Font font = mc.font;
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        for (StationList.Entry station : stations.farthestFirstNearest(eyes, ARRIVED, MOST)) {
-            Vec3 target = station.position();
-            double distance = eyes.distanceTo(target);
-            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), target.subtract(eyes).normalize(),
+        List<EdgeMark> shown = SHOWN.get(player, () -> EdgeMark.nearestFirst(stations.farthestFirstNearest(eyes, ARRIVED, MOST), eyes, MOST,
+                StationList.Entry::position, station -> COLOR,
+                (station, distance) -> Component.translatable("hud.void_reclaimer.station_marker", station.name(), distance), font::width));
+        for (EdgeMark station : shown) {
+            ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), station.at().subtract(eyes).normalize(),
                     mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
             MarkerShape.STATION.draw(graphics, point.x(), point.y(), COLOR);
-            Component label = Component.translatable("hud.void_reclaimer.station_marker", station.name(), Math.round(distance));
-            int textWidth = font.width(label);
+            int textWidth = station.labelWidth();
             int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
             int textY = point.y() + (point.y() > height / 2 ? -12 : 5);
-            graphics.drawString(font, label, textX, textY, COLOR);
+            graphics.drawString(font, station.label(), textX, textY, COLOR);
         }
     }
 }
