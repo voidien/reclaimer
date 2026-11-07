@@ -242,11 +242,17 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return HEIGHT + 2 * margin;
     }
 
-    /** The recipe result, queued job or output item under the mouse, or null. Locked recipes show no item. */
+    /**
+     * The recipe result, queued job or output item under the mouse, or on the Body tab a part (UI 4.6c), or null. Locked recipes show no
+     * item.
+     */
     @Nullable
     public ItemHit itemAt(double mouseX, double mouseY) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || tab == bodyTab || tab == logsTab) {
+        if (player != null && tab == bodyTab) {
+            return bodyPanel.itemAt(mouseX, mouseY);
+        }
+        if (player == null || tab == logsTab) {
             // The Codex draws no queue or output: their places hold its own text.
             return null;
         }
