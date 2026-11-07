@@ -31,6 +31,9 @@ public final class HintCardLayer {
     @Nullable
     private static ClientPacketListener connection;
     private static long shownAt;
+    /** The last frame the card was looked at, and how long it has waited behind the docking readout: that time doesn't count. */
+    private static long lastFrameAt;
+    private static long heldMs;
     private static List<FormattedCharSequence> title = List.of();
     private static List<FormattedCharSequence> text = List.of();
     /** The card width the lines were split for, or -1 to split them again. */
@@ -44,6 +47,8 @@ public final class HintCardLayer {
             showing = payload.id();
             connection = Minecraft.getInstance().getConnection();
             shownAt = Util.getMillis();
+            lastFrameAt = shownAt;
+            heldMs = 0;
             splitFor = -1;
         } else if (payload.id().equals(showing)) {
             showing = null;
@@ -57,7 +62,11 @@ public final class HintCardLayer {
         Minecraft mc = Minecraft.getInstance();
         Hint hint = mc.level == null || mc.getConnection() != connection ? null
                 : mc.level.registryAccess().registry(VoidReclaimerRegistries.HINT).map(hints -> hints.get(showing)).orElse(null);
-        if (hint == null || Util.getMillis() - shownAt >= HintCardLayout.lastsMs(hint.seconds(), mc.options.notificationDisplayTime().get())) {
+        long now = Util.getMillis();
+        long frameMs = now - lastFrameAt;
+        lastFrameAt = now;
+        if (hint == null
+                || now - shownAt - heldMs >= HintCardLayout.lastsMs(hint.seconds(), mc.options.notificationDisplayTime().get())) {
             showing = null;
             return;
         }
@@ -73,6 +82,11 @@ public final class HintCardLayer {
             splitFor = width;
         }
         int height = HintCardLayout.height(title.size(), text.size());
+        if (DockingLayer.shows(mc) && HintCardLayout.reaches(graphics.guiHeight(), height, DockingLayer.bottom(graphics.guiHeight()))) {
+            // The docking readout matters more on the way in: the card waits behind it, its time held, and shows once the readout goes.
+            heldMs += frameMs;
+            return;
+        }
         int x = (graphics.guiWidth() - width) / 2;
         int y = HintCardLayout.y(graphics.guiHeight(), height);
         Kit.card(graphics, x, y, width, height);

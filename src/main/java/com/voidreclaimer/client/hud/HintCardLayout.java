@@ -46,6 +46,14 @@ public final class HintCardLayout {
         return guiHeight - ABOVE - height;
     }
 
+    /**
+     * Whether a card {@code height} tall would reach up into a block centred over it whose bottom edge is {@code blockBottom}, as the
+     * docking readout under the crosshair does on a screen under about 360 GUI px tall. The card then waits until the block goes.
+     */
+    public static boolean reaches(int guiHeight, int height, int blockBottom) {
+        return y(guiHeight, height) < blockBottom;
+    }
+
     /** How long a card stays, in milliseconds: its seconds, times the player's Notification Time (Accessibility settings). */
     public static long lastsMs(int seconds, double notificationTime) {
         return Math.round(seconds * 1000.0 * notificationTime);

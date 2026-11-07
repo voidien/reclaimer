@@ -78,14 +78,10 @@ public final class DockingLayer {
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || !(mc.player instanceof LocalPlayer player)
-                || !ClientPilotController.isPiloting(player)) {
+        if (!shows(mc)) {
             return;
         }
         DockingApproach approach = ClientPilotController.readout().approach();
-        if (approach == null) {
-            return;
-        }
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         Font font = mc.font;
@@ -123,9 +119,20 @@ public final class DockingLayer {
         return Math.max(0, room);
     }
 
+    /** Whether the block is drawn this frame: at a Helm, with a clamp's way in ahead, the GUI and the debug screen not over it. */
+    static boolean shows(Minecraft mc) {
+        return !mc.options.hideGui && !mc.getDebugOverlay().showDebugScreen() && mc.player instanceof LocalPlayer player
+                && ClientPilotController.isPiloting(player) && ClientPilotController.readout().approach() != null;
+    }
+
     /** Where the block's first row goes on a screen {@code height} GUI px tall. */
     static int top(int height) {
         return height / 2 + BELOW_CENTRE;
+    }
+
+    /** The bottom edge of the block's last row. */
+    static int bottom(int height) {
+        return top(height) + ROWS * HudPiece.ROW;
     }
 
     /** The block's rows, top first. */
