@@ -22,7 +22,6 @@ public final class ShellPickerScreen extends Screen {
     private static final int ROWS_ON_A_PAGE = 8;
     private static final int TOP_MARGIN = 24;
     private static final int BOTTOM_MARGIN = 28;
-    private static final int TEXT = 0xCFE8FF;
     private static final double SEAT_DISTANCE_SQR = 64.0;
     /** One button of a row's orders. */
     private static final int ORDER_WIDTH = 20;
@@ -116,7 +115,7 @@ public final class ShellPickerScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        Kit.label(graphics, font, title, left + 10, top + 8, 0xFF000000 | TEXT);
+        Kit.label(graphics, font, title, left + 10, top + 8, Kit.ACCENT);
     }
 
     @Override

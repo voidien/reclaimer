@@ -16,9 +16,6 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
     private static final int WIDTH = 176;
     private static final int HEIGHT = 190;
     private static final int LOCKED = 0xB00C1218;
-    private static final int TEXT = 0xCFE8FF;
-    private static final int DIM = 0x8899AA;
-    private static final int ACCENT = 0xB9A2FF;
     private static final int LINE = 11;
 
     private Button raise;
@@ -78,14 +75,14 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> implem
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 8, 6, ACCENT, false);
+        graphics.drawString(font, title, 8, 6, Kit.ACCENT, false);
         int trust = menu.value(MonolithMenu.TRUST);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.power", menu.value(MonolithMenu.POWER)), 8, 20, TEXT, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.power", menu.value(MonolithMenu.POWER)), 8, 20, Kit.TEXT, false);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.trust", trust, Trust.MOST,
-                Component.translatable("screen.void_reclaimer.monolith.trust." + Trust.word(trust))), 8, 20 + LINE, TEXT, false);
+                Component.translatable("screen.void_reclaimer.monolith.trust." + Trust.word(trust))), 8, 20 + LINE, Kit.TEXT, false);
         graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.houses", menu.value(MonolithMenu.HOUSES), menu.value(MonolithMenu.HOUSES_ALLOWED),
-                menu.value(MonolithMenu.VILLAGERS)), 8, 20 + 2 * LINE, TEXT, false);
-        graphics.drawString(font, archive(), 8, 20 + 3 * LINE, TEXT, false);
-        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.tributes"), 8, 68, DIM, false);
+                menu.value(MonolithMenu.VILLAGERS)), 8, 20 + 2 * LINE, Kit.TEXT, false);
+        graphics.drawString(font, archive(), 8, 20 + 3 * LINE, Kit.TEXT, false);
+        graphics.drawString(font, Component.translatable("screen.void_reclaimer.monolith.tributes"), 8, 68, Kit.DIM, false);
     }
 }

@@ -43,9 +43,6 @@ public final class DeathScreenCores {
     private static final int CARD_HEIGHT = 28;
     private static final int GAP = 4;
     private static final int RIGHT_OF_CARDS = X + CARD_WIDTH + GAP * 2;
-    private static final int TEXT = 0xFFE6F2FF;
-    private static final int DIM = 0xFF8899AA;
-    private static final int ACCENT = 0xFF7FD4FF;
     private static final int MORE_HEIGHT = 12;
 
     private static Choice selected = Choice.SPAWN;
@@ -91,10 +88,10 @@ public final class DeathScreenCores {
             // The kit's colours: a card is a small inset, steel-edged, lit when chosen.
             int back = chosen ? Kit.ROW_SELECTED : isHoveredOrFocused() ? Kit.ROW : Kit.INSET;
             graphics.fill(getX(), getY(), getX() + width, getY() + height, 0xF0000000 | (back & 0xFFFFFF));
-            graphics.renderOutline(getX(), getY(), width, height, chosen ? ACCENT : Kit.RIM);
+            graphics.renderOutline(getX(), getY(), width, height, chosen ? Kit.ACCENT : Kit.RIM);
             Font font = Minecraft.getInstance().font;
-            graphics.drawString(font, name, getX() + 6, getY() + 5, chosen ? TEXT : 0xFFCFD8E0, false);
-            graphics.drawString(font, detail, getX() + 6, getY() + 16, DIM, false);
+            graphics.drawString(font, name, getX() + 6, getY() + 5, Kit.TEXT, false);
+            graphics.drawString(font, detail, getX() + 6, getY() + 16, Kit.DIM, false);
         }
 
         @Override
@@ -134,9 +131,9 @@ public final class DeathScreenCores {
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             graphics.fill(getX(), getY(), getX() + width, getY() + height, 0xF0000000 | ((isHoveredOrFocused() ? Kit.ROW : Kit.INSET) & 0xFFFFFF));
-            graphics.renderOutline(getX(), getY(), width, height, isHoveredOrFocused() ? ACCENT : Kit.RIM);
+            graphics.renderOutline(getX(), getY(), width, height, isHoveredOrFocused() ? Kit.ACCENT : Kit.RIM);
             Font font = Minecraft.getInstance().font;
-            graphics.drawCenteredString(font, getMessage(), getX() + width / 2, getY() + 2, ACCENT);
+            graphics.drawCenteredString(font, getMessage(), getX() + width / 2, getY() + 2, Kit.ACCENT);
         }
 
         @Override
@@ -268,10 +265,10 @@ public final class DeathScreenCores {
         int width = event.getScreen().width - left - GAP;
         int line = 0;
         for (var text : font.split(Component.translatable("screen.void_reclaimer.respawn.ai_line"), width)) {
-            graphics.drawCenteredString(font, text, left + width / 2, 116 + line++ * font.lineHeight, DIM);
+            graphics.drawCenteredString(font, text, left + width / 2, 116 + line++ * font.lineHeight, Kit.DIM);
         }
         if (!cards.isEmpty()) {
-            graphics.drawString(font, Component.translatable("screen.void_reclaimer.respawn.title"), X, TOP - 12, ACCENT);
+            graphics.drawString(font, Component.translatable("screen.void_reclaimer.respawn.title"), X, TOP - 12, Kit.ACCENT);
         }
     }
 }

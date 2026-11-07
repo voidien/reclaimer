@@ -60,10 +60,6 @@ final class BodyPanel {
     private static final int MIN_TREE_ROWS = 3;
     /** Room under the tree for its summary and page lines. */
     private static final int FOOTER = 24;
-    private static final int TEXT = 0xFFDDE6EE;
-    private static final int DIM = 0xFF7A8794;
-    private static final int ACCENT = 0xFF7FD4FF;
-    private static final int WARN = 0xFFFF6060;
     private static final int[] ACCENTS = {0x7FD4FF, 0xF2C14E, 0xFFB347, 0x7CFC8A, 0x5EEAD4, 0xC792EA, 0xFF6B6B, 0xFFFFFF};
 
     private final Font font;
@@ -201,13 +197,13 @@ final class BodyPanel {
             }
             int indent = x + 2 + 8 * Math.min(row.depth(), 4);
             boolean filled = !view.data().section(socketId).isEmpty();
-            graphics.fill(indent, ry + 3, indent + 5, ry + 8, filled ? ACCENT : Kit.RIM);
+            graphics.fill(indent, ry + 3, indent + 5, ry + 8, filled ? Kit.ACCENT : Kit.RIM);
             if (!filled) {
                 graphics.fill(indent + 1, ry + 4, indent + 4, ry + 7, Kit.OUTLINE);
             }
             Component name = socketName(socketId);
             graphics.drawString(font, font.plainSubstrByWidth(name.getString(), x + layout.treeWidth() - indent - 10), indent + 8, ry + 2,
-                    filled ? TEXT : DIM, false);
+                    filled ? Kit.TEXT : Kit.DIM, false);
             regions.add(new Region(x, ry, layout.treeWidth(), TREE_ROW, () -> {
                 selectedSocket = socketId.equals(selectedSocket) ? null : socketId;
                 selectedMount = null;
@@ -217,12 +213,12 @@ final class BodyPanel {
             // Under the summary line in a tree too narrow to hold both.
             boolean below = layout.treeWidth() < TREE_WIDTH;
             graphics.drawString(font, (scroll + 1) + "-" + Math.min(rows.size(), scroll + visible) + "/" + rows.size(),
-                    below ? x + 2 : x + layout.treeWidth() - 40, top + visible * TREE_ROW + (below ? 12 : 2), DIM, false);
+                    below ? x + 2 : x + layout.treeWidth() - 40, top + visible * TREE_ROW + (below ? 12 : 2), Kit.DIM, false);
         }
         int missing = view.missing().size();
         graphics.drawString(font, missing == 0 ? Component.translatable("body.void_reclaimer.complete")
                         : Component.translatable("body.void_reclaimer.missing", missing),
-                x + 2, top + visible * TREE_ROW + 2, missing == 0 ? DIM : 0xFFE0B050, false);
+                x + 2, top + visible * TREE_ROW + 2, missing == 0 ? Kit.DIM : Kit.CAUTION, false);
     }
 
     /** Sockets in joint-tree order (children under their parent), filtered by area. */
@@ -253,32 +249,32 @@ final class BodyPanel {
     private void renderStats(GuiGraphics graphics, LocalPlayer player, BodyStats stats) {
         int tx = rightX() + 2;
         int ty = y + 2;
-        graphics.drawString(font, Component.translatable("body.void_reclaimer.stats"), tx, ty, ACCENT, false);
+        graphics.drawString(font, Component.translatable("body.void_reclaimer.stats"), tx, ty, Kit.ACCENT, false);
         ty += 12;
         Component size = Component.translatable("body." + stats.size().location().getNamespace() + ".size." + stats.size().location().getPath());
-        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.size", size, fmt(stats.scale())), TEXT);
+        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.size", size, fmt(stats.scale())), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.mass", fmt(stats.mass()), fmt(stats.massBudget())),
-                stats.overloaded() ? WARN : TEXT);
+                stats.overloaded() ? Kit.CAUTION : Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.flight",
-                String.format(Locale.ROOT, "%.3f", stats.flight().acceleration()), fmt(stats.flight().maxSpeed() * 20)), TEXT);
+                String.format(Locale.ROOT, "%.3f", stats.flight().acceleration()), fmt(stats.flight().maxSpeed() * 20)), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.energy", fmt(stats.energyCapacity()),
-                fmt(stats.solarRate())), TEXT);
+                fmt(stats.solarRate())), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.health", fmt(stats.maxHealth()),
-                fmt(stats.reach())), TEXT);
+                fmt(stats.reach())), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.dust", fmt(DustData.capacity(player)),
-                fmt(stats.dustIntake())), TEXT);
+                fmt(stats.dustIntake())), Kit.TEXT);
         ty += 10;
-        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.inventory", stats.inventorySlots()), TEXT);
+        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.inventory", stats.inventorySlots()), Kit.TEXT);
         ty += 10;
-        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.tier", stats.coreTier()), TEXT);
+        line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.tier", stats.coreTier()), Kit.TEXT);
         if (stats.overloaded()) {
             ty += 10;
-            line(graphics, tx, ty, Component.translatable("body.void_reclaimer.overloaded"), WARN);
+            line(graphics, tx, ty, Component.translatable("body.void_reclaimer.overloaded"), Kit.CAUTION);
         }
     }
 
@@ -286,23 +282,23 @@ final class BodyPanel {
         String socketId = selectedSocket;
         int tx = rightX() + 2;
         int ty = y + 2;
-        graphics.drawString(font, socketName(socketId), tx, ty, ACCENT, false);
+        graphics.drawString(font, socketName(socketId), tx, ty, Kit.ACCENT, false);
         ty += 11;
         ItemStack section = view.data().section(socketId);
         if (section.isEmpty()) {
-            graphics.drawString(font, Component.translatable("body.void_reclaimer.empty_socket"), tx, ty, DIM, false);
+            graphics.drawString(font, Component.translatable("body.void_reclaimer.empty_socket"), tx, ty, Kit.DIM, false);
         } else {
             graphics.renderItem(section, tx, ty - 2);
             if (inside(mouseX, mouseY, tx, ty - 2, SLOT, SLOT)) {
                 hover.stack = section;
             }
             graphics.drawString(font, font.plainSubstrByWidth(section.getHoverName().getString(), rightWidth() - 60), tx + 18, ty + 2,
-                    TEXT, false);
+                    Kit.TEXT, false);
             if (BodyRules.canRemoveSection(view, socketId) == BodyRules.Check.OK) {
                 Component remove = Component.translatable("body.void_reclaimer.remove");
                 int rx = rightX() + rightWidth() - font.width(remove) - 2;
                 boolean over = inside(mouseX, mouseY, rx, ty + 1, font.width(remove), 10);
-                graphics.drawString(font, remove, rx, ty + 2, over ? WARN : DIM, false);
+                graphics.drawString(font, remove, rx, ty + 2, over ? Kit.CAUTION : Kit.DIM, false);
                 regions.add(new Region(rx, ty + 1, font.width(remove), 10,
                         () -> PacketDistributor.sendToServer(BodyActionPayload.removeSection(socketId))));
             }
@@ -325,7 +321,7 @@ final class BodyPanel {
                 boolean selected = mount.equals(selectedMount);
                 boolean over = inside(mouseX, mouseY, mx, ty, SLOT, SLOT);
                 graphics.fill(mx, ty, mx + SLOT, ty + SLOT, selected ? Kit.ROW_SELECTED : over ? Kit.ROW : Kit.INSET);
-                graphics.renderOutline(mx, ty, SLOT, SLOT, mount.equals(active) ? ACCENT : Kit.RIM);
+                graphics.renderOutline(mx, ty, SLOT, SLOT, mount.equals(active) ? Kit.ACCENT : Kit.RIM);
                 ItemStack module = view.data().module(mount);
                 if (module.isEmpty()) {
                     graphics.drawCenteredString(font, kindLetter(mount.kind()), mx + 8, ty + 4, Kit.RIM);
@@ -334,7 +330,7 @@ final class BodyPanel {
                 }
                 if (over) {
                     hover.stack = module;
-                    hover.line = mount.kind().displayName().copy().withColor(DIM);
+                    hover.line = mount.kind().displayName().copy().withColor(Kit.DIM);
                     if (module.isEmpty()) {
                         hover.stack = ItemStack.EMPTY;
                     }
@@ -356,19 +352,19 @@ final class BodyPanel {
             BodyData.Mount mount = selectedMount;
             Component remove = Component.translatable("body.void_reclaimer.remove_module");
             boolean over = inside(mouseX, mouseY, tx, ty, font.width(remove), 10);
-            graphics.drawString(font, remove, tx, ty, over ? WARN : DIM, false);
+            graphics.drawString(font, remove, tx, ty, over ? Kit.CAUTION : Kit.DIM, false);
             regions.add(new Region(tx, ty, font.width(remove), 10, () -> PacketDistributor.sendToServer(BodyActionPayload.removeModule(mount))));
             ty += 11;
         }
 
         // What can go there from the inventory.
         graphics.drawString(font, Component.translatable(selectedMount == null ? "body.void_reclaimer.install_section"
-                : "body.void_reclaimer.install_module", selectedMount == null ? "" : selectedMount.kind().displayName()), tx, ty, DIM, false);
+                : "body.void_reclaimer.install_module", selectedMount == null ? "" : selectedMount.kind().displayName()), tx, ty, Kit.DIM, false);
         ty += 11;
         List<Integer> candidates = selectedMount == null ? sectionCandidates(player, view, socketId) : moduleCandidates(player, selectedMount.kind());
         if (candidates.isEmpty()) {
             for (var seq : font.split(Component.translatable("body.void_reclaimer.no_parts"), rightWidth() - 4)) {
-                graphics.drawString(font, seq, tx, ty, DIM, false);
+                graphics.drawString(font, seq, tx, ty, Kit.DIM, false);
                 ty += 10;
             }
             renderQueueable(graphics, player, view, socketId, tx, ty + 2, mouseX, mouseY, hover);
@@ -396,15 +392,15 @@ final class BodyPanel {
                     preview = new Preview(socketId, mount, stack);
                 }
                 hover.line = check == BodyRules.Check.OK
-                        ? Component.translatable("body.void_reclaimer.click_install").withColor(ACCENT)
-                        : Component.translatable(BodyRules.messageKey(check)).withColor(WARN);
+                        ? Component.translatable("body.void_reclaimer.click_install").withColor(Kit.ACCENT)
+                        : Component.translatable(BodyRules.messageKey(check)).withColor(Kit.CAUTION);
             }
             regions.add(new Region(sx, sy, SLOT, SLOT, () -> install(player, view, socketId, mount, slot, stack)));
         }
         Socket partner = BodyPairs.partner(view.chassis(), socketId);
         if (partner != null) {
             int hintY = ty + (candidates.size() + perRow - 1) / perRow * STEP + 1;
-            graphics.drawString(font, font.plainSubstrByWidth(Component.translatable("body.void_reclaimer.pair_hint").getString(), rightWidth() - 4), tx, hintY, DIM, false);
+            graphics.drawString(font, font.plainSubstrByWidth(Component.translatable("body.void_reclaimer.pair_hint").getString(), rightWidth() - 4), tx, hintY, Kit.DIM, false);
         }
     }
 
@@ -457,7 +453,7 @@ final class BodyPanel {
         if (recipes.isEmpty()) {
             return;
         }
-        graphics.drawString(font, Component.translatable("body.void_reclaimer.can_queue"), tx, ty, DIM, false);
+        graphics.drawString(font, Component.translatable("body.void_reclaimer.can_queue"), tx, ty, Kit.DIM, false);
         int perRow = Math.max(1, (rightWidth() - 2) / STEP);
         for (int i = 0; i < recipes.size(); i++) {
             int sx = tx + (i % perRow) * STEP;
@@ -469,7 +465,7 @@ final class BodyPanel {
             graphics.renderItem(result, sx, sy);
             if (over) {
                 hover.stack = result;
-                hover.line = Component.translatable("body.void_reclaimer.click_queue").withColor(ACCENT);
+                hover.line = Component.translatable("body.void_reclaimer.click_queue").withColor(Kit.ACCENT);
             }
             var id = recipes.get(i).id();
             regions.add(new Region(sx, sy, SLOT, SLOT, () -> PacketDistributor.sendToServer(ReplicatorActionPayload.queue(id))));
@@ -508,7 +504,7 @@ final class BodyPanel {
         if (condition >= 1f) {
             return ty;
         }
-        int color = condition >= Wear.FULL_EFFECT ? 0xFFE0B050 : WARN;
+        int color = condition >= Wear.FULL_EFFECT ? Kit.CAUTION : Kit.CRITICAL;
         Component label = Component.translatable("body.void_reclaimer.condition", Math.round(condition * 100));
         graphics.drawString(font, label, tx, ty, color, false);
         DustCost cost = Wear.repairCost(player.level().getRecipeManager(), section);
@@ -516,7 +512,7 @@ final class BodyPanel {
         Component repair = Component.translatable("body.void_reclaimer.repair", costText(player, cost));
         int rx = tx + font.width(label) + 6;
         boolean over = inside(mouseX, mouseY, rx, ty - 1, font.width(repair), 10);
-        graphics.drawString(font, repair, rx, ty, !affordable ? 0xFF5A6570 : over ? ACCENT : TEXT, false);
+        graphics.drawString(font, repair, rx, ty, !affordable ? Kit.DIM : over ? Kit.ACCENT : Kit.TEXT, false);
         regions.add(new Region(rx, ty - 1, font.width(repair), 10, () -> PacketDistributor.sendToServer(BodyActionPayload.repair(socketId))));
         return ty + 11;
     }
@@ -563,7 +559,7 @@ final class BodyPanel {
         int sx = tx;
         // "Default" swatch, then the palette.
         graphics.renderOutline(sx, ty, 9, 9, paint.accent().isEmpty() ? 0xFFFFFFFF : Kit.RIM);
-        graphics.drawString(font, "-", sx + 2, ty, DIM, false);
+        graphics.drawString(font, "-", sx + 2, ty, Kit.DIM, false);
         regions.add(new Region(sx, ty, 9, 9, () -> PacketDistributor.sendToServer(BodyActionPayload.cosmetics(
                 cosmetics.withPaint(socketId, new Cosmetics.SectionPaint(paint.casing(), java.util.Optional.empty()))))));
         sx += 11;
@@ -651,7 +647,7 @@ final class BodyPanel {
                 cosmetics.withTrail(Cosmetics.next(access, VoidReclaimerRegistries.TRAIL, Trail::order, cosmetics.trail(),
                         replicator::isUnlocked))))));
         int sy = trailY + 14;
-        graphics.drawString(font, Component.translatable(whole ? "body.void_reclaimer.tint" : "body.void_reclaimer.accent"), cx, sy + 1, DIM, false);
+        graphics.drawString(font, Component.translatable(whole ? "body.void_reclaimer.tint" : "body.void_reclaimer.accent"), cx, sy + 1, Kit.DIM, false);
         int sx = cx + 40;
         for (int color : ACCENTS) {
             graphics.fill(sx, sy, sx + 10, sy + 10, 0xFF000000 | color);
@@ -667,8 +663,8 @@ final class BodyPanel {
     private void chip(GuiGraphics graphics, int bx, int by, int bw, Component label, boolean active, int mouseX, int mouseY) {
         boolean hover = inside(mouseX, mouseY, bx, by, bw, 11);
         graphics.fill(bx, by, bx + bw, by + 11, active ? Kit.ROW_SELECTED : hover ? Kit.ROW : Kit.INSET);
-        graphics.renderOutline(bx, by, bw, 11, active ? ACCENT : Kit.RIM);
-        graphics.drawString(font, label, bx + 3, by + 2, active ? ACCENT : TEXT, false);
+        graphics.renderOutline(bx, by, bw, 11, active ? Kit.ACCENT : Kit.RIM);
+        graphics.drawString(font, label, bx + 3, by + 2, active ? Kit.ACCENT : Kit.TEXT, false);
     }
 
     private void line(GuiGraphics graphics, int tx, int ty, Component text, int color) {

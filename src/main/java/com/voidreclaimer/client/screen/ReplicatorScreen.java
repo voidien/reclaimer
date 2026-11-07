@@ -68,11 +68,6 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
     private static final int LOG_ROW = 12;
     /** One objective: its title and how far, its numbers, its hint, then its bar. Three fit the Logs tab's upper box. */
     private static final int OBJECTIVE_HEIGHT = 35;
-    private static final int ACCENT = 0xFF7FD4FF;
-    private static final int TEXT = 0xFFDDE6EE;
-    private static final int DIM = 0xFF7A8794;
-    /** A queued job whose result could not be read back. */
-    private static final int UNREADABLE = 0xFFFF6060;
 
     /** Tabs: the registered recipe categories, then the log, then the body. Set in {@link #init()}. */
     private List<OrderedRegistry.Entry<ReplicatorCategory>> categories = List.of();
@@ -349,7 +344,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (!Energy.canPowerSystems(player)) {
             // Right of the tab bar, in the frame's title row.
             Component paused = Component.translatable("replicator.void_reclaimer.paused");
-            Kit.label(graphics, font, paused, left + WIDTH - 8 - font.width(paused), top + 6, 0xFFFF6060);
+            Kit.label(graphics, font, paused, left + WIDTH - 8 - font.width(paused), top + 6, Kit.CRITICAL);
         }
         if (tab == bodyTab) {
             bodyPanel.render(graphics, player, mouseX, mouseY);
@@ -386,7 +381,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int x = left + 6;
         int y = top + 38;
         if (recipes.isEmpty()) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.empty_tab"), x + 6, y + 6, DIM, false);
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.empty_tab"), x + 6, y + 6, Kit.DIM, false);
         }
         List<Component> costHover = null;
         Component rowHover = null;
@@ -414,19 +409,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                     shownNew.add(holder.id());
                 }
                 Component name = recipe.results().size() > 1
-                        ? recipe.displayName().copy().append(Component.literal(" +" + (recipe.results().size() - 1)).withColor(DIM))
+                        ? recipe.displayName().copy().append(Component.literal(" +" + (recipe.results().size() - 1)).withColor(Kit.DIM))
                         : recipe.displayName();
-                graphics.drawString(font, name, x + 24, rowY + 2, TEXT, false);
+                graphics.drawString(font, name, x + 24, rowY + 2, Kit.TEXT, false);
                 List<Component> hover = drawCost(graphics, recipe, dust, x + 24, rowY + 12, mouseX, mouseY);
                 if (hover != null) {
                     costHover = hover;
                 }
             } else {
-                graphics.drawString(font, "???", x + 11 - font.width("???") / 2, rowY + 7, DIM, false);
+                graphics.drawString(font, "???", x + 11 - font.width("???") / 2, rowY + 7, Kit.DIM, false);
                 // Two lines at most, where a name and its cost go; a longer hint is read in full in the box under the list.
                 List<net.minecraft.util.FormattedCharSequence> hint = font.split(Milestones.hint(minecraft.level.registryAccess(), recipe.milestone()), LIST_WIDTH - 28);
                 for (int line = 0; line < Math.min(hint.size(), 2); line++) {
-                    graphics.drawString(font, hint.get(line), x + 24, (hint.size() > 1 ? rowY + 2 : rowY + 7) + line * 10, DIM, false);
+                    graphics.drawString(font, hint.get(line), x + 24, (hint.size() > 1 ? rowY + 2 : rowY + 7) + line * 10, Kit.DIM, false);
                 }
             }
         }
@@ -454,14 +449,14 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int x = left + 10;
         int y = top + DETAIL_TOP + 3;
         if (selected == null) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.select_hint"), x, y, DIM, false);
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.select_hint"), x, y, Kit.DIM, false);
             return;
         }
         ReplicatorData data = minecraft.player.getData(ModAttachments.REPLICATOR);
         if (!data.isUnlocked(selected.value().milestone())) {
             List<net.minecraft.util.FormattedCharSequence> hint = font.split(Milestones.hint(minecraft.level.registryAccess(), selected.value().milestone()), LIST_WIDTH - 12);
             for (int i = 0; i < Math.min(hint.size(), DETAIL_LINES); i++) {
-                graphics.drawString(font, hint.get(i), x, y + i * 9, DIM, false);
+                graphics.drawString(font, hint.get(i), x, y + i * 9, Kit.DIM, false);
             }
             return;
         }
@@ -482,7 +477,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         if (text != null) {
             List<net.minecraft.util.FormattedCharSequence> lines = font.split(text, LIST_WIDTH - 12);
             for (int i = 0; i < Math.min(lines.size(), room); i++) {
-                graphics.drawString(font, lines.get(i), x, y + i * 9, TEXT, false);
+                graphics.drawString(font, lines.get(i), x, y + i * 9, Kit.TEXT, false);
             }
         }
         // What the job takes from the inventory, with how many are held: red when short.
@@ -497,7 +492,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             int held = com.voidreclaimer.replicator.RecipeInputs.held(com.voidreclaimer.replicator.RecipeInputs.slots(minecraft.player.getInventory()), inputs.get(i));
             Kit.slot(graphics, inputX - 1, inputY - 1, false);
             graphics.renderItem(shown[0], inputX, inputY);
-            graphics.drawString(font, held + "/" + needed, inputX + 18, inputY + 4, held >= needed ? TEXT : 0xFF5050, false);
+            graphics.drawString(font, held + "/" + needed, inputX + 18, inputY + 4, held >= needed ? Kit.TEXT : Kit.CAUTION, false);
         }
     }
 
@@ -539,15 +534,15 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             String number = Integer.toString(Mth.ceil(amount));
             int width = DustIcons.SIZE + 1 + font.width(number);
             DustIcons.draw(graphics, access, kind, cx, y, 1f);
-            graphics.drawString(font, number, cx + DustIcons.SIZE + 1, y + 1, affordable ? TEXT : 0xFF5050, false);
+            graphics.drawString(font, number, cx + DustIcons.SIZE + 1, y + 1, affordable ? Kit.TEXT : Kit.CAUTION, false);
             if (inside(mouseX, mouseY, cx, y - 1, width, DustIcons.SIZE + 2)) {
                 hover = List.of(Component.translatable("replicator.void_reclaimer.cost_tooltip", DustKinds.name(access, kind),
                         Mth.floor(dust.get(kind)), Mth.ceil(amount)));
             }
             cx += width + (tight ? TIGHT_COST_GAP : COST_GAP);
         }
-        graphics.drawString(font, Component.literal(costTime(recipe, !tight)).withColor(0x8899AA),
-                cx, y + 1, TEXT, false);
+        graphics.drawString(font, Component.literal(costTime(recipe, !tight)).withColor(Kit.DIM),
+                cx, y + 1, Kit.TEXT, false);
         return hover;
     }
 
@@ -565,7 +560,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int width = LIST_WIDTH - 8;
         var objectives = ClientObjectives.current();
         if (objectives.isEmpty()) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_objectives"), x + 2, y + 2, DIM, false);
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_objectives"), x + 2, y + 2, Kit.DIM, false);
             return;
         }
         List<FormattedCharSequence> tooltip = null;
@@ -573,10 +568,10 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             var objective = objectives.get(i);
             int rowY = y + i * OBJECTIVE_HEIGHT;
             String percent = Math.round(Mth.clamp(objective.share(), 0f, 1f) * 100f) + "%";
-            graphics.drawString(font, font.plainSubstrByWidth(objective.title().getString(), width - font.width(percent) - 6), x, rowY, ACCENT, false);
-            graphics.drawString(font, percent, x + width - font.width(percent), rowY, DIM, false);
-            graphics.drawString(font, cut(objective.line().getString(), width), x, rowY + 10, TEXT, false);
-            graphics.drawString(font, cut(objective.hint().getString(), width), x, rowY + 20, DIM, false);
+            graphics.drawString(font, font.plainSubstrByWidth(objective.title().getString(), width - font.width(percent) - 6), x, rowY, Kit.ACCENT, false);
+            graphics.drawString(font, percent, x + width - font.width(percent), rowY, Kit.DIM, false);
+            graphics.drawString(font, cut(objective.line().getString(), width), x, rowY + 10, Kit.TEXT, false);
+            graphics.drawString(font, cut(objective.hint().getString(), width), x, rowY + 20, Kit.DIM, false);
             int barY = rowY + 30;
             graphics.fill(x, barY, x + width, barY + 3, Kit.OUTLINE);
             graphics.fill(x, barY, x + Math.round(width * Mth.clamp(objective.share(), 0f, 1f)), barY + 3, Kit.CYAN);
@@ -584,7 +579,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
                 tooltip = new java.util.ArrayList<>();
                 tooltip.add(objective.title().getVisualOrderText());
                 tooltip.addAll(font.split(objective.hint(), 200));
-                tooltip.add(Component.literal(objective.line().getString() + "  (" + Math.round(objective.share() * 100f) + "%)").withColor(TEXT).getVisualOrderText());
+                tooltip.add(Component.literal(objective.line().getString() + "  (" + Math.round(objective.share() * 100f) + "%)").withColor(Kit.TEXT).getVisualOrderText());
             }
         }
         if (tooltip != null) {
@@ -625,7 +620,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int y = top + LOG_TOP;
         List<LogRow> logs = logRows(data);
         if (logs.isEmpty()) {
-            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_logs"), x + 6, y + 3, DIM, false);
+            graphics.drawString(font, Component.translatable("replicator.void_reclaimer.no_logs"), x + 6, y + 3, Kit.DIM, false);
             return;
         }
         int furthest = Math.max(0, logs.size() - LOG_ROWS);
@@ -638,7 +633,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         logScroll = Mth.clamp(logScroll, 0, furthest);
         for (int i = logScroll; i < Math.min(logs.size(), logScroll + LOG_ROWS); i++) {
             int rowY = y + (i - logScroll) * LOG_ROW;
-            graphics.drawString(font, cut(logs.get(i).title().getString(), LIST_WIDTH - 8), x + 4, rowY + 2, i == selectedLog ? ACCENT : TEXT, false);
+            graphics.drawString(font, cut(logs.get(i).title().getString(), LIST_WIDTH - 8), x + 4, rowY + 2, i == selectedLog ? Kit.ACCENT : Kit.TEXT, false);
         }
         Kit.scrollBar(graphics, barX(), logBar(logs.size()), logScroll, draggingBar);
         LogRow log = logs.get(selectedLog);
@@ -646,7 +641,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int textY = top + 42;
         int textWidth = WIDTH - LIST_WIDTH - 28;
         for (FormattedCharSequence line : font.split(log.title(), textWidth)) {
-            graphics.drawString(font, line, textX, textY, ACCENT, false);
+            graphics.drawString(font, line, textX, textY, Kit.ACCENT, false);
             textY += 10;
         }
         textY += 3;
@@ -654,7 +649,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             if (textY > top + HEIGHT - 38) {
                 break;
             }
-            graphics.drawString(font, line, textX, textY, 0xFFB8C4CE, false);
+            graphics.drawString(font, line, textX, textY, Kit.TEXT, false);
             textY += 10;
         }
     }
@@ -663,7 +658,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int x = left + LIST_WIDTH + 18;
         int y = top + 42;
         int width = WIDTH - LIST_WIDTH - 28;
-        graphics.drawString(font, Component.translatable("replicator.void_reclaimer.queue", data.jobs().size(), ReplicatorData.MAX_JOBS), x, y, ACCENT, false);
+        graphics.drawString(font, Component.translatable("replicator.void_reclaimer.queue", data.jobs().size(), ReplicatorData.MAX_JOBS), x, y, Kit.ACCENT, false);
         y += 12;
         if (dragFrom >= data.jobs().size()) {
             dragFrom = -1;
@@ -676,21 +671,21 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             }
             if (dropAt == i && dropAt != dragFrom) {
                 int lineY = dropAt > dragFrom ? y + 17 : y - 1;
-                graphics.fill(x - 2, lineY, x + width, lineY + 1, ACCENT);
+                graphics.fill(x - 2, lineY, x + width, lineY + 1, Kit.ACCENT);
             }
             Kit.slot(graphics, x - 1, y - 1, i == 0);
             int barX = x + 20;
             int barWidth = width - 32;
             if (job.unreadable()) {
                 // Nothing it makes could be read back: it is given back when it reaches the front (Replicator).
-                graphics.drawString(font, "?", x + 5, y + 4, UNREADABLE, false);
+                graphics.drawString(font, "?", x + 5, y + 4, Kit.CRITICAL, false);
                 // Kept clear of the cancel "x": on two lines when it is too wide for one, cut only past that.
                 List<FormattedCharSequence> lines = font.split(Component.translatable("replicator.void_reclaimer.unreadable"), barWidth - 2);
                 if (lines.size() == 1) {
-                    graphics.drawString(font, lines.get(0), barX, y + 4, UNREADABLE, false);
+                    graphics.drawString(font, lines.get(0), barX, y + 4, Kit.CRITICAL, false);
                 } else {
-                    graphics.drawString(font, lines.get(0), barX, y, UNREADABLE, false);
-                    graphics.drawString(font, lines.get(1), barX, y + 9, UNREADABLE, false);
+                    graphics.drawString(font, lines.get(0), barX, y, Kit.CRITICAL, false);
+                    graphics.drawString(font, lines.get(1), barX, y + 9, Kit.CRITICAL, false);
                 }
             } else {
                 graphics.renderItem(job.result(), x, y);
@@ -700,22 +695,22 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             }
             int cancelX = x + width - 10;
             boolean hover = inside(mouseX, mouseY, cancelX, y + 2, 10, 12);
-            graphics.drawString(font, "x", cancelX + 2, y + 4, hover ? 0xFFFF6060 : DIM, false);
+            graphics.drawString(font, "x", cancelX + 2, y + 4, hover ? Kit.CAUTION : Kit.DIM, false);
             y += 18;
         }
         if (dragFrom >= 0 && dragFrom < data.jobs().size()) {
             graphics.renderItem(data.jobs().get(dragFrom).result(), mouseX - 8, mouseY - 8);
         } else if (data.jobs().size() > 2) {
             // Under the last job: beside the title it ran out of the panel. Five jobs still leave a line above the output.
-            graphics.drawString(font, cut(Component.translatable("replicator.void_reclaimer.drag_hint").getString(), width), x, y + 1, DIM, false);
+            graphics.drawString(font, cut(Component.translatable("replicator.void_reclaimer.drag_hint").getString(), width), x, y + 1, Kit.DIM, false);
         }
         int bufferY = top + HEIGHT - 28 - 46;
-        graphics.drawString(font, Component.translatable("replicator.void_reclaimer.output"), x, bufferY, ACCENT, false);
+        graphics.drawString(font, Component.translatable("replicator.void_reclaimer.output"), x, bufferY, Kit.ACCENT, false);
         List<ItemStack> buffer = data.buffer();
         // A cancel with a full inventory can go past the slots. Collect still takes them all.
         if (buffer.size() > ReplicatorData.BUFFER_SLOTS) {
             int hidden = buffer.size() - ReplicatorData.BUFFER_SLOTS;
-            graphics.drawString(font, "+" + hidden, x + font.width(Component.translatable("replicator.void_reclaimer.output")) + 6, bufferY, TEXT, false);
+            graphics.drawString(font, "+" + hidden, x + font.width(Component.translatable("replicator.void_reclaimer.output")) + 6, bufferY, Kit.TEXT, false);
         }
         for (int i = 0; i < ReplicatorData.BUFFER_SLOTS; i++) {
             int slotX = x + (i % 5) * 18;
