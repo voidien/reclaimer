@@ -17,10 +17,6 @@ import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.flight.FlightTracker;
 import com.voidreclaimer.replicator.ReplicatorData;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import java.util.function.Supplier;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -251,24 +247,7 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> ReplicatorData.EMPTY)
                     .serialize(ReplicatorData.CODEC)
                     .copyOnDeath()
-                    .sync(new AttachmentSyncHandler<ReplicatorData>() {
-                        @Override
-                        public boolean sendToPlayer(IAttachmentHolder holder, ServerPlayer to) {
-                            return holder == to;
-                        }
-
-                        @Override
-                        public void write(RegistryFriendlyByteBuf buf, ReplicatorData data, boolean initialSync) {
-                            ReplicatorData.STREAM_CODEC.encode(buf, data);
-                        }
-
-                        @Override
-                        public ReplicatorData read(IAttachmentHolder holder, RegistryFriendlyByteBuf buf, ReplicatorData previous) {
-                            ReplicatorData data = ReplicatorData.STREAM_CODEC.decode(buf);
-                            ReplicatorData.clientSyncListener.accept(previous, data);
-                            return data;
-                        }
-                    })
+                    .sync(new com.voidreclaimer.replicator.ReplicatorSync())
                     .build());
 
     /** Per-player tether: anchor, clip and recall state. Persisted, kept on death, synced to the owner. */
