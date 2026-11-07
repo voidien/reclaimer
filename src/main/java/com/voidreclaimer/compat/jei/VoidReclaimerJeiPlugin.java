@@ -40,13 +40,10 @@ import net.neoforged.neoforge.common.NeoForge;
 /** JEI integration; only loaded when JEI is installed (JEI discovers it by annotation). */
 @JeiPlugin
 public final class VoidReclaimerJeiPlugin implements IModPlugin {
-    /** How often the Replicator's locked recipes are checked against the player's milestones: once a second. */
-    private static final int LOCK_CHECK_TICKS = 20;
     private static final LockedRecipes<RecipeHolder<ReplicatorRecipe>> LOCKED = new LockedRecipes<>();
     @Nullable
     private static IJeiRuntime runtime;
     private static boolean listening;
-    private static int ticks;
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -73,7 +70,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
 
     /**
      * Our screens open recipes through JEI while its runtime runs: the Codex's Recipes button (UI 4.2c). The Replicator's locked recipes
-     * are hidden at once, and checked again every second (UI 4.6b).
+     * are hidden at once, and again on the tick a milestone comes or goes or the game mode changes (UI 4.6b).
      */
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
@@ -81,11 +78,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         LOCKED.clear();
         if (!listening) {
             listening = true;
-            NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
-                if (++ticks % LOCK_CHECK_TICKS == 0) {
-                    hideLocked();
-                }
-            });
+            NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> hideLockedIfChanged());
         }
         hideLocked();
         RecipeViewer.set(stack -> runtime.getRecipesGui().show(madeFrom(runtime, stack)), stack -> hasRecipes(runtime, madeFrom(runtime, stack)));
@@ -111,8 +104,22 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
     }
 
     /**
+     * At once (the owner's answer of 2026-11-07): a milestone reaches the client in the Replicator's synced data, so each tick compares
+     * its milestones and the game mode with the last ones seen, and only a change asks JEI. No packet of its own is needed.
+     */
+    private static void hideLockedIfChanged() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (runtime == null || minecraft.player == null) {
+            return;
+        }
+        if (LOCKED.changed(minecraft.player.getData(ModAttachments.REPLICATOR).unlocked(), minecraft.player.isCreative())) {
+            hideLocked();
+        }
+    }
+
+    /**
      * Hides the Replicator recipes the player has not unlocked, as the Replicator shows them as "???", and shows each again once its
-     * milestone is reached. JEI is told only what changed.
+     * milestone is reached. In creative every recipe shows (the owner's answer of 2026-11-07). JEI is told only what changed.
      */
     private static void hideLocked() {
         IJeiRuntime jei = runtime;
@@ -121,8 +128,11 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
             return;
         }
         ReplicatorData data = minecraft.player.getData(ModAttachments.REPLICATOR);
+        boolean creative = minecraft.player.isCreative();
+        LOCKED.seen(data.unlocked(), creative);
         LockedRecipes.Change<RecipeHolder<ReplicatorRecipe>> change = LOCKED.update(
-                minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()), holder -> !data.isUnlocked(holder.value().milestone()));
+                minecraft.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()),
+                holder -> LockedRecipes.hides(creative, data.isUnlocked(holder.value().milestone())));
         if (!change.hide().isEmpty()) {
             jei.getRecipeManager().hideRecipes(ReplicatorJeiCategory.TYPE, change.hide());
         }
