@@ -1,0 +1,11 @@
+## UI: the hint card keeps clear of the stacks beside the hotbar (2026-11-07)
+- The hint card (`client/hud/HintCardLayer`) narrows from 240 to 190 px (`HintCardLayout.BESIDE_WIDTH`, the hotbar and the 5 px gap to the stack right of it, less a pixel, each side of the middle) while what stands beside the hotbar rises above the card's bottom (76 px up): the stack right of the hotbar when it is tall, as at a Helm with a tool fitted, or the pilot's attitude box with its HDG/PIT rows on a ship. Otherwise it keeps 240. Fixes the known issue from UI 5.1c, where any card at a GUI 427 wide overlapped "Mechanical Drill" at the Helm.
+- `VoidReclaimerClient`: the stack right of the hotbar is now registered after the hint card, so it draws just before it, and the card reads `RightOfHotbarLayer.top()` from this frame.
+- `docs/design/ui.md`, "Hints": the narrower card.
+- Tests: `HintCardLayoutTest.theCardKeepsBetweenTheStacksBesideTheHotbar` (every GUI width 320 to 960 at a Helm on a ship: the card ends left of the stack right of the hotbar and starts right of the attitude box; a stack only up to the card's bottom leaves it wide). The earlier width checks take the new arguments.
+- **In-game checklist:** `/void_reclaimer scene ship`, `/void_reclaimer debug sit`, `/void_reclaimer body fit @s void_reclaimer:mechanical_drill`, `/void_reclaimer hint show @s helm`: the card sits over the hotbar between the HDG/PIT rows and the stack with "Mechanical Drill", touching neither. Off the seat, `/void_reclaimer hint show @s helm` again: the card is 240 wide.
+- Seen in the client at 1280x720, GUI 3: at the Helm the card is 190 wide in four lines between "HDG 143" and "Mechanical Drill"; off the seat 240 wide in three lines.
+- **Known, not fixed here:** a fresh chat line's background (the chat rises over the stack right of the hotbar, `ChatClearance`) darkens the card's top lines until it fades; world marker labels ("Test Station", "Shell") can cross the card, as they cross anything on screen.
+
+## Decisions pending (for the owner)
+- **Narrow, not lifted** (made without the owner): beside a tall stack the card narrows to 190 px (often a fourth line) rather than rising above the stack, which at a Helm would put it in the middle of the screen over the view.

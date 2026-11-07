@@ -23,10 +23,25 @@ class HintCardLayoutTest {
 
     @Test
     void theCardFitsTheNarrowestScreenWithAGutter() {
-        assertEquals(HintCardLayout.MAX_WIDTH, HintCardLayout.width(960));
-        assertTrue(HintCardLayout.width(320) + 2 * HintCardLayout.GUTTER <= 320, "a gutter each side at the smallest GUI, 320 wide");
-        assertEquals(200 - 2 * HintCardLayout.GUTTER, HintCardLayout.width(200), "narrower than the widest card, it keeps its gutter");
-        assertTrue(HintCardLayout.textWidth(HintCardLayout.width(320)) > 200, "room for the flight hint in four lines");
+        assertEquals(HintCardLayout.MAX_WIDTH, HintCardLayout.width(960, 540, 540));
+        assertTrue(HintCardLayout.width(320, 240, 240) + 2 * HintCardLayout.GUTTER <= 320, "a gutter each side at the smallest GUI, 320 wide");
+        assertEquals(200 - 2 * HintCardLayout.GUTTER, HintCardLayout.width(200, 240, 240), "narrower than the widest card, it keeps its gutter");
+        assertTrue(HintCardLayout.textWidth(HintCardLayout.width(320, 240, 240)) > 200, "room for the flight hint in four lines");
+    }
+
+    /** At a Helm the stack right of the hotbar and the attitude rows left of it rise past the card's bottom: it keeps between them. */
+    @Test
+    void theCardKeepsBetweenTheStacksBesideTheHotbar() {
+        for (int guiWidth = 320; guiWidth <= 960; guiWidth++) {
+            int guiHeight = 240;
+            int besideTop = HudSlots.attitudeTop(guiHeight, true);
+            int width = HintCardLayout.width(guiWidth, guiHeight, besideTop);
+            int left = (guiWidth - width) / 2;
+            assertTrue(left + width < HudSlots.rightOfHotbarX(guiWidth), "into the stack right of the hotbar at " + guiWidth + " wide");
+            assertTrue(left > HudSlots.attitudeX(guiWidth) + HudSlots.ATTITUDE_HALF + 1, "into the attitude rows at " + guiWidth + " wide");
+        }
+        assertTrue(HudSlots.attitudeTop(240, true) < 240 - HintCardLayout.ABOVE, "the attitude rows don't reach the card: the loop tests nothing");
+        assertEquals(HintCardLayout.MAX_WIDTH, HintCardLayout.width(960, 540, 540 - HintCardLayout.ABOVE), "a stack up to the card's bottom leaves it wide");
     }
 
     @Test
