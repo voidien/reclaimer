@@ -9,6 +9,7 @@ import com.voidreclaimer.ship.PilotInput;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,7 +20,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Client half of the Helm. While the player sits in a {@link HelmSeat}, the movement keys become the six pilot axes
  * (W/S surge, A/D sway, Space/Shift heave, Q/E roll, arrows pitch and yaw) and are cleared from vanilla's input so the
- * rider does not try to walk off; changes are sent to the server, where the Helm commands the thrusters.
+ * rider does not try to walk off; changes are sent to the server, where the Helm commands the thrusters. Shift is always
+ * heave-down here: the pilot gets up with the Leave Seat key (docs/design/ui.md, "Keys").
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientPilotController {
@@ -28,6 +30,15 @@ public final class ClientPilotController {
     private static double lastMouseY;
     private static boolean haveMouse;
     private static volatile com.voidreclaimer.ship.HelmBlockEntity.Readout readout = com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY;
+    /**
+     * How long Leave Seat holds vanilla's sneak for the server to hear it, in ticks: the server lets the pilot go on the first tick it
+     * hears it, and a sneak of one tick could be lost between two of the server's ticks.
+     */
+    static final int LEAVE_TICKS = 10;
+    /** Ticks Leave Seat still holds the sneak. */
+    private static int leaving;
+    /** Whether the player sat at a Helm last tick, to tell them how to get up when they sit down. */
+    private static boolean wasPiloting;
 
     private ClientPilotController() {}
 
@@ -93,7 +104,12 @@ public final class ClientPilotController {
     @SubscribeEvent
     static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null || !isPiloting(mc.player)) {
+        boolean piloting = mc.player != null && isPiloting(mc.player);
+        if (piloting && !wasPiloting) {
+            onboard(mc);
+        }
+        wasPiloting = piloting;
+        if (!piloting || mc.screen != null) {
             return;
         }
         for (net.minecraft.client.KeyMapping vanilla : java.util.List.of(mc.options.keyDrop, mc.options.keyInventory)) {
@@ -105,6 +121,26 @@ public final class ClientPilotController {
         }
     }
 
+    /**
+     * Vanilla's "Press Left Shift to Dismount" when the player sits down, set as the seat's packet arrives, is wrong at a Helm: replaced
+     * before it is drawn (packets are handled before the tick) by the key that gets up.
+     */
+    private static void onboard(Minecraft mc) {
+        Component message = Component.translatable("message.void_reclaimer.helm.onboard", leaveKey().getTranslatedKeyMessage());
+        mc.gui.setOverlayMessage(message, false);
+        mc.getNarrator().sayNow(message);
+    }
+
+    /** The key that gets the pilot up: Leave Seat, or Shift while Leave Seat is unbound. */
+    public static net.minecraft.client.KeyMapping leaveKey() {
+        return ModKeyMappings.LEAVE_SEAT.isUnbound() ? Minecraft.getInstance().options.keyShift : ModKeyMappings.LEAVE_SEAT;
+    }
+
+    /** Ticks Leave Seat holds the sneak after this tick: {@link #LEAVE_TICKS} from a press, then one fewer each tick down to none. */
+    static int leaving(int left, boolean pressed) {
+        return pressed ? LEAVE_TICKS : Math.max(0, left - 1);
+    }
+
     @SubscribeEvent
     static void onMovementInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) {
@@ -112,6 +148,10 @@ public final class ClientPilotController {
         }
         if (!isPiloting(player)) {
             haveMouse = false;
+            leaving = 0;
+            while (ModKeyMappings.LEAVE_SEAT.consumeClick()) {
+                // only at a Helm: a press elsewhere must not get the player up the next time they sit down
+            }
             send(player, PilotInput.NONE);
             readout = com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY;
             return;
@@ -124,15 +164,20 @@ public final class ClientPilotController {
                 ModKeyMappings.YAW_LEFT.isDown(), ModKeyMappings.YAW_RIGHT.isDown());
         send(player, now);
         sendMouse(player, mc);
+        boolean leave = false;
+        while (ModKeyMappings.LEAVE_SEAT.consumeClick()) {
+            leave = true;
+        }
+        leaving = leaving(leaving, leave);
         // The seat holds the pilot: none of this should walk, jump or dismount.
         input.forwardImpulse = 0f;
         input.leftImpulse = 0f;
         input.up = input.down = input.left = input.right = input.jumping = false;
-        // Shift is heave down at the Helm; leaving the chair is the sneak key held for a moment, handled by vanilla's own
-        // dismount, which we keep by letting shiftKeyDown through only when no pilot axis is used.
-        if (now.heave() < 0 && (now.surge() != 0 || now.sway() != 0 || now.roll() != 0 || now.pitch() != 0 || now.yaw() != 0)) {
-            input.shiftKeyDown = false;
-        }
+        // Shift is always heave-down at the Helm. Only Leave Seat reaches vanilla's own dismount, as a sneak held until the server lets
+        // the pilot go (Player.rideTick), so the seat's dismount spot and any mod's mount event still apply. With Leave Seat unbound,
+        // Shift gets up as it used to, when no other axis is held, so no one is kept in the chair.
+        input.shiftKeyDown = leaving > 0 || ModKeyMappings.LEAVE_SEAT.isUnbound() && input.shiftKeyDown && now.surge() == 0
+                && now.sway() == 0 && now.roll() == 0 && now.pitch() == 0 && now.yaw() == 0;
         player.setSprinting(false);
         if (mc.options.keySprint.isDown()) {
             mc.options.keySprint.setDown(false);
