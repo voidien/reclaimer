@@ -49,6 +49,7 @@ public final class PinnedObjectiveLayer {
         if (filled > 0) {
             graphics.fill(x, barY, x + filled, barY + 2, Kit.CYAN);
         }
+        HudKeepOut.claim("pinned_objective", graphics, 0, y, x + PinnedObjectiveLayout.WIDTH, barY + 2);
     }
 
     private static String cut(Font font, String text) {

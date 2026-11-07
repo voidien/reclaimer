@@ -156,11 +156,13 @@ public final class DustSensorLayer {
     private static void marker(GuiGraphics graphics, Font font, Camera camera, Vec3 direction, double fov,
                                int width, int height, Component label, int color) {
         ScreenProjection.Point point = ScreenProjection.project(camera, direction, fov, width, height, MARKER_MARGIN, MARKER_BOTTOM_MARGIN);
+        point = HudKeepOut.clear(point);
         int argb = (color & 0xFF000000) == 0 ? 0xFF000000 | color : color;
         MarkerShape.DUST_CLOUD.draw(graphics, point.x(), point.y(), argb);
         int textWidth = font.width(label);
         int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
         int textY = point.y() + (point.y() > height / 2 ? -12 : 5);
+        textY = HudKeepOut.labelY(textX, textY, textWidth);
         graphics.drawString(font, label, textX, textY, argb);
     }
 }
