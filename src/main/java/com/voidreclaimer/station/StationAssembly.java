@@ -42,21 +42,23 @@ public final class StationAssembly {
     /**
      * Sneak-use at a heart, in two steps (UI 6.1). The first previews: the player is told what it would gather or where it would land,
      * and sees it outlined, with what stops it. A second sneak-use on the same heart while that preview is armed checks again and does
-     * it: assemble if the heart sits in the world, set down if it is a station. A failed preview arms nothing.
+     * it: assemble if the heart sits in the world, set down if it is a station. A failed preview arms nothing, and a preview of the other
+     * job (the heart was assembled or set down in between) previews again.
      *
      * @return what the second step did, or null when this use only previewed
      */
     public static Result use(StationHeart heart, ServerPlayer player) {
         long now = player.serverLevel().getGameTime();
-        if (PreviewArming.SERVER.take(player.getUUID(), heart.id(), now)) {
-            Result result = heart.ship() == null ? assemble(heart) : disassemble(heart);
+        boolean setDown = heart.ship() != null;
+        if (PreviewArming.SERVER.take(player.getUUID(), heart.id(), setDown, now)) {
+            Result result = setDown ? disassemble(heart) : assemble(heart);
             PacketDistributor.sendToPlayer(player, StationPreviewPayload.CLEAR);
             player.displayClientMessage(message(heart, result), true);
             return result;
         }
         Check check = check(heart);
         if (check.ok()) {
-            PreviewArming.SERVER.arm(player.getUUID(), heart.id(), now);
+            PreviewArming.SERVER.arm(player.getUUID(), heart.id(), check.setDown(), now);
         }
         PacketDistributor.sendToPlayer(player, StationPreviewPayload.of(check.setDown(), check.cells(), check.problems()));
         player.displayClientMessage(preview(heart, check, player.getEyePosition(), player.getYRot(), player.level().getMaxBuildHeight()), true);

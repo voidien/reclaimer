@@ -3,10 +3,10 @@ package com.voidreclaimer.gametest;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.AeronauticsGameTests.command;
 
+import com.voidreclaimer.network.StationPreviewPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.ModDimensions;
-import com.voidreclaimer.network.StationPreviewPayload;
 import com.voidreclaimer.station.PreviewArming;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationCoreBlockEntity;
@@ -16,8 +16,10 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -210,25 +212,30 @@ public final class StationGameTests {
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
             StationCoreBlockEntity other = (StationCoreBlockEntity) space.getBlockEntity(lone);
             core.setStationName("TwoStep");
-            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() - 2.5);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() - 2.5);
             try {
-                List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> sent = TestPlayers.record(player, StationPreviewPayload.TYPE);
+                List<CustomPacketPayload> sent = TestPlayers.record(player, StationPreviewPayload.TYPE);
                 long now = space.getGameTime();
                 helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "the first use did more than preview");
                 helper.assertTrue(sent.size() == 1 && sent.get(0) instanceof StationPreviewPayload outline && outline.cells().size() == 4
                         && outline.problems().isEmpty() && !outline.setDown(), "the outline sent: " + sent);
-                helper.assertTrue(PreviewArming.SERVER.armed(player.getUUID(), core.id(), now), "the preview did not arm");
+                helper.assertTrue(PreviewArming.SERVER.armed(player.getUUID(), core.id(), false, now), "the preview did not arm");
 
                 helper.assertTrue(StationAssembly.use(other, player) == null, "a lone core went ahead");
-                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), now), "the first preview survived a use on another heart");
-                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), other.id(), now), "a failed preview armed");
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), false, now), "the first preview survived a use on another heart");
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), other.id(), false, now), "a failed preview armed");
                 helper.assertTrue(StationAssembly.use(other, player) == null, "a failed preview went ahead on the second use");
 
-                PreviewArming.SERVER.arm(player.getUUID(), core.id(), now - PreviewArming.TICKS - 1);
+                // A set-down preview armed on a core that sits in the world (it was set down in between) only previews again.
+                PreviewArming.SERVER.arm(player.getUUID(), core.id(), true, now);
+                helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "a preview of the other job went ahead");
+                PreviewArming.SERVER.forget(player.getUUID());
+
+                PreviewArming.SERVER.arm(player.getUUID(), core.id(), false, now - PreviewArming.TICKS - 1);
                 helper.assertTrue(StationAssembly.use(core, player) == null && core.ship() == null, "a run-out preview went ahead");
                 helper.assertTrue(StationAssembly.use(core, player) == StationAssembly.Result.ASSEMBLED, "the second use did not assemble");
                 helper.assertTrue(sent.get(sent.size() - 1) instanceof StationPreviewPayload last && last.clears(), "going ahead left the outline: " + sent);
-                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), space.getGameTime()), "still armed after going ahead");
+                helper.assertTrue(!PreviewArming.SERVER.armed(player.getUUID(), core.id(), false, space.getGameTime()), "still armed after going ahead");
 
                 // The words for a landing in the way name how many and where the nearest is, from where the player looks.
                 StationAssembly.Check blocked = new StationAssembly.Check(true, StationAssembly.Result.BLOCKED, 4, 50, List.of(pos),
@@ -870,7 +877,7 @@ public final class StationGameTests {
         });
     }
 
-    private static String shipsOver(ServerLevel level, BlockPos pos, net.minecraft.server.level.ServerPlayer player) {
+    private static String shipsOver(ServerLevel level, BlockPos pos, ServerPlayer player) {
         StringBuilder text = new StringBuilder("player at " + player.blockPosition() + " in " + player.level().dimension().location() + ", block there " + level.getBlockState(pos) + ", ships:");
         for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).getAllSubLevels()) {
             text.append(' ').append(ship.isRemoved() ? "removed" : "at").append(' ').append(ship.logicalPose().position());
@@ -1292,7 +1299,7 @@ public final class StationGameTests {
                 helper.assertTrue(engine.tank().getFluidAmount() > 0, "the engine has no fuel");
                 helper.assertTrue(engine.works(), "the engine won't run here, at " + engine.getSpeed() + " RPM");
                 var where = ship.logicalPose().position();
-                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x(), where.y() + 3.0, where.z());
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x(), where.y() + 3.0, where.z());
                 helper.assertTrue(com.voidreclaimer.ship.HelmSeats.sitNearest(player, 16.0), "debug sit found no Helm");
                 helper.assertTrue(player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat, "debug sit left the player on " + player.getVehicle());
                 TestPlayers.remove(player);

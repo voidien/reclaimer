@@ -5,6 +5,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -77,7 +78,7 @@ public class StationAnchorBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         }
         if (player.isShiftKeyDown()) {
-            if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+            if (player instanceof ServerPlayer server) {
                 StationAssembly.use(anchor, server);
             }
         } else {

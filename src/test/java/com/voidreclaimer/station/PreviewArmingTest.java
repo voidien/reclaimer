@@ -14,43 +14,54 @@ class PreviewArmingTest {
     @Test
     void aSecondUseOnTheSameHeartInTimeGoesAhead() {
         PreviewArming arming = new PreviewArming();
-        arming.arm(PLAYER, HEART, 100);
-        assertTrue(arming.armed(PLAYER, HEART, 100 + PreviewArming.TICKS));
-        assertTrue(arming.take(PLAYER, HEART, 100 + PreviewArming.TICKS), "on the last tick");
-        assertFalse(arming.take(PLAYER, HEART, 101), "used up: a third use previews again");
+        arming.arm(PLAYER, HEART, false, 100);
+        assertTrue(arming.armed(PLAYER, HEART, false, 100 + PreviewArming.TICKS));
+        assertTrue(arming.take(PLAYER, HEART, false, 100 + PreviewArming.TICKS), "on the last tick");
+        assertFalse(arming.take(PLAYER, HEART, false, 101), "used up: a third use previews again");
     }
 
     @Test
     void aPreviewRunsOut() {
         PreviewArming arming = new PreviewArming();
-        arming.arm(PLAYER, HEART, 100);
-        assertFalse(arming.take(PLAYER, HEART, 101 + PreviewArming.TICKS));
+        arming.arm(PLAYER, HEART, false, 100);
+        assertFalse(arming.take(PLAYER, HEART, false, 101 + PreviewArming.TICKS));
     }
 
     @Test
     void anotherHeartDoesNotGoAhead() {
         PreviewArming arming = new PreviewArming();
-        arming.arm(PLAYER, HEART, 100);
-        assertFalse(arming.take(PLAYER, OTHER, 101));
-        assertFalse(arming.take(PLAYER, HEART, 102), "the other heart's use spent it");
+        arming.arm(PLAYER, HEART, false, 100);
+        assertFalse(arming.take(PLAYER, OTHER, false, 101));
+        assertFalse(arming.take(PLAYER, HEART, false, 102), "the other heart's use spent it");
     }
 
     @Test
     void anotherPlayerHasTheirOwn() {
         PreviewArming arming = new PreviewArming();
-        arming.arm(PLAYER, HEART, 100);
-        assertFalse(arming.take(OTHER, HEART, 101));
-        assertTrue(arming.take(PLAYER, HEART, 101));
+        arming.arm(PLAYER, HEART, false, 100);
+        assertFalse(arming.take(OTHER, HEART, false, 101));
+        assertTrue(arming.take(PLAYER, HEART, false, 101));
     }
 
     @Test
     void forgettingDisarms() {
         PreviewArming arming = new PreviewArming();
-        arming.arm(PLAYER, HEART, 100);
+        arming.arm(PLAYER, HEART, false, 100);
         arming.forget(PLAYER);
-        assertFalse(arming.armed(PLAYER, HEART, 101));
-        arming.arm(PLAYER, HEART, 100);
+        assertFalse(arming.armed(PLAYER, HEART, false, 101));
+        arming.arm(PLAYER, HEART, false, 100);
         arming.clear();
-        assertFalse(arming.armed(PLAYER, HEART, 101));
+        assertFalse(arming.armed(PLAYER, HEART, false, 101));
+    }
+
+    @Test
+    void aPreviewOfTheOtherJobDoesNotGoAhead() {
+        PreviewArming arming = new PreviewArming();
+        arming.arm(PLAYER, HEART, true, 100);
+        assertFalse(arming.armed(PLAYER, HEART, false, 101));
+        assertFalse(arming.take(PLAYER, HEART, false, 101), "the heart was set down in between: it previews again");
+        assertFalse(arming.take(PLAYER, HEART, true, 102), "and the preview is spent");
+        arming.arm(PLAYER, HEART, true, 100);
+        assertTrue(arming.take(PLAYER, HEART, true, 101));
     }
 }
