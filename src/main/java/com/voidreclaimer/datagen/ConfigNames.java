@@ -40,13 +40,20 @@ public final class ConfigNames {
             Map.entry("backgroundOpacity", "HUD background opacity"),
             Map.entry("hiddenLayers", "Hidden HUD layers"),
             Map.entry("camera", "Cameras"),
-            Map.entry("shipViewRoll", "Roll the view with the ship"),
+            Map.entry("shipViewRoll", "Roll the view with the vessel"),
             Map.entry("orbitSensitivity", "Orbit camera sensitivity"),
             Map.entry("orbitInvertY", "Orbit camera: invert up and down"),
             Map.entry("body", "Body"),
             Map.entry("minLight", "Body's lowest light"),
             Map.entry("sound", "Sound"),
-            Map.entry("thrusterVolume", "Thruster volume"));
+            Map.entry("thrusterVolume", "Thruster volume"),
+            // Block ships read as vessels (docs/design/ui.md, "Names"); the option keys keep "ship".
+            Map.entry("ship", "Vessel"),
+            Map.entry("ships", "Vessels"),
+            Map.entry("shipBlocks", "Vessel blocks"),
+            Map.entry("shipBlockRecipes", "Vessel block recipes"),
+            Map.entry("shipFrameRange", "Vessel frame range"),
+            Map.entry("sweepFastShips", "Sweep fast vessels"));
     /** Words a made name writes another way than in lower case. */
     private static final Map<String, String> WORDS = Map.of("fe", "FE", "rpm", "RPM", "hud", "HUD", "rcs", "RCS", "x", "X", "y", "Y", "z", "Z");
 

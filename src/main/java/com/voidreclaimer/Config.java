@@ -335,7 +335,7 @@ public final class Config {
 
         BUILDER.comment("How big bodies turn with weight. The view turns at once and the body follows.").push("bodyTurning");
         BODY_TURN_FACTOR = BUILDER
-                .comment("Degrees a second for each unit of the body's turn rate per unit of its mass. Higher turns faster. At the default a Shuttle takes 1.5 s for a half turn, a Ship 4 s and a Titan 12 s.")
+                .comment("Degrees a second for each unit of the body's turn rate per unit of its mass. Higher turns faster. At the default a Shuttle takes 1.5 s for a half turn, a Frigate 4 s and a Titan 12 s.")
                 .defineInRange("factor", com.voidreclaimer.body.BodyHeading.TURN_FACTOR, 1.0, 100_000.0);
         BODY_TURN_SLOWEST = BUILDER.comment("Degrees a second for a body with nothing to help it turn.")
                 .defineInRange("slowest", com.voidreclaimer.body.BodyHeading.SLOWEST_TURN, 0.1, 720.0);
@@ -381,12 +381,12 @@ public final class Config {
                 .defineInRange("speedCheckTolerance", 1.5, 1.0, 10.0);
         HOVER_WEIGHT_FACTOR = BUILDER
                 .comment("Ruined Earth: weight the thrusters must cancel = the body's gravity times this (vanilla gravity is 0.08 blocks/tick²). "
-                        + "Thrust over mass of the full presets is Drone 0.015, Mech 0.023, Ship 0.014, Shuttle 0.014, Titan 0.0044, so 0.12 (weight 0.0096) lets "
+                        + "Thrust over mass of the full presets is Drone 0.015, Mech 0.023, Frigate 0.014, Shuttle 0.014, Titan 0.0044, so 0.12 (weight 0.0096) lets "
                         + "every player body hover and leaves the Titan too heavy.")
                 .defineInRange("hoverWeightFactor", 0.12, 0.0, 4.0);
         SHIP_FRAME_RANGE = BUILDER
-                .comment("A body flies relative to the ship it was last on while it stays this close to it, in blocks: the dampener stops it at the ship's speed. "
-                        + "Further off, or at 0, the dampener stops it dead. No more than 64, as far as a body keeps track of ships.")
+                .comment("A body flies relative to the vessel it was last on while it stays this close to it, in blocks: the dampener stops it at the vessel's speed. "
+                        + "Further off, or at 0, the dampener stops it dead. No more than 64, as far as a body keeps track of vessels.")
                 .defineInRange("shipFrameRange", 48.0, 0.0, 64.0);
         BUILDER.pop();
 
@@ -447,8 +447,8 @@ public final class Config {
         LASER_REACH = BUILDER.comment("How far a Mining Laser reaches, in blocks.").defineInRange("laserReach", 16.0, 1.0, 64.0);
         LASER_ENERGY = BUILDER.comment("Energy a Mining Laser uses for each block it breaks.").defineInRange("laserEnergy", 1.5, 0.0, 1000.0);
         TRACTOR_REACH = BUILDER.comment("How far a Tractor Beam reaches, in blocks.").defineInRange("tractorReach", 16.0, 1.0, 128.0);
-        TRACTOR_ENERGY = BUILDER.comment("Energy a Tractor Beam uses: each second it draws items, and each tug on a ship.").defineInRange("tractorEnergy", 2.0, 0.0, 1000.0);
-        TRACTOR_MOST_MASS = BUILDER.comment("The heaviest ship a Tractor Beam can drag.").defineInRange("tractorMostMass", 200.0, 0.0, 100_000_000.0);
+        TRACTOR_ENERGY = BUILDER.comment("Energy a Tractor Beam uses: each second it draws items, and each tug on a vessel.").defineInRange("tractorEnergy", 2.0, 0.0, 1000.0);
+        TRACTOR_MOST_MASS = BUILDER.comment("The heaviest vessel a Tractor Beam can drag.").defineInRange("tractorMostMass", 200.0, 0.0, 100_000_000.0);
         REPAIR_ARM_ENERGY = BUILDER.comment("Energy one use of a Repair Arm costs the body using it.").defineInRange("repairArmEnergy", 20.0, 0.0, 100_000.0);
         REPAIR_ARM_REACH = BUILDER.comment("How far a Repair Arm reaches to a shell, in blocks.").defineInRange("repairArmReach", 16.0, 1.0, 256.0);
         LINK_SEAT_RANGE = BUILDER.comment("Blocks a seat reaches with no Dyson tier.").defineInRange("seatRange", 1024.0, 1.0, 100_000_000.0);
@@ -489,12 +489,12 @@ public final class Config {
                 .defineInRange("atTopSpeed", 1.0, 0.0, 100.0);
         CRASH_BREAKS_BLOCKS = BUILDER.comment("Whether a big body breaks the blocks it hits, the weak ones first.").define("breaksBlocks", true);
         CRASH_MOST_BLOCKS = BUILDER.comment("The most blocks one hit can break.").defineInRange("mostBlocks", 32, 0, 1024);
-        CRASH_MORE_PAST = BUILDER.comment("Past this speed, in blocks a second, a ship's hit breaks more than mostBlocks, in step with its speed: twice as fast, twice as many. The owner's 150.")
+        CRASH_MORE_PAST = BUILDER.comment("Past this speed, in blocks a second, a vessel's hit breaks more than mostBlocks, in step with its speed: twice as fast, twice as many. The owner's 150.")
                 .defineInRange("morePast", 150.0, 1.0, 10_000.0);
         BUILDER.pop();
 
-        BUILDER.comment("Ships.").push("ship");
-        HELM_SPEED_CAP = BUILDER.comment("Top speed of a ship flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A ship on redstone has no cap.")
+        BUILDER.comment("Vessels.").push("ship");
+        HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);
         BUILDER.pop();
 
@@ -534,7 +534,7 @@ public final class Config {
         MONOLITH_ROCKS_A_DAY = BUILDER.comment("Rocks from the debris belt that fall on a village in a Minecraft day. They break a little of a house, and the villagers mend it.").defineInRange("monolithRocksADay", 0.25, 0.0, 100.0);
         MONOLITH_WATCH_RANGE = BUILDER.comment("With nobody this near, in blocks, villagers finish a house at once.").defineInRange("monolithWatchRange", 96.0, 0.0, 1024.0);
         EARTH_WIND_SPEED = BUILDER
-                .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts ships and the flying body (the dampener holds). 0 switches it off.")
+                .comment("Top speed of the wind over ruined Earth, in blocks per second; it drifts vessels and the flying body (the dampener holds). 0 switches it off.")
                 .defineInRange("windSpeed", 1.5, 0.0, 20.0);
         EARTH_ARRIVAL_HEIGHT = BUILDER.comment("How high a body comes out of the portal, above the debris belt.").defineInRange("arrivalHeight", 300, -64, 319);
         EARTH_ARRIVAL_EDGE = BUILDER.comment("How far in from the far edge of the planet a body comes out of the portal, the gate being in the middle.").defineInRange("arrivalEdge", 48, 0, 512);
@@ -602,7 +602,7 @@ public final class Config {
         toggle("replicatorRawItems", "The Replicator can turn dust into the raw nebula items (Raw Ice Shards, Carbon Flakes, Silicon Grit, Metallic Grains).");
         toggle("craftingTableRecipe", "The vanilla crafting table has its recipe. Off: there is no crafting table in space, the Fabricator crafts, and one found in a wreck still works.", false);
         toggle("iceChain", "Create recipes of the Ice nebula chain (cryo-ice, purified water, propellant, coolant).");
-        toggle("shipBlockRecipes", "Create recipes that make ship and station blocks (Hull Plating by compacting).");
+        toggle("shipBlockRecipes", "Create recipes that make vessel and station blocks (Hull Plating by compacting).");
         toggle("carbonChain", "Create recipes of the Carbon nebula chain (powder, paste, composite plate, slurry, tiles, graphite).");
         toggle("siliconChain", "Create recipes of the Silicon nebula chain (silicon dust, liquid silicon, doped ingot, solar cell, sensor unit).");
         toggle("metallicChain", "Create recipes of the Metallic nebula chain (nodules, micro-alloy sheets).");
@@ -668,25 +668,25 @@ public final class Config {
         FABRICATOR_FE_SPEED = BUILDER.comment("How many times as fast a Fabricator works while it has power.").defineInRange("feSpeed", 4, 1, 64);
         BUILDER.pop();
 
-        BUILDER.comment("Bodies held in a ship's frame (space/hold): moved by the mod among a ship's blocks in the ship's own coordinates, so they stand on its walls and ceilings and ride it exactly.").push("gravity");
-        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field on a ship holds bodies in that ship's frame. Off until the player can walk in one too; tests turn it on.")
+        BUILDER.comment("Bodies held in a vessel's frame (space/hold): moved by the mod among a vessel's blocks in the vessel's own coordinates, so they stand on its walls and ceilings and ride it exactly.").push("gravity");
+        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field on a vessel holds bodies in that vessel's frame. Off until the player can walk in one too; tests turn it on.")
                 .define("holdBodies", false);
         BUILDER.pop();
 
-        BUILDER.comment("The ship layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");
-        SHIP_PRECISION = BUILDER.comment("Whether ships keep their exact place far from the world's origin. Sable's physics keeps a ship's place in single precision, so far out a slow ship's move is rounded away (measured: 315,000 blocks out, nothing under 8 blocks a second moved); with this on, the mod keeps the true place and puts the ship there.")
+        BUILDER.comment("The vessel layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");
+        SHIP_PRECISION = BUILDER.comment("Whether vessels keep their exact place far from the world's origin. Sable's physics keeps a vessel's place in single precision, so far out a slow vessel's move is rounded away (measured: 315,000 blocks out, nothing under 8 blocks a second moved); with this on, the mod keeps the true place and puts the vessel there.")
                 .define("precisionCorrection", true);
-        SHIP_KEEP_MOVING = BUILDER.comment("Whether a slow ship keeps moving. Sable stops a ship slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.")
+        SHIP_KEEP_MOVING = BUILDER.comment("Whether a slow vessel keeps moving. Sable stops a vessel slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.")
                 .define("keepMoving", true);
-        SHIP_CLOUD_DRAG = BUILDER.comment("How much dust clouds slow ships and asteroid fragments, as a share of how they slow a body (dust.drag): 1 the same, 0 not at all. A ship is slowed by the density at its centre of mass.")
+        SHIP_CLOUD_DRAG = BUILDER.comment("How much dust clouds slow vessels and asteroid fragments, as a share of how they slow a body (dust.drag): 1 the same, 0 not at all. A vessel is slowed by the density at its centre of mass.")
                 .defineInRange("cloudDrag", 1.0, 0.0, 10.0);
-        SHIP_SPEED_LIMIT = BUILDER.comment("The fastest any ship goes, in blocks a second, flown or not (the owner's 200). Faster, it is cut back after each physics step, its direction and spin kept. With sweepFastShips off, lower in practice: a ship is then held to 5/6 of a block a physics step, so a thin ship can't pass through a thin wall (the log says so).")
+        SHIP_SPEED_LIMIT = BUILDER.comment("The fastest any vessel goes, in blocks a second, flown or not (the owner's 200). Faster, it is cut back after each physics step, its direction and spin kept. With sweepFastShips off, lower in practice: a vessel is then held to 5/6 of a block a physics step, so a thin vessel can't pass through a thin wall (the log says so).")
                 .defineInRange("speedLimit", 200.0, 1.0, 10_000.0);
-        SHIP_SWEEP = BUILDER.comment("Whether fast ships' paths are swept before each physics step. Sable checks for contacts once a step, so a ship going more than about a block a step can pass straight through a thin wall; with this on, one that would meet something is put there and Sable's own contact stops it. Off, the speed limit follows Sable's steps a tick instead.")
+        SHIP_SWEEP = BUILDER.comment("Whether fast vessels' paths are swept before each physics step. Sable checks for contacts once a step, so a vessel going more than about a block a step can pass straight through a thin wall; with this on, one that would meet something is put there and Sable's own contact stops it. Off, the speed limit follows Sable's steps a tick instead.")
                 .define("sweepFastShips", true);
         BUILDER.pop();
 
-        BUILDER.comment("Ship and station blocks. Placeholder numbers.").push("shipBlocks");
+        BUILDER.comment("Vessel and station blocks. Placeholder numbers.").push("shipBlocks");
         SHIP_LIGHT_FE_PER_TICK = BUILDER.comment("Forge Energy a Hull Lamp or Light Strip uses each tick it shines; without it the light is dark (the owner's answer of 2026-11-04: powered only). 0: lights shine for free once switched on.")
                 .defineInRange("lightFePerTick", 1, 0, 100_000);
         SHIP_LIGHT_FE_BUFFER = BUILDER.comment("Forge Energy one light holds. Touching lights share it, so one cable lights a row: a light hands on half of what it has more than its neighbour each step, so a row fed at one end stays lit for about the square root of (buffer / (use x 10)) lights, 20 at 4,000 and 1 FE/t.").defineInRange("lightFeBuffer", 4000, 10, 100_000_000);
@@ -710,7 +710,7 @@ public final class Config {
         ASTEROID_FRACTURES = BUILDER.comment("Whether too much drilling in one place splits a rock.").define("fractures", true);
         ASTEROID_FRACTURE_HOLES = BUILDER.comment("Blocks drilled within a 32-block cube before a piece breaks off.").defineInRange("fractureHoles", 48, 1, 100_000);
         ASTEROID_PIECE_BLOCKS = BUILDER.comment("The most blocks in a piece that breaks off.").defineInRange("pieceBlocks", 48, 8, 4096);
-        ASTEROID_MOST_PIECES = BUILDER.comment("The most loose pieces in a level at once: past this rocks stop splitting, so ships stay few.").defineInRange("mostPieces", 12, 0, 1024);
+        ASTEROID_MOST_PIECES = BUILDER.comment("The most loose pieces in a level at once: past this rocks stop splitting, so vessels stay few.").defineInRange("mostPieces", 12, 0, 1024);
         DRILL_ENERGY = BUILDER.comment("Energy per asteroid block broken by either tool.").defineInRange("drillEnergy", 0.5, 0.0, 100.0);
         DRILL_DUST_YIELD = BUILDER.comment("Dust refunded per block by the Mechanical Drill, of the block's own kind.")
                 .defineInRange("drillDustYield", 1.0, 0.0, 1000.0);
@@ -760,30 +760,30 @@ public final class Config {
         RELIC_SCAN_COOLDOWN = BUILDER.comment("Seconds between a Relic Scanner's pings. Its marks last as long.").defineInRange("scanCooldown", 60, 1, 3_600);
         BUILDER.pop();
 
-        BUILDER.comment("Block ship thrusters.").push("ships");
-        toggle("chemicalThruster", "The Chemical Thruster pushes ships.");
+        BUILDER.comment("Vessel thrusters.").push("ships");
+        toggle("chemicalThruster", "The Chemical Thruster pushes vessels.");
         CHEMICAL_THRUST = BUILDER.comment("Force of a Chemical Thruster at full throttle, full spin (64 RPM) and a fuel of thrust 1.")
                 .defineInRange("chemicalThrust", 400.0, 0.0, 1_000_000.0);
         THRUSTER_STRESS = BUILDER.comment("Stress a Chemical Thruster needs, in SU per RPM.").defineInRange("thrusterStress", 8.0, 0.0, 1024.0);
         THRUSTER_TANK = BUILDER.comment("mB of fuel a Chemical Thruster holds.").defineInRange("thrusterTank", 4000, 1, 1_000_000);
-        toggle("ionThruster", "The Ion Thruster pushes ships.");
+        toggle("ionThruster", "The Ion Thruster pushes vessels.");
         ION_THRUST = BUILDER.comment("Force of an Ion Thruster at full throttle.").defineInRange("ionThrust", 60.0, 0.0, 1_000_000.0);
         ION_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an Ion Thruster uses at full throttle.").defineInRange("ionFePerTick", 80, 0, 1_000_000);
         ION_FE_BUFFER = BUILDER.comment("Forge Energy an Ion Thruster can hold.").defineInRange("ionFeBuffer", 8000, 1, 100_000_000);
-        toggle("gyroscopeTurn", "A placed Reaction Wheel Gyroscope turns ships.");
-        GYRO_TURN = BUILDER.comment("Degrees per second squared one Reaction Wheel Gyroscope changes a very light ship's spin by. It goes by the ship's own inertia, so shape doesn't matter.").defineInRange("gyroTurn", 12.0, 0.0, 1000.0);
-        GYRO_TURN_MASS = BUILDER.comment("The ship mass at which a Reaction Wheel Gyroscope gives half of gyroTurn: heavier ships want more of them.").defineInRange("gyroTurnMass", 1000.0, 1.0, 100_000_000.0);
+        toggle("gyroscopeTurn", "A placed Reaction Wheel Gyroscope turns vessels.");
+        GYRO_TURN = BUILDER.comment("Degrees per second squared one Reaction Wheel Gyroscope changes a very light vessel's spin by. It goes by the vessel's own inertia, so shape doesn't matter.").defineInRange("gyroTurn", 12.0, 0.0, 1000.0);
+        GYRO_TURN_MASS = BUILDER.comment("The vessel mass at which a Reaction Wheel Gyroscope gives half of gyroTurn: heavier vessels want more of them.").defineInRange("gyroTurnMass", 1000.0, 1.0, 100_000_000.0);
         GYRO_FE_PER_TICK = BUILDER.comment("Forge Energy per tick a Reaction Wheel Gyroscope uses at full power.").defineInRange("gyroFePerTick", 20, 0, 1_000_000);
         GYRO_FE_BUFFER = BUILDER.comment("Forge Energy a Reaction Wheel Gyroscope can hold: at full power, gyroFeBuffer / gyroFePerTick / 20 seconds of turning.").defineInRange("gyroFeBuffer", 8000, 1, 100_000_000);
-        HELM_KEY_RATE = BUILDER.comment("The fastest a held turn key spins a ship at the Helm, in degrees per second, as the mouse's limit does.").defineInRange("helmKeyRate", 90.0, 1.0, 3600.0);
-        toggle("bioEngine", "A placed Bio Engine pushes ships on ruined Earth.");
+        HELM_KEY_RATE = BUILDER.comment("The fastest a held turn key spins a vessel at the Helm, in degrees per second, as the mouse's limit does.").defineInRange("helmKeyRate", 90.0, 1.0, 3600.0);
+        toggle("bioEngine", "A placed Bio Engine pushes vessels on ruined Earth.");
         BIO_ENGINE_THRUST = BUILDER.comment("Force of a Bio Engine at full throttle on a fuel worth 1: twice a Chemical Thruster's, as a first guess.").defineInRange("bioEngineThrust", 800.0, 0.0, 1_000_000.0);
         AIRSHIP_PROPELLER_FACTOR = BUILDER.comment("An Airship Propeller's push and airflow, as a share of an Andesite Propeller's.").defineInRange("airshipPropellerFactor", 1.5, 0.0, 1000.0);
         AIRSHIP_PROPELLER_STRESS = BUILDER.comment("Stress an Airship Propeller puts on a shaft, per RPM.").defineInRange("airshipPropellerStress", 4.0, 0.0, 1000.0);
-        BODY_PUSH_MASS = BUILDER.comment("What one unit of a body's mass counts for against a ship's, whose mass goes by its blocks. 0 stops bodies pushing ships.").defineInRange("bodyPushMass", 10.0, 0.0, 10_000.0);
-        BODY_PUSH_MOST = BUILDER.comment("The most of the speed a body and a ship closed at that one hit can give the ship. Only light ships reach it: it stops a hard landing throwing a balloon.").defineInRange("bodyPushMost", 0.25, 0.0, 1.0);
-        BODY_PUSH_SPIN = BUILDER.comment("How much of a body's hit on a ship acts where it lands, and so turns the ship. The rest goes through the ship's middle. 1 is all of it.").defineInRange("bodyPushSpin", 0.25, 0.0, 1.0);
-        toggle("rcsPush", "A placed RCS Thruster pushes ships.");
+        BODY_PUSH_MASS = BUILDER.comment("What one unit of a body's mass counts for against a vessel's, whose mass goes by its blocks. 0 stops bodies pushing vessels.").defineInRange("bodyPushMass", 10.0, 0.0, 10_000.0);
+        BODY_PUSH_MOST = BUILDER.comment("The most of the speed a body and a vessel closed at that one hit can give the vessel. Only light vessels reach it: it stops a hard landing throwing a balloon.").defineInRange("bodyPushMost", 0.25, 0.0, 1.0);
+        BODY_PUSH_SPIN = BUILDER.comment("How much of a body's hit on a vessel acts where it lands, and so turns the vessel. The rest goes through the vessel's middle. 1 is all of it.").defineInRange("bodyPushSpin", 0.25, 0.0, 1.0);
+        toggle("rcsPush", "A placed RCS Thruster pushes vessels.");
         RCS_THRUST = BUILDER.comment("Force of an RCS Thruster at full throttle.").defineInRange("rcsThrust", 40.0, 0.0, 1_000_000.0);
         RCS_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an RCS Thruster uses at full throttle.").defineInRange("rcsFePerTick", 20, 0, 1_000_000);
         RCS_FE_BUFFER = BUILDER.comment("Forge Energy an RCS Thruster can hold.").defineInRange("rcsFeBuffer", 2000, 1, 100_000_000);
