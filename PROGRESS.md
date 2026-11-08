@@ -195,6 +195,7 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
   Each is a small client fix with a look in the test client.
 - **A per-job id** on `ReplicatorJob` (an int, 0 by default in the codec so saves load) would let a cancel or move name the exact job: no same-recipe limit and no pause. A saved-data change, so its own PR. (From the reviewer.)
 - **A debug lag for Replicator syncs** (delay the client's handling by N ms) would make these races testable by hand and in client tests. (From the reviewer.)
+- **The art page's builder in the repo (2026-11-07):** move `build.py` and `template.html` into `tools/art/` (say `tools/art/art_page.py`), with a test that each section's command selects exactly its rows. The T14 or a later session can then rebuild the page whenever `assets.csv` changes, and the page can't drift from the list. Today the builder lives only on the Omen, outside the repo.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -5872,6 +5873,9 @@ The T14 saw Jade's box for an unassembled Station Anchor run off the right edge 
 - Seen in the client: the HUD sweep (`quick.sh hud jade-after`, looking at an Anchor) shows the whole box on screen at all 8 GUI sizes, 320 x 240 included.
 - `docs/design/ships-and-stations.md` quotes the new lines.
 - Still there, not from this change: at GUI 427 and 320 wide, Jade's box moves under the top pieces and sits over the crosshair; in deep space the left-edge marker labels draw over it.
+
+## Ideas: the art page's builder (2026-11-07)
+The art page (https://claude.ai/artifact/TkNAvQeh65PSQAYCdrAK2s) is built from `docs/art/assets.csv` by a builder kept outside the repo, in `~/Projects/reclaimer-scratch/artpage/`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
