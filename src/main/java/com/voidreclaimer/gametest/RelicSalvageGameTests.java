@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.body.InventoryLock;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.registry.ModAttachments;
@@ -21,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -85,6 +87,45 @@ public final class RelicSalvageGameTests {
                 helper.assertTrue(dropped.size() == 1 && dropped.get(0).getItem().is(ModItems.DATA_SHARD.get())
                         && KIND.equals(dropped.get(0).getItem().get(ModDataComponents.RELIC_KIND.get())), "it left " + dropped);
                 dropped.forEach(ItemEntity::discard);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /**
+     * A core cut out whole goes where a picked-up item would: never into the empty hand that holds the Salvage Tool while another slot
+     * is free, and never into a locked slot. With every other open slot full, the hand takes it, as it would a picked-up item.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCutOutCoreKeepsOutOfTheToolHandAndLockedSlots(GameTestHelper helper) {
+        BlockPos at = new BlockPos(219_800, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, at, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+            try {
+                Inventory inventory = player.getInventory();
+                inventory.clearContent();
+                salvageTool(player);
+                helper.assertTrue(inventory.selected == 0 && InventoryLock.isLocked(player, 18) && !InventoryLock.isLocked(player, 17),
+                        "the test expects hand slot 0 and the lock from slot 18");
+
+                core(space, at);
+                player.gameMode.destroyBlock(at);
+                helper.assertTrue(inventory.items.get(0).isEmpty(), "the core went into the tool's hand: " + inventory.items.get(0));
+                helper.assertTrue(inventory.items.get(1).is(ModItems.DATA_CORE.get()), "the core is not in the first free slot: " + inventory.items.get(1));
+
+                for (int slot = 1; slot < 18; slot++) {
+                    inventory.items.set(slot, new ItemStack(Items.STONE, 64));
+                }
+                core(space, at);
+                player.gameMode.destroyBlock(at);
+                for (int slot = 18; slot < 36; slot++) {
+                    helper.assertTrue(inventory.items.get(slot).isEmpty(), "locked slot " + slot + " took " + inventory.items.get(slot));
+                }
+                helper.assertTrue(inventory.items.get(0).is(ModItems.DATA_CORE.get()), "with every open slot full, the core is not in the hand: "
+                        + inventory.items.get(0));
                 helper.succeed();
             } finally {
                 TestPlayers.remove(player);
