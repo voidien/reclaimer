@@ -25,4 +25,15 @@ class SolarPanelRulesTest {
         assertEquals(4_000, SolarPanelRules.charge(Integer.MAX_VALUE, 10, 4_000));
         assertEquals(0, SolarPanelRules.charge(-50, 0, 4_000));
     }
+
+    @Test
+    void aTurnedPanelMakesLess() {
+        assertEquals(1f, SolarPanelRules.facing(1.0));
+        assertEquals(0.5f, SolarPanelRules.facing(Math.cos(Math.toRadians(60))), 1e-6);
+        assertEquals(0f, SolarPanelRules.facing(0.0));
+        assertEquals(0f, SolarPanelRules.facing(-1.0), "an upside-down panel faced the sky");
+        assertEquals(5, SolarPanelRules.gain(10, 10, 0.5f));
+        assertEquals(0, SolarPanelRules.gain(10, 10, 0f));
+        assertEquals(10, SolarPanelRules.gain(10, 10, 3f), "facing over 1 made more than full");
+    }
 }
