@@ -77,12 +77,15 @@ public final class EmptySectionGameTests {
         BlockPos spot = new BlockPos(221_400, 160, 0);
         NaniteGameTests.inLoadedArea(helper, spot, 0, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
-            space.setBlockAndUpdate(spot, Blocks.CAVE_AIR.defaultBlockState());
             ChunkAccess chunk = space.getChunk(spot);
+            // On the section itself: the level ignores an air block set into a section of nothing but air.
+            chunk.getSection(chunk.getSectionIndex(spot.getY())).setBlockState(spot.getX() & 15, spot.getY() & 15, spot.getZ() & 15,
+                    Blocks.CAVE_AIR.defaultBlockState());
             helper.assertTrue(chunk.getSection(chunk.getSectionIndex(spot.getY())).hasOnlyAir(), "cave air should count as air");
             ChunkAccess loaded = saveAndLoad(space, chunk, ChunkSerializer.write(space, chunk));
-            helper.assertTrue(loaded.getBlockState(spot).is(Blocks.CAVE_AIR),
-                    "the cave air came back as " + loaded.getBlockState(spot).getBlock().getDescriptionId());
+            // From the section itself: a chunk reads plain air from a section of nothing but air, whatever it holds.
+            var back = loaded.getSection(loaded.getSectionIndex(spot.getY())).getBlockState(spot.getX() & 15, spot.getY() & 15, spot.getZ() & 15);
+            helper.assertTrue(back.is(Blocks.CAVE_AIR), "the cave air came back as " + back.getBlock().getDescriptionId());
             helper.succeed();
         });
     }
