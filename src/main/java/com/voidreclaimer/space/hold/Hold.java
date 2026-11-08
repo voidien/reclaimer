@@ -6,7 +6,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A body held in a ship's frame: where its feet are and how fast it moves, in the ship's own coordinates, and which way is up there.
- * Never saved: a hold is worked out again from what holds the body. The diagnostics are what the spike measures.
+ * Saved with the body as a {@link SavedHold} (plan step 1.9), and taken again from it once the ship is back. The diagnostics are what
+ * the spike measures.
  */
 public final class Hold {
     public final UUID ship;
@@ -22,6 +23,11 @@ public final class Hold {
     boolean movedThisTick;
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
     public boolean byRule;
+    /**
+     * Ticks the rule still keeps this hold while no field reaches it: set when it is taken again from a {@link SavedHold}, for the ship's
+     * field to come back (its generator loading after the ship), and spent by {@link Holds#decide}. Not saved.
+     */
+    int fieldGrace;
     /** The way a held player last walked, across up in the ship's coordinates: it stands in while the player looks straight along up. */
     @javax.annotation.Nullable
     public Vec3 forward;

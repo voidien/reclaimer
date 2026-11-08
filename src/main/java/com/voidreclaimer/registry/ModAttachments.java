@@ -26,6 +26,13 @@ public final class ModAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, VoidReclaimer.MOD_ID);
 
+    /**
+     * A held body's hold, saved with it (held bodies, plan step 1.9): written as the body saves, gone when it is let go. A body loaded
+     * with one waits for its ship and is held again where its feet were on it ({@code space.hold.Holds}). Not kept on death, not synced.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.space.hold.SavedHold>> SAVED_HOLD = ATTACHMENT_TYPES.register("saved_hold",
+            () -> AttachmentType.<com.voidreclaimer.space.hold.SavedHold>builder(() -> null).serialize(com.voidreclaimer.space.hold.SavedHold.CODEC).build());
+
     /** Per-player energy. Persisted, kept on death, and synced only to the owning player. */
     public static final Supplier<AttachmentType<EnergyData>> ENERGY = ATTACHMENT_TYPES.register("energy",
             () -> AttachmentType.builder(EnergyData::createDefault)

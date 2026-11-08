@@ -44,6 +44,14 @@ abstract class HeldEntityMixin implements HeldEntity {
         }
     }
 
+    /** A held body saves its hold with it, as it is now ({@link Holds#beforeSave}). */
+    @Inject(method = "saveWithoutId", at = @At("HEAD"))
+    private void void_reclaimer$saveHold(net.minecraft.nbt.CompoundTag tag, CallbackInfoReturnable<net.minecraft.nbt.CompoundTag> cir) {
+        if (void_reclaimer$hold != null) {
+            Holds.beforeSave((Entity) (Object) this);
+        }
+    }
+
     /** A teleport on purpose (a command, chorus fruit) takes a held body out of its frame ({@link Holds#teleported}). */
     @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"))
     private void void_reclaimer$teleportHeld(double x, double y, double z, CallbackInfo ci) {
