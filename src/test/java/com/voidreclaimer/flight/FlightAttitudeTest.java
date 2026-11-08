@@ -169,4 +169,20 @@ class FlightAttitudeTest {
             near(b.right(), new Vec3(right.x, right.y, right.z), "the screen's right " + at);
         }
     }
+    /** Taking off from a frame, the roll that makes the body's up the frame's up, as near as the look allows. */
+    @Test
+    void rollTowardBringsTheUpToTheFramesUp() {
+        Random random = new Random(13);
+        for (int i = 0; i < 200; i++) {
+            float yaw = random.nextFloat() * 720f - 360f;
+            float pitch = random.nextFloat() * 170f - 85f;
+            float roll = random.nextFloat() * 360f - 180f;
+            Vec3 up = new FlightAttitude(yaw, pitch, roll).basis().up();
+            assertEquals(0.0, FlightAttitude.wrap(FlightAttitude.rollToward(yaw, pitch, up, 0f) - roll), 1e-2, "at roll " + roll);
+        }
+        // A wall's up, east, seen looking south: rolled right a quarter turn would put the up to the west (the right), so it's a quarter left.
+        assertEquals(-90f, FlightAttitude.rollToward(0f, 0f, new Vec3(1, 0, 0), 0f), 1e-3);
+        // Looking straight along the up: every roll is as near.
+        assertEquals(12f, FlightAttitude.rollToward(0f, -90f, new Vec3(0, 1, 0), 12f), 0f);
+    }
 }

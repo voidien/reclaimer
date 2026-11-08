@@ -92,6 +92,21 @@ public record FlightAttitude(float yaw, float pitch, float roll) {
         return new FlightAttitude(yaw, pitch, wrap(roll));
     }
 
+    /**
+     * The roll about the look at {@code yaw} and {@code pitch} that brings the body's up nearest {@code up}, a direction in the world: so a
+     * body taking off from a wall keeps the wall's up as its own (held bodies, plan step 2.11). {@code fallback} when {@code up} lies along
+     * the look, where every roll is as near.
+     */
+    public static float rollToward(float yaw, float pitch, Vec3 up, float fallback) {
+        Basis flat = level(yaw, pitch).basis();
+        double toRight = up.dot(flat.right);
+        double toUp = up.dot(flat.up);
+        if (toRight * toRight + toUp * toUp < ALONG_VERTICAL * ALONG_VERTICAL) {
+            return fallback;
+        }
+        return wrap((float) Math.toDegrees(Math.atan2(toRight, toUp)));
+    }
+
     /** Between {@code from} and {@code to}, {@code share} of the way: for a camera drawn between ticks. Small turns only, as a tick's are. */
     public static Basis between(Basis from, Basis to, double share) {
         Vec3 forward = lerp(from.forward, to.forward, share).normalize();

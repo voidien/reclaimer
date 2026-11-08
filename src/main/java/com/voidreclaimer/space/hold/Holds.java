@@ -64,6 +64,17 @@ public final class Holds {
         return of(entity) != null;
     }
 
+    /** A held entity's up in the world, a unit vector by its ship's pose this tick; null when it isn't held or its ship isn't here. */
+    public static Vec3 worldUp(Entity entity) {
+        Hold hold = of(entity);
+        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
+        if (ship == null) {
+            return null;
+        }
+        org.joml.Vector3d up = ship.logicalPose().orientation().transform(com.voidreclaimer.ship.Ships.unit(hold.up));
+        return new Vec3(up.x, up.y, up.z);
+    }
+
     /** Holds {@code entity} in {@code ship}'s frame with {@code up} as up there, pulled toward the surface by {@code pull}. */
     public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull) {
         Pose3dc pose = ship.logicalPose();
