@@ -1040,6 +1040,7 @@
   "message.void_reclaimer.body.core_too_low": "A weaker core couldn't run the installed parts.",
   "message.void_reclaimer.body.empty": "Nothing there.",
   "message.void_reclaimer.body.inventory_full": "No free inventory slot for the parts that would come off.",
+  "message.void_reclaimer.body.no_parent": "That socket hangs off an empty one. Fit the section above it first.",
   "message.void_reclaimer.body.no_section": "Install a section there first.",
   "message.void_reclaimer.body.no_such_mount": "That section has no such mount.",
   "message.void_reclaimer.body.no_such_socket": "This body has no such socket.",
