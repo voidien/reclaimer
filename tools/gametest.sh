@@ -13,17 +13,23 @@
 #   tools/gametest.sh --chunk-delay 20 main  a chunk's main-thread tasks wait for every 20th tick and a ship's plot chunks don't tick for
 #                                          their first 20, so a test that needs a chunk within so many ticks fails every time, and not
 #                                          one run in fifty. VR_CHUNK_DELAY=20 does the same,
-#                                          and reaches tools/restart-test.sh. Both options can be given, in either order.
+#                                          and reaches tools/restart-test.sh.
+#   tools/gametest.sh --chunk-saves main   real chunk saves and a real stop, as CI runs both suites (-PgametestChunkSaves), with this
+#                                          script's cleanup of what a run leaves behind: a bare ./gradlew run with saves keeps the last
+#                                          run's dropped items in the world. VR_CHUNK_SAVES=1 does the same. The options can be given
+#                                          in any order.
 #
 # Exit status is 0 when every test passed. The full log is kept in build/gametest-<suite>.log.
 set -u
 cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
 delay=${VR_CHUNK_DELAY:-}
+saves=${VR_CHUNK_SAVES:-}
 while :; do
   case "${1:-}" in
     --tick-rate) rate=${2:?a tick rate, in ticks a second}; shift 2 ;;
     --chunk-delay) delay=${2:?a chunk delay, in ticks}; shift 2 ;;
+    --chunk-saves) saves=1; shift ;;
     *) break ;;
   esac
 done
@@ -74,6 +80,7 @@ args=()
 [ -n "$filter" ] && args+=(-PgametestFilter="$filter")
 [ -n "$rate" ] && args+=(-PgametestTickRate="$rate")
 [ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
+[ -n "$saves" ] && args+=(-PgametestChunkSaves)
 ./gradlew "$task" "${args[@]}" > "$log" 2>&1 8>&- 9>&- &
 gradle=$!
 # Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
