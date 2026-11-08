@@ -239,6 +239,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Hold events pair across saves** (made without the owner, held 1.9): a held body saved with its chunk and loaded again posts no `Enter` (it never left), so a listener counting bodies on a vessel stays right; the cost is that such a resume can't be refused by cancelling `Enter`. A body whose vessel unloaded under it did post `Leave`, so its resume posts `Enter`, which a cancel refuses. Whether `Leave` fires on a vessel unloading depends on whether the vessel or the body's chunk unloads first, which Minecraft decides.
 - **The exit drift is left as Hypertubes makes it** (made without the owner, Hypertubes compat): a trip ends by setting the body's speed to the tube's (at least a block a tick) and starting an elytra glide. In zero-G nothing slows it until the glide ends (at once, with no elytra) and the dampener or thrusters brake it, which is the way of flying here. A cap or a brake at the exit is easy if it feels wrong in play.
 - **Carried rather than a Hypertubes-only check** (made without the owner, Hypertubes compat): any mod or a KubeJS script can mark a body carried, by flag or by a registered test, so the next tube, lift or conveyor mod needs no change of ours.
+- **How should the plain Mech preset, and so a Mech Remote Shell, be fixed?** (made without the owner, 2026-11-08) (a) a Mk II core in the Mech preset: its arms go back on, but scrapping a Mech shell gives back a Mk II core; (b) tier 1 basic limbs for the Mech; (c) the Mech chassis declares its basic body in data, core and all, as a datapack's can. Default taken: none, the preset is left as it is until you pick; the body tests fit a Mk IV core first.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -1500,6 +1501,24 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 
 ## Test: a leaning body stands on a level deck (2026-11-08)
 - Test only, ahead of held 3.2c: `BodyBoxesTurnTest.aLeaningBodyStandsOnALevelDeck` drops a body box leaning 10, 30 and 45 degrees, about three axes, along its own down onto a floor of axis blocks, and checks `Moved.grounded` stands it along its own up within 50 degrees, the margin the point-field sweep will ask. A turned box meets axis blocks by a corner or an edge, so this pins down that those contacts still count as ground. Fault-checked: flipping the contact's way out (caught).
+
+## Debug switches reset on server stop (approved idea i114, 2026-11-08)
+- `debug sweep passes` (`ShipSweeper.passes`) and the speed-limit bench's `ShipSpeedLimit.measuring` go back to their usual values when the server stops, so a world opened next in the same game starts with the sweep and the limit as they ship. `docs/debug-commands.md` says so; i114 is struck from `docs/approved-ideas.md`.
+- Unit test `DebugSwitchResetTest`; both resets fault-checked (caught).
+
+## Docs: the Mech preset's core is a call (2026-11-08)
+- Approved idea i022 (the plain Mech preset's Mk I core can't run its tier 2 limbs) matters in play, not only in tests: a built-in Mech Remote Shell unfolds as that preset (`RemoteShellItem.bodyOf` falls back to `Bodies.preset` for a built-in chassis with no basic body in its data), so a shell's arm taken off can't go back on (`TIER_TOO_HIGH`). Not changed unattended, as each fix shifts balance.
+
+## GameTest exit limit raised to 60 s (approved idea i025, 2026-11-08)
+- `tools/gametest.sh` now gives the server 60 s, not 40 s, to exit by itself after the test summary before it warns "did not exit ... CI would hang" and kills it. A clean shutdown takes about 33 s, close enough to 40 s that the warning fired on healthy runs. i025 is struck from `docs/approved-ideas.md`.
+
+## heavy.sh says when it waits (approved idea i033, 2026-11-08)
+- `tools/heavy.sh` prints "heavy.sh: waiting for another heavy job to finish" when the lock is already held, so a queued verify, landing or GameTest run is not taken for a hang. The other half of the idea, exit 134 read as a JVM crash, was already in `tools/verify.sh` ("the JVM crashed, not a test: run it again"). i033 is struck from `docs/approved-ideas.md`.
+- Checked by hand while a full CI run held the lock: `timeout 3 tools/heavy.sh true` printed the line and waited.
+
+## land.sh names a conflict first (approved idea i032, 2026-11-08)
+- The message the idea named ("has no checks, but changes code") went with the GitHub path in `7ef92b93`. What was left of it: a branch that both conflicts with `main` and has not passed `tools/verify.sh` was refused as unverified (exit 3), so verifying it first only led to the conflict next. `tools/land.sh` now checks the merge before the verify gate, so a conflict is always the reason given (exit 1). i032 is struck from `docs/approved-ideas.md`.
+- `tools/test_land.sh` lands an unchecked conflicting branch and expects exit 1 and the conflict message; the old order fails it (checked by hand: exit 3).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
