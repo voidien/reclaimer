@@ -59,6 +59,15 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<FlightInput>> FLIGHT_INPUT = ATTACHMENT_TYPES.register("flight_input",
             () -> AttachmentType.builder(() -> FlightInput.NONE).build());
 
+    /**
+     * A flying body's roll about its look, in degrees, positive to the right (held bodies, plan step 2.10; {@link
+     * com.voidreclaimer.flight.FlightAttitude}). Transient, neither saved nor synced: flight runs on the client, which sets it from the roll
+     * keys, and the server only checks speed, which a roll doesn't change. Thrust goes along the rolled axes ({@link
+     * com.voidreclaimer.flight.ThrusterFlight#attitude}).
+     */
+    public static final Supplier<AttachmentType<Float>> FLIGHT_ROLL = ATTACHMENT_TYPES.register("flight_roll",
+            () -> AttachmentType.builder(() -> 0f).build());
+
     /** Transient: how an Afterburner stands, synced to the owning player, whose top speed depends on it. */
     public static final Supplier<AttachmentType<com.voidreclaimer.flight.AfterburnerState>> AFTERBURNER = ATTACHMENT_TYPES.register("afterburner",
             () -> AttachmentType.builder(() -> com.voidreclaimer.flight.AfterburnerState.COLD)
