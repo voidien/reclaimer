@@ -196,6 +196,9 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
 - **A per-job id** on `ReplicatorJob` (an int, 0 by default in the codec so saves load) would let a cancel or move name the exact job: no same-recipe limit and no pause. A saved-data change, so its own PR. (From the reviewer.)
 - **A debug lag for Replicator syncs** (delay the client's handling by N ms) would make these races testable by hand and in client tests. (From the reviewer.)
 - **The art page's builder in the repo (2026-11-07):** move `build.py` and `template.html` into `tools/art/` (say `tools/art/art_page.py`), with a test that each section's command selects exactly its rows. The T14 or a later session can then rebuild the page whenever `assets.csv` changes, and the page can't drift from the list. Today the builder lives only on the Omen, outside the repo.
+- **Put api types in front of the four leaked ones (2026-11-07).** For example, a `BodyView` interface in `api.body` that `BodyData` implements, used by `BodyChangedEvent`/`BodyStatsEvent`, and likewise for `DustData` and `OnlineSystems.Kind`. Then an addon can handle every api event against the api jar alone. Why: those events are the ones an addon most wants. It's a small refactor, but it touches gameplay classes, so it waits for your yes.
+- **An api hook to suspend thruster flight (2026-11-07, from the Hypertubes reading).** Hypertubes moves a travelling player with `moveTo` on both sides, and the persistent-data flag `hypertube_travel` marks the trip (`TravelManager.hasHyperTubeData`). Our `ThrusterFlight.isActive` doesn't know about it, so client thrust and drag fight the tube, and `ServerFlightHandler`'s speed check corrects the player at tube speed. Compat can't reach `ThrusterFlight` through the api jar. A small api extension point fixes it: a registered predicate ("this entity's flight is held by something else") or a cancellable event. Hypertubes compat (Phase 5) needs it, and so would any mod that moves the player.
+- **Keep CC types out of GameTest method signatures (2026-11-07).** Load them by reflection, or move those tests to a class registered only when `computercraft` is loaded. A dev run without CC (an addon's, or testing the "optional" claim) then starts. Small and test-only.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -514,6 +517,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The "still needing art" command includes the 13 Future phases rows.** They cost $4.69 with Blocky. `--status` matches by "contains", so "missing" also picks "missing (future)". The page says so; the row picker leaves them out.
 - **The card waits rather than moving.** Only the Helm hint (30 s, at a Helm) can meet the readout. If you sit at a Helm near an empty clamp on a short screen, the controls hint waits until you fly out of the clamp's 64 blocks. The other choice is moving the card above the crosshair while docking; there it may meet Jade's box at the top centre. Say if you'd rather have that.
 - **A 300 ms pause after a cancel** (made without the owner): a quick run of cancels on purpose (clicking down a queue) is slowed to about three a second. Shorter lets a slow double-click through; the other way is a per-job id (below), which would need no pause.
+- **A forge token for publishing the api jar (2026-11-07).** The token in `~/.git-credentials` lacks `write:package`, so `./gradlew publish` to the forge's Maven isn't set up, and only mavenLocal is used. Default: mavenLocal only. To turn it on, make a Forgejo token with `write:package` and `read:package` and put `forgeMavenToken=<token>` in `~/.gradle/gradle.properties`. The forge account's visibility is "public", but the instance requires sign-in and is reachable only on the tailnet, so packages stay private in practice.
+- **New Create addons and Create's AGENTS.md (2026-11-07).** Create's own repo carries the same no-LLM AGENTS.md as Sable and Simulated: it bars AI use, including comprehension and documentation. Default: Create's source is never fetched or read. Its workshop page lists only our own calls, and addons call its public API from our own code, as this mod already does. Is making new Create addons this way inside your line? My view: yes.
+- **The Steam 'n' Rails target is a port (2026-11-07).** The 1.21.1 build is PoppyBlossom/Railway-1.21.1 (LGPL-3.0, no AGENTS.md), not the original team's repo, which stops at 1.20. Default: build its compat against the port.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -5876,6 +5882,25 @@ The T14 saw Jade's box for an unassembled Station Anchor run off the right edge 
 
 ## Ideas: the art page's builder (2026-11-07)
 The art page (https://claude.ai/artifact/TkNAvQeh65PSQAYCdrAK2s) is built from `docs/art/assets.csv` by a builder kept outside the repo, in `~/Projects/reclaimer-scratch/artpage/`.
+
+## Addon workshop Phase 2: the api jar: done
+- `./gradlew apiJar` and `apiSourcesJar` build `void_reclaimer-<version>-api.jar` (and its sources) from `com.voidreclaimer.api` alone: 138 entries. `publishToMavenLocal` publishes it as `com.voidreclaimer:void_reclaimer-api` and the mod as `com.voidreclaimer:void_reclaimer`, artifacts only. Checked: both in `~/.m2`.
+- A composite build reaches the api jar by the capability `com.voidreclaimer:void_reclaimer-api` (the `apiJarElements` variant). The addon workshop (`voidien/reclaimer-workshop`, Phase 3) uses it.
+- The forge's Maven (`/api/packages/voidien/maven`) is set up only when `forgeMavenToken` is in `~/.gradle/gradle.properties`.
+- `ApiReachesTest` (unit) keeps the classes of ours outside `api` that the api package names to the list in `docs/design/extension-points.md`, "The api jar". Fault-checked: dropping `dust.DustData` from the list fails it.
+
+### Known issues
+- The api leaks four internal types through signatures: `BodyData` and `BodyStats` (`BodyChangedEvent`, `BodyStatsEvent`), `DustData` (`MilestoneContext`) and `OnlineSystems.Kind` (`SystemOnlineEvent`). An addon that calls those methods against the api jar alone fails to compile until each gets an api type in front.
+
+## Addon workshop: Phases 1 to 3 done (2026-11-07)
+- The workshop is the private forge repo `voidien/reclaimer-workshop` (local copy `~/Projects/reclaimer-workshop`). It leaves this repo untouched apart from the api jar ("Addon workshop Phase 2: the api jar", below).
+  - **Phase 1, the reference library:** `refs.lock` and `tools/refs.py` (pinned, scanned for a no-LLM AGENTS.md). There are pages for Ponder, Flywheel, Registrate, Create: Hypertubes, Create: Power Loader and Steam 'n' Rails (the 1.21.1 port, PoppyBlossom/Railway-1.21.1 0.3.0-beta.2, the version our 2026-10-30 spike loaded). Create, Sable and Aeronautics/Simulated get our own calls only.
+  - **Phase 3, the addon template:** `addons/example` (it posts a chat line on `MilestoneReachedEvent`), the shared `gradle/addon.gradle`, `tools/new_addon.py` with its self-test, and the `/new-addon` skill.
+- The example built against the api jar from `~/.m2` and through `-PreclaimerDir=../reclaimer-main` (a composite build; the substitution resolved to the project). A `runServer` smoke test loaded it and reached "Done".
+- Full CI on `70f01a0f`: green (997 s).
+
+### Known issues
+- **A dev run without CC: Tweaked crashes on server start.** Outside production NeoForge registers our GameTests: `GameTestHooks.addGameTestMethods` reflects every holder's methods, and `CCPeripheralGameTests` names CC types, giving `NoClassDefFoundError: dan200/computercraft/api/peripheral/GenericPeripheral`. Players are unaffected (production registers no GameTests), and our dev runs always have CC. The workshop's addons now run with CC: Tweaked.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
