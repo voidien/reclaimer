@@ -223,11 +223,20 @@ public final class Links {
         shell.filter(id -> state(player).known(id).isPresent()).ifPresentOrElse(id -> WAKE_CHOICES.put(player.getUUID(), id), () -> WAKE_CHOICES.remove(player.getUUID()));
     }
 
-    /** A shell is a link like any other, so the player has a body to come back to: the new one, where it respawned. */
+    /**
+     * A shell is a link like any other, so the player has a body to come back to: the new one, where it respawned. Like any other link it
+     * needs the signal: a shell out of the network's range from where the player woke stays where it is, or dying would be a free trip
+     * to any shell. The new body is no seat, so it gets no seat's charge while away.
+     */
     @SubscribeEvent
     static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         UUID shell = WAKE_CHOICES.remove(event.getEntity().getUUID());
         if (shell != null && event.getEntity() instanceof ServerPlayer player) {
+            Optional<LinkState.Place> at = state(player).known(shell).map(LinkState.KnownShell::at);
+            if (at.isPresent() && !Signal.read(player.server, place(player), at.get()).reachable()) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.respawn.shell_out_of_range"), false);
+                return;
+            }
             requestLink(player, shell, result -> {
                 if (result != Result.LINKED) {
                     LOGGER.warn("{} chose to wake in shell {} and could not: {}", player.getScoreboardName(), shell, result);
