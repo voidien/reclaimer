@@ -590,6 +590,25 @@ public final class Holds {
         return out;
     }
 
+    /**
+     * Sets a held body's up exactly ({@link Hold#exactUp}) from the fields of its own frame, its ship's pulling toward that face, as
+     * the rule would ({@link HoldRule#frameFor}); left as it was where none of them reaches it now. The server's rule does this each tick
+     * ({@link #decide}); a client does it before each move, so a body walking round a point field turns smoothly between the server's
+     * word, its own player most of all (told only when its frame changes). Which frame holds it stays the server's to say.
+     */
+    public static void refreshUp(Entity entity, Hold hold) {
+        List<HoldRule.Pull> own = new ArrayList<>();
+        for (HoldRule.Pull pull : pulls(entity.level(), com.voidreclaimer.space.GravityFields.fields(entity.level()), entity)) {
+            if (pull.ship().equals(hold.ship) && pull.up() == hold.up) {
+                own.add(pull);
+            }
+        }
+        HoldRule.Frame frame = HoldRule.frameFor(own, null);
+        if (frame != null) {
+            hold.exactUp = frame.exact();
+        }
+    }
+
     @Nullable
     public static SubLevel ship(Level level, UUID id) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);
@@ -610,6 +629,10 @@ public final class Holds {
         }
         long start = System.nanoTime();
         Pose3dc pose = ship.logicalPose();
+        if (entity.level().isClientSide()) {
+            // The rule that keeps it up to date runs on the server; the client's own player hears from it only when its frame changes.
+            refreshUp(entity, hold);
+        }
         // A knock, a push or an explosion since the last tick changed the body's speed in the world: that change goes into the frame too.
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
         if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {

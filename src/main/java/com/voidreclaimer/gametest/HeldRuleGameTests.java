@@ -163,7 +163,7 @@ public final class HeldRuleGameTests {
     /**
      * A point field holds a pig on the face nearest its way, and keeps its up exactly (plan step 3.2): away from the field's centre, not
      * the face's axis. The pig stands off the middle of a generator's top, so its way leans well off the deck's up; that way is what it
-     * saves, too.
+     * saves, too, and what a client works out from the fields it sees ({@code Holds.refreshUp}).
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_point")
     public static void aPointFieldKeepsItsUpExactly(GameTestHelper helper) {
@@ -192,6 +192,11 @@ public final class HeldRuleGameTests {
                     String facts = String.format(Locale.ROOT, "exact up %s, away from the centre %s (%.5f rad off), %.3f rad off the deck's up", hold.exactUp, away, off, lean);
                     helper.assertTrue(Math.abs(hold.exactUp.length() - 1.0) < 1.0E-9 && off < 1.0E-3, "the hold's up is not the field's way: " + facts);
                     helper.assertTrue(lean > 0.2, "the hold's up is the face's, not the field's way: " + facts);
+                    // What a client does before each move, from the fields it sees: the same way, from the face's axis.
+                    Vec3 ruled = hold.exactUp;
+                    hold.exactUp = new Vec3(0, 1, 0);
+                    Holds.refreshUp(pig, hold);
+                    helper.assertTrue(hold.exactUp.distanceTo(ruled) < 1.0E-9, "the client's way " + hold.exactUp + " is not the rule's " + ruled);
                     pig.saveWithoutId(new net.minecraft.nbt.CompoundTag());
                     var saved = pig.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
                     helper.assertTrue(saved != null && saved.exactUp().equals(hold.exactUp), "the saved hold's up is " + (saved == null ? null : saved.exactUp()) + ": " + facts);
