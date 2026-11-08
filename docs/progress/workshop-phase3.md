@@ -8,4 +8,4 @@
 
 ### Known issues
 - **Both were seen working in a client on 2026-11-07, after this note was first written.** The Ponder scene plays once its schematic has air above the floor (workshop `be5c5a9`: Ponder skips `setBlock` outside the level's bounds, so a 1-high plate froze the scene at its first frame with no error). The Locator, placed on the `/void_reclaimer scene ship` ship and used, said "On a ship, at ... in the world" with a world position (workshop `432f9c9`). Its GameTest still covers only the case off a ship; Phase 4's ship harness would give it a sub-level.
-- **Whether a for-core addon still needs CC: Tweaked at dev runtime** now that only its own GameTest namespace is enabled is untested: it keeps CC.
+- **A for-core addon still needs CC: Tweaked at dev runtime (tried 2026-11-07).** With CC left out and only `example_addon`'s GameTest namespace enabled, the dev server still crashed on start with `NoClassDefFoundError: GenericPeripheral`: NeoForge registers Void Reclaimer's GameTest classes whatever the namespaces, and one names a CC type. The workshop keeps CC for for-core addons (workshop `3cf64ac`).
