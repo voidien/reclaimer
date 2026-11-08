@@ -208,6 +208,12 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(lua.getSpeed(tracker) == tracker.getGeneratedSpeed() && lua.getSpeed(tracker) > 0, "getSpeed " + lua.getSpeed(tracker));
             helper.assertTrue(Math.abs(lua.getStressCapacity(tracker) - lua.getOutputShare(tracker) * com.voidreclaimer.Config.SOLAR_TRACKER_STRESS.get()) < 0.01,
                     "getStressCapacity " + lua.getStressCapacity(tracker) + " at share " + lua.getOutputShare(tracker));
+            BlockPos mk2Pos = pos.east(3);
+            var mk2 = place(level, mk2Pos, ModBlocks.SOLAR_TRACKER_MK2.get(), com.voidreclaimer.machine.SolarTrackerMk2BlockEntity.class);
+            mk2.refresh();
+            requireMethods(helper, Lookup.of(level, mk2Pos), "Solar Tracker Mk II", "getSpeed", "getStressCapacity", "getSunlight", "getOutputShare");
+            helper.assertTrue(lua.getSpeed(mk2) == com.voidreclaimer.Config.SOLAR_TRACKER_MK2_RPM.get(), "Mk II getSpeed " + lua.getSpeed(mk2));
+            level.setBlock(mk2Pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });

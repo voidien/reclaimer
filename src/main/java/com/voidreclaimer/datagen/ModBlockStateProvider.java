@@ -56,6 +56,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlock(ModBlocks.LAUNCH_PAD.get(), models().getBuilder("launch_pad").texture("particle", modLoc("block/launch_controller_side")));
         machine(ModBlocks.QUANTUM_RECEIVER.get(), "quantum_receiver");
         machine(ModBlocks.SOLAR_TRACKER.get(), "solar_tracker");
+        machine(ModBlocks.SOLAR_TRACKER_MK2.get(), "solar_tracker_mk2");
         simpleBlockWithItem(ModBlocks.PAYLOAD_CHAMBER.get(), cubeAll(ModBlocks.PAYLOAD_CHAMBER.get()));
         simpleBlockWithItem(ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), cubeAll(ModBlocks.MAGNETIC_BARREL_NOZZLE.get()));
         simpleBlockWithItem(ModBlocks.PORTAL_FRAME.get(), cubeAll(ModBlocks.PORTAL_FRAME.get()));

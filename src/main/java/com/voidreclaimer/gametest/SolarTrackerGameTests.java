@@ -71,4 +71,24 @@ public final class SolarTrackerGameTests {
             });
         });
     }
+
+    /** The Mk II follows the same light with its own numbers: 32 RPM and up to 2,048 SU in deep space's sun. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMk2TrackerTurnsFasterWithMoreStress(GameTestHelper helper) {
+        BlockPos pos = AREA.east(1_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.SOLAR_TRACKER_MK2.get().defaultBlockState(), 3);
+            SolarTrackerBlockEntity tracker = (SolarTrackerBlockEntity) level.getBlockEntity(pos);
+            tracker.refresh();
+            helper.assertTrue(tracker.light() > 0, "no sky light reaches an open Mk II in deep space");
+            helper.assertTrue(tracker.getSpeed() == Config.SOLAR_TRACKER_MK2_RPM.get(), "the network turns at " + tracker.getSpeed());
+            float stress = stress(tracker);
+            float wanted = (float) (SolarOutput.share(tracker.light()) * Config.SOLAR_TRACKER_MK2_STRESS.get());
+            helper.assertTrue(Math.abs(stress - wanted) < 0.01f, "Mk II stress " + stress + ", wanted " + wanted);
+            helper.assertTrue(wanted > Config.SOLAR_TRACKER_STRESS.get(), "a Mk II gives no more than a first tracker");
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
 }

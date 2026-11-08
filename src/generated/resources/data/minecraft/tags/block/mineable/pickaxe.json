@@ -37,6 +37,7 @@
     "void_reclaimer:heater",
     "void_reclaimer:fabricator",
     "void_reclaimer:solar_tracker",
+    "void_reclaimer:solar_tracker_mk2",
     "void_reclaimer:light_alloy_plating",
     "void_reclaimer:light_alloy_plating_slab",
     "void_reclaimer:light_alloy_plating_stairs",

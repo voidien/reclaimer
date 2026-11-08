@@ -428,6 +428,12 @@ public final class ModBlocks {
                     com.voidreclaimer.machine.SolarTrackerBlockEntity.class, ModBlockEntities.SOLAR_TRACKER::get),
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** The Solar Tracker Mk II: the stronger tracker, round a High-Output Solar Sail. */
+    public static final DeferredBlock<com.voidreclaimer.machine.MachineBlock<com.voidreclaimer.machine.SolarTrackerMk2BlockEntity>> SOLAR_TRACKER_MK2 =
+            BLOCKS.registerBlock("solar_tracker_mk2", properties -> new com.voidreclaimer.machine.MachineBlock<>(properties,
+                    com.voidreclaimer.machine.SolarTrackerMk2BlockEntity.class, ModBlockEntities.SOLAR_TRACKER_MK2::get),
+                    BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),
                 BlockBehaviour.Properties.of().mapColor(color).strength(3.0f, 12.0f).sound(SoundType.STONE));

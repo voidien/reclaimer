@@ -1,0 +1,34 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:carbon": 20.0,
+    "void_reclaimer:metallic": 40.0,
+    "void_reclaimer:silicate": 60.0
+  },
+  "energy": 60.0,
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "void_reclaimer:solar_tracker"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "void_reclaimer:high_output_solar_sail"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "create:andesite_alloy"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:solar_tracker_mk2"
+  },
+  "ticks": 400
+}

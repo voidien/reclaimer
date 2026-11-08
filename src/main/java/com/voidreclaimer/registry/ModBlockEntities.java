@@ -39,6 +39,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.QuantumReceiverBlockEntity::new, ModBlocks.QUANTUM_RECEIVER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarTrackerBlockEntity>> SOLAR_TRACKER = BLOCK_ENTITIES.register("solar_tracker",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarTrackerBlockEntity::new, ModBlocks.SOLAR_TRACKER.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarTrackerMk2BlockEntity>> SOLAR_TRACKER_MK2 = BLOCK_ENTITIES.register("solar_tracker_mk2",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarTrackerMk2BlockEntity::new, ModBlocks.SOLAR_TRACKER_MK2.get()).build(null));
 
     public static final Supplier<BlockEntityType<com.voidreclaimer.terraform.SpireBlockEntity>> SPIRE = BLOCK_ENTITIES.register("terraforming_spire",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.terraform.SpireBlockEntity::new, ModBlocks.TERRAFORMING_SPIRE.get()).build(null));

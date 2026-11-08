@@ -316,7 +316,7 @@ Read-only: fuel goes in through funnels and hoppers, power through Forge Energy 
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Solar Tracker (`SolarTrackerPeripheral`)
-Read-only: sunlight sets what it gives.
+Both tiers, the Solar Tracker and the Solar Tracker Mk II. Read-only: sunlight sets what it gives.
 
 | Function | Returns |
 |---|---|

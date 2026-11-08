@@ -706,6 +706,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
+        add(ModItems.SOLAR_TRACKER_MK2.get(), "Solar Tracker Mk II");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
         }

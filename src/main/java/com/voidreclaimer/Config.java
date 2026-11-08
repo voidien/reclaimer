@@ -193,6 +193,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue RECEIVER_MAX_STRESS;
     public static final ModConfigSpec.IntValue SOLAR_TRACKER_RPM;
     public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_STRESS;
+    public static final ModConfigSpec.IntValue SOLAR_TRACKER_MK2_RPM;
+    public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_MK2_STRESS;
     public static final ModConfigSpec.IntValue HEATER_FUEL_TICKS;
     public static final ModConfigSpec.IntValue HEATER_FE_PER_TICK;
     public static final ModConfigSpec.IntValue HEATER_FE_BUFFER;
@@ -664,11 +666,15 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.comment("The Solar Tracker: rotation from sunlight, the first rotation source in space (the owner's answers: 128 SU, tuneable; raised to 256 SU on 2026-11-08).").push("solarTracker");
-        toggle("solarTracker", "The Solar Tracker turns sunlight into rotation.");
+        toggle("solarTracker", "Solar Trackers (both tiers) turn sunlight into rotation.");
         SOLAR_TRACKER_RPM = BUILDER.comment("Rotation speed a Solar Tracker outputs in any sunlight. At 16 RPM its 256 SU runs two Mechanical Presses; four run an alternator.")
                 .defineInRange("solarTrackerRpm", 16, 1, 256);
         SOLAR_TRACKER_STRESS = BUILDER.comment("Stress in SU one Solar Tracker gives in full sun (deep space's sun is full); dimmer light gives less in proportion.")
                 .defineInRange("solarTrackerStress", 256.0, 0.0, 1_000_000.0);
+        SOLAR_TRACKER_MK2_RPM = BUILDER.comment("Rotation speed a Solar Tracker Mk II outputs in any sunlight.")
+                .defineInRange("solarTrackerMk2Rpm", 32, 1, 256);
+        SOLAR_TRACKER_MK2_STRESS = BUILDER.comment("Stress in SU one Solar Tracker Mk II gives in full sun: at 32 RPM its 2,048 SU runs one alternator.")
+                .defineInRange("solarTrackerMk2Stress", 2048.0, 0.0, 1_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("The Heater: Create's Basin heat without a Blaze. Heated on fuel (#void_reclaimer:heater_fuel, Carbon Flakes), superheated on Forge Energy. Placeholder numbers.").push("heater");

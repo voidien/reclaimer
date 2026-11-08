@@ -379,6 +379,8 @@ faces = [
     ('quantum_receiver_end', 'receiver mount face with a cyan energy focus'),
     ('solar_tracker_side', 'brass mount casing under a solar panel, gold-lit seams'),
     ('solar_tracker_end', 'top of a solar tracker: dark blue photovoltaic cells in a brass frame'),
+    ('solar_tracker_mk2_side', 'brighter brass casing under a wide gold-edged solar sail'),
+    ('solar_tracker_mk2_end', 'top of a stronger solar tracker: a gold-framed high-output sail of fine cells'),
     ('station_core_side', 'steel station core casing with a glowing cyan band and corner rivets'),
     ('station_core_top', 'top of the station core: a round cyan-lit hub'),
     ('station_core_bottom', 'bottom of the station core: plain steel with a ring of bolts'),
