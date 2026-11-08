@@ -77,4 +77,19 @@ public final class HoldRule {
         org.joml.Vector3d worldUp = orientation.transform(new org.joml.Vector3d(up.getStepX(), up.getStepY(), up.getStepZ()));
         return new org.joml.Quaterniond().rotationTo(0, 1, 0, worldUp.x, worldUp.y, worldUp.z);
     }
+
+    /**
+     * How to turn a body walking in its frame as it is drawn on a ship turned by {@code orientation}: the whole frame, its up and its
+     * yaw 0 ({@link FrameLook#reference}) both, so the renderer turns the body after this by its local look ({@code Hold.look}), not by
+     * the world's yaw. On a wall the world's yaw says nothing about a look along the wall's up; the local look always does. With up +Y
+     * on an unturned ship it is no turn, and the frame's turn of vanilla's look is {@link FrameLook#look}.
+     */
+    public static org.joml.Quaterniond frameTurn(org.joml.Quaterniondc orientation, Direction up) {
+        net.minecraft.world.phys.Vec3 u = new net.minecraft.world.phys.Vec3(up.getStepX(), up.getStepY(), up.getStepZ());
+        net.minecraft.world.phys.Vec3 forward = FrameLook.reference(up);
+        net.minecraft.world.phys.Vec3 left = u.cross(forward);
+        // Vanilla's left, up and forward (+X, +Y, +Z) go to the frame's: the columns of the turn.
+        org.joml.Matrix3d basis = new org.joml.Matrix3d(left.x, left.y, left.z, u.x, u.y, u.z, forward.x, forward.y, forward.z);
+        return new org.joml.Quaterniond(orientation).mul(new org.joml.Quaterniond().setFromNormalized(basis));
+    }
 }

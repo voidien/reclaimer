@@ -3,12 +3,16 @@ package com.voidreclaimer.client.hold;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.HeldStatePayload;
+import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.Set;
+import javax.annotation.Nullable;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -69,13 +73,29 @@ public final class HeldClient {
             return false;
         }
         var drawn = ship.renderPose(partial);
-        Quaternionf turn = new Quaternionf(Holds.drawnTurn(entity, drawn));
+        // A body walking in its frame turns by the whole frame and then by its local look; any other only stands along the frame's up.
+        Quaternionf turn = new Quaternionf(localLook(entity) != null ? HoldRule.frameTurn(drawn.orientation(), hold.up) : Holds.drawnTurn(entity, drawn));
         Vec3 there = drawn.transformPosition(hold.feet);
         Vec3 here = entity.getPosition(partial);
         pose.pushPose();
         pose.translate(there.x - here.x, there.y - here.y, there.z - here.z);
         pose.mulPose(turn);
         return true;
+    }
+
+    /**
+     * The look a held player walking in its frame is drawn by, in its frame's terms ({@code Hold.look}), or null: not held, flying (its
+     * look is the world's), its mouse not yet turned, its ship not here, or posed by a screen. {@link #push} then turns by the whole frame
+     * ({@link HoldRule#frameTurn}) and {@code BodyRenderer} turns the body by this, not by the world's yaw.
+     */
+    @Nullable
+    public static FrameLook.Angles localLook(net.minecraft.world.entity.Entity entity) {
+        Hold hold = Holds.of(entity);
+        if (hold == null || hold.look == null || !(entity instanceof Player player) || !Holds.walksInFrame(player)
+                || com.voidreclaimer.client.render.body.BodyRenderer.posed() || !(Holds.ship(entity.level(), hold.ship) instanceof ClientSubLevel)) {
+            return null;
+        }
+        return hold.look;
     }
 
     @SubscribeEvent

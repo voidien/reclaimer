@@ -84,4 +84,28 @@ class HoldRuleTest {
         assertEquals(1.0, up.x, EPS);
         assertEquals(0.0, up.y, EPS);
     }
+
+    /** A body walking in its frame is drawn by the frame's whole turn and its local look: that turn of vanilla's look is the frame's look. */
+    @Test
+    void theFrameTurnOfVanillasLookIsTheFramesLook() {
+        org.joml.Quaterniond ship = new org.joml.Quaterniond().rotateXYZ(0.4, -1.1, 0.7);
+        for (Direction up : Direction.values()) {
+            for (float yaw : new float[] {0f, 37f, 90f, -135f, 200f}) {
+                for (float pitch : new float[] {0f, 30f, -60f, 89f}) {
+                    net.minecraft.world.phys.Vec3 vanilla = FrameLook.look(Direction.UP, yaw, pitch);
+                    org.joml.Vector3d turned = HoldRule.frameTurn(new org.joml.Quaterniond(), up).transform(new org.joml.Vector3d(vanilla.x, vanilla.y, vanilla.z));
+                    net.minecraft.world.phys.Vec3 want = FrameLook.look(up, yaw, pitch);
+                    String where = up + " yaw " + yaw + " pitch " + pitch;
+                    assertEquals(want.x, turned.x, 1.0E-9, where);
+                    assertEquals(want.y, turned.y, 1.0E-9, where);
+                    assertEquals(want.z, turned.z, 1.0E-9, where);
+                    org.joml.Vector3d onShip = HoldRule.frameTurn(ship, up).transform(new org.joml.Vector3d(vanilla.x, vanilla.y, vanilla.z));
+                    org.joml.Vector3d wantOnShip = ship.transform(new org.joml.Vector3d(want.x, want.y, want.z));
+                    assertEquals(0.0, onShip.distance(wantOnShip), 1.0E-9, "on a turned ship, " + where);
+                }
+            }
+            org.joml.Vector3d bodyUp = HoldRule.frameTurn(new org.joml.Quaterniond(), up).transform(new org.joml.Vector3d(0, 1, 0));
+            assertEquals(0.0, bodyUp.distance(up.getStepX(), up.getStepY(), up.getStepZ()), 1.0E-9, "the body's up is the frame's, " + up);
+        }
+    }
 }

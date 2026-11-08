@@ -417,11 +417,14 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         boolean pitches = spec != null ? spec.pitches() : BodyLook.pitches(rig);
         // A big body in flight points at its heading, which follows the view as its weight lets it.
         com.voidreclaimer.body.BodyHeading heading = pitches && !posed && entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.at(player, partialTick) : null;
-        float yaw = heading != null ? heading.yaw() : pitches ? entity.getViewYRot(partialTick) : Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-        float pitch = heading != null ? heading.pitch() : pitches ? entity.getViewXRot(partialTick) : 0f;
+        // A body walking in a ship's frame was turned by the whole frame ({@code HeldClient.push}): it faces its look in that frame.
+        com.voidreclaimer.space.hold.FrameLook.Angles held = posed ? null : com.voidreclaimer.client.hold.HeldClient.localLook(entity);
+        float yaw = held != null ? held.yaw() : heading != null ? heading.yaw() : pitches ? entity.getViewYRot(partialTick) : Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        float pitch = held != null ? (pitches ? held.pitch() : 0f) : heading != null ? heading.pitch() : pitches ? entity.getViewXRot(partialTick) : 0f;
         poseStack.mulPose(BodyLook.turn(yaw, pitch, spec == null ? 0f : spec.yaw()));
         BodyRigSpec.Lean lean = spec == null ? BodyRigSpec.Lean.NONE : spec.lean();
-        if (!lean.isNone()) {
+        // The lean reads the motion in the world against the world's yaw, so a body walking in a frame doesn't lean.
+        if (!lean.isNone() && held == null) {
             applyLean(poseStack, entity, lean, yaw, partialTick, nativeScale);
         }
     }
