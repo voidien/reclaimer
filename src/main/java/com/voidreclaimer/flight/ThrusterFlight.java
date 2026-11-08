@@ -38,7 +38,9 @@ public final class ThrusterFlight {
     /** Whether the player moves by thrusters right now instead of vanilla movement. */
     public static boolean isActive(Player player) {
         // A body held in a ship's frame walks there (space.hold): it is only held while it doesn't fly.
-        if (player.isSpectator() || player.isPassenger() || player.isFallFlying() || com.voidreclaimer.space.hold.Holds.isHeld(player)) {
+        // Another mod carrying it (a Hypertubes trip) sets its position each tick: thrusters, and the server's checks of them, stand down.
+        if (player.isSpectator() || player.isPassenger() || player.isFallFlying() || com.voidreclaimer.space.hold.Holds.isHeld(player)
+                || com.voidreclaimer.api.CarriedEntities.isCarried(player)) {
             return false;
         }
         if (!ZeroGravity.isZeroG(player)

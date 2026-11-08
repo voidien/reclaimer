@@ -297,10 +297,11 @@ public final class Holds {
     /**
      * Whether the hold rule may take {@code entity}: a living thing other than a linked player's own body (a mirror, which stays where the
      * player left it) or a player who flies ({@link #walksInFrame}), or a loose item or XP orb; not tagged
-     * {@code #void_reclaimer:never_held}, alive, and not riding, sleeping or in a fluid.
+     * {@code #void_reclaimer:never_held}, alive, not riding, sleeping or in a fluid, and not carried by another mod (a Hypertubes trip,
+     * {@link com.voidreclaimer.api.CarriedEntities}).
      */
     static boolean eligible(Entity entity) {
-        if (!holdable(entity)) {
+        if (!holdable(entity) || com.voidreclaimer.api.CarriedEntities.isCarried(entity)) {
             return false;
         }
         if (entity instanceof net.minecraft.world.entity.item.ItemEntity || entity instanceof net.minecraft.world.entity.ExperienceOrb) {
@@ -1201,7 +1202,9 @@ public final class Holds {
         Level level = entity.level();
         Waiting waiting = WAITING.computeIfAbsent(entity, key -> new Waiting(entity.position()));
         SubLevel ship = ship(level, saved.ship());
-        boolean moved = entity.position().distanceToSqr(waiting.parkedAt) > MOST_MOVE * MOST_MOVE;
+        // Carried off by another mod (a tube) counts as moved: holding it still would stall the trip.
+        boolean moved = entity.position().distanceToSqr(waiting.parkedAt) > MOST_MOVE * MOST_MOVE
+                || com.voidreclaimer.api.CarriedEntities.isCarried(entity);
         SavedHold.Step step = SavedHold.step(gone(level, saved.ship()), ship != null, moved, waiting.waited++);
         if (step == SavedHold.Step.WAIT) {
             entity.setDeltaMovement(Vec3.ZERO);
