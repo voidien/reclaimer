@@ -49,7 +49,7 @@ public final class Blueprints {
 
     /**
      * Builds the design with what's in the inventory: the core section first (which may switch the layout), then the
-     * other sections, then modules, then the looks. Parts that are already right stay. Tells the player what was missing and what
+     * other sections, each after the one it hangs off, then modules, then the looks. Parts that are already right stay. Tells the player what was missing and what
      * wouldn't fit, and only says it was built when neither.
      */
     public static Built build(ServerPlayer player, Blueprint blueprint) {
@@ -58,7 +58,11 @@ public final class Blueprints {
         if (!Blueprint.wants(blueprint.core(), body.core())) {
             install(player, blueprint.core(), slot -> Bodies.installSection(player, Bodies.data(player).coreSocket(), slot), built);
         }
-        blueprint.sections().forEach((socket, item) -> {
+        // Parents first, as a socket takes a section only once the one it hangs off has one (a forearm before its hand).
+        com.voidreclaimer.api.body.Chassis chassis = Bodies.view(player).chassis();
+        blueprint.sections().entrySet().stream().sorted(java.util.Comparator.comparingInt(entry -> BodyRules.depth(chassis, entry.getKey()))).forEach(entry -> {
+            String socket = entry.getKey();
+            Item item = entry.getValue();
             if (!socket.equals(blueprint.coreSocket()) && !Blueprint.wants(item, Bodies.data(player).section(socket))) {
                 install(player, item, slot -> Bodies.installSection(player, socket, slot), built);
             }

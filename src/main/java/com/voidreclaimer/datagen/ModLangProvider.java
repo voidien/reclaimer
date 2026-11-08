@@ -1713,6 +1713,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_such_socket", "This body has no such socket.");
         add("message.void_reclaimer.body.wrong_socket", "That section doesn't fit this socket.");
         add("message.void_reclaimer.body.no_section", "Install a section there first.");
+        add("message.void_reclaimer.body.no_parent", "That socket hangs off an empty one. Fit the section above it first.");
         add("message.void_reclaimer.body.no_such_mount", "That section has no such mount.");
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
