@@ -971,7 +971,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
         add("goggles.void_reclaimer.station.name", "Station: %s");
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of up to %s blocks");
-        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: %s + %s shows what it would gather, up to %s blocks");
+        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: up to %s blocks");
+        add("goggles.void_reclaimer.station.preview", "%s + %s shows what it would gather");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");
         add("goggles.void_reclaimer.holo.text_one", "Showing: one line of text");
