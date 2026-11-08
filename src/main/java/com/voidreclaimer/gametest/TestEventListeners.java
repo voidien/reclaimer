@@ -65,6 +65,10 @@ public final class TestEventListeners {
     public static final String COUNT_HOLD = "vr_test_count_hold";
     public static final String ENTERS = "vr_test_enters";
     public static final String LEAVES = "vr_test_leaves";
+    /** An entity carrying this tag is carried by a stand-in addon ({@code CarriedEntities}, registered by {@link GameTestPack}). */
+    public static final String CARRIED = "vr_test_carried";
+    /** An entity carrying this tag makes the stand-in addon's other carried-entity test throw. */
+    public static final String CARRIED_BROKEN = "vr_test_carried_broken";
     /** A ship by this name is let rest when Sable puts it to sleep, rather than kept moving. */
     public static final String LET_REST = "vr_test_let_rest";
 

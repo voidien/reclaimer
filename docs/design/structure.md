@@ -74,6 +74,7 @@ src/main/java/com/voidreclaimer/
 ├── compat/create/                Create hooks that are not machines: the Holo Projector as a Display Link target
 ├── compat/act/                   the `holo` module for CogScript (docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md)
 ├── compat/jade/                  Jade tooltips: machine lines, hidden finds (only loaded when Jade present)
+├── compat/hypertube/             Create: Hypertubes, soft: its trip flag read by name, so a body on a trip is carried (api CarriedEntities)
 ├── gametest/                     GameTests (./gradlew runGameTestServer) + TestPlayers helper
 └── datagen/                      GatherDataEvent providers (recipes, loot, tags, lang, models)
 

@@ -1,0 +1,14 @@
+## Compat: a body another mod carries is left alone; Hypertubes trips built in (2026-11-08)
+Addon workshop Phase 5, the Void Reclaimer side. A Create: Hypertubes trip sets a body's position each tick on both sides; our thruster flight, the server's speed check and a vessel's field all fought it.
+- `api/CarriedEntities`: an entity is carried while its persistent-data boolean `void_reclaimer_carried` is set, or a registered `Predicate<Entity>` says so (asked on both sides; one that throws counts as no and is logged once). New extension point, added to `docs/design/extension-points.md`; the api version stays 1 (nothing removed or changed).
+- `compat/hypertube/HypertubeTrips`: the built-in test, reading Hypertubes' trip flag `hypertube_travel` by name (0.6.0's `TravelConstants.TRAVEL_TAG`); nothing of Hypertubes' is compiled against.
+- `ThrusterFlight.isActive` is false for a carried player, so its client doesn't fly it and the server's speed and overlap checks (`ServerFlightHandler`, only run while it is active) clear their window instead. `Holds.eligible` is false for a carried entity, so a field doesn't take it and lets go of one it held.
+- Tests: `CarriedGameTests.aCarriedBodyIsNotHeldAndAHeldOneIsLetGo` (a trip's pig, a stand-in addon's pig and one whose addon test throws, with a plain pig; then the plain pig given the flag is let go and the trip's pig, its trip over, held) and `aPlayerOnATripIsNotPulledBack` (2 blocks a tick for 25 ticks on a trip, then pulled back off it). The GameTest pack registers the stand-in tests. Fault-checked: the check out of `isActive` (player test fails), out of `eligible` (pig test fails), the built-in not registered (both fail).
+- With held 1.9: a body waiting for its vessel (a saved hold) stops waiting once it is carried, since holding it still each tick would stall a trip (`Holds.waitForShip`; `aWaitingBodyThatIsCarriedStopsWaiting`, fault-checked).
+
+## Decisions pending (for the owner)
+- **The exit drift is left as Hypertubes makes it** (made without the owner, Hypertubes compat): a trip ends by setting the body's speed to the tube's (at least a block a tick) and starting an elytra glide. In zero-G nothing slows it until the glide ends (at once, with no elytra) and the dampener or thrusters brake it, which is the way of flying here. A cap or a brake at the exit is easy if it feels wrong in play.
+- **Carried rather than a Hypertubes-only check** (made without the owner, Hypertubes compat): any mod or a KubeJS script can mark a body carried, by flag or by a registered test, so the next tube, lift or conveyor mod needs no change of ours.
+
+## Ideas for the owner
+- **A debug line for carried bodies** (Hypertubes compat): `debug hold` could say "carried by <test id>" for a body a field skips because another mod carries it, so a body that won't stand on a deck is explained at once.

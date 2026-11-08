@@ -76,6 +76,15 @@ public final class GameTestPack {
     static void onCommonSetup(FMLCommonSetupEvent event) {
         if (GameTestHooks.isGametestServer()) {
             NeoForge.EVENT_BUS.register(TestEventListeners.class);
+            // A stand-in addon's carried-entity tests: one by tag, and one that throws, which must cost only itself.
+            com.voidreclaimer.api.CarriedEntities.register(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "tagged"),
+                    entity -> entity.getTags().contains(TestEventListeners.CARRIED));
+            com.voidreclaimer.api.CarriedEntities.register(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "broken"), entity -> {
+                if (entity.getTags().contains(TestEventListeners.CARRIED_BROKEN)) {
+                    throw new IllegalStateException("a broken carried-entity test");
+                }
+                return false;
+            });
         }
     }
 
