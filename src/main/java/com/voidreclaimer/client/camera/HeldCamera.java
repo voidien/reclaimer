@@ -25,7 +25,7 @@ import org.joml.Vector3d;
  * ship as it is drawn this frame, so a turning ship doesn't smear the look across ticks; it rolls so the frame's floor is level on screen; and
  * the eyes sit along the frame's up from the feet ({@code CameraPhotoMixin} adds {@link #eyeShift}), not along the world's. Photo mode, a
  * rider (its seat's camera is {@link ShipCamera}'s), a flyer (its look is the world's) and a body not held are left alone; the orbit camera
- * and the front view keep their own angles but still roll. Raycasts still start from vanilla's world-upright eye until plan step 2.5.
+ * and the front view keep their own angles but still roll. Raycasts start at the same eyes ({@code HeldEntityMixin}; the crosshair, {@link HeldPick}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class HeldCamera {

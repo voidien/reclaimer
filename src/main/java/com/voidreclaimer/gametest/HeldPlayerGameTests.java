@@ -453,6 +453,117 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * Plan step 2.5 on a ceiling: a held Mech hangs from a deck turned upside down, its world-upright eyes deep in a second layer of the
+     * deck. Its eyes are along its frame's up, so it never suffocates there, its eyes are where {@link Holds#eyes} has them, and it reaches
+     * the pillar in front of it, not the layer behind its world-upright eyes. Put inside the pillar, it is in a wall.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_ceiling")
+    public static void aHeldBodyOnACeilingSeesReachesAndBreathesInItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(315_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // A pillar three high at +2 along the deck's x, and a second layer under the deck except under the pillar, so the pillar's
+            // world-upright eyes are in nothing.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(180)), (level, top) -> {
+                for (int y = 0; y < 3; y++) {
+                    level.setBlock(top.offset(2, y, 0), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+                for (BlockPos at : BlockPos.betweenClosed(top.offset(-2, -2, -2), top.offset(1, -2, 2))) {
+                    level.setBlock(at, net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(-1.0, 0.0, 0.0));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                Hold hold = Holds.of(player);
+                // Looking level along the deck's +x, at the pillar: a yaw of 270 about its up.
+                hold.look = new FrameLook.Angles(270f, 0f);
+                helper.assertTrue(Holds.turnLook(player, 0.0, 0.0), "a Mech on foot on the ceiling did not look in its frame");
+                float health = player.getHealth();
+                int[] inWall = {0};
+                double[] eyesOff = {0.0};
+                tick(helper, 0, 80, at -> {
+                    player.doTick();
+                    if (player.isInWall()) {
+                        inWall[0]++;
+                    }
+                    eyesOff[0] = Math.max(eyesOff[0], player.getEyePosition().distanceTo(Holds.eyes(player)));
+                    eyesOff[0] = Math.max(eyesOff[0], player.getEyePosition(1.0f).distanceTo(Holds.eyes(player)));
+                }, () -> {
+                    Vec3 eyes = deck.ship().logicalPose().transformPositionInverse(Holds.eyes(player));
+                    net.minecraft.world.phys.HitResult hit = player.pick(5.0, 1.0f, false);
+                    // Sable hands a hit on a ship back in the ship's plot coordinates; one far from the eyes in the world is read as one.
+                    Vec3 hitLocal = hit.getLocation().distanceTo(Holds.eyes(player)) <= 10.0 ? deck.ship().logicalPose().transformPositionInverse(hit.getLocation())
+                            : hit.getLocation();
+                    double reach = hitLocal.distanceTo(eyes);
+                    // In the pillar: its eyes in its upper blocks.
+                    hold.feet = deck.local(2.0, 0.0, 0.0);
+                    Vec3 inPillar = deck.world(hold.feet);
+                    player.setPos(inPillar.x, inPillar.y, inPillar.z);
+                    boolean wallInPillar = player.isInWall();
+                    String facts = String.format(Locale.ROOT, "in a wall %d ticks of 80, health %.1f of %.1f, eyes %.6f off at most; the look hit %s %.3f from the eyes "
+                            + "(at %.3f %.3f %.3f on the deck); in the pillar in a wall %s",
+                            inWall[0], player.getHealth(), health, eyesOff[0], hit.getType(), reach, hitLocal.x - deck.top().x, hitLocal.y - deck.top().y,
+                            hitLocal.z - deck.top().z, wallInPillar);
+                    VoidReclaimer.LOGGER.info("HOLD ceiling: {}", facts);
+                    helper.assertTrue(inWall[0] == 0 && player.getHealth() >= health, "it suffocated on the ceiling: " + facts);
+                    helper.assertTrue(eyesOff[0] <= 1.0E-6, "its eyes are not along its frame's up: " + facts);
+                    // The pillar's face is at +1.5 on the deck, 2.5 from eyes at -1.0, and the look meets it at the eyes' height.
+                    double eyeHeight = player.getEyeHeight();
+                    helper.assertTrue(hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && Math.abs(reach - 2.5) <= 0.01
+                            && Math.abs(hitLocal.y - deck.top().y - eyeHeight) <= 0.01,
+                            "it did not reach the pillar in front of it: " + facts);
+                    helper.assertTrue(wallInPillar, "inside the pillar it is not in a wall: " + facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Plan step 2.5 on a wall: a held body's box stands along its frame's up, its height along the wall's up and its width across, from
+     * its feet; let go, it is world-upright again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_box")
+    public static void aHeldBodysBoxStandsAlongItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(316_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.0, 0.0));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                player.doTick();
+                double width = player.getBbWidth();
+                double height = player.getBbHeight();
+                Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
+                net.minecraft.world.phys.AABB held = player.getBoundingBox();
+                Vec3 middle = player.position().add(up.scale(height / 2.0));
+                Vec3 heldSize = new Vec3(held.getXsize(), held.getYsize(), held.getZsize());
+                Vec3 wantSize = new Vec3(Math.abs(up.x), Math.abs(up.y), Math.abs(up.z)).scale(height - width).add(width, width, width);
+                Holds.release(player);
+                net.minecraft.world.phys.AABB free = player.getBoundingBox();
+                String facts = String.format(Locale.ROOT, "up %.3f %.3f %.3f; held box %.3f x %.3f x %.3f (wanted %.3f x %.3f x %.3f), its middle %.4f off; "
+                        + "let go %.3f x %.3f x %.3f", up.x, up.y, up.z, heldSize.x, heldSize.y, heldSize.z, wantSize.x, wantSize.y, wantSize.z,
+                        held.getCenter().distanceTo(middle), free.getXsize(), free.getYsize(), free.getZsize());
+                VoidReclaimer.LOGGER.info("HOLD box: {}", facts);
+                helper.assertTrue(heldSize.distanceTo(wantSize) <= 1.0E-3 && held.getCenter().distanceTo(middle) <= 1.0E-3,
+                        "the held box does not stand along the wall's up: " + facts);
+                helper.assertTrue(Math.abs(free.getYsize() - height) <= 1.0E-6 && Math.abs(free.getXsize() - width) <= 1.0E-6,
+                        "let go, the box is not world-upright: " + facts);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * The angle between two directions in degrees, by atan2, which stays exact for small angles: vanilla's view vector comes from a sine
      * table and is a little short of unit length, which an acos of the dot product would read as a few tenths of a degree.
      */
