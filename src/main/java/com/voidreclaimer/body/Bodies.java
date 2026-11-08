@@ -70,11 +70,16 @@ public final class Bodies {
      * a wreck leaves them out and dying in a new body never makes parts.
      */
     public static BodyData starter() {
+        return starter(0);
+    }
+
+    /** {@link #starter()}, its parts issued under starter body number {@code issue} ({@link IssuedParts#issueStarter}). */
+    public static BodyData starter(int issue) {
         Map<String, ItemStack> sections = BodyMigration.basicSections(BuiltinBodies.DRONE);
-        sections.replaceAll((socket, stack) -> IssuedParts.issue(stack));
+        sections.replaceAll((socket, stack) -> IssuedParts.issue(stack, issue));
         return new BodyData("hull", sections, Map.of(
-                new BodyData.Mount("hull", ModuleKind.CORE, 0), IssuedParts.issue(new ItemStack(ModItems.CORE_MK1.get())),
-                new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0), IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()))),
+                new BodyData.Mount("hull", ModuleKind.CORE, 0), IssuedParts.issue(new ItemStack(ModItems.CORE_MK1.get()), issue),
+                new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0), IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), issue)),
                 0, Cosmetics.DEFAULT, List.of());
     }
 
@@ -340,6 +345,10 @@ public final class Bodies {
         if (source == null) {
             return reply(player, BodyRules.Check.EMPTY);
         }
+        BodyRules.Check issued = IssuedParts.refusal(player, source);
+        if (issued != null) {
+            return reply(player, issued);
+        }
         BodyView view = view(player);
         BodyRules.Check check = BodyRules.canInstallSection(view, socket, source);
         if (check != BodyRules.Check.OK) {
@@ -366,6 +375,10 @@ public final class Bodies {
         ItemStack source = inventoryStack(player, inventorySlot);
         if (source == null) {
             return reply(player, BodyRules.Check.EMPTY);
+        }
+        BodyRules.Check issued = IssuedParts.refusal(player, source);
+        if (issued != null) {
+            return reply(player, issued);
         }
         BodyView view = view(player);
         BodyRules.Check check = BodyRules.canInstallModule(view, mount, source);

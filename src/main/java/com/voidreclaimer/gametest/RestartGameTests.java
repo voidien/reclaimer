@@ -398,7 +398,7 @@ public final class RestartGameTests {
         helper.assertTrue(state.outboxes().size() == 1, "the player file holds " + state.outboxes().size() + " outboxes");
         helper.assertTrue(com.voidreclaimer.replicator.Replicator.data(player).jobs().isEmpty(), "the job is in the queue as well as the wreck");
         helper.assertTrue(player.getInventory().isEmpty(), "the player has the items as well as the wreck");
-        helper.assertTrue(Bodies.data(player).equals(Bodies.starter()), "the player kept the body as well as the wreck");
+        helper.assertTrue(Bodies.data(player).equals(Bodies.starter(com.voidreclaimer.body.IssuedParts.current(player))), "the player kept the body as well as the wreck");
         UUID id = state.outboxes().get(0).shell();
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(space.getEntity(id) instanceof BodyHost, "the wreck is lost"))

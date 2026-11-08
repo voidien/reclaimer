@@ -143,7 +143,7 @@ public final class Blueprints {
     }
 
     private static void install(ServerPlayer player, Item item, Installer installer, Built built) {
-        int slot = slotOf(player.getInventory(), item);
+        int slot = slotOf(player.getInventory(), item, player);
         if (slot < 0) {
             built.missing().merge(item, 1, Integer::sum);
             return;
@@ -153,14 +153,17 @@ public final class Blueprints {
         }
     }
 
-    /** The slot to fit {@code item} from, or -1: a plain one first, then a used one, and an artifact only when there's nothing else. */
-    private static int slotOf(Inventory inventory, Item item) {
+    /**
+     * The slot to fit {@code item} from, or -1: a plain one first, then a used one, and an artifact only when there's nothing else. A part
+     * from an old starter body is passed over, as it no longer fits ({@link IssuedParts}).
+     */
+    private static int slotOf(Inventory inventory, Item item, net.minecraft.world.entity.player.Player player) {
         ItemStack plain = new ItemStack(item);
         int best = -1;
         int bestRank = Integer.MAX_VALUE;
         for (int slot = 0; slot < inventory.items.size(); slot++) {
             ItemStack stack = inventory.items.get(slot);
-            if (stack.is(item)) {
+            if (stack.is(item) && IssuedParts.fits(player, stack)) {
                 int rank = ItemStack.isSameItemSameComponents(stack, plain) ? 0 : com.voidreclaimer.relic.Artifact.of(stack) == null ? 1 : 2;
                 if (rank < bestRank) {
                     best = slot;
