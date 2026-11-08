@@ -54,7 +54,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.VILLAGE_CLEARS).addTag(net.minecraft.tags.BlockTags.DIRT).addTag(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 .addTag(net.minecraft.tags.BlockTags.SAND).add(net.minecraft.world.level.block.Blocks.GRAVEL, ModBlocks.ASHEN_SLAG.get());
         // Rock needs a drill, and these hold up a working machine or a way home.
-        var crashProof = tag(ModBlocks.CRASH_PROOF).addTag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
+        var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.
         for (String block : com.voidreclaimer.body.CrashRules.HOLDS_A_CONSTRAINT) {
             crashProof.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("simulated", block));
