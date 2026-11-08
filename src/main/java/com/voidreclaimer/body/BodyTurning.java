@@ -2,6 +2,7 @@ package com.voidreclaimer.body;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.body.Chassis;
+import com.voidreclaimer.body.assembly.StatDelta;
 import com.voidreclaimer.registry.ModAttachments;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
@@ -113,6 +114,11 @@ public final class BodyTurning {
     /** The most {@code stats} can turn in a tick, in degrees, by the config. */
     private static double rate(BodyStats stats) {
         return BodyHeading.degreesPerTick(stats, Config.BODY_TURN_FACTOR.get(), Config.BODY_TURN_SLOWEST.get(), Config.BODY_TURN_FASTEST.get());
+    }
+
+    /** The config's turn numbers, for the screens that show a body's turn speed. */
+    public static StatDelta.TurnLimits limits() {
+        return new StatDelta.TurnLimits(Config.BODY_TURN_FACTOR.get(), Config.BODY_TURN_SLOWEST.get(), Config.BODY_TURN_FASTEST.get());
     }
 
     /** The boxes of {@code view}'s fitted sections at {@code heading}. */

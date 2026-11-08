@@ -171,7 +171,7 @@ public final class AssemblyScreen extends Screen implements com.voidreclaimer.cl
         BodyRenderer.setPreview(null, null, null);
         renderMarkers(graphics, player, mouseX, mouseY);
         if (preview != null) {
-            renderChanges(graphics, hovered.stack().getHoverName(), StatDelta.between(current.stats(), preview.stats()));
+            renderChanges(graphics, hovered.stack().getHoverName(), StatDelta.between(current.stats(), preview.stats(), com.voidreclaimer.body.BodyTurning.limits()));
         }
         panel.render(graphics, player, mouseX, mouseY);
     }

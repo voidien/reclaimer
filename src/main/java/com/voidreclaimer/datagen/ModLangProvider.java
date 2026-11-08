@@ -1110,7 +1110,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("assembly.void_reclaimer.stat.dust", "Dust storage");
         add("assembly.void_reclaimer.stat.rows", "Inventory rows");
         add("assembly.void_reclaimer.stat.stability", "Stability");
-        add("assembly.void_reclaimer.stat.turn_rate", "Turn rate");
+        add("assembly.void_reclaimer.stat.turn", "Turn speed, °/s");
         add("assembly.void_reclaimer.explode", "Exploded");
         add("assembly.void_reclaimer.grid", "Grid: %s blocks");
         add("assembly.void_reclaimer.grid_one", "Grid: 1 block");
@@ -1691,6 +1691,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.stat.dust", "Dust %s · intake ×%s");
         add("body.void_reclaimer.stat.inventory", "Inventory %s/36");
         add("body.void_reclaimer.stat.tier", "Core tier %s");
+        add("body.void_reclaimer.stat.turn", "Turns %s°/s");
         add("body.void_reclaimer.overloaded", "Too heavy: slower, hungrier");
         add("body.void_reclaimer.empty_socket", "No section installed");
         add("body.void_reclaimer.empty_mount", "%s: empty");
