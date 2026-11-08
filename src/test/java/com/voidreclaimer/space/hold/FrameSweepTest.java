@@ -117,4 +117,69 @@ class FrameSweepTest {
         assertEquals(0.2, along(up, jump.move()), EPS, "a jump stops at the ceiling");
         assertTrue(jump.hitUp() && !jump.grounded(), "hitting the ceiling is not standing");
     }
+
+    @Test
+    void aSneakingBodyStopsAtAnEdgeWhicheverWayUpIs() {
+        for (Direction up : Direction.values()) {
+            AABB floor = box(up, -1, 0, -1, 1, -4, 4);
+            AABB body = FrameSweep.bodyBox(up, place(up, 0, 1.02, 0), 0.6, 1.8);
+            Vec3 move = place(up, -0.08, 0.5, 0.3);
+            Vec3 backed = FrameSweep.backOff(body, List.of(floor), move, up, 0.6, true);
+            Direction.Axis[] across = acrossOf(up.getAxis());
+            assertEquals(0.25, FrameSweep.component(backed, across[0]), EPS, "backs off to the last place with floor under it, up " + up);
+            assertEquals(0.3, FrameSweep.component(backed, across[1]), EPS, "along the edge it moves as asked, up " + up);
+            assertEquals(-0.08, along(up, backed), EPS, "the move along up is left alone, up " + up);
+        }
+    }
+
+    @Test
+    void aSneakingBodyAwayFromAnEdgeMovesAsAsked() {
+        for (Direction up : Direction.values()) {
+            AABB floor = box(up, -1, 0, -1, 1, -4, 4);
+            AABB body = FrameSweep.bodyBox(up, place(up, 0, 0, 0), 0.6, 1.8);
+            Vec3 move = place(up, -0.08, 0.2, -0.2);
+            assertEquals(move, FrameSweep.backOff(body, List.of(floor), move, up, 0.6, true), "up " + up);
+        }
+    }
+
+    @Test
+    void aSneakingBodyBacksOffAnOutsideCorner() {
+        for (Direction up : Direction.values()) {
+            AABB floor = box(up, -1, 0, -1, 1, -1, 1);
+            AABB body = FrameSweep.bodyBox(up, place(up, 0, 1.02, 1.02), 0.6, 1.8);
+            Vec3 backed = FrameSweep.backOff(body, List.of(floor), place(up, 0, 0.5, 0.5), up, 0.6, true);
+            Direction.Axis[] across = acrossOf(up.getAxis());
+            assertEquals(0.25, FrameSweep.component(backed, across[0]), EPS, "up " + up);
+            assertEquals(0.25, FrameSweep.component(backed, across[1]), EPS, "up " + up);
+        }
+    }
+
+    @Test
+    void aSneakingBodyBacksOffWhereOnlyTheDiagonalHangsOver() {
+        for (Direction up : Direction.values()) {
+            // An L of floor: each way alone still has floor under the box, the corner between them doesn't.
+            List<AABB> floor = List.of(box(up, -1, 0, -4, 4, -4, 1), box(up, -1, 0, -4, 1, -4, 4));
+            AABB body = FrameSweep.bodyBox(up, place(up, 0, 0.92, 0.92), 0.6, 1.8);
+            Vec3 backed = FrameSweep.backOff(body, floor, place(up, 0, 0.5, 0.5), up, 0.6, true);
+            Direction.Axis[] across = acrossOf(up.getAxis());
+            assertEquals(0.35, FrameSweep.component(backed, across[0]), EPS, "up " + up);
+            assertEquals(0.35, FrameSweep.component(backed, across[1]), EPS, "up " + up);
+        }
+    }
+
+    @Test
+    void aBackOffNeedsGroundUnderTheFeetAndNoMoveUp() {
+        for (Direction up : Direction.values()) {
+            AABB floor = box(up, -1, 0, -1, 1, -4, 4);
+            Vec3 out = place(up, -0.08, 0.5, 0);
+            AABB high = FrameSweep.bodyBox(up, place(up, 2.0, 1.02, 0), 0.6, 1.8);
+            assertEquals(out, FrameSweep.backOff(high, List.of(floor), out, up, 0.6, false), "falling, nothing within a step, up " + up);
+            AABB near = FrameSweep.bodyBox(up, place(up, 0.3, 1.02, 0), 0.6, 1.8);
+            assertEquals(0.25, FrameSweep.component(FrameSweep.backOff(near, List.of(floor), out, up, 0.6, false), acrossOf(up.getAxis())[0]), EPS,
+                    "the floor within a step counts as ground, up " + up);
+            AABB standing = FrameSweep.bodyBox(up, place(up, 0, 1.02, 0), 0.6, 1.8);
+            Vec3 jump = place(up, 0.4, 0.5, 0);
+            assertEquals(jump, FrameSweep.backOff(standing, List.of(floor), jump, up, 0.6, true), "a jump goes over the edge, up " + up);
+        }
+    }
 }

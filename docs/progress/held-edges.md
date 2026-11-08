@@ -1,0 +1,7 @@
+## Held bodies 2.8a: a sneaking held player stops at edges (2026-11-08)
+- `FrameSweep.backOff`: vanilla's `Player.maybeBackOffFromEdge` along the frame's up. Each axis across up, then both together, loses 0.05 at a time while the box moved that far has nothing under its feet within a step; a move up along up, or a body neither standing nor within a step of the floor, is left alone, and so is the move along up.
+- `Holds.walkSweep`: a walking player's own move runs through it while sneaking (`isShiftKeyDown`, as vanilla's `isStayingOnGroundSurface`); the speed the back-off held back is kept, as vanilla's, and only a block's stop takes speed. A flying player is never held, so vanilla's flying check needs no copy.
+- Unit tests in `FrameSweepTest` for every up: backing off to the last place with floor under it while moving along the edge as asked, an outside corner, an L of floor where only the diagonal hangs over (vanilla's both-together pass), nothing changed away from an edge, and nothing changed falling or jumping (the floor within a step still counts as ground).
+- Fault-checked: the both-together pass left out, and the floor looked for on the wrong side for a negative up, each caught; with the back-off left out of `Holds.walkSweep` the GameTest walked off the wall.
+- GameTest `aSneakingHeldPlayerStopsAtTheEdgeOfAWall` (X 318 000): a held player sneaking along a wall stops with its box still over the wall's edge, then walks off it once it stops sneaking.
+- Ladders, the second half of plan step 2.8, are their own PR.
