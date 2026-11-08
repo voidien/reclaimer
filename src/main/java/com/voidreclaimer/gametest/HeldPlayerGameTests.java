@@ -10,6 +10,7 @@ import com.voidreclaimer.network.HeldMovePayload;
 import com.voidreclaimer.network.HeldStatePayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.HeldWalk;
 import com.voidreclaimer.space.hold.Holds;
@@ -315,6 +316,74 @@ public final class HeldPlayerGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * Plan step 2.2: on a wall turning about its own up, a Mech's mouse turns its look about the wall's up, 180° of yaw that pass the
+     * world's straight up (vanilla's pitch would stop there), and every tick its world yaw and pitch point where it looks in the frame,
+     * so the look turns with the ship and vanilla's raycasts stay right; with the mouse still, the ship's turn alone carries the view.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_look")
+    public static void aHeldLookTurnsAboutItsFrameAndWithItsShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(314_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // The wall's up is the world's south; its +z is the world's down, so a yaw of 180 about it looks straight up in the world.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 0.5, 0.5));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                // Looking west and level: the wall's own -x, a yaw of 90 about its up. A living thing looks the way its head turns.
+                player.setYRot(90f);
+                player.setYHeadRot(90f);
+                player.setXRot(0f);
+                HeldDecks.setMoving(deck, 0.5, Vec3.ZERO);
+                Quaterniond before = new Quaterniond(deck.ship().logicalPose().orientation());
+                double[] most = {0.0, 0.0};
+                Vec3[] last = {null};
+                boolean[] straightUp = {false};
+                // 36 ticks of turning, then 20 with the mouse still, in which only the ship's turn moves the view.
+                tick(helper, 0, 56, at -> {
+                    if (at < 36) {
+                        helper.assertTrue(Holds.turnLook(player, 5.0, 0.0), "a Mech on foot on the wall did not turn in its frame");
+                    }
+                    Holds.travel(player);
+                    Hold hold = Holds.of(player);
+                    Vec3 meant = deck.ship().logicalPose().transformNormal(FrameLook.look(Direction.UP, hold.look.yaw(), hold.look.pitch()));
+                    Vec3 view = player.getViewVector(1.0f);
+                    most[0] = Math.max(most[0], degreesBetween(view, meant));
+                    if (last[0] != null) {
+                        most[1] = Math.max(most[1], degreesBetween(view, last[0]));
+                    }
+                    straightUp[0] |= view.y > 0.99;
+                    last[0] = view;
+                }, () -> {
+                    Hold hold = Holds.of(player);
+                    double turned = HeldDecks.turnedSince(deck, before);
+                    String facts = String.format(Locale.ROOT, "local yaw %.2f pitch %.2f, view off its look by %.3f° at most, %.2f° between ticks at most, "
+                            + "the ship turned %.1f°, straight up %s", hold.look.yaw(), hold.look.pitch(), most[0], most[1], Math.min(turned, 360 - turned), straightUp[0]);
+                    VoidReclaimer.LOGGER.info("HOLD look: {}", facts);
+                    helper.assertTrue(Math.abs(hold.look.yaw() - 270.0f) < 1.0e-3 && hold.look.pitch() == 0.0f, "the mouse did not turn the look 180° about the wall's up: " + facts);
+                    helper.assertTrue(most[0] < 0.1, "the world yaw and pitch did not point where it looks in the frame: " + facts);
+                    helper.assertTrue(straightUp[0], "the look never passed the world's straight up: " + facts);
+                    helper.assertTrue(most[1] < 7.0, "the view jumped: " + facts);
+                    helper.assertTrue(Math.min(turned, 360 - turned) > 20.0, "the ship hardly turned, so its turn carrying the look was not tested: " + facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * The angle between two directions in degrees, by atan2, which stays exact for small angles: vanilla's view vector comes from a sine
+     * table and is a little short of unit length, which an acos of the dot product would read as a few tenths of a degree.
+     */
+    private static double degreesBetween(Vec3 a, Vec3 b) {
+        return Math.toDegrees(Math.atan2(a.cross(b).length(), a.dot(b)));
     }
 
     /**
