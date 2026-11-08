@@ -46,6 +46,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SPEED_CHECK_TOLERANCE;
     public static final ModConfigSpec.DoubleValue HOVER_WEIGHT_FACTOR;
     public static final ModConfigSpec.DoubleValue SHIP_FRAME_RANGE;
+    public static final ModConfigSpec.DoubleValue FLIGHT_ROLL_RATE;
 
     public static final ModConfigSpec.DoubleValue DUST_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
@@ -390,6 +391,9 @@ public final class Config {
                 .comment("A body flies relative to the vessel it was last on while it stays this close to it, in blocks: the dampener stops it at the vessel's speed. "
                         + "Further off, or at 0, the dampener stops it dead. No more than 64, as far as a body keeps track of vessels.")
                 .defineInRange("shipFrameRange", 48.0, 0.0, 64.0);
+        FLIGHT_ROLL_RATE = BUILDER
+                .comment("How fast the roll keys roll a flying body about its view, in degrees a second. A big body rolls no faster than it turns.")
+                .defineInRange("rollRate", 90.0, 1.0, 720.0);
         BUILDER.pop();
 
         BUILDER.comment("Dust a new body starts with: enough for the Dust Sensor, Scaffold, Thruster Mk I and Rotor Arm. Granted once, when a player first wakes up.").push("starter");

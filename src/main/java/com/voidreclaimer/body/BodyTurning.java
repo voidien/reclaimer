@@ -116,6 +116,11 @@ public final class BodyTurning {
         return BodyHeading.degreesPerTick(stats, Config.BODY_TURN_FACTOR.get(), Config.BODY_TURN_SLOWEST.get(), Config.BODY_TURN_FASTEST.get());
     }
 
+    /** The most {@code player}'s body can turn in a tick, in degrees, by the config: infinite for a body too small to turn with weight. */
+    public static double degreesPerTick(Player player) {
+        return rate(Bodies.view(player).stats());
+    }
+
     /** The config's turn numbers, for the screens that show a body's turn speed. */
     public static StatDelta.TurnLimits limits() {
         return new StatDelta.TurnLimits(Config.BODY_TURN_FACTOR.get(), Config.BODY_TURN_SLOWEST.get(), Config.BODY_TURN_FASTEST.get());
