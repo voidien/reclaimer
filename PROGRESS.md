@@ -1563,6 +1563,12 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 - The test turns the ship 60, 90 and 180 degrees and checks the panel's facing and output and that the tracker turns. Faults caught: the facing ignored (GameTest) and an upside-down panel counted as facing the sky (`SolarPanelRulesTest.aTurnedPanelMakesLess`).
 - **Known issue:** a panel or tracker in the world under a ship's hull still reads full sky light, as the ship's blocks are in its plot. `Ships.hullOverhead` could tell; not built.
 
+## A ship overhead shades panels and trackers (the owner's answer, 2026-11-08: "fix it")
+- A ship's blocks sit in its plot, so the world's sky light under a hull stays open (the test logs 10 there). `machine/Sunlight.at(level, pos)` gives the sky light, or 0 when `Ships.hullOverhead` finds a ship's solid hull straight above a block in the world. The Solar Panel and both Solar Trackers read their light through it. `Ships.hullOverhead` got a block form with no entity (`CollisionContext.empty()`).
+- Test: `StationGameTests.aShipOverheadShadesPanelsAndTrackers` (aero). A 5 x 5 stone ship is assembled six blocks over a panel and a tracker, and both stop; moved 40 blocks off, both work again. Fault caught: no hull check.
+- **Known issue:** the ray stops at the first block, so a world block between the two (a glass roof, say) hides a hull above it. The body's own charging has the same rule.
+- **The Backup Core too** (the owner's yes, 2026-11-08): its sunlight charging and its screen's "no sun" line read through `Sunlight.at`, so a core under a ship's hull stops charging. The shade test puts a core under the roof too: it charged nothing there and charged again once the ship moved off. Fault caught: the core on the old light.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
