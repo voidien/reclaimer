@@ -16,7 +16,6 @@ import com.voidreclaimer.api.relic.SalvagedWhole;
 import com.voidreclaimer.registry.ModDataMaps;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -52,8 +51,10 @@ public final class Salvage {
         ItemStack whole = state.getBlock() instanceof SalvagedWhole salvaged ? salvaged.salvaged(level.getBlockEntity(pos)) : ItemStack.EMPTY;
         level.destroyBlock(pos, false, player);
         com.voidreclaimer.body.Wear.onToolUse(player);
-        if (!whole.isEmpty()) {
-            ItemHandlerHelper.giveItemToPlayer(player, whole);
+        // Inventory.add, not NeoForge's giveItemToPlayer: that inserts slot by slot, past InventoryLockMixin, so it filled the empty
+        // hand holding this very tool while other slots were free, and would ignore locked slots.
+        if (!whole.isEmpty() && !player.getInventory().add(whole)) {
+            player.drop(whole, false);
         }
 
         DustCost value = valueOf(state.getBlock().asItem());
