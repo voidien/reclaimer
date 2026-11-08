@@ -7,5 +7,5 @@
 - Checked: both kinds were built from the generator and passed both GameTests (a general addon's run takes about 15 s). The counter test fails when the counter stops counting. The generator's self-test makes both kinds, and fails when for-core stripping or the folder renames break.
 
 ### Known issues
-- **The Ponder scene has not been opened in a client, and the Locator has not been tried on a ship.** Both compile; the Locator's GameTest covers it off a ship. Phase 4's ship harness would give a sub-level to test it on.
+- **Both were seen working in a client on 2026-11-07, after this note was first written.** The Ponder scene plays once its schematic has air above the floor (workshop `be5c5a9`: Ponder skips `setBlock` outside the level's bounds, so a 1-high plate froze the scene at its first frame with no error). The Locator, placed on the `/void_reclaimer scene ship` ship and used, said "On a ship, at ... in the world" with a world position (workshop `432f9c9`). Its GameTest still covers only the case off a ship; Phase 4's ship harness would give it a sub-level.
 - **Whether a for-core addon still needs CC: Tweaked at dev runtime** now that only its own GameTest namespace is enabled is untested: it keeps CC.
