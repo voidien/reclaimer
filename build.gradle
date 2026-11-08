@@ -1,6 +1,7 @@
 plugins {
     id 'java-library'
     id 'idea'
+    id 'maven-publish'
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
@@ -359,6 +360,63 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
+
+// The api jar: com.voidreclaimer.api alone, what an addon builds against (docs/design/extension-points.md, "The api jar").
+def apiJar = tasks.register('apiJar', Jar) {
+    archiveClassifier = 'api'
+    from(sourceSets.main.output) { include 'com/voidreclaimer/api/**' }
+}
+def apiSourcesJar = tasks.register('apiSourcesJar', Jar) {
+    archiveClassifier = 'api-sources'
+    from(sourceSets.main.allJava) { include 'com/voidreclaimer/api/**' }
+}
+
+// A composite build (the addon workshop's includeBuild) asks for this variant by its capability.
+configurations {
+    apiJarElements {
+        canBeConsumed = true
+        canBeResolved = false
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL))
+            attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 21)
+        }
+        outgoing.capability("${mod_group_id}:${mod_id}-api:${mod_version}")
+        outgoing.artifact(apiJar)
+    }
+}
+
+// Artifacts only: the mod's dependencies come from dev-only repositories, so an addon declares its own. The forge's Maven needs a token
+// with write:package as forgeMavenToken in ~/.gradle/gradle.properties; without one only publishToMavenLocal is set up.
+publishing {
+    publications {
+        register('api', MavenPublication) {
+            artifactId = "${mod_id}-api"
+            artifact(apiJar) { classifier = null }
+            artifact(apiSourcesJar) { classifier = 'sources' }
+        }
+        register('mod', MavenPublication) {
+            artifactId = mod_id
+            artifact(tasks.named('jar'))
+        }
+    }
+    repositories {
+        def token = providers.gradleProperty('forgeMavenToken')
+        if (token.isPresent()) {
+            maven {
+                name = 'forge'
+                url = 'https://forge.van-buri.ts.net/api/packages/voidien/maven'
+                credentials(HttpHeaderCredentials) {
+                    name = 'Authorization'
+                    value = "token ${token.get()}"
+                }
+                authentication { header(HttpHeaderAuthentication) }
+            }
+        }
+    }
+}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
