@@ -23,8 +23,10 @@ class HeldStatePayloadTest {
     void aHoldComesBackWhole() {
         for (Direction up : Direction.values()) {
             HeldStatePayload sent = HeldStatePayload.held(42, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), up, 0.0625,
-                    new Vec3(20_481_032.5, 2.0, 20_481_036.25), new Vec3(0.01, -0.08, 0.3), up.ordinal() % 2 == 0);
+                    new Vec3(20_481_032.5, 2.0, 20_481_036.25), new Vec3(0.01, -0.08, 0.3), up.ordinal() % 2 == 0,
+                    new Vec3(up.getStepX() + 0.25, up.getStepY() - 0.5, up.getStepZ() + 0.125).normalize());
             assertEquals(sent, roundTrip(sent));
+            assertEquals(sent.exactUp(), roundTrip(sent).exactUp(), "a point field's up, to the bit");
         }
     }
 

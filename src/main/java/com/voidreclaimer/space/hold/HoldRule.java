@@ -24,19 +24,56 @@ public final class HoldRule {
 
     private HoldRule() {}
 
-    /** One field of a ship pulling a body: toward {@code -up} in the ship's coordinates, at {@code strength} blocks per tick squared. */
-    public record Pull(UUID ship, Direction up, double strength) {}
+    /**
+     * One field of a ship pulling a body: toward {@code -exact} in the ship's coordinates, at {@code strength} blocks per tick squared.
+     * {@code up} is the ship's face it stands on: a plane field's own, a point field's nearest ({@link #nearestUp}). {@code exact} is the
+     * way it pulls, a unit vector: a plane field's face again, a point field's "away from its centre" (plan step 3.2).
+     */
+    public record Pull(UUID ship, Direction up, double strength, Vec3 exact) {
+        /** A pull straight along the face {@code up}, as a plane field's is. */
+        public Pull(UUID ship, Direction up, double strength) {
+            this(ship, up, strength, axis(up));
+        }
+    }
 
-    /** The frame a body is held in: its ship, its up there, and the pull along its down. */
-    public record Frame(UUID ship, Direction up, double pull) {}
+    /**
+     * The frame a body is held in: its ship, its face there, the pull along its down, and its up exactly ({@code exact}, a unit vector in the
+     * ship's coordinates): the face's axis on a plane field, away from the centre on a point field.
+     */
+    public record Frame(UUID ship, Direction up, double pull, Vec3 exact) {
+        /** A frame straight along the face {@code up}. */
+        public Frame(UUID ship, Direction up, double pull) {
+            this(ship, up, pull, axis(up));
+        }
+    }
+
+    /** A unit vector along {@code face}. */
+    public static Vec3 axis(Direction face) {
+        return new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
+    }
+
+    /** {@code up} made unit long, or {@code face}'s axis where it has no length or isn't finite (a body at a point field's very centre). */
+    public static Vec3 unitOr(Vec3 up, Direction face) {
+        double length = up.length();
+        // NaN fails every comparison, so a NaN length falls to the face too.
+        if (!(length > 1.0E-9 && Double.isFinite(length))) {
+            return axis(face);
+        }
+        // One already unit long is kept as it is, so a saved up comes back to the bit.
+        return Math.abs(length - 1.0) < 1.0E-12 ? up : up.scale(1.0 / length);
+    }
 
     /** The frame that holds a body pulled by {@code pulls}, given the one holding it now, or null where no ship's field pulls it. */
     @Nullable
     public static Frame frameFor(List<Pull> pulls, @Nullable Frame current) {
         Map<Key, Double> totals = new LinkedHashMap<>();
+        // Each frame's exact up: its fields' ways, each weighted by how hard it pulls.
+        Map<Key, Vec3> ways = new LinkedHashMap<>();
         for (Pull pull : pulls) {
             if (pull.strength() > 0.0) {
-                totals.merge(new Key(pull.ship(), pull.up()), pull.strength(), Double::sum);
+                Key key = new Key(pull.ship(), pull.up());
+                totals.merge(key, pull.strength(), Double::sum);
+                ways.merge(key, unitOr(pull.exact(), pull.up()).scale(pull.strength()), Vec3::add);
             }
         }
         if (totals.isEmpty()) {
@@ -58,11 +95,12 @@ public final class HoldRule {
             if (held != null) {
                 double heldStrength = Math.min(GravityField.NORMAL, held);
                 if (bestStrength <= heldStrength * (1.0 + SWITCH_MARGIN)) {
-                    return new Frame(current.ship(), current.up(), heldStrength);
+                    Key kept = new Key(current.ship(), current.up());
+                    return new Frame(current.ship(), current.up(), heldStrength, unitOr(ways.get(kept), current.up()));
                 }
             }
         }
-        return new Frame(best.ship(), best.up(), bestStrength);
+        return new Frame(best.ship(), best.up(), bestStrength, unitOr(ways.get(best), best.up()));
     }
 
     /** For a point field, which has no face, the ship's axis nearest to "away from the pull": a body stands on that face of the ship. */

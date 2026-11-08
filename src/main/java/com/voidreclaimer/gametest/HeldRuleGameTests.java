@@ -160,6 +160,51 @@ public final class HeldRuleGameTests {
         });
     }
 
+    /**
+     * A point field holds a pig on the face nearest its way, and keeps its up exactly (plan step 3.2): away from the field's centre, not
+     * the face's axis. The pig stands off the middle of a generator's top, so its way leans well off the deck's up; that way is what it
+     * saves, too.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_point")
+    public static void aPointFieldKeepsItsUpExactly(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(321_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {
+                HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8);
+                if (level.getBlockEntity(top) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
+                    generator.setMode(com.voidreclaimer.space.GravityMode.POINT);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                Entity pig = spawn(space, deck, EntityType.PIG.create(space), deck.local(0.6, 3.0, 0.3));
+                helper.runAfterDelay(60, () -> {
+                    Hold hold = Holds.of(pig);
+                    var generator = HeldDecks.generatorAboard(space, deck);
+                    helper.assertTrue(generator != null && generator.mode() == com.voidreclaimer.space.GravityMode.POINT, "no point field aboard");
+                    helper.assertTrue(hold != null && hold.byRule && hold.up == Direction.UP && hold.grounded,
+                            "the point field did not stand the pig on the generator's top: " + (hold == null ? "not held" : "up " + hold.up + ", standing " + hold.grounded));
+                    Vec3 centre = deck.ship().logicalPose().transformPositionInverse(Holds.centre(pig));
+                    Vec3 away = centre.subtract(Vec3.atCenterOf(generator.getBlockPos())).normalize();
+                    double off = Math.acos(Math.min(1.0, hold.exactUp.dot(away)));
+                    double lean = Math.acos(Math.min(1.0, hold.exactUp.y));
+                    String facts = String.format(Locale.ROOT, "exact up %s, away from the centre %s (%.5f rad off), %.3f rad off the deck's up", hold.exactUp, away, off, lean);
+                    helper.assertTrue(Math.abs(hold.exactUp.length() - 1.0) < 1.0E-9 && off < 1.0E-3, "the hold's up is not the field's way: " + facts);
+                    helper.assertTrue(lean > 0.2, "the hold's up is the face's, not the field's way: " + facts);
+                    pig.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    var saved = pig.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+                    helper.assertTrue(saved != null && saved.exactUp().equals(hold.exactUp), "the saved hold's up is " + (saved == null ? null : saved.exactUp()) + ": " + facts);
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(pig);
+                    pig.discard();
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** With the switch off a ship's field holds nothing: the pig is pulled by zero-G's rules, as before. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "held_rule_off")
     public static void nothingIsHeldWithTheSwitchOff(GameTestHelper helper) {

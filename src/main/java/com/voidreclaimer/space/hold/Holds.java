@@ -77,8 +77,14 @@ public final class Holds {
 
     /** Holds {@code entity} in {@code ship}'s frame with {@code up} as up there, pulled toward the surface by {@code pull}. */
     public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull) {
+        return hold(entity, ship, up, pull, HoldRule.axis(up));
+    }
+
+    /** Holds {@code entity} as {@link #hold(Entity, SubLevel, Direction, double)} does, with {@code exact} its up exactly ({@link Hold#exactUp}). */
+    public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull, Vec3 exact) {
         Pose3dc pose = ship.logicalPose();
         Hold hold = new Hold(ship.getUniqueId(), up, pull, pose.transformPositionInverse(entity.position()));
+        hold.exactUp = HoldRule.unitOr(exact, up);
         hold.velocity = relativeSpeed(entity, ship);
         // The speed it has now is the one just taken into the frame, not a knock to add again.
         hold.writtenSpeed = entity.getDeltaMovement();
@@ -119,7 +125,8 @@ public final class Holds {
     }
 
     private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, Hold hold) {
-        return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded);
+        return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded,
+                hold.exactUp);
     }
 
     /** A player starts seeing a held body: it is told the body's frame at once. */
@@ -164,6 +171,7 @@ public final class Holds {
             HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
             if (own && ship != null) {
                 hold.pull = payload.pull();
+                hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
                 hold.feet = ship.logicalPose().transformPositionInverse(entity.position());
                 hold.velocity = relativeSpeed(entity, ship);
                 hold.grounded = payload.grounded();
@@ -171,6 +179,7 @@ public final class Holds {
             }
         }
         hold.pull = payload.pull();
+        hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
         hold.feet = payload.feet();
         hold.velocity = payload.velocity();
         hold.grounded = payload.grounded();
@@ -422,6 +431,7 @@ public final class Holds {
         }
         if (hold != null && hold.ship.equals(frame.ship()) && hold.up == frame.up()) {
             hold.pull = frame.pull();
+            hold.exactUp = frame.exact();
             hold.fieldGrace = 0;
             return;
         }
@@ -437,7 +447,7 @@ public final class Holds {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
             release(entity, false);
         }
-        hold(entity, ship, frame.up(), frame.pull()).byRule = true;
+        hold(entity, ship, frame.up(), frame.pull(), frame.exact()).byRule = true;
     }
 
     private static void letGo(Entity entity, Hold hold) {
@@ -549,7 +559,10 @@ public final class Holds {
         return false;
     }
 
-    /** What each ship field pulls {@code entity} with, and which way is up for it there: a plane field's face, a point field's nearest. */
+    /**
+     * What each ship field pulls {@code entity} with, and which way is up for it there: a plane field's face, a point field's nearest, and
+     * a point field's way exactly, away from its centre.
+     */
     private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Entity entity) {
         List<HoldRule.Pull> out = new ArrayList<>();
         Vec3 at = centre(entity);
@@ -569,6 +582,8 @@ public final class Holds {
                 }
                 Vec3 away = ship.logicalPose().transformNormalInverse(pull.scale(-1.0));
                 up = HoldRule.nearestUp(away.x, away.y, away.z);
+                out.add(new HoldRule.Pull(field.ship(), up, pull.length(), away));
+                continue;
             }
             out.add(new HoldRule.Pull(field.ship(), up, pull.length()));
         }
@@ -1226,6 +1241,7 @@ public final class Holds {
         hold.grounded = saved.grounded();
         hold.byRule = saved.byRule();
         hold.localFall = saved.fall();
+        hold.exactUp = saved.exactUp();
         hold.fieldGrace = saved.byRule() ? SavedHold.WAIT_FIELD : 0;
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
         HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
