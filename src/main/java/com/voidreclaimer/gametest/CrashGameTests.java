@@ -166,9 +166,9 @@ public final class CrashGameTests {
         });
     }
 
-    /** Rock needs a drill, however hard it is hit. */
+    /** A big body ramming rock fast enough shatters it: mining needs a drill, but rock is not crash-proof (the owner, 2026-11-07). */
     @GameTest(template = "empty", timeoutTicks = 300)
-    public static void aCrashDoesNotDoADrillsWork(GameTestHelper helper) {
+    public static void aRamShattersRock(GameTestHelper helper) {
         BlockPos origin = new BlockPos(103_400, 300, 0);
         NaniteGameTests.inLoadedArea(helper, origin, 3, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
@@ -186,7 +186,7 @@ public final class CrashGameTests {
             player.setYRot(0f);
             player.setXRot(0f);
             hit(player, top(player) * 0.7);
-            helper.assertTrue(space.getBlockState(rock).is(state.getBlock()), "a crash broke rock");
+            helper.assertTrue(!space.getBlockState(rock).is(state.getBlock()), "a Ship at 0.7 of top speed did not shatter rock");
             BlockPos.betweenClosed(rock.offset(-6, -8, 0), rock.offset(6, 10, 0)).forEach(p -> space.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
             player.setData(ModAttachments.LINK, LinkState.NONE);
             TestPlayers.remove(player);

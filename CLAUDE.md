@@ -13,7 +13,7 @@ The player is a nameless AI consciousness. There are no enemies and no combat: t
 3. **Cosmic Dust:** Invisible clouds defined by 3D noise. Inside a cloud, the AI feels drag and passively gains dust. No particles. The AI finds clouds by the slowdown and its dust meter. A craftable **Dust Sensor** module adds HUD markers showing the current cloud's extent and density.
 4. **Internal Replicator:** A built-in virtual GUI opened by keybind. Turns dust into early tools, basic machines, and the Mechanical Drill.
 5. **Freeform modular body:** Assembled from parts: frame, core, thrusters, tools, storage, and sensors. Each frame belongs to a size class: Drone, Mech, Ship, Shuttle or Titan (datapack size classes can add more). The size class sets the body's scale, part slots, mass budget, and which parts fit. Progression means unlocking larger frames and better parts. Parts render on the body. Upgrading to a bigger frame transfers compatible parts.
-6. **Asteroids:** Floating voxel rock and ice clusters. Breaking blocks requires a drill-type part.
+6. **Asteroids:** Floating voxel rock and ice clusters. Mining requires a drill-type part; a big body ramming fast enough shatters rock.
 7. **Stations:** Single-block machines for early/mid game, multiblock structures for late game. All float in the void. Helper drones fly items between stations.
 8. **Endgame:** An Atmospheric Portal leads to `void_reclaimer:ruined_earth`. There, Terraforming Spires restore it one 256-block sector at a time, one Spire per sector of a 4 x 4 grid (`docs/design/earth.md`).
 
