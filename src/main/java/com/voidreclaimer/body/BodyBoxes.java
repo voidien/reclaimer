@@ -98,8 +98,29 @@ public final class BodyBoxes {
      * @param move  how far the body goes this tick
      * @param speed what it keeps: all it wanted, less the part going into what it hit. A hit a little way ahead takes the whole of that
      *              part, not just what was left of the tick, so one crash is one loss of speed
+     * @param normals the way out of each thing the move met, unit long, in the order it met them: empty when nothing stopped it
      */
-    public record Moved(Vec3 move, Vec3 speed) {}
+    public record Moved(Vec3 move, Vec3 speed, List<Vec3> normals) {
+        /** A move that met nothing. */
+        public Moved(Vec3 move, Vec3 speed) {
+            this(move, speed, List.of());
+        }
+
+        /**
+         * Whether the move came to rest on something it can stand on with {@code up} as up: something it met faces within the angle whose
+         * cosine is {@code steepest} of {@code up}, a unit vector. Any up, so a body held to a curved surface or a turned frame asks it of
+         * its own (held bodies, plan step 3.1). A body standing still moves nowhere and meets nothing, so to know whether it stands, move
+         * it a hair along its down.
+         */
+        public boolean grounded(Vec3 up, double steepest) {
+            for (Vec3 normal : normals) {
+                if (normal.dot(up) >= steepest) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
 
     /** One of a body's boxes this tick: the blocks it can reach, and how deep in one of them it started. */
     private record Moving(Box box, List<Box> near, double deepest) {}
@@ -128,7 +149,14 @@ public final class BodyBoxes {
 
     /** The boxes of the sections {@code fitted} says are there, for a body with its feet at {@code feet}. */
     public static List<Box> place(Chassis chassis, Predicate<String> fitted, Vec3 feet, float yaw, float pitch, double scale) {
-        Quaterniondc turn = turn(yaw, pitch);
+        return place(chassis, fitted, feet, turn(yaw, pitch), scale);
+    }
+
+    /**
+     * {@link #place}, turned by any turn of the body's own axes to the world's, not only a yaw and a pitch: a body rolled, or stood along
+     * a frame's up on a wall or a curved surface (held bodies, plan step 3.1).
+     */
+    public static List<Box> place(Chassis chassis, Predicate<String> fitted, Vec3 feet, Quaterniondc turn, double scale) {
         List<Box> boxes = new ArrayList<>();
         for (Socket socket : chassis.sockets()) {
             if (fitted.test(socket.id())) {
@@ -140,6 +168,19 @@ public final class BodyBoxes {
             }
         }
         return boxes;
+    }
+
+    /**
+     * {@code boxes} turned {@code by} about {@code about}: each middle goes round it, and each box's own axes turn with it. So a body's
+     * boxes placed upright can be stood along a frame's up, and a whole body turned as one (held bodies, plan step 3.1).
+     */
+    public static List<Box> turn(List<Box> boxes, Quaterniondc by, Vec3 about) {
+        List<Box> turned = new ArrayList<>(boxes.size());
+        for (Box box : boxes) {
+            Vector3d middle = by.transform(new Vector3d(box.middle()).sub(about.x, about.y, about.z)).add(about.x, about.y, about.z);
+            turned.add(new Box(box.socket(), middle, box.half(), new Quaterniond(by).mul(box.turn()), box.speed()));
+        }
+        return turned;
     }
 
     /** How far {@code chassis}'s furthest box reaches from its feet, at scale 1. */
@@ -222,6 +263,7 @@ public final class BodyBoxes {
         Vector3d left = new Vector3d(velocity.x, velocity.y, velocity.z);
         Vector3d moved = new Vector3d();
         Vector3d kept = new Vector3d(velocity.x, velocity.y, velocity.z);
+        List<Vec3> normals = new ArrayList<>(2);
         int slides = 0;
         while (slides < SLIDES && left.length() > STILL) {
             Vector3d step = new Vector3d(left);
@@ -235,13 +277,20 @@ public final class BodyBoxes {
             } else {
                 moved.fma(contact.time(), step);
                 left.fma(-contact.time(), step);
+                // The axis is the one the move closed: its way out of what it met is against the step.
+                double into = step.dot(contact.axis());
+                if (Math.abs(into) > STILL) {
+                    double out = -Math.signum(into) / contact.axis().length();
+                    normals.add(new Vec3(contact.axis().x * out, contact.axis().y * out, contact.axis().z * out));
+                }
                 left.fma(-left.dot(contact.axis()), contact.axis());
                 // It keeps what it hit's own speed along the contact: stopped against a moving hull is going as fast as the hull.
                 kept.fma(contact.speed().dot(contact.axis()) - kept.dot(contact.axis()), contact.axis());
                 slides++;
             }
         }
-        return slides == 0 ? new Moved(velocity, velocity) : new Moved(new Vec3(moved.x, moved.y, moved.z), new Vec3(kept.x, kept.y, kept.z));
+        return slides == 0 ? new Moved(velocity, velocity)
+                : new Moved(new Vec3(moved.x, moved.y, moved.z), new Vec3(kept.x, kept.y, kept.z), List.copyOf(normals));
     }
 
     /** How deep the deepest of {@code body}'s boxes is in any of {@code blocks}: 0 if none touches. */

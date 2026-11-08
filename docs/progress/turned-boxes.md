@@ -1,0 +1,6 @@
+## Held bodies 3.1: the turned-box backend (2026-11-08)
+- `BodyBoxes.place(chassis, fitted, feet, Quaterniondc turn, scale)`: a body's boxes by any turn of its axes, not only a yaw and a pitch; the yaw-and-pitch `place` now calls it with `BodyBoxes.turn(yaw, pitch)`, so every caller is unchanged.
+- `BodyBoxes.turn(boxes, by, about)`: placed boxes turned as one about a point, their middles round it and their own axes with it.
+- `BodyBoxes.Moved` gains `normals`: the way out of each thing a move met, unit long, in order (empty when nothing stopped it; the two-argument constructor keeps the old call sites), and `grounded(up, steepest)`: whether one of them faces within the given angle of any up. A body standing still meets nothing, so the caller probes a hair along its down, as `BoxCollision.restsAlong` does.
+- Nothing calls the new pieces yet: plan step 3.2 (an up that keeps changing, point fields) is the first.
+- Unit tests `BodyBoxesTurnTest`: a turn made of a yaw and a pitch places as the angles do (50 random); turning placed boxes equals placing them turned (50 random pairs); a body stood on a wall reaches along the wall's up; a fall onto a floor and a slide into a wall each report one normal, grounded only with the matching up; a body tilted 30° lands on a deck tilted the same, grounded along the deck's up and not the world's.
