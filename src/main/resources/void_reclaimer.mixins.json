@@ -36,6 +36,7 @@
   "client": [
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
+    "HeldTurnMixin",
     "ParticleEngineAccessor",
     "RenderClassesFirstMixin"
   ],

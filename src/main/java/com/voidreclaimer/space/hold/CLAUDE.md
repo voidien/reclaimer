@@ -9,3 +9,4 @@ Read the held-bodies notes in `docs/design/ships-and-stations.md` and the plan `
 - **The server sweeps a held player's move claim among the ship's blocks** (`Holds.acceptMove`), and refuses one for another frame, longer than 5 blocks, or with NaN or infinity in it (NaN passes every "longer than" check).
 - **Physics runs before entities tick,** so placing a held body by the pose in its own tick is exact.
 - **Turned boxes are allowed here only.** It is the one exception to `CLAUDE.md`'s hit-box rule, by the owner's answer of 2026-11-05.
+- **A held player's world yaw, pitch and head yaw come from `Hold.look`** once its mouse has turned (`Holds.face`, each tick). Don't set them anywhere else while it is held: the next tick overwrites them. Measure view angles with `atan2`, not `acos` (vanilla's view vector is not quite unit length).

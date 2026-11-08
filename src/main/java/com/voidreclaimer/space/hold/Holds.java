@@ -503,8 +503,14 @@ public final class Holds {
      */
     private static void walkPlayer(net.minecraft.world.entity.player.Player player, Hold hold, Pose3dc pose) {
         Vec3 up = hold.upVector();
-        hold.forward = HeldWalk.forward(pose.transformNormalInverse(player.getViewVector(1.0f)), pose.transformNormalInverse(player.getUpVector(1.0f)), up,
-                hold.forward);
+        if (hold.look != null) {
+            // The ship turned since the last tick: the look stays where it was in the frame, and the way on is the look's own yaw.
+            face(player, pose, hold, false);
+            hold.forward = FrameLook.look(hold.up, hold.look.yaw(), 0.0f);
+        } else {
+            hold.forward = HeldWalk.forward(pose.transformNormalInverse(player.getViewVector(1.0f)), pose.transformNormalInverse(player.getUpVector(1.0f)), up,
+                    hold.forward);
+        }
         Vec3 wish = HeldWalk.wish(hold.forward, up, player.zza, player.xxa);
         double friction = friction(player, hold);
         // Vanilla's speed in the air for a player who isn't flying.
@@ -520,6 +526,47 @@ public final class Holds {
         if (player.level().isClientSide()) {
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(
                     new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity));
+        }
+    }
+
+    /**
+     * A held player's mouse turn, in degrees (vanilla's {@code Entity.turn} times 0.15): it turns the look about the frame's up, whose
+     * pitch stops at the frame's own ±90, and the world yaw and pitch follow (plan step 2.2). False, for vanilla to turn it, unless the
+     * player is held in a frame it walks in, rides nothing, and the client has the ship.
+     */
+    public static boolean turnLook(net.minecraft.world.entity.player.Player player, double yaw, double pitch) {
+        Hold hold = of(player);
+        // A rider turns its seat with vanilla's turn (onPassengerTurned), so a seated player is left to it.
+        if (hold == null || player.isPassenger() || !walksInFrame(player)) {
+            return false;
+        }
+        SubLevel ship = ship(player.level(), hold.ship);
+        if (ship == null) {
+            return false;
+        }
+        Pose3dc pose = ship.logicalPose();
+        FrameLook.Angles look = hold.look != null ? hold.look
+                : FrameLook.fromLook(hold.up, pose.transformNormalInverse(player.getViewVector(1.0f)), player.getYRot());
+        hold.look = FrameLook.turn(look, yaw, pitch);
+        face(player, pose, hold, true);
+        return true;
+    }
+
+    /**
+     * Sets a held player's world yaw and pitch to its look in the frame, through {@code pose}, so vanilla's raycasts go where it looks.
+     * {@code turned}: a mouse turn moves last frame's angles by as much, as vanilla's does, so the turn isn't smeared across frames.
+     */
+    static void face(net.minecraft.world.entity.player.Player player, Pose3dc pose, Hold hold, boolean turned) {
+        Vec3 world = pose.transformNormal(FrameLook.look(hold.up, hold.look.yaw(), hold.look.pitch()));
+        FrameLook.Angles angles = FrameLook.world(world, player.getYRot());
+        float yaw = angles.yaw() - player.getYRot();
+        float pitch = angles.pitch() - player.getXRot();
+        player.setYRot(angles.yaw());
+        player.setXRot(angles.pitch());
+        player.setYHeadRot(angles.yaw());
+        if (turned) {
+            player.yRotO += yaw;
+            player.xRotO += pitch;
         }
     }
 

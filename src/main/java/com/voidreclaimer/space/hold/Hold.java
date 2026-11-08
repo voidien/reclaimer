@@ -25,6 +25,12 @@ public final class Hold {
     /** The way a held player last walked, across up in the ship's coordinates: it stands in while the player looks straight along up. */
     @javax.annotation.Nullable
     public Vec3 forward;
+    /**
+     * Where a held player looks in the frame, about up (plan step 2.2), once its own client has turned it; null until then, and always
+     * for a body no client turns. Its world yaw and pitch are set from this through the ship's pose ({@link Holds#face}).
+     */
+    @javax.annotation.Nullable
+    public FrameLook.Angles look;
     /** A walk across up, blocks per tick in the ship's coordinates, or zero: while it is set the body moves so, and grips otherwise. */
     public Vec3 walk = Vec3.ZERO;
     /** How far it has fallen along down since it last stood, and how far it has walked, for its steps' sounds. */
