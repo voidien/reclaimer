@@ -611,6 +611,53 @@ public final class HeldPlayerGameTests {
         });
     }
 
+    /**
+     * A held player sneaking on a wall stops at its edge as vanilla's does, with its box still over the wall (plan step 2.8), and not
+     * sneaking walks off it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_edges")
+    public static void aSneakingHeldPlayerStopsAtTheEdgeOfAWall(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(318_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // Five blocks square: the wall's top runs from -2.5 to 2.5 across, and its up is the world's south.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.0, 0.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                // Looking south-east and level walks the wall's own +x, as in the walking test above.
+                player.setYRot(-60f);
+                player.setYHeadRot(-60f);
+                player.setXRot(0f);
+                double[] stopped = new double[2];
+                tick(helper, 0, 120, at -> {
+                    // A sneak's walk is vanilla's 0.3 of a walk.
+                    player.setShiftKeyDown(at < 80);
+                    player.zza = at < 80 ? 0.98f * 0.3f : 0.98f;
+                    if (at == 79) {
+                        stopped[0] = Holds.of(player).feet.x - deck.top().x;
+                        stopped[1] = deck.above(player);
+                    }
+                    Holds.travel(player);
+                }, () -> {
+                    Hold hold = Holds.of(player);
+                    double offAfter = hold == null ? Double.NaN : deck.above(player);
+                    String facts = String.format(Locale.ROOT, "sneaking stopped at %.4f across, %.4f off the wall; walking on, %.3f off it, held %s",
+                            stopped[0], stopped[1], offAfter, hold != null);
+                    VoidReclaimer.LOGGER.info("HOLD edge: {}", facts);
+                    // The box is 0.6 wide: its back edge stays short of the wall's edge, within one sneaking step of it.
+                    helper.assertTrue(stopped[0] - 0.3 < 2.5 && stopped[0] > 2.6, "it did not stop at the edge: " + facts);
+                    helper.assertTrue(Math.abs(stopped[1]) <= 0.01, "it did not stay on the wall: " + facts);
+                    helper.assertTrue(hold == null || offAfter < -0.5, "it did not walk off once it stopped sneaking: " + facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     private static void tick(GameTestHelper helper, int at, int ticks, java.util.function.IntConsumer each, Runnable done) {
         if (at >= ticks) {
             done.run();

@@ -596,7 +596,7 @@ public final class Holds {
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;
         hold.velocity = HeldWalk.step(hold.velocity, wish, up, stoodBefore, friction, player.getSpeed(), airSpeed, hold.pull,
-                velocity -> sweep(player, hold, velocity, player.maxUpStep(), true));
+                velocity -> walkSweep(player, hold, velocity, stoodBefore));
         if (!player.level().isClientSide()) {
             fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
         }
@@ -605,6 +605,26 @@ public final class Holds {
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(
                     new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity));
         }
+    }
+
+    /**
+     * A walking player's own move among the ship's blocks. A sneaking one stops at an edge as vanilla's does (plan step 2.8,
+     * {@link FrameSweep#backOff}), and as vanilla's the back-off cuts the move, not the speed: only a block's stop takes the speed.
+     */
+    private static Vec3 walkSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
+        double step = player.maxUpStep();
+        if (!player.isShiftKeyDown()) {
+            return sweep(player, hold, velocity, step, true);
+        }
+        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
+        Vec3 move = FrameSweep.backOff(box, parts(player.level(), box.expandTowards(velocity).inflate(step + 0.1)), velocity, hold.up, step, stood);
+        Vec3 kept = sweep(player, hold, move, step, true);
+        return new Vec3(heldBack(velocity.x, move.x, kept.x), heldBack(velocity.y, move.y, kept.y), heldBack(velocity.z, move.z, kept.z));
+    }
+
+    /** The speed on an axis after a back-off: what was wanted where the move went as far as it was let, what the sweep kept where a block stopped it. */
+    private static double heldBack(double wanted, double moved, double kept) {
+        return Math.abs(kept - moved) > 1.0E-7 ? kept : wanted;
     }
 
     /**
