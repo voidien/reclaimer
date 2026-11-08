@@ -186,6 +186,15 @@ From the second half of the 2026-11-06 stretch, each with why it helps:
 - A `debug spires` command listing the towers in Earth's loaded chunks (sector, working or idle) and the marks the grid and globe would show: the checks for 6.4a, b and d needed a built tower or a `/data merge` each time.
 - A `holo <pos> mode <id> [setting]` debug command, so an addon's mode (or a missing one) can be shown without CC or `/data merge`.
 - `tools/client-test/quick.sh start` does not take the heavy lock, so a client can start beside a CI run; a `heavy.sh --hold` (or quick.sh taking the lock until `stop`) would keep the machine from running out of memory.
+- **Models for the 28 invisible modules (2026-11-07):** 28 fitted modules, the sensors, compressors, plating and cores mk3/mk4 among them, work but draw nothing on the body. The art page's "Missing module models" section runs them all as Blocky Lite drafts for $3.04 (about $14 with Blocky). I would check each in game as it comes in.
+- **Three overlaps the T14 found on the HUD at ca4efd7d, to fix next (2026-11-07):**
+  - At GUI 640x360 and smaller, the "Helm linked" hint covers the docking readout.
+  - The "Anchor Hadar" label sits over a distance number.
+  - At GUI width 640, Jade's lines run off the right edge.
+
+  Each is a small client fix with a look in the test client.
+- **A per-job id** on `ReplicatorJob` (an int, 0 by default in the codec so saves load) would let a cancel or move name the exact job: no same-recipe limit and no pause. A saved-data change, so its own PR. (From the reviewer.)
+- **A debug lag for Replicator syncs** (delay the client's handling by N ms) would make these races testable by hand and in client tests. (From the reviewer.)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -493,6 +502,17 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **A modifier held before the row was clicked doesn't count** (made without the owner): it has to be pressed while the row waits. One modifier per key, the first pressed, as NeoForge allows.
 - **A job's narration names no cancel key** (made without the owner): our text may not name a fixed key (`BoundKeysInTextTest`), so a narrator user is not told that Delete cancels; `docs/design/ui.md` says so. The other choice is an exception in that test for Delete.
 - **JEI's Fabricator dust fix waits for your go:** branch `jei-fabricator-dust` (7969eb98, in `reclaimer-w3`) fixes the known issue that the Fabricator's JEI category draws its costs as plain squares with no tooltip. Its landing was stopped by Claude Code when the machine ran low on memory, and Claude Code said not to start it again unasked. Default: it waits; say go and it lands with `tools/ship.sh`.
+- **The six whole models from 2026-10-29 count as owner art.** These are Titan, Shuttle, Station, Mining Probe, Mass Driver and Mech Suit: your own RD art, so the list never marks them as needing a redo. Change `OWNER_ART` in `asset_list.py` if any should be redone.
+- **Few animations per model.** On the page, "Keep it to" is my suggestion:
+  - three for each body rig;
+  - two for each whole model;
+  - none for modules;
+  - fly and carry for the helper drone.
+
+  Nothing is deleted until you say so.
+- **The "still needing art" command includes the 13 Future phases rows.** They cost $4.69 with Blocky. `--status` matches by "contains", so "missing" also picks "missing (future)". The page says so; the row picker leaves them out.
+- **The card waits rather than moving.** Only the Helm hint (30 s, at a Helm) can meet the readout. If you sit at a Helm near an empty clamp on a short screen, the controls hint waits until you fly out of the clamp's 64 blocks. The other choice is moving the card above the crosshair while docking; there it may meet Jade's box at the top centre. Say if you'd rather have that.
+- **A 300 ms pause after a cancel** (made without the owner): a quick run of cancels on purpose (clicking down a queue) is slowed to about three a second. Shorter lets a slow double-click through; the other way is a per-job id (below), which would need no pause.
 
 ## Setup (workflow step 1): done
 - `CLAUDE.md` with plan, rules, toolchain versions, package layout, and settled decisions.
@@ -5808,6 +5828,50 @@ Checks at the end of the unattended UI stretch, in the headless client (world vr
 - The owner's answer of 2026-11-07 on the decisions page (call "Enter opens or closes a socket", 4.4e): "Enter only opens". `BodyPanel.open(socket)` is the row's Enter: it opens the socket's details, and on the open socket does nothing, so its chosen mount stays. A click on the row still opens or closes them, as before. This answers the 4.4e decision pending "Enter opens or closes a socket's details".
 - Docs: `docs/design/ui.md` (the list-row rule's 4.4e line).
 - Tests: `BodyPanelEnterTest` (2). Fault caught with `tools/fault.py`: with Enter toggling again, the first test fails. Not seen in the client: the row's Enter calls the tested method and nothing else changed.
+
+## Tools: the art list covers everything the mod draws (2026-11-07)
+The owner asked for one page of all the art still needed. `docs/art/assets.csv` (the list `rd_generate.py` reads) had missed what was added since 2026-10-29, so `tools/art/asset_list.py` now lists:
+- **Item icons:** `core_mk3`, `core_mk4`, `helm`, `helper_drone`, `void_alloy`, `incomplete_quantum_receiver`, and the 16 Shuttle and Titan section icons. Those sections are parts of one whole model each, so they need icons only.
+- **Block textures:** the 12 asteroid ores, the 4 rich asteroid veins, and the faces of the Chemical and Ion Thrusters, Cloud Siphon, Docking Clamp, Holo Projector, Kinetic Drive Base, Launch Controller, Magnetic Barrel, Payload Chamber, Quantum Receiver and Station Core (the Uplink Seat shares the Station Core's faces).
+- **Holo-displays:** `holo/panel.png` and `holo/glow.png`. The panel's note says `HoloTexturesTest` needs its marks texel opaque white.
+- **Missing module models:** now read from every `module(...)` in `ModItems` without a `geo/module` model. That gives 28 modules (sensors, compressors, plating, cores mk3/mk4 and others), none of them drawn on the body.
+- **A new group, "Entity and block models (GeckoLib)":** Titan, Shuttle, Mining Probe, Mass Driver, Station, Mech Suit, the Test Starship, the Spire tower and the Helm block. Each row gives its texture size, what uses it, `--promote-as` and its animation names.
+  - The owner's own RD models count as owner art.
+- **Future phases:** the rows for the Helm, Mass Driver, Spire, asteroid ores and Cloud Collector are gone, because those now exist.
+- `ASSETS.md`'s hand-written "At a glance" counts were stale. A generated "Counts (generated)" table replaces them.
+- The art README and skill now name the `forge` remote for the `art-staging` courier branch; GitHub is suspended.
+- The list grew from 428 rows to 526. The new rows are mostly placeholders; 28 modules and 16 future rows still have no file.
+- `test_rd_generate.py` passes (44).
+- The page built from the list: https://claude.ai/artifact/TkNAvQeh65PSQAYCdrAK2s (private). For each group it gives what the art is, the output, how it comes into the mod, its cost and a command. It also has a row picker that writes one command per job kind, and a short list of animations to keep for each model. Prices come from `rd_generate`'s own offline table. Still needing art, 240 rows: $67.23 with Blocky or $52.43 with Blocky Lite. Everything, 418 rows: $130.99 or $86.12.
+
+## Fix: a helper drone flying off to charge shows its thrust on the client
+- The mod review of 2026-11-06 (link, helper and holo area, bug 1) found `HelperDrone.moving()`, which picks the thrust or idle animation, reading server-only state on the client. The links and job phases have been synced since; the trip to charge was not (`home` is the server's), so a drone flying to a pad or a Station Core showed its job's animation instead, and one charging could show thrust. The client now reads the trip from the synced mark (`HelperStatus.onTripToCharge()`): Going home shows thrust, Charging doesn't. The server keeps its own reading.
+- Tests: `LinkMarksTest.theClientKnowsATripToChargeOnlyByTheMark` (unit); its fault (Charging not counted as a trip) was caught. Not seen in a client: a drone goes to charge only with a powered pad or core in reach, and thrust against idle is hard to judge from a still; worth a look in the next playtest with a helper drone low on battery near a Charging Pad.
+
+## Fix: the hint card no longer covers the docking readout on a short screen (2026-11-07)
+The T14 saw the "Helm linked" hint over the docking readout at GUI 640 x 360. The card's bottom sits 76 px up from the bottom of the screen, and the readout's five rows end 62 px under the middle, so on a screen under about 360 GUI px tall the two cross (for a three-line hint at 360; any hint at 240).
+- `HintCardLayout.reaches(guiHeight, height, blockBottom)` says when a card would reach into a block over it. `DockingLayer.shows(mc)` and `DockingLayer.bottom(height)` give the readout's state and bottom edge; the readout's own render uses `shows` too.
+- While the readout is up and the card would reach it, `HintCardLayer` doesn't draw the card and holds its time, so it shows in full once the readout goes. On a tall screen nothing changes.
+- `HintCardLayoutTest.theCardWaitsWhereItWouldCoverTheDockingReadout`: the T14's case, the smallest GUI, 480 and 540 tall never wait, and the touching edge. Fault (`reaches` always false) caught.
+- `docs/design/ui.md`, "Hints", says so.
+- **Not seen in a client with a docking approach:** no scene puts an empty clamp on another ship within 64 blocks. The normal card was checked with the HUD sweep (`quick.sh hud hint-wait first`).
+
+## Fix: a Replicator cancel or move on a queue that moved on does nothing
+- The mod review (2026-11-06, "Replicator cancel can hit the wrong job", confirmed) found that the screen's cancel and move sent only the job's place in the queue (`ReplicatorActionPayload` with an index). A double-click on a job's "x", or the job ahead finishing between the click and the server, cancelled the job behind it, refunding it and losing its progress. The Fabricator already sent the recipe id for this.
+- **Server:** the payload's cancel and move carry the recipe id of the job the screen showed at that place (`ReplicatorActionPayload.cancel(index, recipe)`, `move(from, to, recipe)`), and the server acts only if the job there still makes it (`Replicator.cancel(player, index, recipe)`, `Replicator.move(player, from, to, recipe)`, through the new `ReplicatorActionPayload.apply(player)`). A cancel or move with no id does nothing. The internal `Replicator.cancel(player, index)` (an unreadable job giving back what it took) is unchanged.
+- **Screen:** the "x" and Delete or Backspace on a focused job take no cancel for 300 ms after one (`RecipeRows.CANCEL_GAP_MS`, `cancelTooSoon`): in singleplayer the new queue usually comes back between a double-click's two clicks, so the second click would name the job that moved up under the "x" rightly, and only a pause stops it. A drag notes the job's recipe as it starts and sends that, so a queue that moves on mid-drag moves nothing. Shift with Up or Down names the job it just carried (the focus goes with it before the sync), so holding it still moves one job.
+- **Known limits:** two jobs of the same recipe side by side can't be told apart, by the server or the screen; a pause of more than 300 ms between clicks cancels the next job, as the player can see it there. The refund of a same-recipe job is that job's own (its items, the body that paid). A per-job id would end both (see the ideas).
+- **Reviewer agent** (opus, high; rule 9, the payload changed), on the first version, which had only the server check: (1) the usual double-click was still not stopped, since the sync is back before the second click, while the docs said "never": taken, the 300 ms gap and honest docs; (2) fast Shift with Up or Down named the old queue's job and was refused: taken, the moved job is carried; (3) a drag read the recipe at release: taken, noted at the start; (4) the GameTest skipped the payload's handler: taken, `apply` and two no-id cases; (5) the known limit was too narrow: taken; (6) a redundant bound check: removed.
+- Docs: `docs/design/replicator-and-tools.md` ("Reorder").
+- Tests: GameTest `ReplicatorGameTests.aCancelOrMoveOnAQueueThatMovedOnDoesNothing`, through the payload: a second cancel of the scaffold leaves the thruster behind it, a cancel past the end, a move from a place the job left and a cancel or move with no id do nothing, and a cancel and a move naming their jobs still work. Unit `RecipeRowsTest.aSecondCancelInsideTheGapIsDropped`. Not seen in a client.
+
+## Fix: the Station Anchor's goggles and Jade lines fit a small screen (2026-11-07)
+The T14 saw Jade's box for an unassembled Station Anchor run off the right edge of a 640-wide GUI; here it ran off at 427 x 240. The line "Not a station yet: Left Shift + Right Button shows what it would gather, up to 2000 blocks" was about 90 characters, and Jade sizes its box to its longest line.
+- `goggles.void_reclaimer.station.not_assembled` is now "Not a station yet: up to %s blocks", and a new `station.preview` line says "%s + %s shows what it would gather" (`station/StationGoggles`). The Core and the Anchor both use them.
+- `StationGogglesTest` expects the two lines; fault (no preview line) caught.
+- Seen in the client: the HUD sweep (`quick.sh hud jade-after`, looking at an Anchor) shows the whole box on screen at all 8 GUI sizes, 320 x 240 included.
+- `docs/design/ships-and-stations.md` quotes the new lines.
+- Still there, not from this change: at GUI 427 and 320 wide, Jade's box moves under the top pieces and sits over the crosshair; in deep space the left-edge marker labels draw over it.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
