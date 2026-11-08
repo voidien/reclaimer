@@ -5893,7 +5893,7 @@ The art page (https://claude.ai/artifact/TkNAvQeh65PSQAYCdrAK2s) is built from `
 - The api leaks four internal types through signatures: `BodyData` and `BodyStats` (`BodyChangedEvent`, `BodyStatsEvent`), `DustData` (`MilestoneContext`) and `OnlineSystems.Kind` (`SystemOnlineEvent`). An addon that calls those methods against the api jar alone fails to compile until each gets an api type in front.
 
 ## Addon workshop: Phases 1 to 3 done (2026-11-07)
-- The workshop is the private forge repo `voidien/reclaimer-workshop` (local copy `~/Projects/reclaimer-workshop`). It leaves this repo untouched apart from the api jar ("Addon workshop Phase 2: the api jar", below).
+- The workshop is the private forge repo `voidien/reclaimer-workshop` (local copy `~/Projects/reclaimer-workshop`). It leaves this repo untouched apart from the api jar ("Addon workshop Phase 2: the api jar", above).
   - **Phase 1, the reference library:** `refs.lock` and `tools/refs.py` (pinned, scanned for a no-LLM AGENTS.md). There are pages for Ponder, Flywheel, Registrate, Create: Hypertubes, Create: Power Loader and Steam 'n' Rails (the 1.21.1 port, PoppyBlossom/Railway-1.21.1 0.3.0-beta.2, the version our 2026-10-30 spike loaded). Create, Sable and Aeronautics/Simulated get our own calls only.
   - **Phase 3, the addon template:** `addons/example` (it posts a chat line on `MilestoneReachedEvent`), the shared `gradle/addon.gradle`, `tools/new_addon.py` with its self-test, and the `/new-addon` skill.
 - The example built against the api jar from `~/.m2` and through `-PreclaimerDir=../reclaimer-main` (a composite build; the substitution resolved to the project). A `runServer` smoke test loaded it and reached "Done".
