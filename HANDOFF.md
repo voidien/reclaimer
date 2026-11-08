@@ -19,7 +19,7 @@ Last updated 2026-11-08.
 
 **The HUD at small GUI sizes (the T14's look at ca4efd7d):** the hint card no longer covers the docking readout (d8be1e55), and the Station Anchor's Jade lines fit (25eacb2d). Still open: the "Anchor Hadar" label over a distance number, and in deep space the left-edge marker labels overlapping each other and Jade's box at GUI 427 and 320 wide.
 
-**Full CI** last ran on e5a5c79c, green in 947 s (2026-11-08, on the Omen; the T14 was told). No code merges since, so the next full run is due after three more.
+**Full CI** last ran on e5a5c79c, green in 947 s (2026-11-08, on the Omen; the T14 was told). Code merges since: bc90b186 (debug switches reset on stop), so the next full run is due after two more.
 
 **Next, in the owner's order:**
 1. The rest of the review (above).
