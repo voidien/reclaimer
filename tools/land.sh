@@ -20,6 +20,11 @@ git fetch -q origin || { echo "could not fetch origin, so nothing was merged: ru
 base=$(git merge-base origin/main "$head") || { echo "$branch shares no history with main" >&2; exit 2; }
 files=$(git diff --name-only "$base" "$head")
 [ -n "$files" ] || { echo "$branch has nothing that main lacks" >&2; exit 2; }
+# Made without a checkout, so no worktree is touched. A conflict stops here, before the check, so it is the reason given.
+if ! tree=$(git merge-tree --write-tree origin/main "$head" 2>/dev/null); then
+    echo "$branch does not merge cleanly with main: merge main into it first (tools/ship.sh does)" >&2
+    exit 1
+fi
 # Only docs and art can skip the check, but not the files the unit tests read (tools/rule-files.txt).
 rules=$(cat tools/rule-files.txt 2>/dev/null || echo '^$')
 if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)$(printf '%s\n' "$files" | grep -E "$rules" || true)" ] \
@@ -28,11 +33,6 @@ if [ -n "$(printf '%s\n' "$files" | grep -Ev '\.md$|^docs/|^art/' || true)$(prin
     exit 3
 fi
 
-# Made without a checkout, so no worktree is touched. A conflict stops here.
-if ! tree=$(git merge-tree --write-tree origin/main "$head" 2>/dev/null); then
-    echo "$branch does not merge cleanly with main: merge main into it first (tools/ship.sh does)" >&2
-    exit 1
-fi
 trailer=${CLAUDE_SESSION_URL:+$'\n\n'"Claude-Session: $CLAUDE_SESSION_URL"}
 message="Merge $branch: $title"
 [ -z "$body" ] || message+=$'\n\n'"$(cat "$body")"
