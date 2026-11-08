@@ -103,6 +103,36 @@ public final class FlightGameTests {
         });
     }
 
+    /**
+     * Rolled, a body thrusts along the axes its screen shows (held bodies, plan step 2.10): rolled 90 degrees right, Space pushes toward the
+     * body's old right and the strafe-right key toward its old down, through the real step.
+     */
+    @GameTest(template = "empty")
+    public static void aRolledBodyThrustsAlongItsRolledAxes(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 66_500.5, 80, 0.5);
+        try {
+            player.setYRot(0f);
+            player.setXRot(0f);
+            FlightInput up = FlightInput.of(false, false, false, false, true, false);
+            FlightInput right = FlightInput.of(false, false, false, true, false, false);
+            Vec3 level = ThrusterFlight.step(player, Vec3.ZERO, up);
+            helper.assertTrue(level.y > 0.0 && Math.abs(level.x) < 1.0e-6, "level, Space pushed " + level);
+            // Looking south (+Z), the body's right is -X.
+            player.setData(ModAttachments.FLIGHT_ROLL, 90f);
+            Vec3 rolledUp = ThrusterFlight.step(player, Vec3.ZERO, up);
+            Vec3 rolledRight = ThrusterFlight.step(player, Vec3.ZERO, right);
+            helper.assertTrue(rolledUp.x < 0.0 && Math.abs(rolledUp.y) < 1.0e-6 && Math.abs(rolledUp.z) < 1.0e-6,
+                    "rolled right, Space pushed " + rolledUp);
+            helper.assertTrue(rolledRight.y < 0.0 && Math.abs(rolledRight.x) < 1.0e-6 && Math.abs(rolledRight.z) < 1.0e-6,
+                    "rolled right, strafe right pushed " + rolledRight);
+            helper.assertTrue(Math.abs(rolledUp.length() - level.length()) < 1.0e-6, "the roll changed the thrust's size: " + level + " to " + rolledUp);
+            VoidReclaimer.LOGGER.info("ROLL thrust: level up {}, rolled up {}, rolled right {}", level, rolledUp, rolledRight);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
     /** Keys held before a dimension change may be let go during the load, and the client would never say so. */
     @GameTest(template = "empty")
     public static void aDimensionChangeForgetsTheKeysHeldBeforeIt(GameTestHelper helper) {

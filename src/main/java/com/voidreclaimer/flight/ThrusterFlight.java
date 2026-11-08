@@ -21,8 +21,8 @@ import org.joml.Vector3d;
 /**
  * Zero-G thruster flight shared by both sides.
  *
- * <p>Thrust is relative to the view: forward/back along the look vector, strafe along the view's right vector
- * (always horizontal, since there is no roll), up/down along the view's up vector. With the inertial dampener on,
+ * <p>Thrust is relative to the view: forward/back along the look vector, strafe along the view's right vector, up/down along the
+ * view's up vector, all turned by the body's roll about its look ({@link #attitude}). With the inertial dampener on,
  * the body brakes to a stop whenever no thrust key is held, and while one is held it brakes the drift off the
  * thrust's direction, so velocity follows the nose. There is no drag otherwise, so with the dampener off the body
  * drifts until it thrusts the other way. Speed is hard-capped by {@link FlightStats#maxSpeed()}. In low
@@ -193,15 +193,28 @@ public final class ThrusterFlight {
         player.oBob = 0f;
     }
 
+    /**
+     * Which way a flying body's thrust axes point: where it points ({@link com.voidreclaimer.body.BodyTurning#of}, a big body's heading
+     * lagging its view), rolled by its roll about that look ({@link ModAttachments#FLIGHT_ROLL}; held bodies, plan step 2.10).
+     */
+    public static FlightAttitude attitude(Player player) {
+        com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
+        return new FlightAttitude(heading.yaw(), heading.pitch(), player.getData(ModAttachments.FLIGHT_ROLL));
+    }
+
+    /** The thrust an input asks for, a vector of up to unit length per axis, along the body's rolled axes ({@link #attitude}). */
+    public static Vec3 thrust(Player player, FlightInput input) {
+        return attitude(player).basis().along(input.forwardAxis(), input.strafeAxis(), input.verticalAxis());
+    }
+
     /** One tick of thruster physics for this player, plus the tether: returns the new velocity. */
     public static Vec3 step(Player player, Vec3 velocity, FlightInput input) {
         FlightStats stats = FlightStats.of(player);
-        com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
         Vec3 frame = ShipFrame.speed(player);
         double weight = weight(player);
         Vec3 next = FlightPhysics.step(
                 velocity.subtract(frame),
-                FlightPhysics.thrustDirection(heading.pitch(), heading.yaw(), input),
+                thrust(player, input),
                 Energy.canPowerSystems(player),
                 player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(),
                 stats,
