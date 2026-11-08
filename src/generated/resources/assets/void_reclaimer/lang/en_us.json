@@ -1195,6 +1195,7 @@
   "message.void_reclaimer.replicator.unknown_recipe": "Unknown design.",
   "message.void_reclaimer.replicator.unreadable": "A Replicator job (%s) could not be read back: what it took is given back.",
   "message.void_reclaimer.respawn.shell_failed": "That shell can't be reached. You woke in a new Drone.",
+  "message.void_reclaimer.respawn.shell_out_of_range": "That shell is out of the network's range from here. You woke in a new Drone.",
   "message.void_reclaimer.scanner_off": "Cloud scanner: OFF",
   "message.void_reclaimer.scanner_on": "Cloud scanner: ON",
   "message.void_reclaimer.schematic.known": "You already know this",

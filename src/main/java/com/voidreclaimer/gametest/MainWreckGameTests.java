@@ -202,7 +202,8 @@ public final class MainWreckGameTests {
     /** The death screen's shell card: the player respawns in a new body and is linked to the shell at once, so that body is there to come back to. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aPlayerWakesInTheShellTheyChose(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(98_800, 300, 0);
+        // In the network's range of the spawn, where the player wakes: 600 blocks of the seat range's 1,024.
+        BlockPos origin = new BlockPos(600, 64, 0);
         NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
@@ -224,6 +225,34 @@ public final class MainWreckGameTests {
                         TestPlayers.remove(back);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /**
+     * The death screen's shell card is a link like any other: a shell out of the network's range from where the player wakes stays where
+     * it is, and the player stays in the new Drone, or dying would be a free trip to any shell (i047).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellOutOfRangeIsNotWokenInFromTheDeathScreen(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(223_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 6.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID());
+            UUID id = shell.getUUID();
+            destroy(player, space);
+            TestEventListeners.WRECKS.remove(player.getUUID());
+            Links.chooseWake(player, java.util.Optional.of(id));
+            ServerPlayer back = space.getServer().getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            helper.runAfterDelay(20, () -> {
+                helper.assertFalse(Links.state(back).linked(), "woke in a shell 223,000 blocks from the spawn");
+                helper.assertTrue(Bodies.data(back).equals(Bodies.starter()), "the player is not in the new Drone");
+                helper.assertTrue(shell.role() == HostRole.SHELL && !shell.isRemoved(), "the shell did not stay where it was");
+                shell.discard();
+                back.setData(ModAttachments.LINK, LinkState.NONE);
+                TestPlayers.remove(back);
+                helper.succeed();
+            });
         });
     }
 
