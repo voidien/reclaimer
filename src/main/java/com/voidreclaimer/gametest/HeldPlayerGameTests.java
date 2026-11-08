@@ -4,7 +4,9 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.ShipMotion;
 import com.voidreclaimer.flight.FlightInput;
+import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.network.HeldMovePayload;
 import com.voidreclaimer.network.HeldStatePayload;
@@ -705,6 +707,47 @@ public final class HeldPlayerGameTests {
                     helper.assertTrue(fastest > 0.14 && fastest <= HeldWalk.CLIMB_CAP + 1.0E-6, "not vanilla's slide: " + facts);
                     helper.assertTrue(hold != null && hold.grounded && Math.abs(above[59]) <= 0.01, "it did not slide to the wall: " + facts);
                     Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * A held player's ship frame is the ship it is held on (held bodies, plan step 2.9): Sable never tracks a held body, so without this a
+     * body taking off from a moving deck would lose the deck's speed. Let go, it keeps the deck and the speed of the deck where it is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "held_take_off")
+    public static void aBodyTakingOffFromAMovingDeckKeepsItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(318_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(45)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(-1.5, 0.0, -2.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                HeldDecks.setMoving(deck, 0.5, new Vec3(3.0, 0.0, 1.5));
+                tick(helper, 0, 20, at -> {
+                    Holds.travel(player);
+                    ShipFrame.tick(player);
+                }, () -> {
+                    ShipFrame.tick(player);
+                    Vec3 deckSpeed = ShipMotion.speedAt(space, deck.ship(), player.position());
+                    Vec3 heldFrame = ShipFrame.speed(player);
+                    boolean heldOnDeck = ShipFrame.ship(player) == deck.ship();
+                    Holds.release(player);
+                    ShipFrame.tick(player);
+                    Vec3 offFrame = ShipFrame.speed(player);
+                    Vec3 offDeck = ShipMotion.speedAt(space, deck.ship(), player.position());
+                    String facts = String.format(Locale.ROOT, "the deck goes %.4f a tick where the player is; held, its frame is %s at %.4f off; let go, %s at %.4f off",
+                            deckSpeed.length(), heldOnDeck ? "the deck" : "another", heldFrame.distanceTo(deckSpeed),
+                            ShipFrame.ship(player) == deck.ship() ? "the deck" : "another", offFrame.distanceTo(offDeck));
+                    VoidReclaimer.LOGGER.info("HOLD take-off: {}", facts);
+                    helper.assertTrue(deckSpeed.length() > 0.05, "the deck did not move enough to test anything: " + facts);
+                    helper.assertTrue(heldOnDeck && heldFrame.distanceTo(deckSpeed) <= 1.0E-6, "a held body did not fly in its deck's frame: " + facts);
+                    helper.assertTrue(ShipFrame.ship(player) == deck.ship() && offFrame.distanceTo(offDeck) <= 1.0E-6, "a body let go lost its deck's frame: " + facts);
                     TestPlayers.remove(player);
                     deck.remove(space);
                     helper.succeed();
