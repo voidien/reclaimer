@@ -89,6 +89,21 @@ class PilotHudLayerTest {
     }
 
     @Test
+    void theSpeedRowSaysWhenTheHelmsCapHoldsTheShip() {
+        assertEquals(List.of("hud.void_reclaimer.speed(98.5)"), texts(PilotHudLayer.speedForms(moving(98.5, 100))), "more than the ramp under the cap");
+        assertEquals(List.of("hud.void_reclaimer.pilot.at_cap(99.2)", "hud.void_reclaimer.pilot.at_cap.short(99.2)"),
+                texts(PilotHudLayer.speedForms(moving(99.2, 100))), "within the last block a second, where the keys ease off");
+        assertEquals(List.of("hud.void_reclaimer.pilot.at_cap(103.0)", "hud.void_reclaimer.pilot.at_cap.short(103.0)"),
+                texts(PilotHudLayer.speedForms(moving(103, 100))), "over it, being slowed");
+        assertEquals(List.of("hud.void_reclaimer.speed(103.0)"), texts(PilotHudLayer.speedForms(moving(103, 0))), "no cap sent, none shown");
+    }
+
+    private static HelmBlockEntity.Readout moving(double speed, double cap) {
+        return new HelmBlockEntity.Readout(true, 1, new double[6], new double[6], 0, 0, 0, 0, new double[] {0, speed, 0}, new double[3],
+                Attitude.LEVEL, "", false, "", null, cap);
+    }
+
+    @Test
     void aRowOverTheAttitudeBoxHasTheWidestRowsRoomAndStaysOnTheScreen() {
         int cx = 200;
         assertEquals(88, PilotHudLayer.rowRoom(cx, 88));
@@ -98,7 +113,7 @@ class PilotHudLayerTest {
 
     private static HelmBlockEntity.Readout readout(String vessel, boolean docked, String dockedTo) {
         return new HelmBlockEntity.Readout(true, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL,
-                vessel, docked, dockedTo, null);
+                vessel, docked, dockedTo, null, 0.0);
     }
 
     /** A literal's text, or a translation's key with its arguments in brackets. */

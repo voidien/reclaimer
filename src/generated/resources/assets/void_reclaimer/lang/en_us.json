@@ -615,6 +615,8 @@
   "hud.void_reclaimer.link.losing": "SIGNAL LOST: RETURNING IN %s",
   "hud.void_reclaimer.ore_prospector": "%s %s b",
   "hud.void_reclaimer.ore_prospector.following": "Ping follows %s",
+  "hud.void_reclaimer.pilot.at_cap": "%s b/s AT CAP",
+  "hud.void_reclaimer.pilot.at_cap.short": "%s CAP",
   "hud.void_reclaimer.pilot.back": "BACK",
   "hud.void_reclaimer.pilot.back.short": "B",
   "hud.void_reclaimer.pilot.dampener": "DMP",
