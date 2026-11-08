@@ -87,6 +87,16 @@ public final class ModKeyMappings {
     public static final KeyMapping LEAVE_SEAT = new KeyMapping("key.void_reclaimer.leave_seat",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
 
+    /**
+     * Roll a flying body about its view, Space Engineers style (held bodies, plan step 2.10). In the body's key context, so the Helm keeps
+     * its own Q and E; while thrusters are on, vanilla's drop and inventory keys step aside where they share a key with these
+     * ({@link ClientFlightRoll}), and the Inventory key opens the inventory instead.
+     */
+    public static final KeyMapping FLY_ROLL_LEFT = new KeyMapping("key.void_reclaimer.fly_roll_left",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
+    public static final KeyMapping FLY_ROLL_RIGHT = new KeyMapping("key.void_reclaimer.fly_roll_right",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_E, CATEGORY);
+
     /** The Helm's rotation axes; its translation axes are the movement keys. */
     public static final KeyMapping ROLL_LEFT = new KeyMapping("key.void_reclaimer.roll_left",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
@@ -109,6 +119,8 @@ public final class ModKeyMappings {
         event.register(SENSOR_PULSE);
         event.register(REPLICATOR);
         event.register(INVENTORY);
+        event.register(FLY_ROLL_LEFT);
+        event.register(FLY_ROLL_RIGHT);
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);

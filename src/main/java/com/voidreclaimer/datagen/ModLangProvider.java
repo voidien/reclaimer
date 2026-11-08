@@ -819,6 +819,8 @@ public final class ModLangProvider extends LanguageProvider {
 
         add("key.void_reclaimer.replicator", "Open Replicator");
         add("key.void_reclaimer.inventory", "Open Inventory");
+        add("key.void_reclaimer.fly_roll_left", "Flight: Roll Left");
+        add("key.void_reclaimer.fly_roll_right", "Flight: Roll Right");
         add("replicator.void_reclaimer.title", "Replicator");
         add("recipe.void_reclaimer.drone_kit", "Drone Kit");
         add("recipe.void_reclaimer.mech_core_kit", "Mech Core Kit");
@@ -1195,7 +1197,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.flight.title", "Flight");
         add("codex.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. Nothing pulls me "
                 + "here: what I start, I keep. With the dampener on, letting go brakes me to a stop and a turn carries my speed round; %7$s "
-                + "switches it off, and then I drift. Every part adds mass, and more mass needs more thrust.");
+                + "switches it off, and then I drift. %8$s and %9$s roll me about my view, and my thrust turns with it. Every part adds mass, and more mass "
+                + "needs more thrust.");
         add("codex.void_reclaimer.energy.title", "Energy");
         add("codex.void_reclaimer.energy.text", "Thrust, the dampener's braking, tools and the Replicator all draw on my energy, and sunlight "
                 + "refills it; a Solar Core takes in more. When it runs out, thrusters, tools and the Replicator go offline and I drift until "

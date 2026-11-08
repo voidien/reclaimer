@@ -1,0 +1,41 @@
+package com.voidreclaimer.client.camera;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.input.ClientFlightRoll;
+import com.voidreclaimer.flight.FlightAttitude;
+import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.ship.ShipCameraMath;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.joml.Vector3d;
+
+/**
+ * The camera of a rolled flyer (held bodies, plan step 2.10): it rolls so the body's own up, rolled about its view by
+ * {@link ClientFlightRoll}, is the top of the screen, so the screen shows the axes the thrust goes along. Run after the orbit camera has
+ * moved the angles, so an orbiting or front view still rolls with the body. Photo mode owns the roll and is left alone.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class FlightCamera {
+    private FlightCamera() {}
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || PhotoMode.active() || !ThrusterFlight.isActive(player)) {
+            return;
+        }
+        float partial = (float) event.getPartialTick();
+        float roll = ClientFlightRoll.roll(player, partial);
+        if (roll == 0f) {
+            return;
+        }
+        Vec3 up = new FlightAttitude(player.getViewYRot(partial), player.getViewXRot(partial), roll).basis().up();
+        event.setRoll(event.getRoll() + ShipCameraMath.roll(new Vector3d(up.x, up.y, up.z), event.getYaw(), event.getPitch(), 0f));
+    }
+}

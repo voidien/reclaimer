@@ -146,4 +146,27 @@ class FlightAttitudeTest {
         assertEquals(10f, half.roll(), 0.2);
         assertEquals(0f, half.pitch(), 0.2);
     }
+    /**
+     * The flight camera (client/camera/FlightCamera) rolls by {@code ShipCameraMath.roll} of the body's rolled up: with that roll, vanilla's
+     * camera ({@code Camera.setRotation}: rotationYXZ(pi - yaw, -pitch, -roll), the screen's top its (0, 1, 0) and its right (1, 0, 0)) shows
+     * the body's up at the top of the screen and its right on the right, so the screen shows the axes the thrust goes along.
+     */
+    @Test
+    void theFlightCameraShowsTheRolledAxes() {
+        Random random = new Random(11);
+        for (int i = 0; i < 200; i++) {
+            float yaw = random.nextFloat() * 720f - 360f;
+            float pitch = random.nextFloat() * 170f - 85f;
+            float roll = random.nextFloat() * 360f - 180f;
+            FlightAttitude.Basis b = new FlightAttitude(yaw, pitch, roll).basis();
+            float camera = com.voidreclaimer.ship.ShipCameraMath.roll(new org.joml.Vector3d(b.up().x, b.up().y, b.up().z), yaw, pitch, 0f);
+            org.joml.Quaternionf view = new org.joml.Quaternionf().rotationYXZ((float) Math.PI - (float) Math.toRadians(yaw),
+                    -(float) Math.toRadians(pitch), -(float) Math.toRadians(camera));
+            org.joml.Vector3f top = view.transform(new org.joml.Vector3f(0, 1, 0));
+            org.joml.Vector3f right = view.transform(new org.joml.Vector3f(1, 0, 0));
+            String at = "at yaw " + yaw + ", pitch " + pitch + ", roll " + roll + " (camera " + camera + ")";
+            near(b.up(), new Vec3(top.x, top.y, top.z), "the screen's top " + at);
+            near(b.right(), new Vec3(right.x, right.y, right.z), "the screen's right " + at);
+        }
+    }
 }

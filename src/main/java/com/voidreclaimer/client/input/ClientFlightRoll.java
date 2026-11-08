@@ -1,0 +1,91 @@
+package com.voidreclaimer.client.input;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.flight.FlightAttitude;
+import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.registry.ModAttachments;
+import java.util.List;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/**
+ * Rolling in flight, Space Engineers style (held bodies, plan step 2.10). While thrusters are on, the Roll Left and Roll Right keys (Q and E)
+ * roll the body about its view at the config's roll rate ({@link ThrusterFlight#rollPerTick}); the roll is the player's
+ * {@link ModAttachments#FLIGHT_ROLL}, which thrust follows ({@link ThrusterFlight#attitude}), the camera draws
+ * ({@code client/camera/FlightCamera}) and the mouse turns by ({@link #turn}). Vanilla's drop and inventory keys step aside in flight where
+ * they share a key with a roll key, as at the Helm, and the Inventory key opens the inventory. Off thrusters the roll is let go at once
+ * (settling upright at a capped rate is plan step 2.11).
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class ClientFlightRoll {
+    /** The roll as the tick began, so the camera can draw between ticks. */
+    private static float lastRoll;
+
+    private ClientFlightRoll() {}
+
+    @SubscribeEvent
+    static void onClientTick(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null) {
+            lastRoll = 0f;
+            return;
+        }
+        float roll = player.getData(ModAttachments.FLIGHT_ROLL);
+        lastRoll = roll;
+        if (!ThrusterFlight.isActive(player)) {
+            if (roll != 0f) {
+                player.setData(ModAttachments.FLIGHT_ROLL, 0f);
+            }
+            lastRoll = 0f;
+            return;
+        }
+        if (mc.screen != null) {
+            return;
+        }
+        for (KeyMapping vanilla : List.of(mc.options.keyDrop, mc.options.keyInventory)) {
+            if (vanilla.same(ModKeyMappings.FLY_ROLL_LEFT) || vanilla.same(ModKeyMappings.FLY_ROLL_RIGHT)) {
+                while (vanilla.consumeClick()) {
+                    // drained: this press was a roll
+                }
+            }
+        }
+        int axis = (ModKeyMappings.FLY_ROLL_RIGHT.isDown() ? 1 : 0) - (ModKeyMappings.FLY_ROLL_LEFT.isDown() ? 1 : 0);
+        if (axis != 0) {
+            float next = new FlightAttitude(0f, 0f, roll).roll(axis * ThrusterFlight.rollPerTick(player)).roll();
+            player.setData(ModAttachments.FLIGHT_ROLL, next);
+        }
+    }
+
+    /** The local player's roll as drawn {@code partial} of the way through this tick, in degrees. */
+    public static float roll(LocalPlayer player, float partial) {
+        float now = player.getData(ModAttachments.FLIGHT_ROLL);
+        return lastRoll + Mth.wrapDegrees(now - lastRoll) * partial;
+    }
+
+    /**
+     * Turns a rolled flyer's view by the mouse's movement, in degrees, the way its rolled screen shows ({@link FlightAttitude#turnLevel}),
+     * as vanilla's {@code Entity.turn} would have: the last tick's angles move with it, so nothing jumps between ticks. False, with
+     * nothing done, when the player isn't on thrusters or isn't rolled: vanilla's turn is then the same.
+     */
+    public static boolean turn(LocalPlayer player, double yaw, double pitch) {
+        float roll = player.getData(ModAttachments.FLIGHT_ROLL);
+        if (roll == 0f || !ThrusterFlight.isActive(player)) {
+            return false;
+        }
+        FlightAttitude next = new FlightAttitude(player.getYRot(), player.getXRot(), roll).turnLevel(yaw, pitch);
+        float turnYaw = next.yaw() - player.getYRot();
+        float turnPitch = next.pitch() - player.getXRot();
+        player.setYRot(next.yaw());
+        player.setXRot(next.pitch());
+        player.yRotO += turnYaw;
+        player.xRotO = Mth.clamp(player.xRotO + turnPitch, -90f, 90f);
+        return true;
+    }
+}
