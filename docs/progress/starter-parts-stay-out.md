@@ -1,0 +1,7 @@
+## Fix: dying in a new body no longer makes free Drone parts (i047, 2026-11-07)
+- From an earlier review, confirmed in the code: `Links.leaveWreck` leaves the body as a wreck holding every section and module as items, and the player goes on in a new `Bodies.starter()`. Dying in a starter body left a full set of Drone parts to loot, every time.
+- The owner's choice (2026-11-07): the starter body's parts are **issued**, a new data component `void_reclaimer:issued` (`body/IssuedParts`), and `link/Wrecks.make` leaves issued parts out, installed or carried, for every wreck (a shell the parts were moved into too, or scrapping one would bring them back). Parts made or found go in as before. A tooltip line says "Came with a new body: a wreck won't keep it" (`client/IssuedPartTooltips`).
+- Body parts have no item-to-dust path (the Salvage Tool works on blocks), so nothing else needed the mark.
+- Bodies saved before this have unmarked parts, which still go into their first wreck.
+- An issued part doesn't stack with a made one, and a Body Blueprint fits a plain part before an issued one (it ranks parts with no components first).
+- Test: `MainWreckGameTests.aWreckLeavesOutTheStarterBodysIssuedParts`. Fault-checked both ways: without the filter on carried items it fails with "the wreck kept an issued Thruster Mk I"; without it on the body's own parts, "the wreck kept an issued Drone Hull". Five older tests looked up starter parts as plain stacks and now find them by item (`TestPlayers.slotOf`, `Inventory.contains(Predicate)`).

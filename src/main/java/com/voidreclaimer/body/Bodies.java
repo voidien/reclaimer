@@ -65,12 +65,16 @@ public final class Bodies {
 
     private Bodies() {}
 
-    /** What every AI starts as: a complete Drone with a Mk I core and one Mk I thruster. */
+    /**
+     * What every AI starts as: a complete Drone with a Mk I core and one Mk I thruster. Every part is {@linkplain IssuedParts issued}, so
+     * a wreck leaves them out and dying in a new body never makes parts.
+     */
     public static BodyData starter() {
         Map<String, ItemStack> sections = BodyMigration.basicSections(BuiltinBodies.DRONE);
+        sections.replaceAll((socket, stack) -> IssuedParts.issue(stack));
         return new BodyData("hull", sections, Map.of(
-                new BodyData.Mount("hull", ModuleKind.CORE, 0), new ItemStack(ModItems.CORE_MK1.get()),
-                new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0), new ItemStack(ModItems.THRUSTER_MK1.get())),
+                new BodyData.Mount("hull", ModuleKind.CORE, 0), IssuedParts.issue(new ItemStack(ModItems.CORE_MK1.get())),
+                new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0), IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()))),
                 0, Cosmetics.DEFAULT, List.of());
     }
 

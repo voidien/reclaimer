@@ -3,11 +3,13 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModItems;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -74,6 +76,43 @@ public final class MainWreckGameTests {
             helper.assertTrue(state.outbox(id).isPresent(), "the body is not in the outbox");
             helper.assertTrue(state.known(id).filter(LinkState.KnownShell::wrecked).isPresent(), "the wreck is not on the list");
             helper.assertTrue(space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(32.0)).isEmpty(), "items fell on the floor");
+            wreck.discard();
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Dying in a new starter body leaves no free parts: its issued parts stay out of the wreck, installed or carried, while a thruster the
+     * player made goes in as before. Without this every death would leave a set of Drone parts to loot (i047).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWreckLeavesOutTheStarterBodysIssuedParts(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            helper.assertTrue(Bodies.data(player).sections().values().stream().allMatch(IssuedParts::issued), "a starter section is not issued");
+            player.getInventory().setItem(0, new ItemStack(ModItems.THRUSTER_MK1.get()));
+            player.getInventory().setItem(1, IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get())));
+            player.getInventory().setItem(2, new ItemStack(Items.IRON_INGOT, 4));
+            destroy(player, space);
+            UUID id = TestEventListeners.WRECKS.remove(player.getUUID());
+            helper.assertTrue(id != null && space.getEntity(id) instanceof BodyHost, "no wreck where the body died");
+            BodyHost wreck = (BodyHost) space.getEntity(id);
+            HolderLookup.Provider registries = player.registryAccess();
+            ListTag items = wreck.items();
+            for (int i = 0; i < items.size(); i++) {
+                ItemStack stack = ItemStack.parseOptional(registries, items.getCompound(i));
+                helper.assertFalse(IssuedParts.issued(stack), "the wreck kept an issued " + stack.getHoverName().getString());
+            }
+            helper.assertTrue(count(items, ModItems.THRUSTER_MK1.get(), registries) == 1, "the wreck has "
+                    + count(items, ModItems.THRUSTER_MK1.get(), registries) + " thrusters, not the one the player made");
+            helper.assertTrue(count(items, ModItems.CORE_MK1.get(), registries) == 0, "the wreck kept the starter core");
+            helper.assertTrue(count(items, Items.IRON_INGOT, registries) == 4, "the ingots are not in the wreck");
+            helper.assertTrue(Bodies.data(player).equals(Bodies.starter()), "the player is not in a new starter body");
             wreck.discard();
             player.setData(ModAttachments.LINK, LinkState.NONE);
             TestPlayers.remove(player);

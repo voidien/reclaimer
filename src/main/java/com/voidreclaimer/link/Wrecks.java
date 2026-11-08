@@ -1,6 +1,7 @@
 package com.voidreclaimer.link;
 
 import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What is left of a destroyed shell. It keeps the shell's look, but everything it carried or was built from, sections and modules
- * too, is one list of stacks that a player takes out by hand. Nothing goes on the floor, because a stack on the floor despawns.
+ * too, is one list of stacks that a player takes out by hand, less the parts issued with a new body ({@link IssuedParts}). Nothing goes on the floor, because a stack on the floor despawns.
  */
 public final class Wrecks {
     /** Blocks a tick: 0.3 blocks a second, about a kilometre an hour, and only while it is loaded. */
@@ -25,7 +26,8 @@ public final class Wrecks {
     /** Turns {@code shell} into a wreck in place: the same entity, so the same id and the same chunk. */
     static void make(BodyHost shell) {
         HolderLookup.Provider registries = shell.registryAccess();
-        ListTag contents = shell.items();
+        // Parts that came with a new starter body stay out, carried or installed, or every death would make a set (body.IssuedParts).
+        ListTag contents = IssuedParts.withoutIssued(shell.items(), registries);
         BodyData body = shell.getData(ModAttachments.BODY);
         body.sections().values().forEach(stack -> add(contents, stack, registries));
         body.modules().values().forEach(stack -> add(contents, stack, registries));
@@ -77,7 +79,7 @@ public final class Wrecks {
     }
 
     private static void add(ListTag contents, ItemStack stack, HolderLookup.Provider registries) {
-        if (!stack.isEmpty()) {
+        if (!stack.isEmpty() && !IssuedParts.issued(stack)) {
             contents.add(stack.save(registries));
         }
     }
