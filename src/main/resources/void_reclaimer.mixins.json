@@ -30,6 +30,7 @@
     "HeldEntityMixin",
     "HeldTeleportMixin",
     "HeldLivingEntityMixin",
+    "LivingEntityJumpingAccessor",
     "ServerGamePacketListenerImplAccessor",
     "ChunkSerializerMixin"
   ],

@@ -1,9 +1,11 @@
 package com.voidreclaimer.space.hold;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -151,5 +153,36 @@ class HeldWalkTest {
             velocity = HeldWalk.afterMove(velocity, up, true, STONE, PULL);
         }
         assertTrue(Math.abs(velocity.x) < 0.001, "still sliding at " + velocity.x);
+    }
+
+    private static Vec3 unit(Direction d) {
+        return new Vec3(d.getStepX(), d.getStepY(), d.getStepZ());
+    }
+
+    @Test
+    void onlyALadderStandingSquareToUpIsClimbed() {
+        for (Direction up : Direction.values()) {
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                assertEquals(facing.getAxis() != up.getAxis(), HeldWalk.climbsAlong(facing, up), "facing " + facing + ", up " + up);
+            }
+            assertTrue(HeldWalk.climbsAlong(null, up), "a climbable block with no facing, up " + up);
+        }
+        assertFalse(HeldWalk.climbsAlong(Direction.NORTH, Direction.SOUTH), "a ladder lying on the floor");
+    }
+
+    @Test
+    void aClimbersSpeedIsCappedAsVanillasAlongAnyUp() {
+        for (Direction up : Direction.values()) {
+            Vec3 u = unit(up);
+            Vec3 side = unit(up.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.EAST);
+            Vec3 climbed = HeldWalk.climb(side.scale(0.4).add(u.scale(-0.5)), u, false);
+            assertEquals(0.15, climbed.dot(side), 1.0E-6, "across up capped, up " + up);
+            assertEquals(-0.15, climbed.dot(u), 1.0E-6, "sliding down capped, up " + up);
+            assertEquals(0.0, HeldWalk.climb(u.scale(-0.5), u, true).dot(u), 1.0E-9, "sneaking holds on, up " + up);
+            assertEquals(0.42, HeldWalk.climb(u.scale(0.42), u, true).dot(u), 1.0E-9, "going up is left alone, up " + up);
+            Vec3 up2 = HeldWalk.climbUp(side.scale(0.1).add(u.scale(-0.1)), u);
+            assertEquals(0.2, up2.dot(u), 1.0E-9, "pushing in climbs at vanilla's speed, up " + up);
+            assertEquals(0.1, up2.dot(side), 1.0E-9, "and keeps its speed across, up " + up);
+        }
     }
 }

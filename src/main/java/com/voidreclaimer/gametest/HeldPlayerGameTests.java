@@ -658,6 +658,61 @@ public final class HeldPlayerGameTests {
         });
     }
 
+    /**
+     * A held player on a wall climbs a ladder standing on it at vanilla's pace while it pushes into it, holds on sneaking, and slides down
+     * no faster than vanilla's cap (plan step 2.8). Vanilla's own check looks for the ladder at the world block where the body is drawn,
+     * which on a turned ship never has one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_edges")
+    public static void aHeldPlayerClimbsALadderInItsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(318_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {
+                // A pillar six high just +x of the middle, and a ladder up its -x face.
+                for (int k = 0; k < 6; k++) {
+                    level.setBlock(top.offset(1, k, 0), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    level.setBlock(top.above(k), net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.WEST), 3);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.0, 0.0));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                // Looking south-east and level walks the wall's own +x, into the pillar.
+                player.setYRot(-60f);
+                player.setYHeadRot(-60f);
+                player.setXRot(0f);
+                double[] above = new double[60];
+                tick(helper, 0, 60, at -> {
+                    player.zza = at < 15 ? 0.98f : 0f;
+                    player.setShiftKeyDown(at >= 15 && at < 30);
+                    Holds.travel(player);
+                    above[at] = deck.above(player);
+                }, () -> {
+                    Hold hold = Holds.of(player);
+                    double pace = (above[14] - above[4]) / 10.0;
+                    double fastest = 0.0;
+                    for (int i = 31; i < 60; i++) {
+                        fastest = Math.max(fastest, above[i - 1] - above[i]);
+                    }
+                    String facts = String.format(Locale.ROOT, "climbed %.4f a tick to %.3f, held at %.4f then %.4f, slid at most %.4f a tick, at %.4f, standing %s",
+                            pace, above[14], above[20], above[29], fastest, above[59], hold != null && hold.grounded);
+                    VoidReclaimer.LOGGER.info("HOLD ladder: {}", facts);
+                    // Vanilla's climb: 0.2 up after each move, less the pull and drag, is 0.1176 a tick.
+                    helper.assertTrue(Math.abs(pace - 0.1176) <= 0.005, "not vanilla's climb: " + facts);
+                    helper.assertTrue(above[20] > 1.0 && Math.abs(above[29] - above[20]) <= 1.0E-6, "it did not hold on sneaking: " + facts);
+                    helper.assertTrue(fastest > 0.14 && fastest <= HeldWalk.CLIMB_CAP + 1.0E-6, "not vanilla's slide: " + facts);
+                    helper.assertTrue(hold != null && hold.grounded && Math.abs(above[59]) <= 0.01, "it did not slide to the wall: " + facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     private static void tick(GameTestHelper helper, int at, int ticks, java.util.function.IntConsumer each, Runnable done) {
         if (at >= ticks) {
             done.run();
