@@ -7,6 +7,10 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3d;
+import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
 
 /**
  * Which ship's frame holds a body, and which way is up in it (the owner's answer of 2026-11-05: every field on a ship holds, at any
@@ -73,9 +77,9 @@ public final class HoldRule {
      * coordinates: the least turn that takes the world's up to the frame's up. Only the tilt: the renderer turns the body to its own yaw
      * after this, and that yaw is the world's (where the player looks), so the ship's yaw here would turn it twice.
      */
-    public static org.joml.Quaterniond drawnTilt(org.joml.Quaterniondc orientation, Direction up) {
+    public static Quaterniond drawnTilt(Quaterniondc orientation, Direction up) {
         org.joml.Vector3d worldUp = orientation.transform(new org.joml.Vector3d(up.getStepX(), up.getStepY(), up.getStepZ()));
-        return new org.joml.Quaterniond().rotationTo(0, 1, 0, worldUp.x, worldUp.y, worldUp.z);
+        return new Quaterniond().rotationTo(0, 1, 0, worldUp.x, worldUp.y, worldUp.z);
     }
 
     /**
@@ -84,12 +88,12 @@ public final class HoldRule {
      * the world's yaw. On a wall the world's yaw says nothing about a look along the wall's up; the local look always does. With up +Y
      * on an unturned ship it is no turn, and the frame's turn of vanilla's look is {@link FrameLook#look}.
      */
-    public static org.joml.Quaterniond frameTurn(org.joml.Quaterniondc orientation, Direction up) {
-        net.minecraft.world.phys.Vec3 u = new net.minecraft.world.phys.Vec3(up.getStepX(), up.getStepY(), up.getStepZ());
-        net.minecraft.world.phys.Vec3 forward = FrameLook.reference(up);
-        net.minecraft.world.phys.Vec3 left = u.cross(forward);
+    public static Quaterniond frameTurn(Quaterniondc orientation, Direction up) {
+        Vec3 u = new Vec3(up.getStepX(), up.getStepY(), up.getStepZ());
+        Vec3 forward = FrameLook.reference(up);
+        Vec3 left = u.cross(forward);
         // Vanilla's left, up and forward (+X, +Y, +Z) go to the frame's: the columns of the turn.
-        org.joml.Matrix3d basis = new org.joml.Matrix3d(left.x, left.y, left.z, u.x, u.y, u.z, forward.x, forward.y, forward.z);
-        return new org.joml.Quaterniond(orientation).mul(new org.joml.Quaterniond().setFromNormalized(basis));
+        Matrix3d basis = new Matrix3d(left.x, left.y, left.z, u.x, u.y, u.z, forward.x, forward.y, forward.z);
+        return new Quaterniond(orientation).mul(new Quaterniond().setFromNormalized(basis));
     }
 }
