@@ -401,7 +401,7 @@ public final class TestScenesGameTests {
                 // Within a tick's spend of full: 100 ticks on a full buffer alone would spend 660 FE or more.
                 helper.assertTrue(buffers.size() == 8 && buffers.stream().allMatch(b -> Integer.parseInt(b.split("/")[1]) - Integer.parseInt(b.split("/")[0]) <= 50),
                         "the scene's generators are not kept full: " + buffers);
-                com.voidreclaimer.Config.HOLD_BODIES.set(false);
+                com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
                 helper.succeed();
             });
         })));

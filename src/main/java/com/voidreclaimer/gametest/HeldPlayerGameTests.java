@@ -74,7 +74,7 @@ public final class HeldPlayerGameTests {
                     helper.assertTrue(!Holds.isHeld(player), "a Drone is held: it flies in a frame");
                     helper.succeed();
                 } finally {
-                    Config.HOLD_BODIES.set(false);
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                     Holds.release(player);
                     TestPlayers.remove(player);
                     deck.remove(space);
@@ -126,7 +126,7 @@ public final class HeldPlayerGameTests {
                     helper.assertTrue(Holds.isHeld(player), "a Mech that landed on the wall is not held");
                     helper.succeed();
                 } finally {
-                    Config.HOLD_BODIES.set(false);
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                     Holds.release(player);
                     TestPlayers.remove(player);
                     deck.remove(space);

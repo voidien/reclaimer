@@ -73,7 +73,7 @@ public final class HeldRuleGameTests {
                     generator.setStrength(0.0);
                     helper.runAfterDelay(5, () -> {
                         helper.assertTrue(!Holds.isHeld(pig), "the pig is still held with the field off");
-                        Config.HOLD_BODIES.set(false);
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                         pig.discard();
                         cow.discard();
                         refused.discard();
@@ -117,7 +117,7 @@ public final class HeldRuleGameTests {
                     helper.assertTrue(Holds.isHeld(orb) && Math.abs(deck.above(orb)) <= 0.02, "the orb was not held to the deck: " + facts);
                     helper.assertTrue(Holds.isHeld(shell) && Math.abs(deck.above(shell)) <= 0.02, "the shell was not held to the deck: " + facts);
                     helper.assertTrue(!Holds.isHeld(mirror), "a mirror was held: " + facts);
-                    Config.HOLD_BODIES.set(false);
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                     for (Entity entity : java.util.List.of(item, orb, shell, mirror)) {
                         Holds.release(entity);
                         entity.discard();
@@ -150,7 +150,7 @@ public final class HeldRuleGameTests {
                             deck.above(pig), ((net.minecraft.world.entity.LivingEntity) pig).getHealth(), ((net.minecraft.world.entity.LivingEntity) pig).getMaxHealth());
                     helper.assertTrue(hold != null && hold.grounded && Math.abs(deck.above(pig)) <= 0.02, "the pig is not standing on the ceiling: " + facts);
                     helper.assertTrue(((net.minecraft.world.entity.LivingEntity) pig).getHealth() == ((net.minecraft.world.entity.LivingEntity) pig).getMaxHealth(), "the pig was hurt: " + facts);
-                    Config.HOLD_BODIES.set(false);
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                     Holds.release(pig);
                     pig.discard();
                     deck.remove(space);
@@ -172,6 +172,7 @@ public final class HeldRuleGameTests {
             helper.runAfterDelay(5, () -> {
                 Entity pig = spawn(space, deck, EntityType.PIG.create(space), deck.local(1.5, 2.0, 1.5));
                 helper.runAfterDelay(40, () -> {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                     helper.assertTrue(!Holds.isHeld(pig), "the switch is off and the pig is held");
                     pig.discard();
                     deck.remove(space);
