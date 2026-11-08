@@ -1,0 +1,2 @@
+## The Solar Tracker gives 256 SU (the owner's answer, 2026-11-08)
+- `solarTrackerStress` defaults to 256 SU, up from 128, at the same 16 RPM. That matches a Water Wheel or a Hand Crank. Create's config says an alternator takes 64 SU per RPM (1,024 SU at 16 RPM), so it took eight trackers at 128 SU and takes four now. `docs/progression.md` and the design doc say so. The tests read the config, so none changed.
