@@ -9,12 +9,12 @@ The record of how the game unlocks, for the owner, every session and every agent
 `docs/ponder-catalog.md` tracks Ponder scenes and rigs. The Progression Map is the same data as a page: https://claude.ai/artifact/SQg5xtaspgjtRoVzaJ4CcE. Rebuild it with `python3 tools/progression.py --page <file>` and publish that file to the URL. The owner's picks are saved there, in the `picks` collection.
 
 ## Where survival stops
-At Expansion. Starship can't be reached, so nothing after it can be. Each hole below stops it alone.
+Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` reaches all four Starship items, the three dust payloads and 437 Create items in today's game. Until then survival stopped at Expansion. Each hole below stopped it alone; a played run is still to come.
 
 | Hole | What's missing | Status |
 |---|---|---|
 | Create machines | The Replicator makes no Create item, there's no crafting surface, and space has no wood, stone, andesite or kelp | Decided: the Fabricator |
-| Rotation and Forge Energy | Nothing makes either, so the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can't run | Decided: a sunlight block |
+| Rotation and Forge Energy | Nothing makes either, so the Cloud Siphon, Electrolyzer, Spinner, Launch Controller and Charging Pad can't run | Done: the Solar Tracker makes rotation; Forge Energy comes from an alternator (Create Crafts & Additions) on it |
 | Heat | A Blaze Burner needs a Blaze, and the Nether is locked. This also stops water, which comes from melting ice in a heated Basin | Done: the Heater, at First Dust |
 | Packed Ice | It needs Powder Snow, which doesn't exist, so there's no Coolant Frame Plate | The Basin recipe is done (4 Raw Ice Shards); rock that holds it comes with step 2 |
 | Electron Tubes | Tubes need crushing, and Crushing Wheels need Tubes | Decided: Fabricator and rock |
@@ -60,7 +60,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Its first power | The body's energy, as the Replicator does. Forge Energy later makes it faster | Decided |
 | What the Replicator makes | Planks and logs. Most other things come from the four dusts and vanilla items, mostly in the Fabricator | Done for wood: oak logs and four oak planks, each for 8 Carbon at First Dust (placeholder prices) |
 | When it opens | First Dust opens everything, with no new milestone | Done for the Fabricator itself (30 Metallic, 20 Silicate) |
-| Rotation and FE | A new block that turns sunlight into rotation: 128 SU, tuneable in settings. Also steam. Mostly rely on a Create electric mod | Decided |
+| Rotation and FE | A new block that turns sunlight into rotation: 128 SU, tuneable in settings. Also steam. Mostly rely on a Create electric mod | Done (2026-11-08): the Solar Tracker, made in the Fabricator at First Dust (3 iron ingots, 2 andesite alloy, a shaft, 10 Metallic and 20 Silicate, placeholder price). 16 RPM and 128 SU (8 SU per RPM, one Mechanical Press) in deep space's sun, less in dimmer light, nothing in the dark; `solarTrackerRpm` and `solarTrackerStress` in config. Open: steam, the cheaper Forge Energy block, and a stronger tracker with Solar Sail |
 | Heat | Our own heater block that Create treats as a Burner. Heated runs on Carbon Flakes, superheated on Forge Energy | Done |
 | Packed Ice | A Basin recipe: Raw Ice Shards compact into Packed Ice | Done: 4 shards to 1 |
 | New asteroid rock | Ice, Packed Ice, snow, Powder Snow, redstone and quartz ore, every type of stone, andesite veins, and other basic ores Create and its addons need | Confirmed 2026-11-04, diamonds, lapis and emerald left out. Done: redstone, Nether Quartz and platinum ore, and 21 asteroid stones, ice and snow (`ModBlocks.STONE_TYPES`), drawn with the real textures, that the Harvester takes out as the real block |
@@ -76,7 +76,7 @@ Create recipes have no milestone of their own: having the machines is the gate.
 | Dyson tiers | Tier 2 opens the Cargo Railgun and Solar Core Mk III. Tier 4 opens a last core or thruster, and stays a long goal | Tier 2 done. Open: tier 1 has no unlock yet, and tier 4's part |
 | Pylons | A pylon checks that a Quantum Receiver drives its rotation network | Done: `#void_reclaimer:pylon_drivers` |
 | Climate Shield | Keep its size. A Create route: compact Ashen Slag and a Micro-Alloy Sheet into Pylon Stone in a Basin | Done: a sheet and 4 slag make 16 |
-| Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Ready once the sunlight block exists |
+| Unused materials | Solar Sail goes into the sunlight block or Solar Cores. Coating goes into the Landing Module or Hull Plating Mk II, and into Dyson Trusses | Ready: the Solar Tracker exists, so Solar Sail can go into a stronger one |
 | Chain recipes in JEI | Hide them until they're open | Open: First Dust now opens the factory, so this hides them for only the first minutes |
 | Global packs | No dependency: a docs line and one test | Done: `ExtensionGameTests.aGlobalPackAddsAMilestoneAndARecipe` |
 | Quest book | An Objectives panel in the Logs tab, built on milestones | Done: the next three milestones at the top of the Codex's Journal (`replicator/Objectives`, `ObjectivesSync`) |

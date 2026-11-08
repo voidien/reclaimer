@@ -195,6 +195,24 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSolarTrackerIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(325_008, 80, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            com.voidreclaimer.compat.cc.SolarTrackerPeripheral lua = new com.voidreclaimer.compat.cc.SolarTrackerPeripheral();
+            var tracker = place(level, pos, ModBlocks.SOLAR_TRACKER.get(), com.voidreclaimer.machine.SolarTrackerBlockEntity.class);
+            tracker.refresh();
+            requireMethods(helper, Lookup.of(level, pos), "Solar Tracker", "getSpeed", "getStressCapacity", "getSunlight", "getOutputShare");
+            helper.assertTrue(lua.getSunlight(tracker) == tracker.light() && tracker.light() > 0, "getSunlight " + lua.getSunlight(tracker));
+            helper.assertTrue(lua.getSpeed(tracker) == tracker.getGeneratedSpeed() && lua.getSpeed(tracker) > 0, "getSpeed " + lua.getSpeed(tracker));
+            helper.assertTrue(Math.abs(lua.getStressCapacity(tracker) - lua.getOutputShare(tracker) * com.voidreclaimer.Config.SOLAR_TRACKER_STRESS.get()) < 0.01,
+                    "getStressCapacity " + lua.getStressCapacity(tracker) + " at share " + lua.getOutputShare(tracker));
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
     /** The controller at chunk-local x 8 facing south keeps its 15 x 15 pad in one force-loaded chunk. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theLaunchComplexIsAPeripheral(GameTestHelper helper) {

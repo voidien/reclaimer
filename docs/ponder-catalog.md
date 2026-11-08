@@ -57,6 +57,7 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `airship_propeller` | Rotation and thin air |
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
+| `solar_tracker` | The first rotation: open sky above it turns a press, a roof stops it, and an alternator on it gives the first Forge Energy |
 | `sliding_hatch` | Building a door from many hatches, which way it slides, and redstone holding it open |
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |
 | `gravity_generator` | Point and plane fields, the face it stands on, the radius and power; worth a scene once its pull lands |

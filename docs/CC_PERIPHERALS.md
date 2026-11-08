@@ -315,6 +315,16 @@ Read-only: fuel goes in through funnels and hoppers, power through Forge Energy 
 | `getFuel()`, `getBurnTicks()` | pieces of fuel waiting, and ticks left on the piece burning now |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
+## Solar Tracker (`SolarTrackerPeripheral`)
+Read-only: sunlight sets what it gives.
+
+| Function | Returns |
+|---|---|
+| `getSpeed()` | the speed it turns the network at (RPM), 0 in the dark |
+| `getStressCapacity()` | the stress capacity it adds, in SU |
+| `getSunlight()` | the effective sky light it turns by, 0 to 15; deep space's sun is 10, full output |
+| `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
+
 ## Fabricator (`FabricatorPeripheral`)
 A job is paid from a body, so only a player queues one. A computer reads the queue and the output, and can cancel a job; what it makes leaves through pipes and funnels. Queuing from Lua comes with storage links (planned: `docs/design/ships-and-stations.md`, "Planned peripherals").
 

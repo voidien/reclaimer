@@ -191,6 +191,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue MASS_DRIVER_FAST_TICKS;
     public static final ModConfigSpec.IntValue RECEIVER_RPM;
     public static final ModConfigSpec.DoubleValue RECEIVER_MAX_STRESS;
+    public static final ModConfigSpec.IntValue SOLAR_TRACKER_RPM;
+    public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_STRESS;
     public static final ModConfigSpec.IntValue HEATER_FUEL_TICKS;
     public static final ModConfigSpec.IntValue HEATER_FE_PER_TICK;
     public static final ModConfigSpec.IntValue HEATER_FE_BUFFER;
@@ -659,6 +661,14 @@ public final class Config {
         RECEIVER_RPM = BUILDER.comment("Rotation speed the Quantum Receiver outputs.").defineInRange("receiverRpm", 128, 1, 256);
         RECEIVER_MAX_STRESS = BUILDER.comment("Stress in SU the Receiver gives once the shell is complete; before that it is proportional to the trusses launched.")
                 .defineInRange("receiverMaxStress", 262_144.0, 0.0, 100_000_000.0);
+        BUILDER.pop();
+
+        BUILDER.comment("The Solar Tracker: rotation from sunlight, the first rotation source in space (the owner's answer: 128 SU, tuneable).").push("solarTracker");
+        toggle("solarTracker", "The Solar Tracker turns sunlight into rotation.");
+        SOLAR_TRACKER_RPM = BUILDER.comment("Rotation speed a Solar Tracker outputs in any sunlight. At 16 RPM its 128 SU runs one Mechanical Press.")
+                .defineInRange("solarTrackerRpm", 16, 1, 256);
+        SOLAR_TRACKER_STRESS = BUILDER.comment("Stress in SU one Solar Tracker gives in full sun (deep space's sun is full); dimmer light gives less in proportion.")
+                .defineInRange("solarTrackerStress", 128.0, 0.0, 1_000_000.0);
         BUILDER.pop();
 
         BUILDER.comment("The Heater: Create's Basin heat without a Blaze. Heated on fuel (#void_reclaimer:heater_fuel, Carbon Flakes), superheated on Forge Energy. Placeholder numbers.").push("heater");

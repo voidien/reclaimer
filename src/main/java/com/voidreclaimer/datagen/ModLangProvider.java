@@ -705,6 +705,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.charging", "Charging");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
+        add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
         }
@@ -1030,6 +1031,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.water", "Purified Water: %s / %s mB");
         add("goggles.void_reclaimer.spire.slurry", "Bio-Nutrient Slurry: %s / %s mB");
         add("goggles.void_reclaimer.receiver.shell", "Dyson shell: %s of %s Shell Truss Modules");
+        add("goggles.void_reclaimer.solar_tracker.sunlight", "Sunlight: %s%% of full");
+        add("goggles.void_reclaimer.solar_tracker.dark", "No sunlight reaches it: it makes nothing");
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
         add("goggles.void_reclaimer.probe.range", "Range: %s blocks, with %s coils");

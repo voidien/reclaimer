@@ -377,13 +377,16 @@ faces = [
     ('payload_chamber', 'steel chamber casing with a hatch and copper coil bands'),
     ('quantum_receiver_side', 'brass mount casing with cable ribs'),
     ('quantum_receiver_end', 'receiver mount face with a cyan energy focus'),
+    ('solar_tracker_side', 'brass mount casing under a solar panel, gold-lit seams'),
+    ('solar_tracker_end', 'top of a solar tracker: dark blue photovoltaic cells in a brass frame'),
     ('station_core_side', 'steel station core casing with a glowing cyan band and corner rivets'),
     ('station_core_top', 'top of the station core: a round cyan-lit hub'),
     ('station_core_bottom', 'bottom of the station core: plain steel with a ring of bolts'),
 ]
 for k, d in faces:
     block(k, 'block/%s.png' % k, d, tile='no',
-          notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else '')
+          notes='The Uplink Seat uses these faces too.' if k.startswith('station_core') else
+          'Placeholder until the owner\'s sun_track model (the solar tracker array, art drop 2).' if k.startswith('solar_tracker') else '')
 # Act III slice (ruined_earth, the Atmospheric Portal, the Spire): placeholders exist, so they are ordinary rows now.
 block('ashen_slag', 'block/ashen_slag.png', 'grey-black ashen slag ground with cinders', phase='11',
       notes='The whole ruined Earth surface: it must tile without visible seams. The Spire turns it into soil.')
