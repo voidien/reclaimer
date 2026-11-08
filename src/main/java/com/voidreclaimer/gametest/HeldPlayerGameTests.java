@@ -200,6 +200,80 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * Plan step 2.4: on a deck that spins and drifts, a held player's walk, claimed tick by tick in the ship's coordinates, is taken
+     * whole and never sent back, whatever the deck did in the world between claims; the server places it on the deck by its own pose;
+     * and a claim into the deck while it moves still stops at the deck.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_moving_deck")
+    public static void aHeldPlayerWalksOnAMovingDeckWithNothingSentBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(315_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(45)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(-1.5, 0.0, -3.5));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                Hold hold = Holds.of(player);
+                Vec3 startWorld = player.position();
+                Quaterniond startTurn = new Quaterniond(deck.ship().logicalPose().orientation());
+                org.joml.Vector3d deckStart = new org.joml.Vector3d(deck.ship().logicalPose().position());
+                HeldDecks.setMoving(deck, 1.0, new Vec3(3.0, 0.0, 1.5));
+                int ticks = 40;
+                int cheatAt = 20;
+                double step = 0.175;
+                double[] worst = new double[3];
+                int[] cheat = new int[2];
+                double[] cheatAbove = {Double.NaN};
+                // One tick at a time, each scheduling the next: many tasks added from inside a running one can grow vanilla's task map
+                // as it is walked, which crashed the server.
+                int[] tick = {0};
+                Runnable[] next = new Runnable[1];
+                Runnable finish = () -> {
+                    double carried = player.position().distanceTo(startWorld);
+                    double turned = HeldDecks.turnedSince(deck, startTurn);
+                    double drifted = deck.ship().logicalPose().position().distance(deckStart);
+                    String facts = String.format(Locale.ROOT, "the deck turned %.1f° and drifted %.2f blocks, and the player went %.2f blocks in the world for a %.2f-block walk; "
+                            + "the feet at most %.6f off a claim; in the world at most %.4f off the deck's pose after the move and %.4f after its own tick; "
+                            + "%d walking claims sent back; a claim into the moving deck left the feet %.4f above it, %d sent back; %d corrections",
+                            turned, drifted, carried, ticks * step, worst[0], worst[1], worst[2], cheat[1], cheatAbove[0], cheat[0], hold.corrections);
+                    VoidReclaimer.LOGGER.info("HOLD moving deck: {}", facts);
+                    helper.assertTrue(turned > 45.0 && drifted > 3.0, "the deck did not move enough to test anything: " + facts);
+                    helper.assertTrue(worst[0] <= 1.0E-6 && cheat[1] == 0, "a walk on the moving deck was not taken whole: " + facts);
+                    helper.assertTrue(worst[1] <= 0.01 && worst[2] <= 0.01, "the server did not place the player on the deck by its pose: " + facts);
+                    helper.assertTrue(Math.abs(cheatAbove[0]) <= 0.01 && cheat[0] == 1, "a claim into the moving deck was taken: " + facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.succeed();
+                };
+                next[0] = () -> {
+                    int n = ++tick[0];
+                    Vec3 claim = deck.local(-1.5, 0.0, -3.5 + n * step);
+                    HeldMovePayload walk = new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, claim, new Vec3(0, 0, step));
+                    if (n == cheatAt) {
+                        int before = told.size();
+                        Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, hold.feet.add(0, -0.5, 0), Vec3.ZERO));
+                        cheatAbove[0] = deck.above(player);
+                        cheat[0] = told.size() - before;
+                    }
+                    int before = told.size();
+                    Holds.acceptMove(player, walk);
+                    cheat[1] += told.size() - before;
+                    worst[0] = Math.max(worst[0], hold.feet.distanceTo(claim));
+                    worst[1] = Math.max(worst[1], player.position().distanceTo(deck.world(hold.feet)));
+                    // The player's own tick on the server, as the game runs it between moves.
+                    player.doTick();
+                    worst[2] = Math.max(worst[2], player.position().distanceTo(deck.world(hold.feet)));
+                    // A new task each time: vanilla keys its tasks by the Runnable, so the same one again would be dropped as it finishes.
+                    helper.runAfterDelay(1, n < ticks ? () -> next[0].run() : finish);
+                };
+                helper.runAfterDelay(1, next[0]);
+            });
+        });
+    }
+
+    /**
      * A held player's moving is banked: claims just under the most a tick allows, all in one tick, are taken until the bank runs dry, and
      * the bank fills again with the ticks. The speed it claims is capped too.
      */
