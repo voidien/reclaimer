@@ -1548,6 +1548,21 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 - Tests: `SteamRulesTest` (6) and `SteamTurbineGameTests` (3). `aTurbineWithoutFuelOrWaterStandsStill` covers no fuel and no water, `iceAndFuelTurnATurbine` covers the slots, insert-only and the toggle, and the third is the datapack test. Also `CCPeripheralGameTests.theSteamTurbineIsAPeripheral` and the holders test. Eight faults were caught: the network not told, the ice slot taking anything, the data map ignored, a hopper taking items out, the toggle ignored, fuel lit with no water (GameTest and unit test), and CC `getWater`.
 - **Placeholders:** `block/steam_turbine_side.png` and `_end.png`, tinted from the Receiver's. No model, smoke or sound; no Ponder scene (listed). Not looked at in a client.
 
+## The Solar Panel: Forge Energy from sunlight (the owner's answers, 2026-11-08)
+- The cheaper sunlight block from the art notes, which makes only Forge Energy. `solar_panel` (`machine/SolarPanelBlock`, half a block high; `SolarPanelBlockEntity`) reads the sky light above it once a second, as the trackers do, and makes 10 FE a tick in deep space's sun, less in dimmer light (`machine/SolarPanelRules`, pure), into a 4,000 FE buffer. Config section `solarPanel` (`solarPanelFePerTick`, `solarPanelBuffer`) with the toggle `solarPanel`.
+- It pushes into every touching block that takes Forge Energy, and cables can pull from it. **The owner's idea:** touching panels share, half the difference each tick as touching ship lights do (`LightPower.share`), so a layer of panels is one source.
+- Fabricator at First Dust: 2 iron ingots, a redstone, 4 Metallic and 16 Silicate (placeholder price). `tools/reachability.py` counts it as Forge Energy for a Heater's superheat.
+- CC: `SolarPanelPeripheral` (`getGeneration`, `getEnergy`, `getEnergyCapacity`, `getSunlight`, `getOutputShare`).
+- Tests: `SolarPanelRulesTest` (3). `SolarPanelGameTests` (3): a lone panel fills, one beside a Charging Pad hands everything over, the toggle; a row of four feeds a pad as one; dark makes nothing. Also `CCPeripheralGameTests.theSolarPanelIsAPeripheral`. Seven faults were caught: no push, light ignored, a panel taking energy in, the toggle, CC `getEnergy`, the buffer cap, and no sharing. A first version skipped pushing into other panels; the fault check showed that did nothing, as a panel takes no energy in, so it went.
+- **Placeholders:** `block/solar_panel_top.png`, `_side.png` and `_bottom.png`, drawn by script. No Ponder scene (listed). Not looked at in a client; sky light on a ship's plot is not checked.
+
+## Sunlight aboard Sable ships (the owner's answers, 2026-11-08)
+- **Tested:** `StationGameTests.sunlightReachesPanelsAndTrackersAboardAStation` (aero) puts a Solar Panel, a Charging Pad and a Solar Tracker on a station and assembles it. In the ship's plot, sky light reads 10, the same as on the deck before lifting. The panel fills and fed the pad 440 FE in 45 ticks, and the tracker turns.
+- **The panel follows the ship's real facing:** the plot's light knows nothing of how the ship is turned, so a panel aboard a ship also makes energy by how much its top faces world up. That is the ship's rotation applied to up (`Ships.orientation`), its height part (`SolarPanelRules.facing`): level full, 60 degrees half, on its side or upside down nothing. Off a ship the facing is always 1. The owner chose world up over the real sun, which sits near deep space's western horizon at its fixed time. Goggles show "Facing the sky" when it is under full, and CC has `getFacing()`.
+- **Trackers ignore the turn** (the owner's answer): a tracker tracks the sun, so only open sky matters.
+- The test turns the ship 60, 90 and 180 degrees and checks the panel's facing and output and that the tracker turns. Faults caught: the facing ignored (GameTest) and an upside-down panel counted as facing the sky (`SolarPanelRulesTest.aTurnedPanelMakesLess`).
+- **Known issue:** a panel or tracker in the world under a ship's hull still reads full sky light, as the ship's blocks are in its plot. `Ships.hullOverhead` could tell; not built.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
