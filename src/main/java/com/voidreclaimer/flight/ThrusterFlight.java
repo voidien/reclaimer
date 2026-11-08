@@ -65,10 +65,28 @@ public final class ThrusterFlight {
 
     /** Whether this body could fire its thrusters here but is walking until they are engaged. */
     public static boolean canEngage(Player player) {
-        // Held in a ship's frame it walks in the frame's gravity, whichever way that pulls, and takes off from there.
-        boolean gravity = canHover(player) || com.voidreclaimer.space.hold.Holds.isHeld(player) && FlightStats.of(player).thrust() > 0.0;
+        // Held in a ship's frame it walks in the frame's gravity, whichever way that pulls, and takes off from there; and in a field that
+        // would hold it, it lands there as it would under gravity.
+        boolean framed = com.voidreclaimer.space.hold.Holds.isHeld(player) || com.voidreclaimer.space.hold.Holds.wouldHoldWalking(player);
+        boolean gravity = canHover(player) || framed && FlightStats.of(player).thrust() > 0.0;
         return gravity && walks(player) && !player.isSpectator() && !player.isPassenger()
                 && (!player.isCreative() || player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters());
+    }
+
+    /** How far under a body's feet, along its weight's down, ground still counts as landed on. */
+    public static final double LANDED_DEPTH = 0.1;
+
+    /**
+     * Whether a walking body's thrusters are engaged next tick ({@link FlightInput#engagedNext}), with {@code upHeld} for Space. In a ship's
+     * field that would hold it if it walked ({@link com.voidreclaimer.space.hold.Holds#wouldHoldWalking}) the body is not in zero-G for
+     * this, whichever way the field pulls, and it has landed when it rests on something along the pull: so a Mech that flies down onto a
+     * wall walks there, held, as one landing on a floor does (held bodies, plan step 2.9).
+     */
+    public static boolean engagedNext(Player player, boolean upHeld) {
+        boolean framed = com.voidreclaimer.space.hold.Holds.wouldHoldWalking(player);
+        boolean landed = player.onGround()
+                || framed && com.voidreclaimer.body.BoxCollision.restsAlong(player, down(player), LANDED_DEPTH);
+        return FlightInput.engagedNext(walks(player), ZeroGravity.isZeroG(player) && !framed, canEngage(player), landed, upHeld);
     }
 
     /**
