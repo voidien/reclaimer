@@ -902,6 +902,7 @@
   "key.void_reclaimer.assembly": "Body Assembly",
   "key.void_reclaimer.cloud_scanner": "Toggle Cloud Scanner",
   "key.void_reclaimer.free_look": "Free Look (hold, at the Helm)",
+  "key.void_reclaimer.inventory": "Open Inventory",
   "key.void_reclaimer.leave_seat": "Leave Seat (at the Helm)",
   "key.void_reclaimer.module_wheel": "Module Wheel (hold)",
   "key.void_reclaimer.open_uplink": "Open Body Uplink",

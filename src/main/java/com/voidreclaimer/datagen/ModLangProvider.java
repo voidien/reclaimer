@@ -818,6 +818,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.salvage_tool.tooltip", "Tool module: with an empty hand, quickly dismantles things you built and recovers part of their dust.");
 
         add("key.void_reclaimer.replicator", "Open Replicator");
+        add("key.void_reclaimer.inventory", "Open Inventory");
         add("replicator.void_reclaimer.title", "Replicator");
         add("recipe.void_reclaimer.drone_kit", "Drone Kit");
         add("recipe.void_reclaimer.mech_core_kit", "Mech Core Kit");
