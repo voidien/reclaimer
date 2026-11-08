@@ -1,7 +1,6 @@
 package com.voidreclaimer.machine;
 
 import com.voidreclaimer.Config;
-import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.registry.ModBlockEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -75,7 +74,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
      */
     public void refresh() {
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
-            light = BackupCoreBlockEntity.skyLight(level, worldPosition);
+            light = Sunlight.at(level, worldPosition);
             var ship = com.voidreclaimer.ship.Ships.shipAt(server, worldPosition);
             facing = ship == null ? 1f
                     : SolarPanelRules.facing(com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 1, 0)).y);

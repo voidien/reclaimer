@@ -2,7 +2,6 @@ package com.voidreclaimer.machine;
 
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.voidreclaimer.Config;
-import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.registry.ModBlockEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -48,7 +47,7 @@ public class SolarTrackerBlockEntity extends GeneratingKineticBlockEntity implem
         if (level == null || level.isClientSide) {
             return;
         }
-        int now = BackupCoreBlockEntity.skyLight(level, worldPosition);
+        int now = Sunlight.at(level, worldPosition);
         if (now != light) {
             light = now;
             updateGeneratedRotation();
