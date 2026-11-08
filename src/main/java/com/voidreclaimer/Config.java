@@ -677,8 +677,8 @@ public final class Config {
         BUILDER.pop();
 
         BUILDER.comment("Bodies held in a vessel's frame (space/hold): moved by the mod among a vessel's blocks in the vessel's own coordinates, so they stand on its walls and ceilings and ride it exactly.").push("gravity");
-        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field on a vessel holds bodies in that vessel's frame. Off until the player can walk in one too; tests turn it on.")
-                .define("holdBodies", false);
+        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field on a vessel holds bodies in that vessel's frame, so they walk on its floors, walls and ceilings and ride it exactly. Off: a field only pulls, as in open space.")
+                .define("holdBodies", true);
         BUILDER.pop();
 
         BUILDER.comment("The vessel layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");
