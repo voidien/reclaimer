@@ -1520,6 +1520,15 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 - The message the idea named ("has no checks, but changes code") went with the GitHub path in `7ef92b93`. What was left of it: a branch that both conflicts with `main` and has not passed `tools/verify.sh` was refused as unverified (exit 3), so verifying it first only led to the conflict next. `tools/land.sh` now checks the merge before the verify gate, so a conflict is always the reason given (exit 1). i032 is struck from `docs/approved-ideas.md`.
 - `tools/test_land.sh` lands an unchecked conflicting branch and expects exit 1 and the conflict message; the old order fails it (checked by hand: exit 3).
 
+## The Solar Tracker: rotation from sunlight (approved idea i149, 2026-11-08)
+- The owner's sunlight block (`docs/progression.md`, "Rotation and FE"), built with the owner's answers of 2026-11-08: 16 RPM and 128 SU, and a cheap Fabricator recipe. `solar_tracker` (`machine/SolarTrackerBlockEntity`, a Create generator like the Quantum Receiver) reads the effective sky light at the block above it once a second, as a Backup Core does. Any light turns it at `solarTrackerRpm` (16); it gives `solarTrackerStress` (128 SU, one Mechanical Press) times the light's share, with deep space's sun as full (`machine/SolarOutput`, pure). In the dark it stops. Config section `solarTracker` with the toggle `solarTracker`.
+- Recipe: the Fabricator at First Dust, 3 iron ingots, 2 andesite alloy, a shaft, 10 Metallic and 20 Silicate, energy 20, 200 ticks (placeholder price).
+- `tools/reachability.py` counts a tracker as rotation. `docs/reachability.md` now reaches 4 of 4 Starship items, 3 of 3 payloads and 437 Create items in today's game, with nothing added. `docs/progression.md`, the design doc, `HANDOFF.md` and the art list follow it; i149 is struck from `docs/approved-ideas.md`.
+- Goggles say how much sunlight reaches it. CC: `SolarTrackerPeripheral` (`getSpeed`, `getStressCapacity`, `getSunlight`, `getOutputShare`), with rows in `docs/CC_PERIPHERALS.md`.
+- Tests: `SolarOutputTest` (5); GameTests `SolarTrackerGameTests.sunlightTurnsATrackerAndDarknessStopsIt` (sunlight turns the network, the toggle stops it, a sealed stone box stops it) and `CCPeripheralGameTests.theSolarTrackerIsAPeripheral`. Five faults were caught: the network not told, light ignored, the toggle ignored, the CC stress missing its speed, and brighter light over full.
+- **Placeholders:** `block/solar_tracker_side.png` and `_end.png`, tinted from the Receiver's, until the owner's `sun_track` model.
+- **Known issues:** not looked at in a client; sky light on a Sable ship's plot is not checked; no Ponder scene (listed in `docs/ponder-catalog.md`). Steam, the cheaper Forge Energy block and a stronger tracker with Solar Sail are still to build. A played survival run to Starship has not been done.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
