@@ -1489,6 +1489,18 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 - 3.2c, the point-field sweep along the exact up, was left for a session with time for the reviewer: it changes the sweep and the server's move check on both sides. Its design is in the held-bodies plan, under 3.2.
 - Of the 2026-11-06 review's link and helper bugs, still open: helper drones serving chests on ships or in another dimension (a design call), a miner that may eat a base's rock (suspected), the death card bypassing the signal (a design call), and `Wrecks.scrap` writing the link list before the shell's chunk: a crash in between brings the shell back as a shell while the list says wrecked (no items lost; low). The last needs a restart test and a review, so it waited.
 
+## Held bodies 3.2c, part one: the turned sweep's maths (2026-11-08)
+- `space/hold/TurnedSweep`, pure and not called yet (as 3.2a's `FrameUp` landed): a held body's box turned to its exact up (`bodyBox`, `turnTo`), its move among the ship's blocks through the turned-box backend (`sweep`: the move, the speed it keeps, grounded, hit along up, hit across), `stands` (a probe along its down), `turnPush` (what it takes to turn its up where it stands) and `onAxis` (an up on its face's axis keeps `FrameSweep`, bit for bit). A body stands on what faces within 50 degrees of its up (`STEEPEST`): the face holding it is the nearest to its up, so the deck can lean 45 degrees off it and a little more inside the switching margin.
+- Next, 3.2c proper with the reviewer: `Holds.sweep`, `stands`, `acceptMove` and the pull and walk splits take this path where the exact up is off the axis (notes in the plan, under 3.2c). No step-up and no sneak edge stop on it at first.
+- Unit tests: `TurnedSweepTest` (7). Fault-checked, each caught: up and across swapped, the box's middle, the turn from the wrong axis, `onAxis` flipped, grounded along its down.
+
+## Unattended stretch 2026-11-08, its last hour
+- Landed after the first wrap: a unit test that a body box leaning up to 45 degrees off a level deck still stands on it (679f6401), and 3.2c's first half, the turned sweep's maths (`TurnedSweep`, e5a5c79c). Full CI green on e5a5c79c in 947 s (the T14 was told).
+- 3.2c's second half, wiring `TurnedSweep` into `Holds`, waits for a session with time for the reviewer; the plan's 3.2c notes list each call site.
+
+## Test: a leaning body stands on a level deck (2026-11-08)
+- Test only, ahead of held 3.2c: `BodyBoxesTurnTest.aLeaningBodyStandsOnALevelDeck` drops a body box leaning 10, 30 and 45 degrees, about three axes, along its own down onto a floor of axis blocks, and checks `Moved.grounded` stands it along its own up within 50 degrees, the margin the point-field sweep will ask. A turned box meets axis blocks by a corner or an edge, so this pins down that those contacts still count as ground. Fault-checked: flipping the contact's way out (caught).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
