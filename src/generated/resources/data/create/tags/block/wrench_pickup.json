@@ -10,6 +10,7 @@
     "void_reclaimer:quantum_receiver",
     "void_reclaimer:launch_controller",
     "void_reclaimer:solar_tracker",
-    "void_reclaimer:solar_tracker_mk2"
+    "void_reclaimer:solar_tracker_mk2",
+    "void_reclaimer:steam_turbine"
   ]
 }

@@ -334,6 +334,8 @@ public final class StationGameTests {
             new Holder("spinner", com.voidreclaimer.registry.ModBlocks.SPINNER::get, new BlockPos(1, 0, 4),
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
             new Holder("cloud siphon", com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON::get, new BlockPos(-1, 0, 4),
+                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
+            new Holder("steam turbine", com.voidreclaimer.registry.ModBlocks.STEAM_TURBINE::get, new BlockPos(0, 0, 5),
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()));
 
     /**

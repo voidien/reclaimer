@@ -29,7 +29,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.PYLON_DRIVERS).add(ModBlocks.QUANTUM_RECEIVER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HEATER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.FABRICATOR.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get());
         // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
         ModBlocks.HULL.values().forEach(set -> {
             tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get());
@@ -64,7 +64,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "wrench_pickup")))
                 .add(ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
                         ModBlocks.KINETIC_DRIVE_BASE.get(), ModBlocks.PAYLOAD_CHAMBER.get(), ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), ModBlocks.QUANTUM_RECEIVER.get(),
-                        ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get());
+                        ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get());
         // The launch complex's ring: our frame blocks, and Create's sturdier casings when Create is there.
         tag(ModBlocks.LAUNCH_FRAME).add(ModBlocks.SCAFFOLD.get(), ModBlocks.PORTAL_FRAME.get())
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "industrial_iron_block"))
