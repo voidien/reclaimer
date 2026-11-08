@@ -191,7 +191,7 @@ public final class HeldHandoffGameTests {
                     pig.startRiding(cart, true);
                     helper.runAfterDelay(3, () -> {
                         helper.assertTrue(!Holds.isHeld(pig), "a riding pig is still held");
-                        Config.HOLD_BODIES.set(false);
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                         pig.discard();
                         cart.discard();
                         deck.remove(space);
