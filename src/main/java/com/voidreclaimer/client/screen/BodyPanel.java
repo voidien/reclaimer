@@ -563,12 +563,17 @@ final class BodyPanel {
         if (items.get(slot).getCount() >= 2) {
             return slot;
         }
+        int sameItem = -1;
         for (int i = 0; i < items.size(); i++) {
             if (i != slot && ItemStack.isSameItemSameComponents(items.get(i), stack)) {
                 return i;
             }
+            // An issued part and a made one are the same part: either makes the pair. A one-of-a-kind part from a wreck is not.
+            if (i != slot && sameItem < 0 && items.get(i).is(stack.getItem()) && com.voidreclaimer.relic.Artifact.of(items.get(i)) == null) {
+                sameItem = i;
+            }
         }
-        return -1;
+        return sameItem;
     }
 
     /** With nothing to fit in the inventory: the unlocked Replicator recipes that make a part that would, to queue with a click. */

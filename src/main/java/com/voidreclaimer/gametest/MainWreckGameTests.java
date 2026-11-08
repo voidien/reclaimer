@@ -3,11 +3,13 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModItems;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -75,6 +77,63 @@ public final class MainWreckGameTests {
             helper.assertTrue(state.known(id).filter(LinkState.KnownShell::wrecked).isPresent(), "the wreck is not on the list");
             helper.assertTrue(space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(32.0)).isEmpty(), "items fell on the floor");
             wreck.discard();
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Dying in a new starter body leaves no free parts: its issued parts stay out of the wreck, installed or carried, while a thruster the
+     * player made goes in as before. Without this every death would leave a set of Drone parts to loot (i047).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWreckLeavesOutTheStarterBodysIssuedParts(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            helper.assertTrue(Bodies.data(player).sections().values().stream().allMatch(IssuedParts::issued), "a starter section is not issued");
+            player.getInventory().setItem(0, new ItemStack(ModItems.THRUSTER_MK1.get()));
+            player.getInventory().setItem(1, IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get())));
+            player.getInventory().setItem(2, new ItemStack(Items.IRON_INGOT, 4));
+            destroy(player, space);
+            UUID id = TestEventListeners.WRECKS.remove(player.getUUID());
+            helper.assertTrue(id != null && space.getEntity(id) instanceof BodyHost, "no wreck where the body died");
+            BodyHost wreck = (BodyHost) space.getEntity(id);
+            HolderLookup.Provider registries = player.registryAccess();
+            ListTag items = wreck.items();
+            for (int i = 0; i < items.size(); i++) {
+                ItemStack stack = ItemStack.parseOptional(registries, items.getCompound(i));
+                helper.assertFalse(IssuedParts.issued(stack), "the wreck kept an issued " + stack.getHoverName().getString());
+            }
+            helper.assertTrue(count(items, ModItems.THRUSTER_MK1.get(), registries) == 1, "the wreck has "
+                    + count(items, ModItems.THRUSTER_MK1.get(), registries) + " thrusters, not the one the player made");
+            helper.assertTrue(count(items, ModItems.CORE_MK1.get(), registries) == 0, "the wreck kept the starter core");
+            helper.assertTrue(count(items, Items.IRON_INGOT, registries) == 4, "the ingots are not in the wreck");
+            helper.assertTrue(Bodies.data(player).equals(Bodies.starter()), "the player is not in a new starter body");
+            wreck.discard();
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** A shell's wreck keeps issued parts: only the main body's death leaves them out, so scrapping a shell built from them gives them back. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellsWreckKeepsItsIssuedParts(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_400, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 6.0), HostRole.SHELL, Bodies.starter(), player.getUUID());
+            shell.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
+            helper.assertTrue(shell.role() == HostRole.WRECK, "the shell is a " + shell.role());
+            HolderLookup.Provider registries = player.registryAccess();
+            helper.assertTrue(count(shell.items(), ModItems.CORE_MK1.get(), registries) == 1, "the shell's wreck lost its issued core");
+            helper.assertTrue(count(shell.items(), ModItems.DRONE_HULL.get(), registries) == 1, "the shell's wreck lost its issued hull");
+            shell.discard();
             player.setData(ModAttachments.LINK, LinkState.NONE);
             TestPlayers.remove(player);
             helper.succeed();
@@ -163,7 +222,8 @@ public final class MainWreckGameTests {
     /** The death screen's shell card: the player respawns in a new body and is linked to the shell at once, so that body is there to come back to. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aPlayerWakesInTheShellTheyChose(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(98_800, 300, 0);
+        // In the network's range of the spawn, where the player wakes: 600 blocks of the seat range's 1,024.
+        BlockPos origin = new BlockPos(600, 64, 0);
         NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
@@ -185,6 +245,34 @@ public final class MainWreckGameTests {
                         TestPlayers.remove(back);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /**
+     * The death screen's shell card is a link like any other: a shell out of the network's range from where the player wakes stays where
+     * it is, and the player stays in the new Drone, or dying would be a free trip to any shell (i047).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellOutOfRangeIsNotWokenInFromTheDeathScreen(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(223_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 6.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID());
+            UUID id = shell.getUUID();
+            destroy(player, space);
+            TestEventListeners.WRECKS.remove(player.getUUID());
+            Links.chooseWake(player, java.util.Optional.of(id));
+            ServerPlayer back = space.getServer().getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            helper.runAfterDelay(20, () -> {
+                helper.assertFalse(Links.state(back).linked(), "woke in a shell 223,000 blocks from the spawn");
+                helper.assertTrue(Bodies.data(back).equals(Bodies.starter()), "the player is not in the new Drone");
+                helper.assertTrue(shell.role() == HostRole.SHELL && !shell.isRemoved(), "the shell did not stay where it was");
+                shell.discard();
+                back.setData(ModAttachments.LINK, LinkState.NONE);
+                TestPlayers.remove(back);
+                helper.succeed();
+            });
         });
     }
 

@@ -249,9 +249,9 @@ public final class ExtensionGameTests {
             helper.assertTrue(Bodies.data(player).coreSocket().equals("body"), "layout not switched");
             helper.assertTrue(Math.abs(player.getAttributeValue(Attributes.SCALE) - 0.25) < 1e-6, "datapack size class not applied");
             helper.assertTrue(Bodies.view(player).missing().size() == 3, "tripod legs");
-            int arm = player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.ROTOR_ARM.get()));
+            int arm = TestPlayers.slotOf(player.getInventory(), ModItems.ROTOR_ARM.get());
             helper.assertTrue(Bodies.installSection(player, "leg_1", arm) == BodyRules.Check.OK, "rotor arm refused as a leg");
-            int claw = player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.TOOL_CLAW.get()));
+            int claw = TestPlayers.slotOf(player.getInventory(), ModItems.TOOL_CLAW.get());
             helper.assertTrue(Bodies.installSection(player, "leg_2", claw) == BodyRules.Check.WRONG_SOCKET, "claw accepted as a leg");
             helper.succeed();
         } finally {
