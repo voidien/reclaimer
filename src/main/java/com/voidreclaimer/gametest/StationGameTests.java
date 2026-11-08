@@ -456,6 +456,61 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * A ship's hull shades the world below it: a ship's blocks sit in its plot, so the world's sky light under it stays open, and the
+     * Solar Panel and Solar Tracker ask for a hull overhead as well (the owner's answer of 2026-11-08). Under a stone ship both stop;
+     * once it has moved off they work again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aShipOverheadShadesPanelsAndTrackers(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(274_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        BlockPos roof = pos.offset(1, 6, 0);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            space.setBlock(pos, com.voidreclaimer.registry.ModBlocks.SOLAR_PANEL.get().defaultBlockState(), 3);
+            space.setBlock(pos.east(2), com.voidreclaimer.registry.ModBlocks.SOLAR_TRACKER.get().defaultBlockState(), 3);
+            var panel = (com.voidreclaimer.machine.SolarPanelBlockEntity) space.getBlockEntity(pos);
+            var tracker = (com.voidreclaimer.machine.SolarTrackerBlockEntity) space.getBlockEntity(pos.east(2));
+            AeronauticsGameTests.command(server, space, pos, "fill " + (roof.getX() - 2) + " " + roof.getY() + " " + (roof.getZ() - 2) + " "
+                    + (roof.getX() + 2) + " " + roof.getY() + " " + (roof.getZ() + 2) + " minecraft:stone");
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + roof.getX() + " " + roof.getY() + " " + roof.getZ());
+                AeronauticsGameTests.nameShip(server, space, roof);
+                helper.runAfterDelay(20, () -> {
+                    panel.refresh();
+                    tracker.refresh();
+                    int open = com.voidreclaimer.core.BackupCoreBlockEntity.skyLight(space, pos);
+                    com.voidreclaimer.VoidReclaimer.LOGGER.info("Under a ship: world sky light {}, panel {}, tracker {}", open, panel.light(), tracker.light());
+                    helper.assertTrue(open > 0, "the world's light under the ship is shut (" + open + "), so this test proves nothing");
+                    helper.assertTrue(panel.light() == 0 && panel.generation() == 0, "a panel under a ship sees light " + panel.light());
+                    helper.assertTrue(tracker.light() == 0 && tracker.getGeneratedSpeed() == 0f, "a tracker under a ship sees light " + tracker.light());
+                    dev.ryanhcode.sable.sublevel.ServerSubLevel ship = null;
+                    for (var each : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                        if (!each.isRemoved() && ("vr_test_" + roof.getX()).equals(each.getName())) {
+                            ship = each;
+                        }
+                    }
+                    helper.assertTrue(ship != null, "the roof ship is gone");
+                    var away = new org.joml.Vector3d(ship.logicalPose().position()).add(0, 0, 40);
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(away, new org.joml.Quaterniond());
+                    helper.runAfterDelay(5, () -> {
+                        panel.refresh();
+                        tracker.refresh();
+                        boolean lit = panel.light() > 0 && panel.generation() > 0 && tracker.light() > 0 && tracker.getGeneratedSpeed() > 0;
+                        String seen = "panel " + panel.light() + ", tracker " + tracker.light();
+                        AeronauticsGameTests.removeShip(server, space, roof);
+                        AeronauticsGameTests.clearArea(server, space, pos);
+                        helper.assertTrue(lit, "with the ship moved off, the sun is still shut out: " + seen);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Turns {@code ship} about x by each angle in turn and checks the panel and tracker aboard, then sets it down level. */
     private static void turnAndCheck(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos pos,
                                      dev.ryanhcode.sable.sublevel.ServerSubLevel ship, com.voidreclaimer.machine.SolarPanelBlockEntity panel,

@@ -74,8 +74,17 @@ public final class Ships {
      * its plot, so only a ray finds them. A pane of glass lets the sun through, as it does in the world.
      */
     public static boolean hullOverhead(Level level, Vec3 from, Entity looker) {
+        return hullOverhead(level, from, ClipContext.Block.COLLIDER, net.minecraft.world.phys.shapes.CollisionContext.of(looker));
+    }
+
+    /** The same for a block's sunlight, with no entity looking: whether a ship's solid hull is straight above {@code from}. */
+    public static boolean hullOverhead(Level level, Vec3 from) {
+        return hullOverhead(level, from, ClipContext.Block.COLLIDER, net.minecraft.world.phys.shapes.CollisionContext.empty());
+    }
+
+    private static boolean hullOverhead(Level level, Vec3 from, ClipContext.Block shape, net.minecraft.world.phys.shapes.CollisionContext context) {
         Vec3 top = new Vec3(from.x, level.getMaxBuildHeight(), from.z);
-        BlockHitResult hit = level.clip(new ClipContext(from, top, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, looker));
+        BlockHitResult hit = level.clip(new ClipContext(from, top, shape, ClipContext.Fluid.NONE, context));
         return hit.getType() == HitResult.Type.BLOCK && shipAt(level, hit.getBlockPos()) != null
                 && level.getBlockState(hit.getBlockPos()).canOcclude();
     }
