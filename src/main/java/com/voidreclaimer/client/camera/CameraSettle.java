@@ -1,0 +1,69 @@
+package com.voidreclaimer.client.camera;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.flight.ThrusterFlight;
+import com.voidreclaimer.space.hold.Holds;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+
+/**
+ * Settling upright (held bodies, plan step 2.11): when the way the view is rolled changes over at once, the camera eases there at a capped
+ * rate ({@link RollSettle}) rather than snapping. A rolled flyer that lands in a vessel's field and is held turns onto the frame's floor
+ * ({@link HeldCamera}), one that lands anywhere else back to level, and one that sits down onto its seat's roll ({@link ShipCamera}). It
+ * eases from what was drawn last, after every other camera handler has rolled the view; a roll that changes smoothly, as a turning
+ * vessel's does, is never eased, but a jump between two frames in the same mode is ({@link RollSettle#jumped}): a hold moving to
+ * another face, or a take-off's roll set on the tick after the hold's release was drawn. Photo mode owns the roll and is left alone.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class CameraSettle {
+    /** How the view is rolled: on thrusters, held in a frame, seated, or none of them (level). */
+    private enum Mode { FLYING, HELD, SEATED, LEVEL }
+
+    private static Mode lastMode;
+    private static float lastTarget;
+    private static float shown;
+    private static float offset;
+    private static long lastNanos;
+
+    private CameraSettle() {}
+
+    private static Mode mode(LocalPlayer player) {
+        if (Holds.isHeld(player)) {
+            return Mode.HELD;
+        }
+        if (ThrusterFlight.isActive(player)) {
+            return Mode.FLYING;
+        }
+        return player.isPassenger() ? Mode.SEATED : Mode.LEVEL;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || PhotoMode.active()) {
+            lastMode = null;
+            offset = 0f;
+            return;
+        }
+        long now = System.nanoTime();
+        Mode mode = mode(player);
+        float target = event.getRoll();
+        if (lastMode != null && (mode != lastMode || RollSettle.jumped(lastTarget, target))) {
+            offset = RollSettle.offset(shown, target);
+        } else if (offset != 0f) {
+            offset = RollSettle.ease(offset, (now - lastNanos) / 1.0e9);
+        }
+        lastMode = mode;
+        lastTarget = target;
+        lastNanos = now;
+        shown = target + offset;
+        if (offset != 0f) {
+            event.setRoll(shown);
+        }
+    }
+}

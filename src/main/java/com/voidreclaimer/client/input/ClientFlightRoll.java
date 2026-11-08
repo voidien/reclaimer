@@ -1,14 +1,17 @@
 package com.voidreclaimer.client.input;
 
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.space.hold.Holds;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -19,13 +22,18 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * roll the body about its view at the config's roll rate ({@link ThrusterFlight#rollPerTick}); the roll is the player's
  * {@link ModAttachments#FLIGHT_ROLL}, which thrust follows ({@link ThrusterFlight#attitude}), the camera draws
  * ({@code client/camera/FlightCamera}) and the mouse turns by ({@link #turn}). Vanilla's drop and inventory keys step aside in flight where
- * they share a key with a roll key, as at the Helm, and the Inventory key opens the inventory. Off thrusters the roll is let go at once
- * (settling upright at a capped rate is plan step 2.11).
+ * they share a key with a roll key, as at the Helm, and the Inventory key opens the inventory. Off thrusters the roll is let go at once,
+ * and the camera eases from it ({@code client/camera/CameraSettle}). Taking off from a vessel's field, the body keeps the frame's up as its
+ * own, rolled to match it ({@link FlightAttitude#rollToward}, plan step 2.11), so neither the view nor the thrust jumps.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientFlightRoll {
     /** The roll as the tick began, so the camera can draw between ticks. */
     private static float lastRoll;
+    /** Whether the player was on thrusters last tick. */
+    private static boolean wasFlying;
+    /** The frame's up in the world last tick, while held; null when not held. */
+    private static Vec3 heldUp;
 
     private ClientFlightRoll() {}
 
@@ -35,11 +43,21 @@ public final class ClientFlightRoll {
         LocalPlayer player = mc.player;
         if (player == null) {
             lastRoll = 0f;
+            wasFlying = false;
+            heldUp = null;
             return;
         }
         float roll = player.getData(ModAttachments.FLIGHT_ROLL);
+        boolean flying = ThrusterFlight.isActive(player);
+        if (flying && !wasFlying && heldUp != null && ClientConfig.SHIP_VIEW_ROLL.get()) {
+            // Taken off from a frame whose floor the view was level with: keep it level, and thrust along it.
+            roll = FlightAttitude.rollToward(player.getYRot(), player.getXRot(), heldUp, 0f);
+            player.setData(ModAttachments.FLIGHT_ROLL, roll);
+        }
+        wasFlying = flying;
+        heldUp = Holds.worldUp(player);
         lastRoll = roll;
-        if (!ThrusterFlight.isActive(player)) {
+        if (!flying) {
             if (roll != 0f) {
                 player.setData(ModAttachments.FLIGHT_ROLL, 0f);
             }
