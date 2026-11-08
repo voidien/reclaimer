@@ -2,7 +2,7 @@
 
 You are an expert Java developer and Minecraft modder specializing in NeoForge for Minecraft 1.21.1. "Void Reclaimer" is a singleplayer zero-gravity progression and factory-automation mod.
 
-**New session?** Read only `HANDOFF.md`'s "Where things stand" and "The owner's standing rules". The rest when the task calls for it: `docs/progression.md` before changing unlocks or progression (the owner's decisions); `docs/debug-commands.md` (see "Debug tools"); `PROGRESS.md` never whole (670 KB): its "Ideas for the owner" and "Decisions pending" at the top and its several "Known issues" sections (grep `^## Known issues`) when they matter, grep for the rest; only the `docs/progress/*.md` the task touches; the design doc for the area (see "Design docs").
+**New session?** Read only `HANDOFF.md`'s "Where things stand" and "The owner's standing rules". The rest when the task calls for it: `docs/progression.md` before changing unlocks or progression (the owner's decisions); `docs/debug-commands.md` (see "Debug tools"); `PROGRESS.md` never whole (290 KB): its "Ideas for the owner" and "Decisions pending" at the top and its several "Known issues" sections (grep `^## Known issues`) when they matter, grep for the rest; entries to 2026-11-06 and the accepted older defaults are archived word for word in `docs/history/` (grep there too); only the `docs/progress/*.md` the task touches; the design doc for the area (see "Design docs").
 
 ## Vision
 The player is a nameless AI consciousness. There are no enemies and no combat: the danger is the environment and your own flying (`docs/design/plans.md`, "Danger"). The whole story: `docs/design/plans.md`, "Vision & lore".
