@@ -1,0 +1,149 @@
+package com.voidreclaimer.flight;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Random;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+class FlightAttitudeTest {
+    private static final double CLOSE = 1.0e-4;
+
+    private static void near(Vec3 expected, Vec3 actual, String what) {
+        assertTrue(expected.distanceTo(actual) < CLOSE, what + ": " + actual + ", not " + expected);
+    }
+
+    @Test
+    void unrolledItIsVanillasView() {
+        Random random = new Random(7);
+        for (int i = 0; i < 200; i++) {
+            float yaw = random.nextFloat() * 720f - 360f;
+            float pitch = random.nextFloat() * 180f - 90f;
+            FlightInput all = FlightInput.of(true, false, false, true, true, false);
+            Vec3 vanilla = FlightPhysics.thrustDirection(pitch, yaw, all);
+            // Vanilla's sines come from a table, good to about 1e-4.
+            assertTrue(vanilla.distanceTo(FlightAttitude.level(yaw, pitch).basis().along(all.forwardAxis(), all.strafeAxis(), all.verticalAxis())) < 2.0e-3,
+                    "at yaw " + yaw + " and pitch " + pitch);
+        }
+    }
+
+    @Test
+    void itsAxesAreAtRightAngles() {
+        FlightAttitude.Basis b = new FlightAttitude(37f, -21f, 64f).basis();
+        assertEquals(0.0, b.forward().dot(b.up()), 1e-9);
+        assertEquals(0.0, b.forward().dot(b.right()), 1e-9);
+        near(b.forward().cross(b.up()), b.right(), "the right is the look across the up");
+    }
+
+    @Test
+    void rollingRightTipsTheUpToTheRight() {
+        // Looking south, the right is west (-X).
+        FlightAttitude.Basis b = new FlightAttitude(0f, 0f, 90f).basis();
+        near(new Vec3(0, 0, 1), b.forward(), "the look");
+        near(new Vec3(-1, 0, 0), b.up(), "the top of the screen");
+        near(new Vec3(0, -1, 0), b.right(), "the right of the screen");
+        near(b.forward(), new FlightAttitude(0f, 0f, 0f).roll(90).basis().forward(), "a roll moved the look");
+    }
+
+    @Test
+    void itComesBackFromItsAxes() {
+        Random random = new Random(11);
+        for (int i = 0; i < 200; i++) {
+            FlightAttitude a = new FlightAttitude(random.nextFloat() * 360f - 180f, random.nextFloat() * 170f - 85f, random.nextFloat() * 359f - 180f);
+            FlightAttitude back = FlightAttitude.of(a.basis(), a.yaw());
+            assertEquals(a.yaw(), back.yaw(), 1e-3, a + " came back as " + back);
+            assertEquals(a.pitch(), back.pitch(), 1e-3, a + " came back as " + back);
+            assertEquals(0.0, FlightAttitude.wrap(a.roll() - back.roll()), 1e-3, a + " came back as " + back);
+        }
+    }
+
+    @Test
+    void levelAndUnrolledTheFreeTurnIsVanillas() {
+        FlightAttitude turned = FlightAttitude.level(30f, 0f).turn(25.0, 15.0);
+        assertEquals(55f, turned.yaw(), 1e-3);
+        assertEquals(15f, turned.pitch(), 1e-3);
+        assertEquals(0f, turned.roll(), 1e-3);
+    }
+
+    @Test
+    void pitchedTheFreeTurnIsAboutTheBodysOwnUp() {
+        // Looking down, a turn about the body's own up is no longer one about the world's: it rolls, as in Space Engineers.
+        FlightAttitude turned = FlightAttitude.level(0f, 45f).turn(30.0, 0.0);
+        assertTrue(Math.abs(turned.roll()) > 1f, "a free turn while looking down kept the view level: " + turned);
+        near(FlightAttitude.level(0f, 45f).basis().up(), FlightAttitude.level(0f, 45f).turn(30.0, 0.0).turn(-30.0, 0.0).basis().up(), "a turn back undoes it");
+    }
+
+    @Test
+    void unrolledTheLevelTurnIsVanillas() {
+        FlightAttitude turned = FlightAttitude.level(30f, 10f).turnLevel(25.0, 15.0);
+        assertEquals(55f, turned.yaw(), 1e-3);
+        assertEquals(25f, turned.pitch(), 1e-3);
+        assertEquals(0f, turned.roll(), 1e-3);
+        assertEquals(90f, FlightAttitude.level(0f, 80f).turnLevel(0.0, 30.0).pitch(), 1e-3, "it stops at straight down");
+    }
+
+    @Test
+    void rolledTheLevelTurnGoesTheWayTheScreenShows() {
+        // Rolled right a quarter turn, the mouse to the right looks down and the mouse down looks left; the roll stays.
+        FlightAttitude right = new FlightAttitude(0f, 0f, 90f).turnLevel(10.0, 0.0);
+        assertEquals(0f, right.yaw(), 1e-3);
+        assertEquals(10f, right.pitch(), 1e-3);
+        assertEquals(90f, right.roll(), 1e-3);
+        FlightAttitude down = new FlightAttitude(0f, 0f, 90f).turnLevel(0.0, 10.0);
+        assertEquals(-10f, down.yaw(), 1e-3);
+        assertEquals(0f, down.pitch(), 1e-3);
+        // The look moves toward the screen's right either way: the free turn agrees for a small turn.
+        near(new FlightAttitude(0f, 0f, 90f).turn(1.0, 0.0).basis().forward(), new FlightAttitude(0f, 0f, 90f).turnLevel(1.0, 0.0).basis().forward(), "the free turn");
+        near(new FlightAttitude(0f, 0f, 90f).turn(0.0, 1.0).basis().forward(), new FlightAttitude(0f, 0f, 90f).turnLevel(0.0, 1.0).basis().forward(), "the free turn");
+    }
+
+    @Test
+    void rolledTheMouseTurnsTheWayTheScreenShows() {
+        // Rolled right a quarter turn, the screen's right is the world's down: the mouse to the right looks down.
+        FlightAttitude turned = new FlightAttitude(0f, 0f, 90f).turn(10.0, 0.0);
+        assertEquals(0f, turned.yaw(), 1e-3);
+        assertEquals(10f, turned.pitch(), 1e-3);
+        assertEquals(90f, turned.roll(), 1e-3);
+    }
+
+    @Test
+    void pitchingPastStraightUpGoesOverTheTop() {
+        FlightAttitude start = FlightAttitude.level(0f, -80f);
+        FlightAttitude over = start.turn(0.0, -20.0);
+        // 100° up from south is 80° up looking north, upside down.
+        assertEquals(-80f, over.pitch(), 1e-3);
+        assertEquals(180f, Math.abs(FlightAttitude.wrap(over.yaw())), 1e-3);
+        assertEquals(180f, Math.abs(over.roll()), 1e-3);
+        near(new Vec3(0, Math.sin(Math.toRadians(80)), -Math.cos(Math.toRadians(80))), over.basis().forward(), "the look");
+        // Its top turned on with the look, 190° round from south: north, and a little down.
+        near(new Vec3(0, -Math.cos(Math.toRadians(80)), -Math.sin(Math.toRadians(80))), over.basis().up(), "the up");
+    }
+
+    @Test
+    void aLoopComesBackLevel() {
+        FlightAttitude a = FlightAttitude.level(45f, 0f);
+        for (int i = 0; i < 36; i++) {
+            a = a.turn(0.0, -10.0);
+        }
+        assertEquals(0.0, FlightAttitude.wrap(a.yaw() - 45f), 1e-2, "after a loop " + a);
+        assertEquals(0f, a.pitch(), 1e-2, "after a loop " + a);
+        assertEquals(0f, a.roll(), 1e-2, "after a loop " + a);
+    }
+
+    @Test
+    void theYawIsNeverWrapped() {
+        FlightAttitude a = FlightAttitude.level(170f, 0f).turn(20.0, 0.0);
+        assertEquals(190f, a.yaw(), 1e-3);
+    }
+
+    @Test
+    void halfWayBetweenTwoTicksIsHalfTheTurn() {
+        FlightAttitude.Basis from = FlightAttitude.level(0f, 0f).basis();
+        FlightAttitude.Basis to = new FlightAttitude(10f, 0f, 20f).basis();
+        FlightAttitude half = FlightAttitude.of(FlightAttitude.between(from, to, 0.5), 0f);
+        assertEquals(5f, half.yaw(), 0.2);
+        assertEquals(10f, half.roll(), 0.2);
+        assertEquals(0f, half.pitch(), 0.2);
+    }
+}
