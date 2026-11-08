@@ -166,6 +166,14 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `#void_reclaimer:spire/catalysts` | Item tag | What a Spire tower burns per pulse |
 | `#void_reclaimer:spire/water`, `#void_reclaimer:spire/slurry` | Fluid tags | What fills a Spire tower's two tanks |
 
+## The api jar
+`./gradlew apiJar` builds `void_reclaimer-<version>-api.jar` from `com.voidreclaimer.api` alone (`apiSourcesJar` builds its sources). `./gradlew publishToMavenLocal` publishes it as `com.voidreclaimer:void_reclaimer-api` and the whole mod as `com.voidreclaimer:void_reclaimer`, without any dependencies, since the mod's are dev-only. When `forgeMavenToken` is set in `~/.gradle/gradle.properties` (a Forgejo token with `write:package`; never commit it), `publish` also sends both to the forge's Maven, `https://forge.van-buri.ts.net/api/packages/voidien/maven`. A composite build reaches the api jar through the `apiJarElements` variant: request the capability `com.voidreclaimer:void_reclaimer-api` from `includeBuild('../reclaimer')`. The addon workshop does this.
+
+An addon compiles against the api jar alone, so whatever the api package names outside itself, an addon can't use there. `ApiReachesTest` (unit) keeps that list to the classes below and fails when one is added or goes. The first four are in signatures, so an addon that calls those methods fails to compile ("class file for … not found") until they move behind an api type. The others only appear in method bodies or as a constant, which compiles fine.
+<!-- api-reaches -->
+`body.BodyData`, `body.BodyStats`, `dust.DustData`, `body.OnlineSystems`, `ship.motion.ShipHistory`, `registry.ModCodecs`, `registry.ModRegistries`, `VoidReclaimer`
+<!-- /api-reaches -->
+
 ## Fixed sets (enums by design)
 
 An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rule 2). Moved from `CLAUDE.md` on 2026-11-06.

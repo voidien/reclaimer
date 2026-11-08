@@ -4,7 +4,7 @@ Moved from `CLAUDE.md` on 2026-11-06 (the owner's rule on where text goes). `CLA
 
 All versions live in `gradle.properties`. `neoforge.mods.toml` is generated from `src/main/templates/` via the `generateModMetadata` task.
 
-Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`, `./gradlew runClient`, `./gradlew runData` (writes to `src/generated/resources`).
+Commands: `./gradlew build` (includes unit tests), `./gradlew runGameTestServer`, `./gradlew runClient`, `./gradlew runData` (writes to `src/generated/resources`). `./gradlew publishToMavenLocal` publishes the api jar and the mod for addons (`docs/design/extension-points.md`, "The api jar").
 
 ## Toolchain (verified 2026-10-28)
 | Component | Version | Source |
