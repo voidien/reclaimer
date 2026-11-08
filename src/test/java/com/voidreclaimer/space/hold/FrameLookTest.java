@@ -1,0 +1,95 @@
+package com.voidreclaimer.space.hold;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+/** A held body's look about its frame's up: vanilla's on a floor, a round trip along any up, and no flip at the world's vertical. */
+class FrameLookTest {
+    private static final double CLOSE = 1.0e-5;
+    /** Vanilla's {@code directionFromRotation} reads Mth's table of sines, good to about 1e-4. */
+    private static final double TABLE = 1.0e-3;
+
+    private static double degreesBetween(Vec3 a, Vec3 b) {
+        return Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, a.normalize().dot(b.normalize())))));
+    }
+
+    @Test
+    void onAnUnturnedFloorTheLookIsVanillas() {
+        for (float yaw = -180; yaw <= 180; yaw += 30) {
+            for (float pitch = -90; pitch <= 90; pitch += 15) {
+                Vec3 ours = FrameLook.look(Direction.UP, yaw, pitch);
+                Vec3 vanilla = Vec3.directionFromRotation(pitch, yaw);
+                assertTrue(ours.distanceTo(vanilla) < TABLE, "yaw " + yaw + " pitch " + pitch + ": " + ours + " against vanilla's " + vanilla);
+            }
+        }
+    }
+
+    @Test
+    void anglesComeBackFromTheirLookAlongEveryUp() {
+        for (Direction up : Direction.values()) {
+            for (float yaw = -170; yaw <= 170; yaw += 20) {
+                for (float pitch = -85; pitch <= 85; pitch += 17) {
+                    FrameLook.Angles back = FrameLook.fromLook(up, FrameLook.look(up, yaw, pitch), yaw + 5);
+                    assertEquals(yaw, back.yaw(), 1.0e-3, up + " yaw");
+                    assertEquals(pitch, back.pitch(), 1.0e-3, up + " pitch");
+                }
+            }
+        }
+    }
+
+    @Test
+    void lookingAlongUpKeepsTheLastYaw() {
+        for (Direction up : Direction.values()) {
+            Vec3 alongDown = new Vec3(-up.getStepX(), -up.getStepY(), -up.getStepZ());
+            FrameLook.Angles angles = FrameLook.fromLook(up, alongDown, 123.0f);
+            assertEquals(123.0f, angles.yaw(), up.toString());
+            assertEquals(90.0f, angles.pitch(), 1.0e-3, up + ": straight down is pitch 90");
+        }
+    }
+
+    @Test
+    void theYawIsTheOneNearestTheLastNeverWrapped() {
+        Vec3 look = FrameLook.look(Direction.UP, -5.0f, 0.0f);
+        assertEquals(715.0f, FrameLook.fromLook(Direction.UP, look, 710.0f).yaw(), 1.0e-3);
+        assertEquals(-5.0f, FrameLook.fromLook(Direction.UP, look, 10.0f).yaw(), 1.0e-3);
+    }
+
+    @Test
+    void turningStopsAtItsOwnFloorNotTheWorlds() {
+        FrameLook.Angles angles = new FrameLook.Angles(10.0f, 80.0f);
+        assertEquals(90.0f, FrameLook.turn(angles, 0.0, 30.0).pitch());
+        assertEquals(-90.0f, FrameLook.turn(angles, 0.0, -200.0).pitch());
+        assertEquals(400.0f, FrameLook.turn(angles, 390.0, 0.0).yaw(), 1.0e-3);
+    }
+
+    /**
+     * Standing on a wall (up east), a sweep of the mouse turns the look through the world's straight up. Vanilla's own pitch would stop
+     * there, and a yaw read back from the world would flip it; the local angles carry on smoothly, and the world angles set from each look
+     * still point where the body looks, so vanilla's raycasts stay right.
+     */
+    @Test
+    void aSweepOnAWallCrossesTheWorldsVerticalWithoutAFlip() {
+        Direction up = Direction.EAST;
+        FrameLook.Angles local = new FrameLook.Angles(-60.0f, 0.0f);
+        float worldYaw = 0.0f;
+        Vec3 last = FrameLook.look(up, local.yaw(), local.pitch());
+        boolean crossed = false;
+        for (int step = 0; step < 120; step++) {
+            local = FrameLook.turn(local, 1.0, 0.0);
+            Vec3 look = FrameLook.look(up, local.yaw(), local.pitch());
+            assertTrue(degreesBetween(last, look) < 1.0 + CLOSE, "step " + step + " jumped " + degreesBetween(last, look) + "°");
+            crossed |= look.y > 1.0 - 1.0e-6;
+            FrameLook.Angles world = FrameLook.world(look, worldYaw);
+            worldYaw = world.yaw();
+            Vec3 raycast = Vec3.directionFromRotation(world.pitch(), world.yaw());
+            assertTrue(degreesBetween(raycast, look) < 0.1, "step " + step + ": vanilla would look along " + raycast + ", not " + look);
+            assertEquals(0.0f, local.pitch(), "the local pitch stays level");
+            last = look;
+        }
+        assertTrue(crossed, "the sweep never reached the world's straight up");
+    }
+}
