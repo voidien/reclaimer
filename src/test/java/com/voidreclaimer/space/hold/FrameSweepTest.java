@@ -155,6 +155,19 @@ class FrameSweepTest {
     }
 
     @Test
+    void aSneakingBodyBacksOffWhereOnlyTheDiagonalHangsOver() {
+        for (Direction up : Direction.values()) {
+            // An L of floor: each way alone still has floor under the box, the corner between them doesn't.
+            List<AABB> floor = List.of(box(up, -1, 0, -4, 4, -4, 1), box(up, -1, 0, -4, 1, -4, 4));
+            AABB body = FrameSweep.bodyBox(up, place(up, 0, 0.92, 0.92), 0.6, 1.8);
+            Vec3 backed = FrameSweep.backOff(body, floor, place(up, 0, 0.5, 0.5), up, 0.6, true);
+            Direction.Axis[] across = acrossOf(up.getAxis());
+            assertEquals(0.35, FrameSweep.component(backed, across[0]), EPS, "up " + up);
+            assertEquals(0.35, FrameSweep.component(backed, across[1]), EPS, "up " + up);
+        }
+    }
+
+    @Test
     void aBackOffNeedsGroundUnderTheFeetAndNoMoveUp() {
         for (Direction up : Direction.values()) {
             AABB floor = box(up, -1, 0, -1, 1, -4, 4);
