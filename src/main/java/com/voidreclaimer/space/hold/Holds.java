@@ -216,6 +216,8 @@ public final class Holds {
             liftClear(entity, hold, ship.logicalPose());
         }
         ((HeldEntity) entity).void_reclaimer$setHold(null);
+        // Its box was turned with the frame: it is world-upright again from here.
+        entity.setPos(entity.getX(), entity.getY(), entity.getZ());
         Set<Entity> held = HELD.get(entity.level());
         if (held != null) {
             held.remove(entity);
@@ -235,7 +237,8 @@ public final class Holds {
     /** Lifts {@code entity} along its frame's up, a little at a time, until its world-upright box meets none of the ship's blocks. */
     private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {
         Vec3 up = pose.transformNormal(hold.upVector()).normalize();
-        AABB box = entity.getBoundingBox();
+        // The box it will have once let go: while held, its own box is turned with its frame (plan step 2.5).
+        AABB box = entity.getDimensions(entity.getPose()).makeBoundingBox(entity.position());
         for (double lift = 0.0; lift <= MOST_LIFT; lift += LIFT_STEP) {
             AABB moved = box.move(up.scale(lift));
             if (!inShip(entity.level(), pose, moved)) {
@@ -417,6 +420,81 @@ public final class Holds {
             return null;
         }
         return ship.logicalPose().transformPosition(hold.feet.add(hold.upVector().scale(entity.getEyeHeight())));
+    }
+
+    /**
+     * How far a held body's eyes are from where vanilla puts them, its eye height along the world's +Y: along its frame's up instead, by the
+     * ship's pose (plan step 2.5). {@code getEyePosition} adds it, so the crosshair, reach and use go from where the body looks. Zero when
+     * not held.
+     */
+    public static Vec3 eyeShift(Entity entity) {
+        Hold hold = of(entity);
+        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
+        if (ship == null) {
+            return Vec3.ZERO;
+        }
+        return FrameLook.eyeShift(ship.logicalPose().transformNormal(hold.upVector()).normalize(), entity.getEyeHeight());
+    }
+
+    /**
+     * A held body's box in the world: its box stood along its frame's up at where it is, turned with the ship, and the world box round
+     * that (plan step 2.5). On a level ship's wall that is the body's own box, lying along the wall's up; on a turned ship it is the
+     * smallest square box that holds it. Null when not held.
+     */
+    @Nullable
+    public static AABB worldBox(Entity entity) {
+        Hold hold = of(entity);
+        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
+        if (ship == null) {
+            return null;
+        }
+        Pose3dc pose = ship.logicalPose();
+        Vec3 feet = pose.transformPositionInverse(entity.position());
+        AABB local = FrameSweep.bodyBox(hold.up, feet, entity.getBbWidth(), entity.getBbHeight());
+        AABB world = null;
+        for (double x : new double[] {local.minX, local.maxX}) {
+            for (double y : new double[] {local.minY, local.maxY}) {
+                for (double z : new double[] {local.minZ, local.maxZ}) {
+                    Vec3 corner = pose.transformPosition(new Vec3(x, y, z));
+                    AABB point = new AABB(corner, corner);
+                    world = world == null ? point : world.minmax(point);
+                }
+            }
+        }
+        return world;
+    }
+
+    /**
+     * Whether a held body's eyes are in a block that suffocates, among its ship's own blocks, as vanilla's {@code isInWall} asks of the
+     * world's: a thin square across up, 0.8 of its width, at its eyes in the frame. Null when not held, for vanilla to answer.
+     */
+    @Nullable
+    public static Boolean inWall(Entity entity) {
+        Hold hold = of(entity);
+        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
+        if (ship == null) {
+            return null;
+        }
+        Vec3 eyes = hold.feet.add(hold.upVector().scale(entity.getEyeHeight()));
+        double across = entity.getBbWidth() * 0.8 / 2.0;
+        double along = 0.5E-6;
+        Direction.Axis axis = hold.up.getAxis();
+        AABB box = new AABB(eyes.x - (axis == Direction.Axis.X ? along : across), eyes.y - (axis == Direction.Axis.Y ? along : across),
+                eyes.z - (axis == Direction.Axis.Z ? along : across), eyes.x + (axis == Direction.Axis.X ? along : across),
+                eyes.y + (axis == Direction.Axis.Y ? along : across), eyes.z + (axis == Direction.Axis.Z ? along : across));
+        Level level = entity.level();
+        for (BlockPos at : BlockPos.betweenClosed(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.floor(box.maxX),
+                Mth.floor(box.maxY), Mth.floor(box.maxZ))) {
+            BlockState state = level.getBlockState(at);
+            if (!state.isAir() && state.isSuffocating(level, at)) {
+                for (AABB part : state.getCollisionShape(level, at).toAabbs()) {
+                    if (part.move(at).intersects(box)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /** What each ship field pulls {@code entity} with, and which way is up for it there: a plane field's face, a point field's nearest. */
