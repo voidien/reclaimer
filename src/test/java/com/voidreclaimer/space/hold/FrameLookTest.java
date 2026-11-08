@@ -92,4 +92,21 @@ class FrameLookTest {
         }
         assertTrue(crossed, "the sweep never reached the world's straight up");
     }
+
+    @Test
+    void theEyesMoveFromAboveTheFeetToAlongTheFramesUp() {
+        // On a floor nothing moves; on a wall facing east the eyes go 1.62 east and down by as much; on a ceiling they go 3.24 down.
+        Vec3 floor = FrameLook.eyeShift(new Vec3(0, 1, 0), 1.62);
+        assertEquals(0.0, floor.length(), CLOSE);
+        Vec3 wall = FrameLook.eyeShift(new Vec3(1, 0, 0), 1.62);
+        assertEquals(1.62, wall.x, CLOSE);
+        assertEquals(-1.62, wall.y, CLOSE);
+        assertEquals(0.0, wall.z, CLOSE);
+        Vec3 ceiling = FrameLook.eyeShift(new Vec3(0, -1, 0), 1.62);
+        assertEquals(-3.24, ceiling.y, CLOSE);
+        // Feet plus vanilla's eye height plus the shift is the feet plus the eye height along up.
+        Vec3 up = new Vec3(0.6, 0.0, 0.8);
+        Vec3 eyes = new Vec3(0, 1.62, 0).add(FrameLook.eyeShift(up, 1.62));
+        assertEquals(0.0, eyes.subtract(up.scale(1.62)).length(), CLOSE);
+    }
 }

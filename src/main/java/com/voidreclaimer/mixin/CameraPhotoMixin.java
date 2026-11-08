@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Photo mode needs the camera somewhere other than the body, which no NeoForge event allows (they change angles, roll and
  * field of view only). After {@code Camera.setup} has run, this moves the camera to the free position and marks it detached so
- * the body is drawn. It also moves the first-person camera to a big ship's cockpit, and keeps a pilot's camera on the hull they ride.
+ * the body is drawn. It also moves the first-person camera to a big ship's cockpit, keeps a pilot's camera on the hull they ride, and
+ * puts a held body's eyes along its frame's up.
  */
 @Mixin(Camera.class)
 abstract class CameraPhotoMixin {
@@ -43,7 +44,8 @@ abstract class CameraPhotoMixin {
             detached = true;
         } else if (self().getEntity() instanceof Player player) {
             float frame = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-            setPosition(self().getPosition().add(com.voidreclaimer.client.camera.ShipCamera.seatGap(player, frame)));
+            setPosition(self().getPosition().add(com.voidreclaimer.client.camera.ShipCamera.seatGap(player, frame))
+                    .add(com.voidreclaimer.client.camera.HeldCamera.eyeShift(player, frame)));
             if (detached) {
                 return;
             }

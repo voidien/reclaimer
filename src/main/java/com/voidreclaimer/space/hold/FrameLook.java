@@ -63,6 +63,14 @@ public final class FrameLook {
         return new Angles((float) (angles.yaw() + yaw), (float) Math.max(-90.0, Math.min(90.0, angles.pitch() + pitch)));
     }
 
+    /**
+     * How far a camera vanilla puts {@code eyeHeight} above the feet along the world's +Y moves for the eyes to be that far along
+     * {@code worldUp} (a unit vector in the world): the up of the frame a held body stands in (plan step 2.3).
+     */
+    public static Vec3 eyeShift(Vec3 worldUp, double eyeHeight) {
+        return worldUp.subtract(0.0, 1.0, 0.0).scale(eyeHeight);
+    }
+
     private static Vec3 unit(Direction up) {
         return new Vec3(up.getStepX(), up.getStepY(), up.getStepZ());
     }

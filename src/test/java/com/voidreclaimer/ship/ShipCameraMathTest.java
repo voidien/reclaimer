@@ -53,4 +53,18 @@ class ShipCameraMathTest {
         assertEquals(-45f, ShipCameraMath.pitch(new Vector3d(0, 1, 1)), 1e-3f, "up is negative");
         assertEquals(45f, ShipCameraMath.pitch(new Vector3d(1, -1, 0)), 1e-3f, "down is positive");
     }
+
+    @Test
+    void aFramesUpAcrossTheViewRollsItAQuarterTurn() {
+        // Standing on a wall whose up is east: looking north, east is to the right, so the view rolls right by 90; looking south, left.
+        Vector3d east = new Vector3d(1, 0, 0);
+        assertEquals(90f, ShipCameraMath.roll(east, NORTH, 0f, 0f), EPS);
+        assertEquals(-90f, ShipCameraMath.roll(east, SOUTH, 0f, 0f), EPS);
+        // A floor's up needs no roll; looking straight along the wall's up keeps the last roll.
+        assertEquals(0f, ShipCameraMath.roll(new Vector3d(0, 1, 0), 37f, 20f, 5f), EPS);
+        assertEquals(4f, ShipCameraMath.roll(east, EAST, 0f, 4f), EPS);
+        // The vector form agrees with the ship's quaternion form.
+        assertEquals(ShipCameraMath.roll(ROLL_RIGHT_30, NORTH, 10f, 0f),
+                ShipCameraMath.roll(ROLL_RIGHT_30.transform(new Vector3d(0, 1, 0)), NORTH, 10f, 0f), EPS);
+    }
 }
