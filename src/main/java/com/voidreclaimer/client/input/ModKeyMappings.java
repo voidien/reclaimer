@@ -21,6 +21,13 @@ public final class ModKeyMappings {
     public static final KeyMapping SENSOR_PULSE = new KeyMapping("key.void_reclaimer.sensor_pulse",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
 
+    /**
+     * Opens the body's inventory wherever vanilla's own key can't: in flight Q and E roll (held bodies, plan step 2.10), so vanilla's
+     * inventory key on E steps aside there. I, as in Space Engineers.
+     */
+    public static final KeyMapping INVENTORY = new KeyMapping("key.void_reclaimer.inventory",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, CATEGORY);
+
     public static final KeyMapping REPLICATOR = new KeyMapping("key.void_reclaimer.replicator",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
 
@@ -101,6 +108,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_CREATIVE_THRUSTERS);
         event.register(SENSOR_PULSE);
         event.register(REPLICATOR);
+        event.register(INVENTORY);
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);
