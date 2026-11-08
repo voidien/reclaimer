@@ -163,17 +163,23 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * reads it, roll right, nose up and yaw right, in degrees per second. {@code vessel} is the vessel's name, {@code docked} whether
      * a Docking Clamp holds it and {@code dockedTo} that station's name; a name is "" when there is none. {@code approach} is the way in
      * to the nearest free Docking Clamp on another ship within config {@code ship.dockingRange} (64 by default), for docking mode
-     * (UI 5.3); null when there is none, or while docked.
+     * (UI 5.3); null when there is none, or while docked. {@code speedCap} is the Helm's top speed in blocks per second (config
+     * {@code ship.helmSpeedCap}), sent so the HUD can say when the cap, not the thrusters, holds the ship back; 0 where there is none.
      */
     public record Readout(boolean onShip, int thrusters, double[] move, double[] turn, double fuel, double fuelCapacity,
                           int energy, int energyCapacity, double[] velocity, double[] spin, Attitude attitude, String vessel, boolean docked,
-                          String dockedTo, @Nullable DockingApproach approach) {
+                          String dockedTo, @Nullable DockingApproach approach, double speedCap) {
         public static final Readout EMPTY = new Readout(false, 0, new double[6], new double[6], 0, 0, 0, 0, new double[3], new double[3], Attitude.LEVEL, "", false, "",
-                null);
+                null, 0.0);
         public static final StreamCodec<ByteBuf, Readout> STREAM_CODEC = StreamCodec.of(Readout::write, Readout::read);
 
         public double speed() {
             return Math.sqrt(velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2]);
+        }
+
+        /** Whether the cap holds the ship: within the last {@link #HOLD_RAMP} blocks a second under it, where the keys ease off, or over it. */
+        public boolean atCap() {
+            return speedCap > 0.0 && speed() >= speedCap - HOLD_RAMP;
         }
 
         private static void write(ByteBuf buf, Readout r) {
@@ -195,13 +201,14 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             if (r.approach != null) {
                 DockingApproach.STREAM_CODEC.encode(buf, r.approach);
             }
+            buf.writeFloat((float) r.speedCap);
         }
 
         private static Readout read(ByteBuf buf) {
             return new Readout(buf.readBoolean(), buf.readInt(), floats(buf, 6), floats(buf, 6), buf.readFloat(), buf.readFloat(),
                     buf.readInt(), buf.readInt(), floats(buf, 3), floats(buf, 3), Attitude.STREAM_CODEC.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf), buf.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(buf),
-                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null);
+                    buf.readBoolean() ? DockingApproach.STREAM_CODEC.decode(buf) : null, buf.readFloat());
         }
 
         private static void floats(ByteBuf buf, double[] values) {
@@ -505,7 +512,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return new Readout(true, thrusters.size(), ThrustAllocator.translationCoverage(model, frame),
                 ThrustAllocator.rotationCoverage(model, frame), fuel, fuelCapacity, energy, energyCapacity, velocity, spin,
                 Attitude.of(Ships.orientation(ship), frame.forward(), frame.right(), frame.up()), vessel, docked, dockedTo,
-                docked ? null : approach(server, ship, frame));
+                docked ? null : approach(server, ship, frame), Config.HELM_SPEED_CAP.get());
     }
 
     /** The way in to the nearest free clamp within range, or null; the clamp is picked again every {@link #APPROACH_TICKS}, or once it goes. */

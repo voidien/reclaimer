@@ -540,6 +540,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.energy.short", "PWR %s%%");
         add("hud.void_reclaimer.pilot.low", "LOW %s");
         add("hud.void_reclaimer.pilot.thrusters", "THR %s");
+        add("hud.void_reclaimer.pilot.at_cap", "%s b/s AT CAP");
+        add("hud.void_reclaimer.pilot.at_cap.short", "%s CAP");
         // The axis rows: the ways the thrusters push, then each turning axis and its two ways (PilotHudLayer.MOVE and TURN).
         add("hud.void_reclaimer.pilot.forward", "FWD");
         add("hud.void_reclaimer.pilot.back", "BACK");

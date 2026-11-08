@@ -140,7 +140,8 @@ public final class PilotHudLayer {
             out.add(HudPiece.fitted(room, COLOR_WARNING, true, Component.translatable("hud.void_reclaimer.pilot.no_thrusters"),
                     Component.translatable("hud.void_reclaimer.pilot.no_thrusters.short")));
         } else {
-            out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.speed", String.format("%.1f", readout.speed())), COLOR_NORMAL));
+            // At the Helm's cap the keys add no speed, so the row says the cap holds it, not the thrusters.
+            out.add(HudPiece.fitted(room, readout.atCap() ? COLOR_CAUTION : COLOR_NORMAL, true, speedForms(readout).toArray(Component[]::new)));
         }
         // On Earth, how fast the ship climbs or sinks: there is a ground to meet there.
         if (readout.onShip() && player.level().dimension() == RuinedEarth.DIMENSION) {
@@ -345,6 +346,18 @@ public final class PilotHudLayer {
             graphics.drawString(font, heading, rowX(cx, font.width(heading)), top + ROW, COLOR_NORMAL);
             graphics.drawString(font, tilt, rowX(cx, font.width(tilt)), top + 2 * ROW, COLOR_NORMAL);
         }
+    }
+
+    /**
+     * The speed row, its forms longest first: the speed, and at the Helm's cap "100.0 b/s AT CAP" then "100.0 CAP", so a pilot whose
+     * ship stops speeding up knows the cap holds it rather than the thrusters.
+     */
+    static List<Component> speedForms(HelmBlockEntity.Readout readout) {
+        String speed = String.format(Locale.ROOT, "%.1f", readout.speed());
+        if (!readout.atCap()) {
+            return List.of(Component.translatable("hud.void_reclaimer.speed", speed));
+        }
+        return List.of(Component.translatable("hud.void_reclaimer.pilot.at_cap", speed), Component.translatable("hud.void_reclaimer.pilot.at_cap.short", speed));
     }
 
     /**
