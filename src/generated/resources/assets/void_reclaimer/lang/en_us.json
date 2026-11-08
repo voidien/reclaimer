@@ -521,6 +521,7 @@
   "goggles.void_reclaimer.ship_light.redstone": "Held off by redstone",
   "goggles.void_reclaimer.ship_light.use": "Uses %s FE/t while lit",
   "goggles.void_reclaimer.solar_panel.dark": "No sunlight reaches it: it makes nothing",
+  "goggles.void_reclaimer.solar_panel.facing": "Facing the sky: %s%% (its vessel is turned)",
   "goggles.void_reclaimer.solar_panel.sunlight": "Sunlight: %s%% of full, %s FE a tick",
   "goggles.void_reclaimer.solar_tracker.dark": "No sunlight reaches it: it makes nothing",
   "goggles.void_reclaimer.solar_tracker.sunlight": "Sunlight: %s%% of full",

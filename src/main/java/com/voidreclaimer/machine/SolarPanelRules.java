@@ -7,9 +7,22 @@ package com.voidreclaimer.machine;
 public final class SolarPanelRules {
     private SolarPanelRules() {}
 
-    /** Forge Energy made in one tick at an effective sky light of 0 to 15. */
+    /** Forge Energy made in one tick at an effective sky light of 0 to 15, by a panel facing straight up. */
     public static int gain(int skyLight, int fePerTick) {
-        return Math.round(SolarOutput.share(skyLight) * Math.max(0, fePerTick));
+        return gain(skyLight, fePerTick, 1f);
+    }
+
+    /** Forge Energy made in one tick at an effective sky light of 0 to 15, by a panel whose top faces the sky by {@code facing}, 0 to 1. */
+    public static int gain(int skyLight, int fePerTick, float facing) {
+        return Math.round(SolarOutput.share(skyLight) * Math.max(0f, Math.min(1f, facing)) * Math.max(0, fePerTick));
+    }
+
+    /**
+     * How much a panel's top faces the sky, 0 to 1, from the world height part of its up (a unit vector): level gives 1, tilted 60
+     * degrees a half, on its side or upside down nothing (the owner's answer of 2026-11-08: the sky, world up, not the low sun).
+     */
+    public static float facing(double upY) {
+        return (float) Math.max(0.0, Math.min(1.0, upY));
     }
 
     /** The buffer after one tick's gain, never over {@code capacity}. */

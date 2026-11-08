@@ -31,6 +31,8 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     private int stored;
     /** The effective sky light it last made energy by; -1 until it first looks. */
     private int light = -1;
+    /** How much its top faces the sky, 0 to 1: always 1 in the world, and by the ship's turn aboard a ship. */
+    private float facing = 1f;
     /** What the client was last sent for the goggles, so an unchanged panel sends nothing. */
     private int sent = -1;
 
@@ -56,15 +58,27 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
         return Math.max(0, light);
     }
 
-    /** Forge Energy it makes each tick in the light it has now. */
-    public int generation() {
-        return Config.isEnabled("solarPanel") ? SolarPanelRules.gain(light(), Config.SOLAR_PANEL_FE_PER_TICK.get()) : 0;
+    /** How much its top faces the sky, 0 to 1: 1 in the world, and by how its ship is turned aboard one. */
+    public float facing() {
+        return facing;
     }
 
-    /** Reads the light again. The server's tick calls it once a second. */
+    /** Forge Energy it makes each tick in the light it has now. */
+    public int generation() {
+        return Config.isEnabled("solarPanel") ? SolarPanelRules.gain(light(), Config.SOLAR_PANEL_FE_PER_TICK.get(), facing) : 0;
+    }
+
+    /**
+     * Reads the light and its facing again. The server's tick calls it once a second. Aboard a ship the light is read in the ship's
+     * plot, which knows nothing of how the ship is turned, so the facing comes from the ship's own rotation: its top, the plot's up,
+     * turned into the world (the owner's answer of 2026-11-08).
+     */
     public void refresh() {
-        if (level != null && !level.isClientSide) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
             light = BackupCoreBlockEntity.skyLight(level, worldPosition);
+            var ship = com.voidreclaimer.ship.Ships.shipAt(server, worldPosition);
+            facing = ship == null ? 1f
+                    : SolarPanelRules.facing(com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 1, 0)).y);
         }
     }
 
@@ -80,7 +94,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
             panel.setChanged();
         }
         if (level.getGameTime() % REFRESH_TICKS == 0) {
-            int shown = java.util.Objects.hash(panel.light(), panel.stored / 100);
+            int shown = java.util.Objects.hash(panel.light(), Math.round(panel.facing * 100f), panel.stored / 100);
             if (shown != panel.sent) {
                 panel.sent = shown;
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
@@ -150,8 +164,15 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
                 ? Component.translatable("goggles.void_reclaimer.solar_panel.sunlight", Math.round(SolarOutput.share(light()) * 100f), generation())
                         .withStyle(ChatFormatting.GRAY)
                 : Component.translatable("goggles.void_reclaimer.solar_panel.dark").withStyle(ChatFormatting.GOLD);
-        return java.util.List.of(Component.translatable("block.void_reclaimer.solar_panel"), sun,
-                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+        java.util.List<Component> lines = new java.util.ArrayList<>();
+        lines.add(Component.translatable("block.void_reclaimer.solar_panel"));
+        lines.add(sun);
+        if (facing < 0.995f) {
+            lines.add(Component.translatable("goggles.void_reclaimer.solar_panel.facing", Math.round(facing * 100f))
+                    .withStyle(facing > 0f ? ChatFormatting.GRAY : ChatFormatting.GOLD));
+        }
+        lines.add(Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+        return lines;
     }
 
     /** The client gets what the goggles show: the light and the buffer. */
@@ -159,6 +180,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         tag.putInt("sky_light", light());
+        tag.putFloat("facing", facing);
         return tag;
     }
 
@@ -171,6 +193,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
         super.handleUpdateTag(tag, registries);
         light = tag.getInt("sky_light");
+        facing = tag.contains("facing") ? tag.getFloat("facing") : 1f;
     }
 
     @Override

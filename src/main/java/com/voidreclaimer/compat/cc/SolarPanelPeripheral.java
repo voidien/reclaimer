@@ -37,6 +37,12 @@ public final class SolarPanelPeripheral implements GenericPeripheral {
         return panel.light();
     }
 
+    /** How much its top faces the sky, 0 to 1: 1 off a ship, and less as the ship it is on turns away. */
+    @LuaFunction(mainThread = true)
+    public final double getFacing(SolarPanelBlockEntity panel) {
+        return panel.facing();
+    }
+
     /** The share of its full output the light gives, 0 to 1. */
     @LuaFunction(mainThread = true)
     public final double getOutputShare(SolarPanelBlockEntity panel) {
