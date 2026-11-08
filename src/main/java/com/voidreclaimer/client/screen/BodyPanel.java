@@ -199,8 +199,8 @@ final class BodyPanel {
         lastItem = null;
         renderTree(graphics, view, mouseX, mouseY);
         if (selectedSocket == null) {
-            renderStats(graphics, player, view.stats());
-            renderCosmetics(graphics, player, view, view.stats().overloaded(), mouseX, mouseY);
+            int under = renderStats(graphics, player, view.stats());
+            renderCosmetics(graphics, player, view, under, mouseX, mouseY);
         } else {
             renderSocket(graphics, player, view, mouseX, mouseY, hover);
         }
@@ -369,7 +369,8 @@ final class BodyPanel {
         }
     }
 
-    private void renderStats(GuiGraphics graphics, LocalPlayer player, BodyStats stats) {
+    /** The body's stats under its name, one line each; returns the y under them, where the cosmetics start. */
+    private int renderStats(GuiGraphics graphics, LocalPlayer player, BodyStats stats) {
         int tx = rightX() + 2;
         int ty = y + 2;
         graphics.drawString(font, Component.translatable("body.void_reclaimer.stats"), tx, ty, Kit.ACCENT, false);
@@ -395,10 +396,19 @@ final class BodyPanel {
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.inventory", stats.inventorySlots()), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.tier", stats.coreTier()), Kit.TEXT);
+        // A Ship and up turns as fast as its weight lets it; a smaller body faces where it looks, so it has no line.
+        double turn = com.voidreclaimer.body.BodyTurning.limits().degreesPerSecond(stats);
+        if (Double.isFinite(turn)) {
+            ty += 10;
+            line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.turn", fmt(turn)), Kit.TEXT);
+        }
         if (stats.overloaded()) {
             ty += 10;
             line(graphics, tx, ty, Component.translatable("body.void_reclaimer.overloaded"), Kit.CAUTION);
+            // The warning keeps a little more room under it.
+            ty += 2;
         }
+        return ty + 10;
     }
 
     private void renderSocket(GuiGraphics graphics, LocalPlayer player, BodyView view, int mouseX, int mouseY, Hover hover) {
@@ -756,12 +766,12 @@ final class BodyPanel {
         return BodyRigSpec.Loader.get(BodyLook.rig(view.chassis(), core)) != null;
     }
 
-    private void renderCosmetics(GuiGraphics graphics, LocalPlayer player, BodyView view, boolean overloaded, int mouseX, int mouseY) {
+    private void renderCosmetics(GuiGraphics graphics, LocalPlayer player, BodyView view, int top, int mouseX, int mouseY) {
         Cosmetics cosmetics = view.data().cosmetics();
         boolean whole = wholeModel(view);
         int cx = rightX() + 2;
-        // Under the stats: the overload warning is one line more.
-        int cy = y + (overloaded ? 106 : 94);
+        // Under the stats, however many lines they took.
+        int cy = top;
         RegistryAccess access = player.registryAccess();
         ReplicatorData replicator = player.getData(ModAttachments.REPLICATOR);
         Component casing = Component.translatable("body.void_reclaimer.casing", Cosmetics.name(access, VoidReclaimerRegistries.CASING, cosmetics.casing()));

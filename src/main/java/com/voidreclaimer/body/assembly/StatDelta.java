@@ -1,5 +1,6 @@
 package com.voidreclaimer.body.assembly;
 
+import com.voidreclaimer.body.BodyHeading;
 import com.voidreclaimer.body.BodyStats;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,18 @@ public final class StatDelta {
      */
     public record Row(String key, double before, double after, boolean better) {}
 
+    /**
+     * The numbers a body's turn speed is worked out with ({@link BodyHeading#degreesPerTick}): the config's, passed in so this stays pure.
+     */
+    public record TurnLimits(double factor, double slowest, double fastest) {
+        public static final TurnLimits DEFAULT = new TurnLimits(BodyHeading.TURN_FACTOR, BodyHeading.SLOWEST_TURN, BodyHeading.FASTEST_TURN);
+
+        /** How fast {@code stats} turns, in degrees a second; infinite for a body below the Ship, whose heading is its view. */
+        public double degreesPerSecond(BodyStats stats) {
+            return BodyHeading.degreesPerTick(stats, factor, slowest, fastest) * TICKS_PER_SECOND;
+        }
+    }
+
     private StatDelta() {}
 
     /** "before > after", with enough decimals to show the change: a small one must not read 5.0 > 5.0. */
@@ -32,8 +45,16 @@ public final class StatDelta {
         return String.format(Locale.ROOT, format + " > " + format, row.before(), row.after());
     }
 
-    /** The stats that differ, in a fixed order; none when the part changes nothing. */
+    /** {@link #between(BodyStats, BodyStats, TurnLimits)} at the default turn numbers. */
     public static List<Row> between(BodyStats before, BodyStats after) {
+        return between(before, after, TurnLimits.DEFAULT);
+    }
+
+    /**
+     * The stats that differ, in a fixed order; none when the part changes nothing. The turn is the speed the body turns at in degrees a
+     * second, from its turn rate and its mass together, so a heavy part shows it slowing the turn; a body below the Ship has none.
+     */
+    public static List<Row> between(BodyStats before, BodyStats after, TurnLimits turn) {
         List<Row> rows = new ArrayList<>();
         add(rows, "mass", before.mass(), after.mass(), false);
         add(rows, "budget", before.massBudget(), after.massBudget(), true);
@@ -47,7 +68,11 @@ public final class StatDelta {
         add(rows, "dust", before.dustCapacity(), after.dustCapacity(), true);
         add(rows, "rows", before.rows(), after.rows(), true);
         add(rows, "stability", before.stability(), after.stability(), true);
-        add(rows, "turn_rate", before.turnRate(), after.turnRate(), true);
+        double turnBefore = turn.degreesPerSecond(before);
+        double turnAfter = turn.degreesPerSecond(after);
+        if (Double.isFinite(turnBefore) && Double.isFinite(turnAfter)) {
+            add(rows, "turn", turnBefore, turnAfter, true);
+        }
         return rows;
     }
 
