@@ -29,7 +29,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.PYLON_DRIVERS).add(ModBlocks.QUANTUM_RECEIVER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HEATER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.FABRICATOR.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get(), ModBlocks.SOLAR_PANEL.get());
         // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
         ModBlocks.HULL.values().forEach(set -> {
             tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get());

@@ -58,6 +58,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         machine(ModBlocks.SOLAR_TRACKER.get(), "solar_tracker");
         machine(ModBlocks.SOLAR_TRACKER_MK2.get(), "solar_tracker_mk2");
         machine(ModBlocks.STEAM_TURBINE.get(), "steam_turbine");
+        // A half-height panel: cells on top, a metal frame round the sides and under it.
+        var panel = models().slab("solar_panel", modLoc("block/solar_panel_side"), modLoc("block/solar_panel_bottom"), modLoc("block/solar_panel_top"));
+        simpleBlock(ModBlocks.SOLAR_PANEL.get(), panel);
+        simpleBlockItem(ModBlocks.SOLAR_PANEL.get(), panel);
         simpleBlockWithItem(ModBlocks.PAYLOAD_CHAMBER.get(), cubeAll(ModBlocks.PAYLOAD_CHAMBER.get()));
         simpleBlockWithItem(ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), cubeAll(ModBlocks.MAGNETIC_BARREL_NOZZLE.get()));
         simpleBlockWithItem(ModBlocks.PORTAL_FRAME.get(), cubeAll(ModBlocks.PORTAL_FRAME.get()));

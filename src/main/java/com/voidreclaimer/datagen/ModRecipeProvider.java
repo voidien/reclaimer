@@ -143,6 +143,11 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModMaterials.HIGH_OUTPUT_SOLAR_SAIL.get(), 1),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 4)),
                 DustCost.of(40, 60, 0, 20), 60f, 400);
+        // Forge Energy before any rotation (the owner's answers of 2026-11-08): a cheap panel at First Dust. Placeholder price.
+        fabricating(output, "solar_panel", new ItemStack(ModItems.SOLAR_PANEL.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.IRON_INGOT, 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1)),
+                DustCost.of(4, 16, 0, 0), 10f, 100);
         // Steam (the owner's answers of 2026-11-08): copper sheets need a press, so the turbine follows the first trackers. Placeholder price.
         fabricating(output, "steam_turbine", new ItemStack(ModItems.STEAM_TURBINE.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.COPPER_SHEET.get(), 4),

@@ -279,7 +279,7 @@ class Graph:
             if '@HEATED' not in have and {OURS + 'heater', OURS + 'carbon_flakes'} <= have:
                 have.add('@HEATED')
                 changed = True
-            if '@SUPERHEATED' not in have and OURS + 'heater' in have and 'createaddition:alternator' in have and '@ROT' in have:
+            if '@SUPERHEATED' not in have and OURS + 'heater' in have and (('createaddition:alternator' in have and '@ROT' in have) or OURS + 'solar_panel' in have):
                 have.add('@SUPERHEATED')
                 changed = True
             for milestone, outputs, inputs in self.replicator:

@@ -195,6 +195,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_STRESS;
     public static final ModConfigSpec.IntValue SOLAR_TRACKER_MK2_RPM;
     public static final ModConfigSpec.IntValue STEAM_TURBINE_RPM;
+    public static final ModConfigSpec.IntValue SOLAR_PANEL_FE_PER_TICK;
+    public static final ModConfigSpec.IntValue SOLAR_PANEL_BUFFER;
     public static final ModConfigSpec.DoubleValue STEAM_TURBINE_STRESS;
     public static final ModConfigSpec.IntValue STEAM_TURBINE_TANK;
     public static final ModConfigSpec.IntValue STEAM_TURBINE_WATER;
@@ -680,6 +682,13 @@ public final class Config {
                 .defineInRange("solarTrackerMk2Rpm", 32, 1, 256);
         SOLAR_TRACKER_MK2_STRESS = BUILDER.comment("Stress in SU one Solar Tracker Mk II gives in full sun: at 32 RPM its 2,048 SU runs one alternator.")
                 .defineInRange("solarTrackerMk2Stress", 2048.0, 0.0, 1_000_000.0);
+        BUILDER.pop();
+
+        BUILDER.comment("The Solar Panel: Forge Energy from sunlight, with no rotation (the owner's answers of 2026-11-08).").push("solarPanel");
+        toggle("solarPanel", "Solar Panels turn sunlight into Forge Energy.");
+        SOLAR_PANEL_FE_PER_TICK = BUILDER.comment("Forge Energy a Solar Panel makes each tick in full sun (deep space's sun is full); dimmer light makes less in proportion.")
+                .defineInRange("solarPanelFePerTick", 10, 0, 1_000_000);
+        SOLAR_PANEL_BUFFER = BUILDER.comment("Forge Energy one Solar Panel holds before it has somewhere to push it.").defineInRange("solarPanelBuffer", 4000, 1, 100_000_000);
         BUILDER.pop();
 
         BUILDER.comment("The Steam Turbine: rotation from melted ice and burnt fuel (the owner's answers of 2026-11-08). Placeholder numbers.").push("steamTurbine");

@@ -439,6 +439,11 @@ public final class ModBlocks {
             BLOCKS.registerBlock("steam_turbine", com.voidreclaimer.machine.SteamTurbineBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** The Solar Panel: Forge Energy from sunlight, pushed into what it touches. */
+    public static final DeferredBlock<com.voidreclaimer.machine.SolarPanelBlock> SOLAR_PANEL =
+            BLOCKS.registerBlock("solar_panel", com.voidreclaimer.machine.SolarPanelBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion());
+
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),
                 BlockBehaviour.Properties.of().mapColor(color).strength(3.0f, 12.0f).sound(SoundType.STONE));

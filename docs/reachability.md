@@ -1,6 +1,6 @@
 # Reachability
 
-Written by `tools/reachability.py` from 4223 recipes in vanilla, Create and the addons: run it after changing what a player can get. It starts from what deep space gives and asks what a survival player can make. A paper result, not a played run.
+Written by `tools/reachability.py` from 4224 recipes in vanilla, Create and the addons: run it after changing what a player can get. It starts from what deep space gives and asks what a survival player can make. A paper result, not a played run.
 
 | Added to today's game | Starship items | Dust payloads and Catalyst | Create items |
 |---|---|---|---|
