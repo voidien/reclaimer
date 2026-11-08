@@ -434,6 +434,11 @@ public final class ModBlocks {
                     com.voidreclaimer.machine.SolarTrackerMk2BlockEntity.class, ModBlockEntities.SOLAR_TRACKER_MK2::get),
                     BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** The Steam Turbine: rotation from melted ice and burnt fuel. */
+    public static final DeferredBlock<com.voidreclaimer.machine.SteamTurbineBlock> STEAM_TURBINE =
+            BLOCKS.registerBlock("steam_turbine", com.voidreclaimer.machine.SteamTurbineBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),
                 BlockBehaviour.Properties.of().mapColor(color).strength(3.0f, 12.0f).sound(SoundType.STONE));

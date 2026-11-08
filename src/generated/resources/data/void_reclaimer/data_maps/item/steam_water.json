@@ -1,0 +1,9 @@
+{
+  "values": {
+    "minecraft:ice": 1000,
+    "minecraft:packed_ice": 9000,
+    "minecraft:snow_block": 500,
+    "minecraft:snowball": 125,
+    "void_reclaimer:raw_ice_shards": 250
+  }
+}

@@ -219,6 +219,33 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSteamTurbineIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(329_008, 80, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            com.voidreclaimer.compat.cc.SteamTurbinePeripheral lua = new com.voidreclaimer.compat.cc.SteamTurbinePeripheral();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var turbine = place(level, pos, ModBlocks.STEAM_TURBINE.get(), com.voidreclaimer.machine.SteamTurbineBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Steam Turbine", "isRunning", "getSpeed", "getStressCapacity", "getWater",
+                    "getWaterCapacity", "getIce", "getFuel", "getBurnTicks");
+            turbine.inventory().setStackInSlot(com.voidreclaimer.machine.SteamTurbineBlockEntity.ICE, new ItemStack(net.minecraft.world.item.Items.ICE, 3));
+            turbine.inventory().setStackInSlot(com.voidreclaimer.machine.SteamTurbineBlockEntity.FUEL, new ItemStack(ModMaterials.CARBON_FLAKES.get(), 2));
+            helper.assertTrue(lua.getIce(turbine) == 3 && lua.getFuel(turbine) == 2, "getIce " + lua.getIce(turbine) + ", getFuel " + lua.getFuel(turbine));
+            helper.assertTrue(lua.getWaterCapacity(turbine) == turbine.waterCapacity(), "getWaterCapacity");
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(lua.isRunning(turbine) && lua.getSpeed(turbine) == com.voidreclaimer.Config.STEAM_TURBINE_RPM.get(),
+                        "isRunning " + lua.isRunning(turbine) + ", getSpeed " + lua.getSpeed(turbine));
+                helper.assertTrue(lua.getWater(turbine) == turbine.water() && lua.getWater(turbine) > 0, "getWater " + lua.getWater(turbine));
+                helper.assertTrue(lua.getBurnTicks(turbine) > 0, "getBurnTicks " + lua.getBurnTicks(turbine));
+                helper.assertTrue(Math.abs(lua.getStressCapacity(turbine) - com.voidreclaimer.Config.STEAM_TURBINE_STRESS.get()) < 0.01,
+                        "getStressCapacity " + lua.getStressCapacity(turbine));
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            });
+        });
+    }
+
     /** The controller at chunk-local x 8 facing south keeps its 15 x 15 pad in one force-loaded chunk. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theLaunchComplexIsAPeripheral(GameTestHelper helper) {

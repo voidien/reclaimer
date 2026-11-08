@@ -78,6 +78,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:modules/wreck_finder` | Item tag | Sensors that mark a player's wrecks and shells on the HUD |
 | `void_reclaimer:relic` | Datapack registry (`api.relic.RelicDesign`, server only) | A kind of wreck: its kind of logs, weight, distance from spawn, damage, loot, palette and shape. A shape is `built` from a `relic_shape`, or a `template` from `data/<ns>/structure/`, an ordinary `.nbt` from a Structure Block, which needs no palette |
 | `void_reclaimer:salvage_value` | Data map on items (`DustCost`) | What something no recipe makes breaks down into |
+| `void_reclaimer:steam_water` | Data map on items (a positive int, mB) | The water an item melts to in a Steam Turbine; only listed items go into its ice slot. Built in: Raw Ice Shards, Ice, Packed Ice, Snow Block, Snowball. Test: `SteamTurbineGameTests.aDatapackAddsIceToTheTurbine` |
 | `api.relic.SalvagedWhole` | Interface on a block | What the Salvage Tool takes out of it whole |
 | `void_reclaimer:relic_shape` | Registry (`api.relic.RelicShape`) | A way of building a wreck from hull parts; a design's palette says what each part is made of |
 | `void_reclaimer:modules/minds_eye` | Item tag | Sensors that act as a Mind's Eye: twice a Prospector's range and free wreck marks, for a constant drain |

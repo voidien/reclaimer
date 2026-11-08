@@ -117,6 +117,7 @@ public final class VoidReclaimerClient {
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.QUANTUM_RECEIVER.get());
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.SOLAR_TRACKER.get());
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.SOLAR_TRACKER_MK2.get());
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.STEAM_TURBINE.get());
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HELM.get(), com.voidreclaimer.client.render.HelmRenderer::new);

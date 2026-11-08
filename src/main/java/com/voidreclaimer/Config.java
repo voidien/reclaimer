@@ -194,6 +194,11 @@ public final class Config {
     public static final ModConfigSpec.IntValue SOLAR_TRACKER_RPM;
     public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_STRESS;
     public static final ModConfigSpec.IntValue SOLAR_TRACKER_MK2_RPM;
+    public static final ModConfigSpec.IntValue STEAM_TURBINE_RPM;
+    public static final ModConfigSpec.DoubleValue STEAM_TURBINE_STRESS;
+    public static final ModConfigSpec.IntValue STEAM_TURBINE_TANK;
+    public static final ModConfigSpec.IntValue STEAM_TURBINE_WATER;
+    public static final ModConfigSpec.IntValue STEAM_TURBINE_FUEL_TICKS;
     public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_MK2_STRESS;
     public static final ModConfigSpec.IntValue HEATER_FUEL_TICKS;
     public static final ModConfigSpec.IntValue HEATER_FE_PER_TICK;
@@ -675,6 +680,15 @@ public final class Config {
                 .defineInRange("solarTrackerMk2Rpm", 32, 1, 256);
         SOLAR_TRACKER_MK2_STRESS = BUILDER.comment("Stress in SU one Solar Tracker Mk II gives in full sun: at 32 RPM its 2,048 SU runs one alternator.")
                 .defineInRange("solarTrackerMk2Stress", 2048.0, 0.0, 1_000_000.0);
+        BUILDER.pop();
+
+        BUILDER.comment("The Steam Turbine: rotation from melted ice and burnt fuel (the owner's answers of 2026-11-08). Placeholder numbers.").push("steamTurbine");
+        toggle("steamTurbine", "The Steam Turbine turns while it boils water.");
+        STEAM_TURBINE_RPM = BUILDER.comment("Rotation speed a Steam Turbine outputs while it boils.").defineInRange("steamTurbineRpm", 64, 1, 256);
+        STEAM_TURBINE_STRESS = BUILDER.comment("Stress in SU a Steam Turbine gives while it boils.").defineInRange("steamTurbineStress", 4096.0, 0.0, 1_000_000.0);
+        STEAM_TURBINE_TANK = BUILDER.comment("Water in mB a Steam Turbine's tank holds; an ice item melts only when it fits.").defineInRange("steamTurbineTank", 16_000, 1, 1_000_000);
+        STEAM_TURBINE_WATER = BUILDER.comment("Water in mB a Steam Turbine boils each tick it turns (10 = an ice block every 5 s).").defineInRange("steamTurbineWater", 10, 1, 100_000);
+        STEAM_TURBINE_FUEL_TICKS = BUILDER.comment("Ticks one piece of fuel (#void_reclaimer:heater_fuel) keeps a Steam Turbine boiling (400 = 20 s).").defineInRange("steamTurbineFuelTicks", 400, 1, 1_000_000);
         BUILDER.pop();
 
         BUILDER.comment("The Heater: Create's Basin heat without a Blaze. Heated on fuel (#void_reclaimer:heater_fuel, Carbon Flakes), superheated on Forge Energy. Placeholder numbers.").push("heater");

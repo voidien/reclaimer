@@ -41,6 +41,14 @@ public final class ModDataMapProvider extends DataMapProvider {
                 .add(ModItems.RELIC_ARRAY, DustCost.of(1f, 2f, 0f, 0f), false)
                 .add(ModItems.RELIC_LOCKER, DustCost.of(4f, 0f, 0f, 1f), false)
                 .add(ModItems.RELIC_SCRAP, DustCost.of(3f, 0f, 0f, 1f), false);
+        // What a Steam Turbine melts (the owner's answers of 2026-11-08): our shards and the ice and snow asteroids hold. Placeholder amounts;
+        // Blue Ice is left out, as no tank of a sensible size takes 81 buckets at once.
+        builder(ModDataMaps.STEAM_WATER)
+                .add(com.voidreclaimer.registry.ModMaterials.RAW_ICE_SHARDS, 250, false)
+                .add(net.minecraft.world.item.Items.ICE.builtInRegistryHolder(), 1000, false)
+                .add(net.minecraft.world.item.Items.PACKED_ICE.builtInRegistryHolder(), 9000, false)
+                .add(net.minecraft.world.item.Items.SNOW_BLOCK.builtInRegistryHolder(), 500, false)
+                .add(net.minecraft.world.item.Items.SNOWBALL.builtInRegistryHolder(), 125, false);
         builder(ModDataMaps.BIO_ENGINE_FUEL)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.PURIFIED_WATER.source().get()), new ThrusterFuel(0.6f, 3f), false)
                 .add(BuiltInRegistries.FLUID.wrapAsHolder(ModFluids.BIO_NUTRIENT_SLURRY.source().get()), new ThrusterFuel(1f, 2f), false);

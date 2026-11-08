@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 29 | 4 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 128 | 117 | 0 | 3 | 8 | 0 |
+| Blocks | 130 | 119 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -281,7 +281,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (128)
+### Blocks (130)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -405,6 +405,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | solar_tracker_side | `block/solar_tracker_side.png` | 16x16 | no | placeholder | brass mount casing under a solar panel, gold-lit seams | Placeholder until the owner's sun_track model (the solar tracker array, art drop 2). |
 | solar_tracker_end | `block/solar_tracker_end.png` | 16x16 | no | placeholder | top of a solar tracker: dark blue photovoltaic cells in a brass frame | Placeholder until the owner's sun_track model (the solar tracker array, art drop 2). |
 | solar_tracker_mk2_side | `block/solar_tracker_mk2_side.png` | 16x16 | no | placeholder | brighter brass casing under a wide gold-edged solar sail | Placeholder until the owner's sun_track model (the solar tracker array, art drop 2). |
+| steam_turbine_side | `block/steam_turbine_side.png` | 16x16 | no | placeholder | copper boiler casing with rivets and a small pressure gauge |  |
+| steam_turbine_end | `block/steam_turbine_end.png` | 16x16 | no | placeholder | turbine face: a copper vent ring round the shaft, a faint orange glow |  |
 | solar_tracker_mk2_end | `block/solar_tracker_mk2_end.png` | 16x16 | no | placeholder | top of a stronger solar tracker: a gold-framed high-output sail of fine cells | Placeholder until the owner's sun_track model (the solar tracker array, art drop 2). |
 | station_core_side | `block/station_core_side.png` | 16x16 | no | placeholder | steel station core casing with a glowing cyan band and corner rivets | The Uplink Seat uses these faces too. |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | placeholder | top of the station core: a round cyan-lit hub | The Uplink Seat uses these faces too. |

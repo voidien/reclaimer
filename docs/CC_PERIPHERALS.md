@@ -325,6 +325,17 @@ Both tiers, the Solar Tracker and the Solar Tracker Mk II. Read-only: sunlight s
 | `getSunlight()` | the effective sky light it turns by, 0 to 15; deep space's sun is 10, full output |
 | `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
 
+## Steam Turbine (`SteamTurbinePeripheral`)
+Read-only: ice and fuel go in through funnels and hoppers.
+
+| Function | Returns |
+|---|---|
+| `isRunning()` | whether it is boiling, and so turning, now |
+| `getSpeed()`, `getStressCapacity()` | the speed it turns the network at (RPM) and the stress it adds (SU), 0 while it stands still |
+| `getWater()`, `getWaterCapacity()` | water in its tank and the tank's size, in mB |
+| `getIce()`, `getFuel()` | ice items waiting to melt, and pieces of fuel waiting |
+| `getBurnTicks()` | ticks left on the piece of fuel burning now |
+
 ## Fabricator (`FabricatorPeripheral`)
 A job is paid from a body, so only a player queues one. A computer reads the queue and the output, and can cancel a job; what it makes leaves through pipes and funnels. Queuing from Lua comes with storage links (planned: `docs/design/ships-and-stations.md`, "Planned peripherals").
 

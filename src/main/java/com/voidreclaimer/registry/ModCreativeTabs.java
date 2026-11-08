@@ -87,6 +87,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.QUANTUM_RECEIVER.get());
                 output.accept(ModItems.SOLAR_TRACKER.get());
                 output.accept(ModItems.SOLAR_TRACKER_MK2.get());
+                output.accept(ModItems.STEAM_TURBINE.get());
                 output.accept(ModItems.MECHANICAL_DRILL.get());
                 output.accept(ModItems.MATTER_HARVESTER.get());
                 output.accept(ModItems.ASTEROID_SILICATE.get());
