@@ -1,3 +1,0 @@
-## land.sh names a conflict first (approved idea i032, 2026-11-08)
-- The message the idea named ("has no checks, but changes code") went with the GitHub path in `7ef92b93`. What was left of it: a branch that both conflicts with `main` and has not passed `tools/verify.sh` was refused as unverified (exit 3), so verifying it first only led to the conflict next. `tools/land.sh` now checks the merge before the verify gate, so a conflict is always the reason given (exit 1). i032 is struck from `docs/approved-ideas.md`.
-- `tools/test_land.sh` lands an unchecked conflicting branch and expects exit 1 and the conflict message; the old order fails it (checked by hand: exit 3).
