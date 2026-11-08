@@ -1,0 +1,2 @@
+## Test: a leaning body stands on a level deck (2026-11-08)
+- Test only, ahead of held 3.2c: `BodyBoxesTurnTest.aLeaningBodyStandsOnALevelDeck` drops a body box leaning 10, 30 and 45 degrees, about three axes, along its own down onto a floor of axis blocks, and checks `Moved.grounded` stands it along its own up within 50 degrees, the margin the point-field sweep will ask. A turned box meets axis blocks by a corner or an edge, so this pins down that those contacts still count as ground. Fault-checked: flipping the contact's way out (caught).
