@@ -30,7 +30,8 @@
     "HeldEntityMixin",
     "HeldTeleportMixin",
     "HeldLivingEntityMixin",
-    "ServerGamePacketListenerImplAccessor"
+    "ServerGamePacketListenerImplAccessor",
+    "ChunkSerializerMixin"
   ],
   "client": [
     "AdvancementTabStartMixin",
