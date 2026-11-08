@@ -61,6 +61,10 @@ public final class TestEventListeners {
 
     /** A body carrying this tag is refused by {@code BodyHoldEvent.Enter}: the extension test of the hold event. */
     public static final String REFUSE_HOLD = "vr_test_refuse_hold";
+    /** A body carrying this tag counts its hold events in its persistent data, under {@link #ENTERS} and {@link #LEAVES}. */
+    public static final String COUNT_HOLD = "vr_test_count_hold";
+    public static final String ENTERS = "vr_test_enters";
+    public static final String LEAVES = "vr_test_leaves";
     /** A ship by this name is let rest when Sable puts it to sleep, rather than kept moving. */
     public static final String LET_REST = "vr_test_let_rest";
 
@@ -116,6 +120,22 @@ public final class TestEventListeners {
         }
         if (names.contains(BOUNCE) || names.contains(UNSTOPPABLE) || names.contains(WATCH_HIT)) {
             SHIP_HITS.add(event);
+        }
+    }
+
+    @SubscribeEvent
+    static void countEnter(com.voidreclaimer.api.event.BodyHoldEvent.Enter event) {
+        count(event.getEntity(), ENTERS);
+    }
+
+    @SubscribeEvent
+    static void countLeave(com.voidreclaimer.api.event.BodyHoldEvent.Leave event) {
+        count(event.getEntity(), LEAVES);
+    }
+
+    private static void count(net.minecraft.world.entity.Entity entity, String key) {
+        if (entity.getTags().contains(COUNT_HOLD)) {
+            entity.getPersistentData().putInt(key, entity.getPersistentData().getInt(key) + 1);
         }
     }
 

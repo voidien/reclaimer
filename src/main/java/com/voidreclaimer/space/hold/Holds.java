@@ -220,6 +220,8 @@ public final class Holds {
     private static void release(Entity entity, boolean liftClear) {
         Hold hold = of(entity);
         if (hold == null) {
+            // A body waiting for its ship is let go too: it stops waiting.
+            forgetSaved(entity);
             return;
         }
         SubLevel ship = liftClear ? ship(entity.level(), hold.ship) : null;
@@ -234,6 +236,7 @@ public final class Holds {
             held.remove(entity);
         }
         entity.setDeltaMovement(hold.worldSpeed);
+        forgetSaved(entity);
         sync(entity, null, true, liftClear);
     }
 
@@ -356,7 +359,7 @@ public final class Holds {
         }
         SubLevel ship = ship(entity.level(), hold.ship);
         if (ship == null) {
-            release(entity);
+            lost(entity);
             return;
         }
         Pose3dc pose = ship.logicalPose();
@@ -386,6 +389,16 @@ public final class Holds {
             return;
         }
         Hold hold = of(entity);
+        if (hold == null) {
+            SavedHold saved = entity.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+            if (saved != null) {
+                waitForShip(entity, saved);
+                return;
+            }
+        } else if (ship(level, hold.ship) == null) {
+            lost(entity);
+            return;
+        }
         if (hold != null && !hold.byRule) {
             return;
         }
@@ -394,16 +407,21 @@ public final class Holds {
         if (fields.isEmpty() && hold == null) {
             return;
         }
-        HoldRule.Frame frame = on && eligible(entity)
+        boolean may = on && eligible(entity);
+        HoldRule.Frame frame = may
                 ? HoldRule.frameFor(pulls(level, fields, entity), hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull)) : null;
         if (frame == null) {
-            if (hold != null) {
+            if (hold != null && may && hold.fieldGrace > 0) {
+                // Taken again from the disk: its ship's field may not be back yet.
+                hold.fieldGrace--;
+            } else if (hold != null) {
                 letGo(entity, hold);
             }
             return;
         }
         if (hold != null && hold.ship.equals(frame.ship()) && hold.up == frame.up()) {
             hold.pull = frame.pull();
+            hold.fieldGrace = 0;
             return;
         }
         SubLevel ship = ship(level, frame.ship());
@@ -571,7 +589,7 @@ public final class Holds {
         }
         SubLevel ship = ship(entity.level(), hold.ship);
         if (ship == null) {
-            release(entity);
+            lost(entity);
             return;
         }
         long start = System.nanoTime();
@@ -793,7 +811,7 @@ public final class Holds {
         }
         SubLevel ship = ship(player.level(), hold.ship);
         if (ship == null) {
-            release(player);
+            lost(player);
             return;
         }
         if (!Double.isFinite(payload.feet().lengthSqr()) || !Double.isFinite(payload.velocity().lengthSqr())) {
@@ -890,7 +908,7 @@ public final class Holds {
         }
         SubLevel ship = ship(entity.level(), hold.ship);
         if (ship == null) {
-            release(entity);
+            lost(entity);
             return;
         }
         Pose3dc pose = ship.logicalPose();
@@ -1047,7 +1065,7 @@ public final class Holds {
                 }
                 SubLevel ship = ship(level, hold.ship);
                 if (ship == null) {
-                    release(entity);
+                    lost(entity);
                     continue;
                 }
                 hold.driftAfterServer = Math.max(hold.driftAfterServer, drift(entity, hold, ship));
@@ -1067,7 +1085,149 @@ public final class Holds {
     public static void teleported(Entity entity) {
         if (!entity.level().isClientSide() && isHeld(entity)) {
             release(entity, false);
+        } else if (!entity.level().isClientSide()) {
+            forgetSaved(entity);
         }
+    }
+
+    /** Each server level's ships removed for good (not just unloaded) this session: a body waiting for one of them stops waiting. */
+    private static final Map<LevelAccessor, Set<UUID>> GONE = new ConcurrentHashMap<>();
+    /** Each waiting body's wait; the server thread's own. */
+    private static final Map<Entity, Waiting> WAITING = new java.util.WeakHashMap<>();
+
+    /** How long a body has waited for its ship, and where it began to wait: a body that has moved away from there no longer waits. */
+    private static final class Waiting {
+        int waited;
+        final Vec3 parkedAt;
+
+        Waiting(Vec3 parkedAt) {
+            this.parkedAt = parkedAt;
+        }
+    }
+
+    /** Called when the mod is constructed: Sable says which ships are removed, which no block breaking would. */
+    public static void init() {
+        dev.ryanhcode.sable.platform.SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel server) {
+                container.addObserver(new dev.ryanhcode.sable.api.sublevel.SubLevelObserver() {
+                    @Override
+                    public void onSubLevelAdded(SubLevel ship) {
+                        Set<UUID> gone = GONE.get(server);
+                        if (gone != null) {
+                            gone.remove(ship.getUniqueId());
+                        }
+                    }
+
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason reason) {
+                        if (reason == dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED) {
+                            GONE.computeIfAbsent(server, key -> ConcurrentHashMap.newKeySet()).add(ship.getUniqueId());
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private static boolean gone(Level level, UUID ship) {
+        Set<UUID> gone = GONE.get(level);
+        return gone != null && gone.contains(ship);
+    }
+
+    /** A held body is saving: its hold goes with it ({@link SavedHold}), as it is this moment. */
+    public static void beforeSave(Entity entity) {
+        Hold hold = of(entity);
+        if (hold != null && !entity.level().isClientSide()) {
+            entity.setData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD, SavedHold.of(hold));
+        }
+    }
+
+    private static void forgetSaved(Entity entity) {
+        if (entity.level().isClientSide()) {
+            return;
+        }
+        if (entity.hasData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD)) {
+            entity.removeData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+        }
+        WAITING.remove(entity);
+    }
+
+    /**
+     * A held body's ship is not here. On the server, unless the ship was removed for good, the body keeps its hold as a saved one and
+     * waits, still, where it is ({@link #waitForShip}); otherwise, and on the client, it is let go. A hold of the rule's own posts its
+     * leaving either way: the ship and its field are gone from here.
+     */
+    private static void lost(Entity entity) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return;
+        }
+        if (entity.level().isClientSide()) {
+            release(entity);
+            return;
+        }
+        if (gone(entity.level(), hold.ship)) {
+            if (hold.byRule) {
+                letGo(entity, hold);
+            } else {
+                release(entity);
+            }
+            return;
+        }
+        if (hold.byRule) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
+        }
+        SavedHold saved = SavedHold.of(hold, hold.byRule);
+        ((HeldEntity) entity).void_reclaimer$setHold(null);
+        entity.setPos(entity.getX(), entity.getY(), entity.getZ());
+        Set<Entity> held = HELD.get(entity.level());
+        if (held != null) {
+            held.remove(entity);
+        }
+        entity.setDeltaMovement(Vec3.ZERO);
+        entity.setData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD, saved);
+        WAITING.put(entity, new Waiting(entity.position()));
+        sync(entity, null, true, false);
+    }
+
+    /**
+     * One tick of a body with a saved hold and no live one: loaded from the disk held, or its ship unloaded under it. It holds still while
+     * it waits, and is held again at its saved feet as soon as its ship is loaded, wherever the ship has gone meanwhile; one that has moved
+     * more than {@link #MOST_MOVE} from where it began to wait floats free instead ({@link SavedHold#step}). A hold of the rule's own is then
+     * kept {@link SavedHold#WAIT_FIELD} ticks for the ship's field to reach it ({@link #decide}). The hold event may refuse it, when its
+     * leaving was posted; a hold taken again from the disk posts nothing, as it was never left.
+     */
+    private static void waitForShip(Entity entity, SavedHold saved) {
+        Level level = entity.level();
+        Waiting waiting = WAITING.computeIfAbsent(entity, key -> new Waiting(entity.position()));
+        SubLevel ship = ship(level, saved.ship());
+        boolean moved = entity.position().distanceToSqr(waiting.parkedAt) > MOST_MOVE * MOST_MOVE;
+        SavedHold.Step step = SavedHold.step(gone(level, saved.ship()), ship != null, moved, waiting.waited++);
+        if (step == SavedHold.Step.WAIT) {
+            entity.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        forgetSaved(entity);
+        if (step == SavedHold.Step.DROP) {
+            if (saved.byRule() && !saved.leavePosted()) {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, saved.ship(), saved.up()));
+            }
+            return;
+        }
+        if (saved.byRule() && saved.leavePosted() && net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, saved.ship(), saved.up())).isCanceled()) {
+            return;
+        }
+        Hold hold = new Hold(saved.ship(), saved.up(), saved.pull(), saved.feet());
+        hold.velocity = saved.velocity();
+        hold.grounded = saved.grounded();
+        hold.byRule = saved.byRule();
+        hold.localFall = saved.fall();
+        hold.fieldGrace = saved.byRule() ? SavedHold.WAIT_FIELD : 0;
+        ((HeldEntity) entity).void_reclaimer$setHold(hold);
+        HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
+        place(entity, ship.logicalPose(), hold, true);
+        sync(entity, hold, true);
     }
 
     /** The bodies held in {@code level} now, on either side. */
@@ -1079,5 +1239,6 @@ public final class Holds {
     @SubscribeEvent
     static void onLevelUnload(LevelEvent.Unload event) {
         HELD.remove(event.getLevel());
+        GONE.remove(event.getLevel());
     }
 }
