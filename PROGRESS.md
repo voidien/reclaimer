@@ -1529,6 +1529,25 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 - **Placeholders:** `block/solar_tracker_side.png` and `_end.png`, tinted from the Receiver's, until the owner's `sun_track` model.
 - **Known issues:** not looked at in a client; sky light on a Sable ship's plot is not checked; no Ponder scene (listed in `docs/ponder-catalog.md`). Steam, the cheaper Forge Energy block and a stronger tracker with Solar Sail are still to build. A played survival run to Starship has not been done.
 
+## The Solar Tracker gives 256 SU (the owner's answer, 2026-11-08)
+- `solarTrackerStress` defaults to 256 SU, up from 128, at the same 16 RPM. That matches a Water Wheel or a Hand Crank. Create's config says an alternator takes 64 SU per RPM (1,024 SU at 16 RPM), so it took eight trackers at 128 SU and takes four now. `docs/progression.md` and the design doc say so. The tests read the config, so none changed.
+
+## The Solar Tracker Mk II (the owner's answer, 2026-11-08)
+- `solar_tracker_mk2` (`machine/SolarTrackerMk2BlockEntity`, a subclass of the first tracker with its own numbers) turns at 32 RPM and gives up to 2,048 SU, by the same light rule: enough for one alternator at 32 RPM. Config: `solarTrackerMk2Rpm` and `solarTrackerMk2Stress`, with the `solarTracker` toggle covering both tiers.
+- Fabricator: a Solar Tracker, a High-Output Solar Sail and 4 andesite alloy, with 40 Metallic, 60 Silicate and 20 Carbon (placeholder price). The sail is made from three Starship items, so the Mk II follows Starship. `docs/progression.md` counts the Solar Sail as used.
+- CC: the Solar Tracker peripheral serves both tiers. Tests: `SolarTrackerGameTests.aMk2TrackerTurnsFasterWithMoreStress`, and `CCPeripheralGameTests.theSolarTrackerIsAPeripheral` now checks the Mk II too.
+- Faults caught: the Mk II using the first tracker's stress, and its speed.
+- **Placeholders:** `block/solar_tracker_mk2_side.png` and `_end.png`, tinted from the Receiver's. No Ponder scene (listed in `docs/ponder-catalog.md`). Not looked at in a client.
+
+## The Steam Turbine (the owner's answers, 2026-11-08)
+- Our own steam block, `steam_turbine` (`machine/SteamTurbineBlockEntity`, `SteamTurbineBlock`). It melts ice items into a 16,000 mB tank and burns Carbon Flakes (`#void_reclaimer:heater_fuel`). While it boils it turns at 64 RPM with 4,096 SU. `machine/SteamRules` is the pure tick: ice melts only when it fits, fuel is lit only when there is water, and a dry tank keeps its fuel. Config section `steamTurbine` (speed, stress, tank, water per tick, fuel ticks) with the toggle `steamTurbine`.
+- **New extension point:** the data map `void_reclaimer:steam_water` (item to mB). Built in: Raw Ice Shards 250, Ice 1,000, Packed Ice 9,000, Snow Block 500, Snowball 125. The GameTest pack adds Prismarine Crystals at 777 for `aDatapackAddsIceToTheTurbine`. Listed in `docs/design/extension-points.md`.
+- Funnels and hoppers can only put things in; a hand inserts what it holds. It drops its items when broken and is in `StationGameTests.HOLDERS`.
+- Fabricator: 4 copper sheets, a Heater, 2 andesite alloy and a shaft, with 20 Metallic and 10 each of Silicate, Ice and Carbon (placeholder price). Copper sheets need a press, so it follows the first trackers. `tools/reachability.py` counts it as rotation too.
+- CC: `SteamTurbinePeripheral` (`isRunning`, `getSpeed`, `getStressCapacity`, `getWater`, `getWaterCapacity`, `getIce`, `getFuel`, `getBurnTicks`).
+- Tests: `SteamRulesTest` (6) and `SteamTurbineGameTests` (3). `aTurbineWithoutFuelOrWaterStandsStill` covers no fuel and no water, `iceAndFuelTurnATurbine` covers the slots, insert-only and the toggle, and the third is the datapack test. Also `CCPeripheralGameTests.theSteamTurbineIsAPeripheral` and the holders test. Eight faults were caught: the network not told, the ice slot taking anything, the data map ignored, a hopper taking items out, the toggle ignored, fuel lit with no water (GameTest and unit test), and CC `getWater`.
+- **Placeholders:** `block/steam_turbine_side.png` and `_end.png`, tinted from the Receiver's. No model, smoke or sound; no Ponder scene (listed). Not looked at in a client.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
