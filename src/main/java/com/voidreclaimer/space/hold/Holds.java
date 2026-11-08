@@ -286,8 +286,7 @@ public final class Holds {
      * {@code #void_reclaimer:never_held}, alive, and not riding, sleeping or in a fluid.
      */
     static boolean eligible(Entity entity) {
-        if (entity.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD) || !entity.isAlive() || entity.isPassenger() || entity.isInWater()
-                || entity.isInLava()) {
+        if (!holdable(entity)) {
             return false;
         }
         if (entity instanceof net.minecraft.world.entity.item.ItemEntity || entity instanceof net.minecraft.world.entity.ExperienceOrb) {
@@ -300,6 +299,29 @@ public final class Holds {
             return !player.isSpectator() && !player.getAbilities().flying && !player.isSleeping() && walksInFrame(player);
         }
         return entity instanceof LivingEntity living && !living.isSleeping();
+    }
+
+    /** Not tagged {@code #void_reclaimer:never_held}, alive, and not riding or in a fluid: what every held thing must be. */
+    private static boolean holdable(Entity entity) {
+        return !entity.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD) && entity.isAlive() && !entity.isPassenger() && !entity.isInWater()
+                && !entity.isInLava();
+    }
+
+    /**
+     * Whether a ship's field would take this flying body with legs into its frame if it stopped flying (held bodies, plan step 2.9): behind
+     * config {@code gravity.holdBodies}, in deep space, by the same rule as {@link #decide}. A Mech engaged in such a field is no longer in
+     * zero-G for its thrusters, so it drops back to walking when it lands along the field's pull, and is held then. Both sides ask it: the
+     * client to know when to disengage, the server's tests to check that.
+     */
+    public static boolean wouldHoldWalking(net.minecraft.world.entity.player.Player player) {
+        Level level = player.level();
+        if (!com.voidreclaimer.Config.HOLD_BODIES.get() || !com.voidreclaimer.space.ModDimensions.isDeepSpace(level) || isHeld(player)
+                || !com.voidreclaimer.body.Bodies.walks(player) || !holdable(player) || player.isSpectator() || player.getAbilities().flying
+                || player.isSleeping()) {
+            return false;
+        }
+        List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.fields(level);
+        return !fields.isEmpty() && HoldRule.frameFor(pulls(level, fields, player), null) != null;
     }
 
     /**

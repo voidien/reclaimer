@@ -83,6 +83,58 @@ public final class HeldPlayerGameTests {
         });
     }
 
+    /**
+     * An engaged Mech in a vessel's wall field is not in zero-G for its thrusters (held bodies, plan step 2.9): in the air it stays engaged,
+     * resting on the wall along the pull with Space let go it drops back to walking and is held, and with Space held it keeps flying.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_land")
+    public static void anEngagedMechLandsOnAWallAndIsHeld(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(318_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(1.5, 2.5, 1.5));
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE.withEngaged(true));
+                    Vec3 down = ThrusterFlight.down(player);
+                    helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(player) && down.lengthSqr() > 0.5,
+                            "the wall's field does not pull the Mech sideways: " + down);
+                    helper.assertTrue(Holds.wouldHoldWalking(player), "the wall's field would not hold the Mech on foot");
+                    helper.assertTrue(ThrusterFlight.engagedNext(player, false), "an engaged Mech in the air over the wall dropped out of the air");
+                    helper.assertTrue(!com.voidreclaimer.body.BoxCollision.restsAlong(player, down, ThrusterFlight.LANDED_DEPTH),
+                            "a Mech in the air rests on the wall");
+
+                    // Down onto the wall, its face toward the pull 0.05 above it.
+                    var box = player.getBoundingBox();
+                    Vec3 face = box.getCenter().add(down.scale(com.voidreclaimer.flight.Landers.reachToward(box, down)));
+                    double gap = deck.ship().logicalPose().transformPositionInverse(face).y - deck.top().y;
+                    helper.assertTrue(gap > 0.5 && gap < 3.0, "the Mech is not over the wall: " + gap + " to it");
+                    Vec3 at = player.position().add(down.scale(gap - 0.05));
+                    player.setPos(at.x, at.y, at.z);
+                    VoidReclaimer.LOGGER.info("HOLD land: {} blocks to the wall, moved down onto it", String.format(Locale.ROOT, "%.4f", gap));
+                    helper.assertTrue(com.voidreclaimer.body.BoxCollision.restsAlong(player, down, ThrusterFlight.LANDED_DEPTH),
+                            "a Mech 0.05 off the wall does not rest on it");
+                    helper.assertTrue(ThrusterFlight.engagedNext(player, true), "a Mech on the wall holding Space stopped flying");
+                    helper.assertTrue(!ThrusterFlight.engagedNext(player, false), "a Mech landed on the wall stays engaged");
+
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.isHeld(player), "a Mech that landed on the wall is not held");
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(false);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
     /** A held player on a wall walks across it at vanilla's pace, the way it looks laid flat on the wall, and jumps as high as vanilla's. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_walk")
     public static void aHeldPlayerWalksAndJumpsOnAWallAsOnTheGround(GameTestHelper helper) {
