@@ -1,0 +1,6 @@
+## Fix: the death screen's shell card needs the network's range (i047, 2026-11-07)
+- From an earlier review, confirmed in the code: `ShellReach.request` checks the signal only for a link from a seat (`seat != null`), and the death screen's shell card asks with none, so a player could die and wake in any shell, however far out of range.
+- `Links.onRespawn` now reads the signal from where the player woke to the shell (`Signal.read`) before linking. Out of range, the player stays in the new Drone and is told "That shell is out of the network's range from here. You woke in a new Drone." It isn't made a seat link, which would charge the main body while away.
+- `aPlayerWakesInTheShellTheyChose` put its shell 98,800 blocks from the spawn and passed only through this gap; its shell is now 600 blocks from the spawn.
+- Test: `MainWreckGameTests.aShellOutOfRangeIsNotWokenInFromTheDeathScreen`. Fault-checked: without the check it fails with "woke in a shell 223,000 blocks from the spawn".
+- **Known issue:** the death screen still offers an out-of-range shell. Its status comes from where the player died, not where they will wake (the spawn or a chosen Backup Core), so the card can't say yet. Greying it out would need the status per wake place.

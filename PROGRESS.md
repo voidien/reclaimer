@@ -49,7 +49,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **The drive half has no core:** a charge lasts about 79 s, about 1.5 km. A core mount on the neck would fix that, against "the saucer has the core".
 - **Mending ship blocks:** the Repair Arm can't, because a ship block has no condition. It would need a record of what a crash broke, near Sable #1636.
 - **An Uplink aboard a ship:** a body standing on a moving ship can link and be left behind, where a seat would ride with it. A passenger is refused; a body just standing there is not.
-- **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen; repeated deaths minting starter Drone parts; the death card bypassing the relay network; rams shattering rock is one tag line.
+- **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen; repeated deaths minting starter Drone parts; rams shattering rock is one tag line.
 - **Steering feel on screen:** a debug readout of the wanted turn, the real spin and the thrusters' authority per axis would make tuning `maxRate`, `stopSeconds` and `settle` quick once the Helm uses this.
 - **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
 - **Drones that go home to charge:** a low drone with a Station Core in reach could fly there, top up and carry on. It would need a new phase in each job, so it is left out for now.
