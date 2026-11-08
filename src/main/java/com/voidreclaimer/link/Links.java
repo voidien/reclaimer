@@ -278,7 +278,8 @@ public final class Links {
         player.getInventory().clearContent();
         player.setData(ModAttachments.TETHER, TetherData.NONE);
         player.syncData(ModAttachments.TETHER);
-        Bodies.store(player, Bodies.starter());
+        // A new starter body, under the next issue number: parts of the old one put away before this don't fit it (body.IssuedParts).
+        com.voidreclaimer.body.IssuedParts.issueStarter(player);
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
         saveNow(player.server);

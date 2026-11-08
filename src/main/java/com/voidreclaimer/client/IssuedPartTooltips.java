@@ -18,7 +18,7 @@ public final class IssuedPartTooltips {
     static void onTooltip(ItemTooltipEvent event) {
         if (IssuedParts.issued(event.getItemStack())) {
             List<Component> tooltip = event.getToolTip();
-            tooltip.add(Math.min(1, tooltip.size()), IssuedParts.tooltip());
+            tooltip.add(Math.min(1, tooltip.size()), IssuedParts.tooltip(event.getItemStack(), event.getEntity()));
         }
     }
 }

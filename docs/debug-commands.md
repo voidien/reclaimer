@@ -22,7 +22,7 @@ All start with `/void_reclaimer`.
 | `body fit <player> <module>` | Fits a module from nothing in the first mount that takes it, by the Body tab's rules, replacing what is there, or says why it won't go |
 | `body remove <player> <socket>` | Takes a section off into the inventory, with its modules and child sections |
 | `body remove <player> <socket> <kind> <index>` | Takes one module off, such as `rotor_front_left thruster 0` |
-| `body reset <player>` | Back to the starter Drone |
+| `body reset <player>` | Back to the starter Drone, issued as a new one as a death would (the next starter issue number, so parts of the old body no longer fit) |
 | `body get <player>` | Size, mass, inventory slots and top speed |
 | `wear <player> <condition>` | Sets every section's condition, 1 new and 0 spent |
 

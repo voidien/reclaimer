@@ -240,6 +240,17 @@ final class TestPlayers {
         return -1;
     }
 
+    /** The first slot holding {@code item} that {@code which} accepts, or -1. */
+    static int slotOf(net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.item.Item item,
+                      java.util.function.Predicate<net.minecraft.world.item.ItemStack> which) {
+        for (int i = 0; i < inventory.items.size(); i++) {
+            if (inventory.items.get(i).is(item) && which.test(inventory.items.get(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     static ServerLevel deepSpace(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         if (level == null) {
