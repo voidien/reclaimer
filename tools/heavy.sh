@@ -14,6 +14,8 @@ if [ $# -eq 0 ]; then
     echo "usage: tools/heavy.sh COMMAND [ARGS...]" >&2
     exit 2
 fi
+# Say so when another job holds the lock, so a wait is not taken for a hang (the check and the wait can race; it only words).
+flock -n "$lock" true 2>/dev/null || echo "heavy.sh: waiting for another heavy job to finish" >&2
 exec flock -o "$lock" bash -c '
     while pgrep -f "[a]nvil/gradle/wrapper" >/dev/null; do
         echo "heavy.sh: waiting for the Android build" >&2
