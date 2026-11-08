@@ -1,8 +1,0 @@
-## Held bodies 2.10a: the maths of a rolled flight view (2026-11-08)
-- Pure `flight/FlightAttitude(yaw, pitch, roll)`: its axes in the world (`basis`, unrolled exactly vanilla's view, up and right as `FlightPhysics.thrustDirection` uses them), a roll about the look, two mouse turns, the attitude back from its axes (`of`, the yaw nearest the last, over the top coming back within ±90 with yaw and roll turned half round), and a camera's in-between (`between`).
-- Two mouse turns: `turnLevel` turns the mouse's movement by the roll into vanilla's yaw and pitch, so with no roll it is vanilla's turn and the roll never drifts; `turn` turns about the body's own axes, Space Engineers' way, which loops over the top but rolls the view when yawing while pitched.
-- `FlightAttitudeTest` (13 tests), fault-checked: the roll's sign and the level turn's pitch.
-- Not wired in yet: Q/E keys (2.10b) and flight and camera (2.10c) come next.
-
-## Decisions pending (for the owner)
-- **Roll in flight (2.10): which mouse turn? (default taken: the level one.)** Space Engineers turns the mouse about the body's own axes: you can loop over the top, but yawing while looking up or down rolls the view, which in a block world may feel unsteady. The default, `FlightAttitude.turnLevel`, is vanilla's turn with the mouse turned by the roll: unrolled it is exactly today's flight, the view never rolls by itself, but pitch still stops at straight up and down. The free one (`turn`) is built and tested and can be a client config switch (`camera.freeFlightTurn`, off). Say if you want the free turn as the default, or no switch.

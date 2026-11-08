@@ -1,9 +1,0 @@
-## Held bodies 2.3: the camera stands in a ship's frame (2026-11-08)
-- `client/camera/HeldCamera` (client, `ViewportEvent.ComputeCameraAngles`): while a held player walks in its frame (`walksInFrame`, a local look set, riding nothing, not in photo mode), the view's yaw and pitch come from `Hold.look` turned by the ship's `renderPose` this frame, so a turning ship doesn't step the view tick by tick. The view rolls so the frame's up is up on screen (`ShipCameraMath.roll` with a world up vector, a new overload the quaternion one now uses); straight along up it keeps the last roll. `camera.shipViewRoll` off keeps the view upright, as for a pilot.
-- The eyes: `CameraPhotoMixin` adds `HeldCamera.eyeShift` (`FrameLook.eyeShift`, pure): from vanilla's eye height above the feet along +Y to the same height along the frame's up, by the ship as drawn. On a wall the camera is no longer inside the wall; on a ceiling it hangs below it.
-- The third-person front view and the orbit camera keep their own yaw and pitch and only roll. A Drone or an engaged Mech flying in a frame keeps the world's view: rolled, its mouse would turn it about a tilted axis.
-- Unit tests: `ShipCameraMathTest.aFramesUpAcrossTheViewRollsItAQuarterTurn` (a wall's up east rolls the view +90 looking north, -90 looking south, the last roll kept looking along it, the vector form equal to the quaternion form) and `FrameLookTest.theEyesMoveFromAboveTheFeetToAlongTheFramesUp`.
-
-### Known issues
-- Raycasts (the crosshair's block, reach, use) still start at vanilla's world-upright eye, so on a wall the outline is drawn from about 1.6 blocks off the camera until plan step 2.5 moves `getEyePosition` into the frame.
-- While orbiting, the roll is worked out from whichever yaw the event had when `HeldCamera` ran: the order against `OrbitCamera`'s handler isn't fixed, so an orbiting view in a frame can roll a little off its floor.
