@@ -22,7 +22,7 @@ All start with `/void_reclaimer`.
 | `body fit <player> <module>` | Fits a module from nothing in the first mount that takes it, by the Body tab's rules, replacing what is there, or says why it won't go |
 | `body remove <player> <socket>` | Takes a section off into the inventory, with its modules and child sections |
 | `body remove <player> <socket> <kind> <index>` | Takes one module off, such as `rotor_front_left thruster 0` |
-| `body reset <player>` | Back to the starter Drone |
+| `body reset <player>` | Back to the starter Drone, issued as a new one as a death would (the next starter issue number, so parts of the old body no longer fit) |
 | `body get <player>` | Size, mass, inventory slots and top speed |
 | `wear <player> <condition>` | Sets every section's condition, 1 new and 0 spent |
 
@@ -212,6 +212,7 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | `tools/gametest.sh --tick-rate N main\|aero [filter]` | The same, held at N ticks a second and not flat out, 20 for a normal server's pace (`-PgametestTickRate=N`); the main suite takes about 4 minutes at 20. `VR_TICK_RATE=N` does it too, and reaches `tools/restart-test.sh`. A failure here needs the server to be fast. It can't show a test racing background work: a slower tick gives that work more time, not less. `--chunk-delay` does that |
 | Workflow `Slow chunks` (`.github/workflows/chunk-delay.yml`) | Both suites at a chunk delay of 40, weekly, so a test that waits a fixed time for a chunk shows up there and not as a flake. It ran on GitHub; the forge has no runner yet, so run `tools/gametest.sh --chunk-delay 40` by hand |
 | `tools/gametest.sh --chunk-delay N main\|aero [filter]` | The same, with a chunk's main-thread tasks waiting for every Nth tick and a ship's plot chunks not ticking for their first N ticks (`-PgametestChunkDelay=N`), so a test that needs a chunk within so many ticks fails every time, and not one run in fifty. `VR_CHUNK_DELAY=N` does it too, and reaches `tools/restart-test.sh`. A failure here is a test relying on chunks being quick, or a real wait to look at |
+| `tools/gametest.sh --chunk-saves main\|aero [filter]` | The same, with real chunk saves and a real stop, as CI runs both suites (`-PgametestChunkSaves`), and with this script's cleanup of the entities, forced chunks and level attachments a run leaves in the world. `VR_CHUNK_SAVES=1` does it too. Use it rather than a bare `./gradlew ... -PgametestChunkSaves`, which keeps the last run's dropped items: a test counting items then fails for a reason that isn't there (seen 2026-11-07, `anExhibitBuildsIdleAndTheSameTwice`) |
 | `tools/restart-test.sh main\|aero <name>` | Runs a test that spans a restart, on a fresh world |
 | `tools/verify.sh [all]` | The checks a branch needs before it merges |
 | `tools/heavy.sh COMMAND [ARGS...]` | Runs a heavy job (a Gradle build, a GameTest run, the client, a verify, a landing or `ci-local.sh`) only when no other is running on this machine, in any checkout or session; it waits for the Android build too. Wrap every heavy command in it when more than one session or agent works at once |

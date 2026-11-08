@@ -334,8 +334,18 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, net.minecraft.network.codec.ByteBufCodecs.FLOAT)
                     .build());
 
+    /**
+     * How many starter bodies the player has been issued since the first: raised each time the main body is wrecked and a new one
+     * issued ({@code body.IssuedParts#issueStarter}). An issued part fits only a body of its own issue. Kept on death, and the owner's
+     * client hears it, for the tooltip of a part from an old body.
+     */
+    public static final Supplier<AttachmentType<Integer>> STARTER_ISSUE = ATTACHMENT_TYPES.register("starter_issue",
+            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath()
+                    .sync((holder, to) -> holder == to, net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
+                    .build());
+
     public static final Supplier<AttachmentType<BodyData>> BODY = ATTACHMENT_TYPES.register("body",
-            () -> AttachmentType.builder(Bodies::starter)
+            () -> AttachmentType.builder(() -> Bodies.starter())
                     .serialize(BodyData.CODEC)
                     .copyOnDeath()
                     // Everyone who can see the player gets the body, to draw it on the model.

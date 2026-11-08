@@ -190,7 +190,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
         add("tooltip.void_reclaimer.sensor_card.empty", "Use it on a Railgun Catcher, then on a Cargo Railgun");
         add("tooltip.void_reclaimer.sensor_card.read", "Holds the Catcher at %s, %s, %s");
-        add("tooltip.void_reclaimer.issued", "Came with a new body: lost if your main body is wrecked");
+        add("tooltip.void_reclaimer.issued", "Came with a new body: fits only your main body, and is lost if it is wrecked");
+        add("tooltip.void_reclaimer.issued_old", "From an old body: it no longer fits");
         add(com.voidreclaimer.machine.TankLines.KEY, "%s mB %s");
         add("replicator.void_reclaimer.description.cargo_railgun", "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.");
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");
@@ -797,6 +798,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.asteroid.unknown_size", "Unknown size: %s (small, large or giant)");
         add("commands.void_reclaimer.milestone.unknown", "Unknown milestone: %s");
         add("commands.void_reclaimer.body.reset", "Reset %s to the starter drone");
+        add("commands.void_reclaimer.body.reset_linked", "%s is linked into a shell: unlink first, so the main body is the one reset");
         add("commands.void_reclaimer.body.get", "%s: %s, mass %s / %s, %s inventory slots, top speed %s b/s");
         add("commands.void_reclaimer.milestone.granted", "Granted %s to %s");
         add("commands.void_reclaimer.milestone.revoked", "Revoked %s from %s");
@@ -1706,6 +1708,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_such_mount", "That section has no such mount.");
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
+        add("message.void_reclaimer.body.old_issue", "That part came with an old body. It no longer fits this one.");
+        add("message.void_reclaimer.body.not_main_body", "That part came with my main body. It fits only there, not in a shell.");
         add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Frigate wears it.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");

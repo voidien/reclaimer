@@ -568,8 +568,10 @@ final class BodyPanel {
             if (i != slot && ItemStack.isSameItemSameComponents(items.get(i), stack)) {
                 return i;
             }
-            // An issued part and a made one are the same part: either makes the pair. A one-of-a-kind part from a wreck is not.
-            if (i != slot && sameItem < 0 && items.get(i).is(stack.getItem()) && com.voidreclaimer.relic.Artifact.of(items.get(i)) == null) {
+            // An issued part and a made one are the same part: either makes the pair. A one-of-a-kind part from a wreck is not, nor is
+            // one from an old body, which no longer fits.
+            if (i != slot && sameItem < 0 && items.get(i).is(stack.getItem()) && com.voidreclaimer.relic.Artifact.of(items.get(i)) == null
+                    && com.voidreclaimer.body.IssuedParts.fits(player, items.get(i))) {
                 sameItem = i;
             }
         }
@@ -1037,7 +1039,9 @@ final class BodyPanel {
         var items = player.getInventory().items;
         for (int i = 0; i < items.size(); i++) {
             SectionStats section = Parts.section(items.get(i));
-            if (section != null && socket != null && (core ? section.isCore() : socket.accepts(section.socketType()))) {
+            // A starter part that doesn't fit this body (an old one, or any in a shell) isn't offered, so the Replicator's list shows instead.
+            if (section != null && socket != null && (core ? section.isCore() : socket.accepts(section.socketType()))
+                    && com.voidreclaimer.body.IssuedParts.fits(player, items.get(i))) {
                 slots.add(i);
             }
         }
@@ -1049,7 +1053,7 @@ final class BodyPanel {
         List<Integer> slots = new ArrayList<>();
         var items = player.getInventory().items;
         for (int i = 0; i < items.size(); i++) {
-            if (Parts.isModule(items.get(i), kind)) {
+            if (Parts.isModule(items.get(i), kind) && com.voidreclaimer.body.IssuedParts.fits(player, items.get(i))) {
                 slots.add(i);
             }
         }

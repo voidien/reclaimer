@@ -29,7 +29,6 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Warn before signal loss:** a Drone's few unlocked rows make "inventory full" normal, so a forced swap hits the edge cases. A short HUD warning would also give the player time to put down a stack.
 - **Don't carry forced chunks between local test runs:** clearing `chunks.dat` at GameTest start would make local runs behave like CI and stop the backlog growing. Or load them all before the first batch: about 35 ticks of backlog is longer than a short test's wait.
 - **Raise `tools/gametest.sh`'s 40 s exit limit:** shutting down takes about 33 s, close to it, which likely explains part of the "did not exit" warning.
-- **Chunk saves in deep space:** one save costs about 5 ms on the server thread, because vanilla packs all 254 sections, nearly all empty. A player flying fast through deep space pays for that. It may be worth measuring in a real world and, if it shows up, skipping empty sections with a small mixin.
 - **A lighter deep space:** each section of an empty chunk costs about 600 bytes, and with 254 of them a chunk costs about 150 KB before anything is in it. Tests pay this, and so does a player: a smaller height for deep space would cut both memory and saves, though it changes the dimension, so it is your call.
 - **Decide what can destroy a shell before PR 10:** today a shell takes melee, drowning and suffocation, while the vision says there are no hazards but time. "Only deliberate actions" or "invulnerable while parked" would be simpler.
 - **A repeatable singleplayer crash test:** a `tools/client-test` script doing what was done by hand here (link, `kill -9`, reload), because no GameTest can reach `level.dat`.
@@ -52,6 +51,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Mending ship blocks:** the Repair Arm can't, because a ship block has no condition. It would need a record of what a crash broke, near Sable #1636.
 - **An Uplink aboard a ship:** a body standing on a moving ship can link and be left behind, where a seat would ride with it. A passenger is refused; a body just standing there is not.
 - **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen.
+- **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen; rams shattering rock is one tag line.
 - **Steering feel on screen:** a debug readout of the wanted turn, the real spin and the thrusters' authority per axis would make tuning `maxRate`, `stopSeconds` and `settle` quick once the Helm uses this.
 - **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
 - **Drones that go home to charge:** a low drone with a Station Core in reach could fly there, top up and carry on. It would need a new phase in each job, so it is left out for now.

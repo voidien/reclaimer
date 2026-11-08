@@ -1000,9 +1000,14 @@ public final class ModCommands {
         return 1;
     }
 
-    /** Back to the starter drone. Installed parts are discarded (it's a debug command). */
+    /** Back to the starter drone, issued as a new one as a death would. Installed parts are discarded (it's a debug command). */
     private static int resetBody(CommandSourceStack source, ServerPlayer player) {
-        Bodies.store(player, Bodies.starter());
+        // Linked, the body here is a shell's, and a new starter number would leave the main body's own parts unable to go back on.
+        if (com.voidreclaimer.body.IssuedParts.inShell(player)) {
+            source.sendFailure(Component.translatable("commands.void_reclaimer.body.reset_linked", player.getDisplayName()));
+            return 0;
+        }
+        com.voidreclaimer.body.IssuedParts.issueStarter(player);
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.body.reset", player.getDisplayName()), true);
         return 1;
     }

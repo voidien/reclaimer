@@ -25,7 +25,11 @@ public final class BodyRules {
 
     public enum Check {
         OK, NOT_A_SECTION, NOT_A_MODULE, NO_SUCH_SOCKET, WRONG_SOCKET, NO_SECTION, NO_SUCH_MOUNT, WRONG_MOUNT,
-        TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS, REPEATED, NO_TRIM
+        TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS, REPEATED, NO_TRIM,
+        /** A part issued with an earlier starter body: it fits only the body it came with ({@code IssuedParts}). Checked with the player. */
+        OLD_ISSUE,
+        /** A part issued with a starter body, offered to a shell: it fits only the main body ({@code IssuedParts}). Checked with the player. */
+        NOT_MAIN_BODY
     }
 
     /** The body after a change, and the items that left it. */
