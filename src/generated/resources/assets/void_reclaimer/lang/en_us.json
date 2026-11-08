@@ -1816,6 +1816,7 @@
   "tooltip.void_reclaimer.helper.mine": "Mine near: %s",
   "tooltip.void_reclaimer.helper.none": "not set (sneak-use on an inventory)",
   "tooltip.void_reclaimer.helper.source": "From: %s",
+  "tooltip.void_reclaimer.issued": "Came with a new body: lost if your main body is wrecked",
   "tooltip.void_reclaimer.module": "%s module · Tier %s · Mass %s",
   "tooltip.void_reclaimer.module.afterburner": "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s",
   "tooltip.void_reclaimer.module.air_filter": "Keeps bad air out · one filter lasts %s minutes",

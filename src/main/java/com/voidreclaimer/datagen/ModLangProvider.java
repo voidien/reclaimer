@@ -190,6 +190,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
         add("tooltip.void_reclaimer.sensor_card.empty", "Use it on a Railgun Catcher, then on a Cargo Railgun");
         add("tooltip.void_reclaimer.sensor_card.read", "Holds the Catcher at %s, %s, %s");
+        add("tooltip.void_reclaimer.issued", "Came with a new body: lost if your main body is wrecked");
         add(com.voidreclaimer.machine.TankLines.KEY, "%s mB %s");
         add("replicator.void_reclaimer.description.cargo_railgun", "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.");
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");

@@ -36,6 +36,11 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<SectionStats>> SECTION = COMPONENTS.registerComponentType("section",
             builder -> builder.persistent(SectionStats.CODEC).networkSynchronized(SectionStats.STREAM_CODEC));
 
+    /** A part that came with a new starter body: a wreck leaves it out, so dying never makes parts. See {@code body.IssuedParts}. */
+    public static final Supplier<DataComponentType<net.minecraft.util.Unit>> ISSUED = COMPONENTS.registerComponentType("issued",
+            builder -> builder.persistent(net.minecraft.util.Unit.CODEC)
+                    .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
+
     /** A body section's condition, 1 (new) to 0 (worn out); absent means new. See {@code body.Wear}. */
     public static final Supplier<DataComponentType<Float>> CONDITION = COMPONENTS.registerComponentType("condition",
             builder -> builder.persistent(Codec.floatRange(0f, 1f)).networkSynchronized(ByteBufCodecs.FLOAT));

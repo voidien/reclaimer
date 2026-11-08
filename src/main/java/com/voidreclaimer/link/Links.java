@@ -270,7 +270,7 @@ public final class Links {
         Optional<BodyHost> wreck = restored(player.serverLevel(), at, id, FIRST_EPOCH, body, player);
         wreck.ifPresent(host -> {
             Outboxes.settled(id);
-            Wrecks.make(host);
+            Wrecks.make(host, true);
             Wrecks.setDrifting(host);
         });
         DeathMarker.point(player, id, GlobalPos.of(at.dimension(), BlockPos.containing(at.position())));

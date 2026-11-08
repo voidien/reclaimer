@@ -113,7 +113,8 @@ public final class Outboxes {
                 host.get().setRole(HostRole.WRECK);
                 Wrecks.setDrifting(host.get());
             } else if (Links.state(player).known(outbox.shell()).filter(LinkState.KnownShell::wrecked).isPresent()) {
-                Wrecks.make(host.get());
+                // A main body's wreck and a shell's look the same here, so issued parts stay out of both: a crash never makes parts.
+                Wrecks.make(host.get(), true);
                 Wrecks.setDrifting(host.get());
             }
             LOGGER.info("Shell {} was missing and has been rebuilt from the outbox", outbox.shell());

@@ -112,7 +112,7 @@ public final class BodyGameTests {
                     == BodyRules.Check.TIER_TOO_HIGH, "Mk II on a Mk I core");
 
             helper.assertTrue(Bodies.removeModule(player, HULL_STORAGE) == BodyRules.Check.OK, "remove failed");
-            helper.assertTrue(player.getInventory().contains(new ItemStack(ModItems.STORAGE_MK1.get())), "removed module not returned");
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.STORAGE_MK1.get())), "removed module not returned");
             helper.assertTrue(Bodies.removeModule(player, HULL_CORE) == BodyRules.Check.REQUIRED, "core module removed");
             helper.succeed();
         } finally {
@@ -125,15 +125,15 @@ public final class BodyGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 62_500.5, 80, 0.5);
         try {
             helper.assertTrue(Bodies.removeSection(player, "rotor_front_left") == BodyRules.Check.OK, "remove failed");
-            helper.assertTrue(player.getInventory().contains(new ItemStack(ModItems.ROTOR_ARM.get())), "section not returned");
-            helper.assertTrue(player.getInventory().contains(new ItemStack(ModItems.THRUSTER_MK1.get())), "its thruster not returned");
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.ROTOR_ARM.get())), "section not returned");
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.THRUSTER_MK1.get())), "its thruster not returned");
             helper.assertTrue(FlightStats.of(player).acceleration() == 0.0, "still thrusting without the arm");
             helper.assertTrue(Bodies.view(player).missing().size() == 1, "missing count");
             helper.assertTrue(Bodies.removeSection(player, "hull") == BodyRules.Check.REQUIRED, "core section removed");
 
             int claw = put(player, 8, new ItemStack(ModItems.TOOL_CLAW.get()));
             helper.assertTrue(Bodies.installSection(player, "rotor_front_left", claw) == BodyRules.Check.WRONG_SOCKET, "claw on a rotor socket");
-            int arm = player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.ROTOR_ARM.get()));
+            int arm = TestPlayers.slotOf(player.getInventory(), ModItems.ROTOR_ARM.get());
             helper.assertTrue(Bodies.installSection(player, "rotor_front_left", arm) == BodyRules.Check.OK, "arm not reinstalled");
             helper.assertTrue(Bodies.view(player).missing().isEmpty(), "socket still empty");
             helper.succeed();
@@ -164,13 +164,13 @@ public final class BodyGameTests {
             helper.assertTrue(body.sections().size() == 1, "drone sections stayed on a mech: " + body.sections().keySet());
             Inventory inventory = player.getInventory();
             helper.assertTrue(inventory.countItem(ModItems.ROTOR_ARM.get()) == 4, "rotor arms not returned");
-            helper.assertTrue(inventory.contains(new ItemStack(ModItems.DRONE_HULL.get())), "hull not returned");
-            helper.assertTrue(inventory.contains(new ItemStack(ModItems.DUST_SENSOR.get())), "sensor not returned with its dome");
-            helper.assertTrue(inventory.contains(new ItemStack(ModItems.THRUSTER_MK1.get())), "thruster not returned with its arm");
+            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.DRONE_HULL.get())), "hull not returned");
+            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.DUST_SENSOR.get())), "sensor not returned with its dome");
+            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.THRUSTER_MK1.get())), "thruster not returned with its arm");
             helper.assertTrue(Bodies.view(player).missing().size() == 15, "mech missing count");
 
             // The back socket takes a Drone rotor arm as a jetpack.
-            int arm = inventory.findSlotMatchingItem(new ItemStack(ModItems.ROTOR_ARM.get()));
+            int arm = TestPlayers.slotOf(inventory, ModItems.ROTOR_ARM.get());
             helper.assertTrue(Bodies.installSection(player, "back", arm) == BodyRules.Check.OK, "jetpack refused");
             helper.succeed();
         } finally {
@@ -205,7 +205,7 @@ public final class BodyGameTests {
             player.setData(ModAttachments.BODY, body);
             player.doTick();
             helper.assertTrue(Bodies.data(player).pending().isEmpty(), "leftover not handed out");
-            helper.assertTrue(player.getInventory().contains(new ItemStack(ModItems.SALVAGE_TOOL.get())), "leftover not in the inventory");
+            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.SALVAGE_TOOL.get())), "leftover not in the inventory");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
@@ -393,7 +393,7 @@ public final class BodyGameTests {
 
             put(player, 0, ItemStack.EMPTY);
             helper.assertTrue(Bodies.removeModule(player, HULL_STORAGE) == BodyRules.Check.OK, "removal refused with a free slot");
-            helper.assertTrue(inventory.contains(new ItemStack(ModItems.STORAGE_MK1.get())), "module not returned");
+            helper.assertTrue(inventory.contains(stack -> stack.is(ModItems.STORAGE_MK1.get())), "module not returned");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
