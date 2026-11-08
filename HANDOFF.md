@@ -4,7 +4,11 @@ How to pick up Void Reclaimer work in a new session. Read `CLAUDE.md` first: it 
 
 Last updated 2026-11-07.
 
-## Where things stand (2026-11-07): read this first
+## Where things stand (2026-11-08): read this first
+**Held bodies (walking on vessels) is the current track** (`space/hold`, its own `CLAUDE.md`; plan `~/.claude/plans/piped-toasting-ocean.md`): Phases 1 and 2 are done and holding is on by default. Since then: 3.1, the turned-box backend (c1472cb9); 1.9, a held body saves its hold and waits for its vessel (bc5c356d); 3.2a, the maths of an up that keeps changing (`FrameUp`, f81232bc). Next: the rest of 3.2 (a point-field hold with a continuous up, swept with 3.1's turned boxes, then the camera's capped turn), 3.3, 3.4 (ask first), Phases 4 to 6. **Compat:** `api/CarriedEntities` lets another mod's carrying stand down thrusters, the speed check and holds; Hypertubes' trips are built in (46e8f3c3), and the workshop's Phase 5 verdict is "works as-is" (`reclaimer-workshop` 5ac9529, `docs/compat/hypertubes.md`).
+
+**Playable?** The early game works, but survival can't reach the Starship items or the dust payloads: nothing in space makes rotation or Forge Energy (`docs/reachability.md`, every row but the last). The owner's chosen fix, the sunlight block (`docs/progression.md`), isn't built yet; it alone opens all four Starship items on paper.
+
 **The ship layer is on `main`** (`src/main/java/com/voidreclaimer/ship/motion`, with its own `CLAUDE.md`): our own code on Sable's public API, never Sable's code, approved by the owner on 2026-11-05 ("build 1-7"). Ship history (`ShipHistory`) and its public read (`api.ship`), the precision corrector, keeping slow ships moving and the came-to-rest event, the speed limit (200 b/s) with each ship's own limit from an addon, the sweep (`ShipSweeper`, its pure stop rules in `ShipStops`) and `debug sweep`, the ship hit event (`ShipHitEvent`), dust clouds slowing ships, and fast crashes breaking more. Since the review, a crash counts only a real stop, by each hull block's own speed, and an addon's handler that throws can't stop a physics step. The design is in `docs/design/ships-and-stations.md`, "The ship layer".
 
 **Station Anchor A1 is on `main`:** station hearts (`StationHeart`), each with its own Replicator speed; the Station Anchor block; an Anchor's share of a Station Core's drone and seat perks; unnamed stations named from `#void_reclaimer:station_name_words`; and a fourth Backup Core that waits for a free slot. A2 (the Anchor's chest and screen) and a `HoloDisplay.Mode` registry are still to build, from the owner's answers on https://claude.ai/artifact/KhE3W9rsgJfqwopuTSvWNK.
@@ -15,14 +19,14 @@ Last updated 2026-11-07.
 
 **The HUD at small GUI sizes (the T14's look at ca4efd7d):** the hint card no longer covers the docking readout (d8be1e55), and the Station Anchor's Jade lines fit (25eacb2d). Still open: the "Anchor Hadar" label over a distance number, and in deep space the left-edge marker labels overlapping each other and Jade's box at GUI 427 and 320 wide.
 
-**Full CI** last ran on 7d290028, green (2026-11-07, on the Omen). Code merges since: d8be1e55 and 25eacb2d, so the next full run is due after one more.
+**Full CI** last ran on 46e8f3c3, green in 949 s (2026-11-08, on the Omen; the T14 was told). Code merges since: f81232bc (3.2a), so the next full run is due after two more.
 
 **Next, in the owner's order:**
 1. The rest of the review (above).
 2. Station Anchor A2: its chest and screen, and its power, answered on https://claude.ai/artifact/So9v44edZemvfr7VSExQoc (db collection `answers`): FE, like the Gravity Generator. It holds only with charge, and empty means it drifts. A small upkeep always, and more over 2,000 blocks. Its screen and a chat line warn before the reserve runs out. A hit costs by its energy; the ship is pushed by what the reserve couldn't pay, then it holds again, and it holds again on its own once it has charge. Then the `HoloDisplay.Mode` registry.
 3. Debug readouts.
 4. The extras: a Helm switch for empty-ship dampeners (on by default), the Mag Clamp locking onto asteroids, ships and wrecks, a HUD warning past the safe distance, Artificial Mass and big asteroids pulling ships a little (in config), and waking a ship when a body lands or walks on it.
-5. Then the build order of 2026-11-05 (`docs/design/plans.md`, "Build order"): held bodies from Phase 2.2, paused behind the ship layer, then the foundations, the materials and the rest. The owner's component, wear and G-force answers are in `docs/design/plans.md` too.
+5. Then the build order of 2026-11-05 (`docs/design/plans.md`, "Build order"): held bodies (under way, above), then the foundations, the materials and the rest. The owner's component, wear and G-force answers are in `docs/design/plans.md` too.
 
 What was built before the ship layer, and the state on 2026-10-31 and 2026-11-02: `docs/history.md`. What is built in an area: its design doc.
 
