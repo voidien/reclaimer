@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.voidreclaimer.space.EmptySections;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.ChunkPos;
@@ -33,9 +32,15 @@ abstract class ChunkSerializerMixin {
         return biome == null || !EmptySections.leavesOut(chunk.getSections()[index], biome);
     }
 
+    @Inject(method = "write", at = @At("RETURN"))
+    private static void void_reclaimer$markLeftOutSections(ServerLevel level, ChunkAccess chunk,
+            CallbackInfoReturnable<CompoundTag> result) {
+        EmptySections.mark(level, result.getReturnValue());
+    }
+
     @Inject(method = "read", at = @At("RETURN"))
     private static void void_reclaimer$restoreLeftOutSections(ServerLevel level, PoiManager poiManager, RegionStorageInfo info,
             ChunkPos pos, CompoundTag tag, CallbackInfoReturnable<ProtoChunk> result) {
-        EmptySections.restore(level, result.getReturnValue(), tag.getList("sections", Tag.TAG_COMPOUND));
+        EmptySections.restore(level, result.getReturnValue(), tag);
     }
 }
