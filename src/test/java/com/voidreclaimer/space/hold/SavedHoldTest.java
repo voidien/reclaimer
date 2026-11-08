@@ -38,6 +38,25 @@ class SavedHoldTest {
     }
 
     @Test
+    void anExactUpComesBackAndAnOldSaveStandsAlongItsFace() {
+        Vec3 exact = new Vec3(0.3, 0.9, -0.2).normalize();
+        SavedHold saved = new SavedHold(SHIP, Direction.UP, 0.5, new Vec3(2, 3, 4), Vec3.ZERO, true, true, 0.0, false, exact);
+        assertEquals(saved, roundTrip(saved));
+        assertEquals(exact, roundTrip(saved).exactUp());
+        CompoundTag old = (CompoundTag) SavedHold.CODEC.encodeStart(NbtOps.INSTANCE, saved).getOrThrow();
+        old.remove("exact_up");
+        assertEquals(new Vec3(0, 1, 0), SavedHold.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow().exactUp(), "a save from before 3.2");
+        CompoundTag garbled = (CompoundTag) SavedHold.CODEC.encodeStart(NbtOps.INSTANCE, saved).getOrThrow();
+        garbled.putString("exact_up", "sideways");
+        assertEquals(new Vec3(0, 1, 0), SavedHold.CODEC.parse(NbtOps.INSTANCE, garbled).getOrThrow().exactUp(), "an unreadable one");
+        assertEquals(new Vec3(-1, 0, 0), new SavedHold(SHIP, Direction.WEST, 0.5, Vec3.ZERO, Vec3.ZERO, false, true, 0.0, false, Vec3.ZERO).exactUp());
+        assertEquals(new Vec3(-1, 0, 0), new SavedHold(SHIP, Direction.WEST, 0.5, Vec3.ZERO, Vec3.ZERO, false, true, 0.0, false,
+                new Vec3(Double.NaN, 0, 0)).exactUp());
+        assertEquals(0.0, new SavedHold(SHIP, Direction.UP, 0.5, Vec3.ZERO, Vec3.ZERO, false, true, 0.0, false,
+                new Vec3(0, 3, 4)).exactUp().distanceTo(new Vec3(0, 0.6, 0.8)), 1.0E-12, "made unit long");
+    }
+
+    @Test
     void aGoneShipOrAMovedBodyDropsAtOnce() {
         for (boolean loaded : new boolean[] {true, false}) {
             assertEquals(SavedHold.Step.DROP, SavedHold.step(true, loaded, false, 0));

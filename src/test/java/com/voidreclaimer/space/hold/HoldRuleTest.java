@@ -53,6 +53,42 @@ class HoldRuleTest {
     }
 
     @Test
+    void aPointFieldsFrameCarriesItsWayExactly() {
+        net.minecraft.world.phys.Vec3 away = new net.minecraft.world.phys.Vec3(0.3, 2.0, -0.4);
+        HoldRule.Frame frame = HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.UP, 0.05, away)), null);
+        assertEquals(Direction.UP, frame.up());
+        assertEquals(0.0, frame.exact().subtract(away.normalize()).length(), EPS, "the way, unit long: " + frame.exact());
+        // Two point fields on one face: their ways add, each by how hard it pulls.
+        HoldRule.Frame two = HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.UP, 0.03, new net.minecraft.world.phys.Vec3(1, 1, 0)),
+                new HoldRule.Pull(SHIP, Direction.UP, 0.01, new net.minecraft.world.phys.Vec3(-1, 1, 0))), null);
+        net.minecraft.world.phys.Vec3 expected = new net.minecraft.world.phys.Vec3(1, 1, 0).normalize().scale(0.03)
+                .add(new net.minecraft.world.phys.Vec3(-1, 1, 0).normalize().scale(0.01)).normalize();
+        assertEquals(0.0, two.exact().subtract(expected).length(), EPS, "the ways by strength: " + two.exact());
+        // A plane field's way is its face.
+        assertEquals(new net.minecraft.world.phys.Vec3(-1, 0, 0), HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.WEST, 0.05)), null).exact());
+    }
+
+    @Test
+    void aKeptFrameTakesItsFieldsWayNow() {
+        HoldRule.Frame held = new HoldRule.Frame(SHIP, Direction.UP, 0.05, new net.minecraft.world.phys.Vec3(0, 1, 0));
+        net.minecraft.world.phys.Vec3 now = new net.minecraft.world.phys.Vec3(0.5, 1, 0);
+        HoldRule.Frame frame = HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.UP, 0.05, now),
+                new HoldRule.Pull(SHIP, Direction.EAST, 0.052, new net.minecraft.world.phys.Vec3(1, 0.9, 0))), held);
+        assertEquals(Direction.UP, frame.up(), "kept: the other face is not clearly harder");
+        assertEquals(0.0, frame.exact().subtract(now.normalize()).length(), EPS, "the kept frame's way is its field's now: " + frame.exact());
+    }
+
+    @Test
+    void aWayWithNoLengthIsTheFace() {
+        assertEquals(new net.minecraft.world.phys.Vec3(0, 0, 1), HoldRule.unitOr(net.minecraft.world.phys.Vec3.ZERO, Direction.SOUTH));
+        assertEquals(new net.minecraft.world.phys.Vec3(0, -1, 0), HoldRule.unitOr(new net.minecraft.world.phys.Vec3(Double.NaN, 1, 0), Direction.DOWN));
+        assertEquals(new net.minecraft.world.phys.Vec3(1, 0, 0), HoldRule.unitOr(new net.minecraft.world.phys.Vec3(Double.POSITIVE_INFINITY, 0, 0), Direction.EAST));
+        assertEquals(new net.minecraft.world.phys.Vec3(0, 1, 0),
+                HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.UP, 0.05, net.minecraft.world.phys.Vec3.ZERO)), null).exact(),
+                "a body at a point field's very centre stands along the face");
+    }
+
+    @Test
     void equalPullsGoTheSameWayInAnyOrder() {
         HoldRule.Frame one = HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.WEST, 0.08), new HoldRule.Pull(SHIP, Direction.DOWN, 0.08)), null);
         HoldRule.Frame two = HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.DOWN, 0.08), new HoldRule.Pull(SHIP, Direction.WEST, 0.08)), null);

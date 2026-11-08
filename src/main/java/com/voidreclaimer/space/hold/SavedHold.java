@@ -15,9 +15,21 @@ import net.minecraft.world.phys.Vec3;
  * @param fall         how far it had fallen along down since it last stood, for the sound of its landing
  * @param leavePosted  a {@code BodyHoldEvent.Leave} was posted when its ship went (a hold of the rule's own whose ship unloaded under it):
  *                     an {@code Enter} is posted when it is held again, and none of its leaving is posted twice
+ * @param exactUp      up exactly ({@link Hold#exactUp}), a unit vector; a save from before it was kept, or one with no length, loads
+ *                     {@code up}'s axis
  */
 public record SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded, boolean byRule, double fall,
-        boolean leavePosted) {
+        boolean leavePosted, Vec3 exactUp) {
+    public SavedHold {
+        exactUp = HoldRule.unitOr(exactUp, up);
+    }
+
+    /** A hold straight along its face {@code up}, as every plane field's is. */
+    public SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded, boolean byRule, double fall,
+            boolean leavePosted) {
+        this(ship, up, pull, feet, velocity, grounded, byRule, fall, leavePosted, HoldRule.axis(up));
+    }
+
     public static final Codec<SavedHold> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("ship").forGetter(SavedHold::ship),
             Direction.CODEC.fieldOf("up").forGetter(SavedHold::up),
@@ -27,7 +39,9 @@ public record SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 ve
             Codec.BOOL.optionalFieldOf("grounded", false).forGetter(SavedHold::grounded),
             Codec.BOOL.optionalFieldOf("by_rule", true).forGetter(SavedHold::byRule),
             Codec.DOUBLE.optionalFieldOf("fall", 0.0).forGetter(SavedHold::fall),
-            Codec.BOOL.optionalFieldOf("leave_posted", false).forGetter(SavedHold::leavePosted)).apply(instance, SavedHold::new));
+            Codec.BOOL.optionalFieldOf("leave_posted", false).forGetter(SavedHold::leavePosted),
+            // Absent in a save from before 3.2, or unreadable: the compact constructor gives it up's axis.
+            Vec3.CODEC.lenientOptionalFieldOf("exact_up", Vec3.ZERO).forGetter(SavedHold::exactUp)).apply(instance, SavedHold::new));
 
     /** Ticks a body waits for a ship that isn't loaded, before it gives up and floats free: a ship near a loaded body loads in far less. */
     public static final int WAIT_UNLOADED = 600;
@@ -54,7 +68,8 @@ public record SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 ve
 
     /** What is saved of {@code hold} now; {@code leavePosted} when its leaving has just been posted. */
     public static SavedHold of(Hold hold, boolean leavePosted) {
-        return new SavedHold(hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded, hold.byRule, hold.localFall, leavePosted);
+        return new SavedHold(hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded, hold.byRule, hold.localFall, leavePosted,
+                hold.exactUp);
     }
 
     /**

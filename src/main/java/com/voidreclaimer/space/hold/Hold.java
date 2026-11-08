@@ -12,6 +12,12 @@ import net.minecraft.world.phys.Vec3;
 public final class Hold {
     public final UUID ship;
     public final Direction up;
+    /**
+     * Up exactly, a unit vector in the ship's coordinates (plan step 3.2): {@link #up}'s axis on a plane field, away from the centre on a
+     * point field, so it turns smoothly as the body goes round. Set by the hold rule each tick ({@link Holds#decide}), saved, and sent to
+     * the players who see the body. Nothing moves the body by it yet: the frame's sweep is still along {@link #up}.
+     */
+    public Vec3 exactUp;
     /** The pull toward the surface, in blocks per tick squared. */
     public double pull;
     /** The feet, in the ship's plot coordinates. */
@@ -69,6 +75,7 @@ public final class Hold {
         this.up = up;
         this.pull = pull;
         this.feet = feet;
+        this.exactUp = upVector();
     }
 
     /** A unit vector along up, in the ship's coordinates. */
