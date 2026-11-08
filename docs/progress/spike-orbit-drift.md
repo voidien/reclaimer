@@ -1,4 +1,0 @@
-## Black hole spike (a): a Sable ship holds an orbit (the owner's order, 2026-11-08)
-- `BlackHoleSpikeGameTests.blackHoleOrbitBench` (aero, a bench: it runs only when named, never in CI). A 3 x 3 iron ship starts 40 blocks from a point with a circular orbit's speed (25 b/s, a lap in about 10 s). Each tick it gains an inverse-square pull toward the point through `RigidBodyHandle.addLinearAndAngularVelocity`, with dust drag off for the run.
-- **Result:** the radius ran 39.39 to 40.65 blocks, the same on every one of four laps, with no drift out of the plane. Sable plus a per-tick pull holds an orbit, so the real pull can be a ship-layer step with no orbit assist. Recorded in `docs/design/plans.md`; listed in `docs/debug-commands.md`.
-- **Fault check:** with the pull removed the bench fails. The ship flew out of the forced chunks and was unloaded within 56 ticks, which shows an orbiting station needs its chunks kept loaded.

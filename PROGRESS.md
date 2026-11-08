@@ -1569,6 +1569,17 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 - **Known issue:** the ray stops at the first block, so a world block between the two (a glass roof, say) hides a hull above it. The body's own charging has the same rule.
 - **The Backup Core too** (the owner's yes, 2026-11-08): its sunlight charging and its screen's "no sun" line read through `Sunlight.at`, so a core under a ship's hull stops charging. The shade test puts a core under the roof too: it charged nothing there and charged again once the ship moved off. Fault caught: the core on the old light.
 
+## Black hole spike (b): the Interstellar look (the owner's order, 2026-11-08)
+- `client/render/BlackHoleLook` draws a preview black hole on the client only, placed by `/vrphoto blackhole here <radius>` and cleared by `blackhole clear` (listed in `docs/debug-commands.md`). It uses plain quads in a level-render event, with no shaders (Iris is unsupported) and no chunk-render mixins (Sodium).
+- **The shape:** a black shadow; a flat accretion disk reaching close to the shadow, its near half crossing in front and its far half hidden behind; the bent image of the far side as smooth arcs over and under the shadow; a thin bright ring at the shadow's edge; streaks swirling inward; and the side turning toward the viewer brighter. Far off it is drawn nearer at the same size on screen, as wreck beacons are.
+- **Found:** vanilla's additive `lightning` type drew nothing in this event, so the glow uses our own additive type built from vanilla's states (`Glow`). Normal alpha blending let the dim near half darken the arcs behind it.
+- **Checked in the client** (shots in `docs/images/black-hole-spike-level.png` and `-above.png`), from just above the disk's plane and from about 35 degrees above. Still to tune for the real render: the near half over the shadow is faint. Recorded in `docs/design/plans.md`.
+
+## Black hole spike (a): a Sable ship holds an orbit (the owner's order, 2026-11-08)
+- `BlackHoleSpikeGameTests.blackHoleOrbitBench` (aero, a bench: it runs only when named, never in CI). A 3 x 3 iron ship starts 40 blocks from a point with a circular orbit's speed (25 b/s, a lap in about 10 s). Each tick it gains an inverse-square pull toward the point through `RigidBodyHandle.addLinearAndAngularVelocity`, with dust drag off for the run.
+- **Result:** the radius ran 39.39 to 40.65 blocks, the same on every one of four laps, with no drift out of the plane. Sable plus a per-tick pull holds an orbit, so the real pull can be a ship-layer step with no orbit assist. Recorded in `docs/design/plans.md`; listed in `docs/debug-commands.md`.
+- **Fault check:** with the pull removed the bench fails. The ship flew out of the forced chunks and was unloaded within 56 ticks, which shows an orbiting station needs its chunks kept loaded.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
