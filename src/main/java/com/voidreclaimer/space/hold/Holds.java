@@ -596,7 +596,7 @@ public final class Holds {
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;
         hold.velocity = HeldWalk.step(hold.velocity, wish, up, stoodBefore, friction, player.getSpeed(), airSpeed, hold.pull,
-                velocity -> walkSweep(player, hold, velocity, stoodBefore));
+                velocity -> climbSweep(player, hold, velocity, stoodBefore));
         if (!player.level().isClientSide()) {
             fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
         }
@@ -605,6 +605,41 @@ public final class Holds {
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(
                     new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity));
         }
+    }
+
+    /**
+     * A walking player's move, on a ladder as vanilla's climbs one along the frame's up (plan step 2.8): its speed capped going in, held
+     * still along up while sneaking, and up the ladder after the move when it pushes into something or holds jump. Its fall is forgotten.
+     */
+    private static Vec3 climbSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
+        Vec3 up = hold.upVector();
+        boolean climbing = climbing(player, hold);
+        if (climbing) {
+            hold.localFall = 0.0;
+            velocity = HeldWalk.climb(velocity, up, player.isShiftKeyDown());
+        }
+        Vec3 kept = walkSweep(player, hold, velocity, stood);
+        boolean pushing = player.horizontalCollision || ((com.voidreclaimer.mixin.LivingEntityJumpingAccessor) player).void_reclaimer$jumping();
+        return pushing && climbing(player, hold) ? HeldWalk.climbUp(kept, up) : kept;
+    }
+
+    /**
+     * Whether a held body is on a ladder in its frame: the block its feet are in, in the ship's coordinates, is one a living thing climbs
+     * (NeoForge's {@code isLadder}), standing square to the frame's up. Vanilla's own check looks at the world block where the body is
+     * drawn, never a ship's.
+     */
+    static boolean climbing(LivingEntity entity, Hold hold) {
+        if (entity.isSpectator()) {
+            return false;
+        }
+        BlockPos at = BlockPos.containing(hold.feet.add(hold.upVector().scale(1.0E-3)));
+        BlockState state = entity.level().getBlockState(at);
+        if (!state.isLadder(entity.level(), at, entity)) {
+            return false;
+        }
+        Direction facing = state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                ? state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) : null;
+        return HeldWalk.climbsAlong(facing, hold.up);
     }
 
     /**

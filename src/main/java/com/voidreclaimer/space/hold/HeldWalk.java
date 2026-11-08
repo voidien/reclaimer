@@ -1,6 +1,9 @@
 package com.voidreclaimer.space.hold;
 
 import java.util.function.UnaryOperator;
+import javax.annotation.Nullable;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -94,6 +97,40 @@ public final class HeldWalk {
         double along = velocity.dot(up);
         Vec3 jumped = velocity.add(up.scale(power - along));
         return sprinting && forward != null ? jumped.add(forward.scale(SPRINT_JUMP)) : jumped;
+    }
+
+    /** Vanilla's cap on a climber's speed across up and down along it. */
+    public static final double CLIMB_CAP = 0.15f;
+    /** Vanilla's speed up a ladder for a climber pushing into it or jumping. */
+    public static final double CLIMB_SPEED = 0.2;
+
+    /**
+     * Whether a ladder facing {@code facing} (null for a climbable block with no facing, such as vines) can be climbed in a frame whose up
+     * is {@code up}: only one standing square to up, so it runs along up. One facing along up lies flat on the floor or the ceiling.
+     */
+    public static boolean climbsAlong(@Nullable Direction facing, Direction up) {
+        return facing == null || facing.getAxis() != up.getAxis();
+    }
+
+    /**
+     * A climber's speed going into the move, as vanilla's {@code handleOnClimbable} along the frame's up: each axis across up capped at
+     * {@link #CLIMB_CAP}, down along up no faster than that, and none at all while it holds on ({@code holdOn}, sneaking).
+     */
+    public static Vec3 climb(Vec3 velocity, Vec3 up, boolean holdOn) {
+        double along = velocity.dot(up);
+        Vec3 across = velocity.subtract(up.scale(along));
+        across = new Vec3(Mth.clamp(across.x, -CLIMB_CAP, CLIMB_CAP), Mth.clamp(across.y, -CLIMB_CAP, CLIMB_CAP),
+                Mth.clamp(across.z, -CLIMB_CAP, CLIMB_CAP));
+        along = Math.max(along, -CLIMB_CAP);
+        if (holdOn && along < 0.0) {
+            along = 0.0;
+        }
+        return across.add(up.scale(along));
+    }
+
+    /** After a climber's move, pushing into something or jumping: its speed along up becomes {@link #CLIMB_SPEED}, as vanilla's. */
+    public static Vec3 climbUp(Vec3 velocity, Vec3 up) {
+        return velocity.add(up.scale(CLIMB_SPEED - velocity.dot(up)));
     }
 
     /**
