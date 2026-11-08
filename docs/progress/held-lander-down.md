@@ -1,3 +1,4 @@
 ## Held bodies 2.9a: a Landing Module brakes along the pull (2026-11-08)
 - `Landers.brake` holds the fall along `ThrusterFlight.down` (the field's pull in deep space, world down elsewhere) instead of world −Y, so in a Gravity Generator's field pulling toward a wall the brake holds the fall toward that wall. The ground is measured by a clip along down from the box's face toward it (`Landers.reachToward`); straight down this is the old bottom-centre clip exactly.
 - Pure `Landers.holdFall` and `reachToward`, unit tested in `LandersTest` (a wall's pull, 45°, straight down as before, rising left alone).
+- GameTest `GravityGameTests.aLandingModuleBrakesAFallTowardAWall` (X 292_600): in a wall field 3.2 blocks from the wall, a fall of 1.0 a tick toward it is held to 0.263 (0.15 + 0.85 x 3.2/24), the speed along the wall is untouched, and a body with no module is not braked. Fault-checked: world-down in `brake` is caught.

@@ -302,6 +302,47 @@ public final class GravityGameTests {
         });
     }
 
+    /**
+     * A Landing Module brakes a fall toward a wall in a wall field, along the field's own down (held bodies, plan step 2.9): the speed
+     * toward the wall is held, the speed along the wall is left alone, and with no module nothing is held.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLandingModuleBrakesAFallTowardAWall(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(292_600, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -3, -3), pos.offset(-1, 5, 3))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.EAST, GravityMode.PLANE, 8, 1.0);
+            double wall = pos.getX();
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(generator.isLit(), "the generator is dark");
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, wall + 3.5, pos.getY() + 3, pos.getZ() - 1.5);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.starter());
+                com.voidreclaimer.space.ZeroGravity.update(player);
+                double weight = com.voidreclaimer.flight.ThrusterFlight.weight(player);
+                helper.assertTrue(weight > 0.0, "by the wall a body has no weight");
+                double top = 1.0;
+                Vec3 falling = new Vec3(-top, 0.25, 0.0);
+                Vec3 free = com.voidreclaimer.flight.Landers.brake(player, falling, top, weight);
+                helper.assertTrue(free.distanceTo(falling) < 1.0E-9, "a body with no module was braked to " + free);
+
+                var view = com.voidreclaimer.body.Bodies.view(player);
+                var mount = view.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.UTILITY).findFirst().orElseThrow();
+                com.voidreclaimer.body.Bodies.store(player, view.data().withModule(mount, new ItemStack(ModItems.LANDING_MODULE.get())));
+                Vec3 held = com.voidreclaimer.flight.Landers.brake(player, falling, top, weight);
+                VoidReclaimer.LOGGER.info("LANDER wall: {} became {}", falling, held);
+                helper.assertTrue(-held.x < top - 0.5, "the fall toward the wall stayed at " + -held.x);
+                helper.assertTrue(Math.abs(held.y - falling.y) < 1.0E-9 && Math.abs(held.z) < 1.0E-9, "the speed along the wall changed: " + held);
+                TestPlayers.remove(player);
+                clear(level, pos, 8);
+                helper.succeed();
+            });
+        });
+    }
+
     /** A point field pulls an item and an XP orb in toward the generator from either side, and leaves alone what is outside it. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aPointFieldPullsItemsAndXpInward(GameTestHelper helper) {
