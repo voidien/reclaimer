@@ -131,4 +131,30 @@ class BodyBoxesTurnTest {
         assertFalse(landed.grounded(new Vec3(0, 1, 0), Math.cos(Math.toRadians(20))), "the world's up is 30 degrees off the deck's");
         assertEquals(1.0, landed.move().length(), 1e-6, "it fell the 1.0 between it and the deck");
     }
+
+    /**
+     * A body stood along a point field's way leans off the level deck under it, by up to 45 degrees and the switching margin, as the face
+     * that holds it is the nearest (held bodies, plan step 3.2c). Its turned box lands on the deck's axis blocks by a corner or an edge,
+     * and still stands along its own up, with the margin the sweep will ask (50 degrees).
+     */
+    @Test
+    void aLeaningBodyStandsOnALevelDeck() {
+        List<Box> floor = blocks(-4, 0, -4, 4, 0, 4);
+        double steepest = Math.cos(Math.toRadians(50));
+        for (Vector3d about : List.of(new Vector3d(0, 0, 1), new Vector3d(1, 0, 1).normalize(), new Vector3d(1, 0, -0.3).normalize())) {
+            for (double degrees : new double[] {10, 30, 45}) {
+                Quaterniond lean = new Quaterniond().rotationAxis(Math.toRadians(degrees), about.x, about.y, about.z);
+                Vector3d u = lean.transform(new Vector3d(0, 1, 0));
+                Vec3 up = new Vec3(u.x, u.y, u.z);
+                Vec3 feet = new Vec3(0.3, 2.5, 0.2);
+                Vec3 middle = feet.add(up.scale(0.9));
+                Box body = new Box("body", new Vector3d(middle.x, middle.y, middle.z), new Vector3d(0.3, 0.9, 0.3), lean);
+                BodyBoxes.Moved landed = BodyBoxes.move(List.of(body), floor, up.scale(-3.0));
+                String what = degrees + " degrees about " + about + ": " + landed.normals();
+                assertTrue(landed.move().length() < 3.0 - 1e-6, "stopped by the deck, " + what);
+                assertTrue(landed.grounded(up, steepest), "stands along its own up, " + what);
+                assertFalse(landed.grounded(up.scale(-1), steepest), "not along its down, " + what);
+            }
+        }
+    }
 }
