@@ -17,7 +17,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i044) **The drive half has no core:** a charge lasts about 79 s, about 1.5 km. A core mount on the neck would fix that, against "the saucer has the core".
 - (i116) **Seat charge after the seat is gone:** breaking the seat while linked still charges at the seat rate; decide whether it should stop.
 - (i140) **The Diversified log still introduces the Backup Core** (`ModLangProvider`, its log text), which now opens at First Dust. A lore rewrite is yours to word; until then it reads out of order.
-- (i149) **The sunlight block is the one gate left before Starship.** On paper, the owner's plan plus its rotation opens everything up to the late items, so building it next would make survival reach Starship.
 
 ### Debug tools
 

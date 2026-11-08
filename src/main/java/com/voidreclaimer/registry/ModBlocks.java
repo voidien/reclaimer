@@ -422,6 +422,12 @@ public final class ModBlocks {
                     com.voidreclaimer.machine.QuantumReceiverBlockEntity.class, ModBlockEntities.QUANTUM_RECEIVER::get),
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** The Solar Tracker: rotation from sunlight, the first rotation source in space. */
+    public static final DeferredBlock<com.voidreclaimer.machine.MachineBlock<com.voidreclaimer.machine.SolarTrackerBlockEntity>> SOLAR_TRACKER =
+            BLOCKS.registerBlock("solar_tracker", properties -> new com.voidreclaimer.machine.MachineBlock<>(properties,
+                    com.voidreclaimer.machine.SolarTrackerBlockEntity.class, ModBlockEntities.SOLAR_TRACKER::get),
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),
                 BlockBehaviour.Properties.of().mapColor(color).strength(3.0f, 12.0f).sound(SoundType.STONE));

@@ -272,6 +272,8 @@ class Graph:
             changed = False
             if '@ROT' not in have and STEAM <= have and have & BOILER_HEAT:
                 have.add('@ROT')
+            if '@ROT' not in have and OURS + 'solar_tracker' in have:
+                have.add('@ROT')
                 changed = True
             # Our Heater: heated on Carbon Flakes, superheated on Forge Energy (a Crafts & Additions alternator turning).
             if '@HEATED' not in have and {OURS + 'heater', OURS + 'carbon_flakes'} <= have:
