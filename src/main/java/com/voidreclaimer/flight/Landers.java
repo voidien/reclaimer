@@ -44,24 +44,39 @@ public final class Landers {
         return touchdown + Math.max(0.0, top - touchdown) * Mth.clamp(height / lander.brakeHeight(), 0.0, 1.0);
     }
 
-    /** {@code velocity} with the fall held to what the ground under the body allows. Only where there is weight: in zero-G nothing is falling. */
+    /**
+     * {@code velocity} with the fall held to what the ground under the body allows. Only where there is weight: in zero-G nothing is
+     * falling. The fall is along the weight's own down ({@link ThrusterFlight#down}), so in a Gravity Generator's field pulling toward a
+     * wall the brake holds the fall toward that wall (held bodies, plan step 2.9).
+     */
     public static Vec3 brake(Player player, Vec3 velocity, double top, double weight) {
-        if (weight <= 0.0 || velocity.y >= 0.0) {
+        Vec3 down = ThrusterFlight.down(player);
+        if (weight <= 0.0 || velocity.dot(down) <= 0.0) {
             return velocity;
         }
         ModuleStats.Lander lander = of(player);
         if (lander == null) {
             return velocity;
         }
-        double limit = fastestFall(heightAboveGround(player, lander.brakeHeight()), lander, top);
-        return -velocity.y > limit ? new Vec3(velocity.x, -limit, velocity.z) : velocity;
+        return holdFall(velocity, down, fastestFall(heightAboveGround(player, down, lander.brakeHeight()), lander, top));
     }
 
-    /** Clear air under the body's middle, up to {@code reach}. A ship's deck and water count as ground. */
-    private static double heightAboveGround(Player player, double reach) {
+    /** {@code velocity} with its share along {@code down}, a unit vector, no faster than {@code limit}; the rest of it is left alone. */
+    public static Vec3 holdFall(Vec3 velocity, Vec3 down, double limit) {
+        double falling = velocity.dot(down);
+        return falling > limit ? velocity.subtract(down.scale(falling - limit)) : velocity;
+    }
+
+    /** How far {@code box}'s face toward {@code down}, a unit vector, is from its middle: half its height straight down. */
+    public static double reachToward(AABB box, Vec3 down) {
+        return (Math.abs(down.x) * box.getXsize() + Math.abs(down.y) * box.getYsize() + Math.abs(down.z) * box.getZsize()) / 2.0;
+    }
+
+    /** Clear air from the body's face toward {@code down}, along it from under its middle, up to {@code reach}. A ship's deck and water count as ground. */
+    private static double heightAboveGround(Player player, Vec3 down, double reach) {
         AABB box = player.getBoundingBox();
-        Vec3 from = new Vec3(box.getCenter().x, box.minY, box.getCenter().z);
-        BlockHitResult hit = player.level().clip(new ClipContext(from, from.subtract(0.0, reach, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
-        return hit.getType() == HitResult.Type.MISS ? reach : from.y - hit.getLocation().y;
+        Vec3 from = box.getCenter().add(down.scale(reachToward(box, down)));
+        BlockHitResult hit = player.level().clip(new ClipContext(from, from.add(down.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
+        return hit.getType() == HitResult.Type.MISS ? reach : from.distanceTo(hit.getLocation());
     }
 }
