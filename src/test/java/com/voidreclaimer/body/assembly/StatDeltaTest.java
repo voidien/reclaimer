@@ -75,6 +75,9 @@ class StatDeltaTest {
     void aBodyBelowTheShipHasNoTurnRow() {
         assertTrue(StatDelta.between(stats(1f, 0.03, 12f), stats(2f, 0.03, 12f)).stream().noneMatch(r -> r.key().equals("turn")),
                 "a Drone faces where it looks");
+        // A frame swap from a Mech to a Ship has a turn speed after but none before: no "Infinity > 45" row.
+        assertTrue(StatDelta.between(stats(80f, 0.03, 12f), ship(80f, 1.5f)).stream().noneMatch(r -> r.key().equals("turn")),
+                "a Mech becoming a Ship");
     }
 
     private static StatDelta.Row turn(List<StatDelta.Row> rows) {
