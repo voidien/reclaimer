@@ -708,6 +708,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
         add(ModItems.SOLAR_TRACKER_MK2.get(), "Solar Tracker Mk II");
         add(ModItems.STEAM_TURBINE.get(), "Steam Turbine");
+        add(ModItems.SOLAR_PANEL.get(), "Solar Panel");
+        add("message.void_reclaimer.solar_panel.state", "Solar Panel: making %s FE a tick, holding %s of %s FE");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
         }
@@ -1034,6 +1036,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.slurry", "Bio-Nutrient Slurry: %s / %s mB");
         add("goggles.void_reclaimer.receiver.shell", "Dyson shell: %s of %s Shell Truss Modules");
         add("goggles.void_reclaimer.solar_tracker.sunlight", "Sunlight: %s%% of full");
+        add("goggles.void_reclaimer.solar_panel.sunlight", "Sunlight: %s%% of full, %s FE a tick");
+        add("goggles.void_reclaimer.solar_panel.dark", "No sunlight reaches it: it makes nothing");
         add("goggles.void_reclaimer.steam_turbine.water", "Water: %s of %s mB");
         add("goggles.void_reclaimer.steam_turbine.fuel", "Fuel: %s waiting, %s s left on this one");
         add("goggles.void_reclaimer.steam_turbine.dry", "No water: it needs ice to melt");

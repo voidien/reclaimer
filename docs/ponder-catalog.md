@@ -57,6 +57,7 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `terraforming_spire` | The tower's shape and what a pulse burns |
 | `airship_propeller` | Rotation and thin air |
 | `fabricator` | Queuing from what the body carries, the output and pipes; worth a scene once its screen lands |
+| `solar_panel` | Open sky above it, a Heater or Charging Pad touching it, and a cable pulling from it |
 | `steam_turbine` | Ice and Carbon Flakes in by funnel, the tank filling, and why it stops |
 | `solar_tracker_mk2` | Upgrading a tracker with a High-Output Solar Sail, and one Mk II turning an alternator |
 | `solar_tracker` | The first rotation: open sky above it turns a press, a roof stops it, and an alternator on it gives the first Forge Energy |

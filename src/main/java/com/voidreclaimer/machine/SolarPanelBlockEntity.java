@@ -1,0 +1,224 @@
+package com.voidreclaimer.machine;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.core.BackupCoreBlockEntity;
+import com.voidreclaimer.registry.ModBlockEntities;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+
+/**
+ * A Solar Panel: it reads the effective sky light above it once a second, as a Backup Core and the Solar Trackers do, and makes
+ * {@code solarPanelFePerTick} in deep space's sun, less in dimmer light ({@link SolarPanelRules}), into a {@code solarPanelBuffer}
+ * buffer. Touching panels share what they hold, so a layer of them is one source. Each tick it pushes what it holds into every
+ * touching block that takes Forge Energy, and cables can also pull from it. Nothing from outside can be put in.
+ */
+public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
+    private static final String ENERGY = "energy";
+    /** Ticks between looks at the light, and between checks of what the goggles show. */
+    private static final int REFRESH_TICKS = 20;
+
+    private final IEnergyStorage energy = new Energy();
+    private int stored;
+    /** The effective sky light it last made energy by; -1 until it first looks. */
+    private int light = -1;
+    /** What the client was last sent for the goggles, so an unchanged panel sends nothing. */
+    private int sent = -1;
+
+    public SolarPanelBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.SOLAR_PANEL.get(), pos, state);
+    }
+
+    /** Forge Energy out: cables can pull it; nothing goes in. */
+    public IEnergyStorage energy() {
+        return energy;
+    }
+
+    public int storedEnergy() {
+        return stored;
+    }
+
+    public int energyCapacity() {
+        return Config.SOLAR_PANEL_BUFFER.get();
+    }
+
+    /** The effective sky light it makes energy by, 0 to 15. */
+    public int light() {
+        return Math.max(0, light);
+    }
+
+    /** Forge Energy it makes each tick in the light it has now. */
+    public int generation() {
+        return Config.isEnabled("solarPanel") ? SolarPanelRules.gain(light(), Config.SOLAR_PANEL_FE_PER_TICK.get()) : 0;
+    }
+
+    /** Reads the light again. The server's tick calls it once a second. */
+    public void refresh() {
+        if (level != null && !level.isClientSide) {
+            light = BackupCoreBlockEntity.skyLight(level, worldPosition);
+        }
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, SolarPanelBlockEntity panel) {
+        if (panel.light < 0 || level.getGameTime() % REFRESH_TICKS == 0) {
+            panel.refresh();
+        }
+        int before = panel.stored;
+        panel.stored = SolarPanelRules.charge(panel.stored, panel.generation(), panel.energyCapacity());
+        panel.share(level, pos);
+        panel.push(level, pos);
+        if (panel.stored != before) {
+            panel.setChanged();
+        }
+        if (level.getGameTime() % REFRESH_TICKS == 0) {
+            int shown = java.util.Objects.hash(panel.light(), panel.stored / 100);
+            if (shown != panel.sent) {
+                panel.sent = shown;
+                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /**
+     * Hands power on to each touching panel with less, half the difference as touching ship lights do ({@code LightPower.share}),
+     * so a layer of panels evens out and is one source: a machine or a cable on any panel of it draws on all of them (the owner's
+     * idea of 2026-11-08). Power only runs downhill, never back and forth.
+     */
+    private void share(Level level, BlockPos pos) {
+        for (Direction side : Direction.values()) {
+            if (stored <= 1) {
+                return;
+            }
+            BlockPos next = pos.relative(side);
+            if (level.isLoaded(next) && level.getBlockEntity(next) instanceof SolarPanelBlockEntity other) {
+                int moved = com.voidreclaimer.hull.LightPower.share(stored, other.stored, other.energyCapacity() - other.stored);
+                if (moved > 0) {
+                    stored -= moved;
+                    other.stored += moved;
+                    other.setChanged();
+                }
+            }
+        }
+    }
+
+    /** Hands what it holds to every touching block that takes Forge Energy. A panel takes none this way: panels share by {@link #share}. */
+    void push(Level level, BlockPos pos) {
+        for (Direction side : Direction.values()) {
+            if (stored <= 0) {
+                return;
+            }
+            IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos.relative(side), side.getOpposite());
+            if (target != null && target.canReceive()) {
+                stored -= Math.max(0, Math.min(stored, target.receiveEnergy(stored, false)));
+            }
+        }
+    }
+
+    /** What a right-click says. */
+    public Component readout() {
+        return Component.translatable("message.void_reclaimer.solar_panel.state", generation(), stored, energyCapacity())
+                .withStyle(generation() > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<Component> tooltip, boolean isPlayerSneaking) {
+        for (Component line : goggleLines()) {
+            tooltip.add(Component.literal("    ").append(line));
+        }
+        return true;
+    }
+
+    /** The goggle lines without their title, for Jade, which has the block's name already. */
+    @Override
+    public void addMachineLines(java.util.List<Component> lines) {
+        java.util.List<Component> all = goggleLines();
+        lines.addAll(all.subList(1, all.size()));
+    }
+
+    /** The goggle lines: a title, then the light and what it makes, and the buffer. */
+    public java.util.List<Component> goggleLines() {
+        Component sun = light() > 0
+                ? Component.translatable("goggles.void_reclaimer.solar_panel.sunlight", Math.round(SolarOutput.share(light()) * 100f), generation())
+                        .withStyle(ChatFormatting.GRAY)
+                : Component.translatable("goggles.void_reclaimer.solar_panel.dark").withStyle(ChatFormatting.GOLD);
+        return java.util.List.of(Component.translatable("block.void_reclaimer.solar_panel"), sun,
+                Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** The client gets what the goggles show: the light and the buffer. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putInt("sky_light", light());
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        super.handleUpdateTag(tag, registries);
+        light = tag.getInt("sky_light");
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt(ENERGY, stored);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        stored = Math.max(0, tag.getInt(ENERGY));
+    }
+
+    private final class Energy implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            int taken = Math.max(0, Math.min(maxExtract, stored));
+            if (!simulate && taken > 0) {
+                stored -= taken;
+                setChanged();
+            }
+            return taken;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return energyCapacity();
+        }
+
+        @Override
+        public boolean canExtract() {
+            return true;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return false;
+        }
+    }
+}

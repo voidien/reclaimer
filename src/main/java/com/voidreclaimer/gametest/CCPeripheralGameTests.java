@@ -220,6 +220,25 @@ public final class CCPeripheralGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSolarPanelIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(330_008, 80, 8);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            com.voidreclaimer.compat.cc.SolarPanelPeripheral lua = new com.voidreclaimer.compat.cc.SolarPanelPeripheral();
+            var panel = place(level, pos, ModBlocks.SOLAR_PANEL.get(), com.voidreclaimer.machine.SolarPanelBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Solar Panel", "getGeneration", "getEnergy", "getEnergyCapacity", "getSunlight", "getOutputShare");
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(lua.getSunlight(panel) == panel.light() && panel.light() > 0, "getSunlight " + lua.getSunlight(panel));
+                helper.assertTrue(lua.getGeneration(panel) == panel.generation() && lua.getGeneration(panel) > 0, "getGeneration " + lua.getGeneration(panel));
+                helper.assertTrue(lua.getEnergy(panel) == panel.storedEnergy() && lua.getEnergy(panel) > 0, "getEnergy " + lua.getEnergy(panel));
+                helper.assertTrue(lua.getEnergyCapacity(panel) == panel.energyCapacity(), "getEnergyCapacity");
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSteamTurbineIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(329_008, 80, 8);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
