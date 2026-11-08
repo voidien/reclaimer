@@ -120,6 +120,26 @@ public final class MainWreckGameTests {
         });
     }
 
+    /** A shell's wreck keeps issued parts: only the main body's death leaves them out, so scrapping a shell built from them gives them back. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellsWreckKeepsItsIssuedParts(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_400, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 6.0), HostRole.SHELL, Bodies.starter(), player.getUUID());
+            shell.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
+            helper.assertTrue(shell.role() == HostRole.WRECK, "the shell is a " + shell.role());
+            HolderLookup.Provider registries = player.registryAccess();
+            helper.assertTrue(count(shell.items(), ModItems.CORE_MK1.get(), registries) == 1, "the shell's wreck lost its issued core");
+            helper.assertTrue(count(shell.items(), ModItems.DRONE_HULL.get(), registries) == 1, "the shell's wreck lost its issued hull");
+            shell.discard();
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** Ruined Earth's void kills whatever falls in, and the wreck of a body that fell must not go the same way, or everything is lost for good. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBodyLostInTheVoidLeavesAWreckTheVoidCannotTake(GameTestHelper helper) {

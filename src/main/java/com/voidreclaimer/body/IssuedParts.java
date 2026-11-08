@@ -12,8 +12,9 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Parts that came with a new starter body ({@link Bodies#starter}). A wreck keeps everything a body carried and was built from, and the
  * player goes on in a new starter body, so without this every death would leave a free set of Drone parts to loot. Issued parts are the
- * body's, not the player's: a wreck leaves them out, wherever they were, installed or carried, and so does the wreck of a shell they were
- * moved into. Parts made or found go into a wreck as before. Bodies saved before this have no mark, so their parts still go in once.
+ * body's, not the player's: the main body's wreck leaves them out, installed or carried. A shell's wreck keeps them, so scrapping a shell
+ * built from them gives them back. Parts made or found go into a wreck as before. Bodies saved before this have no mark, so their parts
+ * still go in once. Parts put away in a chest before a death still come back (the owner's call, PROGRESS.md "Decisions pending").
  */
 public final class IssuedParts {
     private IssuedParts() {}
