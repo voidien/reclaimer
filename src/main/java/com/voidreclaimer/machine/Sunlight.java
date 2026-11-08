@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** The sunlight a sunlight block at a position gets, shared by the Solar Panel and the Solar Trackers. */
+/** The sunlight a block at a position gets, shared by the Solar Panel, the Solar Trackers and the Backup Core's charging. On either side. */
 public final class Sunlight {
     private Sunlight() {}
 
