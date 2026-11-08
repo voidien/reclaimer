@@ -135,7 +135,7 @@ public final class BackupCoreScreen extends Screen {
             graphics.drawString(font, charge.get(), left + 10, y, core.charges() >= CoreCharging.MAX_CHARGES ? Kit.DIM : Kit.CAUTION, false);
             y += 10;
         }
-        var dark = CoreCharging.whyNoSun(core.charges(), BackupCoreBlockEntity.skyLight(minecraft.level, pos));
+        var dark = CoreCharging.whyNoSun(core.charges(), com.voidreclaimer.machine.Sunlight.at(minecraft.level, pos));
         if (dark.isPresent()) {
             graphics.drawString(font, dark.get(), left + 10, y, Kit.CAUTION, false);
         }
