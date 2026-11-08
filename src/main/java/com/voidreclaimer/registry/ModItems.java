@@ -356,6 +356,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> LAUNCH_CONTROLLER = ITEMS.registerSimpleBlockItem(ModBlocks.LAUNCH_CONTROLLER);
     public static final DeferredItem<BlockItem> QUANTUM_RECEIVER = ITEMS.registerSimpleBlockItem(ModBlocks.QUANTUM_RECEIVER);
     public static final DeferredItem<BlockItem> SOLAR_TRACKER = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_TRACKER);
+    public static final DeferredItem<BlockItem> SOLAR_TRACKER_MK2 = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_TRACKER_MK2);
     public static final DeferredItem<BlockItem> TETHER_ANCHOR = ITEMS.registerSimpleBlockItem(ModBlocks.TETHER_ANCHOR);
     public static final DeferredItem<BlockItem> BACKUP_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.BACKUP_CORE);
 

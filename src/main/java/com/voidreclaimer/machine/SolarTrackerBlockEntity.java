@@ -104,15 +104,25 @@ public class SolarTrackerBlockEntity extends GeneratingKineticBlockEntity implem
         }
     }
 
-    @Override
-    public float getGeneratedSpeed() {
-        return Config.isEnabled("solarTracker") ? SolarOutput.speed(light(), Config.SOLAR_TRACKER_RPM.get()) : 0f;
+    /** The speed it turns at in any sunlight; a stronger tracker gives its own. */
+    public int rpm() {
+        return Config.SOLAR_TRACKER_RPM.get();
     }
 
-    /** Stress per RPM, so the network gets the light's share of {@code solarTrackerStress} SU. */
+    /** The stress it gives in full sun, in SU; a stronger tracker gives its own. */
+    public double fullStress() {
+        return Config.SOLAR_TRACKER_STRESS.get();
+    }
+
+    @Override
+    public float getGeneratedSpeed() {
+        return Config.isEnabled("solarTracker") ? SolarOutput.speed(light(), rpm()) : 0f;
+    }
+
+    /** Stress per RPM, so the network gets the light's share of {@link #fullStress()} SU. */
     @Override
     public float calculateAddedStressCapacity() {
-        float perRpm = SolarOutput.capacityPerRpm(light(), Config.SOLAR_TRACKER_STRESS.get(), Config.SOLAR_TRACKER_RPM.get());
+        float perRpm = SolarOutput.capacityPerRpm(light(), fullStress(), rpm());
         this.lastCapacityProvided = perRpm;
         return perRpm;
     }

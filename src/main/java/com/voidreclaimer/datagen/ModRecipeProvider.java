@@ -136,6 +136,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllBlocks.SHAFT.get(), 1)),
                 DustCost.of(10, 20, 0, 0), 20f, 200);
+        // The stronger tracker (the owner's answer of 2026-11-08): a first tracker round a High-Output Solar Sail, so it follows
+        // Starship. Placeholder price.
+        fabricating(output, "solar_tracker_mk2", new ItemStack(ModItems.SOLAR_TRACKER_MK2.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModItems.SOLAR_TRACKER.get(), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModMaterials.HIGH_OUTPUT_SOLAR_SAIL.get(), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 4)),
+                DustCost.of(40, 60, 0, 20), 60f, 400);
         hullPlating(output);
         // No crafting table in space (the owner's answers of 2026-11-04): vanilla's recipe, written over here, loads only with the
         // craftingTableRecipe toggle, which is off. The Fabricator crafts; a table found in a wreck still works.

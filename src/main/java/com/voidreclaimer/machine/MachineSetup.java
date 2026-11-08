@@ -39,6 +39,7 @@ public final class MachineSetup {
             BlockStressValues.CAPACITIES.register(ModBlocks.QUANTUM_RECEIVER.get(), () -> Config.RECEIVER_MAX_STRESS.get() / Config.RECEIVER_RPM.get());
             // Per RPM, for tooltips; the Tracker's real output scales with the light (SolarTrackerBlockEntity).
             BlockStressValues.CAPACITIES.register(ModBlocks.SOLAR_TRACKER.get(), () -> Config.SOLAR_TRACKER_STRESS.get() / Config.SOLAR_TRACKER_RPM.get());
+            BlockStressValues.CAPACITIES.register(ModBlocks.SOLAR_TRACKER_MK2.get(), () -> Config.SOLAR_TRACKER_MK2_STRESS.get() / Config.SOLAR_TRACKER_MK2_RPM.get());
             BlockSpoutingBehaviour.BY_BLOCK.register(AllBlocks.DEPOT.get(), new SpoutCasting());
         });
     }
