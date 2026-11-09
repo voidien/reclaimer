@@ -254,6 +254,65 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * Plan step 3.2c: a held player whose exact up leans further off its face's axis each move, as walking out from a point field's middle
+     * does, claims feet its client pushed up as its box turned (a corner would dip into the deck). The server turns its own box before it
+     * measures the claim, so each push counts once: every claim is taken as it came, none is sent back, and the box ends on the deck.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_player_turned_claims")
+    public static void theServerTakesClaimsOfABoxTurningOffItsAxis(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(323_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 start = deck.local(0.0, 0.0, 0.0);
+                ServerPlayer player = playerAt(helper, deck, start);
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                Hold hold = Holds.of(player);
+                double width = player.getBbWidth();
+                double height = player.getBbHeight();
+                // A move on the axis first, standing still, as a client sends one each tick.
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, start, Vec3.ZERO));
+                Vec3 feet = start;
+                Vec3 up = new Vec3(0, 1, 0);
+                double pushed = 0.0;
+                boolean allTurned = true;
+                for (int i = 1; i <= 12; i++) {
+                    double lean = 0.05 * i;
+                    Vec3 next = new Vec3(0.0, Math.cos(lean), Math.sin(lean));
+                    // What the client does before it moves: its box turned to the new up and pushed clear of the deck.
+                    net.minecraft.world.phys.AABB around = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, feet, width, height).bounds()
+                            .minmax(com.voidreclaimer.space.hold.TurnedSweep.bodyBox(next, feet, width, height).bounds()).inflate(0.5);
+                    java.util.Optional<Vec3> push = com.voidreclaimer.space.hold.TurnedSweep.turnPush(up, next, feet, width, height,
+                            Holds.parts(space, around));
+                    if (push.isEmpty()) {
+                        allTurned = false;
+                        break;
+                    }
+                    feet = feet.add(push.get());
+                    pushed += push.get().length();
+                    up = next;
+                    hold.exactUp = next;
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO));
+                }
+                double off = hold.feet.distanceTo(feet);
+                double bottom = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, hold.feet, width, height).bounds().minY - deck.top().y;
+                String facts = String.format(Locale.ROOT, "turned each time %s, pushed %.4f in all; the server's feet %.6f off the last claim, its box's "
+                        + "bottom %.4f above the deck, standing %s, %d sent back", allTurned, pushed, off, bottom, hold.grounded, told.size());
+                VoidReclaimer.LOGGER.info("HOLD turned claims: {}", facts);
+                helper.assertTrue(allTurned && pushed > 0.1, "the client's box did not turn as the test meant: " + facts);
+                helper.assertTrue(off <= 1.0E-6 && told.isEmpty(), "the server did not take the turned claims as they came: " + facts);
+                helper.assertTrue(bottom > -0.01 && bottom < 0.01 && hold.grounded, "the server's box does not stand on the deck: " + facts);
+                Holds.release(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * Plan step 2.4: on a deck that spins and drifts, a held player's walk, claimed tick by tick in the ship's coordinates, is taken
      * whole and never sent back, whatever the deck did in the world between claims; the server places it on the deck by its own pose;
      * and a claim into the deck while it moves still stops at the deck.

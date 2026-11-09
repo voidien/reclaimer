@@ -82,6 +82,21 @@ class TurnedSweepTest {
     }
 
     @Test
+    void aBodyPressedOntoTheFaceItStandsOnDoesNotSlide() {
+        Vec3 up = leaning(30);
+        TurnedSweep.Swept landed = TurnedSweep.sweep(up, new Vec3(0.5, 2.5, 0.5), WIDTH, HEIGHT, deck(), up.scale(-2.0));
+        assertTrue(landed.ground() != null && landed.ground().distanceTo(new Vec3(0, 1, 0)) < EPS, "it stands on the deck's top: " + landed);
+        Vec3 resting = new Vec3(0.5, 2.5, 0.5).add(landed.move());
+        // Pulled along the face it stands on, not along its own up: the deck takes all of it, so nothing is left to slide with.
+        TurnedSweep.Swept pressed = TurnedSweep.sweep(up, resting, WIDTH, HEIGHT, deck(), landed.ground().scale(-0.08));
+        assertTrue(pressed.grounded(), "pressed onto the deck, it still stands: " + pressed);
+        assertEquals(0.0, pressed.move().length(), 1.0E-6, "it moved: " + pressed.move());
+        assertEquals(0.0, pressed.speed().length(), 1.0E-6, "it kept a speed to slide with: " + pressed.speed());
+        TurnedSweep.Swept free = TurnedSweep.sweep(up, resting.add(up), WIDTH, HEIGHT, deck(), new Vec3(0.1, 0, 0));
+        assertTrue(free.ground() == null && !free.grounded(), "meeting nothing, it stands on nothing: " + free);
+    }
+
+    @Test
     void aWallAcrossItsUpIsNoGround() {
         Vec3 up = leaning(10);
         List<AABB> wall = new ArrayList<>();

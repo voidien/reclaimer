@@ -210,6 +210,158 @@ public final class HeldRuleGameTests {
         });
     }
 
+    /**
+     * Off its face's axis a held body moves as a box turned to its exact up (plan step 3.2c). A pig stands off the middle of a deck with a
+     * point field's generator built into it: it comes to rest leaning along its exact up with the bottom of its turned box on the deck, and
+     * stays where it stands rather than sliding to the middle (it is pressed onto the face it stands on, a default the owner may change).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_point_lean")
+    public static void aPigOffCentreOnAPointFieldStandsLeaning(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(321_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new Quaterniond(), (level, top) -> pointGenerator(level, top.below()));
+            helper.runAfterDelay(5, () -> {
+                Entity pig = spawn(space, deck, EntityType.PIG.create(space), deck.local(0.55, 0.4, 0.35));
+                helper.runAfterDelay(60, () -> {
+                    Hold hold = Holds.of(pig);
+                    helper.assertTrue(hold != null && hold.byRule && hold.up == Direction.UP && hold.grounded,
+                            "the point field did not stand the pig on the deck: " + (hold == null ? "not held" : "up " + hold.up + ", standing " + hold.grounded));
+                    double lean = Math.acos(Math.min(1.0, hold.exactUp.y));
+                    double bottom = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(hold.exactUp, hold.feet, pig.getBbWidth(), pig.getBbHeight())
+                            .bounds().minY - deck.top().y;
+                    String facts = String.format(Locale.ROOT, "exact up %s, %.3f rad off the deck's up; its turned box's bottom %.4f above the deck",
+                            hold.exactUp, lean, bottom);
+                    helper.assertTrue(lean > 0.3, "the pig stands too near the middle to lean: " + facts);
+                    helper.assertTrue(bottom > -0.01 && bottom < 0.02, "the pig's box is not turned to its up on the deck: " + facts);
+                    Vec3 feet = hold.feet;
+                    helper.runAfterDelay(20, () -> {
+                        String after = String.format(Locale.ROOT, "%s; 20 ticks on it moved %.4f and goes %.4f b/t, standing %s", facts,
+                                hold.feet.distanceTo(feet), hold.velocity.length(), hold.grounded);
+                        helper.assertTrue(Holds.of(pig) == hold && hold.grounded && hold.feet.distanceTo(feet) < 0.005 && hold.velocity.length() < 0.01,
+                                "the pig did not stay where it stood: " + after);
+                        VoidReclaimer.LOGGER.info("Point lean: {}", after);
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                        Holds.release(pig);
+                        pig.discard();
+                        deck.remove(space);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A pig dropped beside a ball of iron five blocks across, a point field's generator at its middle (plan step 3.2c), is held to the
+     * ball's side, not its top, and comes to rest on it leaning along its exact up off that side's axis, and stays.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_point_ball")
+    public static void aPigDroppedBesideABallRestsOnItsSide(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(322_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // The ball stands on a one-block deck, its middle block two above the deck's top block.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 0, new Quaterniond(), (level, top) -> {
+                BlockPos middle = top.above(2);
+                for (BlockPos at : BlockPos.betweenClosed(middle.offset(-2, -2, -2), middle.offset(2, 2, 2))) {
+                    if (at.distSqr(middle) <= 6.25) {
+                        level.setBlock(at, net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }
+                pointGenerator(level, middle);
+            });
+            Vec3 middle = deck.local(0.0, 2.5, 0.0);
+            helper.runAfterDelay(5, () -> {
+                Entity pig = spawn(space, deck, EntityType.PIG.create(space), middle.add(3.4, 0.5, 1.0));
+                helper.runAfterDelay(80, () -> {
+                    Hold hold = Holds.of(pig);
+                    helper.assertTrue(hold != null && hold.byRule && hold.up == Direction.EAST && hold.grounded,
+                            "the ball's field did not stand the pig on its side: " + (hold == null ? "not held" : "up " + hold.up + ", standing " + hold.grounded));
+                    double lean = Math.acos(Math.min(1.0, hold.exactUp.x));
+                    // The ball's east side is the face of its blocks two east of the middle one.
+                    double bottom = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(hold.exactUp, hold.feet, pig.getBbWidth(), pig.getBbHeight())
+                            .bounds().minX - (middle.x + 2.5);
+                    String facts = String.format(Locale.ROOT, "exact up %s, %.3f rad off east; its turned box %.4f out from the ball's side",
+                            hold.exactUp, lean, bottom);
+                    helper.assertTrue(lean > 0.15, "the pig's up is too near east to lean: " + facts);
+                    helper.assertTrue(bottom > -0.01 && bottom < 0.02, "the pig's box is not turned to its up on the ball's side: " + facts);
+                    Vec3 feet = hold.feet;
+                    helper.runAfterDelay(20, () -> {
+                        String after = String.format(Locale.ROOT, "%s; 20 ticks on it moved %.4f and goes %.4f b/t, standing %s", facts,
+                                hold.feet.distanceTo(feet), hold.velocity.length(), hold.grounded);
+                        helper.assertTrue(Holds.of(pig) == hold && hold.grounded && hold.feet.distanceTo(feet) < 0.005 && hold.velocity.length() < 0.01,
+                                "the pig did not stay on the ball's side: " + after);
+                        VoidReclaimer.LOGGER.info("Point ball: {}", after);
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                        Holds.release(pig);
+                        pig.discard();
+                        deck.remove(space);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A pig standing on a deck held by a plane field whose generator then switches to a point field (plan step 3.2c): the hold stays, and
+     * the pig's box turns from the deck's up to its exact up on the deck, not into it. There its corner would dip about 0.3, more
+     * than one tick's push ({@code BodyBoxes.MOST_PUSH}), so it turns part of the way a tick, and it comes to rest leaning with its box's bottom on the deck.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_point_switch")
+    public static void aStandingPigTurnsWhenItsFieldBecomesAPoint(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(323_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top.below(), BlockPos.ZERO, 8));
+            helper.runAfterDelay(5, () -> {
+                Entity pig = spawn(space, deck, EntityType.PIG.create(space), deck.local(0.55, 0.4, 0.47));
+                helper.runAfterDelay(40, () -> {
+                    Hold hold = Holds.of(pig);
+                    helper.assertTrue(hold != null && hold.byRule && hold.up == Direction.UP && hold.grounded
+                                    && com.voidreclaimer.space.hold.TurnedSweep.onAxis(hold.exactUp, Direction.UP),
+                            "the plane field did not stand the pig on the deck: " + (hold == null ? "not held" : "up " + hold.exactUp + ", standing " + hold.grounded));
+                    com.voidreclaimer.station.GravityGeneratorBlockEntity generator = HeldDecks.generatorAboard(space, deck);
+                    helper.assertTrue(generator != null, "no generator aboard the deck");
+                    generator.setMode(com.voidreclaimer.space.GravityMode.POINT);
+                    helper.runAfterDelay(30, () -> {
+                        double lean = Math.acos(Math.min(1.0, hold.exactUp.y));
+                        double bottom = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(hold.exactUp, hold.feet, pig.getBbWidth(), pig.getBbHeight())
+                                .bounds().minY - deck.top().y;
+                        Hold now = Holds.of(pig);
+                        String facts = String.format(Locale.ROOT, "same hold %s, up %s; exact up %s, %.3f rad off the deck's up; its turned box's bottom %.4f above the deck; "
+                                + "held now %s", now == hold, hold.up, hold.exactUp, lean, bottom,
+                                now == null ? "not" : now.up + " " + now.exactUp + " feet " + now.feet + " standing " + now.grounded + " (deck top " + deck.top() + ")");
+                        VoidReclaimer.LOGGER.info("Point switch: {}", facts);
+                        helper.assertTrue(Holds.of(pig) == hold && hold.up == Direction.UP && hold.grounded, "the pig is no longer held standing on the deck's top: " + facts);
+                        // Its feet rose by the whole turn's push: more than one tick's, so it turned in parts.
+                        double lift = hold.feet.y - deck.top().y;
+                        helper.assertTrue(lean > 0.3 && lift > com.voidreclaimer.body.BodyBoxes.MOST_PUSH,
+                                "the pig stands too near the middle to need a turn in parts: lifted " + lift + "; " + facts);
+                        helper.assertTrue(bottom > -0.01 && bottom < 0.02, "the pig's box did not turn to its up on the deck: " + facts);
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                        Holds.release(pig);
+                        pig.discard();
+                        deck.remove(space);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** A running Gravity Generator at {@code at} with a point field reaching 8 blocks: for {@link HeldDecks#build}'s {@code extra}. */
+    private static void pointGenerator(ServerLevel level, BlockPos at) {
+        HeldDecks.generatorOn(level, at, BlockPos.ZERO, 8);
+        if (level.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
+            generator.setMode(com.voidreclaimer.space.GravityMode.POINT);
+        }
+    }
+
     /** With the switch off a ship's field holds nothing: the pig is pulled by zero-G's rules, as before. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "held_rule_off")
     public static void nothingIsHeldWithTheSwitchOff(GameTestHelper helper) {

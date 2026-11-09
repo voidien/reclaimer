@@ -3,6 +3,7 @@ package com.voidreclaimer.space.hold;
 import com.voidreclaimer.body.BodyBoxes;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -13,8 +14,8 @@ import org.joml.Vector3d;
  * A held body's move among a ship's blocks when its up is not one of the ship's block directions: a point field's way, which leans off
  * the face that holds it (plan step 3.2). Its box is turned to that up, so the move goes through the turned-box backend
  * ({@link BodyBoxes#move}, plan step 3.1) instead of {@link FrameSweep}'s one axis at a time. Pure, in the ship's own coordinates, so it is
- * unit tested. Nothing calls it yet: plan step 3.2c wires it into {@code Holds.sweep}, and {@link FrameSweep} stays the way where the up
- * is a face's axis ({@link #onAxis}). No step-up here yet.
+ * unit tested. {@code Holds.sweep} moves a held body by it where its up is off its face's axis (plan step 3.2c), and by {@link FrameSweep}
+ * where the up is a face's axis ({@link #onAxis}). No step-up here yet.
  */
 public final class TurnedSweep {
     /**
@@ -35,8 +36,9 @@ public final class TurnedSweep {
      * @param grounded  it came to rest on something it stands on along its up
      * @param hitUp     something stopped it along its up or its down
      * @param hitAcross something stopped it across its up
+     * @param ground    the face it stands on, the way out of what it met nearest its up, a unit vector: null unless {@code grounded}
      */
-    public record Swept(Vec3 move, Vec3 speed, boolean grounded, boolean hitUp, boolean hitAcross) {}
+    public record Swept(Vec3 move, Vec3 speed, boolean grounded, boolean hitUp, boolean hitAcross, @Nullable Vec3 ground) {}
 
     /** Whether {@code up} is {@code face}'s own axis, so {@link FrameSweep} moves the body. */
     public static boolean onAxis(Vec3 up, Direction face) {
@@ -59,14 +61,18 @@ public final class TurnedSweep {
         BodyBoxes.Moved moved = BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), blocks(parts), velocity);
         boolean hitUp = false;
         boolean hitAcross = false;
+        Vec3 ground = null;
         for (Vec3 normal : moved.normals()) {
             if (Math.abs(normal.dot(up)) >= STEEPEST) {
                 hitUp = true;
             } else {
                 hitAcross = true;
             }
+            if (normal.dot(up) >= STEEPEST && (ground == null || normal.dot(up) > ground.dot(up))) {
+                ground = normal;
+            }
         }
-        return new Swept(moved.move(), moved.speed(), moved.grounded(up, STEEPEST), hitUp, hitAcross);
+        return new Swept(moved.move(), moved.speed(), ground != null, hitUp, hitAcross, ground);
     }
 
     /** Whether the body stands on something: a move of {@code probe} along its down is stopped by something it stands on. */

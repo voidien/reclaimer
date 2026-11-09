@@ -15,7 +15,8 @@ public final class Hold {
     /**
      * Up exactly, a unit vector in the ship's coordinates (plan step 3.2): {@link #up}'s axis on a plane field, away from the centre on a
      * point field, so it turns smoothly as the body goes round. Set by the hold rule each tick ({@link Holds#decide}), saved, and sent to
-     * the players who see the body. Nothing moves the body by it yet: the frame's sweep is still along {@link #up}.
+     * the players who see the body. Where it is off {@link #up}'s axis the body moves by it (plan step 3.2c, {@code Holds.moveUp}); its
+     * box, eyes and draw still go by {@link #up} (plan step 3.2d).
      */
     public Vec3 exactUp;
     /** The pull toward the surface, in blocks per tick squared. */
@@ -25,6 +26,18 @@ public final class Hold {
     /** The speed relative to the ship, in its plot coordinates, blocks per tick. */
     public Vec3 velocity = Vec3.ZERO;
     public boolean grounded;
+    /**
+     * The face it stands on, a unit vector in the ship's coordinates, while it stands with its up off its face's axis (plan step 3.2c):
+     * it is pressed onto that face, so it doesn't slide off a deck that leans under it. Null otherwise. Not saved: the next move finds it.
+     */
+    @javax.annotation.Nullable
+    Vec3 ground;
+    /**
+     * The up its box was last moved with: the face's axis after a move on it, and off it the up its box turns to {@link #exactUp} from
+     * as there is room ({@code Holds.turnBox}). Null for a new hold, whose box is taken as at its exact up. Not saved.
+     */
+    @javax.annotation.Nullable
+    Vec3 sweptUp;
     /** A held item or orb the frame has moved this tick: its own move is skipped until the tick ends. */
     boolean movedThisTick;
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
