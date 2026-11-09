@@ -511,7 +511,11 @@ public final class AeronauticsGameTests {
             nameShip(server, space, pos);
             ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
             helper.runAfterDelay(5, () -> {
-                removeShip(server, space, pos);
+                // For a rare failure in the full suite (2026-11-08) where the ship outlived its removal: how many ships had its name, and
+                // what the removal said.
+                long named = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                        .filter(ship -> !ship.isRemoved() && ("vr_test_" + pos.getX()).equals(ship.getName())).count();
+                List<String> removed = command(server, space, pos, "sable remove " + shipSelector(pos));
                 // A real player ticks and so keeps the chunks around them entity-ticking, which is what lets the seat
                 // tick and notice; a test player only ticks when told to.
                 tickPlayer(helper, server, player.getUUID(), UNSEAT_TICKS, () -> {
@@ -529,7 +533,8 @@ public final class AeronauticsGameTests {
                     }
                     TestPlayers.remove(player);
                     if (now == null || riding || at.distanceTo(Vec3.atCenterOf(pos)) > 16) {
-                        helper.fail("the pilot was not left in the world: at " + at + ", riding " + riding + why + "; setup: " + log);
+                        helper.fail("the pilot was not left in the world: at " + at + ", riding " + riding + why + "; ships named for the test before the removal "
+                                + named + ", the removal said " + removed + "; setup: " + log);
                     } else {
                         helper.succeed();
                     }

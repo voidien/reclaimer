@@ -1,0 +1,3 @@
+## A rare failure of removingTheShipUnseatsThePilotInTheWorld (2026-11-08)
+- **Known issue:** once, in the full Aeronautics suite of a local `tools/verify.sh` (not CI), the test's ship outlived `sable remove @e[name=vr_test_92000,limit=1]`, so the pilot stayed seated. Alone it passed three runs of three. A suspect, not confirmed: two ships with the test's name (one from an earlier run: local runs keep Sable's `sublevels` storage, which `tools/gametest.sh` doesn't clear, though the store was empty when checked), and `limit=1` removing the other.
+- **Diagnostics added:** the failure now says how many ships had the test's name before the removal and what `sable remove` answered. If it happens again, that names the cause; a fix goes in then.
