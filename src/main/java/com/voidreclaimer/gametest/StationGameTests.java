@@ -482,6 +482,9 @@ public final class StationGameTests {
             helper.runAfterDelay(2, () -> {
                 AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + roof.getX() + " " + roof.getY() + " " + roof.getZ());
                 AeronauticsGameTests.nameShip(server, space, roof);
+                // The core adds its sunlight once every 20 ticks, and stood open to the sky for the ticks before the roof was a ship:
+                // what it gained then is not the ship's doing. Under the ship it gains nothing more, over two of its updates at least.
+                float before = core.sunFraction();
                 helper.runAfterDelay(45, () -> {
                     panel.refresh();
                     tracker.refresh();
@@ -490,7 +493,7 @@ public final class StationGameTests {
                     helper.assertTrue(open > 0, "the world's light under the ship is shut (" + open + "), so this test proves nothing");
                     helper.assertTrue(panel.light() == 0 && panel.generation() == 0, "a panel under a ship sees light " + panel.light());
                     helper.assertTrue(tracker.light() == 0 && tracker.getGeneratedSpeed() == 0f, "a tracker under a ship sees light " + tracker.light());
-                    helper.assertTrue(core.sunFraction() == 0f, "a Backup Core under a ship charged to " + core.sunFraction());
+                    helper.assertTrue(core.sunFraction() == before, "a Backup Core under a ship charged from " + before + " to " + core.sunFraction());
                     dev.ryanhcode.sable.sublevel.ServerSubLevel ship = null;
                     for (var each : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
                         if (!each.isRemoved() && ("vr_test_" + roof.getX()).equals(each.getName())) {
@@ -504,7 +507,7 @@ public final class StationGameTests {
                         panel.refresh();
                         tracker.refresh();
                         boolean lit = panel.light() > 0 && panel.generation() > 0 && tracker.light() > 0 && tracker.getGeneratedSpeed() > 0
-                                && core.sunFraction() > 0f;
+                                && core.sunFraction() > before;
                         String seen = "panel " + panel.light() + ", tracker " + tracker.light() + ", core charged to " + core.sunFraction();
                         AeronauticsGameTests.removeShip(server, space, roof);
                         AeronauticsGameTests.clearArea(server, space, pos);
