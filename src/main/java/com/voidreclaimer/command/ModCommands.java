@@ -517,6 +517,12 @@ public final class ModCommands {
                                 .then(Commands.literal("off").executes(ctx -> holdBodies(ctx.getSource(), false))))
                         .then(Commands.literal("shipcost")
                                 .executes(ctx -> shipCost(ctx.getSource())))
+                        .then(Commands.literal("attractor")
+                                .executes(ctx -> com.voidreclaimer.debug.DebugAttractor.show(ctx.getSource()))
+                                .then(Commands.literal("here")
+                                        .then(Commands.argument("edge", DoubleArgumentType.doubleArg(1, 64))
+                                                .executes(ctx -> com.voidreclaimer.debug.DebugAttractor.here(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "edge")))))
+                                .then(Commands.literal("clear").executes(ctx -> com.voidreclaimer.debug.DebugAttractor.clear(ctx.getSource()))))
                         .then(Commands.literal("sweep")
                                 .executes(ctx -> sweep(ctx.getSource(), null))
                                 // At most this many passes a step, 0 for the usual: fewer forces the hold when they run out, to see it work.

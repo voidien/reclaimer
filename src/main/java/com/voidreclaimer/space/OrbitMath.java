@@ -1,0 +1,42 @@
+package com.voidreclaimer.space;
+
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The maths of a black hole's pull, config-free so it is unit tested (`docs/design/plans.md`, "Black holes and the Matter Extractor",
+ * the owner's starting numbers of 2026-11-08). Everything scales from the edge radius r: the pull's strength GM is set so a body with
+ * {@link #ESCAPE_THRUST} of thrust can just escape at three edge radii, and nothing pulls beyond {@link #REACH} edge radii.
+ */
+public final class OrbitMath {
+    /** Blocks a second squared: a starter Drone's thrust. */
+    public static final double ESCAPE_THRUST = 12.0;
+    /** In edge radii: where that thrust just escapes, and how far the pull reaches. */
+    public static final double NO_RETURN = 3.0;
+    public static final double REACH = 20.0;
+
+    private OrbitMath() {}
+
+    /** GM for an edge radius {@code r}: {@link #ESCAPE_THRUST} x (3 r) squared. */
+    public static double strength(double edge) {
+        double noReturn = NO_RETURN * edge;
+        return ESCAPE_THRUST * noReturn * noReturn;
+    }
+
+    /** The speed of a circular orbit {@code distance} blocks out, in blocks a second. */
+    public static double circularSpeed(double gm, double distance) {
+        return distance <= 0 ? 0 : Math.sqrt(gm / distance);
+    }
+
+    /**
+     * The change in speed, in blocks a second, a pull toward {@code centre} gives something at {@code at} over {@code seconds}: GM over
+     * the distance squared, toward the centre; nothing within a hundredth of a block of it, nor beyond {@code reach}.
+     */
+    public static Vec3 pull(Vec3 centre, Vec3 at, double gm, double reach, double seconds) {
+        Vec3 toward = centre.subtract(at);
+        double distance = toward.length();
+        if (distance < 0.01 || distance > reach) {
+            return Vec3.ZERO;
+        }
+        return toward.scale(gm / (distance * distance * distance) * seconds);
+    }
+}
