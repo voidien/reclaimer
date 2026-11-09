@@ -50,13 +50,46 @@ In the code and here a ship built from blocks is a "ship"; every text the player
 - **Optional like JEI:** `compileOnly` against CC's API (`cc.tweaked:cc-tweaked-1.21.1-*-api` from `maven.squiddev.cc`), the full mod on `localRuntime` (dev runs and GameTests), `optional` in `neoforge.mods.toml`. Only `CCCompat.onCommonSetup` runs without CC; it checks `isLoaded()` before touching anything else in the package.
 - **Generic peripherals:** a class implementing `GenericPeripheral` whose `@LuaFunction(mainThread = true)` methods take our block entity as the first argument. No changes to our block classes; CC attaches them to computers next to the block or on wired modems.
 - **Control follows player rules:** a computer can do what a player can by right-click or redstone, through the same code paths and checks, never more.
-- **Ship scripting (owner's route 3):** Create: Avionics with CC: Tweaked (both optional). CogScript has no extension API (hard-coded functions, a single device slot), so ship control stays out of it; the only patch is the small `holo` module for Holo Projectors (`docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md`).
+- **Ship scripting (owner's route 3):** Create: Avionics with CC: Tweaked (both optional). CogScript has no extension API (hard-coded functions, a single device slot), so ship control stays out of it; the only patch is the small `holo` module for Holo Projectors (`docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md`). **Changed 2026-11-08 (owner):** keep Avionics, and **also give our own Helm CC control** ("CC: Tweaked track" below).
 
 - **Planned peripherals (the owner asked 2026-11-04 for these to be built or planned):**
   - **Fabricator, with storage links (step 3):** `craft(recipe, count)` paid from linked storage (chests, a ship's storage modules), `canCraft(recipe)` and `getMissing(recipe)`. They wait for storage links, which give a computer something to pay from; `cancel(index)` is built.
   - **Doors and hatches (built, `DoorPeripheral`):** `isOpen()`; `open()`, `close()` and `toggle()`, as a hand or redstone would; `isPowered()`, so a script knows when redstone holds it and it can't override that. Plain redstone works too, so a lever or a computer's redstone output needs no Lua.
   - **Airlocks (an idea, the owner to decide):** two doors linked so only one opens at a time, without a computer; the peripheral adds `getPartner()` and `isLocked()`. Worth more if air or ion storms ever make an airlock matter.
   - **Door groups (decided by the owner, 2026-11-04):** touching Sliding Hatches facing the same way, and Iris segments in a square, join into one door that opens and closes together, up to 16 x 16, so a shuttle can fly through; one call on any block moves the whole door.
+
+**CC: Tweaked track (approved by the owner 2026-11-08; planned, nothing built)**
+The owner approved all eight ideas below and CC control of ships, alongside Create: Avionics. **Docs only for now ("do not start on code").** Each item is its own small PR, in this order unless the owner changes it. Each follows the standing rule above: a row in `docs/CC_PERIPHERALS.md`, a test in `CCPeripheralGameTests`, and `docs/design/extension-points.md` for any new extension point.
+
+1. **Computer events.**
+   - Peripherals queue CC events to their attached computers when something happens to their block: docked or undocked, crash, railgun arrival, launch, Fabricator job done, relay offline, and so on.
+   - Global moments (storm warning, milestone) go through the sky sensor block (item 7).
+   - Most of these already fire as our own events (`api.event`), so this is a bridge in `compat/cc`. Scripts react instead of polling.
+2. **Ship control at the Helm** (the owner's answers):
+   - **Both levels:**
+     - **raw input:** the six axes as a pilot has them (surge, sway, heave, roll, pitch, yaw) plus the dampener, with analog values from -1 to 1 (a pilot's keys are -1, 0 or 1);
+     - **autopilot commands:** face a direction, hold position, match another vessel's velocity, approach a dock. They build on the steering code already in `ship/`: `AimController`, `Prograde`, `DockingApproach`.
+     - Either way the Helm only produces pilot input. Thrust still goes through `ThrustAllocator`, the real thrusters and their supplies, and the speed limit (`ShipSpeedLimitEvent`). A script can never push harder than the ship can ("control follows player rules").
+   - **The player wins:** while a player sits at the Helm, the player flies and the script's input is ignored. The computer gets a **pilot-override event** when a player takes the seat, and another when they leave.
+   - **Wired in only:** the computer must be on the vessel, attached to the Helm directly or through a wired modem. No direct remote Helm.
+   - **Remote ships go through the Relay modem** (item 4): a station's computer sends messages over the Relay network to a computer on the vessel, which flies it. Range is the relay chain's, so an ion storm or a dark relay cuts the link.
+   - **Lean, not asked:** when the script's computer stops, detaches or loses power, the Helm drops script input. Whether the dampener then holds the ship or it coasts is a question for that PR.
+   - **This touches flight logic and server networking, so it gets the reviewer agent** (CLAUDE.md rule 9).
+3. **Turtle upgrades**, one PR each:
+   - the **Mechanical Drill** first: asteroid rock only breaks to drill-type tools, so turtles can't mine asteroids today;
+   - then the **Dust Collector** (gathers dust in clouds), the **Ore Prospector** (finds veins) and the **Salvage Tool** (wrecks).
+   - Turtles on moving vessels are a compat-lab test in the workshop.
+   - A pocket computer upgrade (for example the Dust Sensor) fits the same PRs if it's cheap.
+4. **The Relay modem.** A peripheral of type `modem` with the modem API, so `rednet` works, carried over **our Relay network**:
+   - reach comes from the relay chain, as for shells;
+   - unpowered or ion-stormed relays go dark, and shielded relays hold;
+   - computers and remote shells share one signal network;
+   - it carries item 2's remote ships, and a **link-lost event** tells both ends.
+5. **Wreck data cores and log shards as disks:** in a CC disk drive, a wreck's logs show as read-only files (CC's media API). It ties to `RelicLogDecodedEvent`.
+6. **Storage CC can see.** Check that the Station Core's storage and our other storages expose their item and fluid capabilities, so CC's built-in inventory and tank peripherals work on them. Fix any that don't.
+7. **A sky sensor block:** a new block (the `new-block` skill) whose peripheral reads the dust cloud here (kind and density), a flare or storm on the way, and the Dyson tier, and queues the global events.
+8. **Helper drone jobs from CC:** assign, list and clear a drone's job through the Charging Pad peripheral, as a player does with sneak-use.
+9. **The cortex body module (a spike first):** a body module that lets the AI run its own Lua on its body's data (energy, dust, position, the nearest cloud), never on flight input. **First a spike** to see whether CC's API supports a computer living in a body module; its results go to the owner before anything is built.
 
 **Ship and station blocks (planned; the owner's answers of 2026-11-04, after the Fabricator)**
 - All four families (hull plating, viewports, deck grating and lights; frames and trusses; doors and hatches; markings and decor), about thirty blocks at once, in every shape and working with Create's copycats. Basic ones from the Replicator, the rest from the Fabricator and Create machines; salvaged ones later.
