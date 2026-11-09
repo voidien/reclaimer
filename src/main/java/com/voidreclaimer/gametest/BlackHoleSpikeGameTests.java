@@ -52,8 +52,10 @@ public final class BlackHoleSpikeGameTests {
     private static final double PERI = 30;
     private static final double APO = 60;
 
-    /** Which chunks are kept loaded while the ship flies. */
-    private enum Loading { WHOLE_ORBIT, FOLLOW_SHIP, START_ONLY }
+    /** Which chunks are kept loaded while the ship flies: the whole orbit, a window that follows the ship, or the start only. */
+    private static final int WHOLE_ORBIT = 0;
+    private static final int FOLLOW_SHIP = 1;
+    private static final int START_ONLY = 2;
 
     /** One flight: the ship, what was seen each tick, and the chunks forced for it. */
     private static final class Orbit {
@@ -78,7 +80,7 @@ public final class BlackHoleSpikeGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void blackHoleOrbitBench(GameTestHelper helper) {
-        fly(helper, new BlockPos(277_000, 200, 3_000), RADIUS, SPEED, Loading.WHOLE_ORBIT, RADIUS + 8, orbit -> {
+        fly(helper, new BlockPos(277_000, 200, 3_000), RADIUS, SPEED, WHOLE_ORBIT, RADIUS + 8, orbit -> {
             double[] range = range(orbit.radius);
             helper.assertTrue(orbit.radius.size() >= TICKS - 5, "the orbit was measured for only " + orbit.radius.size() + " ticks");
             helper.assertTrue(range[0] > 0.75 * RADIUS && range[1] < 1.25 * RADIUS, "the orbit was lost: its radius ran from " + range[0] + " to " + range[1]);
@@ -90,7 +92,7 @@ public final class BlackHoleSpikeGameTests {
     public static void blackHoleEllipseBench(GameTestHelper helper) {
         double a = (PERI + APO) / 2;
         double speed = Math.sqrt(GM * (2 / PERI - 1 / a));
-        fly(helper, new BlockPos(278_000, 200, 3_000), PERI, speed, Loading.WHOLE_ORBIT, APO + 8, orbit -> {
+        fly(helper, new BlockPos(278_000, 200, 3_000), PERI, speed, WHOLE_ORBIT, APO + 8, orbit -> {
             double[] range = range(orbit.radius);
             helper.assertTrue(orbit.radius.size() >= TICKS - 5, "the ellipse was measured for only " + orbit.radius.size() + " ticks");
             helper.assertTrue(Math.abs(range[0] - PERI) < 0.1 * PERI && Math.abs(range[1] - APO) < 0.1 * APO,
@@ -100,7 +102,7 @@ public final class BlackHoleSpikeGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void blackHoleFollowedChunksBench(GameTestHelper helper) {
-        fly(helper, new BlockPos(279_000, 200, 3_000), RADIUS, SPEED, Loading.FOLLOW_SHIP, RADIUS + 8, orbit -> {
+        fly(helper, new BlockPos(279_000, 200, 3_000), RADIUS, SPEED, FOLLOW_SHIP, RADIUS + 8, orbit -> {
             double[] range = range(orbit.radius);
             helper.assertTrue(orbit.lostAt < 0, "the ship was lost at tick " + orbit.lostAt + " near " + orbit.lastSeen + " with its chunks following it");
             helper.assertTrue(orbit.radius.size() >= TICKS - 5, "the orbit was measured for only " + orbit.radius.size() + " ticks");
@@ -112,7 +114,7 @@ public final class BlackHoleSpikeGameTests {
     public static void blackHoleUnloadedChunksBench(GameTestHelper helper) {
         // A new spot each run, 128 blocks apart: Sable keeps ships apart from chunks, so an earlier run's lost ship may still be at the old one.
         int spot = (int) (System.currentTimeMillis() / 1000 % 40);
-        fly(helper, new BlockPos(280_000 + spot * 128, 200, 3_000), RADIUS, SPEED, Loading.START_ONLY, RADIUS + 8, orbit -> {
+        fly(helper, new BlockPos(280_000 + spot * 128, 200, 3_000), RADIUS, SPEED, START_ONLY, RADIUS + 8, orbit -> {
             VoidReclaimer.LOGGER.info("Orbit spike, start only loaded: the ship was {} (tick {}, near {}); with its chunks loaded again {}; it ended near {}",
                     orbit.lostAt < 0 ? "never lost" : "lost", orbit.lostAt, orbit.lostNear,
                     orbit.backAt < 0 ? "it was not there" : "it was back at tick " + orbit.backAt + " at " + orbit.foundAt + " moving at "
@@ -123,13 +125,13 @@ public final class BlackHoleSpikeGameTests {
     }
 
     /** Builds the ship, gives it {@code speed} along +z at {@code start} blocks out along +x, pulls it for {@link #TICKS} ticks, then checks. */
-    private static void fly(GameTestHelper helper, BlockPos centre, double start, double speed, Loading loading, double reach, Consumer<Orbit> check) {
+    private static void fly(GameTestHelper helper, BlockPos centre, double start, double speed, int loading, double reach, Consumer<Orbit> check) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         BlockPos from = centre.offset((int) start, 0, 0);
         int r = (int) Math.ceil(reach);
         Orbit orbit = new Orbit();
-        if (loading == Loading.WHOLE_ORBIT) {
+        if (loading == WHOLE_ORBIT) {
             for (int cx = (centre.getX() - r) >> 4; cx <= (centre.getX() + r) >> 4; cx++) {
                 for (int cz = (centre.getZ() - r) >> 4; cz <= (centre.getZ() + r) >> 4; cz++) {
                     force(space, orbit, cx, cz);
@@ -154,7 +156,7 @@ public final class BlackHoleSpikeGameTests {
                     orbit.ship = null;
                 }
                 // Lost with only its start loaded: two seconds on, load its chunks where it was last seen and look for it there.
-                if (loading == Loading.START_ONLY && orbit.lastSeen != null && orbit.backAt < 0) {
+                if (loading == START_ONLY && orbit.lastSeen != null && orbit.backAt < 0) {
                     int since = orbit.ticks - orbit.lostAt;
                     if (since == 40) {
                         around(space, orbit, new ChunkPos(BlockPos.containing(orbit.lastSeen)));
@@ -181,13 +183,13 @@ public final class BlackHoleSpikeGameTests {
                     .addLinearAndAngularVelocity(new Vector3d(pull.x, pull.y, pull.z), new Vector3d());
             orbit.radius.add(Math.sqrt(toCentre.x * toCentre.x + toCentre.z * toCentre.z));
             orbit.height.add(at.y - middle.y);
-            if (loading == Loading.FOLLOW_SHIP || orbit.backAt >= 0) {
+            if (loading == FOLLOW_SHIP || orbit.backAt >= 0) {
                 around(space, orbit, new ChunkPos(BlockPos.containing(at.x, at.y, at.z)));
             }
         });
         helper.runAfterDelay(5, () -> {
             AeronauticsGameTests.clearArea(server, space, from);
-            if (loading == Loading.WHOLE_ORBIT) {
+            if (loading == WHOLE_ORBIT) {
                 for (BlockPos p : BlockPos.betweenClosed(centre.offset(-r, -3, -r), centre.offset(r, 3, r))) {
                     if (!space.getBlockState(p).isAir()) {
                         space.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 2);
