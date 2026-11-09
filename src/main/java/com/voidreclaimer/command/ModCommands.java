@@ -274,6 +274,12 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int charge(CommandSourceStack source, int radius) {
+        var charged = com.voidreclaimer.debug.DebugCharge.near(source.getLevel(), source.getPosition(), radius);
+        com.voidreclaimer.debug.DebugCharge.lines(charged, radius, 12).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return charged.size();
+    }
+
     private static int village(CommandSourceStack source, String action) {
         var level = source.getLevel();
         var monolith = com.voidreclaimer.debug.VillageReadout.monolith(level, net.minecraft.core.BlockPos.containing(source.getPosition()));
@@ -459,6 +465,10 @@ public final class ModCommands {
                                     com.voidreclaimer.probe.ProbeFlights.hurry(ctx.getSource().getLevel());
                                     return probes(ctx.getSource());
                                 })))
+                        .then(Commands.literal("charge")
+                                .executes(ctx -> charge(ctx.getSource(), com.voidreclaimer.debug.DebugCharge.RADIUS))
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 64))
+                                        .executes(ctx -> charge(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius")))))
                         .then(Commands.literal("village")
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))

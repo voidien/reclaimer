@@ -121,6 +121,7 @@ Writes to a projector with no computer. All start `holo <pos>`:
 | `debug village` | The Data Monolith of the sector you're in: power, trust, houses, villagers, how long until the next house and tribute, and any cells with something in the way of its ghost |
 | `debug village raise` | Fills what's left of its shape, so it rises within a second |
 | `debug village power` | Fills its Forge Energy buffer, for a look without a generator |
+| `debug charge`, `debug charge <radius>` | Fills the Forge Energy of every block that keeps some within 8 blocks of you (or the radius, up to 64), in the world and aboard the ships near you, and lists them: a Gravity Generator or a machine runs without a source (`debug/DebugCharge`) |
 | `debug village hurry` | Makes the next house, tribute, any waiting villager and any decode under way due now |
 | `debug prospect`, `debug prospect <player>` | What an Ore Prospector would mark from there, with no sensor or power needed, and how long the scan took |
 | `debug sit`, `debug sit <player>` | Sits a player at the Helm of a ship within 64 blocks, with no aiming: with `scene ship`, a ship to fly in two commands |
