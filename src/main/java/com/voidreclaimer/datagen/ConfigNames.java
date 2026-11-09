@@ -41,6 +41,7 @@ public final class ConfigNames {
             Map.entry("hiddenLayers", "Hidden HUD layers"),
             Map.entry("camera", "Cameras"),
             Map.entry("shipViewRoll", "Roll the view with the vessel"),
+            Map.entry("freeFlightTurn", "Free mouse turn in flight"),
             Map.entry("orbitSensitivity", "Orbit camera sensitivity"),
             Map.entry("orbitInvertY", "Orbit camera: invert up and down"),
             Map.entry("body", "Body"),

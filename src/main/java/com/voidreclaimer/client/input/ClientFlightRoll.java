@@ -88,22 +88,33 @@ public final class ClientFlightRoll {
     }
 
     /**
-     * Turns a rolled flyer's view by the mouse's movement, in degrees, the way its rolled screen shows ({@link FlightAttitude#turnLevel}),
-     * as vanilla's {@code Entity.turn} would have: the last tick's angles move with it, so nothing jumps between ticks. False, with
-     * nothing done, when the player isn't on thrusters or isn't rolled: vanilla's turn is then the same.
+     * Turns a flyer's view by the mouse's movement, in degrees, the way its rolled screen shows ({@link FlightAttitude#mouseTurn}: about
+     * the body's own axes, or with {@code camera.freeFlightTurn} off about the world's up), as vanilla's {@code Entity.turn} would have:
+     * the last tick's angles and roll move with it, so nothing jumps between ticks, even where a loop over the top turns the yaw and
+     * roll half round. False, with nothing done, when the player isn't on thrusters, or isn't rolled with the level turn: vanilla's turn
+     * is then the same.
      */
     public static boolean turn(LocalPlayer player, double yaw, double pitch) {
-        float roll = player.getData(ModAttachments.FLIGHT_ROLL);
-        if (roll == 0f || !ThrusterFlight.isActive(player)) {
+        if (!ThrusterFlight.isActive(player)) {
             return false;
         }
-        FlightAttitude next = new FlightAttitude(player.getYRot(), player.getXRot(), roll).turnLevel(yaw, pitch);
+        float roll = player.getData(ModAttachments.FLIGHT_ROLL);
+        boolean free = ClientConfig.FREE_FLIGHT_TURN.get();
+        if (roll == 0f && !free) {
+            return false;
+        }
+        FlightAttitude next = new FlightAttitude(player.getYRot(), player.getXRot(), roll).mouseTurn(free, yaw, pitch);
         float turnYaw = next.yaw() - player.getYRot();
         float turnPitch = next.pitch() - player.getXRot();
         player.setYRot(next.yaw());
         player.setXRot(next.pitch());
         player.yRotO += turnYaw;
         player.xRotO = Mth.clamp(player.xRotO + turnPitch, -90f, 90f);
+        if (next.roll() != roll) {
+            // The free turn rolls the view while yawing at a pitch: the camera draws from the last tick's roll moved the same way.
+            lastRoll += Mth.wrapDegrees(next.roll() - roll);
+            player.setData(ModAttachments.FLIGHT_ROLL, next.roll());
+        }
         return true;
     }
 }

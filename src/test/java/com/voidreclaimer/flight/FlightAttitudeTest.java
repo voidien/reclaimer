@@ -108,6 +108,18 @@ class FlightAttitudeTest {
     }
 
     @Test
+    void pitchedAndRolledOnlyTheFreeTurnGoesTheWayTheMouseDoes() {
+        // The owner's report of 2026-11-09: looking well down and rolled, the mouse to the right should move the look to the screen's right.
+        FlightAttitude at = new FlightAttitude(30f, 70f, 45f);
+        FlightAttitude.Basis before = at.basis();
+        double free = at.mouseTurn(true, 0.5, 0.0).basis().forward().subtract(before.forward()).normalize().dot(before.right());
+        double level = at.mouseTurn(false, 0.5, 0.0).basis().forward().subtract(before.forward()).normalize().dot(before.right());
+        assertTrue(free > 0.9999, "the free turn went " + Math.toDegrees(Math.acos(Math.min(1.0, free))) + " degrees off the screen's right");
+        // The level turn yaws about the world's up, which at this pitch moves the look a third as far: about 26 degrees off.
+        assertTrue(level < 0.95, "the level turn went the mouse's way after all: " + level);
+    }
+
+    @Test
     void pitchingPastStraightUpGoesOverTheTop() {
         FlightAttitude start = FlightAttitude.level(0f, -80f);
         FlightAttitude over = start.turn(0.0, -20.0);
