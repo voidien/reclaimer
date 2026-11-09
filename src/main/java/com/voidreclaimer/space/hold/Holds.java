@@ -201,7 +201,7 @@ public final class Holds {
                 continue;
             }
             // A tick of the frame's pull along its down, as the server adds: a body at rest stays on its deck, a falling one goes on falling.
-            Vec3 down = Vec3.atLowerCornerOf(hold.up.getOpposite().getNormal()).scale(hold.pull);
+            Vec3 down = moveUp(hold).scale(-hold.pull);
             hold.velocity = sweep(entity, hold, hold.velocity.add(down), 0.0, true);
             place(entity, ship.logicalPose(), hold, false);
         }
@@ -377,7 +377,7 @@ public final class Holds {
         if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
             hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
         }
-        Vec3 up = hold.upVector();
+        Vec3 up = moveUp(hold);
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         if (hold.grounded) {
             Vec3 normal = up.scale(velocity.dot(up));
@@ -645,7 +645,7 @@ public final class Holds {
             }
             return;
         }
-        Vec3 up = hold.upVector();
+        Vec3 up = moveUp(hold);
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         Vec3 normal = up.scale(velocity.dot(up));
         if (hold.walk.lengthSqr() > 0.0) {
@@ -670,7 +670,7 @@ public final class Holds {
      * the server, which then works out its falls and steps itself.
      */
     private static void walkPlayer(net.minecraft.world.entity.player.Player player, Hold hold, Pose3dc pose) {
-        Vec3 up = hold.upVector();
+        Vec3 up = moveUp(hold);
         if (hold.look != null) {
             // The ship turned since the last tick: the look stays where it was in the frame, and the way on is the look's own yaw.
             face(player, pose, hold, false);
@@ -702,7 +702,7 @@ public final class Holds {
      * still along up while sneaking, and up the ladder after the move when it pushes into something or holds jump. Its fall is forgotten.
      */
     private static Vec3 climbSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
-        Vec3 up = hold.upVector();
+        Vec3 up = fieldUp(hold);
         boolean climbing = climbing(player, hold);
         if (climbing) {
             hold.localFall = 0.0;
@@ -722,7 +722,7 @@ public final class Holds {
         if (entity.isSpectator()) {
             return false;
         }
-        BlockPos at = BlockPos.containing(hold.feet.add(hold.upVector().scale(1.0E-3)));
+        BlockPos at = BlockPos.containing(hold.feet.add(fieldUp(hold).scale(1.0E-3)));
         BlockState state = entity.level().getBlockState(at);
         if (!state.isLadder(entity.level(), at, entity)) {
             return false;
@@ -738,7 +738,8 @@ public final class Holds {
      */
     private static Vec3 walkSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
         double step = player.maxUpStep();
-        if (!player.isShiftKeyDown()) {
+        // The edge stop is the axis's only: off it a sneaking player walks off edges as anyone else (a known issue, plan step 3.2c).
+        if (!player.isShiftKeyDown() || !TurnedSweep.onAxis(hold.exactUp, hold.up)) {
             return sweep(player, hold, velocity, step, true);
         }
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
@@ -795,7 +796,7 @@ public final class Holds {
 
     /** The friction of the block under the feet in the frame, as vanilla reads the block half a block under them. */
     private static double friction(LivingEntity entity, Hold hold) {
-        BlockPos under = BlockPos.containing(hold.feet.subtract(hold.upVector().scale(0.500001)));
+        BlockPos under = BlockPos.containing(hold.feet.subtract(fieldUp(hold).scale(0.500001)));
         BlockState state = entity.level().getBlockState(under);
         return state.isAir() ? 0.6 : state.getFriction(entity.level(), under, entity);
     }
@@ -814,7 +815,7 @@ public final class Holds {
         double power = entity.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) * jumpFactor(entity, hold)
                 + entity.getJumpBoostPower();
         if (power > 1.0E-5) {
-            hold.velocity = HeldWalk.jump(hold.velocity, hold.upVector(), true, power, hold.forward, player.isSprinting());
+            hold.velocity = HeldWalk.jump(hold.velocity, moveUp(hold), true, power, hold.forward, player.isSprinting());
             net.neoforged.neoforge.common.CommonHooks.onLivingJump(entity);
         }
     }
@@ -823,7 +824,7 @@ public final class Holds {
     private static double jumpFactor(LivingEntity entity, Hold hold) {
         BlockPos at = BlockPos.containing(hold.feet);
         double here = entity.level().getBlockState(at).getBlock().getJumpFactor();
-        BlockPos under = BlockPos.containing(hold.feet.subtract(hold.upVector().scale(0.500001)));
+        BlockPos under = BlockPos.containing(hold.feet.subtract(fieldUp(hold).scale(0.500001)));
         return here == 1.0 ? entity.level().getBlockState(under).getBlock().getJumpFactor() : here;
     }
 
@@ -858,6 +859,10 @@ public final class Holds {
             correct(player, hold);
             return;
         }
+        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            // The client turned its box before it moved (turnedSweep): the claim is from where that left it.
+            turnBox(player, hold);
+        }
         Vec3 claimed = payload.feet().subtract(hold.feet);
         // Moving builds up at MOST_MOVE a tick to MOST_BANKED, so moves that come bunched after a stall are taken, and no more than that.
         long tick = player.level().getGameTime();
@@ -881,8 +886,20 @@ public final class Holds {
         }
     }
 
-    /** Whether a held body stands on something: a step down along its frame's down is stopped. */
+    /**
+     * Whether a held body stands on something: a step down along its frame's down is stopped. Off its face's axis the step is along its
+     * box's up, and it notes the face it stands on ({@link Hold#ground}).
+     */
     private static boolean stands(Entity entity, Hold hold) {
+        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            Vec3 up = hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
+            AABB around = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()).bounds();
+            TurnedSweep.Swept probe = TurnedSweep.sweep(up, hold.feet, entity.getBbWidth(), entity.getBbHeight(),
+                    parts(entity.level(), around.inflate(GROUND_PROBE + 0.1)), up.scale(-GROUND_PROBE));
+            hold.ground = probe.ground();
+            return probe.grounded();
+        }
+        hold.ground = null;
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
         Vec3 down = hold.upVector().scale(-GROUND_PROBE);
         return FrameSweep.sweep(box, parts(entity.level(), box.expandTowards(down).inflate(0.1)), down, hold.up, 0.0).grounded();
@@ -903,7 +920,7 @@ public final class Holds {
      * from the block under its feet in the frame.
      */
     private static void fallAndStep(LivingEntity entity, Hold hold, Vec3 moved, boolean stoodBefore) {
-        Vec3 up = hold.upVector();
+        Vec3 up = fieldUp(hold);
         double along = moved.dot(up);
         if (!hold.grounded) {
             hold.localFall += Math.max(0.0, -along);
@@ -956,8 +973,35 @@ public final class Holds {
         place(entity, pose, hold, false);
     }
 
+    /**
+     * The way a held body's pull, friction, walk and jump go (plan step 3.2c): its face's axis where its up is that axis, bit for bit as
+     * before. Off it, its exact up, or while it stands, the face of what it stands on, so it is pressed onto that and doesn't slide off a
+     * deck that leans under it (a default the owner may change: PROGRESS.md, "Decisions pending"). A body standing whose ground no move
+     * has found yet (a new or resumed hold, or one that stood on the axis) is pressed onto its face's own plane, as on the axis.
+     */
+    static Vec3 moveUp(Hold hold) {
+        if (TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            return hold.upVector();
+        }
+        if (hold.grounded) {
+            return hold.ground != null ? hold.ground : hold.upVector();
+        }
+        return hold.exactUp;
+    }
+
+    /** The field's own up for a held body: its face's axis where its up is that axis, its exact up off it. A fall and the block under it go by this. */
+    static Vec3 fieldUp(Hold hold) {
+        return TurnedSweep.onAxis(hold.exactUp, hold.up) ? hold.upVector() : hold.exactUp;
+    }
+
     /** Sweeps the body's box by {@code velocity} among the ship's blocks; returns the speed it keeps, losing what it was stopped in. */
     private static Vec3 sweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove) {
+        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            return turnedSweep(entity, hold, velocity, ownMove);
+        }
+        // Its box stands on the axis now: if its up leaves the axis (a generator switched to a point field), the box turns from here.
+        hold.sweptUp = hold.upVector();
+        hold.ground = null;
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
         List<AABB> parts = parts(entity.level(), box.expandTowards(velocity).inflate(step + 0.1));
         FrameSweep.Swept swept = FrameSweep.sweep(box, parts, velocity, hold.up, step);
@@ -971,6 +1015,66 @@ public final class Holds {
         double kept2 = keep(velocity.z, swept.move().z, swept.stepped() && hold.up.getAxis() == Direction.Axis.Z);
         return new Vec3(kept0, kept1, kept2);
     }
+
+    /**
+     * {@link #sweep} where the body's up is off its face's axis (plan step 3.2c): its box, turned to that up, moves among the ship's blocks
+     * ({@link TurnedSweep}) and keeps the speed it doesn't lose to what it meets. A box that turned since its last move is first pushed
+     * clear of what its corners would dip into ({@link TurnedSweep#turnPush}); where it can't turn that far here, it keeps the up it had
+     * until it can. No step-up and no sneak edge stop on this way yet (known issues).
+     */
+    private static Vec3 turnedSweep(Entity entity, Hold hold, Vec3 velocity, boolean ownMove) {
+        double width = entity.getBbWidth();
+        double height = entity.getBbHeight();
+        Vec3 up = turnBox(entity, hold);
+        AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
+        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height, parts(entity.level(), box.expandTowards(velocity).inflate(0.1)),
+                velocity);
+        hold.feet = hold.feet.add(swept.move());
+        // Another's move (a piston, a push) that met no ground leaves the body standing as it was, as on the axis.
+        if (swept.grounded() || ownMove) {
+            hold.grounded = swept.grounded();
+            hold.ground = swept.ground();
+        }
+        entity.horizontalCollision = swept.hitAcross();
+        entity.verticalCollision = swept.hitUp();
+        entity.verticalCollisionBelow = swept.grounded();
+        return swept.speed();
+    }
+
+    /**
+     * Turns the box of a body off its face's axis to its exact up before it moves: pushed clear of what its corners would dip into
+     * ({@link TurnedSweep#turnPush}). Where the whole turn needs more push than that allows, it turns half or a quarter of the way this
+     * tick and the rest on later ones; where none of those fits, its box keeps the up it had until it can. A new hold's box is taken as
+     * already at its exact up. Returns the up its box has now. The server runs it before it measures a player's move claim
+     * ({@link #acceptMove}), as the client ran it before that move, so the push counts once.
+     */
+    private static Vec3 turnBox(Entity entity, Hold hold) {
+        Vec3 up = hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
+        // A turn smaller than TurnedSweep's own "on the axis" is none: a moving ship's pose changes the up in its last bits every tick.
+        if (up.distanceToSqr(hold.exactUp) > TURN_OVER * TURN_OVER) {
+            double width = entity.getBbWidth();
+            double height = entity.getBbHeight();
+            AABB around = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds()
+                    .minmax(TurnedSweep.bodyBox(hold.exactUp, hold.feet, width, height).bounds());
+            List<AABB> parts = parts(entity.level(), around.inflate(com.voidreclaimer.body.BodyBoxes.MOST_PUSH + 0.1));
+            Vec3 to = hold.exactUp;
+            for (int tries = 0; tries < 3; tries++) {
+                java.util.Optional<Vec3> push = TurnedSweep.turnPush(up, to, hold.feet, width, height, parts);
+                if (push.isPresent()) {
+                    hold.feet = hold.feet.add(push.get());
+                    up = to;
+                    break;
+                }
+                // Half the turn that didn't fit: the two ups are unit vectors well under half a turn apart.
+                to = up.add(to).normalize();
+            }
+        }
+        hold.sweptUp = up;
+        return up;
+    }
+
+    /** The least change of up, in ship coordinates, that turns a held body's box ({@link #turnBox}). */
+    private static final double TURN_OVER = 1.0E-9;
 
     /** An axis stopped short loses its speed; a step's climb is no speed either. */
     private static double keep(double wanted, double got, boolean climbed) {
