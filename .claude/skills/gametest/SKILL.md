@@ -43,5 +43,5 @@ The rules for tests are in `CLAUDE.md`, "Testing": every phase adds GameTests, e
 
 - A filter that matches nothing ends with "No test functions were given!", and `gametest.sh` reports that as a server with no summary: the test is in the other suite. `StationGameTests`, `RuinedEarthShipGameTests` and `AeronauticsGameTests` are `aero`.
 - Milestones are read from the generated JSON at runtime, not from `Milestones.java`, so a fault check goes in `src/generated/.../milestone/*.json`; changing the Java alone does nothing.
-- The aero world keeps its ships between runs, so a scene built once is only really tested on a fresh world.
+- The aero world keeps its ships between runs, so a scene built once is only really tested on a fresh world. Sable keeps ships apart from chunk saves, so even a ship that flew out of the loaded chunks and was unloaded comes back when its chunks load again, in this run or a later one: a test that finds a ship by position needs a fresh spot each run (`BlackHoleSpikeGameTests.blackHoleUnloadedChunksBench`).
 - A test that calls a tool's own method skips the check on the hand in `Modules.activeType`. Go through the real tick, or the fault that matters can't show.
