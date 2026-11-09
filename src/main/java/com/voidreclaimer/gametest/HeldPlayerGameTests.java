@@ -135,6 +135,142 @@ public final class HeldPlayerGameTests {
         });
     }
 
+    /**
+     * The owner's report of 2026-11-09, the tour's gravity deck: a Mech standing still on a deck turned 30 degrees, held by its generator's
+     * field with its thrusters not engaged, stays where it stands, as on a floor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_slant")
+    public static void aMechStandsStillOnASlantedDeck(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(323_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(30)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(3, 0, -3), 8));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.5, 0.0));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
+                StringBuilder trace = new StringBuilder();
+                Vec3[] first = new Vec3[1];
+                for (int tick = 0; tick < 60; tick++) {
+                    // The rule runs in the entity tick event, which a test player's own tick doesn't post.
+                    Holds.decide(player);
+                    player.doTick();
+                    // A player's move is its client's; here the server runs it, as a client would.
+                    Holds.travel(player);
+                    Hold hold = Holds.of(player);
+                    if (tick % 5 == 4) {
+                        trace.append(String.format(Locale.ROOT, "%n  t%d held %s%s", tick, hold != null,
+                                hold == null ? " at " + player.position() : String.format(Locale.ROOT, " %s feet %s standing %s speed %.4f", hold.up, hold.feet, hold.grounded, hold.velocity.length())));
+                    }
+                    if (tick == 30 && hold != null) {
+                        first[0] = hold.feet;
+                    }
+                }
+                Hold hold = Holds.of(player);
+                double moved = hold == null || first[0] == null ? Double.NaN : hold.feet.distanceTo(first[0]);
+                VoidReclaimer.LOGGER.info("HOLD slant: moved {} over the last 30 ticks{}", moved, trace);
+                Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                Holds.release(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(hold != null && hold.grounded && moved < 0.01, "the Mech did not stand still on the slanted deck: moved " + moved + trace);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * The owner's report of 2026-11-09: a Mech flying straight down onto the tour's deck turned 30 degrees stops where it lands. In its last
+     * flying tick vanilla's collision stops its fall into the slope one axis at a time and leaves the rest of its approach as a shove along
+     * the slope; the frame takes the speed it asked for instead ({@code ThrusterFlight.askedSpeed}), which is straight into the deck. (A
+     * test player's flight doesn't meet a ship as a client's does, so the bend is made by hand here; the client check is in the progress
+     * notes.)
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_land_slide")
+    public static void aBodyTheFrameTakesFromFlightKeepsTheSpeedItAskedFor(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(-30)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.5, 0.0));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                // Looking 30 degrees up, so the view's down is the deck's, thrusting down onto it.
+                player.setYRot(0f);
+                player.setXRot(-30f);
+                player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.of(false, false, false, false, false, true).withEngaged(true));
+                Vec3 normal = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
+                player.setDeltaMovement(normal.scale(-0.25));
+                ThrusterFlight.travel(player);
+                Vec3 asked = ThrusterFlight.askedSpeed(player);
+                // What vanilla's collision leaves of it on the slope: the fall stopped, the rest of the approach kept.
+                Vec3 bent = new Vec3(asked.x, 0.0, asked.z);
+                player.setDeltaMovement(bent);
+                Hold hold = Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                String facts = String.format(Locale.ROOT, "asked %s, bent to %s, taken as %s in the frame", asked, bent, hold.velocity);
+                VoidReclaimer.LOGGER.info("HOLD taken from flight: {}", facts);
+                Holds.release(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(asked.dot(normal) < -0.2, "the Mech did not fly into the deck: " + facts);
+                helper.assertTrue(Math.hypot(hold.velocity.x, hold.velocity.z) < 1.0E-6 && hold.velocity.y < -0.2,
+                        "the frame took a shove along the deck, not the speed asked for: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The same landing on the tour's deck turned 30 degrees (the owner's report of 2026-11-09). */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_land_slant")
+    public static void anEngagedMechLandsOnASlantedDeckAndIsHeld(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(30)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(-3, 0, -3), 8));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(1.5, 2.5, 1.5));
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE.withEngaged(true));
+                    Vec3 down = ThrusterFlight.down(player);
+                    helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(player) && down.lengthSqr() > 0.5,
+                            "the wall's field does not pull the Mech sideways: " + down);
+                    helper.assertTrue(Holds.wouldHoldWalking(player), "the wall's field would not hold the Mech on foot");
+                    helper.assertTrue(ThrusterFlight.engagedNext(player, false), "an engaged Mech in the air over the wall dropped out of the air");
+                    helper.assertTrue(!com.voidreclaimer.body.BoxCollision.restsAlong(player, down, ThrusterFlight.LANDED_DEPTH),
+                            "a Mech in the air rests on the wall");
+
+                    // Down onto the wall, its face toward the pull 0.05 above it.
+                    var box = player.getBoundingBox();
+                    Vec3 face = box.getCenter().add(down.scale(com.voidreclaimer.flight.Landers.reachToward(box, down)));
+                    double gap = deck.ship().logicalPose().transformPositionInverse(face).y - deck.top().y;
+                    helper.assertTrue(gap > 0.5 && gap < 3.0, "the Mech is not over the wall: " + gap + " to it");
+                    Vec3 at = player.position().add(down.scale(gap - 0.05));
+                    player.setPos(at.x, at.y, at.z);
+                    VoidReclaimer.LOGGER.info("HOLD land: {} blocks to the wall, moved down onto it", String.format(Locale.ROOT, "%.4f", gap));
+                    helper.assertTrue(com.voidreclaimer.body.BoxCollision.restsAlong(player, down, ThrusterFlight.LANDED_DEPTH),
+                            "a Mech 0.05 off the wall does not rest on it");
+                    helper.assertTrue(ThrusterFlight.engagedNext(player, true), "a Mech on the wall holding Space stopped flying");
+                    helper.assertTrue(!ThrusterFlight.engagedNext(player, false), "a Mech landed on the wall stays engaged");
+
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.isHeld(player), "a Mech that landed on the wall is not held");
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
     /** A held player on a wall walks across it at vanilla's pace, the way it looks laid flat on the wall, and jumps as high as vanilla's. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_walk")
     public static void aHeldPlayerWalksAndJumpsOnAWallAsOnTheGround(GameTestHelper helper) {

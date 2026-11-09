@@ -94,10 +94,16 @@ public final class Holds {
         return hold;
     }
 
-    /** {@code entity}'s speed relative to the part of {@code ship} where it is, in the ship's coordinates. */
+    /**
+     * {@code entity}'s speed relative to the part of {@code ship} where it is, in the ship's coordinates. A body that flew the tick before
+     * brings the speed it asked for, before vanilla's collision bent its approach into a shove along what it met
+     * ({@link com.voidreclaimer.flight.ThrusterFlight#askedSpeed}): the frame's own sweep and grip take it from there, so a straight landing
+     * on a tilted deck stops where it lands, and a sideways one slides as it would on the ground.
+     */
     private static Vec3 relativeSpeed(Entity entity, SubLevel ship) {
         Vec3 shipSpeed = com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
-        return ship.logicalPose().transformNormalInverse(entity.getDeltaMovement().subtract(shipSpeed));
+        Vec3 asked = com.voidreclaimer.flight.ThrusterFlight.askedSpeed(entity);
+        return ship.logicalPose().transformNormalInverse((asked != null ? asked : entity.getDeltaMovement()).subtract(shipSpeed));
     }
 
     /** Every this many ticks a held body's state goes to the players who see it again, to correct their copy. */
