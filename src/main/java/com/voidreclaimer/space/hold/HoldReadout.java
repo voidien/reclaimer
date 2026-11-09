@@ -1,0 +1,56 @@
+package com.voidreclaimer.space.hold;
+
+import com.voidreclaimer.registry.ModAttachments;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What {@code debug held} says of a body's hold, as the side that asks has it (the owner's yes of 2026-11-09): the ship and face that
+ * hold it, its exact up and how far that leans off the face, its pull, feet and speed in the ship's coordinates, whether it stands and
+ * on what face, the up its box was last moved with while that is still turning, and its look. A body that isn't held says so, or that its
+ * saved hold is waiting for its ship. Read without a trace in the code, which the landing-slide hunt needed twice.
+ */
+public final class HoldReadout {
+    private HoldReadout() {}
+
+    public static List<String> lines(Entity entity) {
+        List<String> out = new ArrayList<>();
+        String name = entity.getName().getString();
+        Hold hold = Holds.of(entity);
+        if (hold == null) {
+            SavedHold saved = entity.getExistingDataOrNull(ModAttachments.SAVED_HOLD);
+            out.add(saved == null ? name + ": not held"
+                    : name + ": not held; its saved hold waits for ship " + saved.ship() + ", face " + saved.up().getName() + ", feet " + vec(saved.feet()));
+            return out;
+        }
+        SubLevel ship = Holds.ship(entity.level(), hold.ship);
+        String shipName = ship == null ? hold.ship + " (not loaded)" : ship.getName() != null ? ship.getName() : hold.ship.toString();
+        out.add(String.format(Locale.ROOT, "%s: held by %s, face %s, %s; pull %.4f b/t² (%.0f%% of normal)", name, shipName, hold.up.getName(),
+                hold.byRule ? "by the hold rule" : "by a command or test", hold.pull, 100.0 * hold.pull / com.voidreclaimer.space.GravityField.NORMAL));
+        out.add(String.format(Locale.ROOT, "  exact up %s, %.2f° off the face", vec(hold.exactUp), degrees(hold.exactUp, hold.upVector())));
+        out.add(String.format(Locale.ROOT, "  feet %s in the ship, speed %s (%.4f b/t), fall %.2f", vec(hold.feet), vec(hold.velocity), hold.velocity.length(),
+                hold.localFall));
+        out.add("  standing " + (hold.grounded ? "yes" : "no") + (hold.ground == null ? "" : String.format(Locale.ROOT, ", pressed onto a face %s (%.2f° off its up)",
+                vec(hold.ground), degrees(hold.ground, hold.exactUp))));
+        if (hold.sweptUp != null && hold.sweptUp.distanceToSqr(hold.exactUp) > 1.0E-18) {
+            out.add(String.format(Locale.ROOT, "  its box is still turning: at %s, %.2f° from its exact up", vec(hold.sweptUp), degrees(hold.sweptUp, hold.exactUp)));
+        }
+        if (hold.look != null) {
+            out.add(String.format(Locale.ROOT, "  look in the frame: yaw %.1f, pitch %.1f", hold.look.yaw(), hold.look.pitch()));
+        }
+        return out;
+    }
+
+    private static double degrees(Vec3 a, Vec3 b) {
+        return Math.toDegrees(Math.acos(Mth.clamp(a.normalize().dot(b.normalize()), -1.0, 1.0)));
+    }
+
+    private static String vec(Vec3 v) {
+        return String.format(Locale.ROOT, "(%.3f, %.3f, %.3f)", v.x, v.y, v.z);
+    }
+}
