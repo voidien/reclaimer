@@ -166,7 +166,7 @@ public final class ShipResumeGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aShipRemovedForGoodForgetsItsSpeeds(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(370_008, 200, 3_008);
+        BlockPos pos = new BlockPos(380_008, 200, 3_008);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;

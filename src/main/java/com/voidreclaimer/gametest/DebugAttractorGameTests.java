@@ -21,8 +21,9 @@ import org.joml.Vector3d;
 
 /**
  * The test black hole ({@code debug/DebugAttractor}), a step of the ship layer: a ship launched at a circular orbit's speed round it
- * stays on that circle. A level holds one attractor, so this one is far from every other test (360,000 and up, a new spot each run,
- * more than its reach apart), is cleared when the test ends, and runs in a batch of its own, as does the orbit scene's.
+ * stays on that circle, and keeps it through a crash. A level holds one attractor, so each test that sets one is far from every other
+ * test (360,000 and up: the orbit test's new spot each run, more than its reach apart, and the crash pair's fixed one past them), is
+ * cleared when the test ends, and runs in a batch of its own, as does the orbit scene's.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
@@ -219,6 +220,115 @@ public final class DebugAttractorGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /** The crash pair's black hole: a fixed spot, as the restart world is new each run, well clear of the other test's spots. */
+    private static final BlockPos CRASH_CENTRE = new BlockPos(376_008, 200, 3_008);
+
+    /**
+     * An orbit outlasts a crash: a ship on a circular orbit round the test black hole is saved, flies on two seconds, and the JVM halts
+     * with nothing more saved. Sable wakes it where the save had it with about 90% of its speed, which would drop it into a lower orbit
+     * ({@code ship/motion/ShipResume} gives the rest back, as the speeds were saved with that pose).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "attractor_crash")
+    public static void anOrbitOutlastsACrashBeforeRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos from = CRASH_CENTRE.offset(RADIUS, 0, 0);
+        Vec3 middle = Vec3.atCenterOf(CRASH_CENTRE);
+        int r = RADIUS + 8;
+        // Forced chunks are saved with the level, so the ship's chunks load with the world after the crash.
+        for (int cx = (CRASH_CENTRE.getX() - r) >> 4; cx <= (CRASH_CENTRE.getX() + r) >> 4; cx++) {
+            for (int cz = (CRASH_CENTRE.getZ() - r) >> 4; cz <= (CRASH_CENTRE.getZ() + r) >> 4; cz++) {
+                space.setChunkForced(cx, cz, true);
+            }
+        }
+        helper.runAfterDelay(5, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(CRASH_CENTRE.offset(-r, -3, -r), CRASH_CENTRE.offset(r, 3, r))) {
+                if (!space.getBlockState(p).isAir()) {
+                    space.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            AeronauticsGameTests.command(server, space, from, "fill " + (from.getX() - 1) + " " + from.getY() + " " + (from.getZ() - 1) + " "
+                    + (from.getX() + 1) + " " + from.getY() + " " + (from.getZ() + 1) + " minecraft:iron_block");
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.command(server, space, from, "sable assemble connected " + from.getX() + " " + from.getY() + " " + from.getZ());
+                AeronauticsGameTests.nameShip(server, space, from);
+                ServerSubLevel ship = named(space, "vr_test_" + from.getX());
+                helper.assertTrue(ship != null, "no ship was assembled");
+                Config.SHIP_CLOUD_DRAG.set(0.0);
+                DebugAttractor.Attractor attractor = new DebugAttractor.Attractor(middle, EDGE);
+                DebugAttractor.set(space, attractor);
+                DebugAttractor.launch(ship, new Vec3(0, 0, OrbitMath.circularSpeed(attractor.strength(), RADIUS)));
+                helper.runAfterDelay(40, () -> {
+                    server.saveEverything(true, true, true);
+                    Vector3d at = ship.logicalPose().position();
+                    VoidReclaimer.LOGGER.info("Orbit crash: saved at {} going {}", at,
+                            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).getLinearVelocity(new Vector3d()));
+                    helper.runAfterDelay(40, RestartTests::crash);
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "attractor_crash")
+    public static void anOrbitOutlastsACrashAfterRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos from = CRASH_CENTRE.offset(RADIUS, 0, 0);
+        String name = "vr_test_" + from.getX();
+        Vec3 middle = Vec3.atCenterOf(CRASH_CENTRE);
+        double circular = OrbitMath.circularSpeed(OrbitMath.strength(EDGE), RADIUS);
+        Config.SHIP_CLOUD_DRAG.set(0.0);
+        int r = RADIUS + 8;
+        Runnable tidy = () -> {
+            DebugAttractor.set(space, null);
+            Config.SHIP_CLOUD_DRAG.set(Config.SHIP_CLOUD_DRAG.getDefault());
+            if (named(space, name) != null) {
+                StationGameTests.remove(server, space, from, name);
+            }
+            for (int cx = (CRASH_CENTRE.getX() - r) >> 4; cx <= (CRASH_CENTRE.getX() + r) >> 4; cx++) {
+                for (int cz = (CRASH_CENTRE.getZ() - r) >> 4; cz <= (CRASH_CENTRE.getZ() + r) >> 4; cz++) {
+                    space.setChunkForced(cx, cz, false);
+                }
+            }
+        };
+        List<Double> radii = new ArrayList<>();
+        ServerSubLevel[] ship = new ServerSubLevel[1];
+        helper.onEachTick(() -> {
+            if (ship[0] != null && !ship[0].isRemoved() && radii.size() < TICKS) {
+                Vector3d at = ship[0].logicalPose().position();
+                radii.add(Math.sqrt(Math.pow(at.x - middle.x, 2) + Math.pow(at.z - middle.z, 2)));
+            }
+        });
+        StationGameTests.whenShip(helper, space, name, true, 40, () -> helper.runAfterDelay(3, () -> {
+            ship[0] = named(space, name);
+            DebugAttractor.Attractor attractor = DebugAttractor.of(space);
+            Vector3d linear = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship[0]).getLinearVelocity(new Vector3d());
+            VoidReclaimer.LOGGER.info("Orbit crash: woke at {} going {} ({} b/s of a circular {})", ship[0].logicalPose().position(), linear,
+                    String.format("%.3f", linear.length()), String.format("%.3f", circular));
+            if (attractor == null) {
+                tidy.run();
+                helper.fail("the test black hole was not saved with the level");
+                return;
+            }
+            if (Math.abs(linear.length() - circular) > 0.02 * circular) {
+                tidy.run();
+                helper.fail("after the crash it goes " + String.format("%.3f", linear.length()) + " b/s, not the orbit's "
+                        + String.format("%.3f", circular));
+                return;
+            }
+            helper.runAfterDelay(TICKS + 5, () -> {
+                tidy.run();
+                double low = radii.stream().mapToDouble(Double::doubleValue).min().orElse(0);
+                double high = radii.stream().mapToDouble(Double::doubleValue).max().orElse(0);
+                VoidReclaimer.LOGGER.info("Orbit crash: {} ticks after waking, radius {} to {}", radii.size(), String.format("%.3f", low),
+                        String.format("%.3f", high));
+                helper.assertTrue(radii.size() >= TICKS - 5, "the orbit was measured for only " + radii.size() + " ticks");
+                helper.assertTrue(low > RADIUS - 5 && high < RADIUS + 5, "after the crash the orbit was lost: its radius ran from " + low + " to " + high);
+                helper.succeed();
+            });
+        }));
     }
 
     private static ServerSubLevel named(ServerLevel space, String name) {

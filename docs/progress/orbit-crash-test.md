@@ -1,0 +1,5 @@
+## An orbit outlasts a crash: the restart pair (2026-11-09)
+- **Built:** `DebugAttractorGameTests.anOrbitOutlastsACrash` (aero restart pair, batch `attractor_crash`, a fixed spot at X 376,008 past the orbit test's spots). A 3 x 3 iron ship is launched on a 60-block circular orbit round the test black hole (edge 8), the world is saved, the ship flies on 2 s and the JVM halts (`RestartTests.crash`). After the restart Sable wakes it where the save had it; it must go within 2% of the orbit's speed and keep its radius within 5 blocks for 200 ticks. Listed in `.github/workflows/build.yml` (`RestartListedTest`).
+- **Measured:** woke at 10.746 b/s of a circular 10.733; radius 59.97 to 60.09. Fault-checked with the speed restore off: it woke at 9.712 b/s (Sable's 90%) and failed.
+- `ShipResumeGameTests.aShipRemovedForGoodForgetsItsSpeeds` moved from X 370,008 to 380,008, out of the orbit test's spots (360,008 to 372,408).
+- Builds the last of the review's ideas in "A ship that comes back moves as it went (the owner's ask, 2026-11-08)": a crash test for an orbit.
