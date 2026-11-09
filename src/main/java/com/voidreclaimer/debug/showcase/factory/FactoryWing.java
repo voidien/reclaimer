@@ -22,7 +22,8 @@ public final class FactoryWing {
             Machines.millstone(),
             Machines.crusher(),
             Machines.deployer(),
-            new AssemblyExhibit());
+            new AssemblyExhibit(),
+            new SolarExhibit());
 
     private FactoryWing() {}
 
