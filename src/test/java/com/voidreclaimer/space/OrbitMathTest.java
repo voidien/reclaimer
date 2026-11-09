@@ -35,4 +35,28 @@ class OrbitMathTest {
         assertEquals(Vec3.ZERO, OrbitMath.pull(Vec3.ZERO, new Vec3(101, 0, 0), 1000, 100, 1));
         assertEquals(Vec3.ZERO, OrbitMath.pull(Vec3.ZERO, Vec3.ZERO, 1000, 100, 1));
     }
+
+    @Test
+    void aCircleIsItsOwnSemiMajorAxisAndTakesThirtyFiveSecondsSixtyOut() {
+        double gm = OrbitMath.strength(8);
+        double a = OrbitMath.semiMajorAxis(gm, 60, OrbitMath.circularSpeed(gm, 60));
+        assertEquals(60, a, 1e-9);
+        assertEquals(2 * Math.PI * 60 / OrbitMath.circularSpeed(gm, 60), OrbitMath.lapSeconds(gm, a), 1e-9);
+        assertEquals(35.12, OrbitMath.lapSeconds(gm, a), 0.01);
+    }
+
+    @Test
+    void anEllipsesAxisIsHalfItsClosestAndFarthestPasses() {
+        double gm = OrbitMath.strength(8);
+        double speed = Math.sqrt(gm * (2 / 30.0 - 1 / 45.0));
+        assertEquals(45, OrbitMath.semiMajorAxis(gm, 30, speed), 1e-9);
+    }
+
+    @Test
+    void escapeSpeedOrMoreIsNotBound() {
+        double gm = OrbitMath.strength(8);
+        double escape = Math.sqrt(2 * gm / 60);
+        assertEquals(Double.POSITIVE_INFINITY, OrbitMath.semiMajorAxis(gm, 60, escape));
+        assertEquals(Double.POSITIVE_INFINITY, OrbitMath.lapSeconds(gm, OrbitMath.semiMajorAxis(gm, 60, escape * 1.1)));
+    }
 }

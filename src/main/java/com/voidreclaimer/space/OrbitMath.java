@@ -28,6 +28,20 @@ public final class OrbitMath {
     }
 
     /**
+     * The orbit's semi-major axis, in blocks, for something {@code distance} out going {@code speed} (vis-viva: 1/a = 2/r - v^2/GM);
+     * infinite when it is not bound, going fast enough to leave.
+     */
+    public static double semiMajorAxis(double gm, double distance, double speed) {
+        double inverse = 2 / distance - speed * speed / gm;
+        return inverse <= 0 ? Double.POSITIVE_INFINITY : 1 / inverse;
+    }
+
+    /** Seconds for one lap of an orbit with semi-major axis {@code a}: 2 pi sqrt(a^3 / GM); infinite for one not bound. */
+    public static double lapSeconds(double gm, double a) {
+        return Double.isInfinite(a) ? Double.POSITIVE_INFINITY : 2 * Math.PI * Math.sqrt(a * a * a / gm);
+    }
+
+    /**
      * The change in speed, in blocks a second, a pull toward {@code centre} gives something at {@code at} over {@code seconds}: GM over
      * the distance squared, toward the centre; nothing within a hundredth of a block of it, nor beyond {@code reach}.
      */
