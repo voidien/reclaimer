@@ -61,7 +61,7 @@ abstract class CameraPhotoMixin {
                 float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
                 com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.at(player, partial);
                 if (heading != null) {
-                    var turn = com.voidreclaimer.body.BodyBoxes.turn(heading.yaw(), heading.pitch());
+                    var turn = heading.rotation();
                     var offset = turn.transform(new org.joml.Vector3d(cockpit.right(), cockpit.up(), -cockpit.forward())).mul(scale);
                     setPosition(camera.getPosition().add(offset.x, offset.y, offset.z));
                     return;

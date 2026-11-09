@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * Rolling in flight, Space Engineers style (held bodies, plan step 2.10). While thrusters are on, the Roll Left and Roll Right keys (Q and E)
  * roll the body about its view at the config's roll rate ({@link ThrusterFlight#rollPerTick}); the roll is the player's
- * {@link ModAttachments#FLIGHT_ROLL}, which thrust follows ({@link ThrusterFlight#attitude}), the camera draws
+ * {@link ModAttachments#FLIGHT_ROLL}, which thrust follows ({@link ThrusterFlight#attitude}; a big body's thrust and boxes follow it at its turn rate), the camera draws
  * ({@code client/camera/FlightCamera}) and the mouse turns by ({@link #turn}). Vanilla's drop and inventory keys step aside in flight where
  * they share a key with a roll key, as at the Helm, and the Inventory key opens the inventory. Off thrusters the roll is let go at once,
  * and the camera eases from it ({@code client/camera/CameraSettle}). Taking off from a vessel's field, the body keeps the frame's up as its

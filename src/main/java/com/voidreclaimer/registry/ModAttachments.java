@@ -45,7 +45,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<com.voidreclaimer.body.BodyTurning.State>> BODY_TURN = ATTACHMENT_TYPES.register("body_turn",
             () -> AttachmentType.builder(() -> com.voidreclaimer.body.BodyTurning.State.NONE).build());
 
-    /** Where the server last heard a big body points, while it lags its view. Not saved. Synced to everyone but its own client, which flies it. */
+    /**
+     * Where the server last heard a big body points while it lags its view, and its view's flight roll while it doesn't, so the server's
+     * boxes roll with it. Not saved. Synced to everyone but its own client, which flies it.
+     */
     public static final Supplier<AttachmentType<com.voidreclaimer.body.BodyTurning.Heard>> BODY_HEARD = ATTACHMENT_TYPES.register("body_heard",
             () -> AttachmentType.builder(() -> com.voidreclaimer.body.BodyTurning.Heard.NONE)
                     .sync((holder, to) -> holder != to, com.voidreclaimer.body.BodyTurning.Heard.STREAM_CODEC)
@@ -69,7 +72,7 @@ public final class ModAttachments {
     /**
      * A flying body's roll about its look, in degrees, positive to the right (held bodies, plan step 2.10; {@link
      * com.voidreclaimer.flight.FlightAttitude}). Transient, neither saved nor synced: flight runs on the client, which sets it from the roll
-     * keys, and the server only checks speed, which a roll doesn't change. Thrust goes along the rolled axes ({@link
+     * keys, and a big body's client tells the server its roll (body_heard), so the server's boxes roll with it. Thrust goes along the rolled axes ({@link
      * com.voidreclaimer.flight.ThrusterFlight#attitude}).
      */
     public static final Supplier<AttachmentType<Float>> FLIGHT_ROLL = ATTACHMENT_TYPES.register("flight_roll",
