@@ -160,6 +160,43 @@ public final class ShipResumeGameTests {
         });
     }
 
+    /**
+     * A ship removed for good ({@code sable remove}) never comes back, so its speeds go with it; one that only unloads keeps them
+     * ({@link #aShipThatFliesOutOfItsChunksComesBackAtFullSpeed}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aShipRemovedForGoodForgetsItsSpeeds(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(370_008, 200, 3_008);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;
+        space.setChunkForced(chunkX, chunkZ, true);
+        String name = "vr_test_" + pos.getX();
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            command(server, space, pos, "fill " + (pos.getX() - 1) + " " + pos.getY() + " " + (pos.getZ() - 1) + " " + (pos.getX() + 1) + " " + pos.getY()
+                    + " " + (pos.getZ() + 1) + " minecraft:iron_block");
+            command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos);
+                var ship = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(ship != null, "the ship was not built");
+                UUID id = ship.getUniqueId();
+                helper.runAfterDelay(10, () -> {
+                    boolean before = com.voidreclaimer.ship.motion.ShipResume.remembered(space, id).isPresent();
+                    StationGameTests.remove(server, space, pos, name);
+                    helper.runAfterDelay(5, () -> {
+                        space.setChunkForced(chunkX, chunkZ, false);
+                        helper.assertTrue(before, "the ship's speeds were never remembered");
+                        helper.assertTrue(com.voidreclaimer.ship.motion.ShipResume.remembered(space, id).isEmpty(),
+                                "a ship removed for good kept its speeds");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Keeps only the 3 x 3 chunks round {@code middle} forced for this test. */
     private static void window(ServerLevel space, Watch watch, ChunkPos middle) {
         for (long chunk : watch.forced) {

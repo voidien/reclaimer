@@ -3,9 +3,17 @@ package com.voidreclaimer.ship.motion;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.ShipResumeEvent;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
+import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -20,13 +28,33 @@ import org.joml.Vector3d;
  * every restart. Before each physics step, ahead of the sweep, so the sweep, contacts and the step all see the true speeds, a ship that
  * was away gets back the speeds it ended its last step with, if it came back where they were taken; an addon may change or cancel that
  * ({@link ShipResumeEvent}). After each step, every ship's speeds and place are remembered. The speeds are kept in the level's saved data ({@link Data}), written at the moment the level saves, so
- * they match the pose Sable saves with them; a speed a second old would point an orbiting ship the wrong way. {@link ShipSpeeds} is the
- * pure part.
+ * they match the pose Sable saves with them; a speed a second old would point an orbiting ship the wrong way. A ship Sable removes for
+ * good ({@link SubLevelRemovalReason#REMOVED}) is forgotten at the end of the next step, after every ship is remembered, so a removal
+ * in the middle of a step can't be written straight back; one that only unloads keeps its speeds. {@link ShipSpeeds} is the pure part.
  */
 public final class ShipResume {
     private static final String NAME = "void_reclaimer_ship_speeds";
 
+    /** Ships removed for good since the last step ended, by level. */
+    private static final Map<ServerLevel, Set<UUID>> REMOVED = Collections.synchronizedMap(new WeakHashMap<>());
+
     private ShipResume() {}
+
+    /** Called when the mod is constructed: Sable says which ships are removed for good, and which only unload. */
+    public static void init() {
+        SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel server) {
+                container.addObserver(new SubLevelObserver() {
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
+                        if (reason == SubLevelRemovalReason.REMOVED) {
+                            REMOVED.computeIfAbsent(server, key -> ConcurrentHashMap.newKeySet()).add(ship.getUniqueId());
+                        }
+                    }
+                });
+            }
+        });
+    }
 
     /** The level's remembered speeds, as saved data so they are written when the level saves. */
     static final class Data extends SavedData {
@@ -106,8 +134,16 @@ public final class ShipResume {
         return of(level).size();
     }
 
-    /** After a step: which ships were there. */
+    /** After a step, once every ship is remembered: which ships were there, and the ones removed for good are forgotten. */
     static void endStep(ServerLevel level, Set<UUID> here) {
-        of(level).endStep(here);
+        ShipSpeeds speeds = of(level);
+        speeds.endStep(here);
+        Set<UUID> removed = REMOVED.get(level);
+        if (removed != null) {
+            for (var it = removed.iterator(); it.hasNext(); ) {
+                speeds.forget(it.next());
+                it.remove();
+            }
+        }
     }
 }
