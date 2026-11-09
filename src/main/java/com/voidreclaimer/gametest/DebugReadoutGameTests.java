@@ -34,6 +34,43 @@ public final class DebugReadoutGameTests {
                 .forEach(Entity::discard);
     }
 
+    /** {@code debug held} reads a held pig's hold (its ship, face and standing) and says a free one isn't held. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugHeldReadsAHold(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_800, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new org.joml.Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8));
+            helper.runAfterDelay(5, () -> {
+                Entity held = EntityType.PIG.create(space);
+                Vec3 at = deck.world(deck.local(1.5, 0.5, 1.5));
+                held.moveTo(at.x, at.y, at.z);
+                space.addFreshEntity(held);
+                Entity free = EntityType.PIG.create(space);
+                free.moveTo(at.x + 30, at.y, at.z);
+                space.addFreshEntity(free);
+                helper.runAfterDelay(40, () -> {
+                    List<String> heldLines = com.voidreclaimer.space.hold.HoldReadout.lines(held);
+                    List<String> freeLines = com.voidreclaimer.space.hold.HoldReadout.lines(free);
+                    VoidReclaimer.LOGGER.info("debug held: {} / {}", heldLines, freeLines);
+                    String name = deck.ship().getName();
+                    com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                    com.voidreclaimer.space.hold.Holds.release(held);
+                    held.discard();
+                    free.discard();
+                    deck.remove(space);
+                    String all = String.join(" | ", heldLines);
+                    helper.assertTrue(all.contains("held by " + name) && all.contains("face up") && all.contains("standing yes"),
+                            "debug held did not read the pig's hold: " + heldLines);
+                    helper.assertTrue(freeLines.size() == 1 && freeLines.get(0).endsWith("not held"), "debug held did not say the free pig isn't held: " + freeLines);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /**
      * {@code debug charge} fills a Gravity Generator in the world and one aboard a deck, whose block is in the deck's plot far from where
      * it flies, and says which was aboard; one out of reach is left as it was.

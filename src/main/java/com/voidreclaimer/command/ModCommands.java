@@ -274,6 +274,13 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int held(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets) {
+        for (var entity : targets) {
+            com.voidreclaimer.space.hold.HoldReadout.lines(entity).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        }
+        return targets.size();
+    }
+
     private static int charge(CommandSourceStack source, int radius) {
         var charged = com.voidreclaimer.debug.DebugCharge.near(source.getLevel(), source.getPosition(), radius);
         com.voidreclaimer.debug.DebugCharge.lines(charged, radius, 12).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
@@ -522,6 +529,10 @@ public final class ModCommands {
                                                     }
                                                     return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up);
                                                 }))))
+                        .then(Commands.literal("held")
+                                .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
+                                .then(Commands.argument("targets", EntityArgument.entities())
+                                        .executes(ctx -> held(ctx.getSource(), EntityArgument.getEntities(ctx, "targets")))))
                         .then(Commands.literal("holdbodies")
                                 .then(Commands.literal("on").executes(ctx -> holdBodies(ctx.getSource(), true)))
                                 .then(Commands.literal("off").executes(ctx -> holdBodies(ctx.getSource(), false))))
