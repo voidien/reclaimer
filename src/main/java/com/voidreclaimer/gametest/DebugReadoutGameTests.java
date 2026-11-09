@@ -34,6 +34,41 @@ public final class DebugReadoutGameTests {
                 .forEach(Entity::discard);
     }
 
+    /**
+     * {@code debug charge} fills a Gravity Generator in the world and one aboard a deck, whose block is in the deck's plot far from where
+     * it flies, and says which was aboard; one out of reach is left as it was.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugChargeFillsTheBlocksNearInTheWorldAndAboard(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_600, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new org.joml.Quaterniond(),
+                    (level, top) -> level.setBlockAndUpdate(top, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState()));
+            BlockPos inWorld = BlockPos.containing(deck.world(deck.local(0.0, 3.0, 0.0)));
+            BlockPos farAway = inWorld.offset(20, 0, 0);
+            space.setBlockAndUpdate(inWorld, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState());
+            space.setBlockAndUpdate(farAway, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState());
+            helper.runAfterDelay(5, () -> {
+                var aboard = HeldDecks.generatorAboard(space, deck);
+                var charged = com.voidreclaimer.debug.DebugCharge.near(space, Vec3.atCenterOf(inWorld), 8);
+                List<String> lines = com.voidreclaimer.debug.DebugCharge.lines(charged, 8, 12);
+                VoidReclaimer.LOGGER.info("debug charge: {}", lines);
+                var world = (com.voidreclaimer.station.GravityGeneratorBlockEntity) space.getBlockEntity(inWorld);
+                var far = (com.voidreclaimer.station.GravityGeneratorBlockEntity) space.getBlockEntity(farAway);
+                boolean aboardFull = aboard != null && aboard.energy().getEnergyStored() == aboard.energyCapacity();
+                boolean worldFull = world.energy().getEnergyStored() == world.energyCapacity();
+                boolean farEmpty = far.energy().getEnergyStored() == 0;
+                boolean saysAboard = charged.stream().anyMatch(c -> c.aboard() && aboard != null && c.pos().equals(aboard.getBlockPos()));
+                space.setBlockAndUpdate(inWorld, Blocks.AIR.defaultBlockState());
+                space.setBlockAndUpdate(farAway, Blocks.AIR.defaultBlockState());
+                deck.remove(space);
+                helper.assertTrue(worldFull && aboardFull && farEmpty && saysAboard && charged.size() == 2, "debug charge did not fill the two near generators only: " + lines);
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theReadoutNamesTheFirstBlockAlongTheViewWithItsContents(GameTestHelper helper) {
         BlockPos origin = new BlockPos(93_000, 300, 0);
