@@ -7,7 +7,8 @@ import net.minecraft.world.phys.Vec3;
  * Looking around in a ship's frame (held bodies, plan step 2.2). A held body keeps its own yaw and pitch about the frame's up, and the
  * mouse turns those; its world yaw and pitch are worked out from the turned look, so vanilla's raycasts still go where it looks. Vanilla
  * clamps world pitch at straight up and down, which on a wall would stop the view at the world's vertical: the local angles never meet
- * that limit, only their own floor's. Pure, so the angles can be unit-tested; the turn into the world is the caller's.
+ * that limit, only their own floor's. Pure, so the angles can be unit-tested; the turn into the world is the caller's. Angles are
+ * measured with {@code atan2}, not {@code acos}: vanilla's view vector is not quite unit length.
  */
 public final class FrameLook {
     /** A look closer than this to along up (or the world's vertical) has no yaw of its own: the last one is kept. */

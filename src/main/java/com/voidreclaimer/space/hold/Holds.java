@@ -1,6 +1,7 @@
 package com.voidreclaimer.space.hold;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.BodyBoxes;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
@@ -744,11 +745,13 @@ public final class Holds {
      */
     private static Vec3 walkSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
         double step = player.maxUpStep();
-        // The edge stop is the axis's only: off it a sneaking player walks off edges as anyone else (a known issue, plan step 3.2c).
-        if (!player.isShiftKeyDown() || !TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+        // The edge stop is the axis's only: off it a sneaking player walks off edges as anyone else (a known issue, plan step 3.2c). It
+        // sees its ship's blocks only, so where the world's are near it would hold a player on the world's floor still: none there either.
+        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
+        if (!player.isShiftKeyDown() || !TurnedSweep.onAxis(hold.exactUp, hold.up)
+                || !worldNear(player, hold, box.expandTowards(velocity).inflate(step + 0.1)).isEmpty()) {
             return sweep(player, hold, velocity, step, true);
         }
-        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
         Vec3 move = FrameSweep.backOff(box, parts(player.level(), box.expandTowards(velocity).inflate(step + 0.1)), velocity, hold.up, step, stood);
         Vec3 kept = sweep(player, hold, move, step, true);
         return new Vec3(heldBack(velocity.x, move.x, kept.x), heldBack(velocity.y, move.y, kept.y), heldBack(velocity.z, move.z, kept.z));
@@ -869,6 +872,8 @@ public final class Holds {
             // The client turned its box before it moved (turnedSweep): the claim is from where that left it.
             turnBox(player, hold);
         }
+        // So did its push out of the world's blocks (worldSweep): measured from where that left it too.
+        pushFromWorld(player, hold, TurnedSweep.onAxis(hold.exactUp, hold.up) ? hold.upVector() : hold.sweptUp == null ? hold.exactUp : hold.sweptUp);
         Vec3 claimed = payload.feet().subtract(hold.feet);
         // Moving builds up at MOST_MOVE a tick to MOST_BANKED, so moves that come bunched after a stall are taken, and no more than that.
         long tick = player.level().getGameTime();
@@ -894,14 +899,17 @@ public final class Holds {
 
     /**
      * Whether a held body stands on something: a step down along its frame's down is stopped. Off its face's axis the step is along its
-     * box's up, and it notes the face it stands on ({@link Hold#ground}).
+     * box's up, and it notes the face it stands on ({@link Hold#ground}); with the world's blocks near it, the step meets them too and the
+     * face is noted on the axis as well.
      */
     private static boolean stands(Entity entity, Hold hold) {
-        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
-            Vec3 up = hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
-            AABB around = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()).bounds();
-            TurnedSweep.Swept probe = TurnedSweep.sweep(up, hold.feet, entity.getBbWidth(), entity.getBbHeight(),
-                    parts(entity.level(), around.inflate(GROUND_PROBE + 0.1)), up.scale(-GROUND_PROBE));
+        boolean onAxis = TurnedSweep.onAxis(hold.exactUp, hold.up);
+        Vec3 up = onAxis ? hold.upVector() : hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
+        AABB around = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()).bounds().inflate(GROUND_PROBE + 0.1);
+        List<BodyBoxes.Box> world = worldNear(entity, hold, around);
+        if (!onAxis || !world.isEmpty()) {
+            TurnedSweep.Swept probe = TurnedSweep.sweep(up, hold.feet, entity.getBbWidth(), entity.getBbHeight(), parts(entity.level(), around), world,
+                    up.scale(-GROUND_PROBE));
             hold.ground = probe.ground();
             return probe.grounded();
         }
@@ -909,6 +917,96 @@ public final class Holds {
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
         Vec3 down = hold.upVector().scale(-GROUND_PROBE);
         return FrameSweep.sweep(box, parts(entity.level(), box.expandTowards(down).inflate(0.1)), down, hold.up, 0.0).grounded();
+    }
+
+    /**
+     * Pushes a held body, standing along {@code up}, out of the world's blocks its ship's own motion carried into it (in the ship's
+     * coordinates the world moves), a tick's push at most ({@link BodyBoxes#pushOut}); unless that would drive it deeper into its ship's own
+     * blocks, as a ship rising into a world ceiling would: then the world passes through it, as it did before held bodies met the world.
+     * The server pushes a player before it measures its move claim ({@link #acceptMove}), as its client pushed before moving, so the push
+     * counts once.
+     */
+    private static void pushFromWorld(Entity entity, Hold hold, Vec3 up) {
+        AABB reach = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()).bounds().inflate(BodyBoxes.MOST_PUSH + 0.1);
+        List<BodyBoxes.Box> world = worldNear(entity, hold, reach);
+        if (!world.isEmpty()) {
+            pushFromWorld(entity, hold, up, world);
+        }
+    }
+
+    private static void pushFromWorld(Entity entity, Hold hold, Vec3 up, List<BodyBoxes.Box> world) {
+        BodyBoxes.Box body = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
+        Vec3 push = BodyBoxes.pushOut(List.of(body), world);
+        if (push.lengthSqr() == 0.0) {
+            return;
+        }
+        List<BodyBoxes.Box> ship = parts(entity.level(), body.bounds().inflate(BodyBoxes.MOST_PUSH + 0.1)).stream().map(BodyBoxes.Box::of).toList();
+        if (!ship.isEmpty() && BodyBoxes.deepest(List.of(body.moved(push)), ship) > BodyBoxes.deepest(List.of(body), ship) + 1.0E-7) {
+            return;
+        }
+        hold.feet = hold.feet.add(push);
+    }
+
+    /**
+     * The world's own blocks near a held body, in its ship's coordinates ({@link #worldParts}); none where its ship isn't loaded. A body
+     * held by a ship's field meets the world as well as its ship (the owner's answer of 2026-11-09).
+     */
+    private static List<BodyBoxes.Box> worldNear(Entity entity, Hold hold, AABB reach) {
+        SubLevel ship = ship(entity.level(), hold.ship);
+        return ship == null ? List.of() : worldParts(entity.level(), ship.logicalPose(), reach);
+    }
+
+    /**
+     * {@link #sweep} where the world's blocks are near: the body's box, standing along {@code up}, moves among its ship's blocks and the
+     * world's in one sweep ({@link TurnedSweep}), so neither can slide it into the other, and notes the face it stands on, which it is then
+     * pressed onto ({@link #moveUp}): a world floor that leans in the ship's frame holds it still. First it is pushed out of any world block
+     * its ship's own motion carried into it (in the ship's coordinates the world moves), a tick's push at most. No step-up here (a known
+     * issue).
+     */
+    private static Vec3 worldSweep(Entity entity, Hold hold, Vec3 up, Vec3 velocity, boolean ownMove, List<BodyBoxes.Box> world) {
+        double width = entity.getBbWidth();
+        double height = entity.getBbHeight();
+        hold.sweptUp = up;
+        pushFromWorld(entity, hold, up, world);
+        AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
+        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height, parts(entity.level(), box.expandTowards(velocity).inflate(0.1)), world,
+                velocity);
+        hold.feet = hold.feet.add(swept.move());
+        if (swept.grounded() || ownMove) {
+            hold.grounded = swept.grounded();
+            hold.ground = swept.ground();
+        }
+        entity.horizontalCollision = swept.hitAcross();
+        entity.verticalCollision = swept.hitUp();
+        entity.verticalCollisionBelow = swept.grounded();
+        return swept.speed();
+    }
+
+    /**
+     * The world's blocks in {@code reach}, a box in a ship's coordinates, as boxes in those coordinates: each turned by the inverse of the
+     * ship's turn. A ship's own blocks are in its plot, far from where it flies, so none of them is here.
+     */
+    static List<BodyBoxes.Box> worldParts(Level level, Pose3dc pose, AABB reach) {
+        AABB around = null;
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 at = pose.transformPosition(new Vec3((corner & 1) == 0 ? reach.minX : reach.maxX, (corner & 2) == 0 ? reach.minY : reach.maxY,
+                    (corner & 4) == 0 ? reach.minZ : reach.maxZ));
+            AABB point = new AABB(at, at);
+            around = around == null ? point : around.minmax(point);
+        }
+        List<AABB> parts = parts(level, around);
+        if (parts.isEmpty()) {
+            return List.of();
+        }
+        org.joml.Quaterniond back = new org.joml.Quaterniond(pose.orientation()).conjugate();
+        org.joml.Vector3dc scale = pose.scale();
+        List<BodyBoxes.Box> out = new ArrayList<>(parts.size());
+        for (AABB part : parts) {
+            Vec3 middle = pose.transformPositionInverse(part.getCenter());
+            out.add(new BodyBoxes.Box("", new org.joml.Vector3d(middle.x, middle.y, middle.z), new org.joml.Vector3d(part.getXsize() / scale.x() / 2.0,
+                    part.getYsize() / scale.y() / 2.0, part.getZsize() / scale.z() / 2.0), back));
+        }
+        return out;
     }
 
     /** Tells a held player where the server has it in its frame; its client goes on from there. */
@@ -987,7 +1085,9 @@ public final class Holds {
      */
     static Vec3 moveUp(Hold hold) {
         if (TurnedSweep.onAxis(hold.exactUp, hold.up)) {
-            return hold.upVector();
+            // A face is noted on the axis only where the world's blocks are near (worldSweep, which leaves its box on the axis): elsewhere,
+            // and on a tick its up has just come back onto the axis from off it, this is the axis, as before.
+            return hold.grounded && hold.ground != null && hold.upVector().equals(hold.sweptUp) ? hold.ground : hold.upVector();
         }
         if (hold.grounded) {
             return hold.ground != null ? hold.ground : hold.upVector();
@@ -1007,8 +1107,12 @@ public final class Holds {
         }
         // Its box stands on the axis now: if its up leaves the axis (a generator switched to a point field), the box turns from here.
         hold.sweptUp = hold.upVector();
-        hold.ground = null;
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
+        List<BodyBoxes.Box> world = worldNear(entity, hold, box.expandTowards(velocity).inflate(Math.max(step, BodyBoxes.MOST_PUSH) + 0.1));
+        if (!world.isEmpty()) {
+            return worldSweep(entity, hold, hold.upVector(), velocity, ownMove, world);
+        }
+        hold.ground = null;
         List<AABB> parts = parts(entity.level(), box.expandTowards(velocity).inflate(step + 0.1));
         FrameSweep.Swept swept = FrameSweep.sweep(box, parts, velocity, hold.up, step);
         hold.feet = hold.feet.add(swept.move());
@@ -1033,6 +1137,10 @@ public final class Holds {
         double height = entity.getBbHeight();
         Vec3 up = turnBox(entity, hold);
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
+        List<BodyBoxes.Box> world = worldNear(entity, hold, box.expandTowards(velocity).inflate(BodyBoxes.MOST_PUSH + 0.1));
+        if (!world.isEmpty()) {
+            return worldSweep(entity, hold, up, velocity, ownMove, world);
+        }
         TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height, parts(entity.level(), box.expandTowards(velocity).inflate(0.1)),
                 velocity);
         hold.feet = hold.feet.add(swept.move());

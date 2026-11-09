@@ -390,6 +390,59 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A held player's client pushes it out of a world block before it moves ({@code Holds.worldSweep}), so its claim is from where the push
+     * left it. The server pushes its own copy before it measures the claim: the push counts once, the claim is taken as it came and
+     * nothing is sent back. Counted twice, the feet would end a push further out and every tick beside a world block would be corrected.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_player_world_push")
+    public static void theServerPushesAHeldPlayerOutOfTheWorldBeforeItMeasuresItsClaim(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(325_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(3.5, 0.0, 0.0));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                Hold hold = Holds.of(player);
+                // The world's block will stand just off the deck's edge, on its level: the player walks up to where its box is 0.1 into it.
+                double deep = 0.1;
+                Vec3 beside = deck.local(4.5 + deep - player.getBbWidth() / 2.0, 0.0, 0.0);
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, beside, Vec3.ZERO));
+                double walkedOff = hold.feet.distanceTo(beside);
+                int walkedBack = told.size();
+
+                BlockPos block = pos.offset(5, 1, 0);
+                space.setBlock(block, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                Vec3 pushed = beside.add(-deep, 0.0, 0.0);
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, pushed, Vec3.ZERO));
+                double off = hold.feet.distanceTo(pushed);
+                double out = beside.x - hold.feet.x;
+                int back = told.size() - walkedBack;
+                // The next tick's claim, a step away from the block: nothing is left to push.
+                Vec3 on = pushed.add(-0.1, 0.0, 0.0);
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, on, new Vec3(-0.1, 0.0, 0.0)));
+                double onOff = hold.feet.distanceTo(on);
+                int onBack = told.size() - walkedBack - back;
+                space.setBlock(block, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+
+                String facts = String.format(Locale.ROOT, "the walk to the edge ended %.4f off its claim, %d sent back; with its box %.2f in a world block, the claim from "
+                        + "where the push left it ended %.4f off, %.4f out of the block, %d sent back; the next step %.4f off, %d sent back; %d corrections",
+                        walkedOff, walkedBack, deep, off, out, back, onOff, onBack, hold.corrections);
+                VoidReclaimer.LOGGER.info("HOLD world push: {}", facts);
+                Holds.release(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(walkedOff <= 1.0E-6 && walkedBack == 0, "the walk to the deck's edge was not taken: " + facts);
+                helper.assertTrue(Math.abs(out - deep) <= 0.005, "the player was not pushed out of the world's block once: " + facts);
+                helper.assertTrue(off <= 0.005 && back == 0, "the claim from where the push left it was not taken as it came: " + facts);
+                helper.assertTrue(onOff <= 0.005 && onBack == 0, "the step after the push was not taken as it came: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * Plan step 3.2c: a held player whose exact up leans further off its face's axis each move, as walking out from a point field's middle
      * does, claims feet its client pushed up as its box turned (a corner would dip into the deck). The server turns its own box before it
      * measures the claim, so each push counts once: every claim is taken as it came, none is sent back, and the box ends on the deck.
