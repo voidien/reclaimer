@@ -523,6 +523,10 @@ public final class ModCommands {
                                         .then(Commands.argument("edge", DoubleArgumentType.doubleArg(1, 64))
                                                 .executes(ctx -> com.voidreclaimer.debug.DebugAttractor.here(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "edge")))))
                                 .then(Commands.literal("clear").executes(ctx -> com.voidreclaimer.debug.DebugAttractor.clear(ctx.getSource()))))
+                        .then(Commands.literal("orbit").executes(ctx -> {
+                            com.voidreclaimer.debug.OrbitReadout.lines(ctx.getSource().getLevel()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            return 1;
+                        }))
                         .then(Commands.literal("sweep")
                                 .executes(ctx -> sweep(ctx.getSource(), null))
                                 // At most this many passes a step, 0 for the usual: fewer forces the hold when they run out, to see it work.

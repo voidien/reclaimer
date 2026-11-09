@@ -55,6 +55,11 @@ public final class ShipSpeeds {
         return Optional.ofNullable(speeds.get(ship));
     }
 
+    /** The speeds last remembered for {@code ship}, for a readout; asking counts as seeing it, for which ships are kept. */
+    public Optional<Speeds> remembered(UUID ship) {
+        return Optional.ofNullable(speeds.get(ship));
+    }
+
     /** Whether a ship that came back at {@code x, y, z} is where {@code speeds} were taken, so they still fit it. */
     public static boolean samePlace(Speeds speeds, double x, double y, double z) {
         double dx = speeds.x() - x, dy = speeds.y() - y, dz = speeds.z() - z;

@@ -96,6 +96,16 @@ public final class ShipResume {
         }
     }
 
+    /** The speeds remembered for {@code ship} in {@code level}, which it would come back with, for a readout ({@code debug orbit}). */
+    public static java.util.Optional<ShipSpeeds.Speeds> remembered(ServerLevel level, UUID ship) {
+        return of(level).remembered(ship);
+    }
+
+    /** How many ships the level remembers speeds for, loaded or not. */
+    public static int remembered(ServerLevel level) {
+        return of(level).size();
+    }
+
     /** After a step: which ships were there. */
     static void endStep(ServerLevel level, Set<UUID> here) {
         of(level).endStep(here);
