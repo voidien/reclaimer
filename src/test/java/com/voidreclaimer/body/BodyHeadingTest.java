@@ -70,9 +70,47 @@ class BodyHeadingTest {
 
     @Test
     void yawAndPitchArriveTogether() {
-        // The body's real turn in a tick is this diagonal, as yaw and the body's right axis are square to each other.
-        BodyHeading next = new BodyHeading(0f, 0f).toward(40f, 30f, 3.0);
-        assertHeading(2.4, 1.8, next);
+        // A tick turns 3 degrees along the shortest rotation to the view (49.6 degrees in all, not the 50 of yaw and pitch added as if flat).
+        BodyHeading start = new BodyHeading(0f, 0f);
+        BodyHeading view = new BodyHeading(40f, 30f);
+        BodyHeading next = start.toward(40f, 30f, 3.0);
+        assertEquals(3.0, start.degreesTo(next), 1e-3);
+        assertEquals(start.degreesTo(view) - 3.0, next.degreesTo(view), 1e-3, "it left the shortest way");
+        assertTrue(next.yaw() > 0f && next.pitch() > 0f, "both turn at once: " + next);
+    }
+
+    @Test
+    void aViewThatLoopedOverTheTopIsFollowedOverTheTop() {
+        // The free mouse turn (2026-11-09) pitched 20 degrees down past straight down: vanilla's angles turn half round in yaw and roll.
+        BodyHeading start = new BodyHeading(0f, 70f);
+        BodyHeading view = new BodyHeading(180f, 70f, 180f);
+        assertEquals(40.0, start.degreesTo(view), 1e-3, "the same turn as 110 degrees down");
+        BodyHeading next = start.toward(180f, 70f, 180f, 3.0);
+        assertEquals(3.0, start.degreesTo(next), 1e-3, "it spun round its nose instead: " + next);
+        assertEquals(37.0, next.degreesTo(view), 1e-3);
+        for (int tick = 0; tick < 200; tick++) {
+            next = next.toward(180f, 70f, 180f, 3.0);
+        }
+        assertEquals(view, next);
+    }
+
+    @Test
+    void aRolledViewIsFollowedInRoll() {
+        BodyHeading next = new BodyHeading(0f, 0f).toward(0f, 0f, 90f, 3.0);
+        assertEquals(0f, next.yaw(), 1e-4);
+        assertEquals(0f, next.pitch(), 1e-4);
+        assertEquals(3f, next.roll(), 1e-4);
+    }
+
+    @Test
+    void itsRotationIsTheBoxesTurnUnrolled() {
+        for (float yaw : new float[] {0f, 37f, -120f, 180f}) {
+            for (float pitch : new float[] {0f, 25f, -60f}) {
+                org.joml.Vector3d boxes = BodyBoxes.turn(yaw, pitch).transform(new org.joml.Vector3d(1, 2, 3));
+                org.joml.Vector3d heading = new BodyHeading(yaw, pitch).rotation().transform(new org.joml.Vector3d(1, 2, 3));
+                assertTrue(boxes.distance(heading) < 1e-9, "at " + yaw + ", " + pitch);
+            }
+        }
     }
 
     @Test
