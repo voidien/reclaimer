@@ -59,7 +59,8 @@ public record FlightAttitude(float yaw, float pitch, float roll) {
     /**
      * Turned by the mouse, in degrees, the way the rolled screen shows, but about the world's up as vanilla's turn is: the mouse's
      * movement is turned by the roll into vanilla's yaw and pitch, and pitch stops at ±90. With no roll it is vanilla's turn exactly, and
-     * the roll never changes, so the view never drifts off level by itself. The default ({@link #turn} is the free one).
+     * the roll never changes, so the view never drifts off level by itself, but at a steep pitch the view no longer goes the way the mouse
+     * does, and pitch stops at straight up and down. Client config {@code camera.freeFlightTurn} off ({@link #mouseTurn}).
      */
     public FlightAttitude turnLevel(double yaw, double pitch) {
         double r = Math.toRadians(roll);
@@ -68,6 +69,14 @@ public record FlightAttitude(float yaw, float pitch, float roll) {
         double turnYaw = yaw * c - pitch * s;
         double turnPitch = yaw * s + pitch * c;
         return new FlightAttitude((float) (this.yaw + turnYaw), (float) Math.max(-90.0, Math.min(90.0, this.pitch + turnPitch)), roll);
+    }
+
+    /**
+     * The mouse's turn in flight: the free one ({@link #turn}), Space Engineers' way, so the view always goes the way the mouse does on
+     * the rolled screen (the owner's answer of 2026-11-09), or with {@code free} off the level one ({@link #turnLevel}).
+     */
+    public FlightAttitude mouseTurn(boolean free, double yaw, double pitch) {
+        return free ? turn(yaw, pitch) : turnLevel(yaw, pitch);
     }
 
     /** Rolled by {@code degrees} about the look, positive to the right. The look itself doesn't move. */

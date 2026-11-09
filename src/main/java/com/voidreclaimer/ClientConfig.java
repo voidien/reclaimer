@@ -20,6 +20,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
     public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
     public static final ModConfigSpec.BooleanValue SHIP_VIEW_ROLL;
+    public static final ModConfigSpec.BooleanValue FREE_FLIGHT_TURN;
     public static final ModConfigSpec.DoubleValue ORBIT_SENSITIVITY;
     public static final ModConfigSpec.BooleanValue ORBIT_INVERT_Y;
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
@@ -84,11 +85,16 @@ public final class ClientConfig {
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
         BUILDER.pop();
 
-        BUILDER.comment("The cameras: the view at a Helm and the orbit camera.").push("camera");
+        BUILDER.comment("The cameras: the view at a Helm, the mouse in flight and the orbit camera.").push("camera");
         SHIP_VIEW_ROLL = BUILDER
                 .comment("At a Helm, roll the view with the vessel, so its deck stays level on screen as it banks. Off keeps the view upright"
                         + " while the vessel rolls around it.")
                 .define("shipViewRoll", true);
+        FREE_FLIGHT_TURN = BUILDER
+                .comment("In flight, the mouse turns the body about its own axes, as in Space Engineers: the view always moves the way the"
+                        + " mouse does on the rolled screen and can loop over the top, and turning while looking up or down rolls it. Off turns"
+                        + " about the world's up: the view never rolls by itself, but stops at straight up and down.")
+                .define("freeFlightTurn", true);
         ORBIT_SENSITIVITY = BUILDER
                 .comment("Orbit camera (the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.")
                 .defineInRange("orbitSensitivity", 1.0, 0.1, 3.0);
