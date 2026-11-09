@@ -1580,6 +1580,50 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 - **Result:** the radius ran 39.39 to 40.65 blocks, the same on every one of four laps, with no drift out of the plane. Sable plus a per-tick pull holds an orbit, so the real pull can be a ship-layer step with no orbit assist. Recorded in `docs/design/plans.md`; listed in `docs/debug-commands.md`.
 - **Fault check:** with the pull removed the bench fails. The ship flew out of the forced chunks and was unloaded within 56 ticks, which shows an orbiting station needs its chunks kept loaded.
 
+## A test black hole that pulls vessels (the owner's ask, 2026-11-08)
+- The first of two PRs for the owner's orbit scene; the scene itself, with three decks and an orbit readout, is the next. The real pull is black hole Phase 2, after Station Anchor A2 (`docs/design/plans.md`).
+- **`debug/DebugAttractor`:** one point per level (a level attachment, `debug_attractor`, saved with the level until cleared) that pulls every vessel within its reach toward it, as a step of the ship layer after dust clouds' drag (`ship/motion/CLAUDE.md`). Vessels only: no bodies, no edge, no danger. `launch(ship, velocity)` sends a new vessel off once Sable has made its body.
+- **`space/OrbitMath`** (pure): the owner's numbers, GM = 12 x (3 r) squared for edge radius r, no pull beyond 20 r, and a circular orbit's speed. Edge 8: GM 6,912, a circle 60 out goes 10.73 b/s, about 35 s a lap.
+- **Clients** are told by `DebugAttractorPayload` on a change, on login and on a change of dimension, and draw it with `client/render/BlackHoleLook` (the spike's Interstellar look, its shadow the edge radius). Forgotten on logout.
+- **Commands:** `debug attractor here <edge>`, `debug attractor clear`, `debug attractor` (`docs/debug-commands.md`).
+- **Tests:** `OrbitMathTest` (4); `DebugAttractorGameTests.aShipLaunchedRoundTheTestBlackHoleKeepsItsOrbit` (aero): a 3 x 3 vessel launched 60 blocks out at the circular speed keeps its radius within 5 blocks for 200 ticks (measured 59.87 to 59.99) and goes at least 80% of the way round a circle would (1.79 radians). Faults caught: no pull step (it never leaves, 0 radians round); the launch without the pull (it flies off and unloads).
+- **Known issue:** a level has one attractor, so a GameTest that sets one must stay more than its reach (160 blocks for edge 8) from every other test; this one uses 360,000 and up and clears it at the end.
+
+## The orbit scene and its readout (the owner's ask, 2026-11-08)
+- The second of two PRs for the owner's orbit scene, after `debug-attractor`. The owner's answers of 2026-11-08: three decks, not one; a seat on each; an unloaded deck freezes where it is (catching up is a Phase 5 question, in `docs/design/plans.md`); a readout in this PR.
+- **`/void_reclaimer scene orbit` (`debug/OrbitScene`, `TestScenes.Scene.ORBIT`):** a test black hole of edge 8 at the scene's centre, and three 5 x 5 iron decks with a Helm each, named `Orbit Test 30`, `60` and `120`, launched on circles of those radii a third of a lap apart (laps of about 12, 35 and 99 s). The view is 90 blocks above and 40 back, so no deck is more than 160 blocks off across the ground and all stay loaded. Building again takes away the loaded decks and starts over; an unloaded one from before stays where it was.
+- **`debug orbit` (`debug/OrbitReadout`):** each loaded vessel in the black hole's reach: distance, speed, a circle's speed there, its lap (vis-viva, `OrbitMath.semiMajorAxis` and `lapSeconds`) or "not bound", and the speed it would come back with (`ShipResume.remembered`, a read of `ShipSpeeds`).
+- **Tests:** `OrbitMathTest` (7, three new); `DebugAttractorGameTests.theOrbitSceneSendsThreeDecksRoundTheTestBlackHole` (aero): built twice, three decks, each with a Helm, each within 10% of its radius for 200 ticks and at least 80% of the way round a circle would go, and the readout shows each as bound. Each attractor test runs in a batch of its own, since a level has one attractor.
+- Faults caught: building again without taking the old decks away (6 decks, not 3); decks never launched (they fall in).
+- **Known issue:** the test pull has no edge, so a vessel that falls almost straight in is flung out past the centre (the pull grows without limit there). The real black hole's edge (Phase 2) ends that; for the scene, keep the decks on their circles.
+
+## A ship that comes back moves as it went (the owner's ask, 2026-11-08)
+- Sable freezes a ship whose chunks unload and wakes it where it was when they load again, or when the world opens, but with 90% of its speed: 12 to 10.8 b/s after a chunk reload, 3 to 2.7 after a restart. An orbiting station sank each time.
+- **The fix:** `ship/motion/ShipResume` adds steps to the ship layer. Before each physics step, ahead of the sweep, a ship that was away gets back the speeds (linear and spin, world axes) it ended its last step with, if it came back within half a block of where they were taken. Last in each step, every ship's speeds are remembered. `ShipSpeeds` is the pure part: by ship id, keeping the 4,096 ships seen most recently. The records are saved data (`void_reclaimer_ship_speeds`), written when the level saves, so they match the pose Sable saves; after a load every remembered ship counts as having come back. Config `ships.resumeSpeeds` (on). New extension point: `ShipResumeEvent` (cancellable; an addon may change the speeds). `ship/motion/CLAUDE.md` and `docs/design/ships-and-stations.md` give the new order.
+- **Tests:**
+  - `ShipSpeedsTest` (10).
+  - `ShipResumeGameTests.aShipThatFliesOutOfItsChunksComesBackAtFullSpeed` (aero, CI): a drifting, spinning ship leaves its only loaded chunks and comes back with its speed and spin. Fault caught: 10.8 instead of 12 without the restore.
+  - `ShipResumeGameTests.anAddonChangesTheSpeedsAShipComesBackWith` (aero, CI): a test listener halves the speeds through `ShipResumeEvent`. Fault caught (`tools/fault.py`): 12 instead of 6 when the event's answer is ignored.
+  - Restart pair `aDriftingShipKeepsItsSpeed` (aero): a step in `.github/workflows/build.yml`. Fault caught by hand: 2.7 instead of 3. Re-run after the review fixes: back at (3, 0, 1).
+  - `tools/ci-local.sh` now reads every `tools/restart-test.sh aero` step from the workflow rather than naming one.
+  - `blackHoleUnloadedChunksBench` now asserts the orbit goes on: back at 24.59 b/s against 24.65, its radius 40.7 to 41.6 after.
+- **Known issue:** a test reads a ship's speed in the server tick it is found, and the restore happens in the physics step after, so read a few ticks later.
+- **Reviewed** by the reviewer agent. Fixed from it:
+  - The restore ran after the step, on top of the sweep's give-back, so a fast ship coming back just short of a rock could leave at up to twice its speed. It now runs before the sweep.
+  - After a hard crash Sable may wake a ship at an older place than its remembered speeds, which would throw an orbit off. Speeds now carry their place and are given only there.
+  - A ship is never given its speeds twice in a step.
+  - The data is written only when it holds any.
+  - An addon event, `ShipResumeEvent`.
+  - Test tidying: drag set back to the value found, the ship removed on failure.
+- **Left as ideas, from the review:** use Sable's removal reasons to drop dead ships and to know a ship has come back; a debug readout of a ship's remembered speeds; a crash test for an orbit.
+
+## Black hole spikes: ellipses and chunk loading (the owner's ask, 2026-11-08)
+- `BlackHoleSpikeGameTests` now flies four aero benches (each runs only when named), sharing one flight helper. The new three:
+  - `blackHoleEllipseBench`: started at 30 blocks with the speed for an ellipse out to 60, the closest and farthest passes measured 29.97 and 60.16, the same every lap.
+  - `blackHoleFollowedChunksBench`: a 3 x 3 window of forced chunks moved with the ship kept the orbit identical to a fully loaded one.
+  - `blackHoleUnloadedChunksBench`: with only the start loaded, the ship is unloaded as it leaves (tick 39). Loading its chunks again two seconds later brings it back at exactly that spot, heading the same way within about 2 degrees but with about 90% of its speed (24.65 to 22.17 b/s; 25.4 to 23.1 with `--chunk-saves`), so its orbit sinks. It uses a new spot each run, because an earlier run's lost ship is still there.
+- **Recorded:** the owner's starting numbers for black hole sizes, bands and orbits, and these results, in `docs/design/plans.md`. Phase 5 must keep an orbiting ship's velocity across an unload. The benches are listed in `docs/debug-commands.md`. The gametest skill now says lost ships come back.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
