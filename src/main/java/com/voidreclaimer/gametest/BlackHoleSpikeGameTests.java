@@ -121,6 +121,12 @@ public final class BlackHoleSpikeGameTests {
                             + String.format("%.2f", orbit.backSpeed) + " b/s", orbit.lastSeen);
             VoidReclaimer.LOGGER.info("Orbit spike, start only loaded: velocity when lost {}, when back {}", orbit.lostVelocity, orbit.backVelocity);
             helper.assertTrue(orbit.lostAt >= 0, "a ship flying out of the loaded chunks was kept: measured for " + orbit.radius.size() + " ticks");
+            // With ship/motion/ShipResume it comes back as it went, so the orbit goes on where it was (before it: 90% of its speed, and it sank).
+            helper.assertTrue(orbit.backAt >= 0, "the ship did not come back when its chunks were loaded again");
+            helper.assertTrue(Math.abs(orbit.backSpeed - orbit.lostVelocity.length()) < 0.01 * orbit.lostVelocity.length(),
+                    "it came back at " + orbit.backSpeed + " b/s, not " + orbit.lostVelocity.length());
+            double[] after = range(orbit.radius.subList(Math.min(orbit.radius.size(), orbit.lostAt + 5), orbit.radius.size()));
+            helper.assertTrue(after[0] > 0.9 * RADIUS && after[1] < 1.1 * RADIUS, "after it came back its orbit ran from " + after[0] + " to " + after[1]);
         });
     }
 
@@ -166,8 +172,7 @@ public final class BlackHoleSpikeGameTests {
                                 found.logicalPose().position().z)) < 24) {
                             orbit.ship = found;
                             orbit.backAt = orbit.ticks;
-                            orbit.backVelocity = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(found).getLinearVelocity(new Vector3d());
-                            orbit.backSpeed = orbit.backVelocity.length();
+
                             orbit.foundAt = new Vec3(found.logicalPose().position().x, found.logicalPose().position().y, found.logicalPose().position().z);
                         }
                     }
@@ -176,6 +181,16 @@ public final class BlackHoleSpikeGameTests {
             }
             Vector3d at = orbit.ship.logicalPose().position();
             orbit.lastSeen = new Vec3(at.x, at.y, at.z);
+            // The speed it came back with, three ticks on: the layer gives it back in the physics step after the tick it is first seen.
+            if (orbit.backAt >= 0 && (orbit.ticks - orbit.backAt) % 10 == 3 && orbit.ticks - orbit.backAt < 80) {
+                VoidReclaimer.LOGGER.info("Orbit spike, back {} ticks: speed {}, radius {}", orbit.ticks - orbit.backAt,
+                        String.format("%.3f", dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(orbit.ship).getLinearVelocity(new Vector3d()).length()),
+                        String.format("%.3f", Math.sqrt(Math.pow(at.x - middle.x, 2) + Math.pow(at.z - middle.z, 2))));
+            }
+            if (orbit.backAt >= 0 && orbit.ticks == orbit.backAt + 3) {
+                orbit.backVelocity = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(orbit.ship).getLinearVelocity(new Vector3d());
+                orbit.backSpeed = orbit.backVelocity.length();
+            }
             dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(orbit.ship).getLinearVelocity(orbit.lastVelocity);
             Vec3 toCentre = middle.subtract(at.x, at.y, at.z);
             Vec3 pull = toCentre.normalize().scale(GM / toCentre.lengthSqr() / 20.0);

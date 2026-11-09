@@ -220,6 +220,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
+    public static final ModConfigSpec.BooleanValue SHIP_RESUME_SPEEDS;
     public static final ModConfigSpec.DoubleValue SHIP_CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue SHIP_SPEED_LIMIT;
     public static final ModConfigSpec.BooleanValue SHIP_SWEEP;
@@ -725,6 +726,8 @@ public final class Config {
                 .define("precisionCorrection", true);
         SHIP_KEEP_MOVING = BUILDER.comment("Whether a slow vessel keeps moving. Sable stops a vessel slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.")
                 .define("keepMoving", true);
+        SHIP_RESUME_SPEEDS = BUILDER.comment("Whether a vessel that comes back moves as it did when it went. Sable wakes a vessel whose chunks load again, or one in a world just opened, with about 90% of its speed, so an orbit sinks a little each time; with this on, it gets back the speeds it had.")
+                .define("resumeSpeeds", true);
         SHIP_CLOUD_DRAG = BUILDER.comment("How much dust clouds slow vessels and asteroid fragments, as a share of how they slow a body (dust.drag): 1 the same, 0 not at all. A vessel is slowed by the density at its centre of mass.")
                 .defineInRange("cloudDrag", 1.0, 0.0, 10.0);
         SHIP_SPEED_LIMIT = BUILDER.comment("The fastest any vessel goes, in blocks a second, flown or not (the owner's 200). Faster, it is cut back after each physics step, its direction and spin kept. With sweepFastShips off, lower in practice: a vessel is then held to 5/6 of a block a physics step, so a thin vessel can't pass through a thin wall (the log says so).")
