@@ -262,7 +262,7 @@ public final class BoxCollision {
         BodyView view = Bodies.view(body);
         BodyData data = view.data();
         BodyHeading heading = BodyTurning.of(body);
-        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), body.position(), heading.yaw(), heading.pitch(), view.stats().scale());
+        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), body.position(), heading.rotation(), view.stats().scale());
     }
 
     /** How far any body reaches from its feet, at its own scale, for the bodies this world has. */

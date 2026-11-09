@@ -57,7 +57,7 @@ public final class ServerFlightHandler {
         }
 
         if (!player.getData(ModAttachments.BODY_HEARD).lagging()) {
-            tracker.settle(new com.voidreclaimer.body.BodyHeading(player.getYRot(), player.getXRot()));
+            tracker.settle(com.voidreclaimer.body.BodyTurning.of(player));
         }
         Vec3 position = tracker.inFrame(player.position(), ShipFrame.speed(player));
         Vec3 previous = tracker.latest();

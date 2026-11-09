@@ -97,6 +97,11 @@ public record BodyHeading(float yaw, float pitch, float roll) {
                 .rotateZ(Math.toRadians(-roll));
     }
 
+    /** {@code share} of the way to {@code to} by the shortest rotation: a heading drawn between two ticks. */
+    public BodyHeading lerp(BodyHeading to, double share) {
+        return share <= 0.0 || equals(to) ? this : share >= 1.0 ? to : partWay(to, share);
+    }
+
     /** {@code share} of the shortest rotation to {@code to}, with the yaw nearest this one's (never wrapped). */
     private BodyHeading partWay(BodyHeading to, double share) {
         Quaterniond turned = rotation().slerp(to.rotation(), share);

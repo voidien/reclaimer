@@ -197,11 +197,14 @@ public final class ThrusterFlight {
 
     /**
      * Which way a flying body's thrust axes point: where it points ({@link com.voidreclaimer.body.BodyTurning#of}, a big body's heading
-     * lagging its view), rolled by its roll about that look ({@link ModAttachments#FLIGHT_ROLL}; held bodies, plan step 2.10).
+     * lagging its view, its roll too), else its view rolled by its flight roll ({@link ModAttachments#FLIGHT_ROLL}; held bodies, plan step 2.10).
      */
     public static FlightAttitude attitude(Player player) {
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
-        return new FlightAttitude(heading.yaw(), heading.pitch(), player.getData(ModAttachments.FLIGHT_ROLL));
+        // A big body's heading carries its roll: as it turns on its own client, and as the server heard it there.
+        boolean heard = !player.level().isClientSide() && Double.isFinite(com.voidreclaimer.body.BodyTurning.degreesPerTick(player));
+        float roll = com.voidreclaimer.body.BodyTurning.turning(player) || heard ? heading.roll() : player.getData(ModAttachments.FLIGHT_ROLL);
+        return new FlightAttitude(heading.yaw(), heading.pitch(), roll);
     }
 
     /** The most a flying body rolls in a tick, in degrees: the config's roll rate, and no faster than a big body turns. */

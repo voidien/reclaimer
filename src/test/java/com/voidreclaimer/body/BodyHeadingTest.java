@@ -103,6 +103,20 @@ class BodyHeadingTest {
     }
 
     @Test
+    void drawnBetweenTwoTicksItGoesHalfTheShortestRotation() {
+        BodyHeading before = new BodyHeading(359f, 10f, 20f);
+        BodyHeading now = new BodyHeading(361f, 10f, 20f);
+        assertEquals(before, before.lerp(now, 0.0));
+        assertEquals(now, before.lerp(now, 1.0));
+        BodyHeading half = before.lerp(now, 0.5);
+        assertEquals(360f, half.yaw(), 1e-3f, "the yaw is never wrapped: " + half);
+        assertEquals(1.0, before.degreesTo(half), 0.05);
+        assertEquals(before.degreesTo(half), half.degreesTo(now), 1e-3);
+        BodyHeading still = new BodyHeading(10f, 89.9f, 30f);
+        assertEquals(still, still.lerp(still, 0.5), "a body that didn't turn is drawn as it is");
+    }
+
+    @Test
     void itsRotationIsTheBoxesTurnUnrolled() {
         for (float yaw : new float[] {0f, 37f, -120f, 180f}) {
             for (float pitch : new float[] {0f, 25f, -60f}) {
