@@ -23,7 +23,8 @@ public final class FactoryWing {
             Machines.crusher(),
             Machines.deployer(),
             new AssemblyExhibit(),
-            new SolarExhibit());
+            new SolarExhibit(),
+            new SteamTurbineExhibit());
 
     private FactoryWing() {}
 

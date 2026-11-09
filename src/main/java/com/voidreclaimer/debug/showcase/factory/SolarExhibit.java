@@ -65,8 +65,8 @@ final class SolarExhibit extends FactoryExhibit {
         return blocks;
     }
 
-    /** A tracker turning along x, shafts east of it, then a stressometer with its dial up and its shaft along x. */
-    private static void line(List<Placed> blocks, BlockPos at, Block tracker) {
+    /** A rotation source turning along x, shafts east of it, then a stressometer with its dial up and its shaft along x. */
+    static void line(List<Placed> blocks, BlockPos at, Block tracker) {
         blocks.add(new Placed(at, tracker.defaultBlockState().setValue(RotatedPillarKineticBlock.AXIS, Direction.Axis.X)));
         for (int i = 1; i <= SHAFTS; i++) {
             blocks.add(new Placed(at.east(i), AllBlocks.SHAFT.get().defaultBlockState().setValue(RotatedPillarKineticBlock.AXIS, Direction.Axis.X)));
