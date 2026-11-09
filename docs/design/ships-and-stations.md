@@ -91,6 +91,36 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
 8. **Helper drone jobs from CC:** assign, list and clear a drone's job through the Charging Pad peripheral, as a player does with sneak-use.
 9. **The cortex body module (a spike first):** a body module that lets the AI run its own Lua on its body's data (energy, dust, position, the nearest cloud), never on flight input. **First a spike** to see whether CC's API supports a computer living in a body module; its results go to the owner before anything is built.
 
+**More, approved the same day.** The owner: "I want to implement cc and scripting as much as possible". So **CC is a main pillar**: every system that a player could reasonably want to automate gets a peripheral, events and, where it helps, a shipped example program.
+
+10. **The vessel sensor (radar) block.**
+    - It lists nearby vessels within its range: name, position, velocity, size, docked or not.
+    - Holo Projector `setShip` and `setMap` can show the contacts.
+    - It's what formations, automatic docking and collision avoidance need.
+11. **Old scripts found in wrecks** (the owner's favourite; its own section below).
+12. **The survey scanner block:** it scans nearby asteroids for ore veins and rich rock and returns coordinates, so scanner plus drill turtles make a full mining loop.
+13. **Programs that ship with the mod:**
+    - a `vr` Lua library plus commands (`vr status`, `dock`, `formation`, `mine`, …) and pages for CC's `help`;
+    - **check first** how a mod adds programs to CC's read-only ROM (a datapack overlay, or our own mount);
+    - the earlier AIs' programs (11) can use this library or stand alone.
+14. **Orbit telemetry:** periapsis, apoapsis, period and speed of a vessel's orbit round an attractor, for the black hole station's orbit-keeping scripts. The debug `debug orbit` readout already computes most of it.
+15. **The railgun cargo network:** `fire()` exists; add the Catchers a gun can reach, choosing a target by name, and arrival events (with item 1), so scripts route cargo between stations.
+16. **Shells that run scripts (bigger, later):** a parked Remote Shell runs a script while the AI is elsewhere: fly to a point, use its tool, come back. A turtle that is a whole body, and the AI running copies of itself. It builds on the cortex spike (9).
+17. **A CC exhibit in the showcase world:** a computer, monitor, turtle and the sample programs running, a showcase of what scripting can do and a live test.
+18. **Create Display Link sources** for our blocks (not CC, the owner approved it with the list): readouts on Create's display boards for players without CC.
+
+Free already: CC speakers play our mod's sounds by id (`speaker.playSound("void_reclaimer:…")`).
+
+**Old scripts found in wrecks (item 11, the owner's favourite)**
+The earlier AIs left code behind. Wrecks hold programs they wrote, **and the programs work well**: the owner's words, "finding old scripts that function well". They are real, useful tools: a docking autopilot, a formation follower, an asteroid-mining turtle, a railgun dispatcher, a storm shelter (closes doors and shutters on a storm event), a relay-network monitor, a Holo Projector status board, an orbit keeper, a dust-farm turtle, a helper-drone scheduler.
+
+- **The lore lives in the code:** comments and notes by the AI that wrote it, its name and era, matching the wreck it came from (the skiffs' pilots, the earlier AIs' nodes and the great mind). Players read the story while reading the program.
+- **Tiered by wreck:** small, near wrecks hold simple scripts; far, large ones (an ark, the great mind) hold the advanced ones.
+- **Always readable and editable:** copy them to a computer, read them, change them. A found script is a working start, not a black box.
+- **Every shipped script gets a test that runs it**, so "functions well" stays true as the mod changes. Unfinished: how to run Lua in our tests; see the questions below.
+- **Without CC**, the carrier item still drops and reads as lore, as now.
+- **Questions for the owner before it starts:** what carries the programs, whether any found script is broken on purpose, and where it sits in the order. Saved in `docs/progress/cc-plan-more.md`.
+
 **Ship and station blocks (planned; the owner's answers of 2026-11-04, after the Fabricator)**
 - All four families (hull plating, viewports, deck grating and lights; frames and trusses; doors and hatches; markings and decor), about thirty blocks at once, in every shape and working with Create's copycats. Basic ones from the Replicator, the rest from the Fabricator and Create machines; salvaged ones later.
 - Three grades (light alloy, standard, armored) and grades by era, ending in Void Alloy. Lighter than stone by Sable's `physics_block_properties`, lightest for light alloy. Armored plating breaks less in a crash and stands up to the debris belt; an ion-shielded plating keeps links aboard in an ion storm. Lights are powered only.
