@@ -58,7 +58,20 @@ public final class TurnedSweep {
 
     /** Moves the body's box by {@code velocity} among {@code parts}, the ship's blocks out to the length of the move. */
     public static Swept sweep(Vec3 up, Vec3 feet, double width, double height, List<AABB> parts, Vec3 velocity) {
-        BodyBoxes.Moved moved = BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), blocks(parts), velocity);
+        return sweep(up, feet, width, height, parts, List.of(), velocity);
+    }
+
+    /**
+     * {@link #sweep(Vec3, Vec3, double, double, List, Vec3)} among {@code more} as well: boxes already in the ship's coordinates, such as
+     * the world's blocks turned into them ({@code Holds.worldParts}), all met in the one move.
+     */
+    public static Swept sweep(Vec3 up, Vec3 feet, double width, double height, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity) {
+        List<BodyBoxes.Box> all = blocks(parts);
+        if (!more.isEmpty()) {
+            all = new java.util.ArrayList<>(all);
+            all.addAll(more);
+        }
+        BodyBoxes.Moved moved = BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), all, velocity);
         boolean hitUp = false;
         boolean hitAcross = false;
         Vec3 ground = null;

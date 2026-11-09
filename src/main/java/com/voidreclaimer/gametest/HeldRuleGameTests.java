@@ -354,6 +354,65 @@ public final class HeldRuleGameTests {
         });
     }
 
+    /**
+     * A body held by a ship's field meets the world's blocks too (the owner's answer of 2026-11-09): a pig dropped in the field of a deck
+     * turned 30 degrees, over a flat floor of the world's stone beside the deck, stands on the floor rather than sinking through it, as it
+     * did over the tour's floor, and stays where it stands, though in the deck's frame that floor leans 30 degrees (the reviewer's finding:
+     * it crept down it for good).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_rule_world_floor")
+    public static void aHeldPigStandsStillOnTheWorldsFloorBesideItsShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(30)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8));
+            Vec3 middle = deck.world(deck.local(0.0, 0.0, 0.0));
+            // Its top above the deck's plane where the pig lands, so the pig stays in front of the plane field.
+            int floorY = (int) Math.ceil(middle.y);
+            java.util.List<BlockPos> floor = new java.util.ArrayList<>();
+            for (int x = 3; x <= 5; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    BlockPos at = BlockPos.containing(middle.x + x, floorY, middle.z + z);
+                    floor.add(at);
+                    space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                }
+            }
+            helper.runAfterDelay(5, () -> {
+                Entity pig = EntityType.PIG.create(space);
+                pig.moveTo(middle.x + 4.5, floorY + 2.0, middle.z + 1.5);
+                space.addFreshEntity(pig);
+                helper.runAfterDelay(60, () -> {
+                    Hold hold = Holds.of(pig);
+                    Vec3 feet = hold == null ? null : hold.feet;
+                    helper.runAfterDelay(40, () -> {
+                        Hold now = Holds.of(pig);
+                        double moved = now == null || feet == null ? Double.NaN : now.feet.distanceTo(feet);
+                        double bottom = pig.position().y - (floorY + 1);
+                        String facts = now == null ? "not held, at " + pig.position()
+                                : String.format(Locale.ROOT, "held, standing %s, moved %.4f in 40 ticks, speed %.4f, feet %.4f above the world's floor", now.grounded,
+                                        moved, now.velocity.length(), bottom);
+                        VoidReclaimer.LOGGER.info("World floor: {}", facts);
+                        floor.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                        if (now != null) {
+                            Holds.release(pig);
+                        }
+                        pig.discard();
+                        deck.remove(space);
+                        // Upright in a frame leaning 30 degrees, a pig's box rests on a corner: its feet half its width times sin 30 above the floor.
+                        double resting = pig.getBbWidth() / 2.0 * Math.sin(Math.toRadians(30));
+                        helper.assertTrue(now != null && now.grounded && Math.abs(bottom - resting) < 0.02,
+                                "the pig did not rest on the world's floor beside the deck (feet " + resting + " above it): " + facts);
+                        helper.assertTrue(moved < 0.01 && now.velocity.length() < 0.01, "the pig crept on the world's floor: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** A running Gravity Generator at {@code at} with a point field reaching 8 blocks: for {@link HeldDecks#build}'s {@code extra}. */
     private static void pointGenerator(ServerLevel level, BlockPos at) {
         HeldDecks.generatorOn(level, at, BlockPos.ZERO, 8);
