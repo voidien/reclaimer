@@ -1,0 +1,4 @@
+## A ship removed for good forgets its speeds (2026-11-09)
+- **Built:** `ShipResume` listens to Sable's `SubLevelObserver` (as `Holds` and `Relays` do). A ship removed for good (`SubLevelRemovalReason.REMOVED`) is queued, and its saved speeds are dropped at the end of the next physics step (`ShipSpeeds.forget`), after every ship is remembered, so a removal in the middle of a step can't be written straight back. A ship that only unloads (`UNLOADED`) keeps its speeds, as before. Before this a removed ship kept its row until 4,096 newer ships pushed it out.
+- **Tests:** `ShipSpeedsTest.aShipRemovedForGoodIsForgotten`; `ShipResumeGameTests.aShipRemovedForGoodForgetsItsSpeeds` (aero, X 370,008). Fault-checked: with the drain not forgetting, the GameTest fails with "a ship removed for good kept its speeds".
+- Builds the first of the review's ideas in "A ship that comes back moves as it went (the owner's ask, 2026-11-08)": Sable's removal reasons.

@@ -17,9 +17,9 @@ import net.minecraft.nbt.Tag;
  * but with about 90% of its speed (`docs/design/plans.md`, the black hole spikes), so an orbit sank a little each time. {@link ShipResume}
  * tells it each step which ships were there, where and how fast; a ship that was away last step and has speeds here has come back, and
  * gets them only if it comes back where they were taken ({@link #samePlace}): after a crash Sable may wake it at an older place, where
- * those speeds would point it wrong. Kept by when each ship was last seen: past {@link #MOST} ships, the one seen longest ago goes, as a
- * ship removed for good never comes back (a level with more ships than that loaded at once keeps only the last seen). Saved with the
- * level, so the speeds also outlast a restart: after a load every ship counts as come back.
+ * those speeds would point it wrong. A ship removed for good is forgotten ({@link #forget}). Kept by when each ship was last seen: past
+ * {@link #MOST} ships, the one seen longest ago goes (a level with more ships than that loaded at once keeps only the last seen). Saved
+ * with the level, so the speeds also outlast a restart: after a load every ship counts as come back.
  */
 public final class ShipSpeeds {
     /** How many ships it remembers; a level with more loaded at once still keeps them all, as they are seen every step. */
@@ -69,6 +69,12 @@ public final class ShipSpeeds {
     /** Remembers the speeds a ship there this step ended with. */
     public void seen(UUID ship, Speeds now) {
         speeds.put(ship, now);
+    }
+
+    /** A ship removed for good: it never comes back, so its speeds go. */
+    public void forget(UUID ship) {
+        speeds.remove(ship);
+        present.remove(ship);
     }
 
     /** The step is over: these ships were there. A ship that is not stays remembered, for when it comes back. */

@@ -99,6 +99,23 @@ class ShipSpeedsTest {
     }
 
     @Test
+    void aShipRemovedForGoodIsForgotten() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID ship = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        speeds.seen(ship, ORBIT);
+        speeds.seen(other, ORBIT);
+        speeds.endStep(Set.of(ship, other));
+        speeds.forget(ship);
+        assertTrue(speeds.remembered(ship).isEmpty(), "a removed ship kept its speeds");
+        assertEquals(1, speeds.size());
+        speeds.endStep(Set.of());
+        assertTrue(speeds.arrived(ship).isEmpty(), "a removed ship was given speeds back");
+        assertTrue(speeds.arrived(other).isPresent(), "forgetting one ship dropped another");
+        assertEquals(1, ShipSpeeds.load(speeds.save()).size(), "a removed ship's speeds were saved");
+    }
+
+    @Test
     void speedsFitOnlyWhereTheyWereTaken() {
         assertTrue(ShipSpeeds.samePlace(ORBIT, 100.3, 200, 300));
         assertFalse(ShipSpeeds.samePlace(ORBIT, 101, 200, 300), "speeds taken a block away still fit");
