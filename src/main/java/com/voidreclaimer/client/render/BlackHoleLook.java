@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.DebugAttractorPayload;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -16,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
@@ -50,6 +52,23 @@ public final class BlackHoleLook {
     private static float radius;
 
     private BlackHoleLook() {}
+
+    /** The server's test black hole ({@code debug/DebugAttractor}) for this level, or none: drawn here, edge radius as the shadow's. */
+    public static void onAttractor(DebugAttractorPayload payload) {
+        Minecraft.getInstance().execute(() -> {
+            if (payload.on()) {
+                radius = payload.edge();
+                centre = new Vec3(payload.x(), payload.y(), payload.z());
+            } else {
+                centre = null;
+            }
+        });
+    }
+
+    @SubscribeEvent
+    static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        centre = null;
+    }
 
     @SubscribeEvent
     static void onRegisterCommands(RegisterClientCommandsEvent event) {

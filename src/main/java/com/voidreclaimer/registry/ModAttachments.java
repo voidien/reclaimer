@@ -368,5 +368,14 @@ public final class ModAttachments {
                     .sync((holder, to) -> true, BodyData.STREAM_CODEC)
                     .build());
 
+    /**
+     * A level's test black hole ({@code debug/DebugAttractor}): none, or one point that pulls ships. Saved with the level, so an orbit
+     * set up in the orbit scene survives a restart, until {@code debug attractor clear}. A list so the empty default needs no marker.
+     */
+    public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.debug.DebugAttractor.Attractor>>> DEBUG_ATTRACTOR = ATTACHMENT_TYPES.register("debug_attractor",
+            () -> AttachmentType.<java.util.List<com.voidreclaimer.debug.DebugAttractor.Attractor>>builder(() -> java.util.List.of())
+                    .serialize(com.voidreclaimer.debug.DebugAttractor.Attractor.CODEC.listOf())
+                    .build());
+
     private ModAttachments() {}
 }
