@@ -1,6 +1,0 @@
-## Black hole spikes: ellipses and chunk loading (the owner's ask, 2026-11-08)
-- `BlackHoleSpikeGameTests` now flies four aero benches (each runs only when named), sharing one flight helper. The new three:
-  - `blackHoleEllipseBench`: started at 30 blocks with the speed for an ellipse out to 60, the closest and farthest passes measured 29.97 and 60.16, the same every lap.
-  - `blackHoleFollowedChunksBench`: a 3 x 3 window of forced chunks moved with the ship kept the orbit identical to a fully loaded one.
-  - `blackHoleUnloadedChunksBench`: with only the start loaded, the ship is unloaded as it leaves (tick 39). Loading its chunks again two seconds later brings it back at exactly that spot, heading the same way within about 2 degrees but with about 90% of its speed (24.65 to 22.17 b/s; 25.4 to 23.1 with `--chunk-saves`), so its orbit sinks. It uses a new spot each run, because an earlier run's lost ship is still there.
-- **Recorded:** the owner's starting numbers for black hole sizes, bands and orbits, and these results, in `docs/design/plans.md`. Phase 5 must keep an orbiting ship's velocity across an unload. The benches are listed in `docs/debug-commands.md`. The gametest skill now says lost ships come back.
