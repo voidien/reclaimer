@@ -30,6 +30,26 @@ class BodyLookTurnTest {
         }
     }
 
+    /** A rolled flyer's model stands along the axes its thrust goes along and its camera shows (the owner's report of 2026-11-09). */
+    @Test
+    void aRolledModelStandsAlongItsFlightAxes() {
+        java.util.Random random = new java.util.Random(11);
+        for (int i = 0; i < 200; i++) {
+            float yaw = random.nextFloat() * 720f - 360f;
+            float pitch = random.nextFloat() * 180f - 90f;
+            float roll = random.nextFloat() * 360f - 180f;
+            com.voidreclaimer.flight.FlightAttitude.Basis axes = new com.voidreclaimer.flight.FlightAttitude(yaw, pitch, roll).basis();
+            // Rig yaw 0: the nose is local -Z.
+            Vector3f nose = BodyLook.turn(yaw, pitch, roll, 0f).transform(new Vector3f(0f, 0f, -1f));
+            Vector3f up = BodyLook.turn(yaw, pitch, roll, 0f).transform(new Vector3f(0f, 1f, 0f));
+            String at = " at yaw " + yaw + ", pitch " + pitch + ", roll " + roll;
+            assertNose((float) axes.forward().x, (float) axes.forward().y, (float) axes.forward().z, nose);
+            assertEquals(axes.up().x, up.x, 1e-3f, "up x" + at);
+            assertEquals(axes.up().y, up.y, 1e-3f, "up y" + at);
+            assertEquals(axes.up().z, up.z, 1e-3f, "up z" + at);
+        }
+    }
+
     @Test
     void aBoneHiddenAloneKeepsItsChildren() {
         software.bernie.geckolib.cache.object.GeoBone bone = new software.bernie.geckolib.cache.object.GeoBone(null, "root", false, null, false, null);

@@ -223,9 +223,18 @@ public final class BodyLook {
      * local -Z when the pitch is applied, whichever way the model was built. Positive pitch looks down, as vanilla's does.
      */
     public static Quaternionf turn(float yaw, float pitch, float rigYaw) {
+        return turn(yaw, pitch, 0f, rigYaw);
+    }
+
+    /**
+     * {@link #turn(float, float, float)}, rolled by {@code roll} degrees about the look, positive to the right as a flight roll is
+     * ({@code flight/FlightAttitude}): the model's up is then the body's rolled up, the axes its thrust goes along and its camera shows.
+     */
+    public static Quaternionf turn(float yaw, float pitch, float roll, float rigYaw) {
         return new Quaternionf()
                 .rotationY((float) Math.toRadians(180f - yaw))
                 .rotateX((float) Math.toRadians(-pitch))
+                .rotateZ((float) Math.toRadians(-roll))
                 .rotateY((float) Math.toRadians(rigYaw));
     }
 }
