@@ -2372,6 +2372,8 @@
   "void_reclaimer.configuration.reserveFraction.tooltip": "Fraction of capacity below which idle drain stops and the emergency trickle starts.\nDefault: 0.1",
   "void_reclaimer.configuration.restartFraction": "Restart fraction",
   "void_reclaimer.configuration.restartFraction.tooltip": "Fraction of capacity needed to leave low power mode after hitting zero.\nDefault: 0.05",
+  "void_reclaimer.configuration.resumeSpeeds": "Resume speeds",
+  "void_reclaimer.configuration.resumeSpeeds.tooltip": "Whether a vessel that comes back moves as it did when it went. Sable wakes a vessel whose chunks load again, or one in a world just opened, with about 90%% of its speed, so an orbit sinks a little each time; with this on, it gets back the speeds it had.",
   "void_reclaimer.configuration.richRockDust": "Rich rock dust",
   "void_reclaimer.configuration.richRockDust.tooltip": "How many times the dust of plain rock a block of rich rock gives when ground.\nDefault: 5.0",
   "void_reclaimer.configuration.rockDamage": "Rock damage",

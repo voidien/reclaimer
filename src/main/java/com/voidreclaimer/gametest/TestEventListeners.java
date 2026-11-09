@@ -75,6 +75,18 @@ public final class TestEventListeners {
     /** A ship by this name gets half its spin back each time it is kept moving: a drag an addon adds. */
     public static final String HALF_BACK = "vr_test_half_back";
 
+    /** A ship by this name comes back with half the speeds it went with, from an addon ({@code ShipResumeEvent}). */
+    public static final String RESUME_HALF = "vr_test_resume_half";
+
+    @SubscribeEvent
+    static void resumeHalf(com.voidreclaimer.api.event.ShipResumeEvent event) {
+        var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
+        if (ship != null && ship.getName() != null && ship.getName().startsWith(RESUME_HALF)) {
+            event.setLinear(event.getLinear().scale(0.5));
+            event.setAngular(event.getAngular().scale(0.5));
+        }
+    }
+
     /** A ship by this name is given back a spin that isn't a number, by a broken addon: it must get its own back. */
     public static final String BAD_BACK = "vr_test_bad_back";
 

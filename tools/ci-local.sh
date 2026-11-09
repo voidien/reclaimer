@@ -54,7 +54,10 @@ step build ./gradlew build --stacktrace
 step gametests tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestServer -PgametestHeap=10G -PgametestChunkSaves --stacktrace
 step datagen datagen
 step aeronautics tools/timed.sh 900 moddev/gameTest ./gradlew runGameTestAeronautics -PgametestHeap=10G -PgametestChunkSaves --stacktrace
-step aero-restart tools/restart-test.sh aero aHeldShipLoadsItself
+# Every Aeronautics restart test, read from the workflow's steps as the main suite's are read from its matrix.
+for test in $(grep -o 'tools/restart-test\.sh aero [A-Za-z]*' .github/workflows/build.yml | awk '{print $3}'); do
+    step "aero-restart-$test" tools/restart-test.sh aero "$test"
+done
 if [ "$restart" = 1 ]; then
     for test in $(awk '/^  restart:/{r=1} r&&/^ *- [A-Za-z]+$/{print $2} r&&/steps:/{exit}' .github/workflows/build.yml); do
         step "restart-$test" tools/restart-test.sh main "$test"

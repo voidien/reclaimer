@@ -153,6 +153,9 @@ jobs:
       - name: A held ship survives a restart
         run: tools/restart-test.sh aero aHeldShipLoadsItself
 
+      - name: A drifting ship keeps its speed over a restart
+        run: tools/restart-test.sh aero aDriftingShipKeepsItsSpeed
+
       - name: Upload run logs
         if: failure()
         uses: actions/upload-artifact@v7

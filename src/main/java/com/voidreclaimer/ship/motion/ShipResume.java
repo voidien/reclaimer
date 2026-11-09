@@ -1,0 +1,103 @@
+package com.voidreclaimer.ship.motion;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.api.event.ShipResumeEvent;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
+
+/**
+ * A ship that comes back moves as it did when it went (config {@code ships.resumeSpeeds}, the owner's ask of 2026-11-08), a step of
+ * {@link ShipLayer}. Sable freezes a ship whose chunks unload and wakes it where it was when they load again, but with about 90% of its
+ * speed (measured: 24.65 to 22.17 blocks a second), so an orbiting station sank a little every time its chunks came and went, and on
+ * every restart. Before each physics step, ahead of the sweep, so the sweep, contacts and the step all see the true speeds, a ship that
+ * was away gets back the speeds it ended its last step with, if it came back where they were taken; an addon may change or cancel that
+ * ({@link ShipResumeEvent}). After each step, every ship's speeds and place are remembered. The speeds are kept in the level's saved data ({@link Data}), written at the moment the level saves, so
+ * they match the pose Sable saves with them; a speed a second old would point an orbiting ship the wrong way. {@link ShipSpeeds} is the
+ * pure part.
+ */
+public final class ShipResume {
+    private static final String NAME = "void_reclaimer_ship_speeds";
+
+    private ShipResume() {}
+
+    /** The level's remembered speeds, as saved data so they are written when the level saves. */
+    static final class Data extends SavedData {
+        final ShipSpeeds speeds;
+
+        Data(ShipSpeeds speeds) {
+            this.speeds = speeds;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            return speeds.save().merge(tag);
+        }
+
+        /** Saved whenever it holds any: the speeds change every step. A level with no ships writes nothing. */
+        @Override
+        public boolean isDirty() {
+            return speeds.size() > 0;
+        }
+    }
+
+    private static final SavedData.Factory<Data> FACTORY = new SavedData.Factory<>(() -> new Data(new ShipSpeeds()),
+            (tag, registries) -> new Data(ShipSpeeds.load(tag)), null);
+
+    static ShipSpeeds of(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(FACTORY, NAME).speeds;
+    }
+
+    /**
+     * Before a step: a ship that was away, and has speeds remembered from where it is now, gets them back. Asked again after the step
+     * for a ship whose body wasn't ready before it; it never gets them twice.
+     */
+    static void arrive(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle) {
+        var back = of(level).arrived(ship.getUniqueId());
+        if (back.isEmpty() || !Config.SHIP_RESUME_SPEEDS.get()) {
+            return;
+        }
+        ShipSpeeds.Speeds speeds = back.get();
+        Vector3d at = ship.logicalPose().position();
+        if (!ShipSpeeds.samePlace(speeds, at.x, at.y, at.z)) {
+            return;
+        }
+        Vec3 wantLinear = new Vec3(speeds.vx(), speeds.vy(), speeds.vz());
+        Vec3 wantAngular = new Vec3(speeds.wx(), speeds.wy(), speeds.wz());
+        // A handler that threw, or gave a speed that isn't a number, may have left anything in the event: the ship gets what it went with.
+        ShipResumeEvent event = ShipEvents.ask(new ShipResumeEvent(level, ship.getUniqueId(), wantLinear, wantAngular), "the ship gets the speeds it went with");
+        if (event == null) {
+            event = new ShipResumeEvent(level, ship.getUniqueId(), wantLinear, wantAngular);
+        }
+        if (event.isCanceled()) {
+            return;
+        }
+        Vector3d linear = handle.getLinearVelocity(new Vector3d());
+        Vector3d angular = handle.getAngularVelocity(new Vector3d());
+        handle.addLinearAndAngularVelocity(new Vector3d(event.getLinear().x, event.getLinear().y, event.getLinear().z).sub(linear),
+                new Vector3d(event.getAngular().x, event.getAngular().y, event.getAngular().z).sub(angular));
+    }
+
+    /** Last in a step: what the ship goes on with, and where it is. */
+    static void remember(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle) {
+        Vector3d linear = handle.getLinearVelocity(new Vector3d());
+        Vector3d angular = handle.getAngularVelocity(new Vector3d());
+        Vector3d at = ship.logicalPose().position();
+        ShipSpeeds.Speeds speeds = new ShipSpeeds.Speeds(linear.x, linear.y, linear.z, angular.x, angular.y, angular.z, at.x, at.y, at.z);
+        if (ShipSpeeds.finite(speeds)) {
+            of(level).seen(ship.getUniqueId(), speeds);
+        }
+    }
+
+    /** After a step: which ships were there. */
+    static void endStep(ServerLevel level, Set<UUID> here) {
+        of(level).endStep(here);
+    }
+}
