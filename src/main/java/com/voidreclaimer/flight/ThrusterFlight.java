@@ -157,6 +157,26 @@ public final class ThrusterFlight {
         }
     }
 
+    /** The speed a flyer asked for in a flight tick, before what it met bent it, and on which of its ticks. */
+    private record Asked(Vec3 speed, int tick) {}
+
+    private static final java.util.Map<Player, Asked> ASKED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * The speed {@code entity} asked for in its flight tick just past, before vanilla's collision bent it, or null if it didn't fly then.
+     * A body a ship's field takes as it lands keeps this, not what the collision left: landing straight onto a tilted deck, vanilla stops
+     * the fall into the slope one axis at a time and leaves the rest of the approach as a shove along it (the owner's report of
+     * 2026-11-09, {@code Holds.relativeSpeed}).
+     */
+    @javax.annotation.Nullable
+    public static Vec3 askedSpeed(net.minecraft.world.entity.Entity entity) {
+        if (!(entity instanceof Player player)) {
+            return null;
+        }
+        Asked asked = ASKED.get(player);
+        return asked != null && player.tickCount - asked.tick() <= 1 ? asked.speed() : null;
+    }
+
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
         takeShipSpeed(player);
@@ -166,6 +186,7 @@ public final class ThrusterFlight {
             player.move(MoverType.SELF, push);
         }
         Vec3 wanted = step(player, player.getDeltaMovement(), player.getData(ModAttachments.FLIGHT_INPUT));
+        ASKED.put(player, new Asked(wanted, player.tickCount));
         com.voidreclaimer.body.BodyBoxes.Moved moved = com.voidreclaimer.body.BoxCollision.move(player, wanted);
         player.setDeltaMovement(moved.speed());
         player.move(MoverType.SELF, moved.move());
