@@ -511,8 +511,8 @@ public final class AeronauticsGameTests {
             nameShip(server, space, pos);
             ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
             helper.runAfterDelay(5, () -> {
-                // For a rare failure in the full suite (2026-11-08) where the ship outlived its removal: how many ships had its name, and
-                // what the removal said.
+                // How many ships had its name, and what the removal said: a rare failure (2026-11-08) was a second ship with this name, another
+                // test's, which the removal took instead. nameShip refuses a taken name now.
                 long named = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
                         .filter(ship -> !ship.isRemoved() && ("vr_test_" + pos.getX()).equals(ship.getName())).count();
                 List<String> removed = command(server, space, pos, "sable remove " + shipSelector(pos));
@@ -1923,10 +1923,14 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** Enough holes at the bottom of a pit, and a slab of the floor comes away as a ship, and really leaves: a piece can jam in the rock it came from. */
+    /**
+     * Enough holes at the bottom of a pit, and a slab of the floor comes away as a ship, and really leaves: a piece can jam in the rock it came from.
+     * Its own X, and the piece removed at the end: at 92,000 it shared {@link #removingTheShipUnseatsThePilotInTheWorld}'s ship name, and that
+     * test's removal sometimes took this piece instead of its own ship.
+     */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "fracture")
     public static void tooMuchDrillingBreaksOffAPieceThatDrifts(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(92_000, 200, 3_000);
+        BlockPos pos = new BlockPos(91_500, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         for (int dx = -1; dx <= 1; dx++) {
@@ -1953,6 +1957,7 @@ public final class AeronauticsGameTests {
             double start = piece.logicalPose().position().y();
             helper.runAfterDelay(240, () -> {
                 double moved = piece.logicalPose().position().y() - start;
+                removeShip(server, space, pos);
                 helper.assertTrue(moved > 6.0, "the piece is wedged: it moved " + moved + " blocks");
                 helper.succeed();
             });
@@ -2202,7 +2207,16 @@ public final class AeronauticsGameTests {
         if (nearest == null) {
             throw new IllegalStateException("no ship within " + OWN_SHIP_RANGE + " blocks of " + pos + " to name");
         }
-        nearest.setName("vr_test_" + pos.getX());
+        // The name goes by X alone, so a second live ship with it is another test's at the same X, or one a test left behind, and a command by
+        // name can reach either: a removal once took the other test's ship and left this one's pilot seated.
+        String name = "vr_test_" + pos.getX();
+        for (dev.ryanhcode.sable.sublevel.ServerSubLevel ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+            if (ship != nearest && !ship.isRemoved() && name.equals(ship.getName())) {
+                throw new IllegalStateException("another ship is already named " + name + ", at " + ship.logicalPose().position()
+                        + ": two tests at X " + pos.getX() + ", or a test left its ship; give each test its own X and remove its ships");
+            }
+        }
+        nearest.setName(name);
     }
 
     static Vec3 shipPosition(MinecraftServer server, ServerLevel space, BlockPos pos) {
