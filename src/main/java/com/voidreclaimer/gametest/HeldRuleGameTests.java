@@ -284,7 +284,7 @@ public final class HeldRuleGameTests {
         if (boxOff > 1.0E-6) {
             wrong.add(String.format(Locale.ROOT, "its box is %s, %.4f from the turned box's bounds %s", own, boxOff, turned));
         }
-        org.joml.Quaterniond drawn = Holds.drawnTurn(body, pose);
+        org.joml.Quaterniond drawn = Holds.drawnTurn(body, pose, 1.0f);
         org.joml.Vector3d drawnUp = drawn == null ? null : drawn.transform(new org.joml.Vector3d(0, 1, 0));
         Vec3 worldUp = pose.transformNormal(hold.exactUp).normalize();
         if (drawnUp == null || new Vec3(drawnUp.x, drawnUp.y, drawnUp.z).distanceTo(worldUp) > 1.0E-6) {

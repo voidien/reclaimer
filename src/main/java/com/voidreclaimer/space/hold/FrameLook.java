@@ -62,6 +62,18 @@ public final class FrameLook {
         return fromLook(to, turned(turn, look(from, look.yaw(), look.pitch())), look.yaw());
     }
 
+    /**
+     * The up between {@code oldUp}, a tick ago, and {@code up}, now, {@code partial} of the way along the least turn from the one to the
+     * other (plan step 3.2e): what a frame between two ticks is drawn by, so a body walking round a ball tips smoothly, not 20 times a
+     * second. {@code up} itself where there is no old one or the tick is over.
+     */
+    public static Vec3 between(@javax.annotation.Nullable Vec3 oldUp, Vec3 up, float partial) {
+        if (oldUp == null || partial >= 1.0f || oldUp.equals(up)) {
+            return up;
+        }
+        return FrameUp.toward(oldUp, up, FrameUp.angle(oldUp, up) * Math.max(0.0f, partial), FrameUp.across(oldUp));
+    }
+
     private static Vec3 turned(org.joml.Quaterniond by, Vec3 v) {
         org.joml.Vector3d out = by.transform(new org.joml.Vector3d(v.x, v.y, v.z));
         return new Vec3(out.x, out.y, out.z);

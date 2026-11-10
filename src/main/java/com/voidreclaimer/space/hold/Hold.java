@@ -44,6 +44,11 @@ public final class Hold {
      */
     @javax.annotation.Nullable
     Vec3 lookUp;
+    /** The up its box stood along ({@code Holds.boxUp}) as its last tick began: frames between ticks are drawn from it to the up now. Not saved. */
+    @javax.annotation.Nullable
+    Vec3 boxUpBefore;
+    /** The game time {@link #boxUpBefore} was noted at: a body whose tick didn't run this tick is drawn at its up now. */
+    long boxUpTick = Long.MIN_VALUE;
     /** A held item or orb the frame has moved this tick: its own move is skipped until the tick ends. */
     boolean movedThisTick;
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */

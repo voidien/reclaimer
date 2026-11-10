@@ -418,7 +418,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         // A big body in flight points at its heading, which follows the view as its weight lets it.
         com.voidreclaimer.body.BodyHeading heading = pitches && !posed && entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.at(player, partialTick) : null;
         // A body walking in a ship's frame was turned by the whole frame ({@code HeldClient.push}): it faces its look in that frame.
-        com.voidreclaimer.space.hold.FrameLook.Angles held = posed ? null : com.voidreclaimer.client.hold.HeldClient.localLook(entity);
+        com.voidreclaimer.space.hold.FrameLook.Angles held = posed ? null : com.voidreclaimer.client.hold.HeldClient.localLook(entity, partialTick);
         float yaw = held != null ? held.yaw() : heading != null ? heading.yaw() : pitches ? entity.getViewYRot(partialTick) : Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         float pitch = held != null ? (pitches ? held.pitch() : 0f) : heading != null ? heading.pitch() : pitches ? entity.getViewXRot(partialTick) : 0f;
         // The player's own body rolls with its flight roll (Q/E and the free mouse turn), as its camera does, a big one as its heading

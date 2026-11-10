@@ -74,7 +74,7 @@ public final class HeldClient {
         }
         var drawn = ship.renderPose(partial);
         // A body walking in its frame turns by the whole frame and then by its local look; any other only stands along the frame's up.
-        Quaternionf turn = new Quaternionf(localLook(entity) != null ? HoldRule.frameTurn(drawn.orientation(), Holds.lookBasis(hold)) : Holds.drawnTurn(entity, drawn));
+        Quaternionf turn = new Quaternionf(localLook(entity, partial) != null ? HoldRule.frameTurn(drawn.orientation(), Holds.drawnBasis(entity, hold, partial)) : Holds.drawnTurn(entity, drawn, partial));
         Vec3 there = drawn.transformPosition(hold.feet);
         Vec3 here = entity.getPosition(partial);
         pose.pushPose();
@@ -89,13 +89,13 @@ public final class HeldClient {
      * ({@link HoldRule#frameTurn}) and {@code BodyRenderer} turns the body by this, not by the world's yaw.
      */
     @Nullable
-    public static FrameLook.Angles localLook(net.minecraft.world.entity.Entity entity) {
+    public static FrameLook.Angles localLook(net.minecraft.world.entity.Entity entity, float partial) {
         Hold hold = Holds.of(entity);
         if (hold == null || hold.look == null || !(entity instanceof Player player) || !Holds.walksInFrame(player)
                 || com.voidreclaimer.client.render.body.BodyRenderer.posed() || !(Holds.ship(entity.level(), hold.ship) instanceof ClientSubLevel)) {
             return null;
         }
-        return hold.look;
+        return Holds.drawnLook(entity, hold, partial);
     }
 
     @SubscribeEvent

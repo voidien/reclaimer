@@ -219,9 +219,9 @@ public final class Holds {
      * the up its box stands along ({@link #boxUp}), so one leaning off its face's axis is drawn leaning.
      */
     @Nullable
-    public static org.joml.Quaterniond drawnTurn(Entity entity, dev.ryanhcode.sable.companion.math.Pose3dc drawn) {
+    public static org.joml.Quaterniond drawnTurn(Entity entity, dev.ryanhcode.sable.companion.math.Pose3dc drawn, float partial) {
         Hold hold = of(entity);
-        return hold == null ? null : HoldRule.drawnTilt(drawn.orientation(), boxUp(hold));
+        return hold == null ? null : HoldRule.drawnTilt(drawn.orientation(), drawnUp(entity, hold, partial));
     }
 
     /** The most a body is lifted to get its world-upright box clear of the ship when it is let go. */
@@ -674,6 +674,8 @@ public final class Holds {
         }
         long start = System.nanoTime();
         Pose3dc pose = ship.logicalPose();
+        hold.boxUpBefore = boxUp(hold);
+        hold.boxUpTick = entity.level().getGameTime();
         if (entity.level().isClientSide()) {
             // The rule that keeps it up to date runs on the server; the client's own player hears from it only when its frame changes.
             refreshUp(entity, hold);
@@ -836,6 +838,31 @@ public final class Holds {
      */
     public static FrameLook.Basis lookBasis(Hold hold) {
         return FrameLook.basis(hold.up, hold.lookUp == null ? hold.upVector() : hold.lookUp);
+    }
+
+    /** The up a held body's box stands along as it is drawn {@code partial} of the way through this tick ({@link FrameLook#between}). */
+    public static Vec3 drawnUp(Entity entity, Hold hold, float partial) {
+        // Only a body whose own tick ran this tick (travel) has an up to come from: any other is drawn at its up now.
+        return FrameLook.between(hold.boxUpTick == entity.level().getGameTime() ? hold.boxUpBefore : null, boxUp(hold), partial);
+    }
+
+    /** {@link #lookBasis} as it is drawn {@code partial} of the way through this tick: leaning to {@link #drawnUp}. */
+    public static FrameLook.Basis drawnBasis(Entity entity, Hold hold, float partial) {
+        return FrameLook.basis(hold.up, drawnUp(entity, hold, partial));
+    }
+
+    /**
+     * A held body's look as it is drawn {@code partial} of the way through this tick, measured in {@link #drawnBasis}: the look carried
+     * back from the up it is measured about to the drawn one, so the view turns smoothly with the frame between ticks. Null with no look.
+     */
+    @Nullable
+    public static FrameLook.Angles drawnLook(Entity entity, Hold hold, float partial) {
+        if (hold.look == null) {
+            return null;
+        }
+        FrameLook.Basis from = lookBasis(hold);
+        FrameLook.Basis to = drawnBasis(entity, hold, partial);
+        return from.up().equals(to.up()) ? hold.look : FrameLook.carry(from, to, hold.look);
     }
 
     /**
