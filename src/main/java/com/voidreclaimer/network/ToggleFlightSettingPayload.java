@@ -24,7 +24,9 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         DAMPENER,
         CREATIVE_THRUSTERS,
         RCS_LOCK,
-        AIM_STEERING;
+        AIM_STEERING,
+        /** Not the player's own: the parking hold of the Helm they sit in ({@code HelmBlockEntity.togglePark}). */
+        PARKING_HOLD;
 
         private static final IntFunction<Setting> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Setting> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -40,6 +42,14 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         if (!(context.player() instanceof ServerPlayer player)) {
             return;
         }
+        if (payload.setting() == Setting.PARKING_HOLD) {
+            com.voidreclaimer.ship.HelmBlockEntity helm = com.voidreclaimer.ship.HelmBlockEntity.togglePark(player);
+            if (helm != null) {
+                player.displayClientMessage(Component.translatable(helm.parked()
+                        ? "message.void_reclaimer.parking_hold_on" : "message.void_reclaimer.parking_hold_off").withStyle(ChatFormatting.AQUA), true);
+            }
+            return;
+        }
         FlightSettings settings = player.getData(ModAttachments.FLIGHT_SETTINGS);
         switch (payload.setting()) {
             case DAMPENER -> {
@@ -52,6 +62,7 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
                 player.displayClientMessage(Component.translatable(settings.rcsLock()
                         ? "message.void_reclaimer.rcs_lock_on" : "message.void_reclaimer.rcs_lock_off").withStyle(ChatFormatting.AQUA), true);
             }
+            case PARKING_HOLD -> { }
             case AIM_STEERING -> {
                 settings = settings.withAimSteering(!settings.aimSteering());
                 player.displayClientMessage(Component.translatable(settings.aimSteering()

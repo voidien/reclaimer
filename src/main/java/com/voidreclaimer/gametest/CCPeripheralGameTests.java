@@ -970,13 +970,20 @@ public final class CCPeripheralGameTests {
             HelmPeripheral lua = new HelmPeripheral();
             HelmBlockEntity helm = place(level, pos, ModBlocks.HELM.get(), HelmBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Helm", "isOnShip", "getPilot", "getThrusterCount", "getTranslation", "getRotation", "getSupplies",
-                    "getVelocity", "getSpin", "getAttitude", "getVesselName", "isDocked", "getDockedTo", "getApproach");
+                    "getVelocity", "getSpin", "getAttitude", "getVesselName", "isDocked", "getDockedTo", "getApproach", "isParked", "setParked");
             helper.assertTrue(!lua.isOnShip(helm) && lua.getPilot(helm) == null && lua.getThrusterCount(helm) == 0, "a Helm in the world reads as a ship");
             helper.assertTrue(lua.getApproach(helm) == null, "a Helm in the world sees a clamp");
             helper.assertTrue(lua.getVesselName(helm) == null && !lua.isDocked(helm) && lua.getDockedTo(helm) == null, "a Helm in the world names a vessel");
             helper.assertTrue(lua.getTranslation(helm).size() == 6 && lua.getRotation(helm).size() == 6, "six axes each way");
             helper.assertTrue(lua.getVelocity(helm).get("speed") == 0.0 && lua.getSpin(helm).size() == 3 && lua.getAttitude(helm).get("heading") == 0.0,
                     "a Helm in the world is still and level");
+            helper.assertTrue(!lua.isParked(helm), "a new Helm is parked");
+            lua.setParked(helm, true);
+            net.minecraft.nbt.CompoundTag saved = helm.saveWithoutMetadata(level.registryAccess());
+            lua.setParked(helm, false);
+            helper.assertTrue(!lua.isParked(helm), "the parking hold did not go off");
+            helm.loadWithComponents(saved, level.registryAccess());
+            helper.assertTrue(lua.isParked(helm), "the parking hold was not saved with the Helm");
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });

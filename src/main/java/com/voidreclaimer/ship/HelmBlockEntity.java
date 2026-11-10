@@ -66,6 +66,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private static final int APPROACH_TICKS = 10;
     /** The longest name the HUD is sent; its row cuts a name to fit anyway. */
     static final int NAME_LIMIT = 64;
+    /** What a parked Helm holds with: the dampener and the RCS lock, steered by nothing. */
+    private static final FlightSettings PARKED = new FlightSettings(true, false, true, false);
+    private static final String PARKED_TAG = "parked";
     private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -74,6 +77,11 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * that picks the Helm up while someone is sitting (out of a portal, at a relog) turns the chair as well.
      */
     private boolean chairTurned;
+    /**
+     * The parking hold (saved): with nobody in the chair the Helm still stops its vessel's drift and spin, as a seated pilot's dampener
+     * and RCS lock would. Off by default: a vessel its pilot steps out of coasts, as it always has.
+     */
+    private boolean parked;
     /** What the Helm found last tick, for the HUD and the peripheral. */
     private volatile Readout readout = Readout.EMPTY;
     /**
@@ -102,8 +110,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * What the goggles say of a Helm: who sits in it, the vessel it stands on and the station holding that vessel, and how many thrusters
      * it can fire. The client only hears them from the server, in the block's update tag.
      */
-    record Goggles(String pilot, boolean onShip, String vessel, boolean docked, String dockedTo, int thrusters) {
-        static final Goggles NONE = new Goggles("", false, "", false, "", 0);
+    record Goggles(String pilot, boolean onShip, String vessel, boolean docked, String dockedTo, int thrusters, boolean parked) {
+        static final Goggles NONE = new Goggles("", false, "", false, "", 0, false);
 
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
@@ -113,12 +121,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             tag.putBoolean("docked", docked);
             tag.putString("docked_to", dockedTo);
             tag.putInt("thrusters", thrusters);
+            tag.putBoolean("parked", parked);
             return tag;
         }
 
         static Goggles read(CompoundTag tag) {
             return new Goggles(tag.getString("pilot"), tag.getBoolean("on_ship"), tag.getString("vessel"), tag.getBoolean("docked"),
-                    tag.getString("docked_to"), tag.getInt("thrusters"));
+                    tag.getString("docked_to"), tag.getInt("thrusters"), tag.getBoolean("parked"));
         }
 
         void lines(List<net.minecraft.network.chat.Component> lines) {
@@ -147,6 +156,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 say(lines, net.minecraft.ChatFormatting.GRAY, "helm.thrusters", thrusters);
             } else {
                 say(lines, net.minecraft.ChatFormatting.GOLD, "helm.no_thrusters");
+            }
+            if (parked) {
+                say(lines, net.minecraft.ChatFormatting.AQUA, "helm.parked");
             }
         }
 
@@ -232,6 +244,31 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
 
     public Readout readout() {
         return readout;
+    }
+
+    /** Whether the parking hold is on: the Helm holds its vessel still while nobody sits in it. */
+    public boolean parked() {
+        return parked;
+    }
+
+    public void setParked(boolean parked) {
+        if (this.parked != parked) {
+            this.parked = parked;
+            setChanged();
+            if (level != null) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /** The seated {@code pilot} flips their Helm's parking hold. The Helm, or null when they sit in none. */
+    @Nullable
+    public static HelmBlockEntity togglePark(Player pilot) {
+        if (pilot.getVehicle() instanceof HelmSeat seat && pilot.level().getBlockEntity(seat.helmPos()) instanceof HelmBlockEntity helm) {
+            helm.setParked(!helm.parked);
+            return helm;
+        }
+        return null;
     }
 
     /** Puts {@code player} in the chair, unless someone is already sitting. True when they are now riding the seat. */
@@ -334,7 +371,10 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
             }
         }
-        if (pilot == null || ship == null) {
+        // An empty Helm does nothing, unless its parking hold is on: then it holds as a pilot touching no key would. Not while docked:
+        // the Helm then stands on the station, which is not its to fly.
+        boolean parking = pilot == null && ship != null && helm.parked && !helm.docked;
+        if ((pilot == null && !parking) || ship == null) {
             if (pilot != null) {
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
             }
@@ -342,6 +382,17 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             helm.readout = ship == null ? Readout.EMPTY : helm.look(server, ship, List.of(), new Vector3d(), new Vector3d());
             helm.tell(pilot);
             return;
+        }
+        if (parking) {
+            helm.lastMouse = PilotMouse.NONE;
+            // A parked vessel at rest costs a look at its speed, not a walk through its thrusters.
+            RigidBodyHandle resting = RigidBodyHandle.of(ship);
+            if (resting == null || !resting.isValid() || resting.getLinearVelocity(new Vector3d()).lengthSquared() == 0.0
+                    && resting.getAngularVelocity(new Vector3d()).length() < HOLD_DEADBAND) {
+                ShipKeeper.letRest(ship, true, true);
+                helm.readout = helm.look(server, ship, List.of(), new Vector3d(), new Vector3d());
+                return;
+            }
         }
         List<ThrusterLike> thrusters = Ships.thrustersOf(server, ship);
         PilotInput input = pilot instanceof ServerPlayer p ? p.getData(ModAttachments.PILOT_INPUT) : PilotInput.NONE;
@@ -360,7 +411,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             toShip.transform(body.getLinearVelocity(velocity));
             toShip.transform(body.getAngularVelocity(spin));
         }
-        FlightSettings settings = pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
+        FlightSettings settings = parking ? PARKED : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
         // Holding the ship still. The holds stop pushing inside their dead band, and Sable's sleep used to stop what was left; the
         // ship layer keeps a sleeping slow ship moving, and its corrector keeps a drifting one awake. So the keeper is told this
         // one rests, and inside the dead band on every axis the drift is taken off here, as far as the ship's working thrusters
@@ -429,16 +480,18 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     }
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */
-    private Vector3d steer(Player pilot, ServerSubLevel ship, List<ThrustAllocator.Thruster> model, ThrustAllocator.Frame frame, PilotInput input,
+    private Vector3d steer(@Nullable Player pilot, ServerSubLevel ship, List<ThrustAllocator.Thruster> model, ThrustAllocator.Frame frame, PilotInput input,
                            Vector3d spin, FlightSettings settings, double gyroTurn) {
-        PilotMouse mouse = heldMouse(pilot);
+        PilotMouse mouse = pilot == null ? PilotMouse.NONE : heldMouse(pilot);
         // With the RCS lock off and nothing asked of it, a ship keeps spinning: that is what the lock's off position promises.
         boolean idle = mouse.right() == 0f && mouse.up() == 0f && !settings.aimSteering() && input.roll() == 0 && input.pitch() == 0 && input.yaw() == 0;
         if (ship.getMassTracker() == null || (idle && !settings.rcsLock())) {
             return new Vector3d();
         }
-        Vec3 look = pilot.getLookAngle();
-        Vector3d lookInShip = new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(look.x, look.y, look.z));
+        // A parked Helm has nobody looking anywhere: it looks along its own nose, and only holds.
+        Vec3 look = pilot == null ? null : pilot.getLookAngle();
+        Vector3d lookInShip = look == null ? new Vector3d(frame.forward())
+                : new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(look.x, look.y, look.z));
         AimController steering = settings.aimSteering() ? AimController.Aimed.DEFAULT : AimController.Direct.DEFAULT;
         AimController.Authority authority = AimController.Authority.of(model, frame, ship.getMassTracker().getInverseInertiaTensor(), gyroTurn);
         Vector3d torque = steering.torque(frame, new AimController.Request(input, mouse.right(), mouse.up(), lookInShip, spin, settings.rcsLock(), authority, Math.toRadians(Config.HELM_KEY_RATE.get())));
@@ -551,15 +604,22 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             return seen;
         }
         Player pilot = pilot();
-        return new Goggles(pilot == null ? "" : pilot.getName().getString(), Ships.shipAt(server, worldPosition) != null, vessel, docked, dockedTo, thrusters);
+        return new Goggles(pilot == null ? "" : pilot.getName().getString(), Ships.shipAt(server, worldPosition) != null, vessel, docked, dockedTo, thrusters, parked);
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.putBoolean(CHAIR_TURNED, chairTurned);
+        tag.putBoolean(PARKED_TAG, parked);
         tag.put("goggles", goggles().save());
         return tag;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putBoolean(PARKED_TAG, parked);
     }
 
     @Override
@@ -571,6 +631,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         chairTurned = tag.getBoolean(CHAIR_TURNED);
+        parked = tag.getBoolean(PARKED_TAG);
         if (tag.contains("goggles")) {
             seen = Goggles.read(tag.getCompound("goggles"));
         }

@@ -27,6 +27,18 @@ public final class HelmPeripheral implements GenericPeripheral {
         return helm.readout().onShip();
     }
 
+    /** Whether the parking hold is on: the Helm holds its vessel still while nobody sits in it. */
+    @LuaFunction(mainThread = true)
+    public final boolean isParked(HelmBlockEntity helm) {
+        return helm.parked();
+    }
+
+    /** Turns the parking hold on or off. */
+    @LuaFunction(mainThread = true)
+    public final void setParked(HelmBlockEntity helm, boolean parked) {
+        helm.setParked(parked);
+    }
+
     /** The pilot's name, or nil. */
     @Nullable
     @LuaFunction(mainThread = true)
