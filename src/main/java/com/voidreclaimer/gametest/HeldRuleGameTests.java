@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -254,6 +255,39 @@ public final class HeldRuleGameTests {
     }
 
     /**
+     * What is wrong with a leaning body's eyes or box (plan step 3.2d), or nothing: each is along its exact up from its feet, by
+     * the ship's pose, and its own box is the world box round its box turned to that up, not the one standing on its face's axis.
+     */
+    private static String leaningBox(Entity body, Hold hold, dev.ryanhcode.sable.companion.math.Pose3dc pose) {
+        Vec3 eyes = pose.transformPosition(hold.feet.add(hold.exactUp.scale(body.getEyeHeight())));
+        Vec3 onAxis = pose.transformPosition(hold.feet.add(hold.upVector().scale(body.getEyeHeight())));
+        AABB turned = null;
+        for (Vec3 corner : com.voidreclaimer.body.BodyBoxes.corners(
+                com.voidreclaimer.space.hold.TurnedSweep.bodyBox(hold.exactUp, hold.feet, body.getBbWidth(), body.getBbHeight()))) {
+            Vec3 at = pose.transformPosition(corner);
+            turned = turned == null ? new AABB(at, at) : turned.minmax(new AABB(at, at));
+        }
+        AABB own = body.getBoundingBox();
+        double boxOff = Math.max(new Vec3(own.minX, own.minY, own.minZ).distanceTo(new Vec3(turned.minX, turned.minY, turned.minZ)),
+                new Vec3(own.maxX, own.maxY, own.maxZ).distanceTo(new Vec3(turned.maxX, turned.maxY, turned.maxZ)));
+        Vec3 lit = Holds.eyes(body);
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        if (eyes.distanceTo(onAxis) < 0.05) {
+            wrong.add(String.format(Locale.ROOT, "its eyes along its exact up are only %.4f from those on the axis: the check shows nothing", eyes.distanceTo(onAxis)));
+        }
+        if (lit == null || lit.distanceTo(eyes) > 1.0E-6) {
+            wrong.add(String.format(Locale.ROOT, "Holds.eyes is %s, %.4f from %s", lit, lit == null ? Double.NaN : lit.distanceTo(eyes), eyes));
+        }
+        if (body.getEyePosition().distanceTo(eyes) > 1.0E-4) {
+            wrong.add(String.format(Locale.ROOT, "its eye position is %s, %.4f from %s", body.getEyePosition(), body.getEyePosition().distanceTo(eyes), eyes));
+        }
+        if (boxOff > 1.0E-6) {
+            wrong.add(String.format(Locale.ROOT, "its box is %s, %.4f from the turned box's bounds %s", own, boxOff, turned));
+        }
+        return String.join("; ", wrong);
+    }
+
+    /**
      * A pig dropped beside a ball of iron five blocks across, a point field's generator at its middle (plan step 3.2c), is held to the
      * ball's side, not its top, and comes to rest on it leaning along its exact up off that side's axis, and stays.
      */
@@ -295,10 +329,19 @@ public final class HeldRuleGameTests {
                         helper.assertTrue(Holds.of(pig) == hold && hold.grounded && hold.feet.distanceTo(feet) < 0.005 && hold.velocity.length() < 0.01,
                                 "the pig did not stay on the ball's side: " + after);
                         VoidReclaimer.LOGGER.info("Point ball: {}", after);
+                        String box = leaningBox(pig, hold, deck.ship().logicalPose());
+                        // Its eyes are in the open; a block of iron put where they are, in the ship's coordinates, is a wall they are in.
+                        Boolean open = Holds.inWall(pig);
+                        space.setBlock(BlockPos.containing(hold.feet.add(hold.exactUp.scale(pig.getEyeHeight()))),
+                                net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                        Boolean walled = Holds.inWall(pig);
                         Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
                         Holds.release(pig);
                         pig.discard();
                         deck.remove(space);
+                        helper.assertTrue(box.isEmpty(), "a leaning pig's box and eyes are not along its exact up: " + box + " (" + facts + ")");
+                        helper.assertTrue(Boolean.FALSE.equals(open) && Boolean.TRUE.equals(walled),
+                                "a leaning pig's eyes are in a wall with none there (" + open + ") or not in the block put on them (" + walled + ")");
                         helper.succeed();
                     });
                 });

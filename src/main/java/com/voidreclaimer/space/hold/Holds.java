@@ -266,7 +266,7 @@ public final class Holds {
 
     /** Lifts {@code entity} along its frame's up, a little at a time, until its world-upright box meets none of the ship's blocks. */
     private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {
-        Vec3 up = pose.transformNormal(hold.upVector()).normalize();
+        Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
         // The box it will have once let go: while held, its own box is turned with its frame (plan step 2.5).
         AABB box = entity.getDimensions(entity.getPose()).makeBoundingBox(entity.position());
         for (double lift = 0.0; lift <= MOST_LIFT; lift += LIFT_STEP) {
@@ -472,6 +472,8 @@ public final class Holds {
         if (ship == null) {
             return entity.getBoundingBox().getCenter();
         }
+        // By its face's axis, not its exact up: a point field's up is worked out from here (pulls), and must not depend on itself. Each
+        // side works it out afresh from the feet (refreshUp), so both get the same up whatever up they had before.
         Vec3 local = hold.feet.add(hold.upVector().scale(entity.getBbHeight() / 2.0));
         return ship.logicalPose().transformPosition(local);
     }
@@ -488,7 +490,7 @@ public final class Holds {
         if (ship == null) {
             return null;
         }
-        return ship.logicalPose().transformPosition(hold.feet.add(hold.upVector().scale(entity.getEyeHeight())));
+        return ship.logicalPose().transformPosition(hold.feet.add(boxUp(hold).scale(entity.getEyeHeight())));
     }
 
     /**
@@ -502,7 +504,7 @@ public final class Holds {
         if (ship == null) {
             return Vec3.ZERO;
         }
-        return FrameLook.eyeShift(ship.logicalPose().transformNormal(hold.upVector()).normalize(), entity.getEyeHeight());
+        return FrameLook.eyeShift(ship.logicalPose().transformNormal(boxUp(hold)).normalize(), entity.getEyeHeight());
     }
 
     /**
@@ -519,6 +521,16 @@ public final class Holds {
         }
         Pose3dc pose = ship.logicalPose();
         Vec3 feet = pose.transformPositionInverse(entity.position());
+        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            // Off its face's axis the box is turned in the ship's frame too (plan step 3.2d): the world box round its eight corners.
+            AABB world = null;
+            for (Vec3 corner : BodyBoxes.corners(TurnedSweep.bodyBox(boxUp(hold), feet, entity.getBbWidth(), entity.getBbHeight()))) {
+                Vec3 at = pose.transformPosition(corner);
+                AABB point = new AABB(at, at);
+                world = world == null ? point : world.minmax(point);
+            }
+            return world;
+        }
         AABB local = FrameSweep.bodyBox(hold.up, feet, entity.getBbWidth(), entity.getBbHeight());
         AABB world = null;
         for (double x : new double[] {local.minX, local.maxX}) {
@@ -544,9 +556,12 @@ public final class Holds {
         if (ship == null) {
             return null;
         }
-        Vec3 eyes = hold.feet.add(hold.upVector().scale(entity.getEyeHeight()));
         double across = entity.getBbWidth() * 0.8 / 2.0;
         double along = 0.5E-6;
+        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            return inWallTurned(entity, hold.feet.add(boxUp(hold).scale(entity.getEyeHeight())), boxUp(hold), across, along);
+        }
+        Vec3 eyes = hold.feet.add(hold.upVector().scale(entity.getEyeHeight()));
         Direction.Axis axis = hold.up.getAxis();
         AABB box = new AABB(eyes.x - (axis == Direction.Axis.X ? along : across), eyes.y - (axis == Direction.Axis.Y ? along : across),
                 eyes.z - (axis == Direction.Axis.Z ? along : across), eyes.x + (axis == Direction.Axis.X ? along : across),
@@ -558,6 +573,26 @@ public final class Holds {
             if (!state.isAir() && state.isSuffocating(level, at)) {
                 for (AABB part : state.getCollisionShape(level, at).toAabbs()) {
                     if (part.move(at).intersects(box)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** {@link #inWall} for a body off its face's axis (plan step 3.2d): the thin square at its eyes is turned to its box's up. */
+    private static boolean inWallTurned(Entity entity, Vec3 eyes, Vec3 up, double across, double along) {
+        BodyBoxes.Box square = new BodyBoxes.Box("eyes", new org.joml.Vector3d(eyes.x, eyes.y, eyes.z), new org.joml.Vector3d(across, along, across),
+                TurnedSweep.turnTo(up));
+        AABB around = square.bounds();
+        Level level = entity.level();
+        for (BlockPos at : BlockPos.betweenClosed(Mth.floor(around.minX), Mth.floor(around.minY), Mth.floor(around.minZ), Mth.floor(around.maxX),
+                Mth.floor(around.maxY), Mth.floor(around.maxZ))) {
+            BlockState state = level.getBlockState(at);
+            if (!state.isAir() && state.isSuffocating(level, at)) {
+                for (AABB part : state.getCollisionShape(level, at).toAabbs()) {
+                    if (BodyBoxes.push(square, BodyBoxes.Box.of(part.move(at))).isPresent()) {
                         return true;
                     }
                 }
@@ -873,7 +908,7 @@ public final class Holds {
             turnBox(player, hold);
         }
         // So did its push out of the world's blocks (worldSweep): measured from where that left it too.
-        pushFromWorld(player, hold, TurnedSweep.onAxis(hold.exactUp, hold.up) ? hold.upVector() : hold.sweptUp == null ? hold.exactUp : hold.sweptUp);
+        pushFromWorld(player, hold, boxUp(hold));
         Vec3 claimed = payload.feet().subtract(hold.feet);
         // Moving builds up at MOST_MOVE a tick to MOST_BANKED, so moves that come bunched after a stall are taken, and no more than that.
         long tick = player.level().getGameTime();
@@ -904,7 +939,7 @@ public final class Holds {
      */
     private static boolean stands(Entity entity, Hold hold) {
         boolean onAxis = TurnedSweep.onAxis(hold.exactUp, hold.up);
-        Vec3 up = onAxis ? hold.upVector() : hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
+        Vec3 up = boxUp(hold);
         AABB around = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()).bounds().inflate(GROUND_PROBE + 0.1);
         List<BodyBoxes.Box> world = worldNear(entity, hold, around);
         if (!onAxis || !world.isEmpty()) {
@@ -1093,6 +1128,15 @@ public final class Holds {
             return hold.ground != null ? hold.ground : hold.upVector();
         }
         return hold.exactUp;
+    }
+
+    /**
+     * The up a held body's box stands along (plan step 3.2d): its face's axis where its up is that axis, bit for bit as before. Off it,
+     * the up its box last turned to ({@link #turnBox}), or its exact up before any move. Its eyes, world box and the lift on letting go
+     * all go by this, so they stay with the box that moves; {@link #centre} stays on the axis, as the field's up is worked out from it.
+     */
+    static Vec3 boxUp(Hold hold) {
+        return TurnedSweep.onAxis(hold.exactUp, hold.up) ? hold.upVector() : hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
     }
 
     /** The field's own up for a held body: its face's axis where its up is that axis, its exact up off it. A fall and the block under it go by this. */
