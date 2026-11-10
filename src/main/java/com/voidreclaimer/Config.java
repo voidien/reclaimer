@@ -223,6 +223,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue NATURAL_GRAVITY_REACH;
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
     public static final ModConfigSpec.DoubleValue BOOTS_ENERGY_COST;
+    public static final ModConfigSpec.DoubleValue SPIN_GRAVITY_THRESHOLD;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
     public static final ModConfigSpec.BooleanValue SHIP_RESUME_SPEEDS;
@@ -728,6 +729,8 @@ public final class Config {
                 .define("holdBodies", true);
         BOOTS_ENERGY_COST = BUILDER.comment("Energy per second a body's Mag Boots use while they hold it to a magnetic block (#void_reclaimer:magnetic) where no field does. 0: they use none.")
                 .defineInRange("bootsEnergyCost", 0.25, 0.0, 1000.0);
+        SPIN_GRAVITY_THRESHOLD = BUILDER.comment("Spin gravity: a vessel turning faster than this, in radians a second, throws the loose things inside its bounds outward from its axis, harder the faster it turns and the further out they are, up to normal gravity. 0.1 is about one turn a minute. 1000: no vessel is ever that fast, so it is off.")
+                .defineInRange("spinThreshold", 0.1, 0.0, 1000.0);
         BUILDER.pop();
 
         BUILDER.comment("The vessel layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");

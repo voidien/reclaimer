@@ -137,7 +137,8 @@ public final class GravityFields {
         for (Field field : at(level, at)) {
             total = GravityField.add(total, field.pull(at));
         }
-        return total;
+        // A spinning ship throws what is aboard outward (Phase 5): no field, so it holds nothing in a frame, it only pushes.
+        return GravityField.add(total, SpinFields.pull(level, at));
     }
 
     private static List<Field> build(Level level, Set<GravityGeneratorBlockEntity> generators) {

@@ -2511,6 +2511,8 @@
   "void_reclaimer.configuration.speedLimit.tooltip": "The fastest any vessel goes, in blocks a second, flown or not (the owner's 200). Faster, it is cut back after each physics step, its direction and spin kept. With sweepFastShips off, lower in practice: a vessel is then held to 5/6 of a block a physics step, so a thin vessel can't pass through a thin wall (the log says so).\nDefault: 200.0",
   "void_reclaimer.configuration.speedPenalty": "Speed penalty",
   "void_reclaimer.configuration.speedPenalty.tooltip": "Top speed reduction at full density (0.6 = 60%% slower in the densest core).\nDefault: 0.6",
+  "void_reclaimer.configuration.spinThreshold": "Spin threshold",
+  "void_reclaimer.configuration.spinThreshold.tooltip": "Spin gravity: a vessel turning faster than this, in radians a second, throws the loose things inside its bounds outward from its axis, harder the faster it turns and the further out they are, up to normal gravity. 0.1 is about one turn a minute. 1000: no vessel is ever that fast, so it is off.\nDefault: 0.1",
   "void_reclaimer.configuration.spinner": "Spinner",
   "void_reclaimer.configuration.spinner.tooltip": "The Spinner block (graphite into carbon thread) works and the Replicator can make it.\nRecipes read this when they load: restart or /reload after changing it.",
   "void_reclaimer.configuration.spinnerStress": "Spinner stress",
