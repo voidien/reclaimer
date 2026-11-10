@@ -16,21 +16,24 @@ import org.joml.Vector3d;
  * The spin gravity of the ships in a level ({@link SpinGravity}, held bodies plan Phase 5): each ship turning faster than config
  * {@code gravity.spinThreshold} throws what is inside its bounds outward from its axis.
  *
- * <p>Part one works on the server only, where a ship's turning is Sable's own word ({@code RigidBodyHandle}): mobs, items, XP and
- * parked shells are pushed. A client reads no pull here yet, so a body on thrusters does not feel it, and nothing is held in a
- * spinning ship's frame by it ({@code space.hold}).
+ * <p>It only pushes: mobs, items, XP and parked shells on the server, and a body on thrusters through its own client
+ * ({@code ThrusterFlight} reads {@code ZeroGravity.pullOn}). Nothing is held in a spinning ship's frame by it yet ({@code space.hold}).
  */
 public final class SpinFields {
     private SpinFields() {}
 
-    /** The pull of every spinning ship whose bounds hold {@code at}, added up to no more than normal gravity; zero on a client. */
+    /**
+     * The pull of every spinning ship whose bounds hold {@code at}, added up to no more than normal gravity. The server reads each
+     * ship's turning from Sable; a client reads it from the poses it has seen ({@link #fromPoses}), so only for ships near its bodies.
+     */
     public static Vec3 pull(Level level, Vec3 at) {
-        if (!(level instanceof ServerLevel)) {
-            return Vec3.ZERO;
-        }
         double threshold = Config.SPIN_GRAVITY_THRESHOLD.get();
         Vec3 total = Vec3.ZERO;
         for (SubLevelAccess access : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(new AABB(at, at).inflate(1.0E-3)))) {
+            if (!(level instanceof ServerLevel)) {
+                total = GravityField.add(total, fromPoses(level, access, at, threshold));
+                continue;
+            }
             if (!(access instanceof ServerSubLevel ship)) {
                 continue;
             }
@@ -45,5 +48,20 @@ public final class SpinFields {
             total = GravityField.add(total, SpinGravity.pull(new Vec3(spin.x, spin.y, spin.z), centre, at, threshold));
         }
         return total;
+    }
+
+    /**
+     * One ship's pull at {@code at} from what this side has seen of its poses ({@code body.ShipMotion}): its turning from how its
+     * orientation changed, about the point its pose turns on ({@link #turnsOn}). What a client pulls a body on thrusters with, so the
+     * body's own move agrees with the server's rule; near the server's value for a ship turning steadily, behind it while the spin changes.
+     */
+    public static Vec3 fromPoses(Level level, SubLevelAccess ship, Vec3 at, double threshold) {
+        return SpinGravity.pull(com.voidreclaimer.body.ShipMotion.spin(level, ship), turnsOn(ship), at, threshold);
+    }
+
+    /** The point in the world {@code ship}'s pose turns on: its centre of mass, as measured ({@code SpinGravityGameTests}). */
+    public static Vec3 turnsOn(SubLevelAccess ship) {
+        var point = ship.logicalPose().rotationPoint();
+        return ship.logicalPose().transformPosition(new Vec3(point.x(), point.y(), point.z()));
     }
 }

@@ -75,6 +75,10 @@ public final class ZeroGravity {
         // A field on a ship may take the body into the ship's frame first; a held body's pull is the frame's own (space.hold.Holds).
         com.voidreclaimer.space.hold.Holds.decide(event.getEntity());
         com.voidreclaimer.space.hold.Holds.tickLoose(event.getEntity());
+        // A player's side keeps each nearby ship's poses, every tick: a client reads a ship's spin from them (SpinFields.fromPoses).
+        if (event.getEntity() instanceof Player player) {
+            com.voidreclaimer.body.ShipMotion.watch(player);
+        }
         update(event.getEntity());
     }
 

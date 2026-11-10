@@ -51,6 +51,29 @@ class SpinGravityTest {
     }
 
     @Test
+    void theSpinIsReadFromTwoOrientations() {
+        org.joml.Quaterniond then = new org.joml.Quaterniond().rotateX(0.4).rotateZ(-1.1);
+        // Turned 0.6 radians about the world's y in 20 ticks, one second: 0.6 radians a second about y.
+        org.joml.Quaterniond now = new org.joml.Quaterniond().rotateY(0.6).mul(then);
+        Vec3 spin = SpinGravity.spin(then, now, 20.0);
+        assertEquals(0.0, spin.x, 1.0E-9, "about the world's y only: " + spin);
+        assertEquals(0.6, spin.y, 1.0E-9);
+        assertEquals(0.0, spin.z, 1.0E-9);
+        assertEquals(1.2, SpinGravity.spin(then, now, 10.0).y, 1.0E-9, "the same turn in half the time is twice the spin");
+        Vec3 back = SpinGravity.spin(now, then, 20.0);
+        assertEquals(-0.6, back.y, 1.0E-9, "the other way round, the other sign: " + back);
+        org.joml.Quaterniond tilted = new org.joml.Quaterniond().rotateAxis(0.3, 0.6, 0.0, 0.8).mul(then);
+        Vec3 about = SpinGravity.spin(then, tilted, 20.0);
+        assertEquals(0.3 * 0.6, about.x, 1.0E-9, "along a tilted axis: " + about);
+        assertEquals(0.3 * 0.8, about.z, 1.0E-9);
+        assertEquals(Vec3.ZERO, SpinGravity.spin(then, then, 20.0), "a ship that has not turned");
+        assertEquals(Vec3.ZERO, SpinGravity.spin(then, now, 0.0), "no time between the two");
+        // The same orientation written with the other sign is no turn of a whole circle.
+        org.joml.Quaterniond flipped = new org.joml.Quaterniond(-now.x, -now.y, -now.z, -now.w);
+        assertEquals(0.6, SpinGravity.spin(then, flipped, 20.0).y, 1.0E-9, "a quaternion and its negative are one orientation");
+    }
+
+    @Test
     void thePullNeverPassesNormalGravity() {
         Vec3 pull = SpinGravity.pull(new Vec3(0.0, 20.0, 0.0), CENTRE, CENTRE.add(50.0, 0.0, 0.0), 0.1);
         assertEquals(GravityField.NORMAL, pull.length(), EPS);
