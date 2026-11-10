@@ -54,6 +54,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     static final double HOLD_DEADBAND = 0.05;
     /** The speed or spin at which a hold reaches full throttle; below it the hold eases off in proportion. */
     static final double HOLD_RAMP = 1.0;
+    /**
+     * An axis drifting slower than this has its drift taken off outright, in blocks a second. Twice the dead band, so it overlaps the
+     * speeds where the holds still push. Just over the dead band they ask a thruster for about {@link ThrustAllocator#DEAD_ZONE}, and
+     * a turn asked for at the same time can take that under what a thruster opens for: measured, a ship drifting at 0.0512 on one axis
+     * with every thruster shut.
+     */
+    static final double TAKE_OFF_BAND = 2 * HOLD_DEADBAND;
     public static final String SIT_ANIMATION = "turn_180";
     /** In the data clients get, never in the save: the chair follows whoever is sitting, and that is worked out every tick. */
     public static final String CHAIR_TURNED = "chair_turned";
@@ -495,15 +502,16 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         FlightSettings settings = parking ? PARKED : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
         // Holding the ship still. The holds stop pushing inside their dead band, and Sable's sleep used to stop what was left; the
         // ship layer keeps a sleeping slow ship moving, and its corrector keeps a drifting one awake. So the keeper is told this
-        // one rests, and inside the dead band on every axis the drift is taken off here, as far as the ship's working thrusters
-        // against it could in a tick: an axis with no jets, or dry ones, keeps its drift.
+        // one rests, and each axis slower than the take-off band has its drift taken off here, as far as the ship's working
+        // thrusters against it could in a tick: an axis with no jets, or dry ones, keeps its drift. Each axis on its own: waiting
+        // for all three left a ship drifting for good when one axis stayed just outside.
         boolean holdDrift = settings.dampener() && input.surge() == 0 && input.sway() == 0 && input.heave() == 0;
         boolean holdTurn = (settings.rcsLock() || settings.aimSteering()) && input.roll() == 0 && input.pitch() == 0 && input.yaw() == 0;
         // A vessel keeping pace with another is not coming to rest.
         ShipKeeper.letRest(ship, holdDrift && matchedSpeed == null, holdTurn);
-        if (holdDrift && body != null && body.isValid() && ship.getMassTracker() != null && drift.lengthSquared() > 0.0
-                && Math.max(Math.abs(drift.x), Math.max(Math.abs(drift.y), Math.abs(drift.z))) < HOLD_DEADBAND) {
-            Vector3d change = ThrustAllocator.stoppable(model, drift, ship.getMassTracker().getMass(), 1.0 / 20.0);
+        Vector3d slow = ThrustAllocator.slowAxes(drift, TAKE_OFF_BAND);
+        if (holdDrift && body != null && body.isValid() && ship.getMassTracker() != null && slow.lengthSquared() > 0.0) {
+            Vector3d change = ThrustAllocator.stoppable(model, slow, ship.getMassTracker().getMass(), 1.0 / 20.0);
             if (change.equals(new Vector3d(drift).negate())) {
                 // All of it: to the matched vessel's speed exactly, or to a dead stop.
                 Vector3d to = matchedSpeed == null ? new Vector3d() : new Vector3d(matchedSpeed);

@@ -1454,6 +1454,44 @@ public final class AeronauticsGameTests {
         BlockPos pos = new BlockPos(150_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        twoEngineShip(helper, pos, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false), (player, ship) ->
+                eachTick(helper, 20, () -> player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f)), () -> {
+                    org.joml.Vector3d nose = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 0, -1));
+                    removeShip(server, space, pos);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(nose.x > 0.1, "full thrust stopped the mouse turning the ship: " + nose);
+                    helper.succeed();
+                }));
+    }
+
+    /**
+     * The dampener takes the last of a drift off each axis on its own. This ship pushes north and nothing else: sliding east at 2 blocks
+     * a second, which it can do nothing about, it still loses a slow drift south. Waiting for every axis to be slow left that for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aFastAxisDoesNotKeepASlowOneDrifting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(150_500, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        twoEngineShip(helper, pos, com.voidreclaimer.ship.PilotInput.NONE, (player, ship) -> {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(2, 0, 0.03), new org.joml.Vector3d());
+            helper.runAfterDelay(20, () -> {
+                org.joml.Vector3d speed = body.getLinearVelocity(new org.joml.Vector3d());
+                removeShip(server, space, pos);
+                TestPlayers.remove(player);
+                helper.assertTrue(Math.abs(speed.x - 2) < 0.01, "nothing pushes west, so the slide east stays: " + speed);
+                helper.assertTrue(Math.abs(speed.z) < 1e-6, "the slow drift south should be gone: " + speed);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A bar of iron with a Helm and two engines far apart at its ends, both pushing north, and nothing else; its pilot seated, holds on. */
+    private static void twoEngineShip(GameTestHelper helper, BlockPos pos, com.voidreclaimer.ship.PilotInput keys,
+                                      java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         for (int chunks = 0; chunks <= 8; chunks++) {
             space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) - chunks, true);
             space.setChunkForced(pos.getX() >> 4, (pos.getZ() >> 4) + chunks, true);
@@ -1464,7 +1502,6 @@ public final class AeronauticsGameTests {
             command(server, space, pos, "fill " + (x - 3) + " " + y + " " + z + " " + (x + 3) + " " + y + " " + z + " minecraft:iron_block");
             command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
             command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " minecraft:stone");
-            // Two engines far apart, engineLeft north, and nothing else.
             List<BlockPos> engines = List.of(new BlockPos(x - 3, y, z + 1), new BlockPos(x + 3, y, z + 1));
             for (BlockPos engine : engines) {
                 command(server, space, pos, "setblock " + engine.getX() + " " + engine.getY() + " " + engine.getZ() + " void_reclaimer:ion_thruster[facing=south]");
@@ -1474,15 +1511,9 @@ public final class AeronauticsGameTests {
                 command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
                 helper.runAfterDelay(1, () -> {
                     nameShip(server, space, pos);
-                    ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
+                    ServerPlayer player = pilot(helper, space, pos, keys);
                     var ship = shipNamed(space, pos);
-                    whenAboardTicks(helper, space, pos, 0, () -> eachTick(helper, 20, () -> player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f)), () -> {
-                        org.joml.Vector3d nose = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 0, -1));
-                        removeShip(server, space, pos);
-                        TestPlayers.remove(player);
-                        helper.assertTrue(nose.x > 0.1, "full thrust stopped the mouse turning the ship: " + nose);
-                        helper.succeed();
-                    }));
+                    whenAboardTicks(helper, space, pos, 0, () -> act.accept(player, ship));
                 });
             });
         });
@@ -1675,6 +1706,25 @@ public final class AeronauticsGameTests {
                 helper.fail("lost the ship: " + log);
             } else if (fights[0] > 0) {
                 helper.fail("the main engines pushed against each other for " + fights[0] + " ticks; speed " + linearSpeed(log));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The dampener brings a ship to a dead stop. It used to leave this one drifting at 0.08 blocks a second for good, every thruster
+     * shut: the last of the drift was taken off only with all three axes inside the dead band, and one stayed outside it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theDampenerBringsAShipToADeadStop(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(89_125, 200, 3_000);
+        holdShip(helper, pos, true, log -> {
+            double speed = linearSpeed(log);
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed > 1e-3) {
+                helper.fail("the dampener left the ship drifting at " + speed + " blocks a second; " + log);
             } else {
                 helper.succeed();
             }
