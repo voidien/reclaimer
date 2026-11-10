@@ -28,6 +28,9 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     /** A Helm's throttle, or -1 when redstone decides; it holds for the game tick it was set in and the next, whatever the tick order. */
     private double commanded = -1;
     private long commandedAt = Long.MIN_VALUE;
+    /** The game tick it last fired in, and the energy that took: a Helm's command later in that tick fires it again. */
+    private long firedAt = Long.MIN_VALUE;
+    private int lastEnergy;
     /** On a client, the throttle it fires at as the server said, in percent, or -1 when it isn't firing: a Helm's command is the server's alone. */
     private int firingSeen = -1;
     /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
@@ -73,6 +76,12 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     public void setCommandedThrottle(double throttle) {
         commanded = Math.max(0.0, Math.min(1.0, throttle));
         commandedAt = level == null ? 0 : level.getGameTime();
+        // A thruster that ticked before its Helm this tick has fired on last tick's command. It fires again on this one, so every
+        // thruster of a ship answers the Helm in the same tick whatever the tick order: a turn hold asking a tick late never settles.
+        if (level != null && !level.isClientSide && firedAt == commandedAt) {
+            stored += lastEnergy;
+            fire();
+        }
     }
 
     /** Force at full throttle with the energy it has: full with any charge (the next tick's draw will say). */
@@ -88,16 +97,24 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ElectricThrusterBlockEntity thruster) {
         tellClients(level, pos, state, thruster);
-        double throttle = thruster.throttle();
-        if (!thruster.enabled() || throttle <= 0.0) {
-            thruster.force = 0.0;
+        thruster.firedAt = level.getGameTime();
+        thruster.fire();
+    }
+
+    /** Sets the force for the throttle it has now, and pays for it. */
+    private void fire() {
+        lastEnergy = 0;
+        double throttle = throttle();
+        if (!enabled() || throttle <= 0.0) {
+            force = 0.0;
             return;
         }
-        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(thruster.baseForce(), thruster.fePerTick(), throttle, thruster.stored);
-        thruster.force = draw.force();
+        ThrusterMath.IonDraw draw = ThrusterMath.ionDraw(baseForce(), fePerTick(), throttle, stored);
+        force = draw.force();
         if (draw.energy() > 0) {
-            thruster.stored -= draw.energy();
-            thruster.setChanged();
+            stored -= draw.energy();
+            lastEnergy = draw.energy();
+            setChanged();
         }
     }
 
