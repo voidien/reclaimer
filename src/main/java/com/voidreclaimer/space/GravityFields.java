@@ -23,7 +23,8 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 /**
  * The Gravity Generators loaded in each level, on both sides, and the fields they make. A client needs them as much as the server: the
  * local player's movement is worked out on the client. A generator on a ship is in the ship's plot, so its middle and facing are turned
- * into the world through the ship's pose, and its field turns with the ship. The fields are worked out once a tick per level.
+ * into the world through the ship's pose, and its field turns with the ship. The fields are worked out once a tick per level, and listed
+ * by place ({@link FieldIndex}), so what pulls at a point ({@link #at}, {@link #pull}) is read from the fields near it, not from them all.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class GravityFields {
@@ -46,6 +47,7 @@ public final class GravityFields {
         final Set<GravityGeneratorBlockEntity> generators = ConcurrentHashMap.newKeySet();
         long tick = Long.MIN_VALUE;
         List<Field> fields = List.of();
+        FieldIndex index = FieldIndex.EMPTY;
     }
 
     /** Each level is only read on its own thread, the server's or the client's, but both put generators in this map. */
@@ -97,15 +99,27 @@ public final class GravityFields {
         long now = level.getGameTime();
         if (loaded.tick != now) {
             loaded.fields = build(level, loaded.generators);
+            loaded.index = FieldIndex.of(loaded.fields);
             loaded.tick = now;
         }
         return loaded.fields;
     }
 
+    /**
+     * The fields running in {@code level} now whose sphere holds {@code at}, in {@link #fields}' order: all that can pull there. Ask this,
+     * not {@link #fields}, for what happens at a place: it reads only the fields near it.
+     */
+    public static List<Field> at(Level level, Vec3 at) {
+        if (fields(level).isEmpty()) {
+            return List.of();
+        }
+        return LEVELS.get(level).index.at(at);
+    }
+
     /** The pull at {@code at}, every field added up to no more than normal gravity: zero where no field reaches. */
     public static Vec3 pull(Level level, Vec3 at) {
         Vec3 total = Vec3.ZERO;
-        for (Field field : fields(level)) {
+        for (Field field : at(level, at)) {
             total = GravityField.add(total, field.pull(at));
         }
         return total;
