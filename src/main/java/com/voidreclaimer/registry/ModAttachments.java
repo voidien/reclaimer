@@ -137,16 +137,6 @@ public final class ModAttachments {
                     .sync(net.minecraft.network.codec.ByteBufCodecs.VAR_LONG)
                     .build());
 
-    /**
-     * Deep space level only: how much is left of each big asteroid that has been mined, which scales its gravity
-     * ({@code space.NaturalFields}). Saved with the level and synced to every client in it.
-     */
-    public static final Supplier<AttachmentType<com.voidreclaimer.space.RockWear>> ROCK_WEAR = ATTACHMENT_TYPES.register("rock_wear",
-            () -> AttachmentType.builder(() -> com.voidreclaimer.space.RockWear.NONE)
-                    .serialize(com.voidreclaimer.space.RockWear.CODEC)
-                    .sync(com.voidreclaimer.space.RockWear.STREAM_CODEC)
-                    .build());
-
     /** Deep space level only: whether this world has the starter nebula, fixed on first load. Saved, server-only. */
     public static final Supplier<AttachmentType<StarterNebula.Locked>> STARTER_NEBULA = ATTACHMENT_TYPES.register("starter_nebula",
             () -> AttachmentType.builder(() -> new StarterNebula.Locked(false))
