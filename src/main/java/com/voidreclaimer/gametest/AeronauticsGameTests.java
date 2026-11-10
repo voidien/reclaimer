@@ -1685,6 +1685,83 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /**
+     * Matching speed: a second vessel coasts by at 2 blocks a second, and the pilot, dampener on, matches it. Shoved to 3 and spinning,
+     * the ship comes back to the other's 2; it does not stop dead.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHelmMatchingAVesselHoldsItsSpeed(GameTestHelper helper) {
+        matchShip(helper, new BlockPos(89_250, 200, 3_000), true, (speed, log) -> {
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (Math.abs(speed - 2.0) > 0.3) {
+                helper.fail("the Helm did not hold the matched vessel's 2 blocks a second: speed " + speed + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Beside the same coasting vessel with no match, the dampener stops the ship dead, as it always has. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHelmNotMatchingStopsDeadBesideAVessel(GameTestHelper helper) {
+        matchShip(helper, new BlockPos(90_250, 200, 3_000), false, (speed, log) -> {
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed > STOPPED) {
+                helper.fail("the dampener did not stop the ship beside a vessel it does not match: speed " + speed + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    private interface Ended {
+        void accept(double speed, List<String> log);
+    }
+
+    /**
+     * The holds ship with its holds on, and a block of stone assembled 9 blocks to its east and sent north at 2 blocks a second. These
+     * tests read the speed only: on this rig the turn hold can settle into a rocking of 0.2 radians a second (see the known issue in
+     * {@code docs/progress/helm-match-speed.md}), matching or not, and {@link #theHoldsStopAShovedAndSpinningShip} is the test of the spin.
+     */
+    private static void matchShip(GameTestHelper helper, BlockPos pos, boolean match, Ended then) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        holdShip(helper, pos, true, (player, ship) -> {
+            BlockPos at = pos.east(9);
+            command(server, space, pos, "setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+            // The new vessel has no bounds until it has ticked: the rest waits for it.
+            helper.runAfterDelay(5, () -> {
+                dev.ryanhcode.sable.sublevel.ServerSubLevel target = null;
+                for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(at).distanceToSqr(sub.logicalPose().position().x(),
+                            sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                        target = sub;
+                    }
+                }
+                if (target == null) {
+                    helper.fail("the second vessel did not assemble at " + at);
+                    return;
+                }
+                target.setName(targetName);
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(target).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -2), new org.joml.Vector3d());
+                if (match) {
+                    com.voidreclaimer.ship.HelmBlockEntity.Match made = com.voidreclaimer.ship.HelmBlockEntity.toggleMatch(player);
+                    if (made == null || made.vessel() != target) {
+                        helper.fail("the seated pilot did not match the vessel beside them: " + made);
+                    }
+                }
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
+            });
+        }, log -> {
+            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+            then.accept(linearSpeed(log), log);
+        });
+    }
+
     /** The holds ship, its pilot gone before the shove; {@code parked} is whether they flipped the Helm's parking hold first, as the key does. */
     private static void emptyShip(GameTestHelper helper, BlockPos pos, boolean parked, java.util.function.Consumer<List<String>> then) {
         holdShip(helper, pos, !parked, (player, ship) -> {

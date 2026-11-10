@@ -26,7 +26,9 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         RCS_LOCK,
         AIM_STEERING,
         /** Not the player's own: the parking hold of the Helm they sit in ({@code HelmBlockEntity.togglePark}). */
-        PARKING_HOLD;
+        PARKING_HOLD,
+        /** Not the player's own either: the speed match of the Helm they sit in ({@code HelmBlockEntity.toggleMatch}). */
+        MATCH_SPEED;
 
         private static final IntFunction<Setting> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Setting> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -50,6 +52,17 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
             }
             return;
         }
+        if (payload.setting() == Setting.MATCH_SPEED) {
+            com.voidreclaimer.ship.HelmBlockEntity.Match match = com.voidreclaimer.ship.HelmBlockEntity.toggleMatch(player);
+            if (match != null) {
+                Component said = !match.found() ? Component.translatable("message.void_reclaimer.match_speed_none", Math.round(com.voidreclaimer.Config.HELM_MATCH_RANGE.get()))
+                        : match.vessel() == null ? Component.translatable("message.void_reclaimer.match_speed_off")
+                        : match.vessel().getName() == null || match.vessel().getName().isBlank() ? Component.translatable("message.void_reclaimer.match_speed_unnamed")
+                        : Component.translatable("message.void_reclaimer.match_speed_on", match.vessel().getName());
+                player.displayClientMessage(said.copy().withStyle(ChatFormatting.AQUA), true);
+            }
+            return;
+        }
         FlightSettings settings = player.getData(ModAttachments.FLIGHT_SETTINGS);
         switch (payload.setting()) {
             case DAMPENER -> {
@@ -62,7 +75,7 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
                 player.displayClientMessage(Component.translatable(settings.rcsLock()
                         ? "message.void_reclaimer.rcs_lock_on" : "message.void_reclaimer.rcs_lock_off").withStyle(ChatFormatting.AQUA), true);
             }
-            case PARKING_HOLD -> { }
+            case PARKING_HOLD, MATCH_SPEED -> { }
             case AIM_STEERING -> {
                 settings = settings.withAimSteering(!settings.aimSteering());
                 player.displayClientMessage(Component.translatable(settings.aimSteering()

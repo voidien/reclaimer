@@ -512,6 +512,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_parking_hold", "Toggle Parking Hold (at the Helm)");
         add("message.void_reclaimer.parking_hold_on", "Parking hold: ON. The vessel holds still while nobody is at the Helm.");
         add("message.void_reclaimer.parking_hold_off", "Parking hold: OFF. The vessel drifts while nobody is at the Helm.");
+        add("key.void_reclaimer.toggle_match_speed", "Match Speed With Nearest Vessel (at the Helm)");
+        add("message.void_reclaimer.match_speed_on", "Matching speed with %s. The dampener holds you beside it.");
+        add("message.void_reclaimer.match_speed_unnamed", "Matching speed with the nearest vessel. The dampener holds you beside it.");
+        add("message.void_reclaimer.match_speed_off", "Matching speed: OFF. The dampener stops the vessel dead.");
+        add("message.void_reclaimer.match_speed_none", "No vessel within %s blocks to match speed with.");
         add("key.void_reclaimer.toggle_aim_steering", "Switch Helm Steering (mouse or aim)");
         add("key.void_reclaimer.free_look", "Free Look (hold, at the Helm)");
         add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");

@@ -83,6 +83,9 @@ public final class ModKeyMappings {
     /** At the Helm: its parking hold, which holds the vessel still while nobody sits in it (P by default). */
     public static final KeyMapping TOGGLE_PARKING_HOLD = new KeyMapping("key.void_reclaimer.toggle_parking_hold",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, CATEGORY);
+    /** At the Helm: match speed with the nearest vessel, Space Engineers' relative dampeners and its Ctrl+Z. */
+    public static final KeyMapping TOGGLE_MATCH_SPEED = new KeyMapping("key.void_reclaimer.toggle_match_speed",
+            SeatKeyContext.HELM, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
     public static final KeyMapping FREE_LOOK = new KeyMapping("key.void_reclaimer.free_look",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
@@ -147,6 +150,7 @@ public final class ModKeyMappings {
         event.register(ASSEMBLY);
         event.register(TOGGLE_RCS_LOCK);
         event.register(TOGGLE_PARKING_HOLD);
+        event.register(TOGGLE_MATCH_SPEED);
         event.register(TOGGLE_AIM_STEERING);
         event.register(FREE_LOOK);
         event.register(LEAVE_SEAT);

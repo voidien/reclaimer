@@ -125,13 +125,16 @@ Read-only. A computer sets the throttle the way a player does: with redstone (`r
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Helm (`HelmPeripheral`)
-A computer cannot take the stick; it can set the parking hold.
+A computer cannot take the stick; it can set the parking hold and the speed match.
 
 | Function | Returns |
 |---|---|
 | `isOnShip()` | whether the Helm is built into a ship |
 | `isParked()` | whether the parking hold is on: the Helm holds its vessel still while nobody sits in it |
 | `setParked(on)` | turns the parking hold on or off |
+| `getMatchedVessel()` | the name of the vessel the Helm matches speed with (`""` for one with no name), or nil |
+| `matchNearestVessel()` | matches speed with the nearest other vessel in range (`ship.helmMatchRange`); true when there was one |
+| `clearMatchedVessel()` | ends the speed match |
 | `getPilot()` | the pilot's name, or nil |
 | `getThrusterCount()` | thrusters the Helm found on its ship |
 | `getTranslation()` | how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }` |
