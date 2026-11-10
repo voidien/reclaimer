@@ -102,4 +102,15 @@ class GravityFieldTest {
         assertEquals(GravityMode.PLANE, GravityMode.of("PLANE"));
         assertEquals(GravityMode.PLANE, GravityMode.of("sideways"));
     }
+
+    @Test
+    void aPullIsShownAsAShareOfNormalGravityAndNotAtAllWhenTooWeak() {
+        assertEquals("0.2", GravityField.shown(new Vec3(0, -0.2 * GravityField.NORMAL, 0)));
+        assertEquals("1", GravityField.shown(new Vec3(GravityField.NORMAL, 0, 0)));
+        assertEquals("0.05", GravityField.shown(new Vec3(0, 0, 0.05 * GravityField.NORMAL)));
+        assertEquals("0.25", GravityField.shown(new Vec3(0, 0.249 * GravityField.NORMAL, 0)));
+        assertEquals("0.01", GravityField.shown(new Vec3(0, 0.006 * GravityField.NORMAL, 0)));
+        assertEquals(null, GravityField.shown(new Vec3(0, 0.004 * GravityField.NORMAL, 0)));
+        assertEquals(null, GravityField.shown(Vec3.ZERO));
+    }
 }

@@ -22,6 +22,7 @@ public final class ModLangProvider extends LanguageProvider {
 
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.hover", "HOVER");
+        add("hud.void_reclaimer.gravity", "GRAV %s g");
         add("hud.void_reclaimer.falling_fast", "FALLING");
         add("hud.void_reclaimer.falling_engage", "FALLING: %s FOR THRUSTERS");
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
