@@ -2,6 +2,9 @@ package com.voidreclaimer.client.input;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.BodyHeading;
+import com.voidreclaimer.body.BodyTurning;
+import com.voidreclaimer.body.CraftTurn;
 import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.registry.ModAttachments;
@@ -34,6 +37,8 @@ public final class ClientFlightRoll {
     private static boolean wasFlying;
     /** The frame's up in the world last tick, while held; null when not held. */
     private static Vec3 heldUp;
+    /** When the mouse last turned a big body, by {@link System#nanoTime}; 0 before the first turn. */
+    private static long lastCraftTurn;
 
     private ClientFlightRoll() {}
 
@@ -46,6 +51,10 @@ public final class ClientFlightRoll {
             wasFlying = false;
             heldUp = null;
             return;
+        }
+        boolean craft = ClientConfig.CRAFT_MOUSE_TURN.get();
+        if (player.getData(ModAttachments.DIRECT_TURN) != craft) {
+            player.setData(ModAttachments.DIRECT_TURN, craft);
         }
         float roll = player.getData(ModAttachments.FLIGHT_ROLL);
         boolean flying = ThrusterFlight.isActive(player);
@@ -92,7 +101,7 @@ public final class ClientFlightRoll {
      * the body's own axes, or with {@code camera.freeFlightTurn} off about the world's up), as vanilla's {@code Entity.turn} would have:
      * the last tick's angles and roll move with it, so nothing jumps between ticks, even where a loop over the top turns the yaw and
      * roll half round. False, with nothing done, when the player isn't on thrusters, or isn't rolled with the level turn: vanilla's turn
-     * is then the same.
+     * is then the same. A big body's view turns no faster than the body can ({@link #craftScale}).
      */
     public static boolean turn(LocalPlayer player, double yaw, double pitch) {
         if (!ThrusterFlight.isActive(player)) {
@@ -100,10 +109,11 @@ public final class ClientFlightRoll {
         }
         float roll = player.getData(ModAttachments.FLIGHT_ROLL);
         boolean free = ClientConfig.FREE_FLIGHT_TURN.get();
-        if (roll == 0f && !free) {
+        double scale = craftScale(player, roll, free, yaw, pitch);
+        if (roll == 0f && !free && scale == 1.0) {
             return false;
         }
-        FlightAttitude next = new FlightAttitude(player.getYRot(), player.getXRot(), roll).mouseTurn(free, yaw, pitch);
+        FlightAttitude next = new FlightAttitude(player.getYRot(), player.getXRot(), roll).mouseTurn(free, yaw * scale, pitch * scale);
         float turnYaw = next.yaw() - player.getYRot();
         float turnPitch = next.pitch() - player.getXRot();
         player.setYRot(next.yaw());
@@ -116,5 +126,28 @@ public final class ClientFlightRoll {
             player.setData(ModAttachments.FLIGHT_ROLL, next.roll());
         }
         return true;
+    }
+
+    /**
+     * How much of the mouse's movement turns a big body's view, 0 to 1 (client config {@code camera.craftMouseTurn}, Space Engineers'
+     * way: the mouse turns the craft, and the view is fixed to it). The view gets the body's turn rate for the time since the mouse last
+     * turned it and the rest is dropped, and it never gets further ahead of a body that something holds back ({@link CraftTurn}). 1 for
+     * a body that turns with its view, and with the option off.
+     */
+    private static double craftScale(LocalPlayer player, float roll, boolean free, double yaw, double pitch) {
+        double rate = BodyTurning.degreesPerTick(player);
+        if (!ClientConfig.CRAFT_MOUSE_TURN.get() || Double.isInfinite(rate)) {
+            lastCraftTurn = 0L;
+            return 1.0;
+        }
+        long now = System.nanoTime();
+        double scale = CraftTurn.scale(yaw, pitch, CraftTurn.allowed(rate, lastCraftTurn == 0L ? CraftTurn.NANOS_PER_TICK : now - lastCraftTurn));
+        lastCraftTurn = now;
+        BodyHeading heading = BodyTurning.of(player);
+        FlightAttitude from = new FlightAttitude(player.getYRot(), player.getXRot(), roll);
+        FlightAttitude to = from.mouseTurn(free, yaw * scale, pitch * scale);
+        double before = heading.degreesTo(new BodyHeading(from.yaw(), from.pitch(), from.roll()));
+        double after = heading.degreesTo(new BodyHeading(to.yaw(), to.pitch(), to.roll()));
+        return CraftTurn.tooFarAhead(before, after, rate) ? 0.0 : scale;
     }
 }

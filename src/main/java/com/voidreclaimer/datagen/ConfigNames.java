@@ -42,6 +42,7 @@ public final class ConfigNames {
             Map.entry("camera", "Cameras"),
             Map.entry("shipViewRoll", "Roll the view with the vessel"),
             Map.entry("freeFlightTurn", "Free mouse turn in flight"),
+            Map.entry("craftMouseTurn", "Mouse turns a big body itself"),
             Map.entry("orbitSensitivity", "Orbit camera sensitivity"),
             Map.entry("orbitInvertY", "Orbit camera: invert up and down"),
             Map.entry("body", "Body"),

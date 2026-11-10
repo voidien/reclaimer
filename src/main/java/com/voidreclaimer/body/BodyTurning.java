@@ -168,7 +168,8 @@ public final class BodyTurning {
             return Vec3.ZERO;
         }
         BodyHeading now = state.now();
-        BodyHeading next = now.toward(view.yaw(), view.pitch(), view.roll(), rate);
+        // A view the mouse already holds to the body's rate (CraftTurn) is followed as it is: easing would leave the body trailing it.
+        BodyHeading next = player.getData(ModAttachments.DIRECT_TURN) ? now.atMost(view, rate) : now.toward(view.yaw(), view.pitch(), view.roll(), rate);
         BodyHeading.Turn turn = next.equals(now) ? new BodyHeading.Turn(now, shovedBy(player, body, now)) : now.turn(next, heading -> place(player, body, heading), blocksFor(player, body, now, next));
         player.setData(ModAttachments.BODY_TURN, new State(turn.heading(), now, player.tickCount, level, body.chassis(), at));
         return turn.push();
