@@ -222,6 +222,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue NATURAL_GRAVITY_STRENGTH;
     public static final ModConfigSpec.DoubleValue NATURAL_GRAVITY_REACH;
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
+    public static final ModConfigSpec.DoubleValue BOOTS_ENERGY_COST;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
     public static final ModConfigSpec.BooleanValue SHIP_RESUME_SPEEDS;
@@ -725,6 +726,8 @@ public final class Config {
         BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");
         HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field holds bodies in its frame, its vessel's or (on an asteroid or any world block) the world's own, so they walk on floors, walls and ceilings, round an asteroid, and ride a vessel exactly. Off: a field only pulls.")
                 .define("holdBodies", true);
+        BOOTS_ENERGY_COST = BUILDER.comment("Energy per second a body's Mag Boots use while they hold it to a magnetic block (#void_reclaimer:magnetic) where no field does. 0: they use none.")
+                .defineInRange("bootsEnergyCost", 0.25, 0.0, 1000.0);
         BUILDER.pop();
 
         BUILDER.comment("The vessel layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");

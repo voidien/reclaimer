@@ -1,0 +1,69 @@
+{
+  "values": [
+    "#void_reclaimer:hull_plating",
+    "void_reclaimer:deck_grating",
+    "void_reclaimer:deck_grating_slab",
+    "void_reclaimer:hull_frame",
+    "void_reclaimer:hull_truss",
+    "void_reclaimer:hull_hatch",
+    "void_reclaimer:sliding_hatch",
+    "void_reclaimer:iris_hatch",
+    "void_reclaimer:relic_hull",
+    "void_reclaimer:relic_casing",
+    "void_reclaimer:scaffold",
+    "void_reclaimer:portal_frame",
+    "minecraft:iron_block",
+    "minecraft:iron_trapdoor",
+    "minecraft:heavy_weighted_pressure_plate",
+    "minecraft:anvil",
+    "minecraft:netherite_block",
+    {
+      "id": "#c:storage_blocks/iron",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/steel",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/nickel",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks/cast_iron",
+      "required": false
+    },
+    {
+      "id": "create:andesite_casing",
+      "required": false
+    },
+    {
+      "id": "create:brass_casing",
+      "required": false
+    },
+    {
+      "id": "create:copper_casing",
+      "required": false
+    },
+    {
+      "id": "create:railway_casing",
+      "required": false
+    },
+    {
+      "id": "create:shadow_steel_casing",
+      "required": false
+    },
+    {
+      "id": "create:refined_radiance_casing",
+      "required": false
+    },
+    {
+      "id": "create:industrial_iron_block",
+      "required": false
+    },
+    {
+      "id": "create:weathered_iron_block",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.energy.Energy;
+import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModTags;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
+import java.util.Locale;
+import java.util.function.IntConsumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+
+/**
+ * Mag Boots (held bodies plan step 4.1): a body with legs whose thrusters are switched off is held to a block tagged
+ * {@code #void_reclaimer:magnetic} under its feet where no field holds it, on a vessel or on the world's own blocks, rides a spinning
+ * deck exactly, and is let go by a jump (with the deck's speed at that point), its thrusters, low power or the block going; not by a fluid.
+ */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class MagBootsGameTests {
+    private MagBootsGameTests() {}
+
+    private static ServerLevel space(GameTestHelper helper) {
+        return helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+    }
+
+    private static void tick(GameTestHelper helper, int at, int ticks, IntConsumer each, Runnable done) {
+        if (at >= ticks) {
+            done.run();
+            return;
+        }
+        each.accept(at);
+        helper.runAfterDelay(1, () -> tick(helper, at + 1, ticks, each, done));
+    }
+
+    private static void thrusters(ServerPlayer player, boolean off) {
+        player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(off));
+    }
+
+    private static void step(ServerPlayer player) {
+        // The rule runs in the entity tick event, which a test player's own tick doesn't post.
+        Holds.decide(player);
+        player.doTick();
+        // A player's move is its client's; here the server runs it, as a client would.
+        Holds.travel(player);
+    }
+
+    /**
+     * A Mech over a tilted iron deck with no field: with its thrusters on nothing holds it; switched off, its boots take it into the
+     * deck's frame and use energy; it then stays on its spot to a hundredth of a block while the deck spins and drifts; and a jump lets
+     * it go with the deck's speed at that point and its own jump.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "mag_boots")
+    public static void aMechsBootsHoldItToASpinningDeckUntilItJumps(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(334_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(20)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 at = deck.world(deck.local(1.5, 0.2, 1.5));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.x, at.y, at.z);
+                Runnable clean = () -> {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                };
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "a Mech with its thrusters on was held to a deck with no field");
+                    thrusters(player, true);
+                    float before = player.getData(ModAttachments.ENERGY).energy();
+                    Holds.decide(player);
+                    Hold hold = Holds.of(player);
+                    helper.assertTrue(hold != null && hold.boots && hold.ship.equals(deck.ship().getUniqueId()) && hold.up == Direction.UP,
+                            "the Mech's boots did not take it into the deck's frame");
+                    helper.assertTrue(player.getData(ModAttachments.ENERGY).energy() < before, "holding boots used no energy");
+                } catch (Throwable t) {
+                    clean.run();
+                    throw t;
+                }
+                Hold hold = Holds.of(player);
+                tick(helper, 0, 40, t -> step(player), () -> {
+                    if (Holds.of(player) != hold || !hold.grounded || !hold.boots) {
+                        Hold now = Holds.of(player);
+                        clean.run();
+                        helper.fail("the booted Mech did not settle on the deck: " + (now == null ? "not held" : (now == hold ? "same hold" : "another hold")
+                                + ", standing " + now.grounded + ", boots " + now.boots + ", feet " + now.feet + ", speed " + now.velocity + ", " + deck.above(player) + " above"));
+                        return;
+                    }
+                    Vec3 spot = hold.feet;
+                    Quaterniond start = new Quaterniond(deck.ship().logicalPose().orientation());
+                    HeldDecks.setMoving(deck, 0.3, new Vec3(6.0, 0.0, 3.0));
+                    int[] airborne = {0};
+                    Vec3[] last = {null, null};
+                    tick(helper, 0, 100, t -> {
+                        step(player);
+                        if (!hold.grounded) {
+                            airborne[0]++;
+                        }
+                        last[0] = last[1];
+                        last[1] = deck.world(spot);
+                    }, () -> {
+                        try {
+                            double slip = hold.feet.distanceTo(spot);
+                            double turned = HeldDecks.turnedSince(deck, start);
+                            String facts = String.format(Locale.ROOT, "turned %.1f°, slipped %.4f, off the deck %d ticks", turned, slip, airborne[0]);
+                            VoidReclaimer.LOGGER.info("BOOTS carry: {}", facts);
+                            helper.assertTrue(Holds.of(player) == hold && hold.boots, "the boots let go of the spinning deck: " + facts);
+                            helper.assertTrue(turned > 5.0, "the deck did not spin: " + facts);
+                            helper.assertTrue(slip <= 0.01 && airborne[0] == 0, "the booted Mech did not stay on its spot: " + facts);
+
+                            Vec3 deckSpeed = last[1].subtract(last[0]);
+                            Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0.0, 1.0, 0.0)).normalize();
+                            Holds.jump(player);
+                            step(player);
+                            step(player);
+                            helper.assertTrue(!Holds.isHeld(player), "a jump did not let the boots go");
+                            Vec3 own = player.getDeltaMovement().subtract(deckSpeed);
+                            double rise = own.dot(up);
+                            double across = own.subtract(up.scale(rise)).length();
+                            String left = String.format(Locale.ROOT, "deck %.3f b/t there, rising %.3f off it, %.3f across it", deckSpeed.length(), rise, across);
+                            VoidReclaimer.LOGGER.info("BOOTS jump: {}", left);
+                            helper.assertTrue(deckSpeed.length() > 0.25, "the deck was not moving under the jump: " + left);
+                            helper.assertTrue(rise > 0.2 && across < 0.05, "the jump did not keep the deck's speed at that point: " + left);
+                            helper.succeed();
+                        } finally {
+                            clean.run();
+                        }
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A deck rolled a quarter turn onto its edge: the boots take a Mech over its top rim on the ship's own face that looks up in the
+     * world, which here is its north one.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "mag_boots")
+    public static void bootsTakeTheFaceOfATurnedDeckThatLooksUp(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(334_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                // The rim that is on top now: the deck's north side, half a block under its top face.
+                Vec3 rim = deck.world(deck.local(0.0, -0.5, -4.5));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, rim.x, rim.y + 0.2, rim.z);
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    thrusters(player, true);
+                    Holds.decide(player);
+                    Hold hold = Holds.of(player);
+                    helper.assertTrue(hold != null && hold.boots && hold.up == Direction.NORTH,
+                            "over the top rim of a deck on its edge the boots took " + (hold == null ? "nothing" : "face " + hold.up) + ", not north");
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
+    /**
+     * On the world's own blocks: boots hold to iron and not to stone; water over the feet does not let them go; the block going, low
+     * power and the thrusters each do.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "mag_boots")
+    public static void bootsHoldToMagneticBlocksAndLetGoByTheRules(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(334_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-3, -2, -3), pos.offset(3, 4, 3))) {
+                space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+            }
+            space.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+            helper.runAfterDelay(3, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    thrusters(player, true);
+                    helper.assertTrue(!Blocks.STONE.defaultBlockState().is(ModTags.MAGNETIC) && Blocks.IRON_BLOCK.defaultBlockState().is(ModTags.MAGNETIC),
+                            "the magnetic tag does not have iron in and stone out");
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "boots held to stone");
+                    space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    Holds.decide(player);
+                    Hold hold = Holds.of(player);
+                    helper.assertTrue(hold != null && hold.boots && Holds.isWorld(hold.ship) && hold.up == Direction.UP, "boots did not hold to the world's iron");
+
+                    space.setBlock(pos.above(), Blocks.WATER.defaultBlockState(), 3);
+                    player.doTick();
+                    Holds.decide(player);
+                    helper.assertTrue(player.isInWater(), "the Mech is not in the water");
+                    helper.assertTrue(Holds.of(player) == hold, "water let the boots go");
+                    space.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+
+                    EnergyData energy = player.getData(ModAttachments.ENERGY);
+                    Energy.update(player, new EnergyData(0f, energy.capacity(), true), true);
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "boots held with no power");
+                    Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
+                    player.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.isHeld(player), "boots did not hold again with power back");
+
+                    space.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "boots held with their block gone");
+                    space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    player.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.isHeld(player), "boots did not hold again on iron");
+
+                    // Its box, not only its middle: a body standing out over the edge is taken, one walked half a block past it is
+                    // kept (so one block that isn't magnetic in a floor doesn't throw it off), and further out it is let go.
+                    double half = player.getBbWidth() / 2.0;
+                    Holds.release(player);
+                    player.setPos(pos.getX() + 1.0 + half - 0.1, pos.getY() + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    Hold edge = Holds.of(player);
+                    helper.assertTrue(edge != null && edge.boots, "boots did not take a body standing out over the iron's edge");
+                    edge.feet = new Vec3(pos.getX() + 1.0 + half + 0.3, pos.getY() + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.of(player) == edge, "boots let go a body a step past their block");
+                    edge.feet = new Vec3(pos.getX() + 1.0 + half + 0.8, pos.getY() + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "boots held a body well past their block");
+                    player.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.isHeld(player), "boots did not hold again back on the iron");
+
+                    thrusters(player, false);
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "boots held with the thrusters on");
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 2, 1))) {
+                        space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            });
+        });
+    }
+}
