@@ -16,7 +16,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -121,82 +120,6 @@ public final class NaturalGravityGameTests {
                                 4, (int) NaturalGravity.blocks(big), String.format(java.util.Locale.ROOT, "%.2f", fell));
                         item[0].discard();
                         helper.assertTrue(fell > 1.0, "an item above a big rock fell " + fell + " blocks in a second");
-                    })
-                    .thenSucceed();
-        });
-    }
-
-    /**
-     * Mining a big rock weakens its pull, and its core block gone ends it (the owner's answer of 2026-11-10): a small pulling rock of the
-     * real world is whole at first, pulls by about half once half of it is cut away, and nothing once the block at its middle is gone; and the server sees that
-     * for itself, every five seconds, for the rocks near a player.
-     */
-    @GameTest(template = "empty", timeoutTicks = 600, batch = "natural_gravity_mined")
-    public static void aMinedRockPullsLessAndNothingWithoutItsCore(GameTestHelper helper) {
-        ServerLevel space = TestPlayers.deepSpace(helper);
-        AsteroidField field = new AsteroidField(space.getSeed(), SpawnHandler.spawnPosition(), AsteroidChunkGenerator.SPAWN_CLEARANCE);
-        NaturalGravity.Rules rules = NaturalFields.rules();
-        NaturalGravity.Cells cells = (cx, cy, cz) -> NaturalGravity.fieldsIn(field, cx, cy, cz, rules);
-        // The smallest kind that pulls, alone at the place measured: few blocks to cut, and all of it inside the chunks held.
-        AsteroidBody rock = firstBody(field, body -> body.size() == AsteroidBody.Size.SMALL && NaturalGravity.blocks(body) > rules.minBlocks() * 1.2
-                && NaturalGravity.at(body.center().add(0.0, body.maxExtent() + 2.0, 0.0), cells).size() == 1);
-        Vec3 centre = rock.center();
-        Vec3 above = centre.add(0.0, rock.maxExtent() + 2.0, 0.0);
-        double strength = rules.strength() * GravityField.NORMAL;
-        int reach = (int) Math.ceil(rock.maxExtent()) + 1;
-        BlockPos core = BlockPos.containing(centre);
-        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
-        NaniteGameTests.inEntityTickingArea(helper, space, BlockPos.containing(above), 0, () -> {
-            NaturalFields.pause(false);
-            try {
-                helper.assertTrue(!space.getBlockState(core).isAir(), "the rock at " + centre + " was not generated");
-                NaturalFields.measure(space, above);
-                double whole = GravityFields.pull(space, above).length();
-                helper.assertTrue(Math.abs(whole - strength) < 1.0E-9, "a rock nobody mined pulls " + whole + ", not " + strength);
-                // Everything on the low side of its middle goes, but the core.
-                for (BlockPos pos : BlockPos.betweenClosed(core.offset(-reach, -reach, -reach), core.offset(-1, reach, reach))) {
-                    if (!space.getBlockState(pos).isAir()) {
-                        was.put(pos.immutable(), space.getBlockState(pos));
-                        space.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-                    }
-                }
-                int cut = was.size();
-                NaturalFields.measure(space, above);
-                double half = GravityFields.pull(space, above).length() / strength;
-                float recorded = space.getData(ModAttachments.ROCK_WEAR).left(centre);
-                VoidReclaimer.LOGGER.info("Natural gravity: {} blocks cut from a rock of about {} leave {} of its pull", cut, (int) NaturalGravity.blocks(rock),
-                        String.format(java.util.Locale.ROOT, "%.2f", half));
-                helper.assertTrue(half > 0.3 && half < 0.7, "half a rock pulls " + half + " of what it did");
-                helper.assertTrue(Math.abs(recorded - half) < 1.0E-6, "the level records " + recorded + " left, the pull is " + half);
-                was.put(core, space.getBlockState(core));
-                space.setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-                NaturalFields.measure(space, above);
-                helper.assertTrue(GravityFields.pull(space, above).lengthSqr() == 0.0, "with its core gone it pulls " + GravityFields.pull(space, above));
-                helper.assertTrue(space.getData(ModAttachments.ROCK_WEAR).left(centre) == 0.0f, "the level does not record the rock as ended");
-                space.setBlock(core, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
-                NaturalFields.measure(space, above);
-                helper.assertTrue(GravityFields.pull(space, above).lengthSqr() > 0.0, "a core put back, the rock still pulls nothing");
-                // From here nobody measures by hand: the core goes again, and the server's own look, for the player near, must find it.
-                space.setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-            } catch (RuntimeException failed) {
-                NaturalFields.pause(true);
-                was.forEach((pos, state) -> space.setBlock(pos, state, 2));
-                space.setData(ModAttachments.ROCK_WEAR, com.voidreclaimer.space.RockWear.NONE);
-                throw failed;
-            }
-            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, above.x, above.y, above.z);
-            helper.startSequence()
-                    .thenIdle(NaturalFields.MEASURE_EVERY + 5)
-                    .thenExecute(() -> {
-                        float found = space.getData(ModAttachments.ROCK_WEAR).left(centre);
-                        Vec3 pull = GravityFields.pull(space, above);
-                        // Put back for the next run on a kept world: the rock as it was, nobody near, and no record.
-                        NaturalFields.pause(true);
-                        TestPlayers.remove(player);
-                        was.forEach((pos, state) -> space.setBlock(pos, state, 2));
-                        space.setData(ModAttachments.ROCK_WEAR, com.voidreclaimer.space.RockWear.NONE);
-                        helper.assertTrue(found == 0.0f, "five seconds on, the server had not seen the core go by itself: " + found + " left");
-                        helper.assertTrue(pull.lengthSqr() == 0.0, "five seconds after its core went the rock pulls " + pull);
                     })
                     .thenSucceed();
         });

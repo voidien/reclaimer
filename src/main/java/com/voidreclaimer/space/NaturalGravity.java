@@ -4,7 +4,6 @@ import com.voidreclaimer.asteroid.AsteroidBody;
 import com.voidreclaimer.asteroid.AsteroidField;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -57,83 +56,6 @@ public final class NaturalGravity {
             }
         }
         return List.copyOf(out);
-    }
-
-    /** How many of a rock's blocks are looked at to tell how much of it is left ({@link #samples}). */
-    public static final int SAMPLES = 128;
-    private static final long SAMPLE_SALT = 0x5A3D_91E7_0C2BL;
-
-    /**
-     * Up to {@value #SAMPLES} blocks of {@code body} as it was generated, the same every time, spread through all of it: counting how
-     * many are still there tells how much of the rock is left without reading every block of it.
-     */
-    public static List<BlockPos> samples(AsteroidBody body) {
-        java.util.Random random = new java.util.Random(body.noiseSeed() ^ SAMPLE_SALT);
-        List<BlockPos> out = new ArrayList<>(SAMPLES);
-        Vec3 c = body.center();
-        for (int tries = 0; tries < SAMPLES * 32 && out.size() < SAMPLES; tries++) {
-            int x = Mth.floor(c.x + (random.nextDouble() * 2.0 - 1.0) * body.rx() * AsteroidBody.OUTER);
-            int y = Mth.floor(c.y + (random.nextDouble() * 2.0 - 1.0) * body.ry() * AsteroidBody.OUTER);
-            int z = Mth.floor(c.z + (random.nextDouble() * 2.0 - 1.0) * body.rz() * AsteroidBody.OUTER);
-            if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
-                out.add(new BlockPos(x, y, z));
-            }
-        }
-        return out;
-    }
-
-    /**
-     * The share left of a rock, from a look at it (the owner's answer of 2026-11-10: the field weakens as the rock is mined and ends
-     * when the core block is gone).
-     *
-     * @param solid  how many of the {@code seen} sample blocks are still there
-     * @param seen   how many sample blocks lay in loaded chunks, of {@code samples}
-     * @param core   whether the block at its middle is still there, or null when its chunk is not loaded
-     * @param before the share it had: kept wherever too little was seen to say
-     */
-    public static float left(int solid, int seen, int samples, @javax.annotation.Nullable Boolean core, float before) {
-        if (core == null) {
-            // Nothing is known of the core: a rock ended by its core stays ended, and no other is ended or measured by half a look.
-            return before;
-        }
-        if (!core) {
-            return 0.0f;
-        }
-        if (samples <= 0 || seen * 2 < samples) {
-            // The core is there: a rock that had ended pulls again, at the least a look can tell (one sample's worth) until more is seen.
-            return before > 0.0f ? before : 1.0f / SAMPLES;
-        }
-        return Math.max(1.0f / SAMPLES, solid / (float) seen);
-    }
-
-    /** {@code field} with {@code left} of its rock: itself for a whole rock, null for one that pulls no more. */
-    @javax.annotation.Nullable
-    public static GravityFields.Field worn(GravityFields.Field field, float left) {
-        if (left >= 1.0f) {
-            return field;
-        }
-        if (!(left > 0.0f)) {
-            return null;
-        }
-        return new GravityFields.Field(field.mode(), field.centre(), field.up(), field.radius(), field.strength() * left, field.ship(), field.facing(), field.localCentre());
-    }
-
-    /** The rocks of {@code asteroids} whose field, whole, holds {@code at}. */
-    public static List<AsteroidBody> bodiesAt(AsteroidField asteroids, Rules rules, Vec3 at) {
-        List<AsteroidBody> out = new ArrayList<>(2);
-        for (int cx = cell(at.x - MOST_REACH); cx <= cell(at.x + MOST_REACH); cx++) {
-            for (int cy = cell(at.y - MOST_REACH); cy <= cell(at.y + MOST_REACH); cy++) {
-                for (int cz = cell(at.z - MOST_REACH); cz <= cell(at.z + MOST_REACH); cz++) {
-                    for (AsteroidBody body : asteroids.bodiesIn(cx, cy, cz)) {
-                        GravityFields.Field field = field(body, rules);
-                        if (field != null && at.distanceToSqr(field.centre()) <= field.radius() * field.radius()) {
-                            out.add(body);
-                        }
-                    }
-                }
-            }
-        }
-        return out;
     }
 
     /** The fields of one cell, however the caller keeps them. */
