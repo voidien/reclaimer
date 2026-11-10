@@ -90,6 +90,22 @@ public final class ClientFlightRoll {
         }
     }
 
+    /**
+     * The thrusters fire in the player's own tick, after {@link #onClientTick}: a take-off from a frame gets its roll here, in the same
+     * tick, or the frames drawn before the next tick would show the view unrolled, a flicker on any floor that isn't the world's.
+     */
+    @SubscribeEvent
+    static void afterClientTick(ClientTickEvent.Post event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || wasFlying || heldUp == null || !ClientConfig.SHIP_VIEW_ROLL.get() || !ThrusterFlight.isActive(player)) {
+            return;
+        }
+        float roll = FlightAttitude.rollToward(player.getYRot(), player.getXRot(), heldUp, 0f);
+        player.setData(ModAttachments.FLIGHT_ROLL, roll);
+        lastRoll = roll;
+        wasFlying = true;
+    }
+
     /** The local player's roll as drawn {@code partial} of the way through this tick, in degrees. */
     public static float roll(LocalPlayer player, float partial) {
         float now = player.getData(ModAttachments.FLIGHT_ROLL);

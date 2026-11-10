@@ -96,6 +96,15 @@ public final class FrameLook {
     }
 
     /**
+     * The top of a view along {@code yaw} and {@code pitch} in {@code basis}: square to {@link #look}, the basis's up at a level look, and
+     * straight up or down the way the yaw faces, so a camera rolled to it still turns with the mouse there, where the up itself lies
+     * along the line of sight and says nothing.
+     */
+    public static Vec3 viewUp(Basis basis, float yaw, float pitch) {
+        return look(basis, yaw, pitch - 90f);
+    }
+
+    /**
      * The yaw and pitch about {@code up} that look along {@code look} (ship coordinates, any length but zero). The yaw is the one nearest
      * {@code lastYaw}, never wrapped, so a turn interpolates the short way; looking along up it is {@code lastYaw}.
      */
