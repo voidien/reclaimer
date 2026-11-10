@@ -68,10 +68,15 @@ public final class HeldCamera {
             lastRoll = 0f;
             return;
         }
+        // The view rolls to the up the look is measured about: off its face's axis, the body's own leaning up (plan step 3.2d).
+        Vec3 lookUp = Holds.drawnUp(player, hold, partial);
         if (mc.options.getCameraType() != CameraType.THIRD_PERSON_FRONT && !OrbitCamera.orbiting()) {
             // Between ticks the frame leans from last tick's up to this one's, and the look with it (plan step 3.2e).
             FrameLook.Angles drawn = Holds.drawnLook(player, hold, partial);
-            Vec3 look = pose.transformNormal(FrameLook.look(Holds.drawnBasis(player, hold, partial), drawn.yaw(), drawn.pitch()));
+            FrameLook.Basis basis = Holds.drawnBasis(player, hold, partial);
+            Vec3 look = pose.transformNormal(FrameLook.look(basis, drawn.yaw(), drawn.pitch()));
+            // The same roll as to that up, but one that still follows the yaw when the look is straight along it.
+            lookUp = FrameLook.viewUp(basis, drawn.yaw(), drawn.pitch());
             FrameLook.Angles angles = FrameLook.world(look, event.getYaw());
             event.setYaw(angles.yaw());
             event.setPitch(angles.pitch());
@@ -81,8 +86,6 @@ public final class HeldCamera {
             lastRoll = 0f;
             return;
         }
-        // The view rolls to the up the look is measured about: off its face's axis, the body's own leaning up (plan step 3.2d).
-        Vec3 lookUp = Holds.drawnUp(player, hold, partial);
         Vector3d up = pose.orientation().transform(new Vector3d(lookUp.x, lookUp.y, lookUp.z));
         lastRoll = ShipCameraMath.roll(up, event.getYaw(), event.getPitch(), lastRoll);
         event.setRoll(event.getRoll() + lastRoll);

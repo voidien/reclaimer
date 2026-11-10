@@ -86,6 +86,21 @@ class FrameLookTest {
      * carried to the drawn up starts where it looked a tick ago and ends where it looks now, turning steadily between.
      */
     @Test
+    void theViewsTopIsSquareToTheLookAndTurnsWithTheYawStraightUp() {
+        for (Direction up : Direction.values()) {
+            FrameLook.Basis basis = FrameLook.basis(up);
+            assertTrue(FrameLook.viewUp(basis, 40f, 0f).distanceTo(basis.up()) < CLOSE, up + ": a level look's top is the up");
+            for (float pitch : new float[] {-90f, -60f, 0f, 35f, 90f}) {
+                assertEquals(0.0, FrameLook.viewUp(basis, 70f, pitch).dot(FrameLook.look(basis, 70f, pitch)), CLOSE, up + " pitch " + pitch);
+            }
+            // Straight up the look is the same at every yaw, and only the top says which way the body faces.
+            assertTrue(FrameLook.look(basis, 0f, -90f).distanceTo(FrameLook.look(basis, 90f, -90f)) < CLOSE);
+            assertEquals(90.0, degreesBetween(FrameLook.viewUp(basis, 0f, -90f), FrameLook.viewUp(basis, 90f, -90f)), 1.0e-3, up + ": turns with the yaw");
+            assertTrue(FrameLook.viewUp(basis, 0f, -90f).distanceTo(FrameLook.look(basis, 0f, 0f).scale(-1.0)) < CLOSE, up + ": the top is behind");
+        }
+    }
+
+    @Test
     void betweenTicksTheFrameAndItsLookTurnEvenly() {
         Direction face = Direction.UP;
         Vec3 old = new Vec3(0.5, 1.0, 0.1).normalize();
