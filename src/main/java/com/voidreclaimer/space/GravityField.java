@@ -68,6 +68,21 @@ public final class GravityField {
         return at.subtract(surface).dot(up) < -BEHIND ? Vec3.ZERO : up.scale(-NORMAL * s);
     }
 
+    /**
+     * A pull as a share of normal gravity, to two places, for a readout ("0.2", "1", "0.05"): null for a pull too weak to show, so a
+     * readout says nothing where nothing can be felt.
+     */
+    @javax.annotation.Nullable
+    public static String shown(Vec3 pull) {
+        long hundredths = Math.round(pull.length() / NORMAL * 100.0);
+        if (hundredths <= 0) {
+            return null;
+        }
+        String whole = Long.toString(hundredths / 100);
+        long rest = hundredths % 100;
+        return rest == 0 ? whole : rest % 10 == 0 ? whole + "." + rest / 10 : whole + "." + (rest < 10 ? "0" : "") + rest;
+    }
+
     /** Pulls from overlapping fields add up, to no more than normal gravity. */
     public static Vec3 add(Vec3 total, Vec3 pull) {
         Vec3 sum = total.add(pull);
