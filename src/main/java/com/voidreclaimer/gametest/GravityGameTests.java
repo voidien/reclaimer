@@ -147,7 +147,7 @@ public final class GravityGameTests {
             double strength = generator.setStrength(0.5);
             generator.energy().receiveEnergy(1234, false);
             helper.assertTrue(radius == 40 && strength == 0.5, "set to radius " + radius + ", strength " + strength);
-            helper.assertTrue(generator.setRadius(10_000) == GravityGeneratorBlockEntity.maxRadius() && generator.setStrength(-1) == 0.0,
+            helper.assertTrue(generator.setRadius(10_000) == GravityGeneratorBlockEntity.maxRadius() && generator.setStrength(-7) == -1.0 && generator.setStrength(7) == 1.0,
                     "out-of-range settings were kept: radius " + generator.radius() + ", strength " + generator.strength());
             generator.setRadius(40);
             generator.setStrength(0.5);
@@ -375,6 +375,84 @@ public final class GravityGameTests {
                 }
                 clear(level, pos, 14);
                 helper.succeed();
+            });
+        });
+    }
+
+    /** Track G1: a point field with a negative strength pushes an item and an XP orb out from the generator, and leaves alone what is outside it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aNegativePointFieldPushesItemsOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(334_800, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.POINT, 8, -1.0);
+            helper.assertTrue(generator.strength() == -1.0 && generator.energyPerTick() == running(level, pos.above(12), Direction.UP, GravityMode.POINT, 8, 1.0).energyPerTick(),
+                    "a pushing field of the same size costs " + generator.energyPerTick());
+            level.setBlock(pos.above(12), Blocks.AIR.defaultBlockState(), 3);
+            var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 3.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            var orb = add(level, new net.minecraft.world.entity.ExperienceOrb(level, 0, 0, 0, 5), pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() - 2.5);
+            var far = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() - 11.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            for (var entity : java.util.List.of(item, orb, far)) {
+                entity.setDeltaMovement(Vec3.ZERO);
+            }
+            Vec3 farStart = far.position();
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(item.getX() > pos.getX() + 4.5, "the item was not pushed out to the east: " + item.position());
+                helper.assertTrue(orb.getZ() < pos.getZ() - 3.5, "the orb was not pushed out to the north: " + orb.position());
+                helper.assertTrue(far.position().distanceTo(farStart) < 0.01, "an item outside the field moved from " + farStart + " to " + far.position());
+                for (var entity : java.util.List.of(item, orb, far)) {
+                    entity.discard();
+                }
+                clear(level, pos, 14);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * Track G1: a floor field with a negative strength lifts an item off its face, and its down turns with it: a Mech in it is held
+     * in the world's frame with the generator's face as its ceiling, and with the strength back above zero as its floor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aNegativePlaneFieldLiftsThingsAndHoldsBodiesToTheFarSide(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(335_000, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 8, -1.0);
+            var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 2.5, pos.getY() + 1.25, pos.getZ() + 0.5);
+            item.setDeltaMovement(Vec3.ZERO);
+            double itemStart = item.getY();
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 2.5);
+            Runnable clean = () -> {
+                com.voidreclaimer.space.hold.Holds.release(player);
+                TestPlayers.remove(player);
+                item.discard();
+                clear(level, pos, 14);
+            };
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+            helper.runAfterDelay(20, () -> {
+                com.voidreclaimer.space.hold.Holds.decide(player);
+                com.voidreclaimer.space.hold.Hold pushed = com.voidreclaimer.space.hold.Holds.of(player);
+                Direction pushedUp = pushed == null ? null : pushed.up;
+                boolean world = pushed != null && com.voidreclaimer.space.hold.Holds.isWorld(pushed.ship);
+                double rose = item.getY() - itemStart;
+                com.voidreclaimer.space.hold.Holds.release(player);
+                generator.setStrength(1.0);
+                helper.runAfterDelay(3, () -> {
+                    com.voidreclaimer.space.hold.Holds.decide(player);
+                    com.voidreclaimer.space.hold.Hold pulled = com.voidreclaimer.space.hold.Holds.of(player);
+                    Direction pulledUp = pulled == null ? null : pulled.up;
+                    clean.run();
+                    helper.assertTrue(rose > 1.0, "the pushing floor field lifted the item " + rose);
+                    helper.assertTrue(world && pushedUp == Direction.DOWN, "a Mech in the pushing floor field has up " + pushedUp + ", in the world's frame: " + world);
+                    helper.assertTrue(pulledUp == Direction.UP, "with the strength back at 1 the Mech has up " + pulledUp);
+                    helper.succeed();
+                });
             });
         });
     }
