@@ -8,7 +8,8 @@
 # It commits under the owner's name with no model name (HANDOFF.md). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
 # A merge that only conflicts in generated files is regenerated: en_us.json (the datagen cache skips a file whose hash it knows, so its line is
 # removed first) and docs/recipes.md.
-# Anything else stops here for a person to merge. One heavy job at a time on the desktop: don't run this beside another verify.
+# Anything else stops here for a person to merge. It also stops when the branch removes more than 50 lines under src/main that main's
+# last 20 merges added (a squash that undoes main); SHIP_DELETIONS_MEANT=1 says the removals are meant. One heavy job at a time on the desktop: don't run this beside another verify.
 #
 # All of it is one function, so bash has read the whole script before merging main can rewrite it (bash reads a script as it runs,
 # and an old branch's copy once carried on down a path main had removed). If the merge brings a newer copy, that copy takes over.
@@ -31,6 +32,29 @@ ship() {
     fi
     before=$(git hash-object tools/ship.sh)
     git fetch -q origin || { echo "could not fetch origin: nothing was merged or pushed" >&2; exit 4; }
+    # A squash onto the wrong commit once put an older tree on a branch: every check passed and the merge took a landed change
+    # back out of main. So count the lines under src/main this branch removes that main's last 20 merges added to the same file.
+    if [ -z "${SHIP_DELETIONS_MEANT:-}" ]; then
+        local base since undone
+        base=$(git merge-base origin/main HEAD)
+        since=$(git rev-list --first-parent -n 1 --skip=20 "$base")
+        [ -n "$since" ] || since=$(git rev-list --max-parents=0 "$base" | tail -1)
+        changed() {
+            git diff --no-prefix --no-renames -U0 "$2" "$3" -- src/main | awk -v sign="$1" '
+                /^diff --git /{hunk = 0; next}
+                /^@@/{hunk = 1; next}
+                !hunk {if (sign == "-" && /^--- /) file = substr($0, 5); if (sign == "+" && /^\+\+\+ /) file = substr($0, 5); next}
+                substr($0, 1, 1) == sign {line = substr($0, 2); gsub(/^[ \t]+|[ \t]+$/, "", line); if (length(line) >= 4) print file "\t" line}' | sort
+        }
+        undone=$(comm -12 <(changed - "$base" HEAD) <(changed + "$since" "$base"))
+        if [ "$(printf '%s' "$undone" | grep -c .)" -gt 50 ]; then
+            echo "This branch removes $(printf '%s\n' "$undone" | grep -c .) lines under src/main that main's last 20 merges added:" >&2
+            printf '%s\n' "$undone" | cut -f1 | uniq -c | sort -rn | head -8 >&2
+            echo "If the branch holds an older tree (a squash onto the wrong commit), rebuild it from main. If the removals are meant," >&2
+            echo "run it again with SHIP_DELETIONS_MEANT=1. The commit was made; nothing was merged or pushed." >&2
+            exit 1
+        fi
+    fi
     if ! git -c user.name=voidien -c user.email=99926166+voidien@users.noreply.github.com merge -q --no-edit origin/main >/dev/null 2>&1; then
         local lang=src/generated/resources/assets/void_reclaimer/lang/en_us.json recipes=docs/recipes.md others
         others=$(git diff --name-only --diff-filter=U | grep -vxF -e "$lang" -e "$recipes")
