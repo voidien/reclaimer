@@ -77,6 +77,53 @@ public final class GravityField {
     }
 
     /**
+     * A box field's sides in the world (Track G2): {@code width} along {@code across} and {@code depth} along {@code along}, both
+     * centred on the generator, and {@code height} out of the face it stands on. The three axes are unit vectors at right angles,
+     * the third being the field's up.
+     */
+    public record Box(Vec3 across, Vec3 along, double width, double height, double depth) {}
+
+    /**
+     * The two axes a box field's width and depth lie along for a generator facing {@code facing}, in its own block coordinates:
+     * x and z for one on a floor or a ceiling, z and y on an east or west wall, x and y on a north or south wall.
+     */
+    public static Vec3[] boxAxes(net.minecraft.core.Direction facing) {
+        return switch (facing.getAxis()) {
+            case Y -> new Vec3[] {new Vec3(1, 0, 0), new Vec3(0, 0, 1)};
+            case X -> new Vec3[] {new Vec3(0, 0, 1), new Vec3(0, 1, 0)};
+            case Z -> new Vec3[] {new Vec3(1, 0, 0), new Vec3(0, 1, 0)};
+        };
+    }
+
+    /** Whether {@code at} is inside a box field: over its surface up to its height (and {@link #BEHIND} under it), within its sides. */
+    public static boolean inBox(Vec3 centre, Vec3 up, Box box, Vec3 at) {
+        Vec3 from = at.subtract(centre.subtract(up.scale(0.5)));
+        double over = from.dot(up);
+        return over >= -BEHIND && over <= box.height() && Math.abs(from.dot(box.across())) <= box.width() / 2.0
+                && Math.abs(from.dot(box.along())) <= box.depth() / 2.0;
+    }
+
+    /** The pull at {@code at} from a box field: flat onto its face inside the box (a push for a negative strength), zero outside it. */
+    public static Vec3 pullBox(Vec3 centre, Vec3 up, Box box, double strength, Vec3 at) {
+        double s = strength(strength);
+        return s == 0.0 || !inBox(centre, up, box, at) ? Vec3.ZERO : up.scale(-NORMAL * s);
+    }
+
+    /** How far from the generator's middle a box field reaches at most: the radius of the sphere that holds the whole box. */
+    public static double boxReach(double width, double height, double depth) {
+        double out = Math.max(height - 0.5, 0.5 + BEHIND);
+        return Math.sqrt(width * width / 4.0 + depth * depth / 4.0 + out * out);
+    }
+
+    /**
+     * Forge Energy a tick for a box field: a base, and more with the area of its floor and how strong it is. A box as wide and deep
+     * as a sphere's diameter costs what that sphere does; its height is free.
+     */
+    public static int fePerTickBox(int width, int depth, double strength, int base, double perRadiusSquared) {
+        return Math.max(0, base) + (int) Math.ceil(Math.max(0.0, perRadiusSquared) * width * (double) depth / 4.0 * Math.abs(strength(strength)));
+    }
+
+    /**
      * A pull as a share of normal gravity, to two places, for a readout ("0.2", "1", "0.05"): null for a pull too weak to show, so a
      * readout says nothing where nothing can be felt.
      */

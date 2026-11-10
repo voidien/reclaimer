@@ -140,13 +140,15 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
         add("gravity_mode.void_reclaimer.point", "Point");
         add("gravity_mode.void_reclaimer.plane", "Plane");
-        add("message.void_reclaimer.gravity_generator.on", "Gravity Generator on: %s field, radius %s, strength %s%%. %s / %s FE, uses %s FE/t");
-        add("message.void_reclaimer.gravity_generator.dark", "Gravity Generator dark: %s field, radius %s, strength %s%%. %s / %s FE, needs %s FE/t");
-        add("message.void_reclaimer.gravity_generator.switched_off", "Gravity Generator switched off by redstone: %s field, radius %s, strength %s%%. %s / %s FE, uses %s FE/t");
+        add("gravity_size.void_reclaimer.radius", "radius %s");
+        add("gravity_size.void_reclaimer.box", "box %s wide, %s high, %s deep");
+        add("message.void_reclaimer.gravity_generator.on", "Gravity Generator on: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t");
+        add("message.void_reclaimer.gravity_generator.dark", "Gravity Generator dark: %s field, %s, strength %s%%. %s / %s FE, needs %s FE/t");
+        add("message.void_reclaimer.gravity_generator.switched_off", "Gravity Generator switched off by redstone: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t");
         add("goggles.void_reclaimer.gravity_generator.on", "On");
         add("goggles.void_reclaimer.gravity_generator.dark", "Dark: it needs Forge Energy");
         add("goggles.void_reclaimer.gravity_generator.switched_off", "Switched off by redstone");
-        add("goggles.void_reclaimer.gravity_generator.field", "%s field, radius %s, strength %s%%");
+        add("goggles.void_reclaimer.gravity_generator.field", "%s field, %s, strength %s%%");
         add("goggles.void_reclaimer.gravity_generator.use", "Uses %s FE a tick");
         add(ModItems.UPLINK_SEAT.get(), "Uplink Seat");
         add(ModItems.RELAY.get(), "Relay");
@@ -1823,7 +1825,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
-        add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (swap with a wrench). Sneak-click to step its radius. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off.");
+        add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (swap with a wrench; a sneaking wrench makes a Plane field a box). Sneak-click to step its radius. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it.");
         add("replicator.void_reclaimer.description.drone_shell_cheap", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.drone_shell_reduced", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");

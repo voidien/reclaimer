@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class FieldIndexTest {
     private static GravityFields.Field field(Vec3 centre, double radius) {
-        return new GravityFields.Field(GravityMode.POINT, centre, new Vec3(0, 1, 0), radius, 1.0, null, Direction.UP, centre);
+        return new GravityFields.Field(GravityMode.POINT, centre, new Vec3(0, 1, 0), radius, 1.0, null, Direction.UP, centre, null);
     }
 
     private static List<GravityFields.Field> everyOneThatReaches(List<GravityFields.Field> fields, Vec3 at) {
