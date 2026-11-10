@@ -26,6 +26,8 @@ public final class ThrustAllocator {
 
     /** Any component of a thruster's contribution below this (as a fraction of the best possible) is treated as none. */
     static final double DEAD_ZONE = 0.05;
+    /** A thruster with this share of the best lever for a turn, or more, counts for that turn in full; with less, in proportion. */
+    static final double LEVER_SHARE = 0.5;
 
     private ThrustAllocator() {}
 
@@ -56,13 +58,32 @@ public final class ThrustAllocator {
         if (torque.lengthSquared() > 1.0) {
             torque.normalize();
         }
+        // Each thruster's turn about the centre of mass: its direction, and its lever, the turn it gives for its push.
+        Vector3d[] turns = new Vector3d[thrusters.size()];
+        double[] levers = new double[thrusters.size()];
+        double bestLever = 0.0;
+        if (torque.lengthSquared() > 0.0) {
+            Vector3d asked = new Vector3d(torque).normalize();
+            for (int i = 0; i < thrusters.size(); i++) {
+                Thruster t = thrusters.get(i);
+                turns[i] = new Vector3d(t.at()).sub(frame.centreOfMass()).cross(new Vector3d(t.push()));
+                levers[i] = turns[i].length();
+                if (levers[i] > 0.0) {
+                    turns[i].div(levers[i]);
+                    if (t.maxForce() > 0.0) {
+                        bestLever = Math.max(bestLever, levers[i] * turns[i].dot(asked));
+                    }
+                }
+            }
+        }
         for (int i = 0; i < thrusters.size(); i++) {
             Thruster t = thrusters.get(i);
             double along = force.lengthSquared() > 0.0 ? t.push().dot(force) : 0.0;
-            Vector3d lever = new Vector3d(t.at()).sub(frame.centreOfMass());
-            Vector3d itsTorque = lever.cross(new Vector3d(t.push()), new Vector3d());
-            double turning = torque.lengthSquared() > 0.0 && itsTorque.lengthSquared() > 0.0
-                    ? itsTorque.normalize().dot(torque) : 0.0;
+            // A thruster whose push passes close by the centre of mass turns the ship little and shoves it a lot: an engine a hair
+            // off the centre line would answer a small turn with its whole force, for the dampener to fight. So a thruster counts
+            // for the turn in full only with at least LEVER_SHARE of the best lever that serves this turn, and for less below that.
+            double turning = levers[i] > 0.0 && bestLever > 0.0
+                    ? turns[i].dot(torque) * Math.min(1.0, levers[i] / (LEVER_SHARE * bestLever)) : 0.0;
             // Helping one request and hurting the other cancels out: such a thruster stays shut rather than fighting the
             // other request (the holds would otherwise open a jet that brakes drift while feeding the spin).
             double want = along + turning;

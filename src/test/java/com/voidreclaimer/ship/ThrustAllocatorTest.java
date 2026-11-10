@@ -256,4 +256,39 @@ class ThrustAllocatorTest {
         assertEquals(0.0, ThrustAllocator.stoppable(List.of(), drift, 10.0, 0.05).length(), EPS);
         assertEquals(0.0, ThrustAllocator.stoppable(List.of(new Thruster(new Vector3d(), new Vector3d(-1, 0, 0), 0.0)), drift, 10.0, 0.05).length(), EPS);
     }
+
+    /** Engines at the stern and the bow, a hair above the centre line, and a pair of jets at the bow pushing up and down. */
+    private static List<Thruster> enginesAndPitchJets(double jetForce) {
+        return List.of(at(0, 0.043, 3, 0, 0, -1), at(0, 0.043, -3, 0, 0, 1),
+                new Thruster(new Vector3d(0, 0, -3), new Vector3d(0, 1, 0), jetForce), new Thruster(new Vector3d(0, 0, -3), new Vector3d(0, -1, 0), jetForce));
+    }
+
+    @Test
+    void anEngineAHairOffTheCentreLineLeavesATurnToTheJets() {
+        // Nose down is a turn about -X. The stern engine's push passes 0.043 over the centre: it turns the ship that way too, barely.
+        double[] throttles = ThrustAllocator.throttles(enginesAndPitchJets(100), FRAME, new Vector3d(), new Vector3d(-1, 0, 0));
+        assertArrayEquals(new double[] {0, 0, 0, 1}, throttles, EPS, "the jet takes the turn, the engines stay shut");
+        // And with the dampener asking the stern engine for a little: the turn neither opens the bow engine nor shuts the stern one.
+        throttles = ThrustAllocator.throttles(enginesAndPitchJets(100), FRAME, new Vector3d(0, 0, -0.2), new Vector3d(0.2, 0, 0));
+        assertEquals(0.2, throttles[0], 0.01);
+        assertEquals(0.0, throttles[1], EPS);
+        assertEquals(0.2, throttles[2], EPS);
+    }
+
+    @Test
+    void anEngineThatIsAllTheShipHasForATurnStillTurnsIt() {
+        // No jets at all, and then jets that are dry: the engines are the best lever there is, and count in full.
+        List<Thruster> engines = List.of(at(0, 0.043, 3, 0, 0, -1), at(0, 0.043, -3, 0, 0, 1));
+        assertArrayEquals(new double[] {1, 0}, ThrustAllocator.throttles(engines, FRAME, new Vector3d(), new Vector3d(-1, 0, 0)), EPS);
+        double[] throttles = ThrustAllocator.throttles(enginesAndPitchJets(0), FRAME, new Vector3d(), new Vector3d(-1, 0, 0));
+        assertEquals(1.0, throttles[0], EPS);
+        assertEquals(0.0, throttles[1], EPS);
+    }
+
+    @Test
+    void aThrusterWithHalfTheBestLeverCountsInFull() {
+        // Jets pushing down at 3 blocks and at 1.5 blocks ahead of the centre: both take the whole of a nose-down turn. One at 0.75 takes half.
+        List<Thruster> jets = List.of(at(0, 0, -3, 0, -1, 0), at(0, 0, -1.5, 0, -1, 0), at(0, 0, -0.75, 0, -1, 0));
+        assertArrayEquals(new double[] {0.4, 0.4, 0.2}, ThrustAllocator.throttles(jets, FRAME, new Vector3d(), new Vector3d(-0.4, 0, 0)), EPS);
+    }
 }
