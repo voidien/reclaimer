@@ -72,6 +72,50 @@ public final class DebugReadoutGameTests {
     }
 
     /**
+     * {@code debug held waiting} lists a pig waiting for a ship that isn't loaded and how long it has, {@code debug held} says the same
+     * of it, {@code debug held forget} ends its wait, and a carried pig's readout names what carries it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "debug_held_waiting")
+    public static void debugHeldListsTheWaitingAndNamesWhatCarries(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(325_000, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            net.minecraft.world.entity.Mob pig = EntityType.PIG.create(space);
+            pig.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0f, 0f);
+            pig.goalSelector.removeAllGoals(goal -> true);
+            java.util.UUID ship = new java.util.UUID(24L, 24L);
+            pig.setData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD, new com.voidreclaimer.space.hold.SavedHold(ship,
+                    net.minecraft.core.Direction.UP, 0.08, Vec3.ZERO, Vec3.ZERO, true, true, 0.0, false));
+            space.addFreshEntity(pig);
+            helper.runAfterDelay(10, () -> {
+                List<String> list = com.voidreclaimer.space.hold.HoldReadout.waiting(space);
+                List<String> own = com.voidreclaimer.space.hold.HoldReadout.lines(pig);
+                boolean forgot = com.voidreclaimer.space.hold.Holds.forgetWait(pig);
+                boolean again = com.voidreclaimer.space.hold.Holds.forgetWait(pig);
+                List<String> after = com.voidreclaimer.space.hold.HoldReadout.waiting(space);
+                boolean kept = pig.hasData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+                pig.getPersistentData().putBoolean(com.voidreclaimer.api.CarriedEntities.FLAG, true);
+                List<String> carried = com.voidreclaimer.space.hold.HoldReadout.lines(pig);
+                VoidReclaimer.LOGGER.info("debug held waiting: {} / {} / {} / {}", list, own, after, carried);
+                pig.discard();
+                String mine = list.stream().filter(line -> line.contains(ship.toString())).findFirst().orElse("");
+                java.util.regex.Matcher waited = java.util.regex.Pattern.compile("waited (\\d+) ticks, gives up in (\\d+)").matcher(mine);
+                helper.assertTrue(waited.find(), "debug held waiting did not list the pig: " + list);
+                int ticks = Integer.parseInt(waited.group(1));
+                helper.assertTrue(ticks >= 5 && ticks <= 12 && ticks + Integer.parseInt(waited.group(2)) == com.voidreclaimer.space.hold.SavedHold.WAIT_UNLOADED,
+                        "after 10 ticks the list says: " + mine);
+                helper.assertTrue(own.size() == 1 && own.get(0).contains("waits for ship " + ship) && own.get(0).contains("waited " + ticks + " ticks"),
+                        "debug held did not say how long the pig has waited: " + own);
+                helper.assertTrue(forgot && !again && !kept, "debug held forget: forgot " + forgot + ", twice " + again + ", saved hold kept " + kept);
+                helper.assertTrue(after.stream().noneMatch(line -> line.contains(ship.toString())), "a forgotten pig is still listed: " + after);
+                helper.assertTrue(carried.size() == 1 && carried.get(0).contains("not held; carried by flag " + com.voidreclaimer.api.CarriedEntities.FLAG),
+                        "debug held did not name what carries the pig: " + carried);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * {@code debug charge} fills a Gravity Generator in the world and one aboard a deck, whose block is in the deck's plot far from where
      * it flies, and says which was aboard; one out of reach is left as it was.
      */

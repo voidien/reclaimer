@@ -1641,6 +1641,39 @@ public final class Holds {
         sync(entity, hold, true);
     }
 
+    /**
+     * The bodies of {@code level} waiting for their ship now ({@link #waitForShip}), each with the ticks it has waited, for
+     * {@code debug held waiting}. The server thread's own.
+     */
+    public static Map<Entity, Integer> waiting(Level level) {
+        Map<Entity, Integer> out = new java.util.LinkedHashMap<>();
+        WAITING.forEach((entity, waiting) -> {
+            if (entity.level() == level && !entity.isRemoved() && entity.hasData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD)) {
+                out.put(entity, waiting.waited);
+            }
+        });
+        return out;
+    }
+
+    /**
+     * Ends a body's wait for its ship: its saved hold is forgotten and it floats free where it is, as if the wait had run out
+     * ({@code debug held forget}). False for a body that wasn't waiting.
+     */
+    public static boolean forgetWait(Entity entity) {
+        if (entity.level().isClientSide() || of(entity) != null) {
+            return false;
+        }
+        SavedHold saved = entity.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+        if (saved == null) {
+            return false;
+        }
+        forgetSaved(entity);
+        if (saved.byRule() && !saved.leavePosted()) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, saved.ship(), saved.up()));
+        }
+        return true;
+    }
+
     /** The bodies held in {@code level} now, on either side. */
     public static List<Entity> held(Level level) {
         Set<Entity> set = HELD.get(level);

@@ -13,7 +13,8 @@ import net.minecraft.world.phys.Vec3;
  * What {@code debug held} says of a body's hold, as the side that asks has it (the owner's yes of 2026-11-09): the ship and face that
  * hold it, its exact up and how far that leans off the face, its pull, feet and speed in the ship's coordinates, whether it stands and
  * on what face, the up its box was last moved with while that is still turning, and its look. A body that isn't held says so, or that its
- * saved hold is waiting for its ship. Read without a trace in the code, which the landing-slide hunt needed twice.
+ * saved hold is waiting for its ship and how long it has; one another mod carries says what carries it ({@code CarriedEntities}).
+ * {@link #waiting} lists every body waiting for a ship. Read without a trace in the code, which the landing-slide hunt needed twice.
  */
 public final class HoldReadout {
     private HoldReadout() {}
@@ -22,16 +23,21 @@ public final class HoldReadout {
         List<String> out = new ArrayList<>();
         String name = entity.getName().getString();
         Hold hold = Holds.of(entity);
+        String carrier = com.voidreclaimer.api.CarriedEntities.carriedBy(entity);
+        // A carried body is one no field takes: said first, so a body that won't stand on a deck is explained at once.
+        String carried = carrier == null ? "" : "; carried by " + carrier + ", so no field holds it";
         if (hold == null) {
             SavedHold saved = entity.getExistingDataOrNull(ModAttachments.SAVED_HOLD);
-            out.add(saved == null ? name + ": not held"
-                    : name + ": not held; its saved hold waits for ship " + saved.ship() + ", face " + saved.up().getName() + ", feet " + vec(saved.feet()));
+            Integer waited = entity.level().isClientSide() ? null : Holds.waiting(entity.level()).get(entity);
+            out.add(saved == null ? name + ": not held" + carried
+                    : name + ": not held; its saved hold waits for ship " + saved.ship() + ", face " + saved.up().getName() + ", feet " + vec(saved.feet())
+                            + (waited == null ? "" : waited(waited)) + carried);
             return out;
         }
         SubLevel ship = Holds.ship(entity.level(), hold.ship);
         String shipName = Holds.isWorld(hold.ship) ? "the world's own frame" : ship == null ? hold.ship + " (not loaded)" : ship.getName() != null ? ship.getName() : hold.ship.toString();
         out.add(String.format(Locale.ROOT, "%s: held by %s, face %s, %s; pull %.4f b/t² (%.0f%% of normal)", name, shipName, hold.up.getName(),
-                hold.byRule ? "by the hold rule" : "by a command or test", hold.pull, 100.0 * hold.pull / com.voidreclaimer.space.GravityField.NORMAL));
+                hold.byRule ? "by the hold rule" : "by a command or test", hold.pull, 100.0 * hold.pull / com.voidreclaimer.space.GravityField.NORMAL) + carried);
         out.add(String.format(Locale.ROOT, "  exact up %s, %.2f° off the face", vec(hold.exactUp), degrees(hold.exactUp, hold.upVector())));
         out.add(String.format(Locale.ROOT, "  feet %s in its frame, speed %s (%.4f b/t), fall %.2f", vec(hold.feet), vec(hold.velocity), hold.velocity.length(),
                 hold.localFall));
@@ -44,6 +50,29 @@ public final class HoldReadout {
             out.add(String.format(Locale.ROOT, "  look in the frame: yaw %.1f, pitch %.1f", hold.look.yaw(), hold.look.pitch()));
         }
         return out;
+    }
+
+    /**
+     * What {@code debug held waiting} says: each body of {@code level} waiting for its ship, the ship, how long it has waited and how
+     * long it still will, or that none waits. The server's own.
+     */
+    public static List<String> waiting(net.minecraft.world.level.Level level) {
+        List<String> out = new ArrayList<>();
+        Holds.waiting(level).forEach((entity, waited) -> {
+            SavedHold saved = entity.getExistingDataOrNull(ModAttachments.SAVED_HOLD);
+            if (saved != null) {
+                out.add(String.format(Locale.ROOT, "%s at %s waits for ship %s, face %s%s", entity.getName().getString(), vec(entity.position()), saved.ship(),
+                        saved.up().getName(), waited(waited)));
+            }
+        });
+        if (out.isEmpty()) {
+            out.add("No body here waits for a ship");
+        }
+        return out;
+    }
+
+    private static String waited(int ticks) {
+        return String.format(Locale.ROOT, "; waited %d ticks, gives up in %d unless its ship loads", ticks, Math.max(0, SavedHold.WAIT_UNLOADED - ticks));
     }
 
     private static double degrees(Vec3 a, Vec3 b) {
