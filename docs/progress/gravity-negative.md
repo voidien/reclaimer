@@ -5,6 +5,7 @@ Held bodies plan, Track G1 (the owner's order on "Stretch Calls 11-10b": G1, the
 - Saved data: the same `strength` number, now read as -1 to 1. Old saves hold 0 to 1 and read the same.
 - Files (workflow rule 2's list, written here because the stretch was unattended): `space/GravityField`, `space/NaturalGravity`, `space/hold/Holds`, `station/GravityGeneratorBlockEntity`, `compat/cc/GravityGeneratorPeripheral`, `GravityFieldTest`, `GravityGameTests`, the two docs.
 - Tests: `GravityFieldTest` (the range, the cost, a push where a pull would be, nothing behind a plane or outside the sphere); `GravityGameTests.aNegativePointFieldPushesItemsOut`, `aNegativePlaneFieldLiftsThingsAndHoldsBodiesToTheFarSide` (an item lifted, a Mech held with up DOWN and back to UP at +1), and `aGravityGeneratorKeepsItsSettings` now keeps -1 as the lowest.
+- Faults caught, three of three: `Holds.pulls` without the turned up, `fePerTick` without the magnitude, `pull` refusing a strength under zero.
 
 ## Known issues (negative gravity)
 - Not seen in the client: a body walking a ceiling under a pushing floor field, and the debug gravity overlay's arrows for it.
