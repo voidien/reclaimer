@@ -458,6 +458,77 @@ public final class GravityGameTests {
     }
 
     /**
+     * Track G2: a plane field set to a box pulls what is inside its sides and leaves alone what is past its width or over its height,
+     * though the sphere it had would have reached it. The shape and sides last through a save and reach the client; a point field
+     * stays a sphere; a box costs by its floor; and a sneak-click steps all three sides.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBoxFieldPullsOnlyInsideItsBox(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(335_200, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 12, 1.0);
+            generator.setBoxShape(true);
+            generator.setBox(4, 6, 12);
+            helper.assertTrue(generator.isBox() && generator.width() == 4 && generator.height() == 6 && generator.depth() == 12, "the box was not set");
+            helper.assertTrue(generator.energyPerTick() == com.voidreclaimer.space.GravityField.fePerTickBox(4, 12, 1.0,
+                    com.voidreclaimer.Config.GRAVITY_FE_BASE.get(), com.voidreclaimer.Config.GRAVITY_FE_PER_RADIUS_SQUARED.get()), "a box costs " + generator.energyPerTick());
+            BlockState state = level.getBlockState(pos);
+            for (var tag : java.util.List.of(generator.saveWithoutMetadata(level.registryAccess()), generator.getUpdateTag(level.registryAccess()))) {
+                GravityGeneratorBlockEntity again = new GravityGeneratorBlockEntity(pos, state);
+                again.loadWithComponents(tag, level.registryAccess());
+                helper.assertTrue(again.boxShape() && again.width() == 4 && again.height() == 6 && again.depth() == 12,
+                        "a box read back as " + again.boxShape() + " " + again.width() + " " + again.height() + " " + again.depth());
+            }
+            GravityGeneratorBlockEntity old = new GravityGeneratorBlockEntity(pos, state);
+            var before = generator.saveWithoutMetadata(level.registryAccess());
+            for (String key : java.util.List.of("box", "width", "height", "depth")) {
+                before.remove(key);
+            }
+            old.loadWithComponents(before, level.registryAccess());
+            helper.assertTrue(!old.boxShape() && old.radius() == 12, "a generator saved before the box shape is not the sphere it was");
+            generator.setMode(GravityMode.POINT);
+            helper.assertTrue(generator.boxShape() && !generator.isBox(), "a point field became a box");
+            generator.setMode(GravityMode.PLANE);
+            Object size = ((TranslatableContents) generator.readout().getContents()).getArgs()[1];
+            helper.assertTrue(size instanceof net.minecraft.network.chat.Component sides && sides.getContents() instanceof TranslatableContents words
+                    && words.getKey().equals("gravity_size.void_reclaimer.box"), "the readout does not give the box's sides: " + size);
+
+            var inside = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 2.0, pos.getY() + 3.0, pos.getZ() + 0.5);
+            var deep = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 5.5);
+            var wide = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 4.0, pos.getY() + 3.0, pos.getZ() + 0.5);
+            var high = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 0.5, pos.getY() + 7.5, pos.getZ() + 0.5);
+            for (var entity : java.util.List.of(inside, deep, wide, high)) {
+                entity.setDeltaMovement(Vec3.ZERO);
+            }
+            Vec3 wideStart = wide.position();
+            Vec3 highStart = high.position();
+            helper.runAfterDelay(15, () -> {
+                double fell = pos.getY() + 3.0 - inside.getY();
+                double deepFell = pos.getY() + 3.0 - deep.getY();
+                double wideMoved = wide.position().distanceTo(wideStart);
+                double highMoved = high.position().distanceTo(highStart);
+                int stepped = generator.stepRadius();
+                boolean cube = generator.width() == stepped && generator.height() == stepped && generator.depth() == stepped;
+                for (var entity : java.util.List.of(inside, deep, wide, high)) {
+                    entity.discard();
+                }
+                clear(level, pos, 14);
+                helper.assertTrue(fell > 0.5 && deepFell > 0.5, "items inside the box fell " + fell + " and " + deepFell);
+                helper.assertTrue(wideMoved < 0.01, "an item past the box's width moved " + wideMoved);
+                helper.assertTrue(highMoved < 0.01, "an item over the box's height moved " + highMoved);
+                helper.assertTrue(cube && stepped == 16, "a sneak-click stepped the box to " + stepped + ", all sides: " + cube);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A pig that has drifted down a long way through zero-G (vanilla counts every move down as falling) enters a floor field and lands:
      * only the fall inside the field hurts it, not the forty blocks before.
      */

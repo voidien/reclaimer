@@ -50,7 +50,7 @@ public final class FieldIndex {
         return new FieldIndex(cells);
     }
 
-    /** The fields whose sphere holds {@code at}, in the order they were given: every field that can pull there, and no other sphere. */
+    /** The fields whose sphere or box holds {@code at}, in the order they were given: every field that can pull there, and no other. */
     public List<GravityFields.Field> at(Vec3 at) {
         List<GravityFields.Field> here = cells.get(key(cell(at.x), cell(at.y), cell(at.z)));
         if (here == null) {
@@ -58,7 +58,7 @@ public final class FieldIndex {
         }
         List<GravityFields.Field> out = null;
         for (GravityFields.Field field : here) {
-            if (at.distanceToSqr(field.centre()) <= field.radius() * field.radius()) {
+            if (field.holds(at)) {
                 if (out == null) {
                     out = new ArrayList<>(here.size());
                 }

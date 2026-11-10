@@ -35,11 +35,18 @@ public final class GravityFields {
      * @param ship        the ship it is on, or null in the world
      * @param facing      the face its generator stands on points this way: in the ship's coordinates on a ship, the world's otherwise
      * @param localCentre the generator's middle in the ship's coordinates on a ship, the world's otherwise
+     * @param radius      the sphere's radius; for a box field, the radius of the sphere that holds the whole box
+     * @param box         a box field's sides in the world, or null for a sphere
      */
     public record Field(GravityMode mode, Vec3 centre, Vec3 up, double radius, double strength, @javax.annotation.Nullable java.util.UUID ship,
-                        Direction facing, Vec3 localCentre) {
+                        Direction facing, Vec3 localCentre, @javax.annotation.Nullable GravityField.Box box) {
         public Vec3 pull(Vec3 at) {
-            return GravityField.pull(mode, centre, up, radius, strength, at);
+            return box != null ? GravityField.pullBox(centre, up, box, strength, at) : GravityField.pull(mode, centre, up, radius, strength, at);
+        }
+
+        /** Whether {@code at} is inside the field's shape: its sphere, or its box. */
+        public boolean holds(Vec3 at) {
+            return at.distanceToSqr(centre) <= radius * radius && (box == null || GravityField.inBox(centre, up, box, at));
         }
     }
 
@@ -152,13 +159,19 @@ public final class GravityFields {
             if (ship != null && ship.isRemoved()) {
                 continue;
             }
+            Vec3[] axes = generator.isBox() ? GravityField.boxAxes(facing) : null;
             if (ship != null) {
                 centre = ship.logicalPose().transformPosition(centre);
                 up = ship.logicalPose().transformNormal(up).normalize();
+                if (axes != null) {
+                    axes = new Vec3[] {ship.logicalPose().transformNormal(axes[0]).normalize(), ship.logicalPose().transformNormal(axes[1]).normalize()};
+                }
             } else if (Ships.inPlots(level, pos)) {
                 continue;
             }
-            out.add(new Field(generator.mode(), centre, up, generator.radius(), generator.strength(), ship == null ? null : ship.getUniqueId(), facing, localCentre));
+            GravityField.Box box = axes == null ? null : new GravityField.Box(axes[0], axes[1], generator.width(), generator.height(), generator.depth());
+            double reach = box == null ? generator.radius() : GravityField.boxReach(box.width(), box.height(), box.depth());
+            out.add(new Field(generator.mode(), centre, up, reach, generator.strength(), ship == null ? null : ship.getUniqueId(), facing, localCentre, box));
         }
         return List.copyOf(out);
     }

@@ -116,6 +116,51 @@ class GravityFieldTest {
     }
 
     @Test
+    void aBoxFieldPullsOnlyInsideItsBox() {
+        GravityField.Box box = new GravityField.Box(new Vec3(1, 0, 0), new Vec3(0, 0, 1), 4, 6, 12);
+        Vec3 down = UP.scale(-GravityField.NORMAL);
+        assertEquals(down, GravityField.pullBox(CENTRE, UP, box, 1.0, new Vec3(2.0, 3.0, 0.5)), "inside its width");
+        assertEquals(Vec3.ZERO, GravityField.pullBox(CENTRE, UP, box, 1.0, new Vec3(3.0, 3.0, 0.5)), "past its width, though inside its depth's reach");
+        assertEquals(down, GravityField.pullBox(CENTRE, UP, box, 1.0, new Vec3(0.5, 3.0, 6.0)), "inside its depth");
+        assertEquals(Vec3.ZERO, GravityField.pullBox(CENTRE, UP, box, 1.0, new Vec3(0.5, 3.0, 7.0)), "past its depth");
+        assertEquals(down, GravityField.pullBox(CENTRE, UP, box, 1.0, new Vec3(0.5, 5.9, 0.5)), "under its height, measured from the surface");
+        assertEquals(Vec3.ZERO, GravityField.pullBox(CENTRE, UP, box, 1.0, new Vec3(0.5, 6.1, 0.5)), "over its height");
+        assertEquals(down, GravityField.pullBox(CENTRE, UP, box, 1.0, new Vec3(0.5, -0.2, 0.5)), "just behind its surface");
+        assertEquals(Vec3.ZERO, GravityField.pullBox(CENTRE, UP, box, 1.0, new Vec3(0.5, -0.5, 0.5)), "well behind its surface");
+        assertEquals(down.scale(-0.5), GravityField.pullBox(CENTRE, UP, box, -0.5, new Vec3(2.0, 3.0, 0.5)), "a negative box pushes");
+        assertEquals(Vec3.ZERO, GravityField.pullBox(CENTRE, UP, box, 0.0, new Vec3(0.5, 3.0, 0.5)));
+    }
+
+    @Test
+    void aBoxesReachHoldsItsCorners() {
+        double reach = GravityField.boxReach(4, 6, 12);
+        GravityField.Box box = new GravityField.Box(new Vec3(1, 0, 0), new Vec3(0, 0, 1), 4, 6, 12);
+        for (Vec3 corner : java.util.List.of(new Vec3(2.5, 6.0, 6.5), new Vec3(-1.5, 6.0, -5.5), new Vec3(2.5, -0.25, 6.5), new Vec3(-1.5, -0.25, -5.5))) {
+            assertTrue(GravityField.inBox(CENTRE, UP, box, corner), "a corner is in the box: " + corner);
+            assertTrue(corner.distanceTo(CENTRE) <= reach + EPS, "a corner at " + corner + " is past the reach " + reach);
+        }
+        assertTrue(reach < 9.0, "the reach is no looser than it need be: " + reach);
+    }
+
+    @Test
+    void aBoxCostsByItsFloor() {
+        assertEquals(GravityField.fePerTick(16, 1.0, 5, 0.1), GravityField.fePerTickBox(32, 32, 1.0, 5, 0.1), "a box as wide as a sphere costs the same");
+        assertEquals(5 + 2, GravityField.fePerTickBox(4, 12, 1.0, 5, 0.1));
+        assertEquals(5 + 1, GravityField.fePerTickBox(4, 12, -0.5, 5, 0.1), "by the strength's size");
+    }
+
+    @Test
+    void aBoxesSidesLieAcrossItsFace() {
+        for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.values()) {
+            Vec3[] axes = GravityField.boxAxes(facing);
+            Vec3 up = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
+            assertEquals(0.0, axes[0].dot(up), EPS, facing + " across");
+            assertEquals(0.0, axes[1].dot(up), EPS, facing + " along");
+            assertEquals(0.0, axes[0].dot(axes[1]), EPS, facing + " sides at right angles");
+        }
+    }
+
+    @Test
     void anUnknownModeReadsAsAPlane() {
         assertEquals(GravityMode.POINT, GravityMode.of("point"));
         assertEquals(GravityMode.PLANE, GravityMode.of("PLANE"));

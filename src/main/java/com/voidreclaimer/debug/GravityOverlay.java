@@ -43,7 +43,10 @@ public final class GravityOverlay {
                     shapes.arrow(start, side.scale(-ARROW * field.strength()), PULL);
                 }
             }
-            shapes.text(field.centre().add(0, 1.2, 0), String.format(Locale.ROOT, "%s r%.0f %d%%", field.mode().id(), field.radius(), Math.round(field.strength() * 100)), FIELD);
+            shapes.text(field.centre().add(0, 1.2, 0), String.format(Locale.ROOT, "%s %s %d%%", field.mode().id(),
+                    field.box() == null ? String.format(Locale.ROOT, "r%.0f", field.radius())
+                            : String.format(Locale.ROOT, "box %.0fx%.0fx%.0f", field.box().width(), field.box().height(), field.box().depth()),
+                    Math.round(field.strength() * 100)), FIELD);
             facts.add(String.format(Locale.ROOT, "Gravity field: %s at %.1f %.1f %.1f, up %.2f %.2f %.2f, radius %.0f, strength %.2f", field.mode().id(),
                     field.centre().x, field.centre().y, field.centre().z, field.up().x, field.up().y, field.up().z, field.radius(), field.strength()));
         }

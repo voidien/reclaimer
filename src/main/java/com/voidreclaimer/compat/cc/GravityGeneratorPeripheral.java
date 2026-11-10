@@ -56,6 +56,35 @@ public final class GravityGeneratorPeripheral implements GenericPeripheral {
         return generator.setRadius(radius);
     }
 
+    /** "sphere" or "box": the shape set. A box is a plane field's; in point mode the field is a sphere whatever is set. */
+    @LuaFunction(mainThread = true)
+    public final String getShape(GravityGeneratorBlockEntity generator) {
+        return generator.boxShape() ? "box" : "sphere";
+    }
+
+    /** Sets the shape, "sphere" or "box". */
+    @LuaFunction(mainThread = true)
+    public final String setShape(GravityGeneratorBlockEntity generator, String shape) throws LuaException {
+        if (!"sphere".equalsIgnoreCase(shape) && !"box".equalsIgnoreCase(shape)) {
+            throw new LuaException("unknown shape '" + shape + "': sphere or box");
+        }
+        generator.setBoxShape("box".equalsIgnoreCase(shape));
+        return getShape(generator);
+    }
+
+    /** The box's sides in blocks: width and depth across the face it stands on, height out of it. */
+    @LuaFunction(mainThread = true)
+    public final java.util.Map<String, Integer> getBox(GravityGeneratorBlockEntity generator) {
+        return java.util.Map.of("width", generator.width(), "height", generator.height(), "depth", generator.depth());
+    }
+
+    /** Sets the box's sides, each kept to 1 up to {@code getMaxRadius()}; returns what they were set to. */
+    @LuaFunction(mainThread = true)
+    public final java.util.Map<String, Integer> setBox(GravityGeneratorBlockEntity generator, int width, int height, int depth) {
+        generator.setBox(width, height, depth);
+        return getBox(generator);
+    }
+
     /** The largest radius this world allows. */
     @LuaFunction(mainThread = true)
     public final int getMaxRadius(GravityGeneratorBlockEntity generator) {

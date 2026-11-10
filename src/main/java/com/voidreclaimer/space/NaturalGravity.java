@@ -44,7 +44,7 @@ public final class NaturalGravity {
             return null;
         }
         double radius = Math.min(MOST_REACH, body.maxExtent() * rules.reach());
-        return new GravityFields.Field(GravityMode.POINT, body.center(), UP, radius, GravityField.pullOnly(rules.strength()), null, Direction.UP, body.center());
+        return new GravityFields.Field(GravityMode.POINT, body.center(), UP, radius, GravityField.pullOnly(rules.strength()), null, Direction.UP, body.center(), null);
     }
 
     /** The fields of the rocks in cell (cx, cy, cz) of {@code asteroids}, in the cell's own order. */
@@ -115,7 +115,7 @@ public final class NaturalGravity {
         if (!(left > 0.0f)) {
             return null;
         }
-        return new GravityFields.Field(field.mode(), field.centre(), field.up(), field.radius(), field.strength() * left, field.ship(), field.facing(), field.localCentre());
+        return new GravityFields.Field(field.mode(), field.centre(), field.up(), field.radius(), field.strength() * left, field.ship(), field.facing(), field.localCentre(), field.box());
     }
 
     /** The rocks of {@code asteroids} whose field, whole, holds {@code at}. */
