@@ -78,6 +78,20 @@ class FlightInputTest {
     }
 
     @Test
+    void theThrusterSwitchRoundTripsAndIsOnForOldSaves() {
+        var settings = com.voidreclaimer.flight.FlightSettings.DEFAULT.withThrustersOff(true);
+        assertTrue(settings.thrustersOff());
+        assertTrue(settings.withDampener(false).withRcsLock(false).withAimSteering(true).withCreativeThrusters(true).thrustersOff(), "another toggle switched the thrusters back on");
+        ByteBuf buf = Unpooled.buffer();
+        com.voidreclaimer.flight.FlightSettings.STREAM_CODEC.encode(buf, settings);
+        assertEquals(settings, com.voidreclaimer.flight.FlightSettings.STREAM_CODEC.decode(buf));
+        var json = com.voidreclaimer.flight.FlightSettings.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, settings).getOrThrow();
+        assertEquals(settings, com.voidreclaimer.flight.FlightSettings.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow());
+        var old = com.google.gson.JsonParser.parseString("{\"dampener\": false}");
+        assertFalse(com.voidreclaimer.flight.FlightSettings.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, old).getOrThrow().thrustersOff());
+    }
+
+    @Test
     void aWalkerFlyingIntoAFieldStaysEngagedUntilItLands() {
         assertTrue(FlightInput.engagedNext(true, true, false, false, false), "a walker flying in zero-G counts as engaged");
         assertTrue(FlightInput.engagedNext(true, true, false, true, false), "even touching a wall in zero-G");

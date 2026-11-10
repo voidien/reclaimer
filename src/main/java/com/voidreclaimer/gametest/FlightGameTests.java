@@ -194,6 +194,34 @@ public final class FlightGameTests {
         }
     }
 
+    /**
+     * X on foot (the thruster switch, held bodies plan step 4.1): a Mech that switched its thrusters off does not fly in zero-G and cannot
+     * engage them, and on again it flies; a Drone has no such switch, and the toggle leaves its settings alone.
+     */
+    @GameTest(template = "empty")
+    public static void aMechSwitchesItsThrustersOffAndADroneCannot(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 24_500.5, 80, 0.5);
+        try {
+            setEnergy(player, 50f);
+            var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(!player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff(), "a body with no legs switched its thrusters off");
+            helper.assertTrue(ThrusterFlight.isActive(player), "a Drone in zero-G does not fly");
+
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+            helper.assertTrue(ThrusterFlight.isActive(player) && ThrusterFlight.engagedNext(player, false), "a Mech in zero-G does not fly");
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff(), "X did not switch the Mech's thrusters off");
+            helper.assertTrue(!ThrusterFlight.isActive(player), "a Mech with its thrusters off still flies");
+            helper.assertTrue(!ThrusterFlight.canEngage(player) && !ThrusterFlight.engagedNext(player, true), "Space engages thrusters that are switched off");
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(ThrusterFlight.isActive(player) && ThrusterFlight.engagedNext(player, false), "a Mech with its thrusters back on does not fly");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty")
     public static void legalFlightIsNeverCorrected(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 23_000.5, 80, 0.5);

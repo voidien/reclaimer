@@ -75,8 +75,12 @@ public final class ModKeyMappings {
     public static final KeyMapping PHOTO_MODE = new KeyMapping("key.void_reclaimer.photo_mode",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, CATEGORY);
 
+    /** At the Helm only, so X away from it is {@link #TOGGLE_THRUSTERS}. */
     public static final KeyMapping TOGGLE_RCS_LOCK = new KeyMapping("key.void_reclaimer.toggle_rcs_lock",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
+    /** Away from a Helm: a body with legs switches its thrusters off or on (X, as the jetpack key in Space Engineers). */
+    public static final KeyMapping TOGGLE_THRUSTERS = new KeyMapping("key.void_reclaimer.toggle_thrusters",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
     /** No default key: choosing how the Helm steers is a setting, not something to press by accident in flight. */
     public static final KeyMapping TOGGLE_AIM_STEERING = new KeyMapping("key.void_reclaimer.toggle_aim_steering",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
@@ -149,6 +153,7 @@ public final class ModKeyMappings {
         event.register(PHOTO_MODE);
         event.register(ASSEMBLY);
         event.register(TOGGLE_RCS_LOCK);
+        event.register(TOGGLE_THRUSTERS);
         event.register(TOGGLE_PARKING_HOLD);
         event.register(TOGGLE_MATCH_SPEED);
         event.register(TOGGLE_AIM_STEERING);
