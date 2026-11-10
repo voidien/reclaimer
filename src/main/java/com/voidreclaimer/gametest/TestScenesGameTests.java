@@ -476,4 +476,38 @@ public final class TestScenesGameTests {
             });
         })));
     }
+
+    /**
+     * With the mouse turning a big body itself (client config {@code camera.craftMouseTurn}, the {@code direct_turn} attachment), a
+     * Titan whose view turns just under its rate each tick points where its view does, tick by tick; eased, as with the option off, it
+     * trails that view by several degrees.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "craft_mouse_turn")
+    public static void aBigBodyTheMouseTurnsKeepsToItsView(GameTestHelper helper) {
+        var titan = TestPlayers.survivalInDeepSpace(helper, 330_400.5, 300, 0.5);
+        com.voidreclaimer.body.Bodies.store(titan, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+        double rate = com.voidreclaimer.body.BodyTurning.degreesPerTick(titan);
+        double[] worst = new double[2];
+        for (int mode = 0; mode < 2; mode++) {
+            titan.setData(com.voidreclaimer.registry.ModAttachments.DIRECT_TURN, mode == 0);
+            titan.setData(com.voidreclaimer.registry.ModAttachments.BODY_TURN, com.voidreclaimer.body.BodyTurning.State.NONE);
+            titan.setYRot(0f);
+            titan.setXRot(0f);
+            titan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 0f);
+            com.voidreclaimer.body.BodyTurning.turn(titan);
+            for (int tick = 1; tick <= 40; tick++) {
+                titan.tickCount++;
+                titan.setYRot((float) (tick * rate * 0.9));
+                com.voidreclaimer.body.BodyTurning.turn(titan);
+                com.voidreclaimer.body.BodyHeading view = new com.voidreclaimer.body.BodyHeading(titan.getYRot(), 0f);
+                worst[mode] = Math.max(worst[mode], com.voidreclaimer.body.BodyTurning.of(titan).degreesTo(view));
+            }
+        }
+        String facts = String.format(java.util.Locale.ROOT, "rate %.3f degrees a tick; furthest behind its view: direct %.4f, eased %.4f", rate, worst[0], worst[1]);
+        com.voidreclaimer.VoidReclaimer.LOGGER.info("CRAFT turn: {}", facts);
+        TestPlayers.remove(titan);
+        helper.assertTrue(Double.isFinite(rate) && worst[0] < 0.01, "a Titan the mouse turns fell behind its view: " + facts);
+        helper.assertTrue(worst[1] > 3 * rate, "an eased Titan kept to its view, so the test shows nothing: " + facts);
+        helper.succeed();
+    }
 }

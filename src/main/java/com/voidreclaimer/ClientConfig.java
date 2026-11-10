@@ -21,6 +21,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
     public static final ModConfigSpec.BooleanValue SHIP_VIEW_ROLL;
     public static final ModConfigSpec.BooleanValue FREE_FLIGHT_TURN;
+    public static final ModConfigSpec.BooleanValue CRAFT_MOUSE_TURN;
     public static final ModConfigSpec.DoubleValue ORBIT_SENSITIVITY;
     public static final ModConfigSpec.BooleanValue ORBIT_INVERT_Y;
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
@@ -95,6 +96,11 @@ public final class ClientConfig {
                         + " mouse does on the rolled screen and can loop over the top, and turning while looking up or down rolls it. Off turns"
                         + " about the world's up: the view never rolls by itself, but stops at straight up and down.")
                 .define("freeFlightTurn", true);
+        CRAFT_MOUSE_TURN = BUILDER
+                .comment("In a big body (Shuttle, Frigate, Titan), the mouse turns the body itself, as in Space Engineers: the view stays"
+                        + " fixed to the body and turns no faster than the body can, and mouse movement past that is dropped. Off lets the"
+                        + " view turn freely, with the body following it at its own rate.")
+                .define("craftMouseTurn", true);
         ORBIT_SENSITIVITY = BUILDER
                 .comment("Orbit camera (the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.")
                 .defineInRange("orbitSensitivity", 1.0, 0.1, 3.0);

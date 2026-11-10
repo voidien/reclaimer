@@ -78,6 +78,14 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Float>> FLIGHT_ROLL = ATTACHMENT_TYPES.register("flight_roll",
             () -> AttachmentType.builder(() -> 0f).build());
 
+    /**
+     * Transient, client only: whether the mouse turns this big body itself, no faster than it can turn (client config
+     * {@code camera.craftMouseTurn}, {@code client/input/ClientFlightRoll}), so its heading goes straight to its view with no easing
+     * ({@link com.voidreclaimer.body.BodyTurning#turn}). Neither saved nor synced: the flying client turns the body and tells the server.
+     */
+    public static final Supplier<AttachmentType<Boolean>> DIRECT_TURN = ATTACHMENT_TYPES.register("direct_turn",
+            () -> AttachmentType.builder(() -> false).build());
+
     /** Transient: how an Afterburner stands, synced to the owning player, whose top speed depends on it. */
     public static final Supplier<AttachmentType<com.voidreclaimer.flight.AfterburnerState>> AFTERBURNER = ATTACHMENT_TYPES.register("afterburner",
             () -> AttachmentType.builder(() -> com.voidreclaimer.flight.AfterburnerState.COLD)

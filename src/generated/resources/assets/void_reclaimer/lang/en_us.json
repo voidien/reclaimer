@@ -1981,6 +1981,8 @@
   "void_reclaimer.configuration.coreCharge.tooltip": "Charge gained per tick within coreRange of a Station Core, on top of sunlight.\nDefault: 4.0",
   "void_reclaimer.configuration.coreRange": "Core range",
   "void_reclaimer.configuration.coreRange.tooltip": "How close to a Station Core a drone charges from it, in blocks.\nDefault: 32.0",
+  "void_reclaimer.configuration.craftMouseTurn": "Mouse turns a big body itself",
+  "void_reclaimer.configuration.craftMouseTurn.tooltip": "In a big body (Shuttle, Frigate, Titan), the mouse turns the body itself, as in Space Engineers: the view stays fixed to the body and turns no faster than the body can, and mouse movement past that is dropped. Off lets the view turn freely, with the body following it at its own rate.",
   "void_reclaimer.configuration.craftTicks": "Craft ticks",
   "void_reclaimer.configuration.craftTicks.tooltip": "Ticks one crafting job takes (40 = 2 s).\nDefault: 40",
   "void_reclaimer.configuration.craftingTableRecipe": "Crafting table recipe",
