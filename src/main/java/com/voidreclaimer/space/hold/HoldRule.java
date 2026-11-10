@@ -132,6 +132,34 @@ public final class HoldRule {
         return new Frame(best.ship(), best.up(), bestStrength, unitOr(ways.get(best), best.up()));
     }
 
+    /** A body a spinning ship already holds is kept down to this share of the least pull that takes one, so it doesn't flicker there. */
+    public static final double SPIN_KEEP = 0.8;
+    /** A body a spinning ship holds keeps its face while "toward the axis" is within this of it, degrees: past the 45 where another is nearer. */
+    public static final double SPIN_FACE_KEEP_DEGREES = 55.0;
+
+    /**
+     * Whether a spinning ship's pull, {@code pull}, takes a body into its frame: at least {@code least} (config
+     * {@code gravity.spinHoldShare} of normal gravity), so a ship that is only steering takes nothing; a little under it for a body
+     * the ship holds already.
+     */
+    public static boolean spinHolds(double pull, double least, boolean heldThere) {
+        return pull > 0.0 && pull >= least * (heldThere ? SPIN_KEEP : 1.0);
+    }
+
+    /**
+     * The face a body pulled by a ship's spin stands on, "away" being toward the axis in the ship's frame: the nearest
+     * ({@link #nearestUp}), but the face it has, {@code current}, for as long as that is within {@link #SPIN_FACE_KEEP_DEGREES}, so a
+     * body in a corner of the rim, where two faces are as near, keeps one.
+     */
+    public static Direction spinUp(double awayX, double awayY, double awayZ, @Nullable Direction current) {
+        double length = Math.sqrt(awayX * awayX + awayY * awayY + awayZ * awayZ);
+        if (current != null && length > 0.0
+                && (awayX * current.getStepX() + awayY * current.getStepY() + awayZ * current.getStepZ()) / length >= Math.cos(Math.toRadians(SPIN_FACE_KEEP_DEGREES))) {
+            return current;
+        }
+        return nearestUp(awayX, awayY, awayZ);
+    }
+
     /** For a point field, which has no face, the ship's axis nearest to "away from the pull": a body stands on that face of the ship. */
     public static Direction nearestUp(double awayX, double awayY, double awayZ) {
         return Direction.getNearest(awayX, awayY, awayZ);

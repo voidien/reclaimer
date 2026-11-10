@@ -125,6 +125,77 @@ public final class SpinGravityGameTests {
         });
     }
 
+    /**
+     * Part 5.2b: a deck with a wall around its edge, spun about its up. A pig floating over the deck is taken into the ship's frame with
+     * its up toward the axis, as it is in the world: at rest, so in the ship's frame it drifts against the spin while it falls outward,
+     * meets a wall and stands on it as on a floor (which wall is the drift's business). Spun down under the threshold, it is let go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aSpinningShipHoldsAPigToItsRim(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(335_800, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {
+                // A wall on all four edges: the centre of mass stays over the middle, and a thing drifting round the rim meets one.
+                for (int side : new int[] {-4, 4}) {
+                    for (BlockPos at : BlockPos.betweenClosed(top.offset(side, 0, -4), top.offset(side, 3, 4))) {
+                        level.setBlock(at.immutable(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                    for (BlockPos at : BlockPos.betweenClosed(top.offset(-3, 0, side), top.offset(3, 3, side))) {
+                        level.setBlock(at.immutable(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                Vec3 start = deck.world(deck.local(2.0, 1.5, 0.0));
+                var pig = net.minecraft.world.entity.EntityType.PIG.create(space);
+                pig.moveTo(start.x, start.y, start.z, 0f, 0f);
+                pig.goalSelector.removeAllGoals(goal -> true);
+                space.addFreshEntity(pig);
+                Runnable clean = () -> {
+                    com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                    com.voidreclaimer.space.hold.Holds.release(pig);
+                    pig.discard();
+                    deck.remove(space);
+                };
+                helper.runAfterDelay(5, () -> {
+                    boolean heldAtRest = com.voidreclaimer.space.hold.Holds.isHeld(pig);
+                    HeldDecks.setMoving(deck, 1.5, Vec3.ZERO);
+                    helper.runAfterDelay(100, () -> {
+                        com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(pig);
+                        String facts = hold == null ? "not held, at " + deck.ship().logicalPose().transformPositionInverse(pig.position())
+                                : "held by " + (hold.ship.equals(deck.ship().getUniqueId()) ? "the deck" : "another frame") + ", up " + hold.up
+                                        + ", feet " + hold.feet + ", standing " + hold.grounded;
+                        // On a wall: its up level and toward the axis, its feet on that wall's inner face, 3.5 out from the middle. Its
+                        // exact up is toward the axis, so off the wall's middle it tilts, its box meets the wall corner first and its
+                        // middle rests that much higher (as on a tilted deck, Holds.BOOTS_REACH): half its width by the tilt. The drift
+                        // usually carries it into a corner of this square room, the furthest place from the axis, where it keeps its
+                        // face (HoldRule.spinUp) and stands tilted 45 degrees against both walls: measured 0.49 over, so 0.05 is allowed.
+                        Vec3 out = hold == null ? Vec3.ZERO : hold.feet.subtract(deck.local(0.0, 0.0, 0.0));
+                        double far = hold == null ? 0.0 : -out.dot(Vec3.atLowerCornerOf(hold.up.getNormal()));
+                        double aside = Math.sqrt(Math.max(0.0, out.x * out.x + out.z * out.z - far * far));
+                        double rise = 3.5 - far;
+                        boolean onTheRim = hold != null && hold.ship.equals(deck.ship().getUniqueId()) && hold.up.getAxis().isHorizontal() && hold.grounded
+                                && rise >= -0.02 && rise <= 0.05 + pig.getBbWidth() / 2.0 * aside / Math.max(far, 1.0);
+                        String seen = facts + ", " + rise + " over the wall, " + aside + " aside";
+                        var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship());
+                        org.joml.Vector3d spin = handle.getAngularVelocity(new org.joml.Vector3d());
+                        handle.addLinearAndAngularVelocity(new org.joml.Vector3d(), new org.joml.Vector3d(spin).mul(-0.97));
+                        helper.runAfterDelay(10, () -> {
+                            boolean stillHeld = com.voidreclaimer.space.hold.Holds.isHeld(pig);
+                            clean.run();
+                            helper.assertTrue(!heldAtRest, "a pig over a deck at rest, with no field, was held");
+                            helper.assertTrue(onTheRim, "the spinning deck did not stand the pig on a wall of its rim: " + seen);
+                            helper.assertTrue(!stillHeld, "the pig is still held with the deck spun down under the threshold");
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /** Watches the ships near {@code player} for {@code ticks} ticks, as a body's own tick does, then runs {@code then}. */
     private static void watch(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, int ticks, Runnable then) {
         com.voidreclaimer.body.ShipMotion.watch(player);
