@@ -44,7 +44,7 @@ public final class HoldReadout {
         out.add("  standing " + (hold.grounded ? "yes" : "no") + (hold.ground == null ? "" : String.format(Locale.ROOT, ", pressed onto a face %s (%.2f° off its up)",
                 vec(hold.ground), degrees(hold.ground, hold.exactUp))));
         if (hold.sweptUp != null && hold.sweptUp.distanceToSqr(hold.exactUp) > 1.0E-18) {
-            out.add(String.format(Locale.ROOT, "  its box is still turning: at %s, %.2f° from its exact up", vec(hold.sweptUp), degrees(hold.sweptUp, hold.exactUp)));
+            out.add(String.format(Locale.ROOT, "  its box stands along %s, %.2f° from its exact up (still turning, or at the up its client turned to)", vec(hold.sweptUp), degrees(hold.sweptUp, hold.exactUp)));
         }
         if (hold.look != null) {
             out.add(String.format(Locale.ROOT, "  look in the frame: yaw %.1f, pitch %.1f", hold.look.yaw(), hold.look.pitch()));

@@ -7,6 +7,7 @@ import com.voidreclaimer.space.GravityField;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class HoldRuleTest {
@@ -173,5 +174,18 @@ class HoldRuleTest {
             org.joml.Vector3d bodyUp = HoldRule.frameTurn(new org.joml.Quaterniond(), up).transform(new org.joml.Vector3d(0, 1, 0));
             assertEquals(0.0, bodyUp.distance(up.getStepX(), up.getStepY(), up.getStepZ()), 1.0E-9, "the body's up is the frame's, " + up);
         }
+    }
+
+    @Test
+    void theClientsSweptUpIsTakenOnlyNearTheServersOwn() {
+        Vec3 exact = new Vec3(0, 1, 0);
+        Vec3 near = new Vec3(0, Math.cos(0.3), Math.sin(0.3));
+        assertEquals(near, HoldRule.claimedUp(near, exact), "an up 17 degrees off is the client's turn of a bunched move");
+        Vec3 far = new Vec3(0, Math.cos(0.4), Math.sin(0.4));
+        assertEquals(exact, HoldRule.claimedUp(far, exact), "an up 23 degrees off is not taken");
+        assertEquals(exact, HoldRule.claimedUp(null, exact), "a move with no swept up");
+        assertEquals(exact, HoldRule.claimedUp(near.scale(1.01), exact), "an up that is not a unit vector");
+        assertEquals(exact, HoldRule.claimedUp(new Vec3(Double.NaN, 1, 0), exact), "NaN");
+        assertEquals(exact, HoldRule.claimedUp(new Vec3(0, Double.POSITIVE_INFINITY, 0), exact), "infinity");
     }
 }

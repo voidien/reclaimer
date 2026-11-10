@@ -782,7 +782,7 @@ public final class Holds {
         place(player, pose, hold, true);
         if (player.level().isClientSide()) {
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                    new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity));
+                    new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity, hold.sweptUp));
         }
     }
 
@@ -995,9 +995,16 @@ public final class Holds {
             correct(player, hold);
             return;
         }
+        if (!hold.ship.equals(payload.ship()) || hold.up != payload.up()) {
+            // A move still on its way from the frame the body just left: refused before its up can touch the new hold's box, which
+            // starts at the server's own exact up, as the client's new hold does.
+            correct(player, hold);
+            return;
+        }
         if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
-            // The client turned its box before it moved (turnedSweep): the claim is from where that left it.
-            turnBox(player, hold);
+            // The client turned its box before it moved (turnedSweep): the claim is from where that left it. It says which up it turned
+            // to: the server's own exact up is from its last tick, a move behind when moves come bunched.
+            turnBox(player, hold, HoldRule.claimedUp(payload.sweptUp(), hold.exactUp));
         }
         // So did its push out of the world's blocks (worldSweep): measured from where that left it too.
         pushFromWorld(player, hold, boxUp(hold));
@@ -1006,7 +1013,7 @@ public final class Holds {
         long tick = player.level().getGameTime();
         hold.banked = Math.min(MOST_BANKED, hold.banked + MOST_MOVE * Math.max(0L, tick - hold.bankedTick));
         hold.bankedTick = tick;
-        if (!hold.ship.equals(payload.ship()) || hold.up != payload.up() || claimed.length() > MOST_MOVE || claimed.length() > hold.banked) {
+        if (claimed.length() > MOST_MOVE || claimed.length() > hold.banked) {
             correct(player, hold);
             return;
         }
@@ -1277,7 +1284,8 @@ public final class Holds {
     private static Vec3 turnedSweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove, boolean claim) {
         double width = entity.getBbWidth();
         double height = entity.getBbHeight();
-        Vec3 up = turnBox(entity, hold);
+        // A claim's box was turned already, as its client turned it (acceptMove): a second turn here would be one the client never made.
+        Vec3 up = claim && hold.sweptUp != null ? hold.sweptUp : turnBox(entity, hold, hold.exactUp);
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
         List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
         if (!world.isEmpty()) {
@@ -1307,22 +1315,23 @@ public final class Holds {
     }
 
     /**
-     * Turns the box of a body off its face's axis to its exact up before it moves: pushed clear of what its corners would dip into
+     * Turns the box of a body off its face's axis to {@code target}, its exact up (or the up a player's client says it turned to,
+     * {@link HoldRule#claimedUp}), before it moves: pushed clear of what its corners would dip into
      * ({@link TurnedSweep#turnPush}). Where the whole turn needs more push than that allows, it turns half or a quarter of the way this
      * tick and the rest on later ones; where none of those fits, its box keeps the up it had until it can. A new hold's box is taken as
      * already at its exact up. Returns the up its box has now. The server runs it before it measures a player's move claim
      * ({@link #acceptMove}), as the client ran it before that move, so the push counts once.
      */
-    private static Vec3 turnBox(Entity entity, Hold hold) {
-        Vec3 up = hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
+    private static Vec3 turnBox(Entity entity, Hold hold, Vec3 target) {
+        Vec3 up = hold.sweptUp == null ? target : hold.sweptUp;
         // A turn smaller than TurnedSweep's own "on the axis" is none: a moving ship's pose changes the up in its last bits every tick.
-        if (up.distanceToSqr(hold.exactUp) > TURN_OVER * TURN_OVER) {
+        if (up.distanceToSqr(target) > TURN_OVER * TURN_OVER) {
             double width = entity.getBbWidth();
             double height = entity.getBbHeight();
             AABB around = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds()
-                    .minmax(TurnedSweep.bodyBox(hold.exactUp, hold.feet, width, height).bounds());
+                    .minmax(TurnedSweep.bodyBox(target, hold.feet, width, height).bounds());
             List<AABB> parts = parts(entity.level(), around.inflate(com.voidreclaimer.body.BodyBoxes.MOST_PUSH + 0.1));
-            Vec3 to = hold.exactUp;
+            Vec3 to = target;
             for (int tries = 0; tries < 3; tries++) {
                 java.util.Optional<Vec3> push = TurnedSweep.turnPush(up, to, hold.feet, width, height, parts);
                 if (push.isPresent()) {

@@ -502,6 +502,88 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * Moves that come bunched (a server stall): the server's own exact up is from its last tick, behind the up the client's box turned
+     * to for the later moves. Each move says which up that was ({@code HeldMovePayload.sweptUp}), and the server turns to it, so every
+     * claim is taken as it came and none is sent back. An up too far from the server's own is not taken: its box turns to its own.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_player_swept_up")
+    public static void theServerTurnsItsBoxToTheUpABunchedMoveSays(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(326_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 start = deck.local(0.0, 0.0, 0.0);
+                ServerPlayer player = playerAt(helper, deck, start);
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                Hold hold = Holds.of(player);
+                double width = player.getBbWidth();
+                double height = player.getBbHeight();
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, start, Vec3.ZERO));
+                Vec3 feet = start;
+                Vec3 up = new Vec3(0, 1, 0);
+                double pushed = 0.0;
+                boolean allTurned = true;
+                for (int i = 1; i <= 12; i++) {
+                    double lean = 0.05 * i;
+                    Vec3 next = new Vec3(0.0, Math.cos(lean), Math.sin(lean));
+                    net.minecraft.world.phys.AABB around = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, feet, width, height).bounds()
+                            .minmax(com.voidreclaimer.space.hold.TurnedSweep.bodyBox(next, feet, width, height).bounds()).inflate(0.5);
+                    java.util.Optional<Vec3> push = com.voidreclaimer.space.hold.TurnedSweep.turnPush(up, next, feet, width, height,
+                            Holds.parts(space, around));
+                    if (push.isEmpty()) {
+                        allTurned = false;
+                        break;
+                    }
+                    feet = feet.add(push.get());
+                    pushed += push.get().length();
+                    up = next;
+                    // The server ticks once for every three of the client's moves: its exact up is up to two turns behind.
+                    if (i % 3 == 1) {
+                        hold.exactUp = next;
+                    }
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO, up));
+                }
+                double off = hold.feet.distanceTo(feet);
+                String facts = String.format(Locale.ROOT, "turned each time %s, pushed %.4f in all; the server's feet %.6f off the last claim, standing %s, "
+                        + "%d sent back", allTurned, pushed, off, hold.grounded, told.size());
+                boolean taken = off <= 1.0E-6 && told.isEmpty() && hold.grounded;
+                // An up 30 degrees from the server's own: not taken.
+                Vec3 far = new Vec3(0.0, Math.cos(lean(hold.exactUp) + 0.52), Math.sin(lean(hold.exactUp) + 0.52));
+                Vec3 exact = hold.exactUp;
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, hold.feet, Vec3.ZERO, far));
+                double kept = Holds.boxUp(hold).distanceTo(exact);
+                facts += String.format(Locale.ROOT, "; after an up 30 degrees off, its box's up %.6f from its own exact up", kept);
+                // A move still on its way from the frame the body just left (another face here): its up must not touch the new hold's box.
+                Holds.release(player);
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                Hold fresh = Holds.of(player);
+                Vec3 own = new Vec3(0.0, Math.cos(0.3), Math.sin(0.3));
+                fresh.exactUp = own;
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.NORTH, fresh.feet, Vec3.ZERO,
+                        new Vec3(0.0, Math.cos(0.2), Math.sin(0.2))));
+                double stale = Holds.boxUp(fresh).distanceTo(own);
+                facts += String.format(Locale.ROOT, "; after a move for another face, a new hold's box %.6f from its own exact up", stale);
+                VoidReclaimer.LOGGER.info("HOLD swept up: {}", facts);
+                Holds.release(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(allTurned && pushed > 0.1, "the client's box did not turn as the test meant: " + facts);
+                helper.assertTrue(taken, "the server did not take the bunched claims as they came: " + facts);
+                helper.assertTrue(kept < 1.0E-9, "the server took an up far from its own: " + facts);
+                helper.assertTrue(stale < 1.0E-9, "a move for another frame turned the new hold's box: " + facts);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** The angle of an up in the Y-Z plane off Y, in radians. */
+    private static double lean(Vec3 up) {
+        return Math.atan2(up.z, up.y);
+    }
+
+    /**
      * Plan step 2.4: on a deck that spins and drifts, a held player's walk, claimed tick by tick in the ship's coordinates, is taken
      * whole and never sent back, whatever the deck did in the world between claims; the server places it on the deck by its own pose;
      * and a claim into the deck while it moves still stops at the deck.
