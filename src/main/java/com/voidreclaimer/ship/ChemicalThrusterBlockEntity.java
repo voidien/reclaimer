@@ -34,6 +34,9 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
     /** A Helm's throttle, or -1 when redstone decides; it holds for the game tick it was set in and the next, whatever the tick order. */
     private double commanded = -1;
     private long commandedAt = Long.MIN_VALUE;
+    /** The game tick it last fired in, and the fuel that took in mB: a Helm's command later in that tick fires it again. */
+    private long firedAt = Long.MIN_VALUE;
+    private double lastBurn;
     private volatile double force;
     /** On a client, the throttle it fires at as the server said, in percent, or -1 when it isn't firing: a Helm's command is the server's alone. */
     private int firingSeen = -1;
@@ -90,6 +93,12 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
     public void setCommandedThrottle(double throttle) {
         commanded = Math.max(0.0, Math.min(1.0, throttle));
         commandedAt = level == null ? 0 : level.getGameTime();
+        // A thruster that ticked before its Helm this tick has fired on last tick's command. It fires again on this one, so every
+        // thruster of a ship answers the Helm in the same tick whatever the tick order: a turn hold asking a tick late never settles.
+        if (level != null && !level.isClientSide && firedAt == commandedAt) {
+            burnDebt -= lastBurn;
+            fire();
+        }
     }
 
     /** Force at full throttle with the fuel and spin it has. */
@@ -118,6 +127,13 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         if (tank.getCapacity() != Config.THRUSTER_TANK.get()) {
             tank.setCapacity(Config.THRUSTER_TANK.get());
         }
+        firedAt = level.getGameTime();
+        fire();
+    }
+
+    /** Sets the force for the throttle it has now, and burns the fuel for it. */
+    private void fire() {
+        lastBurn = 0.0;
         ThrusterFuel fuel = fuelOf(tank.getFluid());
         double throttle = throttle();
         double spin = MachineMath.progressPerTick(getSpeed(), Config.MACHINE_MIN_RPM.get());
@@ -125,7 +141,8 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
             force = 0.0;
             return;
         }
-        burnDebt += ThrusterMath.burn(fuel.burn(), throttle, spin);
+        lastBurn = ThrusterMath.burn(fuel.burn(), throttle, spin);
+        burnDebt += lastBurn;
         int whole = (int) Math.floor(burnDebt);
         if (whole > 0) {
             burnDebt -= tank.drain(whole, IFluidHandler.FluidAction.EXECUTE).getAmount();

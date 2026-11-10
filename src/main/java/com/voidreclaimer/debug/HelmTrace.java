@@ -39,7 +39,7 @@ public final class HelmTrace {
 
     /**
      * Ticks from a wanted turn to the ship's spin changing, on the axis that moved most: the offset where the two line up best.
-     * Negative when the ship has hardly moved.
+     * Negative when the ship's spin has hardly changed: at rest, or turning steadily.
      */
     public int lag() {
         int axis = busiestAxis();
@@ -98,7 +98,7 @@ public final class HelmTrace {
         lines.add("Real spin now, degrees a second: " + three(last.spin(), "%.1f"));
         lines.add("Authority, degrees a second squared: " + three(authority, "%.0f"));
         int lag = lag();
-        lines.add(lag < 0 ? "Lag: the ship has hardly moved, turn it and ask again" : "Lag: about " + lag + " ticks from asking to turning");
+        lines.add(lag < 0 ? "Lag: the spin has hardly changed, change the turn and ask again" : "Lag: about " + lag + " ticks from asking to turning");
         return lines;
     }
 

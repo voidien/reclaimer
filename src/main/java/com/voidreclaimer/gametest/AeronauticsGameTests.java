@@ -45,6 +45,8 @@ public final class AeronauticsGameTests {
     private static final int HOLD_TICKS = 160;
     /** How long a turn test steers before it reads where the ship points. */
     private static final int TURN_TICKS = 60;
+    /** Too few ticks for a ship to reach the mouse's rate: its spin is still building. */
+    private static final int BUILDING_TICKS = 8;
     private static final String[] lastReadout = {""};
     private static final double STOPPED_SPIN = 0.15;
     private static final int SETTLE_TICKS = 10;
@@ -1419,13 +1421,16 @@ public final class AeronauticsGameTests {
         helper.succeed();
     }
 
-    /** The debug readout on a ship that has turned: it has to say something a person can tune from. */
+    /**
+     * The debug readout on a ship that is turning: it has to say something a person can tune from. Read while the spin still builds: a
+     * ship that has reached the mouse's rate spins steadily, and a steady spin has no lag to measure.
+     */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void theHelmDebugReadoutSaysWhatHappened(GameTestHelper helper) {
         BlockPos pos = new BlockPos(152_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
-        turnTest(helper, pos, TURN_TICKS,
+        turnTest(helper, pos, BUILDING_TICKS,
                 player -> {
                     player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f));
                     if (player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat && space.getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) {
@@ -1439,7 +1444,11 @@ public final class AeronauticsGameTests {
                 });
     }
 
-    /** The review's case: with both engines wide open on W, a turn has to throttle one back, and this ship has nothing else to turn with. */
+    /**
+     * The review's case: with both engines wide open on W, a turn has to throttle one back, and this ship has nothing else to turn with.
+     * Twenty ticks at 3 degrees: a ship that follows the mouse for {@link #TURN_TICKS} comes half round, its nose off east again, and
+     * its engines, which push a little under its middle, have pitched it over by then with nothing to stop them.
+     */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void theMouseStillTurnsAShipUnderFullThrust(GameTestHelper helper) {
         BlockPos pos = new BlockPos(150_000, 200, 3_000);
@@ -1467,7 +1476,7 @@ public final class AeronauticsGameTests {
                     nameShip(server, space, pos);
                     ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
                     var ship = shipNamed(space, pos);
-                    whenAboardTicks(helper, space, pos, 0, () -> eachTick(helper, TURN_TICKS, () -> player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f)), () -> {
+                    whenAboardTicks(helper, space, pos, 0, () -> eachTick(helper, 20, () -> player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f)), () -> {
                         org.joml.Vector3d nose = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 0, -1));
                         removeShip(server, space, pos);
                         TestPlayers.remove(player);
@@ -1637,6 +1646,103 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /**
+     * The holds settle a ship whatever order its blocks tick in. On this rig some thrusters tick before the Helm, and they used to fire on
+     * its command a tick late: the turn hold, which asks for exactly what stops the spin in one tick, then rocked the ship at 0.2 to 0.3
+     * radians a second for as long as it was on. The shove comes 5 ticks after the pilot sits, as it did when that was found.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theHoldsSettleAShipWhateverItsTickOrder(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(89_750, 200, 3_000);
+        double[] worst = {0.0};
+        holdShip(helper, pos, true, (player, ship) -> helper.runAfterDelay(5, () -> {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
+            // The last two seconds before the rig ends: a rocking ship passes through no spin twice a swing, so one reading could miss it.
+            helper.runAfterDelay(HOLD_TICKS - 50, () -> eachTick(helper, 40,
+                    () -> worst[0] = Math.max(worst[0], body.getAngularVelocity(new org.joml.Vector3d()).length()), () -> {}));
+        }), log -> {
+            if (Double.isNaN(linearSpeed(log))) {
+                helper.fail("lost the ship: " + log);
+            } else if (worst[0] > 0.05) {
+                helper.fail("the turn hold left the ship rocking at up to " + worst[0] + " radians a second");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * A thruster that has already ticked when its Helm tells it a throttle fires on that at once, and pays for that and nothing else: the
+     * push the next physics step gives is the one the Helm asked for this tick, whatever order the blocks tick in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void anElectricThrusterToldAfterItsTickFiresOnThat(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_750, 200, 3_000);
+        String[] wrong = {null};
+        holdShip(helper, pos, false, (player, ship) -> {
+            ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+            var thruster = (com.voidreclaimer.ship.ElectricThrusterBlockEntity) com.voidreclaimer.ship.Ships.thrustersOf(space, ship).get(0);
+            thruster.setCommandedThrottle(0.0);
+            com.voidreclaimer.ship.ElectricThrusterBlockEntity.serverTick(space, thruster.getBlockPos(), thruster.getBlockState(), thruster);
+            int before = thruster.storedEnergy();
+            double full = thruster.maxForce();
+            thruster.setCommandedThrottle(1.0);
+            int cost = before - thruster.storedEnergy();
+            if (thruster.force() != full || full <= 0.0 || cost <= 0) {
+                wrong[0] = "told full throttle after its tick it pushes " + thruster.force() + " of " + full + " for " + cost + " FE";
+                return;
+            }
+            thruster.setCommandedThrottle(1.0);
+            if (before - thruster.storedEnergy() != cost) {
+                wrong[0] = "told twice in a tick it paid " + (before - thruster.storedEnergy()) + " FE, not " + cost;
+                return;
+            }
+            thruster.setCommandedThrottle(0.0);
+            if (thruster.force() != 0.0 || thruster.storedEnergy() != before) {
+                wrong[0] = "told to stop in the same tick it pushes " + thruster.force() + " and is out " + (before - thruster.storedEnergy()) + " FE";
+            }
+        }, log -> {
+            helper.assertTrue(wrong[0] == null, String.valueOf(wrong[0]));
+            helper.succeed();
+        });
+    }
+
+    /** The same for a Chemical Thruster, which pays in fuel. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aChemicalThrusterToldAfterItsTickFiresOnThat(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(91_250, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            thrusterHull(server, space, pos, true, false, new ArrayList<>());
+            // The motor's spin takes a few ticks to reach the thruster.
+            helper.runAfterDelay(20, () -> {
+                var thruster = (com.voidreclaimer.ship.ChemicalThrusterBlockEntity) space.getBlockEntity(pos);
+                thruster.setCommandedThrottle(0.0);
+                thruster.tick();
+                int before = thruster.tank().getFluidAmount();
+                double full = thruster.maxForce();
+                double burn = thruster.tank().getFluid().getFluidHolder().getData(com.voidreclaimer.registry.ModDataMaps.THRUSTER_FUEL).burn();
+                thruster.setCommandedThrottle(1.0);
+                double pushed = thruster.force();
+                // Told a thousand times in one tick, it has burned one tick's fuel.
+                for (int i = 0; i < 1000; i++) {
+                    thruster.setCommandedThrottle(1.0);
+                }
+                int burned = before - thruster.tank().getFluidAmount();
+                thruster.setCommandedThrottle(0.0);
+                double stopped = thruster.force();
+                clearArea(server, space, pos);
+                helper.assertTrue(full > 0.0 && pushed == full, "told full throttle after its tick it pushes " + pushed + " of " + full);
+                helper.assertTrue(burned <= Math.ceil(burn) + 1, "told a thousand times in a tick it burned " + burned + " mB at " + burn + " a tick");
+                helper.assertTrue(stopped == 0.0, "told to stop in the same tick it still pushes " + stopped);
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void withTheHoldsOffAShovedShipKeepsGoing(GameTestHelper helper) {
         BlockPos pos = new BlockPos(90_000, 200, 3_000);
@@ -1722,8 +1828,8 @@ public final class AeronauticsGameTests {
 
     /**
      * The holds ship with its holds on, and a block of stone assembled 9 blocks to its east and sent north at 2 blocks a second. These
-     * tests read the speed only: on this rig the turn hold can settle into a rocking of 0.2 radians a second (see the known issue in
-     * {@code docs/progress/helm-match-speed.md}), matching or not, and {@link #theHoldsStopAShovedAndSpinningShip} is the test of the spin.
+     * tests read the speed only: {@link #theHoldsStopAShovedAndSpinningShip} and {@link #theHoldsSettleAShipWhateverItsTickOrder} are the
+     * tests of the spin.
      */
     private static void matchShip(GameTestHelper helper, BlockPos pos, boolean match, Ended then) {
         MinecraftServer server = helper.getLevel().getServer();
