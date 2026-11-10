@@ -291,4 +291,21 @@ class ThrustAllocatorTest {
         List<Thruster> jets = List.of(at(0, 0, -3, 0, -1, 0), at(0, 0, -1.5, 0, -1, 0), at(0, 0, -0.75, 0, -1, 0));
         assertArrayEquals(new double[] {0.4, 0.4, 0.2}, ThrustAllocator.throttles(jets, FRAME, new Vector3d(), new Vector3d(-0.4, 0, 0)), EPS);
     }
+
+    @Test
+    void onlyTheSlowAxesOfADriftAreTakenOff() {
+        // East is slow and so is up; north is still too fast, and its being fast does not keep the others waiting.
+        Vector3d slow = ThrustAllocator.slowAxes(new Vector3d(0.04, -0.09, -0.3), 0.1);
+        assertEquals(0.04, slow.x, EPS);
+        assertEquals(-0.09, slow.y, EPS);
+        assertEquals(0.0, slow.z, EPS);
+        assertEquals(0.0, ThrustAllocator.slowAxes(new Vector3d(0.1, -0.1, 2), 0.1).length(), EPS, "at the band is not under it");
+    }
+
+    @Test
+    void theTakeOffReachesUpToWhereTheHoldsPushForSure() {
+        // At the edge of the take-off band the dampener asks a thruster for twice what it opens for, or more.
+        assertTrue(HelmBlockEntity.TAKE_OFF_BAND / HelmBlockEntity.HOLD_RAMP >= 2 * ThrustAllocator.DEAD_ZONE);
+        assertTrue(HelmBlockEntity.TAKE_OFF_BAND > HelmBlockEntity.HOLD_DEADBAND);
+    }
 }

@@ -149,6 +149,13 @@ public final class ThrustAllocator {
         return new Vector3d(change[0], change[1], change[2]);
     }
 
+    /** {@code velocityShipFrame} on the axes where it is slower than {@code band}, and nothing on the others. */
+    public static Vector3d slowAxes(Vector3dc velocityShipFrame, double band) {
+        return new Vector3d(Math.abs(velocityShipFrame.x()) < band ? velocityShipFrame.x() : 0.0,
+                Math.abs(velocityShipFrame.y()) < band ? velocityShipFrame.y() : 0.0,
+                Math.abs(velocityShipFrame.z()) < band ? velocityShipFrame.z() : 0.0);
+    }
+
     /** Which of the six pushes the ship can make at all: {forward, back, right, left, up, down} as the best force fraction. */
     public static double[] translationCoverage(List<Thruster> thrusters, Frame frame) {
         Vector3dc[] dirs = {frame.forward(), new Vector3d(frame.forward()).negate(), frame.right(), new Vector3d(frame.right()).negate(),
