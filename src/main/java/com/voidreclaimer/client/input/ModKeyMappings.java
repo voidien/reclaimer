@@ -80,6 +80,9 @@ public final class ModKeyMappings {
     /** No default key: choosing how the Helm steers is a setting, not something to press by accident in flight. */
     public static final KeyMapping TOGGLE_AIM_STEERING = new KeyMapping("key.void_reclaimer.toggle_aim_steering",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+    /** At the Helm: its parking hold, which holds the vessel still while nobody sits in it (P by default). */
+    public static final KeyMapping TOGGLE_PARKING_HOLD = new KeyMapping("key.void_reclaimer.toggle_parking_hold",
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, CATEGORY);
     public static final KeyMapping FREE_LOOK = new KeyMapping("key.void_reclaimer.free_look",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
@@ -143,6 +146,7 @@ public final class ModKeyMappings {
         event.register(PHOTO_MODE);
         event.register(ASSEMBLY);
         event.register(TOGGLE_RCS_LOCK);
+        event.register(TOGGLE_PARKING_HOLD);
         event.register(TOGGLE_AIM_STEERING);
         event.register(FREE_LOOK);
         event.register(LEAVE_SEAT);

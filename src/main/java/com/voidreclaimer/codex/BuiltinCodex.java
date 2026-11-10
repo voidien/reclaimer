@@ -85,7 +85,7 @@ public final class BuiltinCodex {
         map.put(TETHER, entry(TETHER, SELF, Milestones.FIRST_STRUCTURE, 80, "tether_anchor", List.of("key.void_reclaimer.recall"), null,
                 "tether_anchor", "key.void_reclaimer.recall"));
         map.put(MACHINES, entry(MACHINES, MAKING, Milestones.DIVERSIFIED, 90, "electrolyzer", List.of(), "electrolyzer", "electrolyzer"));
-        map.put(HELM, entry(HELM, VESSELS, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock",
+        map.put(HELM, entry(HELM, VESSELS, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock", "key.void_reclaimer.toggle_parking_hold",
                 "key.void_reclaimer.toggle_aim_steering", "key.void_reclaimer.free_look", "key.void_reclaimer.leave_seat"), "helm", "helm",
                 with(MOVE, "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat",
                         "key.void_reclaimer.free_look")));

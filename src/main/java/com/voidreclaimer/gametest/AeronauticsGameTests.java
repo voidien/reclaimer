@@ -1653,6 +1653,51 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * The parking hold: the pilot, whose own dampener and RCS lock are off, turns it on and gets up, and the empty Helm stops the shoved
+     * and spinning ship by itself.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aParkedHelmStopsItsEmptyShip(GameTestHelper helper) {
+        emptyShip(helper, new BlockPos(89_500, 200, 3_000), true, log -> {
+            double speed = linearSpeed(log), spin = angularSpeed(log);
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed > STOPPED || spin > STOPPED_SPIN) {
+                helper.fail("the parked Helm did not stop its empty ship: speed " + speed + ", spin " + spin + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Without the parking hold an empty ship coasts, as it always has, whatever its last pilot's holds were. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void anEmptyShipNotParkedKeepsGoing(GameTestHelper helper) {
+        emptyShip(helper, new BlockPos(90_500, 200, 3_000), false, log -> {
+            double speed = linearSpeed(log), spin = angularSpeed(log);
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed < 1.0 || spin < 0.3) {
+                helper.fail("something slowed an empty ship that was not parked: speed " + speed + ", spin " + spin + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** The holds ship, its pilot gone before the shove; {@code parked} is whether they flipped the Helm's parking hold first, as the key does. */
+    private static void emptyShip(GameTestHelper helper, BlockPos pos, boolean parked, java.util.function.Consumer<List<String>> then) {
+        holdShip(helper, pos, !parked, (player, ship) -> {
+            com.voidreclaimer.ship.HelmBlockEntity helm = parked ? com.voidreclaimer.ship.HelmBlockEntity.togglePark(player) : null;
+            if (parked && (helm == null || !helm.parked())) {
+                helper.fail("the seated pilot could not turn the parking hold on");
+            }
+            player.stopRiding();
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
+        }, then);
+    }
+
+    /**
      * A ship drifting and turning slower than the holds' dead band, its pilot seated with the dampener and the RCS lock on: the holds
      * don't push, so the Helm takes the drift off itself (the precision corrector would keep a drifting ship awake), and once Sable puts
      * the ship to sleep the ship layer, told the Helm holds it still, lets it rest rather than keeping it moving.

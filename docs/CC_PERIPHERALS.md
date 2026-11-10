@@ -125,11 +125,13 @@ Read-only. A computer sets the throttle the way a player does: with redstone (`r
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Helm (`HelmPeripheral`)
-Read-only: a computer cannot take the stick.
+A computer cannot take the stick; it can set the parking hold.
 
 | Function | Returns |
 |---|---|
 | `isOnShip()` | whether the Helm is built into a ship |
+| `isParked()` | whether the parking hold is on: the Helm holds its vessel still while nobody sits in it |
+| `setParked(on)` | turns the parking hold on or off |
 | `getPilot()` | the pilot's name, or nil |
 | `getThrusterCount()` | thrusters the Helm found on its ship |
 | `getTranslation()` | how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }` |
