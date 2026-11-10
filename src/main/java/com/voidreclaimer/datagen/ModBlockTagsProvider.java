@@ -54,6 +54,21 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // Earth's own ground, as it was made and as it heals; never anything a player puts down there.
         tag(ModBlocks.VILLAGE_CLEARS).addTag(net.minecraft.tags.BlockTags.DIRT).addTag(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 .addTag(net.minecraft.tags.BlockTags.SAND).add(net.minecraft.world.level.block.Blocks.GRAVEL, ModBlocks.ASHEN_SLAG.get());
+        // What Mag Boots hold to (held bodies plan step 4.1; the owner's answer of 2026-11-10: hull, metal, Create's casings, wrecks; not rock or ice).
+        var magnetic = tag(com.voidreclaimer.registry.ModTags.MAGNETIC).addTag(com.voidreclaimer.registry.ModTags.HULL_PLATING)
+                .add(ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get(), ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(),
+                        ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get())
+                .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.SCAFFOLD.get(), ModBlocks.PORTAL_FRAME.get())
+                .add(net.minecraft.world.level.block.Blocks.IRON_BLOCK, net.minecraft.world.level.block.Blocks.IRON_TRAPDOOR,
+                        net.minecraft.world.level.block.Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE, net.minecraft.world.level.block.Blocks.ANVIL,
+                        net.minecraft.world.level.block.Blocks.NETHERITE_BLOCK);
+        for (String metal : java.util.List.of("iron", "steel", "nickel", "cast_iron")) {
+            magnetic.addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/" + metal));
+        }
+        for (String casing : java.util.List.of("andesite_casing", "brass_casing", "copper_casing", "railway_casing", "shadow_steel_casing",
+                "refined_radiance_casing", "industrial_iron_block", "weathered_iron_block")) {
+            magnetic.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", casing));
+        }
         // Rock needs a drill, and these hold up a working machine or a way home.
         var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.

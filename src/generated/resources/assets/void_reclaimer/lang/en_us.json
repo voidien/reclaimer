@@ -1944,6 +1944,8 @@
   "void_reclaimer.configuration.bodyPushSpin.tooltip": "How much of a body's hit on a vessel acts where it lands, and so turns the vessel. The rest goes through the vessel's middle. 1 is all of it.\nDefault: 0.25",
   "void_reclaimer.configuration.bodyTurning": "Body turning",
   "void_reclaimer.configuration.bodyTurning.tooltip": "How big bodies turn with weight. The view turns at once and the body follows.",
+  "void_reclaimer.configuration.bootsEnergyCost": "Boots energy cost",
+  "void_reclaimer.configuration.bootsEnergyCost.tooltip": "Energy per second a body's Mag Boots use while they hold it to a magnetic block (#void_reclaimer:magnetic) where no field does. 0: they use none.\nDefault: 0.25",
   "void_reclaimer.configuration.boundary": "Boundary",
   "void_reclaimer.configuration.boundary.tooltip": "Soft push-back near the top and bottom of deep space.",
   "void_reclaimer.configuration.brakeEnergyCost": "Brake energy cost",

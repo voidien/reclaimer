@@ -37,7 +37,7 @@ public final class HoldReadout {
         SubLevel ship = Holds.ship(entity.level(), hold.ship);
         String shipName = Holds.isWorld(hold.ship) ? "the world's own frame" : ship == null ? hold.ship + " (not loaded)" : ship.getName() != null ? ship.getName() : hold.ship.toString();
         out.add(String.format(Locale.ROOT, "%s: held by %s, face %s, %s; pull %.4f b/t² (%.0f%% of normal)", name, shipName, hold.up.getName(),
-                hold.byRule ? "by the hold rule" : "by a command or test", hold.pull, 100.0 * hold.pull / com.voidreclaimer.space.GravityField.NORMAL) + carried);
+                hold.boots ? "by its Mag Boots" : hold.byRule ? "by the hold rule" : "by a command or test", hold.pull, 100.0 * hold.pull / com.voidreclaimer.space.GravityField.NORMAL) + carried);
         out.add(String.format(Locale.ROOT, "  exact up %s, %.2f° off the face", vec(hold.exactUp), degrees(hold.exactUp, hold.upVector())));
         out.add(String.format(Locale.ROOT, "  feet %s in its frame, speed %s (%.4f b/t), fall %.2f", vec(hold.feet), vec(hold.velocity), hold.velocity.length(),
                 hold.localFall));

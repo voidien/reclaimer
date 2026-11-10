@@ -51,6 +51,8 @@ public final class Hold {
     long boxUpTick = Long.MIN_VALUE;
     /** A held item or orb the frame has moved this tick: its own move is skipped until the tick ends. */
     boolean movedThisTick;
+    /** Its Mag Boots are what holds it this tick, no field ({@code Holds.bootsPull}): set by the rule each tick, on the server. Not saved. */
+    public boolean boots;
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
     public boolean byRule;
     /**

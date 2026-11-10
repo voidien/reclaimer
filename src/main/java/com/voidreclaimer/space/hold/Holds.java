@@ -436,12 +436,21 @@ public final class Holds {
         }
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
         List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
-        if (fields.isEmpty() && hold == null) {
+        boolean booted = on && bootsOn(entity);
+        if (fields.isEmpty() && hold == null && !booted) {
             return;
         }
         boolean may = on && eligible(entity);
         HoldRule.Frame frame = may
                 ? HoldRule.frameFor(pulls(level, fields, entity), hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull)) : null;
+        // Where no field holds it, its Mag Boots may (plan step 4.1): a field's own rule comes first.
+        HoldRule.Pull boots = frame == null && booted ? bootsPull(entity, hold) : null;
+        if (hold != null) {
+            hold.boots = boots != null;
+        }
+        if (boots != null) {
+            frame = new HoldRule.Frame(boots.ship(), boots.up(), boots.strength());
+        }
         if (frame == null) {
             if (hold != null && may && hold.fieldGrace > 0) {
                 // Taken again from the disk: its ship's field may not be back yet.
@@ -455,6 +464,7 @@ public final class Holds {
             hold.pull = frame.pull();
             hold.exactUp = frame.exact();
             hold.fieldGrace = 0;
+            bootsCost(entity, boots);
             return;
         }
         Pose3dc pose = pose(level, frame.ship());
@@ -469,7 +479,107 @@ public final class Holds {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
             release(entity, false);
         }
-        hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact()).byRule = true;
+        Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact());
+        taken.byRule = true;
+        taken.boots = boots != null;
+        bootsCost(entity, boots);
+    }
+
+    /** What holding boots use this tick: only once the hold stands, so a hold an addon refused costs nothing. */
+    private static void bootsCost(Entity entity, @Nullable HoldRule.Pull boots) {
+        if (boots != null && entity instanceof net.minecraft.server.level.ServerPlayer player) {
+            com.voidreclaimer.energy.Energy.consume(player, (float) (com.voidreclaimer.Config.BOOTS_ENERGY_COST.get() / 20.0));
+        }
+    }
+
+    /** The pull of Mag Boots toward the block they hold to, blocks per tick squared: normal gravity's, so a booted body walks as under it. */
+    public static final double BOOTS_PULL = com.voidreclaimer.space.GravityField.NORMAL;
+    /**
+     * How far under a free body's feet, along the surface's down, a magnetic block is taken hold of. A tilted deck meets its box's
+     * corner first, so its middle rests higher: {@link #bootsPull} adds that rise for the tilt.
+     */
+    public static final double BOOTS_REACH = 0.35;
+    /**
+     * How far past a booted body's own box, across the surface, its magnetic block may be and still hold it: it walks over one block
+     * that isn't magnetic (a window, a lamp, a shaft in a hull floor) and sneaks out over an edge without being thrown into space.
+     */
+    public static final double BOOTS_MARGIN = 0.5;
+    /** How far under a booted body's feet its magnetic block may be and still hold it: a step down a slab keeps it. */
+    public static final double BOOTS_KEEP = 0.75;
+    /** Rising off the surface faster than this, blocks per tick, a booted body has jumped: its boots let go. */
+    public static final double BOOTS_LET_GO = 0.2;
+
+    /**
+     * Whether {@code entity}'s Mag Boots are on (plan step 4.1): a player's body with legs whose thrusters are switched off (X on foot,
+     * {@code ThrusterFlight.switchedOff}), with energy for them, alive, not riding, flying as a spectator or in creative, asleep, tagged
+     * {@code #void_reclaimer:never_held} or carried by another mod. Fluids don't matter to them (the owner's answer of 2026-11-10: they
+     * stay locked in liquids), unlike a field's hold.
+     */
+    static boolean bootsOn(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player player && com.voidreclaimer.flight.ThrusterFlight.switchedOff(player)
+                && com.voidreclaimer.energy.Energy.canPowerSystems(player) && player.isAlive() && !player.isPassenger() && !player.isSpectator()
+                && !player.getAbilities().flying && !player.isSleeping() && !player.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD)
+                && !com.voidreclaimer.api.CarriedEntities.isCarried(player);
+    }
+
+    /**
+     * What {@code entity}'s Mag Boots hold it with where no field does, or null: toward a block tagged {@code #void_reclaimer:magnetic}
+     * under its feet. A body already held keeps its frame and face while such a block is within {@link #BOOTS_KEEP} under its feet and
+     * it hasn't jumped (rising faster than {@link #BOOTS_LET_GO} off the ground): it then leaves with its real speed, the deck's at that
+     * point and its jump. A free body is taken, feet first, by one within {@link #BOOTS_REACH}: the world's own under it, or a ship's,
+     * on the ship's face nearest the world's up. Call only where {@link #bootsOn}.
+     */
+    @Nullable
+    static HoldRule.Pull bootsPull(Entity entity, @Nullable Hold hold) {
+        Level level = entity.level();
+        double half = entity.getBbWidth() / 2.0;
+        if (hold != null) {
+            if (!hold.grounded && hold.velocity.dot(hold.upVector()) > BOOTS_LET_GO) {
+                return null;
+            }
+            return magneticUnder(level, hold.feet, hold.up, BOOTS_KEEP, half + BOOTS_MARGIN) ? new HoldRule.Pull(hold.ship, hold.up, BOOTS_PULL) : null;
+        }
+        Vec3 feet = entity.position();
+        if (magneticUnder(level, feet, Direction.UP, BOOTS_REACH, half)) {
+            return new HoldRule.Pull(WORLD, Direction.UP, BOOTS_PULL);
+        }
+        for (dev.ryanhcode.sable.companion.SubLevelAccess access : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level,
+                new dev.ryanhcode.sable.companion.math.BoundingBox3d(entity.getBoundingBox().inflate(BOOTS_REACH)))) {
+            if (!(access instanceof SubLevel ship) || ship(level, ship.getUniqueId()) != ship) {
+                continue;
+            }
+            Pose3dc pose = ship.logicalPose();
+            Vec3 away = pose.transformNormalInverse(new Vec3(0.0, 1.0, 0.0));
+            Direction up = HoldRule.nearestUp(away.x, away.y, away.z);
+            // Resting on a tilted deck its upright box touches by a corner: its middle is off the deck by half its width times the tilt's sine.
+            double cos = pose.transformNormal(HoldRule.axis(up)).normalize().y;
+            double rise = half * Math.sqrt(Math.max(0.0, 1.0 - cos * cos));
+            if (magneticUnder(level, pose.transformPositionInverse(feet), up, BOOTS_REACH + rise, half)) {
+                return new HoldRule.Pull(ship.getUniqueId(), up, BOOTS_PULL);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether a block tagged {@code #void_reclaimer:magnetic} is just under a body's feet or {@code reach} under them along {@code up}'s
+     * down, in a frame's coordinates: under its middle, or under the sides and corners of a square {@code half} to each side of it.
+     */
+    private static boolean magneticUnder(Level level, Vec3 feet, Direction up, double reach, double half) {
+        Vec3 axis = HoldRule.axis(up);
+        Vec3 one = HoldRule.axis(up.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP);
+        Vec3 other = axis.cross(one);
+        for (double depth : new double[] {GROUND_PROBE, reach}) {
+            Vec3 under = feet.subtract(axis.scale(depth));
+            for (int a = -1; a <= 1; a++) {
+                for (int b = -1; b <= 1; b++) {
+                    if (level.getBlockState(BlockPos.containing(under.add(one.scale(a * half)).add(other.scale(b * half)))).is(com.voidreclaimer.registry.ModTags.MAGNETIC)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static void letGo(Entity entity, Hold hold) {
