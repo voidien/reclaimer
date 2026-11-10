@@ -531,6 +531,23 @@ public final class ModCommands {
                                                 }))))
                         .then(Commands.literal("held")
                                 .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
+                                .then(Commands.literal("waiting")
+                                        .executes(ctx -> {
+                                            com.voidreclaimer.space.hold.HoldReadout.waiting(ctx.getSource().getLevel())
+                                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                            return com.voidreclaimer.space.hold.Holds.waiting(ctx.getSource().getLevel()).size();
+                                        }))
+                                .then(Commands.literal("forget")
+                                        .then(Commands.argument("targets", EntityArgument.entities())
+                                                .executes(ctx -> {
+                                                    int forgotten = 0;
+                                                    for (var entity : EntityArgument.getEntities(ctx, "targets")) {
+                                                        forgotten += com.voidreclaimer.space.hold.Holds.forgetWait(entity) ? 1 : 0;
+                                                    }
+                                                    int count = forgotten;
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(count + " waiting bodies let float free"), false);
+                                                    return count;
+                                                })))
                                 .then(Commands.argument("targets", EntityArgument.entities())
                                         .executes(ctx -> held(ctx.getSource(), EntityArgument.getEntities(ctx, "targets")))))
                         .then(Commands.literal("holdbodies")
