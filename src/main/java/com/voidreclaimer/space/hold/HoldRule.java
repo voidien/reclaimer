@@ -54,13 +54,42 @@ public final class HoldRule {
 
     /** {@code up} made unit long, or {@code face}'s axis where it has no length or isn't finite (a body at a point field's very centre). */
     public static Vec3 unitOr(Vec3 up, Direction face) {
+        return unitOr(up, axis(face));
+    }
+
+    /** {@code up} one long, or {@code other} where it has no length or isn't finite. */
+    public static Vec3 unitOr(Vec3 up, Vec3 other) {
         double length = up.length();
-        // NaN fails every comparison, so a NaN length falls to the face too.
+        // NaN fails every comparison, so a NaN length falls to the other too.
         if (!(length > 1.0E-9 && Double.isFinite(length))) {
-            return axis(face);
+            return other;
         }
         // One already unit long is kept as it is, so a saved up comes back to the bit.
         return Math.abs(length - 1.0) < 1.0E-12 ? up : up.scale(1.0 / length);
+    }
+
+    /**
+     * How far, in degrees, the up a player's client says its box turned to may be from the server's own exact up and still be taken
+     * ({@link #claimedUp}). Wide enough for moves that come bunched near a point field's middle (a sprint a block from it turns the up
+     * 16 degrees a tick); a box is swept among the blocks whatever its up, so a false one gains a lean of this much and no way through.
+     */
+    public static final double MOST_SWEPT_OFF = 20.0;
+
+    /**
+     * The up the server turns a held player's box to before it measures a move claim: {@code claimed}, the one its client turned to,
+     * where that is a finite unit vector within {@link #MOST_SWEPT_OFF} of {@code exact}, the server's own; {@code exact} otherwise.
+     */
+    public static Vec3 claimedUp(@Nullable Vec3 claimed, Vec3 exact) {
+        if (claimed == null) {
+            return exact;
+        }
+        double length = claimed.lengthSqr();
+        // NaN fails both comparisons.
+        if (!(Math.abs(length - 1.0) < 1.0E-6) || !(claimed.dot(exact) >= Math.cos(Math.toRadians(MOST_SWEPT_OFF)))) {
+            return exact;
+        }
+        // Exactly a unit vector, as a turned box's up has to be.
+        return unitOr(claimed, exact);
     }
 
     /** The frame that holds a body pulled by {@code pulls}, given the one holding it now, or null where no ship's field pulls it. */
