@@ -367,7 +367,8 @@ public final class Holds {
             return false;
         }
         List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(level, centre(player));
-        return !fields.isEmpty() && HoldRule.frameFor(pulls(level, fields, player), null) != null;
+        return !fields.isEmpty() && HoldRule.frameFor(pulls(level, fields, player), null) != null
+                || HoldRule.frameFor(spinPulls(level, player), null) != null;
     }
 
     /**
@@ -437,12 +438,14 @@ public final class Holds {
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
         List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
         boolean booted = on && bootsOn(entity);
-        if (fields.isEmpty() && hold == null && !booted) {
+        // A spinning ship's own pull (plan Phase 5): asked only where a field's and the boots' rules have nothing to say.
+        List<HoldRule.Pull> spun = on ? spinPulls(level, entity) : List.of();
+        if (fields.isEmpty() && hold == null && !booted && spun.isEmpty()) {
             return;
         }
         boolean may = on && eligible(entity);
-        HoldRule.Frame frame = may
-                ? HoldRule.frameFor(pulls(level, fields, entity), hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull)) : null;
+        HoldRule.Frame current = hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull);
+        HoldRule.Frame frame = may ? HoldRule.frameFor(pulls(level, fields, entity), current) : null;
         // Where no field holds it, its Mag Boots may (plan step 4.1): a field's own rule comes first.
         HoldRule.Pull boots = frame == null && booted ? bootsPull(entity, hold) : null;
         if (hold != null) {
@@ -450,6 +453,10 @@ public final class Holds {
         }
         if (boots != null) {
             frame = new HoldRule.Frame(boots.ship(), boots.up(), boots.strength());
+        }
+        if (frame == null && may && !spun.isEmpty()) {
+            // Last of the three: a field's rule, then the boots (they keep a body on a spinning deck), then the spin, to the rim.
+            frame = HoldRule.frameFor(spun, current);
         }
         if (frame == null) {
             if (hold != null && may && hold.fieldGrace > 0) {
@@ -759,6 +766,27 @@ public final class Holds {
     }
 
     /**
+     * What each spinning ship pulls {@code entity} with in its own frame (plan Phase 5, {@code SpinFields}): outward from its axis, so the
+     * body's up there is toward the axis, exactly, and the face of the ship nearest that.
+     */
+    private static List<HoldRule.Pull> spinPulls(Level level, Entity entity) {
+        List<com.voidreclaimer.space.SpinFields.Spun> spun = com.voidreclaimer.space.SpinFields.at(level, centre(entity));
+        if (spun.isEmpty()) {
+            return List.of();
+        }
+        List<HoldRule.Pull> out = new ArrayList<>();
+        for (com.voidreclaimer.space.SpinFields.Spun one : spun) {
+            Pose3dc pose = pose(level, one.ship());
+            if (pose == null) {
+                continue;
+            }
+            Vec3 away = pose.transformNormalInverse(one.pull().scale(-1.0));
+            out.add(new HoldRule.Pull(one.ship(), HoldRule.nearestUp(away.x, away.y, away.z), one.pull().length(), away));
+        }
+        return out;
+    }
+
+    /**
      * Sets a held body's up exactly ({@link Hold#exactUp}) from the fields of its own frame, its ship's pulling toward that face, as
      * the rule would ({@link HoldRule#frameFor}); left as it was where none of them reaches it now. The server's rule does this each tick
      * ({@link #decide}); a client does it before each move, so a body walking round a point field turns smoothly between the server's
@@ -769,6 +797,14 @@ public final class Holds {
         for (HoldRule.Pull pull : pulls(entity.level(), com.voidreclaimer.space.GravityFields.at(entity.level(), centre(entity)), entity)) {
             if (pull.ship().equals(hold.ship) && pull.up() == hold.up) {
                 own.add(pull);
+            }
+        }
+        if (own.isEmpty()) {
+            // No field of its frame reaches it: held by the ship's spin, as decide orders the three, its up is toward the axis.
+            for (HoldRule.Pull pull : spinPulls(entity.level(), entity)) {
+                if (pull.ship().equals(hold.ship) && pull.up() == hold.up) {
+                    own.add(pull);
+                }
             }
         }
         HoldRule.Frame frame = HoldRule.frameFor(own, null);

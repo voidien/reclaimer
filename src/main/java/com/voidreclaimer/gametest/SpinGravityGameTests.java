@@ -125,6 +125,63 @@ public final class SpinGravityGameTests {
         });
     }
 
+    /**
+     * Part 5.2b: a deck with a wall along each of two edges, spun about its up. A pig floating over the deck is taken into the ship's
+     * frame with its up toward the axis, falls outward and stands on the wall as on a floor. Spun down under the threshold, it is let go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aSpinningShipHoldsAPigToItsRim(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(335_800, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {
+                // A wall on the east edge and one on the west, so the centre of mass stays over the middle.
+                for (int side : new int[] {-4, 4}) {
+                    for (BlockPos at : BlockPos.betweenClosed(top.offset(side, 0, -4), top.offset(side, 3, 4))) {
+                        level.setBlock(at.immutable(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                Vec3 start = deck.world(deck.local(2.0, 1.5, 0.0));
+                var pig = net.minecraft.world.entity.EntityType.PIG.create(space);
+                pig.moveTo(start.x, start.y, start.z, 0f, 0f);
+                pig.goalSelector.removeAllGoals(goal -> true);
+                space.addFreshEntity(pig);
+                Runnable clean = () -> {
+                    com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                    com.voidreclaimer.space.hold.Holds.release(pig);
+                    pig.discard();
+                    deck.remove(space);
+                };
+                helper.runAfterDelay(5, () -> {
+                    boolean heldAtRest = com.voidreclaimer.space.hold.Holds.isHeld(pig);
+                    HeldDecks.setMoving(deck, 1.5, Vec3.ZERO);
+                    helper.runAfterDelay(100, () -> {
+                        com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(pig);
+                        String facts = hold == null ? "not held, at " + deck.ship().logicalPose().transformPositionInverse(pig.position())
+                                : "held by " + (hold.ship.equals(deck.ship().getUniqueId()) ? "the deck" : "another frame") + ", up " + hold.up
+                                        + ", feet " + hold.feet + ", standing " + hold.grounded;
+                        boolean onTheRim = hold != null && hold.ship.equals(deck.ship().getUniqueId()) && hold.up == net.minecraft.core.Direction.WEST
+                                && hold.grounded && Math.abs(hold.feet.x - deck.local(3.5, 0.0, 0.0).x) < 0.05;
+                        var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship());
+                        org.joml.Vector3d spin = handle.getAngularVelocity(new org.joml.Vector3d());
+                        handle.addLinearAndAngularVelocity(new org.joml.Vector3d(), new org.joml.Vector3d(spin).mul(-0.97));
+                        helper.runAfterDelay(10, () -> {
+                            boolean stillHeld = com.voidreclaimer.space.hold.Holds.isHeld(pig);
+                            clean.run();
+                            helper.assertTrue(!heldAtRest, "a pig over a deck at rest, with no field, was held");
+                            helper.assertTrue(onTheRim, "the spinning deck did not stand the pig on its east wall: " + facts);
+                            helper.assertTrue(!stillHeld, "the pig is still held with the deck spun down under the threshold");
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /** Watches the ships near {@code player} for {@code ticks} ticks, as a body's own tick does, then runs {@code then}. */
     private static void watch(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, int ticks, Runnable then) {
         com.voidreclaimer.body.ShipMotion.watch(player);
