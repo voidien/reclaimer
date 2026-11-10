@@ -755,6 +755,57 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * Plan steps 3.2d and 3.2e: a held Mech whose up leans off its face's axis looks about that up, so a level look lies across it, and
+     * as its up swings from one lean to another the look is carried with it by the least turn, not left at the same yaw in the new basis.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_look_lean")
+    public static void aLeaningLookIsLevelAcrossItsUpAndCarriedAsItTurns(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(331_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateX(Math.toRadians(30)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 from = new Vec3(0.6, 1.0, 0.0).normalize();
+                Vec3 to = new Vec3(0.0, 1.0, 0.6).normalize();
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.5, 0.5, 0.5));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL, from);
+                Hold hold = Holds.of(player);
+                hold.look = new FrameLook.Angles(0f, 0f);
+                helper.assertTrue(Holds.turnLook(player, 0.0, 0.0), "a Mech on foot on the deck did not look in its frame");
+                Vec3 began = FrameLook.look(FrameLook.basis(Direction.UP, from), 0f, 0f);
+                double[] offLevel = {0.0};
+                int swing = 40;
+                tick(helper, 0, swing + 10, at -> {
+                    double part = Math.min(1.0, (at + 1) / (double) swing);
+                    hold.exactUp = from.scale(1.0 - part).add(to.scale(part)).normalize();
+                    Holds.travel(player);
+                    Vec3 worldUp = deck.ship().logicalPose().transformNormal(Holds.boxUp(hold)).normalize();
+                    offLevel[0] = Math.max(offLevel[0], Math.abs(90.0 - degreesBetween(player.getViewVector(1.0f), worldUp)));
+                }, () -> {
+                    var pose = deck.ship().logicalPose();
+                    Vec3 carried = pose.transformNormal(com.voidreclaimer.space.hold.FrameUp.carry(from, to, began));
+                    Vec3 sameYaw = pose.transformNormal(FrameLook.look(FrameLook.basis(Direction.UP, to), 0f, 0f));
+                    Vec3 view = player.getViewVector(1.0f);
+                    String facts = String.format(Locale.ROOT, "its box's up %s (exact %s), view %.3f° from the carried look and %.3f° from the same yaw about "
+                            + "the new up (those two %.2f° apart), %.3f° off level at most, local yaw %.2f pitch %.2f", Holds.boxUp(hold), hold.exactUp,
+                            degreesBetween(view, carried), degreesBetween(view, sameYaw), degreesBetween(carried, sameYaw), offLevel[0], hold.look.yaw(),
+                            hold.look.pitch());
+                    VoidReclaimer.LOGGER.info("HOLD lean look: {}", facts);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.assertTrue(Holds.boxUp(hold).distanceTo(to) < 1.0e-6, "its box did not turn to its new up: " + facts);
+                    helper.assertTrue(degreesBetween(carried, sameYaw) > 5.0, "carrying and keeping the yaw are too alike to tell apart: " + facts);
+                    helper.assertTrue(offLevel[0] < 0.1, "a level look did not stay across its leaning up: " + facts);
+                    helper.assertTrue(degreesBetween(view, carried) < 1.0, "the look was not carried with its up: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * Plan step 2.5 on a ceiling: a held Mech hangs from a deck turned upside down, its world-upright eyes deep in a second layer of the
      * deck. Its eyes are along its frame's up, so it never suffocates there, its eyes are where {@link Holds#eyes} has them, and it reaches
      * the pillar in front of it, not the layer behind its world-upright eyes. Put inside the pillar, it is in a wall.

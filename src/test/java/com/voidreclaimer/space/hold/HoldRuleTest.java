@@ -121,6 +121,20 @@ class HoldRuleTest {
         assertEquals(0.0, up.y, EPS);
     }
 
+    /** A walking body leaning off its face's axis is drawn by its leaning basis: vanilla's up and forward go to the basis' own, on the ship. */
+    @Test
+    void aLeaningWalkerIsDrawnByItsLeaningBasis() {
+        org.joml.Quaterniond ship = new org.joml.Quaterniond().rotateX(Math.toRadians(25)).rotateY(Math.toRadians(-40));
+        FrameLook.Basis basis = FrameLook.basis(Direction.EAST, new net.minecraft.world.phys.Vec3(0.9, 0.3, -0.2).normalize());
+        org.joml.Quaterniond turn = HoldRule.frameTurn(ship, basis);
+        org.joml.Vector3d up = turn.transform(new org.joml.Vector3d(0, 1, 0));
+        org.joml.Vector3d forward = turn.transform(new org.joml.Vector3d(0, 0, 1));
+        org.joml.Vector3d wantUp = ship.transform(new org.joml.Vector3d(basis.up().x, basis.up().y, basis.up().z));
+        org.joml.Vector3d wantForward = ship.transform(new org.joml.Vector3d(basis.forward().x, basis.forward().y, basis.forward().z));
+        assertEquals(0.0, up.distance(wantUp), 1.0e-6);
+        assertEquals(0.0, forward.distance(wantForward), 1.0e-6);
+    }
+
     /** A body leaning off its face's axis (a point field, plan step 3.2d) is drawn along its own up, turned with the ship. */
     @Test
     void aLeaningBodyIsDrawnAlongItsOwnUp() {

@@ -24,11 +24,59 @@ public final class FrameLook {
         return up.getAxis() == Direction.Axis.Y ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0);
     }
 
+    /**
+     * The three ways a look's angles are measured by, unit vectors in the ship's coordinates: {@code up}, the way a yaw of 0 faces
+     * ({@code forward}) and the left of that.
+     */
+    public record Basis(Vec3 left, Vec3 up, Vec3 forward) {}
+
+    /** The basis of a body standing on {@code face}'s own axis: its up the face's, its yaw 0 {@link #reference}. */
+    public static Basis basis(Direction face) {
+        Vec3 u = unit(face);
+        Vec3 forward = reference(face);
+        return new Basis(u.cross(forward), u, forward);
+    }
+
+    /**
+     * The basis of a body held on {@code face} whose up is {@code up} exactly, a unit vector (plan step 3.2d): the face's own basis,
+     * turned by the least turn that takes the face's axis to that up. On the axis it is the face's own, bit for bit.
+     */
+    public static Basis basis(Direction face, Vec3 up) {
+        Basis flat = basis(face);
+        if (TurnedSweep.onAxis(up, face)) {
+            return flat;
+        }
+        org.joml.Quaterniond lean = new org.joml.Quaterniond().rotationTo(flat.up().x, flat.up().y, flat.up().z, up.x, up.y, up.z);
+        return new Basis(turned(lean, flat.left()), up, turned(lean, flat.forward()));
+    }
+
+    /**
+     * {@code look}, measured in {@code from}, as it is measured in {@code to} once the body's up has gone from the one to the other
+     * (plan step 3.2e): the look itself is turned by the least turn between the two ups, so a body walking round a ball keeps looking
+     * the way it walks, and a lap brings its yaw back. The yaw is the one nearest the old.
+     */
+    public static Angles carry(Basis from, Basis to, Angles look) {
+        Vec3 a = from.up();
+        Vec3 b = to.up();
+        org.joml.Quaterniond turn = new org.joml.Quaterniond().rotationTo(a.x, a.y, a.z, b.x, b.y, b.z);
+        return fromLook(to, turned(turn, look(from, look.yaw(), look.pitch())), look.yaw());
+    }
+
+    private static Vec3 turned(org.joml.Quaterniond by, Vec3 v) {
+        org.joml.Vector3d out = by.transform(new org.joml.Vector3d(v.x, v.y, v.z));
+        return new Vec3(out.x, out.y, out.z);
+    }
+
     /** The look along {@code yaw} and {@code pitch} about {@code up}, a unit vector in the ship's coordinates. With up +Y it is vanilla's. */
     public static Vec3 look(Direction up, float yaw, float pitch) {
-        Vec3 u = unit(up);
-        Vec3 forward = reference(up);
-        Vec3 left = u.cross(forward);
+        return look(basis(up), yaw, pitch);
+    }
+
+    /** {@link #look(Direction, float, float)} in any basis. */
+    public static Vec3 look(Basis basis, float yaw, float pitch) {
+        Vec3 u = basis.up();
+        Vec3 forward = basis.forward();
+        Vec3 left = basis.left();
         double y = Math.toRadians(yaw);
         double p = Math.toRadians(pitch);
         double across = Math.cos(p);
@@ -40,9 +88,14 @@ public final class FrameLook {
      * {@code lastYaw}, never wrapped, so a turn interpolates the short way; looking along up it is {@code lastYaw}.
      */
     public static Angles fromLook(Direction up, Vec3 look, float lastYaw) {
-        Vec3 u = unit(up);
-        Vec3 forward = reference(up);
-        Vec3 left = u.cross(forward);
+        return fromLook(basis(up), look, lastYaw);
+    }
+
+    /** {@link #fromLook(Direction, Vec3, float)} in any basis. */
+    public static Angles fromLook(Basis basis, Vec3 look, float lastYaw) {
+        Vec3 u = basis.up();
+        Vec3 forward = basis.forward();
+        Vec3 left = basis.left();
         Vec3 n = look.normalize();
         float pitch = (float) -Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, n.dot(u)))));
         double alongForward = n.dot(forward);

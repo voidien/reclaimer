@@ -132,11 +132,16 @@ public final class HoldRule {
      * on an unturned ship it is no turn, and the frame's turn of vanilla's look is {@link FrameLook#look}.
      */
     public static Quaterniond frameTurn(Quaterniondc orientation, Direction up) {
-        Vec3 u = new Vec3(up.getStepX(), up.getStepY(), up.getStepZ());
-        Vec3 forward = FrameLook.reference(up);
-        Vec3 left = u.cross(forward);
+        return frameTurn(orientation, FrameLook.basis(up));
+    }
+
+    /** {@link #frameTurn(Quaterniondc, Direction)} for a body whose look is measured in {@code basis}: one leaning off its face's axis (plan step 3.2d). */
+    public static Quaterniond frameTurn(Quaterniondc orientation, FrameLook.Basis basis) {
+        Vec3 u = basis.up();
+        Vec3 forward = basis.forward();
+        Vec3 left = basis.left();
         // Vanilla's left, up and forward (+X, +Y, +Z) go to the frame's: the columns of the turn.
-        Matrix3d basis = new Matrix3d(left.x, left.y, left.z, u.x, u.y, u.z, forward.x, forward.y, forward.z);
-        return new Quaterniond(orientation).mul(new Quaterniond().setFromNormalized(basis));
+        Matrix3d columns = new Matrix3d(left.x, left.y, left.z, u.x, u.y, u.z, forward.x, forward.y, forward.z);
+        return new Quaterniond(orientation).mul(new Quaterniond().setFromNormalized(columns));
     }
 }
