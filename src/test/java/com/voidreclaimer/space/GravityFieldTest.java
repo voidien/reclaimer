@@ -72,7 +72,10 @@ class GravityFieldTest {
         assertEquals(1, GravityField.radius(0, 64));
         assertEquals(64, GravityField.radius(500, 64));
         assertEquals(20, GravityField.radius(20, 64));
-        assertEquals(0.0, GravityField.strength(-2));
+        assertEquals(-1.0, GravityField.strength(-2), "a field may push as hard as it pulls");
+        assertEquals(-0.25, GravityField.strength(-0.25));
+        assertEquals(0.0, GravityField.pullOnly(-0.5), "a rock's field never pushes");
+        assertEquals(0.5, GravityField.pullOnly(0.5));
         assertEquals(1.0, GravityField.strength(3));
         assertEquals(0.0, GravityField.strength(Double.NaN));
     }
@@ -94,6 +97,22 @@ class GravityFieldTest {
         assertEquals(5 + 13, GravityField.fePerTick(16, 0.5, 5, 0.1), "half strength, half the field's share");
         assertEquals(5 + 410, GravityField.fePerTick(64, 1.0, 5, 0.1));
         assertEquals(5, GravityField.fePerTick(64, 0.0, 5, 0.1));
+        assertEquals(5 + 13, GravityField.fePerTick(16, -0.5, 5, 0.1), "a push costs what a pull of its size does");
+    }
+
+    @Test
+    void aNegativeFieldPushesWhereItWouldPull() {
+        Vec3 above = new Vec3(0.5, 4.5, 0.5);
+        Vec3 pull = GravityField.pull(GravityMode.PLANE, CENTRE, UP, 16, 0.5, above);
+        Vec3 push = GravityField.pull(GravityMode.PLANE, CENTRE, UP, 16, -0.5, above);
+        assertEquals(pull.scale(-1.0), push, "a plane field at -0.5 pushes off its face as hard as +0.5 pulls onto it");
+        assertTrue(push.y > 0.0, "the push is out of the face: " + push);
+        Vec3 behind = new Vec3(0.5, -3.5, 0.5);
+        assertEquals(Vec3.ZERO, GravityField.pull(GravityMode.PLANE, CENTRE, UP, 16, -1.0, behind), "behind its surface a plane field does nothing either way");
+        Vec3 east = new Vec3(5.5, 0.5, 0.5);
+        Vec3 out = GravityField.pull(GravityMode.POINT, CENTRE, UP, 16, -1.0, east);
+        assertEquals(GravityField.NORMAL, out.x, EPS, "a point field at -1 pushes straight out: " + out);
+        assertEquals(Vec3.ZERO, GravityField.pull(GravityMode.POINT, CENTRE, UP, 16, -1.0, new Vec3(40.5, 0.5, 0.5)), "outside it nothing is pushed");
     }
 
     @Test

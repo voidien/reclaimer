@@ -74,7 +74,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         return GravityField.radius(radius, maxRadius());
     }
 
-    /** The field's strength, as a share of normal gravity. */
+    /** The field's strength, as a share of normal gravity: negative pushes away. */
     public double strength() {
         return strength;
     }
@@ -105,7 +105,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         return setRadius(GravityField.nextRadius(radius(), maxRadius()));
     }
 
-    /** Sets the strength, kept to 0 up to 1; returns what it was set to. */
+    /** Sets the strength, kept to -1 up to 1 (negative pushes away); returns what it was set to. */
     public double setStrength(double asked) {
         double next = GravityField.strength(asked);
         if (next != strength) {

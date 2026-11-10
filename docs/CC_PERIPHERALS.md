@@ -221,7 +221,7 @@ Its field is on while it has power and no redstone signal switches it off. A scr
 | `getMode()`, `setMode(mode)` | `"point"` (toward itself) or `"plane"` (onto the face it stands on); an unknown mode is an error |
 | `getRadius()`, `setRadius(blocks)` | the field's radius, kept to 1 up to `getMaxRadius()`; the setter returns what it set |
 | `getMaxRadius()` | the largest radius this world allows (config `shipBlocks.gravityMaxRadius`) |
-| `getStrength()`, `setStrength(share)` | the pull, from 0 to 1 of normal gravity; the setter returns what it set. A weaker field uses less power |
+| `getStrength()`, `setStrength(share)` | the pull, from -1 to 1 of normal gravity; the setter returns what it set. A negative field pushes: away from the face it stands on in plane mode, so things settle on the far surface, and away from its middle in point mode. A weaker field, either way, uses less power |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick it runs, for its field as set now |
 

@@ -24,9 +24,17 @@ public final class GravityField {
         return Math.max(1, Math.min(Math.max(1, max), asked));
     }
 
-    /** A strength a generator may have, as a share of normal gravity, from 0 to 1. */
+    /**
+     * A strength a generator may have, as a share of normal gravity, from -1 to 1. A negative field pushes: away from the face it
+     * stands on in plane mode, away from its middle in point mode (held bodies plan, Track G1).
+     */
     public static double strength(double asked) {
-        return Double.isNaN(asked) ? 0.0 : Math.max(0.0, Math.min(1.0, asked));
+        return Double.isNaN(asked) ? 0.0 : Math.max(-1.0, Math.min(1.0, asked));
+    }
+
+    /** A strength a field that only pulls may have (a rock's own field), from 0 to 1. */
+    public static double pullOnly(double asked) {
+        return Math.max(0.0, strength(asked));
     }
 
     /** The radius after {@code current} on a sneak-click: the next step up to {@code max}, then the smallest again. */
@@ -43,20 +51,20 @@ public final class GravityField {
         return Math.min(RADII[0], top);
     }
 
-    /** Forge Energy a tick for a field this size: a base, and more with the area of the sphere and its strength. */
+    /** Forge Energy a tick for a field this size: a base, and more with the area of the sphere and how strong it is, pulling or pushing. */
     public static int fePerTick(int radius, double strength, int base, double perRadiusSquared) {
-        return Math.max(0, base) + (int) Math.ceil(Math.max(0.0, perRadiusSquared) * radius * (double) radius * strength(strength));
+        return Math.max(0, base) + (int) Math.ceil(Math.max(0.0, perRadiusSquared) * radius * (double) radius * Math.abs(strength(strength)));
     }
 
     /**
-     * The pull at {@code at} from one field, or zero outside it.
+     * The pull at {@code at} from one field, or zero outside it. A negative strength turns it round: a push, in the same places.
      *
      * @param centre the middle of the generator block, in the world
      * @param up     a unit vector out of the face the generator stands on, in the world: away from the surface it is fixed to
      */
     public static Vec3 pull(GravityMode mode, Vec3 centre, Vec3 up, double radius, double strength, Vec3 at) {
         double s = strength(strength);
-        if (s <= 0.0 || radius <= 0.0 || at.distanceToSqr(centre) > radius * radius) {
+        if (s == 0.0 || radius <= 0.0 || at.distanceToSqr(centre) > radius * radius) {
             return Vec3.ZERO;
         }
         if (mode == GravityMode.POINT) {

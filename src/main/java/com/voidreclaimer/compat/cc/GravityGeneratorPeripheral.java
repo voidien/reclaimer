@@ -62,13 +62,13 @@ public final class GravityGeneratorPeripheral implements GenericPeripheral {
         return GravityGeneratorBlockEntity.maxRadius();
     }
 
-    /** The field's strength, from 0 to 1 of normal gravity. */
+    /** The field's strength, from -1 to 1 of normal gravity: negative pushes away. */
     @LuaFunction(mainThread = true)
     public final double getStrength(GravityGeneratorBlockEntity generator) {
         return generator.strength();
     }
 
-    /** Sets the strength, kept to 0 up to 1; returns what it was set to. A weaker field uses less power. */
+    /** Sets the strength, kept to -1 up to 1; returns what it was set to. Negative pushes away; a weaker field, either way, uses less power. */
     @LuaFunction(mainThread = true)
     public final double setStrength(GravityGeneratorBlockEntity generator, double strength) {
         return generator.setStrength(strength);

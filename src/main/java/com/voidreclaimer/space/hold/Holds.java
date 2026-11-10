@@ -741,7 +741,8 @@ public final class Holds {
             }
             // A field on the world's own blocks holds in the world's frame (plan step 3.3), whose coordinates are the world's.
             UUID frame = field.ship() == null ? WORLD : field.ship();
-            Direction up = field.facing();
+            // A field that pushes (a negative strength) holds to the far surface: its down is out of the generator's face.
+            Direction up = field.strength() < 0.0 ? field.facing().getOpposite() : field.facing();
             if (field.mode() == com.voidreclaimer.space.GravityMode.POINT) {
                 Pose3dc pose = pose(level, frame);
                 if (pose == null) {
