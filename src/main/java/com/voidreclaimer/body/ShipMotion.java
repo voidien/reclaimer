@@ -65,6 +65,21 @@ public final class ShipMotion {
         return of(level).perTick(ship, level.getGameTime(), ship.logicalPose().transformPositionInverse(at), LONG_TICKS);
     }
 
+    /**
+     * How {@code ship} is turning in the world, in radians a second, read from the poses this side has seen of it over the last
+     * {@link #LONG_TICKS} ticks: zero for a ship with no history here (none of this side's bodies is near it). A client's only word of a
+     * ship's spin; the server has Sable's own.
+     */
+    public static Vec3 spin(Level level, SubLevelAccess ship) {
+        ArrayDeque<Seen> seen = of(level).ships.get(ship.getUniqueId());
+        if (seen == null || seen.isEmpty()) {
+            return Vec3.ZERO;
+        }
+        long tick = level.getGameTime();
+        Seen oldest = seen.stream().filter(one -> one.tick() >= tick - LONG_TICKS).findFirst().orElse(null);
+        return oldest == null ? Vec3.ZERO : com.voidreclaimer.space.SpinGravity.spin(oldest.pose().orientation(), ship.logicalPose().orientation(), tick - oldest.tick());
+    }
+
     /** Adds {@code ship} as it is at game tick {@code tick}, and drops what has gone out of the window. */
     ArrayDeque<Seen> see(SubLevelAccess ship, long tick) {
         ArrayDeque<Seen> seen = ships.computeIfAbsent(ship.getUniqueId(), id -> new ArrayDeque<>());

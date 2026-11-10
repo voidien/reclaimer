@@ -76,4 +76,62 @@ public final class SpinGravityGameTests {
             });
         });
     }
+
+    /**
+     * Part two: what a client goes by. On a deck spinning steadily, the spin read from the poses this side has seen
+     * ({@code ShipMotion.spin}) is Sable's own, the point the pose turns on is the centre of mass, and so the pull worked out from
+     * poses ({@code SpinFields.fromPoses}) is the server's. A ship nobody watched has no history and pulls nothing that way.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theSpinReadFromPosesIsTheShipsOwn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(335_600, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {
+                for (int y = 0; y < 5; y++) {
+                    level.setBlock(top.above(y), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                }
+                // Off to one side, so the centre of mass is not the middle of the plot.
+                level.setBlock(top.offset(3, 0, 2), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(top.offset(3, 1, 2), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            });
+            helper.runAfterDelay(5, () -> {
+                Vec3 beside = deck.world(deck.local(0.0, 9.0, 0.0));
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, beside.x, beside.y, beside.z);
+                Vec3 unwatched = com.voidreclaimer.space.SpinFields.fromPoses(space, deck.ship(), deck.world(deck.local(2.5, 2.5, 0.0)), 0.1);
+                HeldDecks.setMoving(deck, 0.8, Vec3.ZERO);
+                // Fewer ticks than the history's window, so the time between the poses is what was really seen.
+                watch(helper, player, 12, () -> {
+                    var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship());
+                    org.joml.Vector3d real = handle.getAngularVelocity(new org.joml.Vector3d());
+                    Vec3 read = com.voidreclaimer.body.ShipMotion.spin(space, deck.ship());
+                    var middle = deck.ship().getMassTracker().getCenterOfMass();
+                    Vec3 mass = deck.ship().logicalPose().transformPosition(new Vec3(middle.x(), middle.y(), middle.z()));
+                    Vec3 turnsOn = com.voidreclaimer.space.SpinFields.turnsOn(deck.ship());
+                    Vec3 at = deck.world(deck.local(2.5, 2.5, 0.0));
+                    Vec3 servers = com.voidreclaimer.space.SpinFields.pull(space, at);
+                    Vec3 fromPoses = com.voidreclaimer.space.SpinFields.fromPoses(space, deck.ship(), at, 0.1);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.assertTrue(unwatched.equals(Vec3.ZERO), "a ship with no history here pulled " + unwatched);
+                    helper.assertTrue(real.length() > 0.5, "the deck does not spin: " + real);
+                    helper.assertTrue(read.distanceTo(new Vec3(real.x, real.y, real.z)) < 0.02 * real.length(), "the spin read from poses is " + read + ", Sable's " + real);
+                    helper.assertTrue(turnsOn.distanceTo(mass) < 0.01, "the pose turns on " + turnsOn + ", the centre of mass is " + mass);
+                    helper.assertTrue(servers.length() > 0.001 && fromPoses.distanceTo(servers) < 0.05 * servers.length(),
+                            "the pull from poses is " + fromPoses + ", the server's " + servers);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** Watches the ships near {@code player} for {@code ticks} ticks, as a body's own tick does, then runs {@code then}. */
+    private static void watch(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, int ticks, Runnable then) {
+        com.voidreclaimer.body.ShipMotion.watch(player);
+        if (ticks <= 0) {
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> watch(helper, player, ticks - 1, then));
+        }
+    }
 }
