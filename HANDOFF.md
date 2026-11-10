@@ -19,7 +19,7 @@ Last updated 2026-11-08.
 
 **The HUD at small GUI sizes (the T14's look at ca4efd7d):** the hint card no longer covers the docking readout (d8be1e55), and the Station Anchor's Jade lines fit (25eacb2d). Still open: the "Anchor Hadar" label over a distance number, and in deep space the left-edge marker labels overlapping each other and Jade's box at GUI 427 and 320 wide.
 
-**Full CI** last ran on f46927ba, green in 1024 s (2026-11-10, on the Omen; the T14 was offline). It now runs after every fifth code merge (owner, 2026-11-08). Code merges since: 6, so a full run is due.
+**Full CI** last ran on 847e14b6, red in 1029 s on one GameTest (2026-11-10, on the Omen), a test fault fixed in the next merge (`docs/progress/ci-floor-sand.md`); the last green run was f46927ba. It now runs after every fifth code merge (owner, 2026-11-08). Code merges since: 0, and a full run is due to confirm the fix.
 
 **Black holes (the owner's idea, 2026-11-08):** answered on https://claude.ai/artifact/FSH4tmZYMyijeCb5ynbQRc and recorded in `docs/design/plans.md`, "Black holes and the Matter Extractor". Both spikes are done: a Sable ship holds an orbit under a per-tick pull (`blackHoleOrbitBench`), and the Interstellar look works from plain quads (`/vrphoto blackhole here`). Ellipses hold too, and since `ShipResume` (9f261f07) any ship that unloads or restarts comes back at full speed, so an orbit no longer sinks. The owner's test scene is `/void_reclaimer scene orbit` (a test black hole, `debug/DebugAttractor`, vessels only, and three decks with Helms at 30, 60 and 120 blocks; read with `debug orbit`; 643ea808). Phases 1 to 6 come after Station Anchor A2; Phase 5 has two questions in the plan (should an unloaded orbit catch up; the pull stands down for Hypertubes).
 
