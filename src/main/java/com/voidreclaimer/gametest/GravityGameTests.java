@@ -226,7 +226,10 @@ public final class GravityGameTests {
             var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
                     pos.getX() - 2.5, floor + 2, pos.getZ() + 0.5);
             item.setDeltaMovement(Vec3.ZERO);
-            BlockPos sand = pos.offset(2, 3, -2);
+            // In the generator's own chunk, the one this test waited for: two blocks north it stood in the next chunk, which ticks blocks
+            // only once its own neighbours are in, and on a fresh world under a full run its fall was never ticked (full CI, 2026-11-10).
+            BlockPos sand = pos.offset(2, 3, 2);
+            helper.assertTrue(sand.getX() >> 4 == pos.getX() >> 4 && sand.getZ() >> 4 == pos.getZ() >> 4, "the sand is outside the chunk the test waited for");
             level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
             var shell = com.voidreclaimer.link.BodyHost.spawn(level, new Vec3(pos.getX() + 0.5, floor + 3, pos.getZ() + 2.5),
                     com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), null);
