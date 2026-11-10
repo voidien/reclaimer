@@ -1,4 +1,0 @@
-## Tests: the ship-shade test no longer fails on the core's 20-tick update (2026-11-09)
-- **Why:** `StationGameTests.aShipOverheadShadesPanelsAndTrackers` failed in a verify ("a Backup Core under a ship charged to 0.001"). A Backup Core adds its sunlight once every 20 ticks of game time, and the test set the core down about 2 ticks before its roof became a ship; when an update fell in that gap the core gained one update's charge under the open sky, and the test asked for exactly zero. About one run in seven.
-- **Fixed:** the test reads the core's charge once the roof is a ship and asks that it gains nothing more in the 45 ticks under it (two updates at least), and that it gains again once the ship has moved off. Test only.
-- **Seen to fail:** with the core charging by the world's sky light alone (`skyLight` in place of `Sunlight.at`): "charged from 0.0 to 0.0022".
