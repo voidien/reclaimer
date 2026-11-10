@@ -38,6 +38,13 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A count of refused ups in `debug held`** (the reviewer): how often a client's up was over the 20 degrees, to see whether that is enough near a point field's middle, where a two-tick stall at a sprint already passes it.
 - **A GameTest of a real face crossing on a point field** (the reviewer): today's test sends the stale move by hand; walking a player round a point generator's corner would cover the whole handover.
 - **`tools/ship.sh` could refuse a squash that undoes main:** before it commits, compare the branch's change with `git merge-base`'s tree and stop when it deletes or reverts files that a merge on `origin/main` newer than the branch's first commit added (or simply print the `--stat` of deletions and ask for a `--deletes-ok` flag when more than 50 lines of `src/main` go). A `git reset --soft` onto the wrong commit took a landed feature off `main` on 2026-11-10 and every check passed.
+- **Boots that draw the body in.** With the thrusters off, a magnetic block within a block or two under the feet could pull the body gently down to it, so switching off just above a deck lands you on it instead of leaving you adrift out of reach.
+- **A way to set strength by hand.** Strength, and now its sign, is still set only by a computer. A wrench with a sneak-scroll (Create's value box) on the generator would let a player without CC make a repulsor or a soft field.
+- **Split the module specs before the next one.** `ModuleStats` now fills all sixteen fields its codec can group. A `specs` sub-record (or a map by spec id, which would also let addons add their own specs) should come as its own small PR before any new module kind; the map form needs a careful look at saved stacks.
+- **"Boots locked" on the HUD (the reviewer's idea, and mine):** the client never hears that its hold is the boots'. One synced bit would show a small "BOOTS" mark by the flight readout, and warn before an edge.
+- **A weak field takes a booted body off its boots (the reviewer's idea):** today any field, however weak, comes first. A config share of normal gravity under which boots win would keep a body on a hull inside a big rock's faint field.
+- **A boots test scene (the reviewer's idea):** `scene boots`, a hull deck with an edge strip, a window block and a ship rolled 90 degrees, to check the boots in a client in one go.
+- **`debug spin`:** a readout of the ship you are in: its spin in radians a second and turns a minute, its axis, and the pull where you stand. It would make ring stations quick to tune.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -269,12 +276,24 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Loose items fall to a big rock** now (items, XP, falling blocks are pulled by any field), so what you mine off a big asteroid settles on it instead of drifting off. Say if mining drops should be left to float.
 - **Big bodies bank on a diagonal turn** (2026-11-09, from the review): the heading now follows the view by the shortest rotation (3a), which part way through a turn in yaw and pitch at once carries some roll (about 15 degrees from level to 90 right and 60 down), gone on arrival; the model, the boxes and thrust now show it. With the free mouse turn (the default) this reads as a ship banking. With `camera.freeFlightTurn` off it may read as the body rolling by itself. Default taken: the same in both modes. Say if the level turn should keep a big body's turn level (yaw about the world's up, then pitch).
 - **Held bodies 3.2c: a body standing off-centre on a flat deck in a point field doesn't slide toward the middle** (made without the owner). With the pull along the exact up, as the plan says, it would: the deck leans under it, so it slides "downhill" to the spot nearest the generator, where its up is the face's again (and the 3.2b test's lean check would fail). Default taken (reversible, one helper, `Holds.moveUp`): a body standing on something within 50° of its up is pressed onto that thing's face and does not slide, as on a plane field; it falls, walks and jumps along its exact up off the ground. Say if bodies should slide instead.
-- **May a ship that cannot brake across its heading pass the Helm's cap?** (default taken: yes, as it is; nothing changed.) Today such a ship settles up to about a quarter over the cap (127 against 100) while a key is held across its drift. Ways to make the cap hold whatever the jets: (a) at the cap, let the keys only turn the drift, never lengthen it: scale the key push back by what the brakes could not take off last tick; (b) simplest, cut every key push at or over the cap that the ship cannot answer with a brake (steering at the cap then needs side jets); (c) leave it: a starved or lopsided ship is sloppy, and the vessel layer's own speed limit still stops anything dangerous. I would take (a).
 - **How a mined rock weakens** (made without the owner): linearly with the blocks left (half the rock, half of 0.2 g), down to nothing only when the core block goes; a core block put back (any block) starts the pull again at what is left. The other ways: steps (full pull until half is gone), or the rock dropping out at the 500-block threshold. Say if you want one of those.
 - **Which block is "the core":** the one block at the rock's middle, unmarked. Should it be a visible block of its own (a dense core you can see, mine and carry), so ending a field is a choice and not an accident?
 - **A hollowed rock still holds walkers** (default taken: yes): a rock mined down to 1/128 still counts as a field, at a pull too weak to feel, so `space/hold` may still hold a walker to it. Should wear below some share (a tenth?) end the field outright?
 - **How far the client's up may be from the server's** (made without the owner): 20 degrees, a constant (`HoldRule.MOST_SWEPT_OFF`). Tighter (5 degrees) keeps snaps close to a point field's middle; say if you want it tighter or in the config.
 - **Should a changed packet raise `PROTOCOL_VERSION`?** (default taken: no, as every packet change so far.) It only matters for a LAN client on another build, which would fail to decode instead of being refused cleanly.
+- **What a box field costs.** Default taken: its floor's area (width times depth over four in place of the radius squared), so its height is free. The plan said "power grows with the box's area"; say if the height should count.
+- **Sneak-wrench on the Gravity Generator swaps the shape** and so no longer picks the block up. Default taken: the plan's wording. The other way is the shape on a sneak-click with an empty hand on a side face, or on a value box.
+- **A box's sides by hand** all step together (a cube). Setting each side by hand would need a small screen or Create value boxes; say if you want one.
+- **The Mag Boots module's price.** Default taken: 40 metallic and 30 silicate dust, 60 ticks, at First Structure, mass 0.3, tier 1, the plain boots cost (factor 1). All placeholders: say the real numbers.
+- **The Mag Boots module's icon** is the Landing Module's until art comes.
+- **Mag Boots energy:** 0.25 energy a second while they hold (config `gravity.bootsEnergyCost`; thrusters use 2.0, idle 0.2). Default taken; say another number.
+- **Mag Boots pull:** the plan says a zero-pull frame; built as normal gravity's pull toward the magnetic block, so walking and jumping feel as in a field. Say if they should grip without weight.
+- **What is magnetic:** hull plating, deck grating, hull frame and truss, hatches, relic hull and casing, scaffold, portal frame, iron and netherite blocks, iron trapdoor, anvil, `c:storage_blocks/iron|steel|nickel|cast_iron`, Create's casings and industrial iron. Copper, brass and zinc are out (not magnetic). Say what to add.
+- **Goggles at the Helm (answered 11-10: hidden while seated, plus a config switch):** the switch is not built yet.
+- **Dense core item and the note "Maybe you need a core to make a great aitu generator?":** unclear; my reading is a dense core as an ingredient of a better Gravity Generator. No recipe until you say.
+- **The slowest spin that makes gravity.** Default taken: 0.1 radians a second (about one turn a minute), config `gravity.spinThreshold`. At that speed a ring 30 blocks out gives about 1% of normal gravity; normal gravity at 30 blocks needs about 1 radian a second (ten turns a minute).
+- **May spin gravity throw the loose things on any spinning ship, a tumbling wreck or a small fast drone-ship too?** Default taken: yes, every ship over the threshold. The other way is a block that switches it on for its ship (a "spin hub"), which would also give it a recipe and a place in progression.
+- **X away from the Helm no longer toggles the RCS lock.** It did, from anywhere; now it is the thruster switch there (bodies with legs only) and the RCS lock only while seated. Default taken: split by seat, as the plan says. Say if the RCS lock should stay reachable on foot under another key.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -1997,6 +2016,147 @@ The owner's ask: prune `PROGRESS.md`, losing nothing. It went from 967 KB to 287
 - **Fixed:** the eight files are back exactly as in `3432024f` (the tree the last full CI ran on); nothing else on `main` differed. `main` lacked the feature from 13:52 to this merge; no save was made on it meanwhile.
 - **Found by:** the fold, where a grep for the note's ideas in `PROGRESS.md` came back empty.
 - **Known issues:** none new; the note `gravity-mined.md` rides with this PR and folds next time.
+
+## Fix: full CI red on 847e14b6, the floor field's sand (2026-11-10)
+Full CI on `847e14b6` was red in 1029 s on one GameTest, `GravityGameTests.aFloorFieldBringsThingsDownAndLetsGoWhenOff`: "sand above the floor did not fall onto it". Every other step was green.
+
+- **Cause, as read from the code (not reproduced):** the test put its sand two blocks north of the generator, at Z -2, which is the next chunk. `inEntityTickingArea` waits only for the generator's chunk to tick; the next chunk ticks blocks once its own neighbours are in, and those the test does not force. On a fresh world under a full run they came late and the sand's one scheduled tick was never run. Alone, on a fresh world or an old one, the test passes (tried both), so the fix was not seen to turn a red run green.
+- **Fix:** the sand stands in the generator's chunk (Z +2), and the test asserts so. Test-only; no game code changed.
+
+### Known issues
+- The next full CI run is the real check of this fix. If the test fails there again, the cause is another one: look first at whether the generator lit within the two ticks before the sand's scheduled tick.
+
+## Client checks: Mag Boots, the module, the goggles option (2026-11-10)
+Seen in the headless client on `ab79d8ba`, the three checks the stretch's PRs left open.
+
+- **X and boots on an iron floor:** a full Mech standing on world iron blocks. X shows "Thrusters: OFF" and `debug held` reads "held by the world's own frame, face up, by its Mag Boots; pull 100% of normal, standing yes"; the DOWN mark shows beside the hotbar. X again shows "Thrusters: ON" and lets go.
+- **The Mag Boots module:** a preset Drone on the same floor is not held and X does nothing for it. After `body fit @s void_reclaimer:mag_boots` (it goes in the hull's utility mount) X switches the thrusters off and it is held the same way.
+- **The goggles option:** Mods, Void Reclaimer, Config, Client Settings, HUD shows the row "Goggles readout at the Helm" as the last one, OFF.
+- Not seen: boots on a ship's deck in the client (the GameTests cover a spinning deck on the server), a pushing field, a box field, spin gravity.
+
+## Known issues (Mag Boots in the client)
+- A Mech whose feet were half a block over the floor was not taken when X switched its thrusters off: the boots reach 0.35 of a block (`Holds.BOOTS_REACH`), and with the thrusters off the body can no longer fly down to the floor. It drifts until X is pressed again.
+
+## Debug: `debug rockwear` (2026-11-10)
+The owner's pick for the stretch's spare item ("Stretch Calls 11-10b"). `debug rockwear` lists each big rock whose gravity field, whole, reaches you, nearest first: about how many blocks it has, where its core block is and how far, how far its field reaches, whether the core block is there, gone or not loaded, the share left on record (`RockWear`), and its pull where you stand, worn and whole. With none in reach it says so and how many mined rocks the level has on record. It reads the record and the core block only; it measures nothing.
+
+- `NaturalFields.readout`, `debug rockwear` in `ModCommands`, the row in `docs/debug-commands.md`.
+- Test: `NaturalGravityGameTests.aMinedRockPullsLessAndNothingWithoutItsCore` now also reads the readout for the half-mined rock (core's place, "core block there", the share, the pull) and the ended one ("core block gone, 0% left"). One fault caught: a readout that ignores the record.
+
+## HUD: a switch for the goggles readout at the Helm (2026-11-10)
+The owner's answer on "Stretch Calls 11-10b" (goggles: hidden while seated, plus a config switch). Create's goggles readout stays hidden while the player sits at a Helm; the new client option `hud.gogglesAtHelm` ("Goggles readout at the Helm", off by default) shows it there again.
+
+- Files (workflow rule 2's list, written here because the stretch was unattended): `ClientConfig.GOGGLES_AT_HELM`, `HiddenLayers.hiddenAtTheHelm` (now takes the option), `ConfigNames`, the generated lang, `docs/design/ui.md` ("Hiding a layer").
+- Test: `HiddenLayersTest` also checks that the option brings the readout back. One fault caught: a rule that ignores the option.
+- Not seen in the client: the option's row on the config screen.
+
+## Gravity Generator G2: the box shape (2026-11-10)
+Held bodies plan, Track G2. A plane field can be a box instead of a sphere: width and depth across the face the generator stands on, centred on it, and height out of that face, each 1 to `gravityMaxRadius`, in the generator's own frame, so a ship's box turns with it. Point mode stays a sphere.
+
+- **By hand:** a sneaking wrench swaps sphere and box; a sneak-click steps all three sides of a box together. **By computer:** `getShape`/`setShape("sphere"|"box")`, `getBox`/`setBox(width, height, depth)`.
+- **Power:** by the box's floor, width times depth over four where a sphere has its radius squared; the height is free.
+- **Words:** the readout and goggles say "radius 16" or "box 4 wide, 6 high, 12 deep".
+- **Code:** `GravityField.Box`, `boxAxes`, `inBox`, `pullBox`, `boxReach`, `fePerTickBox` (pure); `GravityFields.Field` gains `box` and `holds`, and its `radius` is the sphere that holds the box (what `FieldIndex` sorts by); the generator saves `box`, `width`, `height`, `depth` (a save without them is the sphere it was).
+- Files (workflow rule 2's list, written here because the stretch was unattended): `space/GravityField`, `GravityFields`, `FieldIndex`, `NaturalGravity`, `station/GravityGeneratorBlock` and `BlockEntity`, `compat/cc/GravityGeneratorPeripheral`, `debug/GravityOverlay`, the lang provider and generated lang, `GravityFieldTest`, `FieldIndexTest`, `GravityGameTests`, `docs/CC_PERIPHERALS.md`, `docs/design/world-and-dust.md`.
+- Tests: four unit tests in `GravityFieldTest` (inside and outside each side, the reach holds the corners, the cost, the axes for every facing); `GravityGameTests.aBoxFieldPullsOnlyInsideItsBox` (items inside fall, items past the width and over the height stay, save and client tag, an old save, point mode, the cost, the readout, the sneak-click).
+- Faults caught, three of three: `inBox` without the width, `fePerTickBox` without the quarter, a save without the `box` key.
+
+## Known issues (the box shape)
+- A sneaking wrench no longer picks the Gravity Generator up, as Create's wrench does for other blocks: the plan put the shape there.
+- The debug gravity overlay still draws a box field's rings as the sphere that holds it; its label gives the box's sides.
+- Not seen in the client: the goggles line for a box, and a box on a turned ship (only the world's frame is tested; the axes turn by the same pose call as the field's up).
+- No GameTest drives the wrench itself or the CC functions; the test calls what they call.
+
+## Gravity Generator G1: negative strength (2026-11-10)
+Held bodies plan, Track G1 (the owner's order on "Stretch Calls 11-10b": G1, then G2, then spin gravity). A Gravity Generator's strength now runs from -1 to 1. A negative field pushes: away from the face it stands on in plane mode, away from its middle in point mode. Its "down" turns with it, so a body the field holds stands on the far surface (a plane field's frame is the opposite face). Power is charged by the strength's magnitude. Only a computer sets the strength, as before (`setStrength`); the readout and the goggles show the sign ("strength -50%").
+
+- `GravityField.strength` (-1 to 1), `pullOnly` (a rock's own field never pushes: `NaturalGravity`), `fePerTick` by magnitude, `pull` with a negative strength; `Holds.pulls` turns a pushing plane field's up; the peripheral's and `docs/CC_PERIPHERALS.md`'s words; `docs/design/world-and-dust.md`.
+- Saved data: the same `strength` number, now read as -1 to 1. Old saves hold 0 to 1 and read the same.
+- Files (workflow rule 2's list, written here because the stretch was unattended): `space/GravityField`, `space/NaturalGravity`, `space/hold/Holds`, `station/GravityGeneratorBlockEntity`, `compat/cc/GravityGeneratorPeripheral`, `GravityFieldTest`, `GravityGameTests`, the two docs.
+- Tests: `GravityFieldTest` (the range, the cost, a push where a pull would be, nothing behind a plane or outside the sphere); `GravityGameTests.aNegativePointFieldPushesItemsOut`, `aNegativePlaneFieldLiftsThingsAndHoldsBodiesToTheFarSide` (an item lifted, a Mech held with up DOWN and back to UP at +1), and `aGravityGeneratorKeepsItsSettings` now keeps -1 as the lowest.
+- Faults caught, three of three: `Holds.pulls` without the turned up, `fePerTick` without the magnitude, `pull` refusing a strength under zero.
+
+## Known issues (negative gravity)
+- Not seen in the client: a body walking a ceiling under a pushing floor field, and the debug gravity overlay's arrows for it.
+- With holding off (`gravity.holdBodies` false) a pushing field only pushes; nothing stands under it, since no push is within 30 degrees of world-down unless the generator hangs from a ceiling.
+
+## Helm cap: at the cap the keys only turn the drift (2026-11-10)
+- **Why:** the owner's answer on "Stretch Calls 11-10b" to "May a ship that cannot brake across its heading pass the Helm's cap?": no, option (a). That pending decision is closed.
+- **Cause, as pinned before:** `underCap` takes the lengthening part out of what the keys ask for, but the turn that is left needs a push against the drift. With those jets dry, missing or weak, the thrusters gave only the other half, more speed across, and the ship settled about a quarter over its cap (127 against 100).
+- **Built:** `ThrustAllocator.capShare`, pure: at the cap and over it, it works out the force the thrusters would really give for the keys (through the allocator, with the turn, on top of the holds' and the brake's throttles) and keeps the largest share of the key push at which that force pushes along the drift no harder than with no keys. `HelmBlockEntity` now works out the holds and the brake first and scales the keys by that share. Under the cap nothing changes; a ship with jets all round keeps its whole push across the drift.
+- **What a player sees:** a starved or lopsided ship at its cap can no longer be steered by keys its jets cannot answer; it stays at the cap. A ship with strong engines and weak side jets turns its drift at the cap only as fast as the side jets can.
+- **Tests:** unit, `ThrustAllocatorTest`: five new (`atTheCapAShipWithJetsAllRoundKeepsItsWholePushAcrossTheDrift`, `...ThatCannotBrakeAcrossItsHeadingGetsNoPushThatAddsSpeed`, `atTheCapStrongEnginesAreHeldToWhatWeakSideJetsCanTurn`, `theBrakeOverTheCapIsNotUndoneByTheKeys`, `justUnderTheCapTheKeysAreNotHeldBackTwice`). Aero GameTest `aShipThatCannotBrakeSidewaysPassesItsCap` turned over and renamed `aShipThatCannotBrakeSidewaysKeepsItsCap`: it now fails over 1.1 against a cap of 1.
+- **Known issues:** not flown in the client. The turn keys and mouse are not held back: a ship that turns with its main engines can still gain a little over the cap from them, and the brake takes it off as before.
+
+## Mag Boots 4.2: the Mag Boots module (2026-11-10)
+The owner's answer on "Stretch Calls 11-10b" (boots-module: build now with a placeholder dust price, unlocking at First Structure). A **Mag Boots** utility module gives a body without legs, a Drone included, what a Mech has built in: the thruster switch on X, and with its thrusters off its boots hold it to `#void_reclaimer:magnetic` blocks by the same rule (`Holds.bootsPull`).
+
+- **The spec:** `ModuleStats.MagBoots(energy_factor)`, the sixteenth and last field the module codec's group can take, so no split was needed yet; the next spec needs one. `flight/BootModules` finds it (a working section, the cheapest counts); `ThrusterFlight.hasSwitch` is legs or the module, and `switchedOff`, the X key's server side and the boots' cost go through it.
+- **The item:** `ModItems.MAG_BOOTS` (tier 1, mass 0.3), its tooltip line, the Replicator recipe at 40 metallic and 30 silicate dust, 60 ticks, from First Structure (**a placeholder price**), its description, the creative tab. The X key now reads "Toggle Thrusters (legs or Mag Boots)".
+- **No state, so no CC readout:** the switch is the body's own `FlightSettings.thrustersOff`.
+- **Placeholder art:** `textures/item/mag_boots.png` is a copy of the Landing Module's icon.
+- Files (workflow rule 2's list, written here because the stretch was unattended): `api/body/ModuleStats`, `flight/BootModules`, `flight/ThrusterFlight`, `network/ToggleFlightSettingPayload`, `space/hold/Holds`, `registry/ModItems`, `registry/ModCreativeTabs`, `body/part/ModuleItem`, the lang and recipe providers and their generated files, `gametest/MagBootsGameTests`, `docs/design/` (`extension-points.md`, `ships-and-stations.md`, `ui.md`).
+- Test: `MagBootsGameTests.aBootsModuleGivesADroneTheSwitchAndTheHold`: a bare Drone has no switch and is not held; with the module it is held to iron and pays; a stack carrying the spec with a factor of 4 pays four times; thrusters on or the module out lets go. Two faults caught: no switch from the module, and a cost that ignores the factor. The X key's server side (`ToggleFlightSettingPayload`) has no test of its own for the module.
+
+## Known issues (the Mag Boots module)
+- Not seen in the client: a Drone walking a hull deck on its boots, and how it drifts with its thrusters off and nothing under it (it moves by vanilla's rules there, as a Mech does).
+- A body whose thrusters are off loses the switch, and so flies again, when its module comes out or its section breaks; putting the module back finds the thrusters still off.
+
+## Mag Boots 4.1b: the boots rule
+A body with legs whose thrusters are switched off (X on foot, 4.1a) is now held by its boots to a magnetic block under its feet, where no gravity field holds it: on a ship, a wreck or the world's own blocks. Asked for on the decisions page of 2026-11-10 (boots-key, boots-what, boots-go, boots-cost).
+
+- **The tag:** `#void_reclaimer:magnetic` (`ModTags.MAGNETIC`, a new extension point, in `docs/design/extension-points.md`): our hull, deck, hatch, relic hull, scaffold and portal frame blocks, iron and netherite blocks, the iron trapdoor, heavy weighted pressure plate and anvil, and optionally `c:storage_blocks/iron|steel|nickel|cast_iron`, Create's casings and industrial iron.
+- **The rule (`Holds.decide`, `bootsOn`, `bootsPull`, `magneticUnder`):** a field's own rule comes first. A free body is taken feet first by a magnetic block within 0.35 under its box (its middle, sides and corners; more on a tilted deck, where it rests on a corner); a held one keeps its frame while one is within 0.75 under its box or half a block past it (`BOOTS_MARGIN`), so one window or shaft in a hull floor, or sneaking out over an edge, does not throw it into space. They let go when the block goes, power runs low, the thrusters come on, a field takes over, or on a jump (off the ground and rising over 0.2 a tick), which leaves with the deck's speed at that point plus the jump. Fluids never let them go (the owner's note). The pull is normal gravity's.
+- **Cost:** config `gravity.bootsEnergyCost`, 0.25 energy a second while they hold a player, charged only once the hold stands (a hold an addon's `Enter` refused costs nothing).
+- **No new state:** `Hold.boots` is transient and worked out each tick; `SavedHold` and the network are unchanged.
+- **`debug held`** says "by its Mag Boots".
+- **Tests:** `MagBootsGameTests.aMechsBootsHoldItToASpinningDeckUntilItJumps` (a deck turning 86 degrees and moving 0.3 blocks a tick: slip 0.0000, never off the deck; the jump leaves rising 0.40 and 0.03 across) and `bootsHoldToMagneticBlocksAndLetGoByTheRules`. Also `bootsTakeTheFaceOfATurnedDeckThatLooksUp` (a deck on its edge: the north face). Nine faults caught: no boots branch, a fluid check, no jump release, no drain, any block instead of the tag, the world's up turned the wrong way into the ship, no margin, the middle only.
+- **Review (the reviewer agent, once, as the owner asked):** it found the rule looked only under the body's middle (an edge or one untagged floor block let go into space), a wide body on a steep deck out of reach, and energy charged before a hold could be refused: all three fixed here. Left as known issues: the two below it marked minor.
+- **Files:** `registry/ModTags.java`, `datagen/ModBlockTagsProvider.java` and the generated tag, `Config.java`, `space/hold/Hold.java`, `Holds.java`, `HoldReadout.java`, `space/hold/CLAUDE.md`, `gametest/MagBootsGameTests.java`, the design docs. Workflow rule 2's file list could not be asked during the unattended stretch.
+
+## Known issues
+- A boots hold taken again from the disk whose block went while it was unloaded holds on for two seconds (the grace a field's hold needs), since nothing saved says it was the boots'.
+- A jump is seen by the rise in the player's last move claim; if three or more claims land in one server tick the rise is missed and the jump stays in the hold. Rare in singleplayer.
+- Past 45 degrees of tilt a free body is taken on the ship's face nearest the world's up, which is then a side face.
+- No test yet for the handover between a field and the boots, or for the drain itself running a body into low power.
+- A change of pull (boots taking over from a field, or back) is not sent to the client, as with fields today: until its frame changes the client walks with the pull it first heard.
+- Boots take a free body only feet first; they do not wrap round a hull's edge onto another face.
+- Not checked in the client yet: the X key press and boots holding on a hull deck.
+
+## Tools: ship.sh stops a squash that undoes main (2026-11-10)
+The owner's answer on the page "Stretch Calls 11-10b" (guard: yes, first). Merge `035bb364` once took the mined-rock gravity back out of main: its single commit held an older tree after a `git reset --soft` onto the wrong commit, and every check passed.
+
+- `tools/ship.sh`: after the fetch and before merging main, it counts the lines under `src/main` that the branch removes and that main's last 20 first-parent commits before the branch point added to the same file (lines shorter than four characters are not counted). Over 50, it stops, names the files with the most, and merges and pushes nothing. `SHIP_DELETIONS_MEANT=1 tools/ship.sh ...` says the removals are meant.
+- `tools/test_ship.sh`: three new cases (40 landed lines removed lands; 60 stops and names the file; 60 with the variable lands).
+- Checked on real history: the incident's branch counts 260; of main's last 40 merges no other counts above 12.
+- `docs/debug-commands.md`: both rows updated.
+
+Known limit: it reads only `src/main`, so an older tree that differs only in tests, docs or tools still passes; the squash habit (reset only to `git merge-base origin/main HEAD`, then read `git diff --cached --stat origin/main`) stays.
+
+## Spin gravity 5.1: the pull on loose things (2026-11-10)
+Held bodies plan, Phase 5 (the owner's order on "Stretch Calls 11-10b": G1, G2, then spin gravity as time allows), part one of two. A ship turning faster than config `gravity.spinThreshold` throws the loose things inside its bounds outward from its axis: the spin squared times the distance from the axis, up to normal gravity, no Coriolis.
+
+- `space/SpinGravity` (pure): `pull(spin, centre, at, threshold)`. `space/SpinFields.pull(level, at)`: every ship whose bounds hold the place, its angular velocity from Sable's `RigidBodyHandle`, its axis through the centre of mass. `GravityFields.pull` adds it, so `ZeroGravity.update` pushes mobs, items, XP and parked shells. Config `gravity.spinThreshold` (0.1 rad/s).
+- Server only. No saved data, no packet, no new extension point.
+- Files (workflow rule 2's list, written here because the stretch was unattended): `space/SpinGravity`, `space/SpinFields`, `space/GravityFields`, `Config`, `SpinGravityTest`, `gametest/SpinGravityGameTests`, `docs/design/world-and-dust.md`.
+- Tests: `SpinGravityTest` (straight out and growing with distance, four times for twice the spin, a tilted axis, the threshold and the axis itself, the cap); `SpinGravityGameTests.aSpinningShipThrowsWhatIsAboardOutward` (X 335_400: nothing at rest, thrown outward when spun, nothing above the bounds).
+- Faults caught, three of three: `GravityFields.pull` without the spin, a pull under the threshold, a pull along the axis.
+
+## Known issues (spin gravity)
+- **A body on thrusters does not feel it.** A player's move is its client's, and a client reads no spin pull yet. Part two: the spin from `ShipMotion` history on the client.
+- **Nothing is held by it.** A mob thrown to a ring's rim is pressed against it but not held in the ship's frame, so it does not walk the rim as a floor. Part two: a pull for `Holds.pulls` whose up points at the axis.
+- "Inside its bounds" is Sable's world-aligned box round the ship: wider than a tilted hull, so a loose item just outside a tilted spinning ship is pushed too.
+- Each pulled entity asks Sable for the ships at its place every tick. Not measured on a busy world.
+- Not seen in the client.
+
+## Mag Boots 4.1a: the thruster switch on X (2026-11-10)
+The first PR of held bodies plan step 4.1 (the owner's answer on "Stretch Calls 11-10b": X toggles thrusters and boots together). The boots themselves come next; this is the switch they hang on.
+
+- `FlightSettings.thrustersOff` (saved as `thrusters_off`, off in old saves, synced with the other toggles) and `ToggleFlightSettingPayload.Setting.THRUSTERS`, which only a body with legs (`Bodies.walks`) can toggle. The action bar says "Thrusters: OFF. You walk, jump and drift." or "Thrusters: ON."
+- `ThrusterFlight.switchedOff`: such a body does not fly (`isActive`), cannot engage (`canEngage`) and is never engaged (`engagedNext`), in zero-G too, where it drifts. So in a field's hold Space jumps instead of taking off.
+- Keys: `ModKeyMappings.TOGGLE_THRUSTERS` on X in the body's key context; `TOGGLE_RCS_LOCK` moved to the Helm's context, so X at the Helm is still the RCS lock and neither fires for the other. NeoForge's Controls screen marks the two red, as it does Left Alt's pair.
+- Tests: `FlightInputTest.theThrusterSwitchRoundTripsAndIsOnForOldSaves`; GameTest `FlightGameTests.aMechSwitchesItsThrustersOffAndADroneCannot` (two faults caught: the check in `isActive`, the legs check in the toggle).
+- Not seen in the client yet: the key press itself (the `client-test` skill), with the boots PR.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
