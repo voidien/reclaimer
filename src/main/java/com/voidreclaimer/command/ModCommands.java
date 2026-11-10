@@ -550,6 +550,12 @@ public final class ModCommands {
                                                 })))
                                 .then(Commands.argument("targets", EntityArgument.entities())
                                         .executes(ctx -> held(ctx.getSource(), EntityArgument.getEntities(ctx, "targets")))))
+                        .then(Commands.literal("rockwear")
+                                .executes(ctx -> {
+                                    var lines = com.voidreclaimer.space.NaturalFields.readout(ctx.getSource().getLevel(), ctx.getSource().getPosition());
+                                    lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return lines.size() / 2;
+                                }))
                         .then(Commands.literal("holdbodies")
                                 .then(Commands.literal("on").executes(ctx -> holdBodies(ctx.getSource(), true)))
                                 .then(Commands.literal("off").executes(ctx -> holdBodies(ctx.getSource(), false))))
