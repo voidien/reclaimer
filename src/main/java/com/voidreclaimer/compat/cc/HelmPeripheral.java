@@ -39,6 +39,28 @@ public final class HelmPeripheral implements GenericPeripheral {
         helm.setParked(parked);
     }
 
+    /** The name of the vessel the Helm matches speed with ("" for one with no name), or nil with no match. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final String getMatchedVessel(HelmBlockEntity helm) {
+        var vessel = helm.matchedVessel();
+        return vessel == null ? null : vessel.getName() == null ? "" : vessel.getName();
+    }
+
+    /** Matches speed with the nearest other vessel in range: true when there was one. */
+    @LuaFunction(mainThread = true)
+    public final boolean matchNearestVessel(HelmBlockEntity helm) {
+        return helm.getLevel() instanceof net.minecraft.server.level.ServerLevel server
+                && com.voidreclaimer.ship.Ships.shipAt(server, helm.getBlockPos()) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship
+                && helm.matchNearest(server, ship) != null;
+    }
+
+    /** Ends the speed match: the dampener stops the vessel dead again. */
+    @LuaFunction(mainThread = true)
+    public final void clearMatchedVessel(HelmBlockEntity helm) {
+        helm.clearMatch();
+    }
+
     /** The pilot's name, or nil. */
     @Nullable
     @LuaFunction(mainThread = true)

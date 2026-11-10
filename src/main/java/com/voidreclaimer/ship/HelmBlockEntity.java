@@ -82,6 +82,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * and RCS lock would. Off by default: a vessel its pilot steps out of coasts, as it always has.
      */
     private boolean parked;
+    /**
+     * The vessel this Helm matches speed with (server only, not saved): its dampener, a pilot's or the parking hold's, stops the drift
+     * relative to that vessel, so the two fly together. Dropped when that vessel goes or gets too far off ({@link SpeedMatch#inRange}).
+     */
+    @Nullable
+    private java.util.UUID matched;
     /** What the Helm found last tick, for the HUD and the peripheral. */
     private volatile Readout readout = Readout.EMPTY;
     /**
@@ -261,6 +267,70 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
     }
 
+    /** What {@link #toggleMatch} did: the vessel now matched, or null with the match off; {@code found} false when none was in range. */
+    public record Match(@Nullable ServerSubLevel vessel, boolean found) {}
+
+    /**
+     * The seated {@code pilot} flips their Helm's speed match: off if it was on, else on to the nearest other vessel within
+     * {@code ship.helmMatchRange}. Null when they sit in no Helm on a vessel.
+     */
+    @Nullable
+    public static Match toggleMatch(Player pilot) {
+        if (!(pilot.getVehicle() instanceof HelmSeat seat) || !(pilot.level() instanceof ServerLevel server)
+                || !(server.getBlockEntity(seat.helmPos()) instanceof HelmBlockEntity helm)) {
+            return null;
+        }
+        ServerSubLevel ship = Ships.shipAt(server, helm.worldPosition);
+        if (ship == null) {
+            return null;
+        }
+        if (helm.matched != null) {
+            helm.matched = null;
+            return new Match(null, true);
+        }
+        ServerSubLevel nearest = helm.matchNearest(server, ship);
+        return new Match(nearest, nearest != null);
+    }
+
+    /** Matches speed with the nearest other vessel in range, and returns it; null, and no match, when there is none. */
+    @Nullable
+    public ServerSubLevel matchNearest(ServerLevel server, ServerSubLevel ship) {
+        ServerSubLevel nearest = null;
+        double best = Double.MAX_VALUE;
+        for (ServerSubLevel other : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(server).getAllSubLevels()) {
+            if (other == ship || other.isRemoved()) {
+                continue;
+            }
+            double gap = SpeedMatch.gap(ship.boundingBox(), other.boundingBox());
+            if (gap < best && SpeedMatch.inRange(gap, Config.HELM_MATCH_RANGE.get(), false)) {
+                best = gap;
+                nearest = other;
+            }
+        }
+        matched = nearest == null ? null : nearest.getUniqueId();
+        return nearest;
+    }
+
+    /** Ends the speed match. */
+    public void clearMatch() {
+        matched = null;
+    }
+
+    /** The vessel this Helm matches speed with, or null: the match is dropped here once that vessel is gone or too far off. */
+    @Nullable
+    public ServerSubLevel matchedVessel() {
+        if (matched == null || !(level instanceof ServerLevel server)) {
+            return null;
+        }
+        ServerSubLevel ship = Ships.shipAt(server, worldPosition);
+        if (ship != null && com.voidreclaimer.space.hold.Holds.ship(server, matched) instanceof ServerSubLevel other && other != ship
+                && SpeedMatch.inRange(SpeedMatch.gap(ship.boundingBox(), other.boundingBox()), Config.HELM_MATCH_RANGE.get(), true)) {
+            return other;
+        }
+        matched = null;
+        return null;
+    }
+
     /** The seated {@code pilot} flips their Helm's parking hold. The Helm, or null when they sit in none. */
     @Nullable
     public static HelmBlockEntity togglePark(Player pilot) {
@@ -387,7 +457,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             helm.lastMouse = PilotMouse.NONE;
             // A parked vessel at rest costs a look at its speed, not a walk through its thrusters.
             RigidBodyHandle resting = RigidBodyHandle.of(ship);
-            if (resting == null || !resting.isValid() || resting.getLinearVelocity(new Vector3d()).lengthSquared() == 0.0
+            if (helm.matched != null) {
+                // Matching a vessel is not resting: it goes on below.
+            } else if (resting == null || !resting.isValid() || resting.getLinearVelocity(new Vector3d()).lengthSquared() == 0.0
                     && resting.getAngularVelocity(new Vector3d()).length() < HOLD_DEADBAND) {
                 ShipKeeper.letRest(ship, true, true);
                 helm.readout = helm.look(server, ship, List.of(), new Vector3d(), new Vector3d());
@@ -405,9 +477,18 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // The ship's velocity and spin are in the world; the frame is the ship's own, so they are turned into it first.
         Vector3d velocity = new Vector3d();
         Vector3d spin = new Vector3d();
+        // What the dampener stops: the drift from the vessel this Helm matches speed with, or with none, the velocity itself.
+        Vector3d drift = velocity;
+        Vector3d matchedSpeed = null;
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
             Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
+            ServerSubLevel other = helm.docked ? null : helm.matchedVessel();
+            RigidBodyHandle otherBody = other == null ? null : RigidBodyHandle.of(other);
+            if (otherBody != null && otherBody.isValid()) {
+                matchedSpeed = otherBody.getLinearVelocity(new Vector3d());
+                drift = toShip.transform(SpeedMatch.drift(body.getLinearVelocity(new Vector3d()), matchedSpeed));
+            }
             toShip.transform(body.getLinearVelocity(velocity));
             toShip.transform(body.getAngularVelocity(spin));
         }
@@ -418,12 +499,15 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // against it could in a tick: an axis with no jets, or dry ones, keeps its drift.
         boolean holdDrift = settings.dampener() && input.surge() == 0 && input.sway() == 0 && input.heave() == 0;
         boolean holdTurn = (settings.rcsLock() || settings.aimSteering()) && input.roll() == 0 && input.pitch() == 0 && input.yaw() == 0;
-        ShipKeeper.letRest(ship, holdDrift, holdTurn);
-        if (holdDrift && body != null && body.isValid() && ship.getMassTracker() != null && velocity.lengthSquared() > 0.0
-                && Math.max(Math.abs(velocity.x), Math.max(Math.abs(velocity.y), Math.abs(velocity.z))) < HOLD_DEADBAND) {
-            Vector3d change = ThrustAllocator.stoppable(model, velocity, ship.getMassTracker().getMass(), 1.0 / 20.0);
-            if (change.equals(new Vector3d(velocity).negate())) {
-                body.addLinearAndAngularVelocity(body.getLinearVelocity(new Vector3d()).negate(), new Vector3d());
+        // A vessel keeping pace with another is not coming to rest.
+        ShipKeeper.letRest(ship, holdDrift && matchedSpeed == null, holdTurn);
+        if (holdDrift && body != null && body.isValid() && ship.getMassTracker() != null && drift.lengthSquared() > 0.0
+                && Math.max(Math.abs(drift.x), Math.max(Math.abs(drift.y), Math.abs(drift.z))) < HOLD_DEADBAND) {
+            Vector3d change = ThrustAllocator.stoppable(model, drift, ship.getMassTracker().getMass(), 1.0 / 20.0);
+            if (change.equals(new Vector3d(drift).negate())) {
+                // All of it: to the matched vessel's speed exactly, or to a dead stop.
+                Vector3d to = matchedSpeed == null ? new Vector3d() : new Vector3d(matchedSpeed);
+                body.addLinearAndAngularVelocity(to.sub(body.getLinearVelocity(new Vector3d())), new Vector3d());
             } else if (change.lengthSquared() > 0.0) {
                 body.addLinearAndAngularVelocity(new Quaterniond(Ships.orientation(ship)).transform(change), new Vector3d());
             }
@@ -443,7 +527,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         double[] throttles = ship.getMassTracker() == null ? ThrustAllocator.throttles(model, frame, input)
                 : ThrustAllocator.throttles(model, frame, ThrustAllocator.underCap(ThrustAllocator.keyForce(frame, input), velocity, cap, HOLD_RAMP), turn);
         if (settings.dampener()) {
-            Vector3d[] hold = ThrustAllocator.holdRequest(frame, input, velocity, spin, settings.dampener(), false, HOLD_DEADBAND, HOLD_RAMP);
+            Vector3d[] hold = ThrustAllocator.holdRequest(frame, input, drift, spin, settings.dampener(), false, HOLD_DEADBAND, HOLD_RAMP);
             double[] holding = ThrustAllocator.throttles(model, frame, hold[0], turn);
             for (int i = 0; i < throttles.length; i++) {
                 throttles[i] = Math.max(throttles[i], holding[i]);
