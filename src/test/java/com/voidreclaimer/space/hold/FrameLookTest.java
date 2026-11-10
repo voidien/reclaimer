@@ -82,6 +82,39 @@ class FrameLookTest {
     }
 
     /**
+     * Between two ticks the frame is drawn leaning from the old up to the new (plan step 3.2e): evenly along the least turn, and the look
+     * carried to the drawn up starts where it looked a tick ago and ends where it looks now, turning steadily between.
+     */
+    @Test
+    void betweenTicksTheFrameAndItsLookTurnEvenly() {
+        Direction face = Direction.UP;
+        Vec3 old = new Vec3(0.5, 1.0, 0.1).normalize();
+        Vec3 now = new Vec3(0.3, 1.0, 0.4).normalize();
+        assertEquals(now, FrameLook.between(null, now, 0.3f), "no old up: the up now");
+        assertEquals(now, FrameLook.between(old, now, 1.0f));
+        assertTrue(FrameLook.between(old, now, 0.0f).distanceTo(old) < CLOSE);
+        FrameLook.Angles before = new FrameLook.Angles(40.0f, -10.0f);
+        Vec3 lookedBefore = FrameLook.look(FrameLook.basis(face, old), before.yaw(), before.pitch());
+        FrameLook.Angles look = FrameLook.carry(FrameLook.basis(face, old), FrameLook.basis(face, now), before);
+        Vec3 looksNow = FrameLook.look(FrameLook.basis(face, now), look.yaw(), look.pitch());
+        double whole = degreesBetween(old, now);
+        double wholeLook = degreesBetween(lookedBefore, looksNow);
+        assertTrue(wholeLook > 5.0, "the look turns enough to show: " + wholeLook);
+        double lastTurned = -1.0;
+        for (int step = 0; step <= 10; step++) {
+            float partial = step / 10.0f;
+            Vec3 up = FrameLook.between(old, now, partial);
+            assertEquals(whole * partial, degreesBetween(old, up), 1.0e-3, "the up at " + partial);
+            FrameLook.Basis drawn = FrameLook.basis(face, up);
+            FrameLook.Angles carried = FrameLook.carry(FrameLook.basis(face, now), drawn, look);
+            Vec3 looks = FrameLook.look(drawn, carried.yaw(), carried.pitch());
+            double turned = degreesBetween(lookedBefore, looks);
+            assertTrue(turned > lastTurned && Math.abs(turned - wholeLook * partial) < 0.5, "the look at " + partial + " has turned " + turned + " of " + wholeLook);
+            lastTurned = turned;
+        }
+    }
+
+    /**
      * The plan's lap (step 3.2e): a body walking straight round a ball, its up the way out from the middle, across four faces. Its look
      * is carried each time its up changes, so it keeps looking the way it walks, level, and ends the lap with the yaw it began with.
      */
