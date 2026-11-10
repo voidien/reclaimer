@@ -539,6 +539,8 @@ public final class TestEventListeners {
         if (event.getServer() instanceof net.minecraft.gametest.framework.GameTestServer) {
             event.getServer().getPlayerList().setViewDistance(3);
             event.getServer().getPlayerList().setSimulationDistance(3);
+            // Natural gravity runs only in its own tests here (NaturalGravityGameTests): the rocks of a fresh test world are anywhere.
+            com.voidreclaimer.space.NaturalFields.pause(true);
         }
     }
 
