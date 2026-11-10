@@ -193,8 +193,8 @@ public final class DebugReadout {
                 + (com.voidreclaimer.space.hold.Holds.walksInFrame(player) ? ", walks in a frame" : ", flies in a frame"));
         com.voidreclaimer.space.hold.Hold held = com.voidreclaimer.space.hold.Holds.of(player);
         if (held != null) {
-            lines.add("  held in ship " + held.ship.toString().substring(0, 8) + ", up " + held.up.getName() + ", " + (held.grounded ? "standing" : "in the air")
-                    + ", feet " + vec(held.feet) + " on the ship, " + held.corrections + " moves sent back");
+            lines.add("  held in " + (com.voidreclaimer.space.hold.Holds.isWorld(held.ship) ? "the world" : "ship " + held.ship.toString().substring(0, 8)) + ", up " + held.up.getName() + ", " + (held.grounded ? "standing" : "in the air")
+                    + ", feet " + vec(held.feet) + " in its frame, " + held.corrections + " moves sent back");
         }
         var frame = com.voidreclaimer.flight.ShipFrame.ship(player);
         if (frame != null) {

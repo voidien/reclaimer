@@ -719,8 +719,8 @@ public final class Config {
         FABRICATOR_FE_SPEED = BUILDER.comment("How many times as fast a Fabricator works while it has power.").defineInRange("feSpeed", 4, 1, 64);
         BUILDER.pop();
 
-        BUILDER.comment("Bodies held in a vessel's frame (space/hold): moved by the mod among a vessel's blocks in the vessel's own coordinates, so they stand on its walls and ceilings and ride it exactly.").push("gravity");
-        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field on a vessel holds bodies in that vessel's frame, so they walk on its floors, walls and ceilings and ride it exactly. Off: a field only pulls, as in open space.")
+        BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");
+        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field holds bodies in its frame, its vessel's or (on an asteroid or any world block) the world's own, so they walk on floors, walls and ceilings, round an asteroid, and ride a vessel exactly. Off: a field only pulls.")
                 .define("holdBodies", true);
         BUILDER.pop();
 

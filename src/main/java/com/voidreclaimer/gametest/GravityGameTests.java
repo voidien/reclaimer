@@ -207,11 +207,13 @@ public final class GravityGameTests {
 
     /**
      * A plane field on a floor at half strength: a pig, a dropped item and a parked shell come down onto the floor, the pig with half of
-     * normal gravity, and a body standing there weighs half too. Switched off by redstone, the pull goes and they float again.
+     * normal gravity, and a body standing there weighs half too. Switched off by redstone, the pull goes and they float again. With
+     * config {@code gravity.holdBodies} off: with it on, the field holds them in the world's frame instead ({@code HeldWorldGameTests}).
      */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "gravity_holding_off")
     public static void aFloorFieldBringsThingsDownAndLetsGoWhenOff(GameTestHelper helper) {
         BlockPos pos = new BlockPos(291_000, 80, 0);
+        com.voidreclaimer.Config.HOLD_BODIES.set(false);
         NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             clear(level, pos, 8);
@@ -255,6 +257,7 @@ public final class GravityGameTests {
                     helper.assertTrue(gravity(pig) == 0.0 && gravity(player) == 0.0, "switched off, the pig's gravity is " + gravity(pig) + ", the body's " + gravity(player));
                     helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(level, pig.blockPosition()), "switched off, it is not zero-G");
                     helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.weight(player) == 0.0, "switched off, the body weighs " + com.voidreclaimer.flight.ThrusterFlight.weight(player));
+                    com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
                     pig.discard();
                     item.discard();
                     shell.discard();
