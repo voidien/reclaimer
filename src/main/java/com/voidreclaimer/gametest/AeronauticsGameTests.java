@@ -2062,16 +2062,13 @@ public final class AeronauticsGameTests {
     }
 
     /**
-     * What the cap does for a ship that cannot brake across its heading (the owner's ask of 2026-11-10: pin it, change nothing). The ship
-     * drifts east at the cap with its side jets dry and only its bow and stern engines fed, and the pilot holds forward. The keys lose
-     * only their push along the way the ship already goes ({@code ThrustAllocator.underCap}), so the push north, across it, stays whole
-     * and adds speed; taking it off again needs a thruster facing against the drift, and those are dry. So the ship passes its cap and
-     * settles over it, where the bow engine's share of the brake meets what is left of the key: 1.56 against this cap of 1 (the ramp
-     * is as wide as the cap here), and by the same sums about 127 against the real cap of 100. Whether it may is a balance call waiting
-     * for the owner (docs/progress/helm-cap-dry.md): this test holds the fact still until then, and turns over when the cap is made to hold.
+     * The cap holds for a ship that cannot brake across its heading (the owner's answer of 2026-11-10: at the cap the keys only turn
+     * the drift). The ship drifts east at the cap with its side jets dry and only its bow and stern engines fed, and the pilot holds
+     * forward. Turning that drift north needs a push west, and those jets are dry, so the stern engine could only add speed:
+     * {@code ThrustAllocator.capShare} leaves it shut, and the ship stays at its cap. Before, it settled at 1.56 against this cap of 1.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "helm_cap")
-    public static void aShipThatCannotBrakeSidewaysPassesItsCap(GameTestHelper helper) {
+    public static void aShipThatCannotBrakeSidewaysKeepsItsCap(GameTestHelper helper) {
         lowCap();
         double cap = 1.0;
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
@@ -2089,8 +2086,8 @@ public final class AeronauticsGameTests {
             com.voidreclaimer.VoidReclaimer.LOGGER.info("Helm cap, side jets dry: {} b/s after {} ticks of forward across a drift at the cap of {}", speed, HOLD_TICKS, cap);
             if (Double.isNaN(speed)) {
                 helper.fail("lost the ship: " + log);
-            } else if (speed <= 1.4) {
-                helper.fail("the cap held at " + speed + " with the side jets dry: it is fixed, so turn this test over and close the pending decision; " + log);
+            } else if (speed > 1.1) {
+                helper.fail("the ship is doing " + speed + " against a cap of " + cap + " with its side jets dry; " + log);
             } else {
                 helper.succeed();
             }
