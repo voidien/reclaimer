@@ -438,12 +438,10 @@ public final class Holds {
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
         List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
         boolean booted = on && bootsOn(entity);
-        // A spinning ship's own pull (plan Phase 5): asked only where a field's and the boots' rules have nothing to say.
-        List<HoldRule.Pull> spun = on ? spinPulls(level, entity) : List.of();
-        if (fields.isEmpty() && hold == null && !booted && spun.isEmpty()) {
+        boolean may = on && eligible(entity);
+        if (fields.isEmpty() && hold == null && !booted && !may) {
             return;
         }
-        boolean may = on && eligible(entity);
         HoldRule.Frame current = hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull);
         HoldRule.Frame frame = may ? HoldRule.frameFor(pulls(level, fields, entity), current) : null;
         // Where no field holds it, its Mag Boots may (plan step 4.1): a field's own rule comes first.
@@ -454,9 +452,11 @@ public final class Holds {
         if (boots != null) {
             frame = new HoldRule.Frame(boots.ship(), boots.up(), boots.strength());
         }
-        if (frame == null && may && !spun.isEmpty()) {
-            // Last of the three: a field's rule, then the boots (they keep a body on a spinning deck), then the spin, to the rim.
-            frame = HoldRule.frameFor(spun, current);
+        if (frame == null && may && (hold == null || hold.fieldGrace <= 0)) {
+            // Last of the three: a field's rule, then the boots (they keep a body on a spinning deck), then a spinning ship's own pull
+            // (plan Phase 5), to the rim. Asked only here, so a thing the rule can't take, or one a field holds, costs no look for ships;
+            // and not while a body taken from the disk still waits for its ship's field.
+            frame = HoldRule.frameFor(spinPulls(level, entity), current);
         }
         if (frame == null) {
             if (hold != null && may && hold.fieldGrace > 0) {
@@ -775,13 +775,17 @@ public final class Holds {
             return List.of();
         }
         List<HoldRule.Pull> out = new ArrayList<>();
+        Hold hold = of(entity);
+        double least = com.voidreclaimer.Config.SPIN_HOLD_SHARE.get() * com.voidreclaimer.space.GravityField.NORMAL;
         for (com.voidreclaimer.space.SpinFields.Spun one : spun) {
             Pose3dc pose = pose(level, one.ship());
-            if (pose == null) {
+            boolean heldThere = hold != null && hold.ship.equals(one.ship());
+            // A weak pull only pushes: a ship that is steering, not spinning for gravity, does not take hold of its crew.
+            if (pose == null || !HoldRule.spinHolds(one.pull().length(), least, heldThere)) {
                 continue;
             }
             Vec3 away = pose.transformNormalInverse(one.pull().scale(-1.0));
-            out.add(new HoldRule.Pull(one.ship(), HoldRule.nearestUp(away.x, away.y, away.z), one.pull().length(), away));
+            out.add(new HoldRule.Pull(one.ship(), HoldRule.spinUp(away.x, away.y, away.z, heldThere ? hold.up : null), one.pull().length(), away));
         }
         return out;
     }

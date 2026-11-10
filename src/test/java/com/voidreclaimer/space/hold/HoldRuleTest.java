@@ -54,6 +54,30 @@ class HoldRuleTest {
     }
 
     @Test
+    void aSpinTakesABodyOnlyWhereItPullsEnough() {
+        assertEquals(false, HoldRule.spinHolds(0.0003, 0.008, false));
+        assertEquals(true, HoldRule.spinHolds(0.008, 0.008, false));
+        // Held already, it is kept a little under that, and no further.
+        assertEquals(true, HoldRule.spinHolds(0.007, 0.008, true));
+        assertEquals(false, HoldRule.spinHolds(0.007, 0.008, false));
+        assertEquals(false, HoldRule.spinHolds(0.006, 0.008, true));
+        assertEquals(false, HoldRule.spinHolds(0.0, 0.0, true));
+    }
+
+    @Test
+    void aBodyInACornerOfTheRimKeepsItsFace() {
+        // Toward the axis is 50 degrees off west, nearer north: a body on the west face keeps it, a new one takes north.
+        double x = -Math.cos(Math.toRadians(50)), z = -Math.sin(Math.toRadians(50));
+        assertEquals(Direction.NORTH, HoldRule.spinUp(x, 0.0, z, null));
+        assertEquals(Direction.WEST, HoldRule.spinUp(x, 0.0, z, Direction.WEST));
+        assertEquals(Direction.NORTH, HoldRule.spinUp(x, 0.0, z, Direction.NORTH));
+        // Past 55 degrees it goes over, and a face that points away is never kept.
+        double far = Math.toRadians(60);
+        assertEquals(Direction.NORTH, HoldRule.spinUp(-Math.cos(far), 0.0, -Math.sin(far), Direction.WEST));
+        assertEquals(Direction.NORTH, HoldRule.spinUp(x, 0.0, z, Direction.EAST));
+    }
+
+    @Test
     void aPointFieldsFrameCarriesItsWayExactly() {
         net.minecraft.world.phys.Vec3 away = new net.minecraft.world.phys.Vec3(0.3, 2.0, -0.4);
         HoldRule.Frame frame = HoldRule.frameFor(List.of(new HoldRule.Pull(SHIP, Direction.UP, 0.05, away)), null);
