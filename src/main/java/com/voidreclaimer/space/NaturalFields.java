@@ -139,6 +139,43 @@ public final class NaturalFields {
         }
     }
 
+    /**
+     * For {@code debug rockwear}: each big rock whose field, whole, reaches {@code at}, nearest first: where its core block is and how
+     * far, whether that block is there, the share of the rock left on record, and its pull at {@code at} whole and as worn. It reads
+     * the record and looks at the core block; it measures nothing itself.
+     */
+    public static List<String> readout(ServerLevel level, Vec3 at) {
+        if (!ModDimensions.isDeepSpace(level)) {
+            return List.of("Rocks pull only in deep space");
+        }
+        Loaded loaded = loaded(level);
+        if (loaded == null) {
+            return List.of(paused ? "Natural gravity is paused (a test's switch)" : "Natural gravity is off (config), or this world's rocks aren't ours");
+        }
+        RockWear before = level.getExistingDataOrNull(ModAttachments.ROCK_WEAR);
+        RockWear wear = before == null ? RockWear.NONE : before;
+        List<AsteroidBody> bodies = new ArrayList<>(NaturalGravity.bodiesAt(loaded.asteroids, loaded.rules, at));
+        bodies.sort(java.util.Comparator.comparingDouble(body -> body.center().distanceToSqr(at)));
+        if (bodies.isEmpty()) {
+            return List.of("No big rock's field reaches here (" + wear.left().size() + " mined rocks on record in this level)");
+        }
+        List<String> out = new ArrayList<>();
+        for (AsteroidBody body : bodies) {
+            Vec3 centre = body.center();
+            BlockPos core = BlockPos.containing(centre);
+            Boolean there = there(level, core);
+            float left = wear.left(centre);
+            GravityFields.Field whole = NaturalGravity.field(body, loaded.rules);
+            GravityFields.Field worn = NaturalGravity.worn(whole, left);
+            out.add(String.format(java.util.Locale.ROOT, "Rock of about %d blocks, core at %d %d %d (%.1f away, its field reaches %.1f): core block %s, %.0f%% left",
+                    (int) NaturalGravity.blocks(body), core.getX(), core.getY(), core.getZ(), Math.sqrt(centre.distanceToSqr(at)), whole.radius(),
+                    there == null ? "not loaded" : there ? "there" : "gone", 100.0 * left));
+            out.add(String.format(java.util.Locale.ROOT, "  pull here %.4f b/t² (%.0f%% of normal); whole it would be %.4f", worn == null ? 0.0 : worn.pull(at).length(),
+                    worn == null ? 0.0 : 100.0 * worn.pull(at).length() / GravityField.NORMAL, whole.pull(at).length()));
+        }
+        return out;
+    }
+
     /** Whether a block is at {@code pos}, or null where its chunk is not loaded (never loading one to look) or the world does not reach. */
     @javax.annotation.Nullable
     private static Boolean there(ServerLevel level, BlockPos pos) {

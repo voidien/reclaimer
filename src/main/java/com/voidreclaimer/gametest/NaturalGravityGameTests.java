@@ -168,11 +168,20 @@ public final class NaturalGravityGameTests {
                         String.format(java.util.Locale.ROOT, "%.2f", half));
                 helper.assertTrue(half > 0.3 && half < 0.7, "half a rock pulls " + half + " of what it did");
                 helper.assertTrue(Math.abs(recorded - half) < 1.0E-6, "the level records " + recorded + " left, the pull is " + half);
+                // debug rockwear reads the same: the core's place, that it is there, and the share left.
+                java.util.List<String> worn = NaturalFields.readout(space, above);
+                String wornText = String.join(" | ", worn);
+                VoidReclaimer.LOGGER.info("debug rockwear: {}", worn);
+                helper.assertTrue(worn.size() == 2 && wornText.contains("core at " + core.getX() + " " + core.getY() + " " + core.getZ())
+                        && wornText.contains("core block there") && wornText.contains(String.format(java.util.Locale.ROOT, "%.0f%% left", 100.0 * recorded))
+                        && wornText.contains(String.format(java.util.Locale.ROOT, "pull here %.4f", half * strength)), "debug rockwear misread a half-mined rock: " + worn);
                 was.put(core, space.getBlockState(core));
                 space.setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
                 NaturalFields.measure(space, above);
                 helper.assertTrue(GravityFields.pull(space, above).lengthSqr() == 0.0, "with its core gone it pulls " + GravityFields.pull(space, above));
                 helper.assertTrue(space.getData(ModAttachments.ROCK_WEAR).left(centre) == 0.0f, "the level does not record the rock as ended");
+                String ended = String.join(" | ", NaturalFields.readout(space, above));
+                helper.assertTrue(ended.contains("core block gone, 0% left") && ended.contains("pull here 0.0000"), "debug rockwear misread an ended rock: " + ended);
                 space.setBlock(core, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
                 NaturalFields.measure(space, above);
                 helper.assertTrue(GravityFields.pull(space, above).lengthSqr() > 0.0, "a core put back, the rock still pulls nothing");
