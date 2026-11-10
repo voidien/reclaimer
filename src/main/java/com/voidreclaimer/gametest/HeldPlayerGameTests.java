@@ -1115,4 +1115,92 @@ public final class HeldPlayerGameTests {
         each.accept(at);
         helper.runAfterDelay(1, () -> tick(helper, at + 1, ticks, each, done));
     }
+
+    /**
+     * The step-up off the axis, as the server sees it: a held player who steps a block high (as a Mech does), leaning toward a row of
+     * blocks, comes down from a little hop beside them and climbs them in the same move ({@code TurnedSweep.sweep} with a step), and
+     * claims that move whole, the climb in it. The server, which had the player in the air and so knows no face it stood on, walks the
+     * claim as a step goes and takes it as it came: nothing is sent back, and it has the player standing on the blocks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_claim_step")
+    public static void theServerTakesAClaimThatClimbsAStepOffTheAxis(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_200, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {
+                for (int x = -2; x <= 2; x++) {
+                    level.setBlock(top.offset(x, 0, 2), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                Vec3 start = deck.local(0.0, 0.0, 0.0);
+                ServerPlayer player = playerAt(helper, deck, start);
+                player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT).setBaseValue(1.2);
+                Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                Hold hold = Holds.of(player);
+                double width = player.getBbWidth();
+                double height = player.getBbHeight();
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, start, Vec3.ZERO));
+                Vec3 feet = start;
+                Vec3 up = new Vec3(0, 1, 0);
+                // The box leans toward the blocks, a little at a time, as a client turns it.
+                for (int i = 1; i <= 5; i++) {
+                    Vec3 next = new Vec3(0.0, Math.cos(0.05 * i), Math.sin(0.05 * i));
+                    net.minecraft.world.phys.AABB around = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, feet, width, height).bounds()
+                            .minmax(com.voidreclaimer.space.hold.TurnedSweep.bodyBox(next, feet, width, height).bounds()).inflate(0.5);
+                    feet = feet.add(com.voidreclaimer.space.hold.TurnedSweep.turnPush(up, next, feet, width, height, Holds.parts(space, around)).orElseThrow());
+                    up = next;
+                    hold.exactUp = next;
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO));
+                }
+                double worst = hold.feet.distanceTo(feet);
+                Vec3 deckUp = new Vec3(0, 1, 0);
+                // Up to the blocks with no step, as far as they let it.
+                boolean met = false;
+                for (int i = 0; i < 20 && !met; i++) {
+                    Vec3 walk = new Vec3(0.0, -0.02, 0.15);
+                    net.minecraft.world.phys.AABB around = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, feet, width, height).bounds()
+                            .expandTowards(walk).inflate(0.1);
+                    Vec3 moved = com.voidreclaimer.space.hold.TurnedSweep.sweep(up, feet, width, height, Holds.parts(space, around), List.of(), walk).move();
+                    met = moved.z < 0.01;
+                    feet = feet.add(moved);
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO));
+                    worst = Math.max(worst, hold.feet.distanceTo(feet));
+                }
+                // A little hop, so the server has it in the air: it knows no face the player stands on.
+                feet = feet.add(0.0, 0.2, 0.0);
+                Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO));
+                worst = Math.max(worst, hold.feet.distanceTo(feet));
+                boolean inAir = !hold.grounded;
+                // It lands and steps in the one move, as a client's sweep does: the claim is that whole move, the climb in it.
+                double highest = 0.0;
+                Vec3 stood = null;
+                for (int i = 0; i < 5; i++) {
+                    Vec3 walk = new Vec3(0.0, i == 0 ? -0.25 : -0.02, 0.15);
+                    net.minecraft.world.phys.AABB around = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, feet, width, height).bounds()
+                            .expandTowards(walk).inflate(player.maxUpStep() + 0.1);
+                    Vec3 moved = com.voidreclaimer.space.hold.TurnedSweep.sweep(up, feet, width, height, Holds.parts(space, around), List.of(), walk,
+                            player.maxUpStep(), stood, false).move();
+                    stood = deckUp;
+                    highest = Math.max(highest, moved.y);
+                    feet = feet.add(moved);
+                    Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, feet, Vec3.ZERO));
+                    worst = Math.max(worst, hold.feet.distanceTo(feet));
+                }
+                double bottom = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(up, hold.feet, width, height).bounds().minY - deck.top().y;
+                String facts = String.format(Locale.ROOT, "met the blocks %s, in the air to the server before the step %s, the client's highest move rose "
+                        + "%.3f; the server's feet at most %.6f off a claim, now %s, its box's bottom %.4f above the deck, standing %s, %d sent back", met,
+                        inAir, highest, worst, hold.feet.subtract(deck.top()), bottom, hold.grounded, told.size());
+                VoidReclaimer.LOGGER.info("HOLD step claims: {}", facts);
+                helper.assertTrue(met && inAir && highest > 0.7, "the client's walk did not land and climb the step in one move as the test meant: " + facts);
+                helper.assertTrue(worst <= 1.0E-6 && told.isEmpty(), "the server did not take the claims up the step as they came: " + facts);
+                helper.assertTrue(bottom > 0.99 && bottom < 1.01 && hold.grounded, "the server's box does not stand on the blocks: " + facts);
+                Holds.release(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.succeed();
+            });
+        });
+    }
 }

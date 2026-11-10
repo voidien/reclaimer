@@ -293,6 +293,37 @@ public final class BodyBoxes {
                 : new Moved(new Vec3(moved.x, moved.y, moved.z), new Vec3(kept.x, kept.y, kept.z), List.copyOf(normals));
     }
 
+    /**
+     * {@link #move} with no slide: the body goes along {@code velocity} until it first meets something and stops there, as a step's
+     * climb and its drop do. Its speed is none where it was stopped.
+     */
+    public static Moved straight(List<Box> body, List<Box> blocks, Vec3 velocity) {
+        double length = velocity.length();
+        if (length <= STILL) {
+            return new Moved(velocity, velocity);
+        }
+        List<Moving> boxes = moving(body, body, blocks, length);
+        Vector3d left = new Vector3d(velocity.x, velocity.y, velocity.z);
+        Vector3d moved = new Vector3d();
+        while (left.length() > STILL) {
+            Vector3d step = new Vector3d(left);
+            if (step.length() > SUB_STEP) {
+                step.normalize(SUB_STEP);
+            }
+            Contact contact = first(boxes, moved, step);
+            if (contact != null) {
+                moved.fma(contact.time(), step);
+                double into = step.dot(contact.axis());
+                double out = Math.abs(into) > STILL ? -Math.signum(into) / contact.axis().length() : 0.0;
+                return new Moved(new Vec3(moved.x, moved.y, moved.z), Vec3.ZERO,
+                        out == 0.0 ? List.of() : List.of(new Vec3(contact.axis().x * out, contact.axis().y * out, contact.axis().z * out)));
+            }
+            moved.add(step);
+            left.sub(step);
+        }
+        return new Moved(velocity, velocity);
+    }
+
     /** How deep the deepest of {@code body}'s boxes is in any of {@code blocks}: 0 if none touches. */
     public static double deepest(List<Box> body, List<Box> blocks) {
         double deepest = 0.0;

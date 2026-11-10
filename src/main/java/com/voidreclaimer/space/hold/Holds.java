@@ -1012,7 +1012,7 @@ public final class Holds {
         hold.banked -= claimed.length();
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;
-        sweep(player, hold, claimed, player.maxUpStep(), true);
+        sweep(player, hold, claimed, player.maxUpStep(), true, true);
         hold.grounded = stands(player, hold);
         Vec3 speed = payload.velocity();
         hold.velocity = speed.length() > MOST_MOVE ? speed.normalize().scale(MOST_MOVE) : speed;
@@ -1087,17 +1087,18 @@ public final class Holds {
      * {@link #sweep} where the world's blocks are near: the body's box, standing along {@code up}, moves among its ship's blocks and the
      * world's in one sweep ({@link TurnedSweep}), so neither can slide it into the other, and notes the face it stands on, which it is then
      * pressed onto ({@link #moveUp}): a world floor that leans in the ship's frame holds it still. First it is pushed out of any world block
-     * its ship's own motion carried into it (in the ship's coordinates the world moves), a tick's push at most. No step-up here (a known
-     * issue).
+     * its ship's own motion carried into it (in the ship's coordinates the world moves), a tick's push at most. It climbs a step as
+     * {@link TurnedSweep} does.
      */
-    private static Vec3 worldSweep(Entity entity, Hold hold, Vec3 up, Vec3 velocity, boolean ownMove, List<BodyBoxes.Box> world) {
+    private static Vec3 worldSweep(Entity entity, Hold hold, Vec3 up, Vec3 velocity, double step, boolean ownMove, boolean claim,
+            List<BodyBoxes.Box> world) {
         double width = entity.getBbWidth();
         double height = entity.getBbHeight();
         hold.sweptUp = up;
         pushFromWorld(entity, hold, up, world);
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
-        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height, parts(entity.level(), box.expandTowards(velocity).inflate(0.1)), world,
-                velocity);
+        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
+                parts(entity.level(), TurnedSweep.reach(box, velocity, step)), world, velocity, step, stoodOn(hold, up), claim);
         hold.feet = hold.feet.add(swept.move());
         if (swept.grounded() || ownMove) {
             hold.grounded = swept.grounded();
@@ -1237,15 +1238,20 @@ public final class Holds {
 
     /** Sweeps the body's box by {@code velocity} among the ship's blocks; returns the speed it keeps, losing what it was stopped in. */
     private static Vec3 sweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove) {
+        return sweep(entity, hold, velocity, step, ownMove, false);
+    }
+
+    /** {@link #sweep}; {@code claim} for a move a player's client already made, a step's climb in it ({@link TurnedSweep}). */
+    private static Vec3 sweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove, boolean claim) {
         if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
-            return turnedSweep(entity, hold, velocity, ownMove);
+            return turnedSweep(entity, hold, velocity, step, ownMove, claim);
         }
         // Its box stands on the axis now: if its up leaves the axis (a generator switched to a point field), the box turns from here.
         hold.sweptUp = hold.upVector();
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
-        List<BodyBoxes.Box> world = worldNear(entity, hold, box.expandTowards(velocity).inflate(Math.max(step, BodyBoxes.MOST_PUSH) + 0.1));
+        List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
         if (!world.isEmpty()) {
-            return worldSweep(entity, hold, hold.upVector(), velocity, ownMove, world);
+            return worldSweep(entity, hold, hold.upVector(), velocity, step, ownMove, claim, world);
         }
         hold.ground = null;
         List<AABB> parts = parts(entity.level(), box.expandTowards(velocity).inflate(step + 0.1));
@@ -1265,19 +1271,19 @@ public final class Holds {
      * {@link #sweep} where the body's up is off its face's axis (plan step 3.2c): its box, turned to that up, moves among the ship's blocks
      * ({@link TurnedSweep}) and keeps the speed it doesn't lose to what it meets. A box that turned since its last move is first pushed
      * clear of what its corners would dip into ({@link TurnedSweep#turnPush}); where it can't turn that far here, it keeps the up it had
-     * until it can. No step-up and no sneak edge stop on this way yet (known issues).
+     * until it can. It climbs a step along its box's up ({@link TurnedSweep}); no sneak edge stop on this way yet (a known issue).
      */
-    private static Vec3 turnedSweep(Entity entity, Hold hold, Vec3 velocity, boolean ownMove) {
+    private static Vec3 turnedSweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove, boolean claim) {
         double width = entity.getBbWidth();
         double height = entity.getBbHeight();
         Vec3 up = turnBox(entity, hold);
         AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
-        List<BodyBoxes.Box> world = worldNear(entity, hold, box.expandTowards(velocity).inflate(BodyBoxes.MOST_PUSH + 0.1));
+        List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
         if (!world.isEmpty()) {
-            return worldSweep(entity, hold, up, velocity, ownMove, world);
+            return worldSweep(entity, hold, up, velocity, step, ownMove, claim, world);
         }
-        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height, parts(entity.level(), box.expandTowards(velocity).inflate(0.1)),
-                velocity);
+        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
+                parts(entity.level(), TurnedSweep.reach(box, velocity, step)), List.of(), velocity, step, stoodOn(hold, up), claim);
         hold.feet = hold.feet.add(swept.move());
         // Another's move (a piston, a push) that met no ground leaves the body standing as it was, as on the axis.
         if (swept.grounded() || ownMove) {
@@ -1288,6 +1294,15 @@ public final class Holds {
         entity.verticalCollision = swept.hitUp();
         entity.verticalCollisionBelow = swept.grounded();
         return swept.speed();
+    }
+
+    /** The face a held body stands on before a move, for its step ({@link TurnedSweep}): its box's up where none was noted, null in the air. */
+    @Nullable
+    private static Vec3 stoodOn(Hold hold, Vec3 up) {
+        if (!hold.grounded) {
+            return null;
+        }
+        return hold.ground != null ? hold.ground : up;
     }
 
     /**
