@@ -116,7 +116,12 @@ public final class HoldRule {
      * after this, and that yaw is the world's (where the player looks), so the ship's yaw here would turn it twice.
      */
     public static Quaterniond drawnTilt(Quaterniondc orientation, Direction up) {
-        org.joml.Vector3d worldUp = orientation.transform(new org.joml.Vector3d(up.getStepX(), up.getStepY(), up.getStepZ()));
+        return drawnTilt(orientation, axis(up));
+    }
+
+    /** {@link #drawnTilt(Quaterniondc, Direction)} for any up, a unit vector in the ship's coordinates: a body leaning off its face's axis (plan step 3.2d). */
+    public static Quaterniond drawnTilt(Quaterniondc orientation, Vec3 up) {
+        org.joml.Vector3d worldUp = orientation.transform(new org.joml.Vector3d(up.x, up.y, up.z));
         return new Quaterniond().rotationTo(0, 1, 0, worldUp.x, worldUp.y, worldUp.z);
     }
 

@@ -214,11 +214,14 @@ public final class Holds {
         }
     }
 
-    /** How to turn a held body this frame ({@link HoldRule#drawnTilt}), by the pose the ship is drawn with, which can lag its latest. */
+    /**
+     * How to turn a held body this frame ({@link HoldRule#drawnTilt}), by the pose the ship is drawn with, which can lag its latest: along
+     * the up its box stands along ({@link #boxUp}), so one leaning off its face's axis is drawn leaning.
+     */
     @Nullable
     public static org.joml.Quaterniond drawnTurn(Entity entity, dev.ryanhcode.sable.companion.math.Pose3dc drawn) {
         Hold hold = of(entity);
-        return hold == null ? null : HoldRule.drawnTilt(drawn.orientation(), hold.up);
+        return hold == null ? null : HoldRule.drawnTilt(drawn.orientation(), boxUp(hold));
     }
 
     /** The most a body is lifted to get its world-upright box clear of the ship when it is let go. */

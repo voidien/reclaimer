@@ -121,6 +121,22 @@ class HoldRuleTest {
         assertEquals(0.0, up.y, EPS);
     }
 
+    /** A body leaning off its face's axis (a point field, plan step 3.2d) is drawn along its own up, turned with the ship. */
+    @Test
+    void aLeaningBodyIsDrawnAlongItsOwnUp() {
+        org.joml.Quaterniond tilted = new org.joml.Quaterniond().rotateZ(Math.toRadians(20)).rotateY(Math.toRadians(70));
+        net.minecraft.world.phys.Vec3 leaning = new net.minecraft.world.phys.Vec3(0.9, 0.3, -0.2).normalize();
+        org.joml.Vector3d up = HoldRule.drawnTilt(tilted, leaning).transform(new org.joml.Vector3d(0, 1, 0));
+        org.joml.Vector3d want = tilted.transform(new org.joml.Vector3d(leaning.x, leaning.y, leaning.z));
+        assertEquals(want.x, up.x, EPS);
+        assertEquals(want.y, up.y, EPS);
+        assertEquals(want.z, up.z, EPS);
+        // On the axis it is the face's own turn, as before.
+        org.joml.Quaterniond byFace = HoldRule.drawnTilt(tilted, Direction.EAST);
+        org.joml.Quaterniond byVector = HoldRule.drawnTilt(tilted, HoldRule.axis(Direction.EAST));
+        assertEquals(byFace, byVector);
+    }
+
     /** A body walking in its frame is drawn by the frame's whole turn and its local look: that turn of vanilla's look is the frame's look. */
     @Test
     void theFrameTurnOfVanillasLookIsTheFramesLook() {
