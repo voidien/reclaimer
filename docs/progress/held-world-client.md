@@ -1,7 +1,0 @@
-## Held bodies 3.3, part two: the client draws the world's frame (2026-11-10)
-- **Why:** part one made the world a frame on the server, but the client's camera, HUD down arrow, body draw and photo-mode facts each looked up the hold's ship and gave up without one, so a body held in the world's frame would have been drawn upright with a level view. This goes in before the rule (part three) turns such holds on.
-- **Built:** `HeldClient.drawnPose(level, hold, partial)`: the ship's pose as drawn, or no turn and no shift for the world's own frame (`Holds.pose`), null when the ship isn't here. `HeldClient.push` and `localLook`, `HeldCamera` (`eyeShift`, `onCameraAngles`) and `HeldDownLayer` (`shows`, `down`) take the frame from it instead of a `ClientSubLevel`; `PhotoDebug`'s "Client: holds" line says "the world".
-- **Not changed:** ship holds draw from the same `renderPose(partial)` as before, fetched through one method. No field takes a body into the world's frame yet, so nothing in the game changes with this PR.
-- **Tests:** none new: this is client drawing, which no GameTest sees. `fastTest` and the main suite's `Held` tests pass (the common code under it). It gets its first check in the client with part three, when a generator on world blocks holds a body.
-- **Known issues:** unseen in a client until part three. A ship's blocks still do not stop a body held in the world's frame (part one's note).
-- **Checklist in the game:** nothing to see yet.

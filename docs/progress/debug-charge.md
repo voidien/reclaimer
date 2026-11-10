@@ -1,4 +1,0 @@
-## Debug tools: `debug charge` (2026-11-09)
-- **Why:** the owner asked for it after the landing-slide hunt: charging the tour's gravity deck in the headless client meant placing a Creative Energy block on a ship's generator by hand, which a flying Mech's right-click wouldn't do.
-- **Built:** `/void_reclaimer debug charge [radius]` (8 by default, up to 64) fills the Forge Energy of every block that keeps some within the radius of you, in the world and aboard the ships near you (their blocks are in their plots, so each is measured where it really is), and lists what it charged (`debug/DebugCharge`). Listed in `docs/debug-commands.md`.
-- **Tests:** `DebugReadoutGameTests.debugChargeFillsTheBlocksNearInTheWorldAndAboard` (X 324,600: a generator in the world and one aboard a deck are filled and the deck's is said to be aboard; one 20 blocks off is left; fault caught: without the ships, the one aboard stays empty).
