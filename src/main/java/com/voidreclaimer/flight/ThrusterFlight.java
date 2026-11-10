@@ -40,7 +40,7 @@ public final class ThrusterFlight {
         // A body held in a ship's frame walks there (space.hold): it is only held while it doesn't fly.
         // Another mod carrying it (a Hypertubes trip) sets its position each tick: thrusters, and the server's checks of them, stand down.
         if (player.isSpectator() || player.isPassenger() || player.isFallFlying() || com.voidreclaimer.space.hold.Holds.isHeld(player)
-                || com.voidreclaimer.api.CarriedEntities.isCarried(player)) {
+                || com.voidreclaimer.api.CarriedEntities.isCarried(player) || switchedOff(player)) {
             return false;
         }
         if (!ZeroGravity.isZeroG(player)
@@ -65,8 +65,19 @@ public final class ThrusterFlight {
         return com.voidreclaimer.body.Bodies.walks(player);
     }
 
+    /**
+     * Whether a body with legs has switched its thrusters off ({@link FlightSettings#thrustersOff}, X on foot): it never flies or engages
+     * them, in zero-G either, where it drifts. A body without legs has no such switch.
+     */
+    public static boolean switchedOff(Player player) {
+        return walks(player) && player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff();
+    }
+
     /** Whether this body could fire its thrusters here but is walking until they are engaged. */
     public static boolean canEngage(Player player) {
+        if (switchedOff(player)) {
+            return false;
+        }
         // Held in a ship's frame it walks in the frame's gravity, whichever way that pulls, and takes off from there; and in a field that
         // would hold it, it lands there as it would under gravity.
         boolean framed = com.voidreclaimer.space.hold.Holds.isHeld(player) || com.voidreclaimer.space.hold.Holds.wouldHoldWalking(player);
@@ -85,6 +96,9 @@ public final class ThrusterFlight {
      * wall walks there, held, as one landing on a floor does (held bodies, plan step 2.9).
      */
     public static boolean engagedNext(Player player, boolean upHeld) {
+        if (switchedOff(player)) {
+            return false;
+        }
         boolean framed = com.voidreclaimer.space.hold.Holds.wouldHoldWalking(player);
         boolean landed = player.onGround()
                 || framed && com.voidreclaimer.body.BoxCollision.restsAlong(player, down(player), LANDED_DEPTH);

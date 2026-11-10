@@ -28,7 +28,9 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         /** Not the player's own: the parking hold of the Helm they sit in ({@code HelmBlockEntity.togglePark}). */
         PARKING_HOLD,
         /** Not the player's own either: the speed match of the Helm they sit in ({@code HelmBlockEntity.toggleMatch}). */
-        MATCH_SPEED;
+        MATCH_SPEED,
+        /** A body with legs switches its thrusters off or on ({@code FlightSettings.thrustersOff}); any other body's stay on. */
+        THRUSTERS;
 
         private static final IntFunction<Setting> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Setting> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -41,9 +43,13 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
 
     /** Runs on the server thread. */
     static void handle(ToggleFlightSettingPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) {
-            return;
+        if (context.player() instanceof ServerPlayer player) {
+            toggle(player, payload);
         }
+    }
+
+    /** Toggles {@code payload}'s setting for {@code player}, as its key did. */
+    public static void toggle(ServerPlayer player, ToggleFlightSettingPayload payload) {
         if (payload.setting() == Setting.PARKING_HOLD) {
             com.voidreclaimer.ship.HelmBlockEntity helm = com.voidreclaimer.ship.HelmBlockEntity.togglePark(player);
             if (helm != null) {
@@ -76,6 +82,14 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
                         ? "message.void_reclaimer.rcs_lock_on" : "message.void_reclaimer.rcs_lock_off").withStyle(ChatFormatting.AQUA), true);
             }
             case PARKING_HOLD, MATCH_SPEED -> { }
+            case THRUSTERS -> {
+                if (!com.voidreclaimer.body.Bodies.walks(player)) {
+                    return;
+                }
+                settings = settings.withThrustersOff(!settings.thrustersOff());
+                player.displayClientMessage(Component.translatable(settings.thrustersOff()
+                        ? "message.void_reclaimer.thrusters_off" : "message.void_reclaimer.thrusters_on").withStyle(ChatFormatting.AQUA), true);
+            }
             case AIM_STEERING -> {
                 settings = settings.withAimSteering(!settings.aimSteering());
                 player.displayClientMessage(Component.translatable(settings.aimSteering()
