@@ -914,6 +914,7 @@
   "key.categories.void_reclaimer": "Void Reclaimer",
   "key.void_reclaimer.assembly": "Body Assembly",
   "key.void_reclaimer.cloud_scanner": "Toggle Cloud Scanner",
+  "key.void_reclaimer.fly_free_look": "Free Look (hold)",
   "key.void_reclaimer.fly_roll_left": "Flight: Roll Left",
   "key.void_reclaimer.fly_roll_right": "Flight: Roll Right",
   "key.void_reclaimer.free_look": "Free Look (hold, at the Helm)",

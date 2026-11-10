@@ -826,6 +826,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.inventory", "Open Inventory");
         add("key.void_reclaimer.fly_roll_left", "Flight: Roll Left");
         add("key.void_reclaimer.fly_roll_right", "Flight: Roll Right");
+        add("key.void_reclaimer.fly_free_look", "Free Look (hold)");
         add("replicator.void_reclaimer.title", "Replicator");
         add("recipe.void_reclaimer.drone_kit", "Drone Kit");
         add("recipe.void_reclaimer.mech_core_kit", "Mech Core Kit");
