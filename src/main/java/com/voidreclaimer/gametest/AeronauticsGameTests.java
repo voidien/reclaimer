@@ -1647,6 +1647,41 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * A slow pitch on the holds ship is its jets' to stop, also while the dampener slows it. Its two engines push a hair off its middle,
+     * and they used to answer the turn hold as if they were jets: one opened against the other, which the dampener had open, and the ship
+     * drifted on between them at 0.19 blocks a second for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aSlowPitchNeverSetsTheMainEnginesAgainstEachOther(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(89_375, 200, 3_000);
+        int[] fights = {0};
+        holdShip(helper, pos, true, (player, ship) -> {
+            ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -1), new org.joml.Vector3d(0.004, 0, 0));
+            helper.runAfterDelay(2, () -> eachTick(helper, HOLD_TICKS - 10, () -> {
+                int firing = 0;
+                for (var thruster : com.voidreclaimer.ship.Ships.thrustersOf(space, ship)) {
+                    if (thruster instanceof com.voidreclaimer.ship.IonThrusterBlockEntity && thruster.force() > 0.0) {
+                        firing++;
+                    }
+                }
+                if (firing > 1) {
+                    fights[0]++;
+                }
+            }, () -> {}));
+        }, log -> {
+            if (Double.isNaN(linearSpeed(log))) {
+                helper.fail("lost the ship: " + log);
+            } else if (fights[0] > 0) {
+                helper.fail("the main engines pushed against each other for " + fights[0] + " ticks; speed " + linearSpeed(log));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * The holds settle a ship whatever order its blocks tick in. On this rig some thrusters tick before the Helm, and they used to fire on
      * its command a tick late: the turn hold, which asks for exactly what stops the spin in one tick, then rocked the ship at 0.2 to 0.3
      * radians a second for as long as it was on. The shove comes 5 ticks after the pilot sits, as it did when that was found.
