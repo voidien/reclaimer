@@ -366,7 +366,7 @@ public final class Holds {
                 || player.isSleeping()) {
             return false;
         }
-        List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.fields(level);
+        List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(level, centre(player));
         return !fields.isEmpty() && HoldRule.frameFor(pulls(level, fields, player), null) != null;
     }
 
@@ -435,7 +435,7 @@ public final class Holds {
             return;
         }
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
-        List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.fields(level) : List.of();
+        List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
         if (fields.isEmpty() && hold == null) {
             return;
         }
@@ -617,7 +617,8 @@ public final class Holds {
 
     /**
      * What each field pulls {@code entity} with, in its frame (its ship's, or the world's own for one on world blocks), and which way is up
-     * for it there: a plane field's face, a point field's nearest, and a point field's way exactly, away from its centre.
+     * for it there: a plane field's face, a point field's nearest, and a point field's way exactly, away from its centre. {@code fields}
+     * need only be those that reach its centre ({@code GravityFields.at}).
      */
     private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Entity entity) {
         List<HoldRule.Pull> out = new ArrayList<>();
@@ -653,7 +654,7 @@ public final class Holds {
      */
     public static void refreshUp(Entity entity, Hold hold) {
         List<HoldRule.Pull> own = new ArrayList<>();
-        for (HoldRule.Pull pull : pulls(entity.level(), com.voidreclaimer.space.GravityFields.fields(entity.level()), entity)) {
+        for (HoldRule.Pull pull : pulls(entity.level(), com.voidreclaimer.space.GravityFields.at(entity.level(), centre(entity)), entity)) {
             if (pull.ship().equals(hold.ship) && pull.up() == hold.up) {
                 own.add(pull);
             }
