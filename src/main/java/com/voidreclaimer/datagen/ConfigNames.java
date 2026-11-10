@@ -39,6 +39,7 @@ public final class ConfigNames {
             Map.entry("hudScale", "HUD corner size"),
             Map.entry("backgroundOpacityPercent", "HUD background opacity"),
             Map.entry("hiddenLayers", "Hidden HUD layers"),
+            Map.entry("gogglesAtHelm", "Goggles readout at the Helm"),
             Map.entry("camera", "Cameras"),
             Map.entry("shipViewRoll", "Roll the view with the vessel"),
             Map.entry("freeFlightTurn", "Free mouse turn in flight"),
