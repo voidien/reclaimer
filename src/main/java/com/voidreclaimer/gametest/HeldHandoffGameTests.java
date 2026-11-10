@@ -62,7 +62,11 @@ public final class HeldHandoffGameTests {
         });
     }
 
-    /** A pig standing on a spinning deck at 30° is let go: it is lifted clear of the deck and goes on at the speed it had, not kicked. */
+    /**
+     * A pig standing on a spinning deck at 30° is let go: it is lifted clear of the deck and goes on at the speed it had, not kicked.
+     * The deck's spin is kept under the spin gravity threshold here, or the spin would take the pig into the ship's frame again
+     * the tick after (plan Phase 5, {@code SpinGravityGameTests}).
+     */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "held_lift")
     public static void aStandingBodyLetGoIsLiftedClearNotKicked(GameTestHelper helper) {
         BlockPos pos = new BlockPos(312_600, 230, 3_000);
@@ -72,6 +76,7 @@ public final class HeldHandoffGameTests {
             helper.runAfterDelay(5, () -> {
                 Entity pig = HeldDecks.heldAt(space, deck, EntityType.PIG.create(space), deck.local(2, 0.5, 0));
                 helper.runAfterDelay(20, () -> {
+                    com.voidreclaimer.Config.SPIN_GRAVITY_THRESHOLD.set(1.0);
                     HeldDecks.setMoving(deck, 0.15, new Vec3(0.5, 0, 0));
                     helper.runAfterDelay(20, () -> {
                         Vec3 speed = Holds.of(pig).worldSpeed();
@@ -83,6 +88,7 @@ public final class HeldHandoffGameTests {
                             Vec3 went = pig.position().subtract(at);
                             String facts = String.format(Locale.ROOT, "lifted %.3f, speed %.4f, went %.4f, %.4f off", lifted, speed.length(), went.length(), went.subtract(speed).length());
                             VoidReclaimer.LOGGER.info("HOLD lift: {}", facts);
+                            com.voidreclaimer.Config.SPIN_GRAVITY_THRESHOLD.set(com.voidreclaimer.Config.SPIN_GRAVITY_THRESHOLD.getDefault());
                             helper.assertTrue(lifted > 0.0 && lifted <= 0.5, "it was not lifted clear, or lifted too far: " + facts);
                             helper.assertTrue(went.subtract(speed).length() <= 0.02, "it was kicked on letting go: " + facts);
                             pig.discard();
