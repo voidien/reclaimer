@@ -97,6 +97,14 @@ public final class ModKeyMappings {
     public static final KeyMapping FLY_ROLL_RIGHT = new KeyMapping("key.void_reclaimer.fly_roll_right",
             SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_E, CATEGORY);
 
+    /**
+     * Hold to look around without turning the body, Space Engineers style (the owner's answer of 2026-11-09): the mouse swings the camera
+     * and the body keeps its heading; letting go eases the view back ({@code client/camera/OrbitCamera}). In the body's key context, so the
+     * Helm keeps its own Free Look on the same key.
+     */
+    public static final KeyMapping FLY_FREE_LOOK = new KeyMapping("key.void_reclaimer.fly_free_look",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+
     /** The Helm's rotation axes; its translation axes are the movement keys. */
     public static final KeyMapping ROLL_LEFT = new KeyMapping("key.void_reclaimer.roll_left",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
@@ -121,6 +129,7 @@ public final class ModKeyMappings {
         event.register(INVENTORY);
         event.register(FLY_ROLL_LEFT);
         event.register(FLY_ROLL_RIGHT);
+        event.register(FLY_FREE_LOOK);
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);

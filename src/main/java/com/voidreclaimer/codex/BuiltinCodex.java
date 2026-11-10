@@ -67,7 +67,7 @@ public final class BuiltinCodex {
         Map<ResourceKey<CodexEntry>, CodexEntry> map = new LinkedHashMap<>();
         map.put(FLIGHT, entry(FLIGHT, BASICS, Milestones.AWAKENING, 0, "thruster_mk1", List.of("key.void_reclaimer.toggle_dampener",
                 "key.void_reclaimer.fly_roll_left", "key.void_reclaimer.fly_roll_right", "key.void_reclaimer.inventory",
-                "key.void_reclaimer.orbit_camera"), null, "thruster_mk1", with(MOVE, "key.void_reclaimer.toggle_dampener",
+                "key.void_reclaimer.fly_free_look", "key.void_reclaimer.orbit_camera"), null, "thruster_mk1", with(MOVE, "key.void_reclaimer.toggle_dampener",
                 "key.void_reclaimer.fly_roll_left", "key.void_reclaimer.fly_roll_right")));
         map.put(ENERGY, entry(ENERGY, BASICS, Milestones.AWAKENING, 10, "solar_core_mk1", List.of(), null, "solar_core_mk1"));
         // Dust has no recipe of its own; its Uses button shows what grains become (the owner's answer of 2026-11-07: Uses as its own field).
