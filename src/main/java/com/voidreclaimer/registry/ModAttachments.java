@@ -128,6 +128,15 @@ public final class ModAttachments {
                     .sync(DustFieldSeed.STREAM_CODEC)
                     .build());
 
+    /**
+     * Deep space level only: the world seed its asteroids come from, synced to every client in that level so both sides know where the
+     * big rocks are and work out their gravity alike ({@code space.NaturalFields}). Not saved: set again on load.
+     */
+    public static final Supplier<AttachmentType<Long>> ASTEROID_SEED = ATTACHMENT_TYPES.register("asteroid_seed",
+            () -> AttachmentType.builder(() -> 0L)
+                    .sync(net.minecraft.network.codec.ByteBufCodecs.VAR_LONG)
+                    .build());
+
     /** Deep space level only: whether this world has the starter nebula, fixed on first load. Saved, server-only. */
     public static final Supplier<AttachmentType<StarterNebula.Locked>> STARTER_NEBULA = ATTACHMENT_TYPES.register("starter_nebula",
             () -> AttachmentType.builder(() -> new StarterNebula.Locked(false))

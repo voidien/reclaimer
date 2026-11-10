@@ -90,7 +90,7 @@ public final class GravityFields {
         return loaded == null ? 0 : loaded.generators.size();
     }
 
-    /** Every field running in {@code level} now. */
+    /** Every generator's field running in {@code level} now; a big asteroid's own gravity is not among them ({@link #at}). */
     public static List<Field> fields(Level level) {
         Loaded loaded = LEVELS.get(level);
         if (loaded == null || loaded.generators.isEmpty()) {
@@ -106,14 +106,22 @@ public final class GravityFields {
     }
 
     /**
-     * The fields running in {@code level} now whose sphere holds {@code at}, in {@link #fields}' order: all that can pull there. Ask this,
+     * The fields running in {@code level} now whose sphere holds {@code at}: the generators' in {@link #fields}' order, then those of big
+     * asteroids ({@link NaturalFields}), which no generator makes and {@link #fields} does not list. All that can pull there. Ask this,
      * not {@link #fields}, for what happens at a place: it reads only the fields near it.
      */
     public static List<Field> at(Level level, Vec3 at) {
-        if (fields(level).isEmpty()) {
-            return List.of();
+        List<Field> made = fields(level).isEmpty() ? List.of() : LEVELS.get(level).index.at(at);
+        List<Field> natural = NaturalFields.at(level, at);
+        if (natural.isEmpty()) {
+            return made;
         }
-        return LEVELS.get(level).index.at(at);
+        if (made.isEmpty()) {
+            return natural;
+        }
+        List<Field> both = new ArrayList<>(made);
+        both.addAll(natural);
+        return both;
     }
 
     /** The pull at {@code at}, every field added up to no more than normal gravity: zero where no field reaches. */

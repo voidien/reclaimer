@@ -88,13 +88,12 @@ public final class ZeroGravity {
         if (!ModDimensions.isDeepSpace(level) || com.voidreclaimer.space.hold.Holds.isHeld(entity)) {
             return;
         }
-        boolean fields = !GravityFields.fields(level).isEmpty();
         if (entity instanceof LivingEntity living) {
             AttributeInstance gravity = living.getAttribute(Attributes.GRAVITY);
             if (gravity == null) {
                 return;
             }
-            Vec3 pull = fields ? GravityFields.pull(level, living.getBoundingBox().getCenter()) : Vec3.ZERO;
+            Vec3 pull = GravityFields.pull(level, living.getBoundingBox().getCenter());
             boolean stands = stands(pull);
             setGravity(gravity, stands ? pull.length() / GravityField.NORMAL - 1.0 : -1.0);
             if (!stands) {
@@ -111,7 +110,7 @@ public final class ZeroGravity {
             } else if (!stands && !living.isNoGravity()) {
                 living.addDeltaMovement(pull);
             }
-        } else if (fields && entity.getType().is(com.voidreclaimer.registry.ModTags.PULLED_BY_GRAVITY_FIELDS)) {
+        } else if (entity.getType().is(com.voidreclaimer.registry.ModTags.PULLED_BY_GRAVITY_FIELDS)) {
             Vec3 pull = GravityFields.pull(level, entity.getBoundingBox().getCenter());
             if (pull.lengthSqr() > 0.0) {
                 entity.addDeltaMovement(pull);

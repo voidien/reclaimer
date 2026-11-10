@@ -218,6 +218,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue GRAVITY_FE_BUFFER;
     public static final ModConfigSpec.IntValue GRAVITY_MAX_RADIUS;
     public static final ModConfigSpec.IntValue GRAVITY_STAND_ANGLE;
+    public static final ModConfigSpec.IntValue NATURAL_GRAVITY_MIN_BLOCKS;
+    public static final ModConfigSpec.DoubleValue NATURAL_GRAVITY_STRENGTH;
+    public static final ModConfigSpec.DoubleValue NATURAL_GRAVITY_REACH;
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
@@ -751,6 +754,12 @@ public final class Config {
         GRAVITY_MAX_RADIUS = BUILDER.comment("The largest radius a Gravity Generator's field may have, in blocks.").defineInRange("gravityMaxRadius", 64, 1, 256);
         GRAVITY_STAND_ANGLE = BUILDER.comment("How far from straight down, in degrees, a field's pull may be and still let bodies and mobs stand and walk as on a planet. Any other pull holds them to a surface: standing is always world-upright on Sable.")
                 .defineInRange("gravityStandAngle", 30, 0, 89);
+        NATURAL_GRAVITY_MIN_BLOCKS = BUILDER.comment("An asteroid of about this many blocks or more has gravity of its own, pulling toward its middle with no generator and no power (the owner's answer of 2026-11-10: only big rocks). Counted from its shape as generated: about 500 is a rock 10 blocks across.")
+                .defineInRange("naturalGravityMinBlocks", 500, 1, 100_000_000);
+        NATURAL_GRAVITY_STRENGTH = BUILDER.comment("How hard a big asteroid pulls, as a share of normal gravity (weak by the owner's answer). 0 turns natural gravity off.")
+                .defineInRange("naturalGravityStrength", 0.2, 0.0, 1.0);
+        NATURAL_GRAVITY_REACH = BUILDER.comment("How far a big asteroid's gravity reaches from its middle, as a multiple of the furthest its rock reaches (never over 384 blocks): 1.5 pulls out to half its size above its highest point.")
+                .defineInRange("naturalGravityReach", 1.5, 1.0, 4.0);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");
