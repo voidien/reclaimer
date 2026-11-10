@@ -69,11 +69,16 @@ killjvm
 # another in mid-air. Entities, forced chunks and each level's saved data attachments go; blocks stay, so a test still clears its own. The
 # attachments hold railgun shots in flight, which reach the disk the moment they leave: one a run ended before it landed came down on the
 # next long run's test spot when the world's clock reached it, a second crate where a test expected one. A fresh world, as CI has, holds
-# none. A restart test's second half keeps it all.
+# none. Ships go too: Sable keeps them beside the chunks (sublevels/, with what it and we note about them in each level's data), and a
+# test that fails never reaches the line that removes its ship. aShipFarOutStillStopsAtAWall once stopped 3.5 blocks short of its wall,
+# three runs in a row, until the world was deleted; a left ship is the likely cause, though one failed run did not bring it back.
+# A restart test's second half keeps it all.
 if [ -z "${VR_KEEP_WORLD:-}" ] && [ -d "$dir/world" ]; then
   find "$dir/world" -type d -name entities -prune -exec rm -rf {} +
   find "$dir/world" -type f -name chunks.dat -delete
   find "$dir/world" -type f -name neoforge_data_attachments.dat -delete
+  find "$dir/world" -type d -name sublevels -prune -exec rm -rf {} +
+  find "$dir/world" -type f \( -name 'sable_sub_level_*.dat' -o -name void_reclaimer_ship_speeds.dat -o -name aeronautics_unloaded_balloons.dat \) -delete
 fi
 : > "$log"
 args=()
