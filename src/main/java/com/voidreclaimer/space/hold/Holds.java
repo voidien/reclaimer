@@ -488,7 +488,8 @@ public final class Holds {
     /** What holding boots use this tick: only once the hold stands, so a hold an addon refused costs nothing. */
     private static void bootsCost(Entity entity, @Nullable HoldRule.Pull boots) {
         if (boots != null && entity instanceof net.minecraft.server.level.ServerPlayer player) {
-            com.voidreclaimer.energy.Energy.consume(player, (float) (com.voidreclaimer.Config.BOOTS_ENERGY_COST.get() / 20.0));
+            com.voidreclaimer.energy.Energy.consume(player,
+                    (float) (com.voidreclaimer.Config.BOOTS_ENERGY_COST.get() / 20.0) * com.voidreclaimer.flight.BootModules.costFactor(player));
         }
     }
 
@@ -510,7 +511,7 @@ public final class Holds {
     public static final double BOOTS_LET_GO = 0.2;
 
     /**
-     * Whether {@code entity}'s Mag Boots are on (plan step 4.1): a player's body with legs whose thrusters are switched off (X on foot,
+     * Whether {@code entity}'s Mag Boots are on (plan steps 4.1 and 4.2): a player's body with legs or a Mag Boots module whose thrusters are switched off (X on foot,
      * {@code ThrusterFlight.switchedOff}), with energy for them, alive, not riding, flying as a spectator or in creative, asleep, tagged
      * {@code #void_reclaimer:never_held} or carried by another mod. Fluids don't matter to them (the owner's answer of 2026-11-10: they
      * stay locked in liquids), unlike a field's hold.

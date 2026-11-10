@@ -65,12 +65,17 @@ public final class ThrusterFlight {
         return com.voidreclaimer.body.Bodies.walks(player);
     }
 
+    /** Whether the body has a thruster switch (X on foot): one with legs, or one carrying a Mag Boots module ({@link BootModules}). */
+    public static boolean hasSwitch(Player player) {
+        return walks(player) || BootModules.of(player) != null;
+    }
+
     /**
-     * Whether a body with legs has switched its thrusters off ({@link FlightSettings#thrustersOff}, X on foot): it never flies or engages
-     * them, in zero-G either, where it drifts. A body without legs has no such switch.
+     * Whether a body with a thruster switch ({@link #hasSwitch}) has switched its thrusters off ({@link FlightSettings#thrustersOff},
+     * X on foot): it never flies or engages them, in zero-G either, where it drifts. Any other body has no such switch.
      */
     public static boolean switchedOff(Player player) {
-        return walks(player) && player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff();
+        return player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && hasSwitch(player);
     }
 
     /** Whether this body could fire its thrusters here but is walking until they are engaged. */

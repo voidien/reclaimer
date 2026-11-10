@@ -51,6 +51,7 @@ public class ModuleItem extends Item {
                 fmt(a.cooldownSeconds()), fmt(a.energyPerSecond())).withStyle(ChatFormatting.GRAY)));
         stats.lander().ifPresent(l -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.lander", fmt(l.brakeHeight()), fmt(l.touchdownSpeed()))
                 .withStyle(ChatFormatting.GRAY)));
+        stats.magBoots().ifPresent(m -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.mag_boots").withStyle(ChatFormatting.GRAY)));
         stats.deflector().ifPresent(d -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.deflector", fmt(d.energyPerRock()))
                 .withStyle(ChatFormatting.GRAY)));
         stats.stabiliser().ifPresent(s -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.stabiliser", fmt(s.turnRate()))
