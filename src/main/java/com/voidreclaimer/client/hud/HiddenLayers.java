@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 /**
  * Hides the HUD layers named in the client config ({@code hud.hiddenLayers}, docs/design/ui.md, "Hiding a layer"): any layer by id, ours or
  * vanilla's, by cancelling NeoForge's {@link RenderGuiLayerEvent.Pre}. The list is read again only when the config changes. Create's goggles readout is
- * hidden while the player pilots, whatever the list says ({@link #hiddenAtTheHelm}). A hidden
+ * hidden while the player pilots, whatever the list says, unless {@code hud.gogglesAtHelm} is on ({@link #hiddenAtTheHelm}). A hidden
  * stacking slot notes that it showed nothing, so the chat and the pinned objective don't keep making room for it.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
@@ -30,7 +30,8 @@ public final class HiddenLayers {
 
     @SubscribeEvent
     static void onLayer(RenderGuiLayerEvent.Pre event) {
-        if (hiddenAtTheHelm(event.getName(), Minecraft.getInstance().player instanceof LocalPlayer player && ClientPilotController.isPiloting(player))) {
+        if (hiddenAtTheHelm(event.getName(), Minecraft.getInstance().player instanceof LocalPlayer player && ClientPilotController.isPiloting(player),
+                ClientConfig.GOGGLES_AT_HELM.get())) {
             event.setCanceled(true);
             return;
         }
@@ -54,10 +55,11 @@ public final class HiddenLayers {
 
     /**
      * Whether {@code layer} gives way while the player sits at a Helm: the goggles' block readout, which drew over the pilot's rows
-     * whenever the pilot looked at a thruster. The Helm's own facts are on the pilot HUD; getting up brings the readout back.
+     * whenever the pilot looked at a thruster. The Helm's own facts are on the pilot HUD; getting up brings the readout back, and
+     * so does the client option {@code hud.gogglesAtHelm} ({@code shownAtTheHelm}), for a pilot who would rather read the blocks.
      */
-    static boolean hiddenAtTheHelm(ResourceLocation layer, boolean piloting) {
-        return piloting && GOGGLE_INFO.equals(layer);
+    static boolean hiddenAtTheHelm(ResourceLocation layer, boolean piloting, boolean shownAtTheHelm) {
+        return piloting && !shownAtTheHelm && GOGGLE_INFO.equals(layer);
     }
 
     private static Set<ResourceLocation> hidden() {

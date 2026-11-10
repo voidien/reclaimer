@@ -2096,6 +2096,8 @@
   "void_reclaimer.configuration.gapMaxHours.tooltip": "The longest gap between storms in a level, in hours of play there.\nDefault: 3.0",
   "void_reclaimer.configuration.gapMinHours": "Gap min hours",
   "void_reclaimer.configuration.gapMinHours.tooltip": "The shortest gap between storms in a level, in hours of play there.\nDefault: 2.0",
+  "void_reclaimer.configuration.gogglesAtHelm": "Goggles readout at the Helm",
+  "void_reclaimer.configuration.gogglesAtHelm.tooltip": "Show Create's goggles readout for the block looked at while seated at a Helm. Off hides it there, since its panel draws over the pilot's speed and exit rows; getting up brings it back either way.",
   "void_reclaimer.configuration.gravity": "Gravity",
   "void_reclaimer.configuration.gravity.tooltip": "Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.",
   "void_reclaimer.configuration.gravityFeBase": "Gravity FE base",

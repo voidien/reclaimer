@@ -28,6 +28,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue HUD_SCALE;
     public static final ModConfigSpec.IntValue BACKGROUND_OPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
+    public static final ModConfigSpec.BooleanValue GOGGLES_AT_HELM;
 
     static {
         BUILDER.comment("Sense of motion in deep space.").push("motion");
@@ -84,6 +85,10 @@ public final class ClientConfig {
                         + " dust_sensor (the cloud's marks), boot (the \"systems online\" second at a new frame or sensor)."
                         + " Any other mod's or vanilla's by its full id, such as minecraft:experience_bar.")
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
+        GOGGLES_AT_HELM = BUILDER
+                .comment("Show Create's goggles readout for the block looked at while seated at a Helm. Off hides it there, since its panel"
+                        + " draws over the pilot's speed and exit rows; getting up brings it back either way.")
+                .define("gogglesAtHelm", false);
         BUILDER.pop();
 
         BUILDER.comment("The cameras: the view at a Helm, the mouse in flight and the orbit camera.").push("camera");
