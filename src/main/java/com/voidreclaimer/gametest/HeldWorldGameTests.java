@@ -299,4 +299,61 @@ public final class HeldWorldGameTests {
         }
         helper.runAfterDelay(1, () -> lap(helper, space, pos, pig, faces, tick + 1));
     }
+
+    /**
+     * A body leaning on a point field climbs a step (plan step 3.2c's step-up): on an asteroid seven blocks across, a pig off the middle
+     * of the top, leaning along its exact up, walks east onto a row of slabs half a block high and stands on them. Before, a box off its
+     * face's axis had no step-up and stopped at the slabs for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_world_lean_step")
+    public static void aPigLeaningOnAnAsteroidClimbsAStep(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 8))) {
+                boolean rock = Math.abs(at.getX() - pos.getX()) <= 3 && Math.abs(at.getY() - pos.getY()) <= 3 && Math.abs(at.getZ() - pos.getZ()) <= 3;
+                space.setBlock(at, (rock ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+            }
+            for (int z = -3; z <= 3; z++) {
+                space.setBlock(pos.offset(3, 4, z), Blocks.STONE_SLAB.defaultBlockState(), 3);
+            }
+            generator(space, pos, Direction.UP, com.voidreclaimer.space.GravityMode.POINT, 10);
+            helper.runAfterDelay(5, () -> {
+                Entity pig = pig(space, pos.getX() + 1.5, pos.getY() + 4.2, pos.getZ() + 0.5);
+                helper.runAfterDelay(40, () -> leanStep(helper, space, pos, pig, 0));
+            });
+        });
+    }
+
+    /** One tick of the walk onto the slabs: east across the pig's up until its feet are well over them. */
+    private static void leanStep(GameTestHelper helper, ServerLevel space, BlockPos pos, Entity pig, int tick) {
+        Hold hold = Holds.of(pig);
+        helper.assertTrue(hold != null && Holds.isWorld(hold.ship), "the pig is not held on the asteroid at tick " + tick + ", at " + pig.position());
+        double lean = Math.toDegrees(Math.acos(Math.min(1.0, hold.exactUp.y)));
+        double bottom = com.voidreclaimer.space.hold.TurnedSweep.bodyBox(hold.exactUp, hold.feet, pig.getBbWidth(), pig.getBbHeight()).bounds().minY
+                - (pos.getY() + 4.0);
+        String facts = String.format(Locale.ROOT, "tick %d, feet %s, leaning %.1f degrees, its box's bottom %.3f above the rock, standing %s", tick,
+                hold.feet, lean, bottom, hold.grounded);
+        if (tick == 0) {
+            helper.assertTrue(hold.grounded && lean > 5.0 && bottom < 0.05, "the pig does not stand leaning on the rock before its walk: " + facts);
+            VoidReclaimer.LOGGER.info("Lean step: {}", facts);
+        }
+        if (hold.feet.x >= pos.getX() + 3.6) {
+            VoidReclaimer.LOGGER.info("Lean step: {}", facts);
+            helper.assertTrue(hold.grounded && lean > 20.0 && bottom > 0.49 && bottom < 0.53, "the pig is not standing on the slabs: " + facts);
+            com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+            Holds.release(pig);
+            pig.discard();
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 4, 3))) {
+                space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.succeed();
+            return;
+        }
+        helper.assertTrue(tick < 200, "the pig did not climb onto the slabs: " + facts);
+        Vec3 up = hold.exactUp;
+        Holds.walk(pig, new Vec3(up.y, -up.x, 0.0).normalize().scale(0.1));
+        helper.runAfterDelay(1, () -> leanStep(helper, space, pos, pig, tick + 1));
+    }
 }

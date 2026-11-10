@@ -15,7 +15,8 @@ import org.joml.Vector3d;
  * the face that holds it (plan step 3.2). Its box is turned to that up, so the move goes through the turned-box backend
  * ({@link BodyBoxes#move}, plan step 3.1) instead of {@link FrameSweep}'s one axis at a time. Pure, in the ship's own coordinates, so it is
  * unit tested. {@code Holds.sweep} moves a held body by it where its up is off its face's axis (plan step 3.2c), and by {@link FrameSweep}
- * where the up is a face's axis ({@link #onAxis}). No step-up here yet.
+ * where the up is a face's axis ({@link #onAxis}). A body on its feet climbs a step along its own up ({@link #sweep(Vec3, Vec3, double,
+ * double, List, List, Vec3, double, Vec3, boolean)}).
  */
 public final class TurnedSweep {
     /**
@@ -66,12 +67,19 @@ public final class TurnedSweep {
      * the world's blocks turned into them ({@code Holds.worldParts}), all met in the one move.
      */
     public static Swept sweep(Vec3 up, Vec3 feet, double width, double height, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity) {
+        return swept(up, BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), all(parts, more), velocity));
+    }
+
+    private static List<BodyBoxes.Box> all(List<AABB> parts, List<BodyBoxes.Box> more) {
         List<BodyBoxes.Box> all = blocks(parts);
         if (!more.isEmpty()) {
             all = new java.util.ArrayList<>(all);
             all.addAll(more);
         }
-        BodyBoxes.Moved moved = BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), all, velocity);
+        return all;
+    }
+
+    private static Swept swept(Vec3 up, BodyBoxes.Moved moved) {
         boolean hitUp = false;
         boolean hitAcross = false;
         Vec3 ground = null;
@@ -86,6 +94,109 @@ public final class TurnedSweep {
             }
         }
         return new Swept(moved.move(), moved.speed(), ground != null, hitUp, hitAcross, ground);
+    }
+
+    /** A step's gain across the up smaller than this is none: the plain move stands. */
+    private static final double SHORT = 1.0E-7;
+
+    /** A face met in a move is a step's riser, not ground, where its way out looks back along the move by more than this (a cosine). */
+    private static final double RISER = 0.3;
+
+    /**
+     * The blocks a move of {@code velocity} with a step of {@code step} can meet, for a body whose box's bounds are {@code box}: every
+     * leg of a step lies within its step height and the move's own length of where it began, whichever way up it tries. Whoever
+     * gathers blocks for {@link #sweep(Vec3, Vec3, double, double, List, List, Vec3, double, Vec3, boolean)} gathers this much: a leg
+     * outside it would pass through blocks nobody listed.
+     */
+    public static AABB reach(AABB box, Vec3 velocity, double step) {
+        return box.inflate((step > 0.0 ? step + velocity.length() : 0.0) + 0.1).expandTowards(velocity);
+    }
+
+    /**
+     * {@link #sweep(Vec3, Vec3, double, double, List, List, Vec3)}, climbing a step up to {@code step} high where the body, on its feet
+     * (on {@code stood} before the move, or landing in it), is stopped across its up: straight up by the step, across, then straight
+     * back down as far as it rose and the move's own fall, vanilla's step as {@link FrameSweep}'s is along an axis. The box stays turned
+     * to {@code up} throughout, and neither the climb nor the drop slides: on a face that leans off the up a sliding drop would run back
+     * off the step.
+     *
+     * <p>A leaning box has two ways up, and each fails where the other works. Out from the face it stands on, a box leaning toward the
+     * step comes down with its side on the step's edge; along its own up, a box leaning away from the step is carried back off it. So
+     * both are tried, and the step taken is the one that lands on its feet furthest the move's own way, if that is further than the
+     * plain move. Its climb is no speed.
+     *
+     * <p>{@code claim} is for a move already made, which the server measures ({@code Holds.acceptMove}): {@code velocity} is then the
+     * whole of it, a step's climb included, and a straight sweep of that would catch on the step's own corner. So a claim that rises no
+     * more than a step is walked both ways a step goes, up, across and back down to the height it claims, with no ground needed under
+     * it, and the nearest to the claim is taken if it is nearer than the plain move.
+     *
+     * @param stood the face the body stood on before the move, the way out of it, a unit vector: null if it stood on none
+     */
+    public static Swept sweep(Vec3 up, Vec3 feet, double width, double height, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity,
+            double step, @Nullable Vec3 stood, boolean claim) {
+        if (step <= 0.0) {
+            return sweep(up, feet, width, height, parts, more, velocity);
+        }
+        List<BodyBoxes.Box> all = all(parts, more);
+        BodyBoxes.Moved moved = BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), all, velocity);
+        Swept plain = swept(up, moved);
+        // The face it stood on before the move says what is level; one landing in this move goes by the face it landed on.
+        Vec3 face = stood != null ? stood : plain.ground();
+        if (face == null && !claim) {
+            // Only a body on its feet steps, as vanilla's does: one falling past an edge slides down it instead.
+            return plain;
+        }
+        // How far a move got is measured along the ground, so a climb counts neither for it nor against it.
+        Vec3 level = face != null ? face : up;
+        double rising = velocity.dot(level);
+        Vec3 flat = velocity.subtract(level.scale(rising));
+        // Leaning 40 degrees and more away from a step, its riser is within the steepest face a body stands on, so the plain move counts
+        // it with the ground and not as met across: a face met that looks back along the move stops the body across as a wall does.
+        boolean riser = false;
+        for (Vec3 normal : moved.normals()) {
+            riser |= normal.dot(flat) < -RISER * flat.length();
+        }
+        if (!plain.hitAcross() && !riser) {
+            return plain;
+        }
+        if (!claim && rising > SHORT) {
+            // A jump keeps its rise: a body going up off its face slides up what it meets, as on a face's axis (FrameSweep steps only
+            // a body that is on its feet and not rising).
+            return plain;
+        }
+        Swept best = plain;
+        Vec3 way = face;
+        for (int tries = 0; tries < 2; tries++, way = up) {
+            if (way == null || tries == 1 && face != null && face.distanceToSqr(up) <= ON_AXIS * ON_AXIS) {
+                continue;
+            }
+            Swept stepped = step(up, feet, width, height, all, velocity, step, way, claim);
+            if (stepped == null) {
+                continue;
+            }
+            if (claim ? stepped.move().distanceToSqr(velocity) < best.move().distanceToSqr(velocity) - SHORT
+                    : stepped.grounded() && stepped.move().dot(flat) > best.move().dot(flat) + SHORT) {
+                best = stepped;
+            }
+        }
+        return best;
+    }
+
+    /** One way up a step, {@code way}: null where the move has nothing across it or rises more than a step. */
+    @Nullable
+    private static Swept step(Vec3 up, Vec3 feet, double width, double height, List<BodyBoxes.Box> all, Vec3 velocity, double step, Vec3 way,
+            boolean claim) {
+        double along = velocity.dot(way);
+        Vec3 across = velocity.subtract(way.scale(along));
+        if (across.lengthSqr() <= SHORT * SHORT || along > step + SHORT) {
+            return null;
+        }
+        Vec3 rise = BodyBoxes.straight(List.of(bodyBox(up, feet, width, height)), all, way.scale(step)).move();
+        Swept over = swept(up, BodyBoxes.move(List.of(bodyBox(up, feet.add(rise), width, height)), all, across));
+        Vec3 top = rise.add(over.move());
+        Swept drop = swept(up, BodyBoxes.straight(List.of(bodyBox(up, feet.add(top), width, height)), all,
+                way.scale(-rise.dot(way) + (claim ? along : Math.min(0.0, along)))));
+        Vec3 speed = over.speed().subtract(way.scale(over.speed().dot(way)));
+        return new Swept(top.add(drop.move()), speed, drop.grounded(), true, over.hitAcross(), drop.ground());
     }
 
     /** Whether the body stands on something: a move of {@code probe} along its down is stopped by something it stands on. */
