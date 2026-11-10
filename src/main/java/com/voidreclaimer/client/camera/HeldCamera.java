@@ -7,7 +7,6 @@ import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
-import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -32,24 +31,24 @@ public final class HeldCamera {
 
     private HeldCamera() {}
 
-    /** The ship that holds {@code player} as the client draws it, or null: not held, riding, or the ship not here. */
-    private static ClientSubLevel ship(Player player, Hold hold) {
+    /** The frame that holds {@code player} as the client draws it at {@code partial}, or null: not held, riding, or its ship not here. */
+    private static Pose3dc frame(Player player, Hold hold, float partial) {
         if (hold == null || player.isPassenger()) {
             return null;
         }
-        return Holds.ship(player.level(), hold.ship) instanceof ClientSubLevel client ? client : null;
+        return com.voidreclaimer.client.hold.HeldClient.drawnPose(player.level(), hold, partial);
     }
 
     /** How far the camera moves for a held body's eyes to be along its frame's up, by the ship as drawn at {@code partial}; zero if not held. */
     public static Vec3 eyeShift(Player player, float partial) {
         Hold hold = Holds.of(player);
-        ClientSubLevel client = ship(player, hold);
-        if (client == null || PhotoMode.active()) {
+        Pose3dc frame = frame(player, hold, partial);
+        if (frame == null || PhotoMode.active()) {
             return Vec3.ZERO;
         }
         // Along the up its box stands along, as its eyes are (Holds.eyes): off its face's axis that leans (plan step 3.2d).
         Vec3 boxUp = Holds.drawnUp(player, hold, partial);
-        Vector3d up = client.renderPose(partial).orientation().transform(new Vector3d(boxUp.x, boxUp.y, boxUp.z));
+        Vector3d up = frame.orientation().transform(new Vector3d(boxUp.x, boxUp.y, boxUp.z));
         return FrameLook.eyeShift(new Vec3(up.x, up.y, up.z), player.getEyeHeight());
     }
 
@@ -58,13 +57,12 @@ public final class HeldCamera {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         Hold hold = player == null ? null : Holds.of(player);
-        ClientSubLevel client = hold == null ? null : ship(player, hold);
-        if (client == null || PhotoMode.active()) {
+        float partial = (float) event.getPartialTick();
+        Pose3dc pose = hold == null ? null : frame(player, hold, partial);
+        if (pose == null || PhotoMode.active()) {
             lastRoll = 0f;
             return;
         }
-        float partial = (float) event.getPartialTick();
-        Pose3dc pose = client.renderPose(partial);
         if (hold.look == null || !Holds.walksInFrame(player)) {
             // A flyer turns its view in the world, so the view stays the world's: rolled, the mouse would turn it about a tilted axis.
             lastRoll = 0f;
