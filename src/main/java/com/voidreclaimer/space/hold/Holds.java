@@ -68,11 +68,11 @@ public final class Holds {
     /** A held entity's up in the world, a unit vector by its ship's pose this tick; null when it isn't held or its ship isn't here. */
     public static Vec3 worldUp(Entity entity) {
         Hold hold = of(entity);
-        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
             return null;
         }
-        org.joml.Vector3d up = ship.logicalPose().orientation().transform(com.voidreclaimer.ship.Ships.unit(hold.up));
+        org.joml.Vector3d up = pose.orientation().transform(com.voidreclaimer.ship.Ships.unit(hold.up));
         return new Vec3(up.x, up.y, up.z);
     }
 
@@ -83,10 +83,21 @@ public final class Holds {
 
     /** Holds {@code entity} as {@link #hold(Entity, SubLevel, Direction, double)} does, with {@code exact} its up exactly ({@link Hold#exactUp}). */
     public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull, Vec3 exact) {
-        Pose3dc pose = ship.logicalPose();
-        Hold hold = new Hold(ship.getUniqueId(), up, pull, pose.transformPositionInverse(entity.position()));
+        return hold(entity, ship.getUniqueId(), ship.logicalPose(), up, pull, exact);
+    }
+
+    /**
+     * Holds {@code entity} in the world's own frame ({@link #WORLD}, plan step 3.3) with {@code up} as up, pulled toward the surface by
+     * {@code pull}, and {@code exact} its up exactly: among the world's blocks, standing along any of their faces.
+     */
+    public static Hold holdInWorld(Entity entity, Direction up, double pull, Vec3 exact) {
+        return hold(entity, WORLD, WORLD_POSE, up, pull, exact);
+    }
+
+    private static Hold hold(Entity entity, UUID frame, Pose3dc pose, Direction up, double pull, Vec3 exact) {
+        Hold hold = new Hold(frame, up, pull, pose.transformPositionInverse(entity.position()));
         hold.exactUp = HoldRule.unitOr(exact, up);
-        hold.velocity = relativeSpeed(entity, ship);
+        hold.velocity = relativeSpeed(entity, frame, pose);
         // The speed it has now is the one just taken into the frame, not a knock to add again.
         hold.writtenSpeed = entity.getDeltaMovement();
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
@@ -101,10 +112,11 @@ public final class Holds {
      * ({@link com.voidreclaimer.flight.ThrusterFlight#askedSpeed}): the frame's own sweep and grip take it from there, so a straight landing
      * on a tilted deck stops where it lands, and a sideways one slides as it would on the ground.
      */
-    private static Vec3 relativeSpeed(Entity entity, SubLevel ship) {
-        Vec3 shipSpeed = com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
+    private static Vec3 relativeSpeed(Entity entity, UUID frame, Pose3dc pose) {
+        SubLevel ship = WORLD.equals(frame) ? null : ship(entity.level(), frame);
+        Vec3 shipSpeed = ship == null ? Vec3.ZERO : com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
         Vec3 asked = com.voidreclaimer.flight.ThrusterFlight.askedSpeed(entity);
-        return ship.logicalPose().transformNormalInverse((asked != null ? asked : entity.getDeltaMovement()).subtract(shipSpeed));
+        return pose.transformNormalInverse((asked != null ? asked : entity.getDeltaMovement()).subtract(shipSpeed));
     }
 
     /** Every this many ticks a held body's state goes to the players who see it again, to correct their copy. */
@@ -170,17 +182,17 @@ public final class Holds {
             }
             return;
         }
-        SubLevel ship = ship(level, payload.ship());
+        Pose3dc pose = pose(level, payload.ship());
         if (hold == null || !hold.ship.equals(payload.ship()) || hold.up != payload.up()) {
             hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
             hold.writtenSpeed = entity.getDeltaMovement();
             ((HeldEntity) entity).void_reclaimer$setHold(hold);
             HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
-            if (own && ship != null) {
+            if (own && pose != null) {
                 hold.pull = payload.pull();
                 hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
-                hold.feet = ship.logicalPose().transformPositionInverse(entity.position());
-                hold.velocity = relativeSpeed(entity, ship);
+                hold.feet = pose.transformPositionInverse(entity.position());
+                hold.velocity = relativeSpeed(entity, hold.ship, pose);
                 hold.grounded = payload.grounded();
                 return;
             }
@@ -203,14 +215,14 @@ public final class Holds {
             if (hold == null || entity.isRemoved() || entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer()) {
                 continue;
             }
-            SubLevel ship = ship(level, hold.ship);
-            if (ship == null) {
+            Pose3dc pose = pose(level, hold.ship);
+            if (pose == null) {
                 continue;
             }
             // A tick of the frame's pull along its down, as the server adds: a body at rest stays on its deck, a falling one goes on falling.
             Vec3 down = moveUp(hold).scale(-hold.pull);
             hold.velocity = sweep(entity, hold, hold.velocity.add(down), 0.0, true);
-            place(entity, ship.logicalPose(), hold, false);
+            place(entity, pose, hold, false);
         }
     }
 
@@ -243,9 +255,9 @@ public final class Holds {
             forgetSaved(entity);
             return;
         }
-        SubLevel ship = liftClear ? ship(entity.level(), hold.ship) : null;
-        if (ship != null) {
-            liftClear(entity, hold, ship.logicalPose());
+        Pose3dc pose = liftClear ? pose(entity.level(), hold.ship) : null;
+        if (pose != null) {
+            liftClear(entity, hold, pose);
         }
         ((HeldEntity) entity).void_reclaimer$setHold(null);
         // Its box was turned with the frame: it is world-upright again from here.
@@ -377,12 +389,11 @@ public final class Holds {
         if (hold == null || entity instanceof LivingEntity || entity.level().isClientSide()) {
             return;
         }
-        SubLevel ship = ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        if (pose == null) {
             lost(entity);
             return;
         }
-        Pose3dc pose = ship.logicalPose();
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
         if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
             hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
@@ -415,7 +426,7 @@ public final class Holds {
                 waitForShip(entity, saved);
                 return;
             }
-        } else if (ship(level, hold.ship) == null) {
+        } else if (pose(level, hold.ship) == null) {
             lost(entity);
             return;
         }
@@ -471,14 +482,14 @@ public final class Holds {
      */
     public static Vec3 centre(Entity entity) {
         Hold hold = of(entity);
-        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
             return entity.getBoundingBox().getCenter();
         }
         // By its face's axis, not its exact up: a point field's up is worked out from here (pulls), and must not depend on itself. Each
         // side works it out afresh from the feet (refreshUp), so both get the same up whatever up they had before.
         Vec3 local = hold.feet.add(hold.upVector().scale(entity.getBbHeight() / 2.0));
-        return ship.logicalPose().transformPosition(local);
+        return pose.transformPosition(local);
     }
 
     /**
@@ -489,11 +500,11 @@ public final class Holds {
     @Nullable
     public static Vec3 eyes(Entity entity) {
         Hold hold = of(entity);
-        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
             return null;
         }
-        return ship.logicalPose().transformPosition(hold.feet.add(boxUp(hold).scale(entity.getEyeHeight())));
+        return pose.transformPosition(hold.feet.add(boxUp(hold).scale(entity.getEyeHeight())));
     }
 
     /**
@@ -503,11 +514,11 @@ public final class Holds {
      */
     public static Vec3 eyeShift(Entity entity) {
         Hold hold = of(entity);
-        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
             return Vec3.ZERO;
         }
-        return FrameLook.eyeShift(ship.logicalPose().transformNormal(boxUp(hold)).normalize(), entity.getEyeHeight());
+        return FrameLook.eyeShift(pose.transformNormal(boxUp(hold)).normalize(), entity.getEyeHeight());
     }
 
     /**
@@ -518,11 +529,10 @@ public final class Holds {
     @Nullable
     public static AABB worldBox(Entity entity) {
         Hold hold = of(entity);
-        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
             return null;
         }
-        Pose3dc pose = ship.logicalPose();
         Vec3 feet = pose.transformPositionInverse(entity.position());
         if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
             // Off its face's axis the box is turned in the ship's frame too (plan step 3.2d): the world box round its eight corners.
@@ -555,8 +565,8 @@ public final class Holds {
     @Nullable
     public static Boolean inWall(Entity entity) {
         Hold hold = of(entity);
-        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
             return null;
         }
         double across = entity.getBbWidth() * 0.8 / 2.0;
@@ -654,6 +664,32 @@ public final class Holds {
         }
     }
 
+    /**
+     * The world itself as a frame (plan step 3.3): a body held in it stands along any face of the world's own blocks, or round a point
+     * field on them, where no ship is. It is always here, never moves, and its coordinates are the world's.
+     */
+    public static final UUID WORLD = com.voidreclaimer.api.event.BodyHoldEvent.WORLD;
+    private static final Pose3dc WORLD_POSE = new dev.ryanhcode.sable.companion.math.Pose3d();
+
+    /** Whether {@code frame} is the world's own ({@link #WORLD}), not a ship's. */
+    public static boolean isWorld(UUID frame) {
+        return WORLD.equals(frame);
+    }
+
+    /**
+     * Where the frame {@code id} is now: its ship's pose this tick, or no turn and no shift for the world's own ({@link #WORLD}). Null
+     * when its ship isn't here.
+     */
+    @Nullable
+    public static Pose3dc pose(Level level, UUID id) {
+        if (WORLD.equals(id)) {
+            return WORLD_POSE;
+        }
+        SubLevel ship = ship(level, id);
+        return ship == null ? null : ship.logicalPose();
+    }
+
+    /** The ship {@code id} where it is loaded and not removed; null for the world's own frame ({@link #WORLD}) too, which is no ship. */
     @Nullable
     public static SubLevel ship(Level level, UUID id) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);
@@ -667,13 +703,12 @@ public final class Holds {
         if (hold == null) {
             return;
         }
-        SubLevel ship = ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        if (pose == null) {
             lost(entity);
             return;
         }
         long start = System.nanoTime();
-        Pose3dc pose = ship.logicalPose();
         hold.boxUpBefore = boxUp(hold);
         hold.boxUpTick = entity.level().getGameTime();
         if (entity.level().isClientSide()) {
@@ -819,11 +854,10 @@ public final class Holds {
         if (hold == null || player.isPassenger() || !walksInFrame(player)) {
             return false;
         }
-        SubLevel ship = ship(player.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = pose(player.level(), hold.ship);
+        if (pose == null) {
             return false;
         }
-        Pose3dc pose = ship.logicalPose();
         carryLook(hold);
         FrameLook.Angles look = hold.look != null ? hold.look
                 : FrameLook.fromLook(lookBasis(hold), pose.transformNormalInverse(player.getViewVector(1.0f)), player.getYRot());
@@ -950,8 +984,8 @@ public final class Holds {
             // A move from before the server let go: the let-go is on its way to the client.
             return;
         }
-        SubLevel ship = ship(player.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = pose(player.level(), hold.ship);
+        if (pose == null) {
             lost(player);
             return;
         }
@@ -983,7 +1017,7 @@ public final class Holds {
         Vec3 speed = payload.velocity();
         hold.velocity = speed.length() > MOST_MOVE ? speed.normalize().scale(MOST_MOVE) : speed;
         fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
-        place(player, ship.logicalPose(), hold, false);
+        place(player, pose, hold, false);
         if (hold.feet.distanceTo(payload.feet()) > CORRECT_OVER) {
             correct(player, hold);
         }
@@ -1044,8 +1078,9 @@ public final class Holds {
      * held by a ship's field meets the world as well as its ship (the owner's answer of 2026-11-09).
      */
     private static List<BodyBoxes.Box> worldNear(Entity entity, Hold hold, AABB reach) {
-        SubLevel ship = ship(entity.level(), hold.ship);
-        return ship == null ? List.of() : worldParts(entity.level(), ship.logicalPose(), reach);
+        // In the world's own frame its blocks are the frame's (parts): counted here as well, each would be met twice.
+        Pose3dc pose = isWorld(hold.ship) ? null : pose(entity.level(), hold.ship);
+        return pose == null ? List.of() : worldParts(entity.level(), pose, reach);
     }
 
     /**
@@ -1158,12 +1193,11 @@ public final class Holds {
             // world move carries the ship's motion as the client saw it, which would count it twice.
             return;
         }
-        SubLevel ship = ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        if (pose == null) {
             lost(entity);
             return;
         }
-        Pose3dc pose = ship.logicalPose();
         double step = type == MoverType.SELF || type == MoverType.PLAYER ? entity.maxUpStep() : 0.0;
         sweep(entity, hold, pose.transformNormalInverse(delta), step, false);
         place(entity, pose, hold, false);
@@ -1370,8 +1404,8 @@ public final class Holds {
         costCount = 0;
     }
 
-    private static double drift(Entity entity, Hold hold, SubLevel ship) {
-        return entity.position().distanceTo(ship.logicalPose().transformPosition(hold.feet));
+    private static double drift(Entity entity, Hold hold, Pose3dc pose) {
+        return entity.position().distanceTo(pose.transformPosition(hold.feet));
     }
 
     /** After the body's own tick, and Sable's hooks on it: how far it is from where the frame has it, and whether Sable claims it. */
@@ -1383,12 +1417,12 @@ public final class Holds {
             return;
         }
         hold.movedThisTick = false;
-        SubLevel ship = ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        if (pose == null) {
             return;
         }
         hold.ticks++;
-        hold.driftAfterTick = Math.max(hold.driftAfterTick, drift(entity, hold, ship));
+        hold.driftAfterTick = Math.max(hold.driftAfterTick, drift(entity, hold, pose));
         if (Sable.HELPER.getTrackingSubLevel(entity) != null) {
             hold.trackedTicks++;
         }
@@ -1404,9 +1438,9 @@ public final class Holds {
         }
         for (Entity entity : held(level)) {
             Hold hold = of(entity);
-            SubLevel ship = hold == null ? null : ship(level, hold.ship);
-            if (ship != null) {
-                hold.driftAfterLevel = Math.max(hold.driftAfterLevel, drift(entity, hold, ship));
+            Pose3dc pose = hold == null ? null : pose(level, hold.ship);
+            if (pose != null) {
+                hold.driftAfterLevel = Math.max(hold.driftAfterLevel, drift(entity, hold, pose));
             }
         }
     }
@@ -1421,13 +1455,13 @@ public final class Holds {
                     HELD.getOrDefault(level, Set.of()).remove(entity);
                     continue;
                 }
-                SubLevel ship = ship(level, hold.ship);
-                if (ship == null) {
+                Pose3dc pose = pose(level, hold.ship);
+                if (pose == null) {
                     lost(entity);
                     continue;
                 }
-                hold.driftAfterServer = Math.max(hold.driftAfterServer, drift(entity, hold, ship));
-                place(entity, ship.logicalPose(), hold, false);
+                hold.driftAfterServer = Math.max(hold.driftAfterServer, drift(entity, hold, pose));
+                place(entity, pose, hold, false);
                 if ((level.getGameTime() + entity.getId()) % SYNC_TICKS == 0) {
                     sync(entity, hold, false);
                 }
@@ -1558,11 +1592,11 @@ public final class Holds {
     private static void waitForShip(Entity entity, SavedHold saved) {
         Level level = entity.level();
         Waiting waiting = WAITING.computeIfAbsent(entity, key -> new Waiting(entity.position()));
-        SubLevel ship = ship(level, saved.ship());
+        Pose3dc pose = pose(level, saved.ship());
         // Carried off by another mod (a tube) counts as moved: holding it still would stall the trip.
         boolean moved = entity.position().distanceToSqr(waiting.parkedAt) > MOST_MOVE * MOST_MOVE
                 || com.voidreclaimer.api.CarriedEntities.isCarried(entity);
-        SavedHold.Step step = SavedHold.step(gone(level, saved.ship()), ship != null, moved, waiting.waited++);
+        SavedHold.Step step = SavedHold.step(gone(level, saved.ship()), pose != null, moved, waiting.waited++);
         if (step == SavedHold.Step.WAIT) {
             entity.setDeltaMovement(Vec3.ZERO);
             return;
@@ -1587,7 +1621,7 @@ public final class Holds {
         hold.fieldGrace = saved.byRule() ? SavedHold.WAIT_FIELD : 0;
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
         HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
-        place(entity, ship.logicalPose(), hold, true);
+        place(entity, pose, hold, true);
         sync(entity, hold, true);
     }
 
