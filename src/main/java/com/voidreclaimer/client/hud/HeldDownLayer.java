@@ -6,7 +6,6 @@ import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
-import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
@@ -22,7 +21,7 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 /**
- * Which way is down while a ship's frame holds the player (held bodies plan, step 2.7): a box left of the hotbar with "DOWN" over it and
+ * Which way is down while a frame holds the player, a ship's or the world's own (held bodies plan, steps 2.7 and 3.3): a box left of the hotbar with "DOWN" over it and
  * an arrow from the body's dot to a floor line, the frame's down as the screen shows it ({@link HeldDownMark}). Looking at the floor it
  * is a ring with a dot, looking away from it a ring crossed through, as the prograde marker's two. It takes the pilot's attitude slot,
  * which never shows at the same time: a seated player is never held. Drawn only through {@link GuiGraphics}, so it survives the
@@ -65,28 +64,28 @@ public final class HeldDownLayer {
         draw(graphics, mc.font, graphics.guiWidth(), graphics.guiHeight(), mark);
     }
 
-    /** Whether the layer shows for {@code player}: held in a frame whose ship this client has, riding nothing. */
+    /** Whether the layer shows for {@code player}: held in a frame this client has (the world's own, or a ship that is here), riding nothing. */
     public static boolean shows(LocalPlayer player) {
-        return ship(player, Holds.of(player)) != null;
+        return frame(player, Holds.of(player), 1.0f) != null;
     }
 
     @Nullable
-    private static ClientSubLevel ship(LocalPlayer player, @Nullable Hold hold) {
+    private static dev.ryanhcode.sable.companion.math.Pose3dc frame(LocalPlayer player, @Nullable Hold hold, float partial) {
         if (hold == null || player.isPassenger()) {
             return null;
         }
-        return Holds.ship(player.level(), hold.ship) instanceof ClientSubLevel client ? client : null;
+        return com.voidreclaimer.client.hold.HeldClient.drawnPose(player.level(), hold, partial);
     }
 
-    /** The frame's down in the world, by the ship as drawn at {@code partial}; null if {@link #shows} would say no. */
+    /** The frame's down in the world, by the frame as drawn at {@code partial}; null if {@link #shows} would say no. */
     @Nullable
     private static Vector3d down(LocalPlayer player, float partial) {
         Hold hold = Holds.of(player);
-        ClientSubLevel client = ship(player, hold);
-        if (client == null) {
+        var frame = frame(player, hold, partial);
+        if (frame == null) {
             return null;
         }
-        return client.renderPose(partial).orientation().transform(Ships.unit(hold.up)).negate().normalize();
+        return frame.orientation().transform(Ships.unit(hold.up)).negate().normalize();
     }
 
     private static Vector3d of(Vector3f v) {
