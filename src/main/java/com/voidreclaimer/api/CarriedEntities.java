@@ -39,13 +39,22 @@ public final class CarriedEntities {
 
     /** Whether another mod is carrying {@code entity}: its {@link #FLAG} is set, or a registered test says so. */
     public static boolean isCarried(Entity entity) {
+        return carriedBy(entity) != null;
+    }
+
+    /**
+     * What says {@code entity} is carried, for debugging: {@code "flag void_reclaimer_carried"}, or the id of the first registered test
+     * that says so; null when nothing carries it.
+     */
+    @javax.annotation.Nullable
+    public static String carriedBy(Entity entity) {
         if (entity.getPersistentData().getBoolean(FLAG)) {
-            return true;
+            return "flag " + FLAG;
         }
         for (Map.Entry<ResourceLocation, Predicate<Entity>> test : TESTS.entrySet()) {
             try {
                 if (test.getValue().test(entity)) {
-                    return true;
+                    return test.getKey().toString();
                 }
             } catch (RuntimeException broken) {
                 // A broken test costs only itself: it says no, and is logged once.
@@ -54,7 +63,7 @@ public final class CarriedEntities {
                 }
             }
         }
-        return false;
+        return null;
     }
 
     /** The ids of the registered tests, for debugging. */
