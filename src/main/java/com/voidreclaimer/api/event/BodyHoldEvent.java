@@ -12,6 +12,12 @@ import net.neoforged.bus.api.ICancellableEvent;
  * pulls it to. {@code #void_reclaimer:never_held} keeps a type of entity out for good; {@link Enter} can refuse one body.
  */
 public abstract class BodyHoldEvent extends Event {
+    /**
+     * The id of the world's own frame, in place of a ship's: the body is held among the world's blocks, in the world's coordinates
+     * (an asteroid, a station built in place). No ship ever has this id.
+     */
+    public static final UUID WORLD = new UUID(0L, 0L);
+
     private final Entity entity;
     private final UUID ship;
     private final Direction up;
@@ -26,7 +32,7 @@ public abstract class BodyHoldEvent extends Event {
         return entity;
     }
 
-    /** The ship whose frame it is. */
+    /** The ship whose frame it is, or {@link #WORLD} for the world's own. */
     public UUID getShip() {
         return ship;
     }
