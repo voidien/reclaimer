@@ -2061,6 +2061,42 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /**
+     * What the cap does for a ship that cannot brake across its heading (the owner's ask of 2026-11-10: pin it, change nothing). The ship
+     * drifts east at the cap with its side jets dry and only its bow and stern engines fed, and the pilot holds forward. The keys lose
+     * only their push along the way the ship already goes ({@code ThrustAllocator.underCap}), so the push north, across it, stays whole
+     * and adds speed; taking it off again needs a thruster facing against the drift, and those are dry. So the ship passes its cap and
+     * settles over it, where the bow engine's share of the brake meets what is left of the key: 1.56 against this cap of 1 (the ramp
+     * is as wide as the cap here), and by the same sums about 127 against the real cap of 100. Whether it may is a balance call waiting
+     * for the owner (docs/progress/helm-cap-dry.md): this test holds the fact still until then, and turns over when the cap is made to hold.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helm_cap")
+    public static void aShipThatCannotBrakeSidewaysPassesItsCap(GameTestHelper helper) {
+        lowCap();
+        double cap = 1.0;
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        // A slow cap and a start at the west edge of its chunk: eight seconds of drift east stay inside the chunks held.
+        holdShip(helper, new BlockPos(90_593, 200, 3_000), false, 0, (player, ship) -> {
+            for (com.voidreclaimer.ship.ThrusterLike thruster : com.voidreclaimer.ship.Ships.thrustersOf(space, ship)) {
+                if (thruster.pushDirection().getAxis() == net.minecraft.core.Direction.Axis.Z && thruster instanceof com.voidreclaimer.ship.ElectricThrusterBlockEntity electric) {
+                    electric.energy().receiveEnergy(8000, false);
+                }
+            }
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(cap, 0, 0), new org.joml.Vector3d());
+            player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
+        }, log -> {
+            double speed = linearSpeed(log);
+            com.voidreclaimer.VoidReclaimer.LOGGER.info("Helm cap, side jets dry: {} b/s after {} ticks of forward across a drift at the cap of {}", speed, HOLD_TICKS, cap);
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed <= 1.4) {
+                helper.fail("the cap held at " + speed + " with the side jets dry: it is fixed, so turn this test over and close the pending decision; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
     /** A ship over the Helm's cap comes back down to it with the dampener off. Its own batch: the cap is a config value for every ship in the run. */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "helm_cap")
     public static void aHelmHoldsItsShipToTheSpeedCap(GameTestHelper helper) {
