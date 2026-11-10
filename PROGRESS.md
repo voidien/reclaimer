@@ -45,6 +45,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A weak field takes a booted body off its boots (the reviewer's idea):** today any field, however weak, comes first. A config share of normal gravity under which boots win would keep a body on a hull inside a big rock's faint field.
 - **A boots test scene (the reviewer's idea):** `scene boots`, a hull deck with an edge strip, a window block and a ship rolled 90 degrees, to check the boots in a client in one go.
 - **`debug spin`:** a readout of the ship you are in: its spin in radians a second and turns a minute, its axis, and the pull where you stand. It would make ring stations quick to tune.
+- **`debug spin <rate>`:** sets the spin of the ship you are in or looking at, and with no number reads it back with the pull where you stand. A ring station to try spin gravity in would then be two commands (`scene ship`, `debug spin 1`).
+- **`debug held` could say which rule holds a body** (a field, the boots or the spin) with the spin's pull and face; today a spin hold reads "by the hold rule". The reviewer raised it too.
+- **A hold's own mark for the spin**, sent to the client, would close the open client's-up issue and feed that readout; it is a packet change, so it waits for a yes.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -294,6 +297,8 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The slowest spin that makes gravity.** Default taken: 0.1 radians a second (about one turn a minute), config `gravity.spinThreshold`. At that speed a ring 30 blocks out gives about 1% of normal gravity; normal gravity at 30 blocks needs about 1 radian a second (ten turns a minute).
 - **May spin gravity throw the loose things on any spinning ship, a tumbling wreck or a small fast drone-ship too?** Default taken: yes, every ship over the threshold. The other way is a block that switches it on for its ship (a "spin hub"), which would also give it a recipe and a place in progression.
 - **X away from the Helm no longer toggles the RCS lock.** It did, from anywhere; now it is the thruster switch there (bodies with legs only) and the RCS lock only while seated. Default taken: split by seat, as the plan says. Say if the RCS lock should stay reachable on foot under another key.
+- **How hard a spin must pull to hold a body:** `gravity.spinHoldShare` is 0.1 of normal gravity (my default). At one turn in 8 seconds that is 5 blocks from the axis; a ship turning to steer stays far under it. Lower, and gentle rings hold; higher, and only fast ones do.
+- **The kept face, 55 degrees:** how far "toward the axis" may lean before a body on a spinning ship changes face (my default).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2157,6 +2162,42 @@ The first PR of held bodies plan step 4.1 (the owner's answer on "Stretch Calls 
 - Keys: `ModKeyMappings.TOGGLE_THRUSTERS` on X in the body's key context; `TOGGLE_RCS_LOCK` moved to the Helm's context, so X at the Helm is still the RCS lock and neither fires for the other. NeoForge's Controls screen marks the two red, as it does Left Alt's pair.
 - Tests: `FlightInputTest.theThrusterSwitchRoundTripsAndIsOnForOldSaves`; GameTest `FlightGameTests.aMechSwitchesItsThrustersOffAndADroneCannot` (two faults caught: the check in `isActive`, the legs check in the toggle).
 - Not seen in the client yet: the key press itself (the `client-test` skill), with the boots PR.
+
+## Spin gravity 5.2a: a body on thrusters feels it (2026-11-10)
+Held bodies plan, Phase 5, the client's half of the pull. A player's move is its client's, and a client has no word of a ship's spin, so 5.1's pull never reached a body on thrusters. A client now reads the spin from the poses it has seen of the ship and pulls its own body with it; the server's rule is unchanged.
+
+- `SpinGravity.spin(then, now, ticks)` (pure): the turn between two orientations as radians a second in the world. `body/ShipMotion.spin(level, ship)`: that over the history this side keeps, up to 20 ticks. `SpinFields.fromPoses` and `turnsOn`: the pull from it, about the point the ship's pose turns on. `SpinFields.pull` uses them on a client. `ZeroGravity.onEntityTick` has every player watch the ships within 64 blocks each tick, so the history is there before the body is aboard.
+- Measured, not assumed: a Sable pose's `rotationPoint` is the ship's centre of mass (the test compares the two on a lopsided, tilted deck).
+- No saved data, no packet, no new extension point.
+- Files (workflow rule 2's list, written here because the stretch was unattended): `space/SpinGravity`, `space/SpinFields`, `space/ZeroGravity`, `body/ShipMotion`, `SpinGravityTest`, `gametest/SpinGravityGameTests`, `docs/design/world-and-dust.md`.
+- Tests: `SpinGravityTest.theSpinIsReadFromTwoOrientations`; `SpinGravityGameTests.theSpinReadFromPosesIsTheShipsOwn` (X 335_600: the spin from poses within 2% of Sable's, the turning point within 0.01 of the centre of mass, the pull from poses within 5% of the server's, nothing for a ship with no history). Faults caught, three of three; the third first passed uncaught because the test watched for longer than the history's window, so the test now watches 12 ticks.
+
+## Known issues (spin gravity on a client)
+- **Not seen in the client.** The GameTest runs the client's code path on the server's level; nobody has flown a body inside a spinning ship yet. There is no command to spin a ship for a look (see the idea).
+- While a ship's spin changes, a client's reading is up to 20 ticks behind the server's, so a body's weight lags for a second after a ring spins up or stops.
+- A body still is not held by spin gravity: it flies with weight toward the rim and does not walk it (5.2b).
+
+## Spin gravity 5.2b: held to the rim (2026-11-10)
+Held bodies plan, Phase 5, the last part: where no field and no boots hold a body, a spinning ship's pull takes it into the ship's frame with its up toward the axis, so it stands on the rim. Behind config `gravity.holdBodies`, as every hold by rule.
+
+- `SpinFields.at` and `Spun`: each spinning ship's pull at a place, apart (`pull` adds them up as before). `Holds.spinPulls`: a `HoldRule.Pull` per ship, its up the ship's face nearest "toward the axis", its exact up toward the axis.
+- `Holds.decide` asks the spin third: a field's rule, then Mag Boots, then the spin. Boots come first so a booted Mech stays on a spinning deck's floor (`aMechsBootsHoldItToASpinningDeckUntilItJumps` still passes). `Holds.refreshUp` reads the spin's pull where no field of the frame reaches the body; `wouldHoldWalking` accepts a spin frame.
+- **Only a real spin takes hold:** config `gravity.spinHoldShare` (0.1 of normal gravity; `HoldRule.spinHolds`, a held body kept down to 0.8 of it). Under it the pull only pushes, so a ship turning to steer does not stand its crew on a wall. **A held body keeps its face** while "toward the axis" is within 55 degrees of it (`HoldRule.spinUp`), so it does not flip between faces in a corner.
+- No saved data, no packet, no new extension point: the hold carries no mark that it is the spin's.
+- **Reviewed once** (the reviewer agent, on the hold rule). Fixed from it: a slowly turning ship took everything aboard (the share above); a body in a corner could change face every tick (the kept face); the spin was looked up for every entity each tick (now only where the rule may take the thing and no field or boots did); a body taken from the disk could go to the spin's face before its field was back (the spin waits out `fieldGrace`). Not fixed: see the client's up below.
+- Files (workflow rule 2's list, written here because the stretch was unattended): `space/SpinFields`, `space/hold/Holds`, `gametest/SpinGravityGameTests`, `gametest/HeldHandoffGameTests`, `docs/design/world-and-dust.md`, `HANDOFF.md` (the merge counter).
+- Tests: `SpinGravityGameTests.aSpinningShipHoldsAPigToItsRim` (X 335_800): a walled deck spun at 1.5 rad/s takes a floating pig, which ends standing on a wall, and lets it go when spun down. The first version failed for a true reason, not a bug: a pig at rest in the world moves against the spin in the ship's frame (0.15 blocks a tick at 2 blocks out), so with walls on two edges only it slid out between them. The deck now has four walls and the test takes whichever wall the pig meets.
+- `HeldHandoffGameTests.aStandingBodyLetGoIsLiftedClearNotKicked` is unchanged and is the test for the share: its deck turns at 0.15 rad/s, over the push threshold, and without the share the spin took the let-go pig again the next tick. `HoldRuleTest.aSpinTakesABodyOnlyWhereItPullsEnough`, `aBodyInACornerOfTheRimKeepsItsFace`.
+- Faults caught, five of five: the share off (the let-go test fails), the kept face off (the unit test fails), and the spin branch of `decide` off (the pig is not held), the spin beating the boots (the booted Mech's test fails), the up pointing away from the axis (the pig never stands on a wall). The Gravity, Held, MagBoots and SpinGravity GameTests pass together, 94.
+
+## Known issues (held to the rim)
+- **Not seen in the client.** No body has walked a ring yet; there is no command to spin a ship (the `debug spin` idea).
+- A body let go inside a ship that spins hard enough (`Holds.release`, a jump off boots) is taken again by the spin the next tick, as a field would take it.
+- **The client's up (the reviewer's fifth, open):** `Holds.refreshUp` falls back to the spin's up whenever no field of the body's frame reaches it. On a spinning ship with a Gravity Generator, a client that misses the field at its very edge would tilt a field-held body toward the axis until the next sync. A mark on the hold that it is the spin's would end it; that mark would have to reach the client, a packet change, so it was left.
+- In a square room the drift carries a body into a corner, the furthest place from the axis, where it stands tilted 45 degrees against both walls, half a block over its own wall (the test allows it). A round rim has no corner.
+- A body at rest in the world is taken with the speed it has, so it slides round the rim against the spin until a wall or friction stops it. True to physics, but a ring with no walls across it may feel like a treadmill.
+- Off the middle of a flat wall the exact up tilts toward the axis, so a body's box meets the wall corner first and it stands a few hundredths of a block over it (0.06 in the test at 0.35 aside); the test allows half the body's width by the tilt and 0.05.
+- A hold by the spin cannot be told from a field's in `debug held`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
