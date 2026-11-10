@@ -685,6 +685,11 @@ public final class Holds {
         }
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             walkPlayer(player, hold, pose);
+            if (hold.look != null && of(player) == hold) {
+                // Its box may have turned in that move: the look goes with it now, not a tick behind its eyes.
+                carryLook(hold);
+                face(player, pose, hold, false);
+            }
             if (!player.level().isClientSide()) {
                 cost(System.nanoTime() - start);
             }
@@ -717,9 +722,10 @@ public final class Holds {
     private static void walkPlayer(net.minecraft.world.entity.player.Player player, Hold hold, Pose3dc pose) {
         Vec3 up = moveUp(hold);
         if (hold.look != null) {
+            carryLook(hold);
             // The ship turned since the last tick: the look stays where it was in the frame, and the way on is the look's own yaw.
             face(player, pose, hold, false);
-            hold.forward = FrameLook.look(hold.up, hold.look.yaw(), 0.0f);
+            hold.forward = FrameLook.look(lookBasis(hold), hold.look.yaw(), 0.0f);
         } else {
             hold.forward = HeldWalk.forward(pose.transformNormalInverse(player.getViewVector(1.0f)), pose.transformNormalInverse(player.getUpVector(1.0f)), up,
                     hold.forward);
@@ -816,11 +822,32 @@ public final class Holds {
             return false;
         }
         Pose3dc pose = ship.logicalPose();
+        carryLook(hold);
         FrameLook.Angles look = hold.look != null ? hold.look
-                : FrameLook.fromLook(hold.up, pose.transformNormalInverse(player.getViewVector(1.0f)), player.getYRot());
+                : FrameLook.fromLook(lookBasis(hold), pose.transformNormalInverse(player.getViewVector(1.0f)), player.getYRot());
         hold.look = FrameLook.turn(look, yaw, pitch);
         face(player, pose, hold, true);
         return true;
+    }
+
+    /**
+     * The basis a held body's look ({@link Hold#look}) is measured in (plan step 3.2d): its face's own on the axis, as before, and off it
+     * that basis leaning to the up its box stood along when the look was last carried. The draw and the camera read the look by this.
+     */
+    public static FrameLook.Basis lookBasis(Hold hold) {
+        return FrameLook.basis(hold.up, hold.lookUp == null ? hold.upVector() : hold.lookUp);
+    }
+
+    /**
+     * Brings a held body's look to the up its box stands along now ({@link #boxUp}), before it is read or turned (plan step 3.2e): the
+     * look is carried by the least turn between the two ups ({@link FrameLook#carry}), so walking round a ball doesn't swing it.
+     */
+    static void carryLook(Hold hold) {
+        Vec3 up = boxUp(hold);
+        if (hold.look != null && hold.lookUp != null && !up.equals(hold.lookUp)) {
+            hold.look = FrameLook.carry(FrameLook.basis(hold.up, hold.lookUp), FrameLook.basis(hold.up, up), hold.look);
+        }
+        hold.lookUp = up;
     }
 
     /**
@@ -828,7 +855,7 @@ public final class Holds {
      * {@code turned}: a mouse turn moves last frame's angles by as much, as vanilla's does, so the turn isn't smeared across frames.
      */
     static void face(net.minecraft.world.entity.player.Player player, Pose3dc pose, Hold hold, boolean turned) {
-        Vec3 world = pose.transformNormal(FrameLook.look(hold.up, hold.look.yaw(), hold.look.pitch()));
+        Vec3 world = pose.transformNormal(FrameLook.look(lookBasis(hold), hold.look.yaw(), hold.look.pitch()));
         FrameLook.Angles angles = FrameLook.world(world, player.getYRot());
         float yaw = angles.yaw() - player.getYRot();
         float pitch = angles.pitch() - player.getXRot();
@@ -1138,7 +1165,7 @@ public final class Holds {
      * the up its box last turned to ({@link #turnBox}), or its exact up before any move. Its eyes, world box and the lift on letting go
      * all go by this, so they stay with the box that moves; {@link #centre} stays on the axis, as the field's up is worked out from it.
      */
-    static Vec3 boxUp(Hold hold) {
+    public static Vec3 boxUp(Hold hold) {
         return TurnedSweep.onAxis(hold.exactUp, hold.up) ? hold.upVector() : hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
     }
 

@@ -74,7 +74,7 @@ public final class HeldClient {
         }
         var drawn = ship.renderPose(partial);
         // A body walking in its frame turns by the whole frame and then by its local look; any other only stands along the frame's up.
-        Quaternionf turn = new Quaternionf(localLook(entity) != null ? HoldRule.frameTurn(drawn.orientation(), hold.up) : Holds.drawnTurn(entity, drawn));
+        Quaternionf turn = new Quaternionf(localLook(entity) != null ? HoldRule.frameTurn(drawn.orientation(), Holds.lookBasis(hold)) : Holds.drawnTurn(entity, drawn));
         Vec3 there = drawn.transformPosition(hold.feet);
         Vec3 here = entity.getPosition(partial);
         pose.pushPose();

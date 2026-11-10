@@ -38,6 +38,12 @@ public final class Hold {
      */
     @javax.annotation.Nullable
     Vec3 sweptUp;
+    /**
+     * The up {@link #look} is measured about ({@code Holds.lookBasis}): the up its box stood along when the look was last carried
+     * ({@code Holds.carryLook}). Null until then: the face's axis. Not saved, as the look isn't.
+     */
+    @javax.annotation.Nullable
+    Vec3 lookUp;
     /** A held item or orb the frame has moved this tick: its own move is skipped until the tick ends. */
     boolean movedThisTick;
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
