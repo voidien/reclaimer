@@ -354,7 +354,7 @@ public final class Holds {
     }
 
     /**
-     * Whether a ship's field would take this flying body with legs into its frame if it stopped flying (held bodies, plan step 2.9): behind
+     * Whether a field would take this flying body with legs into its frame, its ship's or the world's, if it stopped flying (plan step 2.9): behind
      * config {@code gravity.holdBodies}, in deep space, by the same rule as {@link #decide}. A Mech engaged in such a field is no longer in
      * zero-G for its thrusters, so it drops back to walking when it lands along the field's pull, and is held then. Both sides ask it: the
      * client to know when to disengage, the server's tests to check that.
@@ -410,9 +410,10 @@ public final class Holds {
     }
 
     /**
-     * Each tick, on the server, before zero-G's own pull: takes {@code entity} into the frame of the ship whose fields pull it hardest
-     * ({@link HoldRule}), moves it to another face of that ship or another ship when one pulls clearly harder, and lets it go when none
-     * reaches it. Behind config {@code gravity.holdBodies}. Only holds it took itself are let go here.
+     * Each tick, on the server, before zero-G's own pull: takes {@code entity} into the frame whose fields pull it hardest
+     * ({@link HoldRule}): a ship's, or the world's own for fields on world blocks (plan step 3.3). It moves it to another face of that
+     * frame or to another frame when one pulls clearly harder, and lets it go when none reaches it. Behind config
+     * {@code gravity.holdBodies}. Only holds it took itself are let go here.
      */
     public static void decide(Entity entity) {
         Level level = entity.level();
@@ -456,8 +457,8 @@ public final class Holds {
             hold.fieldGrace = 0;
             return;
         }
-        SubLevel ship = ship(level, frame.ship());
-        if (ship == null || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, frame.ship(), frame.up())).isCanceled()) {
+        Pose3dc pose = pose(level, frame.ship());
+        if (pose == null || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, frame.ship(), frame.up())).isCanceled()) {
             if (hold != null) {
                 letGo(entity, hold);
             }
@@ -468,7 +469,7 @@ public final class Holds {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
             release(entity, false);
         }
-        hold(entity, ship, frame.up(), frame.pull(), frame.exact()).byRule = true;
+        hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact()).byRule = true;
     }
 
     private static void letGo(Entity entity, Hold hold) {
@@ -615,32 +616,31 @@ public final class Holds {
     }
 
     /**
-     * What each ship field pulls {@code entity} with, and which way is up for it there: a plane field's face, a point field's nearest, and
-     * a point field's way exactly, away from its centre.
+     * What each field pulls {@code entity} with, in its frame (its ship's, or the world's own for one on world blocks), and which way is up
+     * for it there: a plane field's face, a point field's nearest, and a point field's way exactly, away from its centre.
      */
     private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Entity entity) {
         List<HoldRule.Pull> out = new ArrayList<>();
         Vec3 at = centre(entity);
         for (com.voidreclaimer.space.GravityFields.Field field : fields) {
-            if (field.ship() == null) {
-                continue;
-            }
             Vec3 pull = field.pull(at);
             if (pull.lengthSqr() == 0.0) {
                 continue;
             }
+            // A field on the world's own blocks holds in the world's frame (plan step 3.3), whose coordinates are the world's.
+            UUID frame = field.ship() == null ? WORLD : field.ship();
             Direction up = field.facing();
             if (field.mode() == com.voidreclaimer.space.GravityMode.POINT) {
-                SubLevel ship = ship(level, field.ship());
-                if (ship == null) {
+                Pose3dc pose = pose(level, frame);
+                if (pose == null) {
                     continue;
                 }
-                Vec3 away = ship.logicalPose().transformNormalInverse(pull.scale(-1.0));
+                Vec3 away = pose.transformNormalInverse(pull.scale(-1.0));
                 up = HoldRule.nearestUp(away.x, away.y, away.z);
-                out.add(new HoldRule.Pull(field.ship(), up, pull.length(), away));
+                out.add(new HoldRule.Pull(frame, up, pull.length(), away));
                 continue;
             }
-            out.add(new HoldRule.Pull(field.ship(), up, pull.length()));
+            out.add(new HoldRule.Pull(frame, up, pull.length()));
         }
         return out;
     }

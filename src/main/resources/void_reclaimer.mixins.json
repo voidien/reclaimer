@@ -38,6 +38,7 @@
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
     "HeldPickMixin",
+    "HeldPushOutMixin",
     "HeldTurnMixin",
     "ParticleEngineAccessor",
     "RenderClassesFirstMixin"

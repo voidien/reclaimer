@@ -170,4 +170,133 @@ public final class HeldWorldGameTests {
             });
         });
     }
+
+    private static com.voidreclaimer.station.GravityGeneratorBlockEntity generator(ServerLevel level, BlockPos at, Direction facing,
+            com.voidreclaimer.space.GravityMode mode, int radius) {
+        level.setBlock(at, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState()
+                .setValue(com.voidreclaimer.station.GravityGeneratorBlock.FACING, facing), 3);
+        com.voidreclaimer.station.GravityGeneratorBlockEntity generator = (com.voidreclaimer.station.GravityGeneratorBlockEntity) level.getBlockEntity(at);
+        generator.setMode(mode);
+        generator.setRadius(radius);
+        generator.setStrength(1.0);
+        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        return generator;
+    }
+
+    private static Entity pig(ServerLevel level, double x, double y, double z) {
+        Entity pig = EntityType.PIG.create(level);
+        pig.moveTo(x, y, z, 0f, 0f);
+        ((Mob) pig).goalSelector.removeAllGoals(goal -> true);
+        level.addFreshEntity(pig);
+        return pig;
+    }
+
+    /**
+     * A Gravity Generator on a wall of world blocks, facing east off it (plan step 3.3, the rule): its field takes a pig beside the wall
+     * into the world's own frame with east as its up, {@code BodyHoldEvent.Enter} saying so with the world's id, and the pig stands on the
+     * wall. A pig the event refuses is not held. With the generator gone the rule lets the pig go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_world_rule")
+    public static void aWorldFieldHoldsABodyInTheWorldsFrame(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(332_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            wall(space, pos);
+            BlockPos corner = pos.offset(0, -2, -2);
+            generator(space, corner, Direction.EAST, com.voidreclaimer.space.GravityMode.PLANE, 6);
+            helper.runAfterDelay(5, () -> {
+                Entity pig = pig(space, pos.getX() + 2.0, pos.getY() + 0.5, pos.getZ() + 1.5);
+                pig.addTag(TestEventListeners.COUNT_HOLD);
+                Entity refused = pig(space, pos.getX() + 2.0, pos.getY() + 0.5, pos.getZ() - 0.5);
+                refused.addTag(TestEventListeners.REFUSE_HOLD);
+                helper.runAfterDelay(60, () -> {
+                    Hold hold = Holds.of(pig);
+                    int enters = pig.getPersistentData().getInt(TestEventListeners.ENTERS);
+                    String facts = String.format(Locale.ROOT, "held %s, by the rule %s, frame %s, up %s, standing %s, at %s, entered %d times; the refused pig held %s",
+                            hold != null, hold != null && hold.byRule, hold == null ? null : hold.ship, hold == null ? null : hold.up,
+                            hold != null && hold.grounded, pig.position(), enters, Holds.isHeld(refused));
+                    helper.assertTrue(hold != null && hold.byRule && Holds.isWorld(hold.ship) && hold.up == Direction.EAST,
+                            "the world field did not take the pig into the world's frame: " + facts);
+                    helper.assertTrue(hold.grounded && Math.abs(pig.getX() - (pos.getX() + 1.0)) < 0.02, "the pig is not standing on the wall: " + facts);
+                    helper.assertTrue(enters == 1, "the pig's hold was not announced once: " + facts);
+                    helper.assertTrue(!Holds.isHeld(refused), "a pig the event refused was held: " + facts);
+                    space.setBlock(corner, Blocks.AIR.defaultBlockState(), 3);
+                    helper.runAfterDelay(10, () -> {
+                        int leaves = pig.getPersistentData().getInt(TestEventListeners.LEAVES);
+                        helper.assertTrue(!Holds.isHeld(pig) && leaves == 1, "with its field gone the pig was not let go once: held "
+                                + Holds.isHeld(pig) + ", left " + leaves + " times");
+                        com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                        pig.discard();
+                        refused.discard();
+                        unbuild(space, pos);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    private static final double LAP_PACE = 0.15;
+
+    /**
+     * The plan's test for step 3.3: a pig walks round an asteroid seven blocks across, a point field's generator at its middle. Dropped
+     * on top, it is held in the world's frame and walks east: over the edge onto the east face, the underside, the west face and back
+     * onto the top, held and never thrown off, standing where it began.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "held_world_lap")
+    public static void aPigWalksRoundAnAsteroid(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(332_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 8))) {
+                boolean rock = Math.abs(at.getX() - pos.getX()) <= 3 && Math.abs(at.getY() - pos.getY()) <= 3 && Math.abs(at.getZ() - pos.getZ()) <= 3;
+                space.setBlock(at, (rock ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+            }
+            generator(space, pos, Direction.UP, com.voidreclaimer.space.GravityMode.POINT, 10);
+            helper.runAfterDelay(5, () -> {
+                Entity pig = pig(space, pos.getX() + 0.5, pos.getY() + 4.2, pos.getZ() + 0.5);
+                lap(helper, space, pos, pig, new java.util.ArrayList<>(), 0);
+            });
+        });
+    }
+
+    /** One tick of the lap: the pig walks across its up, clockwise seen from the south, and the faces it stands on are noted in turn. */
+    private static void lap(GameTestHelper helper, ServerLevel space, BlockPos pos, Entity pig, java.util.List<Direction> faces, int tick) {
+        Hold hold = Holds.of(pig);
+        Vec3 middle = Vec3.atCenterOf(pos);
+        String facts = String.format(Locale.ROOT, "tick %d, faces %s, held %s, standing %s, at %s, %.2f from the middle", tick, faces, hold != null,
+                hold != null && hold.grounded, pig.position(), pig.position().distanceTo(middle));
+        if (hold == null) {
+            helper.assertTrue(tick < 20 && faces.isEmpty(), "the pig is not held on the asteroid: " + facts);
+        } else {
+            helper.assertTrue(Holds.isWorld(hold.ship) && hold.byRule, "the pig is held in a frame other than the world's: " + facts);
+            // Seven blocks across: its faces are 3.5 from the middle, its edges 4.95; a pig further out has been thrown off.
+            helper.assertTrue(pig.position().distanceTo(middle) < 6.5, "the pig left the asteroid: " + facts);
+            if (faces.isEmpty() || faces.get(faces.size() - 1) != hold.up) {
+                faces.add(hold.up);
+            }
+            Vec3 up = hold.exactUp;
+            Holds.walk(pig, new Vec3(up.y, -up.x, 0.0).normalize().scale(LAP_PACE));
+            if (faces.equals(java.util.List.of(Direction.UP, Direction.EAST, Direction.DOWN, Direction.WEST, Direction.UP)) && hold.feet.x >= middle.x) {
+                helper.assertTrue(hold.grounded && Math.abs(hold.feet.y - (pos.getY() + 4.0)) < 0.05 && Math.abs(hold.feet.z - middle.z) < 0.5,
+                        "the pig did not come back to where it began: " + facts);
+                VoidReclaimer.LOGGER.info("Asteroid lap: {}", facts);
+                com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                Holds.release(pig);
+                pig.discard();
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 3, 3))) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+                helper.succeed();
+                return;
+            }
+        }
+        helper.assertTrue(tick < 800, "the pig did not get round the asteroid: " + facts);
+        if (tick % 40 == 0) {
+            VoidReclaimer.LOGGER.info("Asteroid lap: {}", facts);
+        }
+        helper.runAfterDelay(1, () -> lap(helper, space, pos, pig, faces, tick + 1));
+    }
 }
