@@ -510,7 +510,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.station_anchor", "A small starter station core. Build it into a platform and sneak-use it: up to 2,000 connected blocks become one floating station, named after the anchor. The Replicator works a little faster nearby. The full Station Core comes later.");
         add("replicator.void_reclaimer.description.station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station, named after the core. Right-click opens the station's chest. The Replicator works faster nearby, and a Backup Core aboard respawns you wherever the station has moved to.");
         add("key.void_reclaimer.toggle_rcs_lock", "Toggle RCS Lock (vessel)");
-        add("key.void_reclaimer.toggle_thrusters", "Toggle Thrusters (bodies with legs)");
+        add("key.void_reclaimer.toggle_thrusters", "Toggle Thrusters (legs or Mag Boots)");
         add("key.void_reclaimer.toggle_parking_hold", "Toggle Parking Hold (at the Helm)");
         add("message.void_reclaimer.parking_hold_on", "Parking hold: ON. The vessel holds still while nobody is at the Helm.");
         add("message.void_reclaimer.parking_hold_off", "Parking hold: OFF. The vessel drifts while nobody is at the Helm.");
@@ -1509,6 +1509,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_PLATING_MK3.get(), "Hull Plating Mk III");
         add(ModItems.AFTERBURNER.get(), "Afterburner");
         add(ModItems.LANDING_MODULE.get(), "Landing Module");
+        add(ModItems.MAG_BOOTS.get(), "Mag Boots");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
@@ -1572,6 +1573,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
+        add("tooltip.void_reclaimer.module.mag_boots", "Thrusters off: holds to magnetic blocks");
         add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s b/s");
         add("tooltip.void_reclaimer.module.min_size", "Needs a %s body or larger");
         add("body.void_reclaimer.kind.core", "Core");
@@ -1956,6 +1958,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
+        add("replicator.void_reclaimer.description.mag_boots", "Switch your thrusters off and the boots hold you to iron, hull and other magnetic blocks, on a moving vessel too. A jump lets go. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");

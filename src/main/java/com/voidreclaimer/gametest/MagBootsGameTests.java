@@ -268,4 +268,76 @@ public final class MagBootsGameTests {
             });
         });
     }
+
+    /**
+     * Plan step 4.2, the Mag Boots module: a Drone has no thruster switch and no boots; with the module in a utility mount it has both,
+     * and is held to the world's iron with its thrusters off; the hold costs the module's own share of the boots' energy, read from the
+     * stack's component and not from the item; and with the module out again it is let go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "mag_boots")
+    public static void aBootsModuleGivesADroneTheSwitchAndTheHold(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(334_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-3, -2, -3), pos.offset(3, 4, 3))) {
+                space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+            }
+            space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            helper.runAfterDelay(3, () -> {
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                try {
+                    Bodies.store(player, Bodies.starter());
+                    com.voidreclaimer.body.BodyData bare = Bodies.view(player).data();
+                    com.voidreclaimer.body.BodyData.Mount mount = Bodies.view(player).mounts().stream()
+                            .filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.UTILITY).findFirst().orElseThrow();
+                    thrusters(player, true);
+                    helper.assertTrue(!com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player) && !com.voidreclaimer.flight.ThrusterFlight.switchedOff(player),
+                            "a bare Drone has a thruster switch");
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "a bare Drone was held to iron");
+
+                    Bodies.store(player, bare.withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.MAG_BOOTS.get())));
+                    helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.switchedOff(player), "the module gave the Drone no thruster switch");
+                    helper.assertTrue(!com.voidreclaimer.flight.ThrusterFlight.isActive(player), "a Drone with its thrusters switched off still flies");
+                    float before = player.getData(ModAttachments.ENERGY).energy();
+                    Holds.decide(player);
+                    Hold hold = Holds.of(player);
+                    helper.assertTrue(hold != null && hold.boots && Holds.isWorld(hold.ship) && hold.up == Direction.UP, "the module's boots did not hold the Drone to iron");
+                    float plain = before - player.getData(ModAttachments.ENERGY).energy();
+                    helper.assertTrue(plain > 0f, "the module's boots used no energy");
+
+                    // Any stack with the spec is Mag Boots, and its own factor sets the cost.
+                    net.minecraft.world.item.ItemStack costly = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.LANDING_MODULE.get());
+                    costly.set(com.voidreclaimer.registry.ModDataComponents.MODULE.get(),
+                            com.voidreclaimer.api.body.ModuleStats.utility(1, 0.3f, new com.voidreclaimer.api.body.ModuleStats.MagBoots(4f)));
+                    Bodies.store(player, bare.withModule(mount, costly));
+                    before = player.getData(ModAttachments.ENERGY).energy();
+                    Holds.decide(player);
+                    float fourfold = before - player.getData(ModAttachments.ENERGY).energy();
+                    helper.assertTrue(Holds.of(player) == hold, "a stack with the Mag Boots spec did not keep the hold");
+                    helper.assertTrue(Math.abs(fourfold - 4f * plain) < 1e-4f, "a factor of 4 cost " + fourfold + " against " + plain);
+
+                    thrusters(player, false);
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "the module's boots held with the thrusters on");
+                    thrusters(player, true);
+                    player.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    helper.assertTrue(Holds.isHeld(player), "the module's boots did not hold again");
+                    Bodies.store(player, bare);
+                    Holds.decide(player);
+                    helper.assertTrue(!Holds.isHeld(player), "a Drone was held with its module out");
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 2, 1))) {
+                        space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            });
+        });
+    }
 }

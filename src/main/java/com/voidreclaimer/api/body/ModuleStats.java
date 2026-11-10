@@ -20,10 +20,11 @@ import net.minecraft.resources.ResourceLocation;
  * @param tier    the body's core must be at least this tier (a core's own tier is what it allows)
  * @param mass    adds to body mass
  * @param minSize smallest size class that can carry it, if any
+ * <p>The codec's group is full at sixteen fields: the next spec needs the specs split into a map or a nested record first.
  */
 public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<ResourceKey<SizeClass>> minSize,
                           Optional<Core> core, Optional<Thruster> thruster, Optional<Storage> storage,
-                          Optional<Collector> collector, Optional<Plating> plating, Optional<Afterburner> afterburner, Optional<Lander> lander, Optional<Deflector> deflector, Optional<AirFilter> airFilter, Optional<IonShield> ionShield, Optional<Stabiliser> stabiliser) {
+                          Optional<Collector> collector, Optional<Plating> plating, Optional<Afterburner> afterburner, Optional<Lander> lander, Optional<Deflector> deflector, Optional<AirFilter> airFilter, Optional<IonShield> ionShield, Optional<Stabiliser> stabiliser, Optional<MagBoots> magBoots) {
     public static final Codec<ModuleStats> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ModuleKind.CODEC.fieldOf("kind").forGetter(ModuleStats::kind),
             Codec.INT.optionalFieldOf("tier", 1).forGetter(ModuleStats::tier),
@@ -39,35 +40,36 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
             Deflector.CODEC.optionalFieldOf("deflector").forGetter(ModuleStats::deflector),
             AirFilter.CODEC.optionalFieldOf("air_filter").forGetter(ModuleStats::airFilter),
             IonShield.CODEC.optionalFieldOf("ion_shield").forGetter(ModuleStats::ionShield),
-            Stabiliser.CODEC.optionalFieldOf("stabiliser").forGetter(ModuleStats::stabiliser)
+            Stabiliser.CODEC.optionalFieldOf("stabiliser").forGetter(ModuleStats::stabiliser),
+            MagBoots.CODEC.optionalFieldOf("mag_boots").forGetter(ModuleStats::magBoots)
     ).apply(instance, ModuleStats::new));
 
     public static final StreamCodec<ByteBuf, ModuleStats> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
 
     public static ModuleStats simple(ModuleKind kind, int tier, float mass) {
-        return new ModuleStats(kind, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(kind, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     public static ModuleStats core(int tier, float mass, Core core) {
-        return new ModuleStats(ModuleKind.CORE, tier, mass, Optional.empty(), Optional.of(core), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.CORE, tier, mass, Optional.empty(), Optional.of(core), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     public static ModuleStats thruster(int tier, float mass, Optional<ResourceKey<SizeClass>> minSize, Thruster thruster) {
-        return new ModuleStats(ModuleKind.THRUSTER, tier, mass, minSize, Optional.empty(), Optional.of(thruster), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.THRUSTER, tier, mass, minSize, Optional.empty(), Optional.of(thruster), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     public static ModuleStats storage(int tier, float mass, Storage storage) {
-        return new ModuleStats(ModuleKind.STORAGE, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(storage), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.STORAGE, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(storage), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that adds dust or inventory storage, like a storage pod but in a utility mount. */
     public static ModuleStats utility(int tier, float mass, Storage storage) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(storage), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(storage), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that armours the body. */
     public static ModuleStats utility(int tier, float mass, Plating plating) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(plating), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(plating), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** This module with its numbers multiplied, for an artifact. */
@@ -76,46 +78,51 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
                 core.map(c -> new Core(c.energyCapacity() * energyBy, c.solarRate() * solarBy, c.dysonSolar())),
                 thruster.map(t -> new Thruster(t.thrust() * thrustBy, t.brake(), t.topSpeed() * topSpeedBy, t.sideBrake(), t.sideThrust())),
                 storage.map(s -> new Storage(Math.round(s.rows() * storageBy), s.dustCapacity() * storageBy)),
-                collector, plating, afterburner, lander, deflector, airFilter, ionShield, stabiliser);
+                collector, plating, afterburner, lander, deflector, airFilter, ionShield, stabiliser, magBoots);
     }
 
     /** This module, for a body of at least {@code size}. */
     public ModuleStats withMinSize(ResourceKey<SizeClass> size) {
-        return new ModuleStats(kind, tier, mass, Optional.of(size), core, thruster, storage, collector, plating, afterburner, lander, deflector, airFilter, ionShield, stabiliser);
+        return new ModuleStats(kind, tier, mass, Optional.of(size), core, thruster, storage, collector, plating, afterburner, lander, deflector, airFilter, ionShield, stabiliser, magBoots);
     }
 
     /** A utility module that burns for a higher top speed while the sprint key is held. */
     public static ModuleStats utility(int tier, float mass, Afterburner afterburner) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(afterburner), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(afterburner), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that brings a body down: always on, and it needs no power. */
     public static ModuleStats utility(int tier, float mass, Lander lander) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(lander), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(lander), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that stops small rocks for energy. */
     public static ModuleStats utility(int tier, float mass, Optional<ResourceKey<SizeClass>> minSize, Deflector deflector) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, minSize, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(deflector), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, minSize, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(deflector), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that keeps bad air out while it has filters to burn. */
     public static ModuleStats utility(int tier, float mass, AirFilter airFilter) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(airFilter), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(airFilter), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that keeps an ion storm off the link to its body. */
     public static ModuleStats utility(int tier, float mass, IonShield ionShield) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(ionShield), Optional.empty());
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(ionShield), Optional.empty(), Optional.empty());
     }
 
     /** A utility module that helps a big body turn. */
     public static ModuleStats utility(int tier, float mass, Optional<ResourceKey<SizeClass>> minSize, Stabiliser stabiliser) {
-        return new ModuleStats(ModuleKind.UTILITY, tier, mass, minSize, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(stabiliser));
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, minSize, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(stabiliser), Optional.empty());
+    }
+
+    /** A utility module that holds a body with its thrusters switched off to magnetic blocks. */
+    public static ModuleStats utility(int tier, float mass, MagBoots magBoots) {
+        return new ModuleStats(ModuleKind.UTILITY, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(magBoots));
     }
 
     public static ModuleStats collector(int tier, float mass, Collector collector) {
-        return new ModuleStats(ModuleKind.TOOL, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(collector), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        return new ModuleStats(ModuleKind.TOOL, tier, mass, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(collector), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /**
@@ -269,5 +276,17 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
         public static final Codec<Stabiliser> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.FLOAT.fieldOf("turn_rate").forGetter(Stabiliser::turnRate)
         ).apply(instance, Stabiliser::new));
+    }
+
+    /**
+     * Mag Boots for a body without legs: it gets the thruster switch a body with legs has, and with its thrusters off it is held to a
+     * block tagged {@code #void_reclaimer:magnetic} under it where no field holds it.
+     *
+     * @param energyFactor multiplies the energy holding boots use ({@code gravity.bootsEnergyCost}); a body with legs pays the plain cost
+     */
+    public record MagBoots(float energyFactor) {
+        public static final Codec<MagBoots> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.floatRange(0f, 1000f).optionalFieldOf("energy_factor", 1f).forGetter(MagBoots::energyFactor)
+        ).apply(instance, MagBoots::new));
     }
 }

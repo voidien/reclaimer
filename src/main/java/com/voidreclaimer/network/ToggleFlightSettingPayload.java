@@ -29,7 +29,7 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         PARKING_HOLD,
         /** Not the player's own either: the speed match of the Helm they sit in ({@code HelmBlockEntity.toggleMatch}). */
         MATCH_SPEED,
-        /** A body with legs switches its thrusters off or on ({@code FlightSettings.thrustersOff}); any other body's stay on. */
+        /** A body with legs or a Mag Boots module switches its thrusters off or on ({@code FlightSettings.thrustersOff}); any other body's stay on. */
         THRUSTERS;
 
         private static final IntFunction<Setting> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
@@ -83,7 +83,7 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
             }
             case PARKING_HOLD, MATCH_SPEED -> { }
             case THRUSTERS -> {
-                if (!com.voidreclaimer.body.Bodies.walks(player)) {
+                if (!com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player)) {
                     return;
                 }
                 settings = settings.withThrustersOff(!settings.thrustersOff());

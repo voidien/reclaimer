@@ -54,6 +54,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HULL_PLATING_MK3.get());
                 output.accept(ModItems.AFTERBURNER.get());
                 output.accept(ModItems.LANDING_MODULE.get());
+                output.accept(ModItems.MAG_BOOTS.get());
                 output.accept(ModItems.UPLINK_MODULE.get());
                 output.accept(ModItems.STORM_SCANNER.get());
                 output.accept(ModItems.SIGNAL_MAPPER.get());
