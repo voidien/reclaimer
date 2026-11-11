@@ -21,13 +21,14 @@ tools/client-test/quick.sh test NAME    # run a GameTest in the live client, to 
 tools/client-test/quick.sh gclick 160 12   # GUI coordinates (window 1280x720, GUI scale 3); also ghover, gdrag, key, scroll
 tools/client-test/quick.sh stop
 ```
+- **Run it in the branch's own worktree, before the merge** (owner, 2026-11-11): `start` copies the world and `options.txt` from a checkout that has them when the worktree has none, and refuses while another checkout's test client is up (they share display :99 and port 5005).
 - `swap` changes what methods do. A new, removed or renamed method or field, or a mixin change, needs `stop` and `start`: it says so. Classes the game has not loaded yet need nothing. Assets and lang need a restart.
 - So while tuning, keep helper methods and fields added in the first version, and iterate on method bodies.
 - The Gradle properties behind it replace editing `build.gradle`: `-PquickPlay=<world>`, `-PclientSize=<w>x<h>`, `-PhotSwap` (debug port 5005). Do not edit `build.gradle` for a client run any more.
 
 Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). With a real display, `./gradlew runClient` opens the game with the four performance mods and the playtest checklist (`docs/PLAYTEST.md`) can be played directly.
 1. **Launch:** see above.
-2. **First load:** without the `vrtest` world, quick play fails; run `tools/client-test/bootstrap_world.sh` once to create it through the menus (creative, commands on). An "Experimental Settings" screen may show: click "I know what I'm doing" at (878, 464).
+2. **First load:** `quick.sh start` copies the `vrtest` world from another checkout; with none anywhere, quick play fails: run `tools/client-test/bootstrap_world.sh` once to create it through the menus (creative, commands on). An "Experimental Settings" screen may show: click "I know what I'm doing" at (878, 464).
 3. **Set up the player** with `run "/command"`: `/void_reclaimer dust set @s void_reclaimer:metallic 200`, `/void_reclaimer milestone grant @s void_reclaimer:expansion`, `/void_reclaimer body reset @s`, `/gamemode survival`.
 4. **Screen coordinates** (1280 x 720, GUI scale 3): read them from the open screen, never from memory: `quick.sh gui` (or F6) prints every button and click region with its place. Screens move as they change: the Replicator's old numbers (panel (160, 61) to (1120, 661), tabs at y 137, rows 66 px apart) date from before its tab strip (Inventory, Replicator, Body, Logs) and its registry categories. Scroll with `xt scroll -N` while hovering the list.
 5. **JEI:** open the inventory (E), hover an item with `xt hover X Y`, then press R for its recipes.
