@@ -2,6 +2,8 @@
 # Tests that tools/ship.sh stops a branch that undoes main, and hands over to main's copy of itself when merging main brings a newer one, on a throwaway repository
 # with stand-ins for Gradle, tools/verify.sh and tools/land.sh.
 set -eu
+# A ship that runs this test (through tools/verify.sh) may have been asked to fold or to allow removals: the test's own ships were not.
+unset SHIP_FOLD SHIP_DELETIONS_MEANT
 here="$(cd "$(dirname "$0")" && pwd)"
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT

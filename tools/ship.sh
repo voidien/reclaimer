@@ -88,6 +88,8 @@ ship() {
         if [ -n "$(git diff --cached --name-only)" ]; then
             commit "Fold the progress notes" || exit 1
         fi
+        # The checks below run this script's own test, which must not inherit the request.
+        unset SHIP_FOLD
     fi
     if ! ./gradlew fastTest -q >/dev/null 2>&1; then
         echo "fastTest failed: run ./gradlew fastTest to see it. Nothing was pushed." >&2
