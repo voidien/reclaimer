@@ -55,6 +55,11 @@ public final class AeronauticsGameTests {
     private static final double PUSHED = 3.0;
     private static final AtomicBoolean EARLIER_RUNS_CLEARED = new AtomicBoolean();
 
+    static {
+        // "Once per run" means each warm run too.
+        WarmRuns.onBegin(() -> EARLIER_RUNS_CLEARED.set(false));
+    }
+
     private AeronauticsGameTests() {}
 
     /** The tag names these blocks without knowing they exist, so a rename in Simulated would quietly leave a constraint breakable. */

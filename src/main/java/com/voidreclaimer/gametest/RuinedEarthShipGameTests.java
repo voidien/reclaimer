@@ -46,6 +46,11 @@ public final class RuinedEarthShipGameTests {
     private static final int DRIFT_TICKS = 40;
     private static final AtomicBoolean EARLIER_RUNS_CLEARED = new AtomicBoolean();
 
+    static {
+        // "Once per run" means each warm run too.
+        WarmRuns.onBegin(() -> EARLIER_RUNS_CLEARED.set(false));
+    }
+
     private RuinedEarthShipGameTests() {}
 
     /** A Chemical Thruster with its nozzle down lifts its ship against Earth's gravity: the ship climbs instead of falling. */

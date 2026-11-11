@@ -39,6 +39,19 @@ class WarmRunsTest {
     }
 
     @Test
+    void aTestsOwnResetRunsAsEachWarmRunBegins() {
+        int[] runs = {0};
+        int before = WarmRuns.resetTests();
+        WarmRuns.onBegin(() -> runs[0]++);
+        WarmRuns.onBegin(() -> {
+            throw new IllegalStateException("a reset that fails");
+        });
+        assertEquals(before + 1, WarmRuns.resetTests(), "the failing one is not counted, and does not stop the rest");
+        WarmRuns.resetTests();
+        assertEquals(2, runs[0], "once for every run");
+    }
+
+    @Test
     void aRunWaitsForASteadyWorldButNotForEver() {
         assertFalse(WarmRuns.settled(0, 1));
         assertFalse(WarmRuns.settled(9, 150));

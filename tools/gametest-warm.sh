@@ -6,6 +6,8 @@
 #   tools/gametest-warm.sh start [main|aero]          start the server and return when it waits for requests
 #   tools/gametest-warm.sh run [main|aero] [FILTER]   compile, swap the changed classes in, run the tests whose class or name
 #                                                     contains a term (comma-separated; none means all), print the summary
+#   tools/gametest-warm.sh run [main|aero] [FILTER] --twice   the same, two times over on the one server, then which tests passed
+#                                                     once and failed the second time: those lean on what their own first run left
 #   tools/gametest-warm.sh swap [main|aero]           compile and swap the changed classes in, and run nothing (tools/fault.py --warm
 #                                                     puts the good code back with it)
 #   tools/gametest-warm.sh status [main|aero]         whether it is up
@@ -32,6 +34,10 @@ ROOT=$PWD
 cmd=${1:-}
 suite=${2:-main}
 filter=${3:-}
+twice=0
+# --twice may stand where the filter does (every test) or after it.
+if [ "$filter" = --twice ]; then twice=1; filter=; fi
+if [ "${4:-}" = --twice ]; then twice=1; fi
 width=${4:-300}
 case "$suite" in
   main) task=runGameTestServer; run=gameTestServer; dir=run; port=5006 ;;
@@ -143,27 +149,51 @@ run|swap)
     fi
     mv "$stamp.new" "$stamp"
     [ "$cmd" = run ] || exit 0
-    from=$(($(stat -c %s "$log") + 1))
-    mkdir -p "$dir/warm"
-    printf '%s\n' "$filter" > "$dir/warm/request.tmp" && mv "$dir/warm/request.tmp" "$dir/warm/request"
-    new() { tail -c +"$from" "$log"; }
-    # A held batch can take minutes; fifteen is far past any.
-    until new | grep -aq "VR_WARM done\|VR_WARM none"; do
-        warm || { echo "the server ended during the run, see $log" >&2; new | grep -a "Exception\|Caused by" | head -5 | cut -c1-"$width" >&2; exit 1; }
-        [ $SECONDS -lt 900 ] || { echo "no summary after 900 s (a test may hang the server): stop it, see $log" >&2; exit 1; }
+    # One request: runs the filter's tests, prints the summary, leaves the failed tests' names in $failed. Returns 0 when all passed.
+    once() {
+        local began=$SECONDS
+        from=$(($(stat -c %s "$log") + 1))
+        mkdir -p "$dir/warm"
+        printf '%s\n' "$filter" > "$dir/warm/request.tmp" && mv "$dir/warm/request.tmp" "$dir/warm/request"
+        # A held batch can take minutes; fifteen is far past any.
+        until new | grep -aq "VR_WARM done\|VR_WARM none"; do
+            warm || { echo "the server ended during the run, see $log" >&2; new | grep -a "Exception\|Caused by" | head -5 | cut -c1-"$width" >&2; exit 1; }
+            [ $((SECONDS - began)) -lt 900 ] || { echo "no summary after 900 s (a test may hang the server): stop it, see $log" >&2; exit 1; }
+            sleep 0.3
+        done
         sleep 0.3
-    done
-    sleep 0.3
-    if new | grep -aq "VR_WARM none"; then
-        echo "no registered test matches '$filter': the other suite, a restart test or a benchmark, or a test added since start (stop and start)" >&2
-        exit 1
-    fi
-    new | grep -aE "required tests|failed at|VR_WARM start" | grep -v "DEBUG\|WARN" | sed 's/.*VR_WARM start: /warm run: /; s/ (.* chunks loaded.*//' | cut -c1-"$width" | head -12
-    new | grep -a "VR_TEST_TIME" | sed 's/.*VR_TEST_TIME //' | sort -rn | head -5
-    echo "warm run took ${SECONDS}s"
-    if ! new | grep -aq "required tests passed"; then
-        echo "a failure here can come from what an earlier warm run left (saved level data, a test's own statics): confirm it with tools/gametest.sh $suite before believing it"
-        exit 1
+        if new | grep -aq "VR_WARM none"; then
+            echo "no registered test matches '$filter': the other suite, a restart test or a benchmark, or a test added since start (stop and start)" >&2
+            exit 1
+        fi
+        new | grep -aE "required tests|failed at|VR_WARM start" | grep -v "DEBUG\|WARN" | sed 's/.*VR_WARM start: /warm run: /; s/ (.* chunks loaded.*//' | cut -c1-"$width" | head -12
+        new | grep -a "VR_TEST_TIME" | sed 's/.*VR_TEST_TIME //' | sort -rn | head -5
+        failed=$(new | grep -a "failed at" | grep -v "DEBUG\|WARN" | sed -E 's/.*[]:] *([a-z0-9_]+) failed at.*/\1/' | sort -u)
+        new | grep -aq "required tests passed"
+    }
+    new() { tail -c +"$from" "$log"; }
+    failed=
+    if [ "$twice" = 1 ]; then
+        # The same tests twice on the one server: a test that passes once and fails the second time is leaning on what its own
+        # first run left (saved level data, a static, a block), which a cold run never shows.
+        once; first=$?; firstFailed=$failed
+        echo "--- second run ---"
+        once; second=$?
+        again=$(LC_ALL=C comm -13 <(printf '%s\n' "$firstFailed" | sed '/^$/d') <(printf '%s\n' "$failed" | sed '/^$/d'))
+        both=$(LC_ALL=C comm -12 <(printf '%s\n' "$firstFailed" | sed '/^$/d') <(printf '%s\n' "$failed" | sed '/^$/d'))
+        only=$(LC_ALL=C comm -23 <(printf '%s\n' "$firstFailed" | sed '/^$/d') <(printf '%s\n' "$failed" | sed '/^$/d'))
+        echo "--- twice: ${SECONDS}s ---"
+        [ -z "$again" ] || { echo "passed once, failed the second time (leans on what its first run left):"; sed 's/^/  /' <<< "$again"; }
+        [ -z "$only" ] || { echo "failed once, passed the second time:"; sed 's/^/  /' <<< "$only"; }
+        [ -z "$both" ] || { echo "failed both times:"; sed 's/^/  /' <<< "$both"; }
+        if [ $first -eq 0 ] && [ $second -eq 0 ]; then echo "every test passed both times"; else exit 1; fi
+    else
+        once; passed=$?
+        echo "warm run took ${SECONDS}s"
+        if [ $passed -ne 0 ]; then
+            echo "a failure here can come from what an earlier warm run left (saved level data, a test's own statics): confirm it with tools/gametest.sh $suite before believing it"
+            exit 1
+        fi
     fi
     ;;
 weight)
