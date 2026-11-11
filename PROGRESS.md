@@ -368,6 +368,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - Should a shell's wreck that a crash brings back keep still, as it was? Default taken: left drifting, as wrecks salvaged in part already did; changing it needs the outbox to say whose wreck it is (a save field).
 - **The Compact Gyro's numbers, all taken alone:** name "Compact Gyro"; +90 degrees a second (270 with one; a Drone or Mech has one utility mount); the cap at twice the roll speed; mass 0.15; price 30 / 25 / 0 / 10 dust and 60 ticks; unlocked at First Structure; it fits big bodies too, where it adds a turn rate of 0.05 (a quarter of a Gyro Stabiliser). Default until answered: as built.
 - **The new size class above the Mech:** 14 questions on the running decisions page (rows `n1111g-*`). Default until answered: nothing is built, and the Titan is untouched.
+- **A crossing that can't be assembled:** the crew follows the blocks and is told in chat. The other way would be to check first and refuse the crossing, but the only check is the assembly itself, after the blocks have moved. Default until answered: as built.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2869,6 +2870,17 @@ The owner's answer on the running decisions page (third round, row `n1111c-roll`
 ## Compact Gyro: the tooltip seen in the client; the new size class waits on its questions (2026-11-11)
 - **Seen in the headless client:** the Compact Gyro's tooltip reads "Utility module · Tier 1 · Mass 0.15", "Turn rate +0.05", "Roll +90° a second on a Drone or Mech". That closes the tooltip half of the gyro entry's known issue; the feel of a 270 degree roll is still the owner's to try.
 - **A new size class above the Mech** (the owner's answer of 2026-11-11, row `n1111d-titan-mech`: "A new class above the Mech instead, and the Titan stays a ship"): no code. Its 14 questions (name, size, role, rank, how the body is made, art, walking, turning, hit box, decks, unlock, shell and Core Kit, the Titan, when) are the second section of the running decisions page, rows `n1111g-*`.
+
+## Fix: a ship the portal's far side can't assemble takes its crew along (2026-11-11)
+A bug from the mod review of 2026-11-06 (`ShipPortalTravel`, after a failed assembly). A crossing takes the ship apart, sets its blocks beyond the far gate and asks Sable to assemble them. When that returned nothing, the code logged a warning and stopped: the ship was gone, its blocks lay loose in the other dimension, and the crew, already taken off their seats, floated where the ship had been.
+
+- **Now** the crew is moved to their spots on the loose hull all the same, and each gets a red chat line: "The vessel came through the portal in loose blocks. Assemble it again." No seat, name, cooldown or velocity is given, since there is no ship to give them to.
+- **Test seam:** `ShipPortalTravel.UNASSEMBLED_FOR_TESTS`, a set of ship names whose far-side assembly fails on purpose. Only the GameTest adds to it; there is no other way to make the assembler refuse a ship that fits.
+- **GameTest** `aShipTheFarSideCantAssembleTakesItsPilotAlong` (aero suite, its own batch `ship_portal_loose`, X 118,000): the ship is gone in space, none arrives, the three stones, the Helm and the chest's 7 diamonds lie before Earth's gate, and the pilot stands at the loose Helm. It holds Earth's gate chunks (loose blocks in an unheld chunk came back as generated) and clears the landing spot before and after, because every ship arrives at Earth's one gate and a failed run's loose hull blocked the other crossing tests. Fault check: putting the early `return` back fails it with "the pilot stayed behind".
+
+## Known issues
+- Whether Sable's assembler ever refuses a ship that fits is not known; the fix covers it if it does.
+- A crew member standing on the hull lands on loose blocks under Earth's gravity; not seen in a client.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
