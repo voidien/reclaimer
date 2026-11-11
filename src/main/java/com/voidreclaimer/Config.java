@@ -306,6 +306,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue BODY_PUSH_MASS;
     public static final ModConfigSpec.DoubleValue BODY_PUSH_MOST;
     public static final ModConfigSpec.DoubleValue BODY_PUSH_SPIN;
+    public static final ModConfigSpec.DoubleValue BODY_LAND_SPEED;
     public static final ModConfigSpec.DoubleValue RCS_THRUST;
     public static final ModConfigSpec.IntValue RCS_FE_PER_TICK;
     public static final ModConfigSpec.IntValue RCS_FE_BUFFER;
@@ -875,6 +876,7 @@ public final class Config {
         BODY_PUSH_MASS = BUILDER.comment("What one unit of a body's mass counts for against a vessel's, whose mass goes by its blocks. 0 stops bodies pushing vessels.").defineInRange("bodyPushMass", 10.0, 0.0, 10_000.0);
         BODY_PUSH_MOST = BUILDER.comment("The most of the speed a body and a vessel closed at that one hit can give the vessel. Only light vessels reach it: it stops a hard landing throwing a balloon.").defineInRange("bodyPushMost", 0.25, 0.0, 1.0);
         BODY_PUSH_SPIN = BUILDER.comment("How much of a body's hit on a vessel acts where it lands, and so turns the vessel. The rest goes through the vessel's middle. 1 is all of it.").defineInRange("bodyPushSpin", 0.25, 0.0, 1.0);
+        BODY_LAND_SPEED = BUILDER.comment("The slowest landing on a vessel's deck, in blocks a second, that wakes the vessel and pushes it, by the body's mass as a flying body's hit does. A jump in normal gravity lands at about 9. 0 stops landings pushing vessels.").defineInRange("bodyLandSpeed", 10.0, 0.0, 1000.0);
         toggle("rcsPush", "A placed RCS Thruster pushes vessels.");
         RCS_THRUST = BUILDER.comment("Force of an RCS Thruster at full throttle.").defineInRange("rcsThrust", 40.0, 0.0, 1_000_000.0);
         RCS_FE_PER_TICK = BUILDER.comment("Forge Energy per tick an RCS Thruster uses at full throttle.").defineInRange("rcsFePerTick", 20, 0, 1_000_000);

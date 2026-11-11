@@ -18,4 +18,18 @@ public final class ShipPushMath {
     public static double pushMass(double bodyMass, double shipMass, double most) {
         return Math.min(shared(bodyMass, shipMass), Math.max(0.0, shipMass) * most);
     }
+
+    /** Vanilla's drag along a fall, each tick: a fall never passes {@code pull / (1 - FALL_DRAG)}. */
+    private static final double FALL_DRAG = 0.98;
+
+    /**
+     * How fast a body lands after falling {@code fall} blocks at {@code pull} blocks a tick each tick, in blocks a tick: the speed a fall
+     * from rest reaches with no drag, held to the speed drag stops a fall at.
+     */
+    public static double landingSpeed(double fall, double pull) {
+        if (!(fall > 0.0) || !(pull > 0.0)) {
+            return 0.0;
+        }
+        return Math.min(Math.sqrt(2.0 * pull * fall), pull / (1.0 - FALL_DRAG));
+    }
 }

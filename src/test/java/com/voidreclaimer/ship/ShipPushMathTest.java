@@ -27,4 +27,14 @@ class ShipPushMathTest {
         assertTrue(ShipPushMath.shared(10.0, 1000.0) < 10.0);
         assertEquals(0.0, ShipPushMath.shared(0.0, 1000.0), 1e-9);
     }
+
+    @Test
+    void aLandingIsAsFastAsItsFallAndNoFasterThanDragAllows() {
+        assertEquals(0.4, ShipPushMath.landingSpeed(1.0, 0.08), 1e-9, "a block's fall at normal gravity");
+        assertTrue(ShipPushMath.landingSpeed(1.25, 0.08) * 20.0 < 10.0, "a jump lands under the default bodyLandSpeed");
+        assertEquals(4.0, ShipPushMath.landingSpeed(100_000.0, 0.08), 1e-9, "drag stops a long fall at pull / 0.02");
+        assertEquals(0.0, ShipPushMath.landingSpeed(0.0, 0.08), 1e-9);
+        assertEquals(0.0, ShipPushMath.landingSpeed(5.0, 0.0), 1e-9, "no pull, no fall");
+        assertEquals(0.0, ShipPushMath.landingSpeed(Double.NaN, 0.08), 1e-9);
+    }
 }

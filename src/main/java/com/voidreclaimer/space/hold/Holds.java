@@ -835,6 +835,28 @@ public final class Holds {
         return false;
     }
 
+    /**
+     * Whether a block of the frame's own, one a body can stand on, is under {@code entity}'s feet: a body held by a ship's field also meets
+     * the world's blocks near it, and a landing on rock beside the ship is no landing on its deck.
+     */
+    private static boolean onDeck(Entity entity, Hold hold) {
+        Level level = entity.level();
+        Vec3 axis = HoldRule.axis(hold.up);
+        Vec3 one = HoldRule.axis(hold.up.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP);
+        Vec3 other = axis.cross(one);
+        double half = entity.getBbWidth() / 2.0;
+        Vec3 under = hold.feet.subtract(axis.scale(0.2));
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= 1; b++) {
+                BlockPos pos = BlockPos.containing(under.add(one.scale(a * half)).add(other.scale(b * half)));
+                if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static void letGo(Entity entity, Hold hold) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
         release(entity);
@@ -1589,13 +1611,27 @@ public final class Holds {
     private static void fallAndStep(LivingEntity entity, Hold hold, Vec3 moved, boolean stoodBefore) {
         Vec3 up = fieldUp(hold);
         double along = moved.dot(up);
+        long now = entity.level().getGameTime();
         if (!hold.grounded) {
+            if (hold.airSince < 0L) {
+                hold.airSince = now;
+            }
             hold.localFall += Math.max(0.0, -along);
         } else {
             if (!stoodBefore && hold.localFall > 0.0) {
+                // Before the fall hurts: a landing that ends the body is the hardest there is.
+                if (entity instanceof net.minecraft.server.level.ServerPlayer player && ship(entity.level(), hold.ship) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel deck
+                        && onDeck(entity, hold)) {
+                    // The deck takes the landing (the owner's answer of 2026-11-11): the fall's speed, from what the server swept itself,
+                    // and no faster than the pull could make it in the ticks the body was off the ground, whatever path a client claimed.
+                    long air = hold.airSince < 0L ? 0L : now - hold.airSince + 1L;
+                    double speed = Math.min(com.voidreclaimer.ship.ShipPushMath.landingSpeed(hold.localFall, hold.pull), hold.pull * air);
+                    com.voidreclaimer.ship.ShipPush.landed(player, deck, hold.feet, up.scale(-speed));
+                }
                 float distance = (float) (hold.localFall * hold.pull / com.voidreclaimer.space.GravityField.NORMAL);
                 entity.causeFallDamage(distance, 1.0f, entity.damageSources().fall());
             }
+            hold.airSince = -1L;
             hold.localFall = 0.0;
             hold.walked += moved.subtract(up.scale(along)).length();
             if (hold.walked >= hold.nextStep) {
