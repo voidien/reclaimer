@@ -254,6 +254,19 @@ public final class TestScenes {
                 }
             }
         }
+        // The jets above sit over and beside the keel's own line and push straight away from it, so none of them can roll the ship.
+        // A stub wing each side with a jet over and under it gives the Helm its roll, both ways.
+        for (Direction side : new Direction[] {Direction.WEST, Direction.EAST}) {
+            BlockPos wing = pos.north().relative(side);
+            level.setBlock(wing, Blocks.IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            for (Direction way : new Direction[] {Direction.UP, Direction.DOWN}) {
+                BlockPos jet = wing.relative(way);
+                level.setBlock(jet, ModBlocks.RCS_THRUSTER.get().defaultBlockState().setValue(BlockStateProperties.FACING, way), Block.UPDATE_ALL);
+                if (level.getBlockEntity(jet) instanceof ElectricThrusterBlockEntity electric) {
+                    electric.energy().receiveEnergy(SHIP_CHARGE, false);
+                }
+            }
+        }
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(pos, level, SHIP_BLOCKS, null);
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, pos, gathered.blocks(), gathered.boundingBox());
         if (ship != null) {

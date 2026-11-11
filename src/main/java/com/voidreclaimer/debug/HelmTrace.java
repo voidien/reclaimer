@@ -37,6 +37,11 @@ public final class HelmTrace {
         this.mode = mode;
     }
 
+    /** What the thrusters could do when the Helm last steered: pitch, yaw and roll, in degrees a second squared. */
+    public double[] authority() {
+        return authority.clone();
+    }
+
     /**
      * Ticks from a wanted turn to the ship's spin changing, on the axis that moved most: the offset where the two line up best.
      * Negative when the ship's spin has hardly changed: at rest, or turning steadily.
