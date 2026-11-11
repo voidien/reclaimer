@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class StatDeltaTest {
     private static BodyStats stats(float mass, double thrust, float health) {
-        return new BodyStats(BuiltinBodies.DRONE_SIZE, 0.4, 0, mass, 2f, 1, new FlightStats(mass, thrust, 0.04, 0.5), 1f, 100f, 1f, health, 0f, 1f, 1, 0f, 0f, 0f, 0f);
+        return new BodyStats(BuiltinBodies.DRONE_SIZE, 0.4, 0, mass, 2f, 1, new FlightStats(mass, thrust, 0.04, 0.5), 1f, 100f, 1f, health, 0f, 1f, 1, 0f, 0f, 0f, 0f, 0f);
     }
 
     @Test
@@ -55,7 +55,7 @@ class StatDeltaTest {
     /** A Ship's stats with this mass and turn rate: rank 2, where weight starts to slow the turn. */
     private static BodyStats ship(float mass, float turnRate) {
         return new BodyStats(BuiltinBodies.DRONE_SIZE, 2.0, 2, mass, 400f, 1, new FlightStats(mass, 0.03, 0.04, 0.5), 1f, 100f, 1f, 40f, 0f, 1f, 1, 0f, 0f,
-                turnRate, 0f);
+                turnRate, 0f, 0f);
     }
 
     @Test
