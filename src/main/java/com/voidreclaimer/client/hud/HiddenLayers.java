@@ -5,7 +5,10 @@ import com.voidreclaimer.VoidReclaimer;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.voidreclaimer.client.input.ClientPilotController;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -14,7 +17,8 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 
 /**
  * Hides the HUD layers named in the client config ({@code hud.hiddenLayers}, docs/design/ui.md, "Hiding a layer"): any layer by id, ours or
- * vanilla's, by cancelling NeoForge's {@link RenderGuiLayerEvent.Pre}. The list is read again only when the config changes. A hidden
+ * vanilla's, by cancelling NeoForge's {@link RenderGuiLayerEvent.Pre}. The list is read again only when the config changes. Create's goggles readout is
+ * hidden while the player pilots, whatever the list says, unless {@code hud.gogglesAtHelm} is on ({@link #hiddenAtTheHelm}). A hidden
  * stacking slot notes that it showed nothing, so the chat and the pinned objective don't keep making room for it.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
@@ -26,6 +30,11 @@ public final class HiddenLayers {
 
     @SubscribeEvent
     static void onLayer(RenderGuiLayerEvent.Pre event) {
+        if (hiddenAtTheHelm(event.getName(), Minecraft.getInstance().player instanceof LocalPlayer player && ClientPilotController.isPiloting(player),
+                ClientConfig.GOGGLES_AT_HELM.get())) {
+            event.setCanceled(true);
+            return;
+        }
         if (!hidden().contains(event.getName())) {
             return;
         }
@@ -36,6 +45,21 @@ public final class HiddenLayers {
         } else if (event.getName().equals(TopCentreLayer.ID)) {
             TopCentreLayer.start(graphics.guiWidth());
         }
+    }
+
+    /**
+     * Create's panel for the block looked at through goggles ({@code create:goggle_info}). It draws beside the crosshair, where a pilot
+     * has the speed and exit rows.
+     */
+    static final ResourceLocation GOGGLE_INFO = ResourceLocation.fromNamespaceAndPath("create", "goggle_info");
+
+    /**
+     * Whether {@code layer} gives way while the player sits at a Helm: the goggles' block readout, which drew over the pilot's rows
+     * whenever the pilot looked at a thruster. The Helm's own facts are on the pilot HUD; getting up brings the readout back, and
+     * so does the client option {@code hud.gogglesAtHelm} ({@code shownAtTheHelm}), for a pilot who would rather read the blocks.
+     */
+    static boolean hiddenAtTheHelm(ResourceLocation layer, boolean piloting, boolean shownAtTheHelm) {
+        return piloting && !shownAtTheHelm && GOGGLE_INFO.equals(layer);
     }
 
     private static Set<ResourceLocation> hidden() {

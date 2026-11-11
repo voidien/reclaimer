@@ -1,6 +1,7 @@
 package com.voidreclaimer.link;
 
 import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What is left of a destroyed shell. It keeps the shell's look, but everything it carried or was built from, sections and modules
- * too, is one list of stacks that a player takes out by hand. Nothing goes on the floor, because a stack on the floor despawns.
+ * too, is one list of stacks that a player takes out by hand; a main body's wreck less the parts issued with a new body ({@link IssuedParts}). Nothing goes on the floor, because a stack on the floor despawns.
  */
 public final class Wrecks {
     /** Blocks a tick: 0.3 blocks a second, about a kilometre an hour, and only while it is loaded. */
@@ -22,14 +23,23 @@ public final class Wrecks {
 
     private Wrecks() {}
 
-    /** Turns {@code shell} into a wreck in place: the same entity, so the same id and the same chunk. */
+    /** A shell's wreck, which keeps everything: {@link #make(BodyHost, boolean)} without leaving out issued parts. */
     static void make(BodyHost shell) {
+        make(shell, false);
+    }
+
+    /**
+     * Turns {@code shell} into a wreck in place: the same entity, so the same id and the same chunk. A main body's wreck ({@code mainBody})
+     * leaves out the parts issued with a new body, carried or installed, as the player goes on in a new one, or every death would make
+     * a set (body.IssuedParts). A shell's wreck keeps them: scrapping a shell built from them gives them back.
+     */
+    static void make(BodyHost shell, boolean mainBody) {
         HolderLookup.Provider registries = shell.registryAccess();
-        ListTag contents = shell.items();
+        ListTag contents = mainBody ? IssuedParts.withoutIssued(shell.items(), registries) : shell.items();
         BodyData body = shell.getData(ModAttachments.BODY);
-        body.sections().values().forEach(stack -> add(contents, stack, registries));
-        body.modules().values().forEach(stack -> add(contents, stack, registries));
-        body.pending().forEach(stack -> add(contents, stack, registries));
+        body.sections().values().forEach(stack -> add(contents, stack, mainBody, registries));
+        body.modules().values().forEach(stack -> add(contents, stack, mainBody, registries));
+        body.pending().forEach(stack -> add(contents, stack, mainBody, registries));
         // Parts and items from a mod that has gone go in as saved, and salvage leaves them until the mod comes back. The wreck's body
         // is only its look, so it lets them go: kept in both, they would be two once the mod is back.
         BodyData.Unread unread = body.unread();
@@ -62,6 +72,10 @@ public final class Wrecks {
             return;
         }
         make(shell);
+        // The list is saved now and the shell's chunk is not: a crash would bring the chunk's shell back whole under a list that
+        // says wreck. So the wreck is a new generation with its copy in the outbox, as after a salvage: the chunk's shell is then an old copy,
+        // and goes when the wreck is rebuilt (BodyHost.restore) or at its own next check (Links.replaced).
+        Links.salvaged(shell);
         player.displayClientMessage(Component.translatable("message.void_reclaimer.shell.scrapped"), true);
         Links.saveNow(player.getServer());
     }
@@ -76,8 +90,8 @@ public final class Wrecks {
         }
     }
 
-    private static void add(ListTag contents, ItemStack stack, HolderLookup.Provider registries) {
-        if (!stack.isEmpty()) {
+    private static void add(ListTag contents, ItemStack stack, boolean leaveOutIssued, HolderLookup.Provider registries) {
+        if (!stack.isEmpty() && !(leaveOutIssued && IssuedParts.issued(stack))) {
             contents.add(stack.save(registries));
         }
     }

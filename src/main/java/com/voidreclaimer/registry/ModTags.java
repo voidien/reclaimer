@@ -16,6 +16,17 @@ public final class ModTags {
     public static final TagKey<Item> BODY_BLUEPRINTS = ItemTags.create(VoidReclaimer.id("body_blueprints"));
     /** Modules that give a body a seat of its own. */
     public static final TagKey<Item> UPLINK_MODULES = ItemTags.create(VoidReclaimer.id("uplink_modules"));
+    /**
+     * Blocks a body's Mag Boots hold to ({@code Holds.bootsPull}): hull, deck and frame blocks, relic hull, blocks of metal and Create's
+     * casings. Rock and ice are not in it: an asteroid needs a field.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> MAGNETIC = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("magnetic"));
+    /**
+     * Blocks only a powered drill, laser or harvester breaks ({@code asteroid.Drilling}): all asteroid rock
+     * ({@code #void_reclaimer:asteroid_blocks}) and the Dense Core (the owner's answer of 2026-11-10). Being in it makes a block nothing
+     * else rock is: helper drones and fracture still go by the rock tag.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> NEEDS_DRILL = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("needs_drill"));
     /** Every hull plating block, of every grade and shape ({@code hull/HullGrade}). */
     public static final TagKey<net.minecraft.world.level.block.Block> HULL_PLATING = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("hull_plating"));
     /** Items the Fabricator never makes: a recipe whose result is in it is neither listed nor run. Empty here; for packs and the progression. */

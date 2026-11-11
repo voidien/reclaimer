@@ -3,11 +3,17 @@ package com.voidreclaimer.gametest;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.BodyRules;
+import com.voidreclaimer.body.IssuedParts;
+import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.registry.ModItems;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -68,13 +74,70 @@ public final class MainWreckGameTests {
             helper.assertTrue(count(wreck.items(), Items.SHIELD, registries) == 1, "the shield is not in the wreck");
             helper.assertTrue(wreck.items().size() >= sections + 3, "the sections are not in the wreck: " + wreck.items().size() + " stacks");
             helper.assertTrue(player.getInventory().isEmpty(), "the player still has items");
-            helper.assertTrue(Bodies.data(player).equals(Bodies.starter()), "the player is not in a new starter body");
+            helper.assertTrue(Bodies.data(player).equals(Bodies.starter(com.voidreclaimer.body.IssuedParts.current(player))), "the player is not in a new starter body");
             helper.assertTrue(player.isDeadOrDying(), "the player is not dead");
             LinkState state = Links.state(player);
             helper.assertTrue(state.outbox(id).isPresent(), "the body is not in the outbox");
             helper.assertTrue(state.known(id).filter(LinkState.KnownShell::wrecked).isPresent(), "the wreck is not on the list");
             helper.assertTrue(space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(32.0)).isEmpty(), "items fell on the floor");
             wreck.discard();
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Dying in a new starter body leaves no free parts: its issued parts stay out of the wreck, installed or carried, while a thruster the
+     * player made goes in as before. Without this every death would leave a set of Drone parts to loot (i047).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWreckLeavesOutTheStarterBodysIssuedParts(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            helper.assertTrue(Bodies.data(player).sections().values().stream().allMatch(IssuedParts::issued), "a starter section is not issued");
+            player.getInventory().setItem(0, new ItemStack(ModItems.THRUSTER_MK1.get()));
+            player.getInventory().setItem(1, IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), 0));
+            player.getInventory().setItem(2, new ItemStack(Items.IRON_INGOT, 4));
+            destroy(player, space);
+            UUID id = TestEventListeners.WRECKS.remove(player.getUUID());
+            helper.assertTrue(id != null && space.getEntity(id) instanceof BodyHost, "no wreck where the body died");
+            BodyHost wreck = (BodyHost) space.getEntity(id);
+            HolderLookup.Provider registries = player.registryAccess();
+            ListTag items = wreck.items();
+            for (int i = 0; i < items.size(); i++) {
+                ItemStack stack = ItemStack.parseOptional(registries, items.getCompound(i));
+                helper.assertFalse(IssuedParts.issued(stack), "the wreck kept an issued " + stack.getHoverName().getString());
+            }
+            helper.assertTrue(count(items, ModItems.THRUSTER_MK1.get(), registries) == 1, "the wreck has "
+                    + count(items, ModItems.THRUSTER_MK1.get(), registries) + " thrusters, not the one the player made");
+            helper.assertTrue(count(items, ModItems.CORE_MK1.get(), registries) == 0, "the wreck kept the starter core");
+            helper.assertTrue(count(items, Items.IRON_INGOT, registries) == 4, "the ingots are not in the wreck");
+            helper.assertTrue(Bodies.data(player).equals(Bodies.starter(com.voidreclaimer.body.IssuedParts.current(player))), "the player is not in a new starter body");
+            wreck.discard();
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /** A shell's wreck keeps issued parts: only the main body's death leaves them out, so scrapping a shell built from them gives them back. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellsWreckKeepsItsIssuedParts(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_400, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 6.0), HostRole.SHELL, Bodies.starter(), player.getUUID());
+            shell.hurt(space.damageSources().genericKill(), Float.MAX_VALUE);
+            helper.assertTrue(shell.role() == HostRole.WRECK, "the shell is a " + shell.role());
+            HolderLookup.Provider registries = player.registryAccess();
+            helper.assertTrue(count(shell.items(), ModItems.CORE_MK1.get(), registries) == 1, "the shell's wreck lost its issued core");
+            helper.assertTrue(count(shell.items(), ModItems.DRONE_HULL.get(), registries) == 1, "the shell's wreck lost its issued hull");
+            shell.discard();
             player.setData(ModAttachments.LINK, LinkState.NONE);
             TestPlayers.remove(player);
             helper.succeed();
@@ -163,7 +226,8 @@ public final class MainWreckGameTests {
     /** The death screen's shell card: the player respawns in a new body and is linked to the shell at once, so that body is there to come back to. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aPlayerWakesInTheShellTheyChose(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(98_800, 300, 0);
+        // In the network's range of the spawn, where the player wakes: 600 blocks of the seat range's 1,024.
+        BlockPos origin = new BlockPos(600, 64, 0);
         NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
@@ -180,11 +244,39 @@ public final class MainWreckGameTests {
                         helper.assertTrue(Links.state(back).link().filter(link -> link.shell().equals(id)).isPresent(), "linked to the wrong shell");
                         helper.assertTrue(Bodies.data(back).equals(Bodies.preset(BuiltinBodies.MECH)), "the player is not wearing the shell");
                         helper.assertTrue(Links.wake(back) == Links.Result.WOKEN, "no body to come back to");
-                        helper.assertTrue(Bodies.data(back).equals(Bodies.starter()), "the body to come back to is not the new Drone");
+                        helper.assertTrue(Bodies.data(back).equals(Bodies.starter(com.voidreclaimer.body.IssuedParts.current(back))), "the body to come back to is not the new Drone");
                         back.setData(ModAttachments.LINK, LinkState.NONE);
                         TestPlayers.remove(back);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /**
+     * The death screen's shell card is a link like any other: a shell out of the network's range from where the player wakes stays where
+     * it is, and the player stays in the new Drone, or dying would be a free trip to any shell (i047).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShellOutOfRangeIsNotWokenInFromTheDeathScreen(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(223_000, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 6.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.MECH), player.getUUID());
+            UUID id = shell.getUUID();
+            destroy(player, space);
+            TestEventListeners.WRECKS.remove(player.getUUID());
+            Links.chooseWake(player, java.util.Optional.of(id));
+            ServerPlayer back = space.getServer().getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            helper.runAfterDelay(20, () -> {
+                helper.assertFalse(Links.state(back).linked(), "woke in a shell 223,000 blocks from the spawn");
+                helper.assertTrue(Bodies.data(back).equals(Bodies.starter(com.voidreclaimer.body.IssuedParts.current(back))), "the player is not in the new Drone");
+                helper.assertTrue(shell.role() == HostRole.SHELL && !shell.isRemoved(), "the shell did not stay where it was");
+                shell.discard();
+                back.setData(ModAttachments.LINK, LinkState.NONE);
+                TestPlayers.remove(back);
+                helper.succeed();
+            });
         });
     }
 
@@ -208,6 +300,88 @@ public final class MainWreckGameTests {
             helper.assertTrue(Bodies.data(player).equals(body), "the body was lost");
             TestPlayers.remove(player);
             helper.succeed();
+        });
+    }
+
+    /**
+     * A part from an old starter body doesn't fit the next one (the owner's choice, 2026-11-07): starter parts put away in a chest before a
+     * death would otherwise make a set at every death. Each new starter body is issued under the next number. A part made, or one from the
+     * body the player is in now, still fits, and a part marked before the number reads as issue 0.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPartFromAnOldBodyNoLongerFits(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_200, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            int first = IssuedParts.current(player);
+            ItemStack stashed = IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), first);
+            destroy(player, space);
+            UUID id = TestEventListeners.WRECKS.remove(player.getUUID());
+            helper.assertTrue(IssuedParts.current(player) == first + 1, "the new body is issue " + IssuedParts.current(player) + ", not " + (first + 1));
+            helper.assertTrue(Bodies.data(player).sections().values().stream().allMatch(stack -> IssuedParts.fits(player, stack)),
+                    "the new body's own parts don't fit it");
+
+            BodyData.Mount free = new BodyData.Mount("rotor_front_right", ModuleKind.THRUSTER, 0);
+            player.getInventory().setItem(0, stashed);
+            helper.assertTrue(Bodies.installModule(player, free, 0) == BodyRules.Check.OLD_ISSUE, "a thruster from the old body went on");
+            helper.assertTrue(Bodies.data(player).module(free).isEmpty() && player.getInventory().getItem(0).getCount() == 1,
+                    "the refused thruster left the inventory");
+            player.getInventory().setItem(1, new ItemStack(ModItems.THRUSTER_MK1.get()));
+            helper.assertTrue(Bodies.installModule(player, free, 1) == BodyRules.Check.OK, "a made thruster did not go on");
+            BodyData.Mount own = new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0);
+            helper.assertTrue(Bodies.removeModule(player, own) == BodyRules.Check.OK, "the new body's thruster did not come off");
+            int back = TestPlayers.slotOf(player.getInventory(), ModItems.THRUSTER_MK1.get(), stack -> IssuedParts.fits(player, stack) && IssuedParts.issued(stack));
+            helper.assertTrue(back >= 0 && Bodies.installModule(player, own, back) == BodyRules.Check.OK, "the new body's own thruster did not go back on");
+
+            // Saved before the number, the mark was an empty compound: a stack saved so reads as issued under number 0.
+            net.minecraft.nbt.CompoundTag saved = new net.minecraft.nbt.CompoundTag();
+            saved.putString("id", "void_reclaimer:thruster_mk1");
+            saved.putInt("count", 1);
+            net.minecraft.nbt.CompoundTag components = new net.minecraft.nbt.CompoundTag();
+            components.put("void_reclaimer:issued", new net.minecraft.nbt.CompoundTag());
+            saved.put("components", components);
+            ItemStack old = ItemStack.parseOptional(player.registryAccess(), saved);
+            helper.assertTrue(old.is(ModItems.THRUSTER_MK1.get()) && Integer.valueOf(0).equals(old.get(ModDataComponents.ISSUED.get())),
+                    "an old mark read as " + old.get(ModDataComponents.ISSUED.get()));
+
+            if (id != null && space.getEntity(id) != null) {
+                space.getEntity(id).discard();
+            }
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A starter part fits only the main body: a shell refuses it, or swapping one onto a shell would free the shell's own part, unmarked,
+     * before each death (the owner's choice, 2026-11-07). Back in the main body, the same part goes on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aStarterPartFitsOnlyTheMainBody(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(222_400, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            Bodies.store(player, Bodies.starter());
+            BodyHost shell = BodyHost.spawn(player.serverLevel(), player.position().add(new net.minecraft.world.phys.Vec3(0.0, 0.0, 4.0)), HostRole.SHELL,
+                    Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            UUID id = shell.getUUID();
+            helper.assertTrue(Links.link(player, shell) == Links.Result.LINKED, "no link");
+            BodyData.Mount mount = new BodyData.Mount("rotor_front_right", ModuleKind.THRUSTER, 0);
+            ItemStack shellsOwn = Bodies.data(player).module(mount).copy();
+            player.getInventory().setItem(0, IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), IssuedParts.current(player)));
+            helper.assertTrue(Bodies.installModule(player, mount, 0) == BodyRules.Check.NOT_MAIN_BODY, "a starter thruster went onto a shell");
+            helper.assertTrue(ItemStack.matches(Bodies.data(player).module(mount), shellsOwn) && player.getInventory().getItem(0).getCount() == 1,
+                    "the refused swap changed the shell or the inventory");
+            helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "no wake");
+            BodyData.Mount free = new BodyData.Mount("rotor_front_right", ModuleKind.THRUSTER, 0);
+            helper.assertTrue(Bodies.data(player).module(free).isEmpty(), "the main body's free mount is taken");
+            // A link swaps the whole inventory with the body, so the main body's own starter thruster is handed to it here.
+            player.getInventory().setItem(0, IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), IssuedParts.current(player)));
+            helper.assertTrue(Bodies.installModule(player, free, 0) == BodyRules.Check.OK, "the starter thruster did not go on the main body");
+            LinkOutboxGameTests.finish(helper, player, player.serverLevel(), id);
         });
     }
 }

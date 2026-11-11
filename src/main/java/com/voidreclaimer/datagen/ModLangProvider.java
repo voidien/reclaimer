@@ -22,6 +22,7 @@ public final class ModLangProvider extends LanguageProvider {
 
         add("hud.void_reclaimer.link.losing", "SIGNAL LOST: RETURNING IN %s");
         add("hud.void_reclaimer.hover", "HOVER");
+        add("hud.void_reclaimer.gravity", "GRAV %s g");
         add("hud.void_reclaimer.falling_fast", "FALLING");
         add("hud.void_reclaimer.falling_engage", "FALLING: %s FOR THRUSTERS");
         add("hud.void_reclaimer.too_heavy", "TOO HEAVY: SINKING");
@@ -137,15 +138,51 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HOLO_PROJECTOR.get(), "Holo Projector");
         add(ModItems.DOCKING_CLAMP.get(), "Docking Clamp");
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
+        add(ModItems.ARTIFICIAL_MASS.get(), "Artificial Mass");
+        add("goggles.void_reclaimer.artificial_mass.mass", "Mass %s%%");
+        add("goggles.void_reclaimer.artificial_mass.gravity", "Gravity here %s%%");
+        add("goggles.void_reclaimer.artificial_mass.gravity_toward", "Gravity here %s%%, pulling %s");
+        add("goggles.void_reclaimer.artificial_mass.toward.down", "down");
+        add("goggles.void_reclaimer.artificial_mass.toward.up", "up");
+        add("goggles.void_reclaimer.artificial_mass.toward.north", "north");
+        add("goggles.void_reclaimer.artificial_mass.toward.south", "south");
+        add("goggles.void_reclaimer.artificial_mass.toward.west", "west");
+        add("goggles.void_reclaimer.artificial_mass.toward.east", "east");
+        add("screen.void_reclaimer.artificial_mass.mass", "Mass");
+        add("screen.void_reclaimer.artificial_mass.gravity_toward", "Gravity %s%%, pulling %s");
+        add("screen.void_reclaimer.artificial_mass.step", "Shift-click: 25%% at a time. At 0%% no field pulls it");
         add("gravity_mode.void_reclaimer.point", "Point");
         add("gravity_mode.void_reclaimer.plane", "Plane");
-        add("message.void_reclaimer.gravity_generator.on", "Gravity Generator on: %s field, radius %s, strength %s%%. %s / %s FE, uses %s FE/t");
-        add("message.void_reclaimer.gravity_generator.dark", "Gravity Generator dark: %s field, radius %s, strength %s%%. %s / %s FE, needs %s FE/t");
-        add("message.void_reclaimer.gravity_generator.switched_off", "Gravity Generator switched off by redstone: %s field, radius %s, strength %s%%. %s / %s FE, uses %s FE/t");
+        add("gravity_size.void_reclaimer.radius", "radius %s");
+        add("gravity_size.void_reclaimer.box", "box %s wide, %s high, %s deep");
+        add("message.void_reclaimer.gravity_generator.on", "Gravity Generator on: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t");
+        add("message.void_reclaimer.gravity_generator.dark", "Gravity Generator dark: %s field, %s, strength %s%%. %s / %s FE, needs %s FE/t");
+        add("message.void_reclaimer.gravity_generator.switched_off", "Gravity Generator switched off by redstone: %s field, %s, strength %s%%. %s / %s FE, uses %s FE/t");
+        add("screen.void_reclaimer.gravity_generator.mode", "Pulls");
+        add("screen.void_reclaimer.gravity_generator.mode.point", "To itself");
+        add("screen.void_reclaimer.gravity_generator.mode.plane", "Onto its face");
+        add("screen.void_reclaimer.gravity_generator.shape", "Shape");
+        add("screen.void_reclaimer.gravity_generator.shape.sphere", "Sphere");
+        add("screen.void_reclaimer.gravity_generator.shape.box", "Box");
+        add("screen.void_reclaimer.gravity_generator.shape.point", "A field that pulls to the generator itself is always a sphere");
+        add("screen.void_reclaimer.gravity_generator.radius", "Radius");
+        add("screen.void_reclaimer.gravity_generator.width", "Width");
+        add("screen.void_reclaimer.gravity_generator.height", "Height");
+        add("screen.void_reclaimer.gravity_generator.depth", "Depth");
+        add("screen.void_reclaimer.gravity_generator.strength", "Strength");
+        add("screen.void_reclaimer.gravity_generator.blocks", "%s blocks");
+        add("screen.void_reclaimer.gravity_generator.percent", "%s%%");
+        add("screen.void_reclaimer.gravity_generator.preview.show", "Show field");
+        add("screen.void_reclaimer.gravity_generator.preview.hide", "Hide field");
+        add("screen.void_reclaimer.gravity_generator.preview.tooltip", "Draws the field's edge in the world as phantom blocks, for you only: violet where it pulls, amber where it pushes");
+        add("screen.void_reclaimer.gravity_generator.step.size", "Shift-click: 8 blocks at a time");
+        add("screen.void_reclaimer.gravity_generator.step.strength", "Shift-click: 50%% at a time. Under 0 it pushes away");
+        add("narrator.void_reclaimer.gravity_generator.less", "%s: less");
+        add("narrator.void_reclaimer.gravity_generator.more", "%s: more");
         add("goggles.void_reclaimer.gravity_generator.on", "On");
         add("goggles.void_reclaimer.gravity_generator.dark", "Dark: it needs Forge Energy");
         add("goggles.void_reclaimer.gravity_generator.switched_off", "Switched off by redstone");
-        add("goggles.void_reclaimer.gravity_generator.field", "%s field, radius %s, strength %s%%");
+        add("goggles.void_reclaimer.gravity_generator.field", "%s field, %s, strength %s%%");
         add("goggles.void_reclaimer.gravity_generator.use", "Uses %s FE a tick");
         add(ModItems.UPLINK_SEAT.get(), "Uplink Seat");
         add(ModItems.RELAY.get(), "Relay");
@@ -190,6 +227,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.sensor_card.linked", "Linked: the Catcher is %s blocks off");
         add("tooltip.void_reclaimer.sensor_card.empty", "Use it on a Railgun Catcher, then on a Cargo Railgun");
         add("tooltip.void_reclaimer.sensor_card.read", "Holds the Catcher at %s, %s, %s");
+        add("tooltip.void_reclaimer.issued", "Came with a new body: fits only your main body, and is lost if it is wrecked");
+        add("tooltip.void_reclaimer.issued_old", "From an old body: it no longer fits");
         add(com.voidreclaimer.machine.TankLines.KEY, "%s mB %s");
         add("replicator.void_reclaimer.description.cargo_railgun", "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.");
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");
@@ -426,6 +465,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SHUTTLE_SHELL.get(), "Remote Shell: Shuttle");
         add(ModItems.TITAN_SHELL.get(), "Remote Shell: Titan");
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
+        add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
         add("message.void_reclaimer.portal.frame.open", "The frame is not closed. It needs frame blocks all the way round, standing upright.");
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s by %s blocks inside.");
         add("message.void_reclaimer.portal.frame.too_big", "The frame is too big. It can hold at most %s by %s blocks inside.");
@@ -507,6 +547,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.station_anchor", "A small starter station core. Build it into a platform and sneak-use it: up to 2,000 connected blocks become one floating station, named after the anchor. The Replicator works a little faster nearby. The full Station Core comes later.");
         add("replicator.void_reclaimer.description.station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station, named after the core. Right-click opens the station's chest. The Replicator works faster nearby, and a Backup Core aboard respawns you wherever the station has moved to.");
         add("key.void_reclaimer.toggle_rcs_lock", "Toggle RCS Lock (vessel)");
+        add("key.void_reclaimer.toggle_thrusters", "Toggle Thrusters");
+        add("key.void_reclaimer.toggle_parking_hold", "Toggle Parking Hold (at the Helm)");
+        add("message.void_reclaimer.parking_hold_on", "Parking hold: ON. The vessel holds still while nobody is at the Helm.");
+        add("message.void_reclaimer.parking_hold_off", "Parking hold: OFF. The vessel drifts while nobody is at the Helm.");
+        add("key.void_reclaimer.toggle_match_speed", "Match Speed With Nearest Vessel (at the Helm)");
+        add("message.void_reclaimer.match_speed_on", "Matching speed with %s. The dampener holds you beside it.");
+        add("message.void_reclaimer.match_speed_unnamed", "Matching speed with the nearest vessel. The dampener holds you beside it.");
+        add("message.void_reclaimer.match_speed_off", "Matching speed: OFF. The dampener stops the vessel dead.");
+        add("message.void_reclaimer.match_speed_none", "No vessel within %s blocks to match speed with.");
         add("key.void_reclaimer.toggle_aim_steering", "Switch Helm Steering (mouse or aim)");
         add("key.void_reclaimer.free_look", "Free Look (hold, at the Helm)");
         add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");
@@ -515,6 +564,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
         add("message.void_reclaimer.mouse_steering", "Helm steering: the mouse turns the vessel");
         add("message.void_reclaimer.aim_steering", "Helm steering: the vessel swings to where you look");
+        add("message.void_reclaimer.thrusters_off", "Thrusters: OFF. You walk, jump and drift.");
+        add("message.void_reclaimer.thrusters_off.adrift", "Thrusters: OFF. You drift, and gravity sets you down.");
+        add("message.void_reclaimer.thrusters_on", "Thrusters: ON.");
         add("message.void_reclaimer.rcs_lock_on", "RCS lock: ON. The vessel holds its heading.");
         add("message.void_reclaimer.rcs_lock_off", "RCS lock: OFF. The vessel keeps spinning until you stop it.");
         add("key.void_reclaimer.roll_left", "Vessel: Roll Left");
@@ -538,6 +590,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.energy.short", "PWR %s%%");
         add("hud.void_reclaimer.pilot.low", "LOW %s");
         add("hud.void_reclaimer.pilot.thrusters", "THR %s");
+        add("hud.void_reclaimer.pilot.at_cap", "%s b/s AT CAP");
+        add("hud.void_reclaimer.pilot.at_cap.short", "%s CAP");
         // The axis rows: the ways the thrusters push, then each turning axis and its two ways (PilotHudLayer.MOVE and TURN).
         add("hud.void_reclaimer.pilot.forward", "FWD");
         add("hud.void_reclaimer.pilot.back", "BACK");
@@ -603,6 +657,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.docked", "Docked: %s");
         add("hud.void_reclaimer.pilot.docked.short", "Docked");
         add("hud.void_reclaimer.pilot.heading", "HDG %s");
+        add("hud.void_reclaimer.held_down", "DOWN");
+        add("hud.void_reclaimer.held_boots", "BOOTS");
         add("hud.void_reclaimer.pilot.tilt", "PIT %s ROL %s");
         add(ModItems.TERRAFORMING_SPIRE.get(), "Terraforming Spire");
         add(ModItems.PLANETARY_GRID.get(), "Planetary Grid");
@@ -648,6 +704,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RICH_ASTEROID_ICE.get(), "Rich Ice Asteroid Rock");
         add(ModItems.RICH_ASTEROID_CARBON.get(), "Rich Carbon Asteroid Rock");
         add(ModItems.RICH_ASTEROID_METALLIC.get(), "Rich Metallic Asteroid Rock");
+        add(ModItems.DENSE_CORE.get(), "Dense Core");
+        add("tooltip.void_reclaimer.dense_core", "The heavy heart of a big asteroid. The rock pulls while it is there. Placed, it pulls a little by itself, for no power");
         add("replicator.void_reclaimer.tab.materials", "Raw");
         add(ModItems.ELECTROLYZER.get(), "Electrolyzer");
         add(ModItems.SPINNER.get(), "Spinner");
@@ -701,6 +759,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.helper.mark.charging", "Charging");
         add(com.voidreclaimer.registry.ModBlocks.LAUNCH_PAD.get(), "Launch Pad");
         add(ModItems.QUANTUM_RECEIVER.get(), "Sub-Light Quantum Receiver");
+        add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
+        add(ModItems.SOLAR_TRACKER_MK2.get(), "Solar Tracker Mk II");
+        add(ModItems.STEAM_TURBINE.get(), "Steam Turbine");
+        add(ModItems.SOLAR_PANEL.get(), "Solar Panel");
+        add("message.void_reclaimer.solar_panel.state", "Solar Panel: making %s FE a tick, holding %s of %s FE");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
         }
@@ -766,6 +829,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.respawn.more", "+%s more");
         add("screen.void_reclaimer.respawn.back", "Back to the first");
         add("message.void_reclaimer.respawn.shell_failed", "That shell can't be reached. You woke in a new Drone.");
+        add("message.void_reclaimer.respawn.shell_out_of_range", "That shell is out of the network's range from here. You woke in a new Drone.");
         add("screen.void_reclaimer.respawn.ai_line", "[Placeholder, lore text pending.] Signal lost. Restoring from the last backup.");
         add("hud.void_reclaimer.weather.warning", "%s in %s s: take cover");
         add("hud.void_reclaimer.weather.active", "%s, %s s left");
@@ -796,6 +860,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("commands.void_reclaimer.asteroid.unknown_size", "Unknown size: %s (small, large or giant)");
         add("commands.void_reclaimer.milestone.unknown", "Unknown milestone: %s");
         add("commands.void_reclaimer.body.reset", "Reset %s to the starter drone");
+        add("commands.void_reclaimer.body.reset_linked", "%s is linked into a shell: unlink first, so the main body is the one reset");
         add("commands.void_reclaimer.body.get", "%s: %s, mass %s / %s, %s inventory slots, top speed %s b/s");
         add("commands.void_reclaimer.milestone.granted", "Granted %s to %s");
         add("commands.void_reclaimer.milestone.revoked", "Revoked %s from %s");
@@ -812,6 +877,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.salvage_tool.tooltip", "Tool module: with an empty hand, quickly dismantles things you built and recovers part of their dust.");
 
         add("key.void_reclaimer.replicator", "Open Replicator");
+        add("key.void_reclaimer.inventory", "Open Inventory");
+        add("key.void_reclaimer.fly_roll_left", "Flight: Roll Left");
+        add("key.void_reclaimer.fly_roll_right", "Flight: Roll Right");
+        add("key.void_reclaimer.fly_free_look", "Free Look (hold)");
         add("replicator.void_reclaimer.title", "Replicator");
         add("recipe.void_reclaimer.drone_kit", "Drone Kit");
         add("recipe.void_reclaimer.mech_core_kit", "Mech Core Kit");
@@ -959,6 +1028,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.helm.docked", "Docked: %s");
         add("goggles.void_reclaimer.helm.docked_unnamed", "Docked at a station");
         add("goggles.void_reclaimer.helm.thrusters", "Thrusters: %s");
+        add("goggles.void_reclaimer.helm.parked", "Parking hold on: holds still while empty");
         add("goggles.void_reclaimer.helm.no_thrusters", "No thrusters: it cannot move");
         add("goggles.void_reclaimer.clamp.holding", "Holding %s, %s blocks");
         add("goggles.void_reclaimer.clamp.holding_unnamed", "Holding a vessel, %s blocks");
@@ -971,8 +1041,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.blocked", "Empty: the vessel would overlap the station");
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
         add("goggles.void_reclaimer.station.name", "Station: %s");
-        add("goggles.void_reclaimer.station.assembled", "Assembled: %s of up to %s blocks");
-        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: %s + %s shows what it would gather, up to %s blocks");
+        add("goggles.void_reclaimer.station.assembled", "Assembled: %s of %s blocks");
+        add("goggles.void_reclaimer.station.not_assembled", "Not assembled: up to %s blocks");
+        add("goggles.void_reclaimer.station.preview", "%s + %s: preview");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");
         add("goggles.void_reclaimer.holo.text_one", "Showing: one line of text");
@@ -987,7 +1058,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.holo.network", "Showing: the relay network");
         add("goggles.void_reclaimer.holo.mode", "Showing: %s");
         add("goggles.void_reclaimer.holo.next", "Sneak-use: the next readout");
-        add("goggles.void_reclaimer.station.replicator", "The Replicator works %s× as fast within %s blocks");
+        add("goggles.void_reclaimer.station.replicator", "Replicator %s× within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");
         add("goggles.void_reclaimer.launch.waiting", "Waiting for a payload");
         add("goggles.void_reclaimer.launch.slow", "The shaft is too slow to wind it up");
@@ -1022,6 +1093,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.water", "Purified Water: %s / %s mB");
         add("goggles.void_reclaimer.spire.slurry", "Bio-Nutrient Slurry: %s / %s mB");
         add("goggles.void_reclaimer.receiver.shell", "Dyson shell: %s of %s Shell Truss Modules");
+        add("goggles.void_reclaimer.solar_tracker.sunlight", "Sunlight: %s%% of full");
+        add("goggles.void_reclaimer.solar_panel.sunlight", "Sunlight: %s%% of full, %s FE a tick");
+        add("goggles.void_reclaimer.solar_panel.facing", "Facing the sky: %s%% (its vessel is turned)");
+        add("goggles.void_reclaimer.solar_panel.dark", "No sunlight reaches it: it makes nothing");
+        add("goggles.void_reclaimer.steam_turbine.water", "Water: %s of %s mB");
+        add("goggles.void_reclaimer.steam_turbine.fuel", "Fuel: %s waiting, %s s left on this one");
+        add("goggles.void_reclaimer.steam_turbine.dry", "No water: it needs ice to melt");
+        add("goggles.void_reclaimer.steam_turbine.no_fuel", "No fuel: it needs Carbon Flakes");
+        add("goggles.void_reclaimer.solar_tracker.dark", "No sunlight reaches it: it makes nothing");
         add("goggles.void_reclaimer.receiver.no_shell", "No Shell Truss Module launched yet: it makes nothing");
         add("goggles.void_reclaimer.probe.ready", "Ready to fire");
         add("goggles.void_reclaimer.probe.range", "Range: %s blocks, with %s coils");
@@ -1106,7 +1186,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("assembly.void_reclaimer.stat.dust", "Dust storage");
         add("assembly.void_reclaimer.stat.rows", "Inventory rows");
         add("assembly.void_reclaimer.stat.stability", "Stability");
-        add("assembly.void_reclaimer.stat.turn_rate", "Turn rate");
+        add("assembly.void_reclaimer.stat.turn", "Turn speed, °/s");
         add("assembly.void_reclaimer.explode", "Exploded");
         add("assembly.void_reclaimer.grid", "Grid: %s blocks");
         add("assembly.void_reclaimer.grid_one", "Grid: 1 block");
@@ -1189,7 +1269,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.flight.title", "Flight");
         add("codex.void_reclaimer.flight.text", "%1$s\u00A0%2$s\u00A0%3$s\u00A0%4$s thrust along my view, %5$s and %6$s up and down. Nothing pulls me "
                 + "here: what I start, I keep. With the dampener on, letting go brakes me to a stop and a turn carries my speed round; %7$s "
-                + "switches it off, and then I drift. Every part adds mass, and more mass needs more thrust.");
+                + "switches it off, and then I drift. %8$s and %9$s roll me about my view, and my thrust turns with it. Every part adds mass, and more mass "
+                + "needs more thrust.");
         add("codex.void_reclaimer.energy.title", "Energy");
         add("codex.void_reclaimer.energy.text", "Thrust, the dampener's braking, tools and the Replicator all draw on my energy, and sunlight "
                 + "refills it; a Solar Core takes in more. When it runs out, thrusters, tools and the Replicator go offline and I drift until "
@@ -1472,6 +1553,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_PLATING_MK3.get(), "Hull Plating Mk III");
         add(ModItems.AFTERBURNER.get(), "Afterburner");
         add(ModItems.LANDING_MODULE.get(), "Landing Module");
+        add(ModItems.MAG_BOOTS.get(), "Mag Boots");
         add(ModItems.UPLINK_MODULE.get(), "Uplink Module");
         add("key.void_reclaimer.open_uplink", "Open Body Uplink");
         add(ModItems.STORM_SCANNER.get(), "Storm Scanner");
@@ -1501,6 +1583,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");
         add(ModItems.GYRO_STABILISER.get(), "Gyro Stabiliser");
+        add(ModItems.COMPACT_GYRO.get(), "Compact Gyro");
         add(ModItems.ION_SHIELDING.get(), "Ion Shielding");
         add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
         add(ModItems.ION_SHIELD_UPGRADE.get(), "Ion Shield Upgrade");
@@ -1532,9 +1615,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.plating", "+%s health");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
         add("tooltip.void_reclaimer.module.stabiliser", "Turn rate +%s");
+        add("tooltip.void_reclaimer.module.stabiliser_roll", "Roll +%s° a second on a Drone or Mech");
         add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
+        add("tooltip.void_reclaimer.module.mag_boots", "Thrusters off: holds to magnetic blocks");
         add("tooltip.void_reclaimer.module.lander", "No fall damage · brakes from %s blocks up to %s b/s");
         add("tooltip.void_reclaimer.module.min_size", "Needs a %s body or larger");
         add("body.void_reclaimer.kind.core", "Core");
@@ -1687,6 +1772,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("body.void_reclaimer.stat.dust", "Dust %s · intake ×%s");
         add("body.void_reclaimer.stat.inventory", "Inventory %s/36");
         add("body.void_reclaimer.stat.tier", "Core tier %s");
+        add("body.void_reclaimer.stat.turn", "Turns %s°/s");
         add("body.void_reclaimer.overloaded", "Too heavy: slower, hungrier");
         add("body.void_reclaimer.empty_socket", "No section installed");
         add("body.void_reclaimer.empty_mount", "%s: empty");
@@ -1703,9 +1789,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.no_such_socket", "This body has no such socket.");
         add("message.void_reclaimer.body.wrong_socket", "That section doesn't fit this socket.");
         add("message.void_reclaimer.body.no_section", "Install a section there first.");
+        add("message.void_reclaimer.body.no_parent", "That socket hangs off an empty one. Fit the section above it first.");
         add("message.void_reclaimer.body.no_such_mount", "That section has no such mount.");
         add("message.void_reclaimer.body.wrong_mount", "That module goes on a different mount.");
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier.");
+        add("message.void_reclaimer.body.old_issue", "That part came with an old body. It no longer fits this one.");
+        add("message.void_reclaimer.body.not_main_body", "That part came with my main body. It fits only there, not in a shell.");
         add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Frigate wears it.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
@@ -1780,7 +1869,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
-        add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (swap with a wrench). Sneak-click to step its radius. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off.");
+        add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
+        add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it.");
         add("replicator.void_reclaimer.description.drone_shell_cheap", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.drone_shell_reduced", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
@@ -1915,6 +2005,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
+        add("replicator.void_reclaimer.description.compact_gyro", "A Drone or Mech rolls half as fast again. Goes in a utility mount.");
+        add("replicator.void_reclaimer.description.mag_boots", "Switch your thrusters off and the boots hold you to iron, hull and other magnetic blocks, on a moving vessel too. A jump lets go. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");

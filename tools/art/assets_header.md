@@ -1,18 +1,9 @@
 # Art asset list
 
-Everything the mod draws, as of `main` on 2026-10-29 (after Phase 8 and art drop 1), plus what the plan still needs. The list is for generating art with Retro Diffusion (RD); `assets.csv` next to this file has every row with its full prompt, ready for batch work.
+Everything the mod draws, as of `main` on 2026-11-07, plus what the plan still needs. The list is for generating art with Retro Diffusion (RD); `assets.csv` next to this file has every row with its full prompt, ready for batch work. `python3 tools/art/asset_list.py` writes both from the game's own files (items, blocks, modules, models and animations), so rerun it whenever art or content changes.
 
 ## At a glance
-| What | Count | How |
-|---|---|---|
-| Placeholder textures (programmer art, made by us) | 51 | RD image: 43 item icons + 8 block textures |
-| Art drop 1 icons, block faces, HUD sprites (redo for one consistent style) | 49 | RD image |
-| Art drop 1 3D models: 3 body rigs, 3 first-person rigs, 30 sections, 4 modules | 40 | RD 3D (blocky), then fitted to our bone names |
-| Art drop 1 body animations | 16 | RD 3D animate, then renamed and retargeted |
-| Art drop 1 body skins (80: a base texture and an accent mask per model) | 80 | Base comes with the RD 3D model; accent masks painted in Blockbench |
-| Module models missing for the body (5b) | 9 | RD 3D (blocky) |
-| New optional HUD/GUI/sky sprites (need a small code change to show) | 7 | RD image |
-| Future-phase assets (Phases 7b, 9, 11–14, later tracks) | 20 | Mixed, per row |
+The counts by group and status are generated: see "Counts (generated)" below the workflow notes. **Placeholder** is programmer art made by us, **art drop 1** is the first RD batch (redo optional), **RD art** was promoted with `--promote`, **owner art** was handed over directly, and **missing** has no file yet.
 
 ## Retro Diffusion's modes used here
 - **RD image:** pixel images. Item icons, tileable block textures (its tiling option is best at 16x16 or 32x32), block faces, HUD/GUI and sky sprites.

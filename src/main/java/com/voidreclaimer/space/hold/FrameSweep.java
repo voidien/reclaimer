@@ -98,6 +98,73 @@ public final class FrameSweep {
         return new Swept(total, grounded, hitUp, hitAcross, false);
     }
 
+    /** How much a sneak's back-off takes off a move across up at a time, as vanilla's. */
+    public static final double BACK_OFF = 0.05;
+    /** The floor under a sneaking body is looked for a hair deeper than a step, as vanilla's. */
+    private static final double BELOW = 1.0E-5;
+
+    /**
+     * A sneaking body's move cut short of an edge, as vanilla's {@code Player.maybeBackOffFromEdge} along this frame's up: each axis
+     * across up, then both together, loses {@link #BACK_OFF} at a time (to nothing once inside that) while the box moved that far would
+     * have nothing under it within {@code step}. A move up along up, or a body neither on the ground ({@code grounded}) nor within a step
+     * of it, is left alone, and the move along up always is.
+     */
+    public static Vec3 backOff(AABB box, List<AABB> parts, Vec3 move, Direction up, double step, boolean grounded) {
+        Direction.Axis upAxis = up.getAxis();
+        if (component(move, upAxis) * up.getAxisDirection().getStep() > 0.0 || !grounded && canFall(box, parts, up, 0.0, 0.0, step)) {
+            return move;
+        }
+        Direction.Axis[] across = across(upAxis, Vec3.ZERO);
+        double a = component(move, across[0]);
+        double b = component(move, across[1]);
+        double stepA = Math.signum(a) * BACK_OFF;
+        double stepB = Math.signum(b) * BACK_OFF;
+        while (a != 0.0 && canFall(box, parts, up, a, 0.0, step)) {
+            if (Math.abs(a) <= BACK_OFF) {
+                a = 0.0;
+                break;
+            }
+            a -= stepA;
+        }
+        while (b != 0.0 && canFall(box, parts, up, 0.0, b, step)) {
+            if (Math.abs(b) <= BACK_OFF) {
+                b = 0.0;
+                break;
+            }
+            b -= stepB;
+        }
+        while (a != 0.0 && b != 0.0 && canFall(box, parts, up, a, b, step)) {
+            a = Math.abs(a) <= BACK_OFF ? 0.0 : a - stepA;
+            b = Math.abs(b) <= BACK_OFF ? 0.0 : b - stepB;
+        }
+        return vector(upAxis, component(move, upAxis)).add(vector(across[0], a)).add(vector(across[1], b));
+    }
+
+    /** Whether {@code box}, moved {@code a} and {@code b} across up, has nothing in the slab {@code depth} deep under its feet. */
+    private static boolean canFall(AABB box, List<AABB> parts, Direction up, double a, double b, double depth) {
+        Direction.Axis upAxis = up.getAxis();
+        Direction.Axis[] across = across(upAxis, Vec3.ZERO);
+        AABB moved = box.move(vector(across[0], a).add(vector(across[1], b)));
+        double deep = depth + BELOW;
+        AABB slab = up.getAxisDirection() == Direction.AxisDirection.POSITIVE
+                ? withRange(moved, upAxis, moved.min(upAxis) - deep, moved.min(upAxis))
+                : withRange(moved, upAxis, moved.max(upAxis), moved.max(upAxis) + deep);
+        for (AABB part : parts) {
+            if (part.intersects(slab)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static AABB withRange(AABB box, Direction.Axis axis, double min, double max) {
+        return switch (axis) {
+            case X -> new AABB(min, box.minY, box.minZ, max, box.maxY, box.maxZ);
+            case Y -> new AABB(box.minX, min, box.minZ, box.maxX, max, box.maxZ);
+            case Z -> new AABB(box.minX, box.minY, min, box.maxX, box.maxY, max);
+        };
+    }
+
     /** How far {@code box} can go along {@code axis}, up to {@code wanted}, before the first part in its way. */
     public static double collide(Direction.Axis axis, AABB box, List<AABB> parts, double wanted) {
         if (wanted == 0.0) {

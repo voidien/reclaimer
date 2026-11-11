@@ -61,7 +61,7 @@ class AttitudeTest {
     void theReadoutRoundTripsThroughItsCodec() {
         HelmBlockEntity.Readout readout = new HelmBlockEntity.Readout(true, 7, new double[] {1, 0, 0.5, 0.5, 0, 0},
                 new double[] {0, 0, 0, 0, 1, 1}, 1200, 4000, 8000, 16000, new double[] {3, -0.5, 0.25}, new double[] {0, 10, -45},
-                new Attitude(12.5, -30, 270), "Kestrel", true, "Test Station", null);
+                new Attitude(12.5, -30, 270), "Kestrel", true, "Test Station", null, 100.0);
         ByteBuf buf = Unpooled.buffer();
         HelmBlockEntity.Readout.STREAM_CODEC.encode(buf, readout);
         HelmBlockEntity.Readout back = HelmBlockEntity.Readout.STREAM_CODEC.decode(buf);
@@ -80,6 +80,7 @@ class AttitudeTest {
         assertEquals(true, back.docked());
         assertEquals("Test Station", back.dockedTo());
         assertEquals(null, back.approach(), "no clamp near stays none");
+        assertEquals(100.0, back.speedCap(), EPS);
         assertEquals(0, buf.readableBytes(), "the codec left bytes unread");
         assertEquals(Math.sqrt(9 + 0.25 + 0.0625), back.speed(), EPS);
     }
@@ -90,7 +91,7 @@ class AttitudeTest {
         DockingApproach approach = new DockingApproach("Haven", 3.5, -1.25, new double[] {0.5, -0.25, 2}, 4, 12.5, 10, true, false,
                 DockingClampBlockEntity.Status.MISALIGNED, new Vec3(29_999_000.5, -40.5, -1_234_567.5));
         HelmBlockEntity.Readout readout = new HelmBlockEntity.Readout(true, 2, new double[6], new double[6], 0, 0, 0, 0, new double[3],
-                new double[3], Attitude.LEVEL, "Kestrel", false, "", approach);
+                new double[3], Attitude.LEVEL, "Kestrel", false, "", approach, 100.0);
         ByteBuf buf = Unpooled.buffer();
         HelmBlockEntity.Readout.STREAM_CODEC.encode(buf, readout);
         DockingApproach back = HelmBlockEntity.Readout.STREAM_CODEC.decode(buf).approach();

@@ -260,4 +260,25 @@ class BodyBoxesTest {
         assertTrue(push.z < 0.0, "it should go back out: " + push);
         assertEquals(BodyBoxes.MOST_PUSH, push.length(), 1e-6, "as far as a tick allows");
     }
+
+    @Test
+    void aStraightMoveStopsWhereItFirstTouchesAndDoesNotSlide() {
+        Box body = new Box("", new Vector3d(), new Vector3d(0.5, 0.5, 0.5), new Quaterniond());
+        List<Box> wall = List.of(new Box("", new Vector3d(2, 0, 0), new Vector3d(0.5, 5, 5), new Quaterniond()));
+        Vec3 along = new Vec3(3.0, 0.0, 0.6);
+        BodyBoxes.Moved stopped = BodyBoxes.straight(List.of(body), wall, along);
+        assertEquals(1.0, stopped.move().x, 1e-3, "up to the wall: " + stopped.move());
+        assertEquals(0.2, stopped.move().z, 1e-3, "and no further along it: " + stopped.move());
+        assertEquals(Vec3.ZERO, stopped.speed(), "stopped, it has no speed");
+        assertEquals(1, stopped.normals().size());
+        assertEquals(-1.0, stopped.normals().get(0).x, 1e-6, "the wall faces back at it");
+        assertEquals(1.0, stopped.normals().get(0).length(), 1e-6);
+        assertEquals(0.6, BodyBoxes.move(List.of(body), wall, along).move().z, 1e-3, "the sliding move goes on along the wall");
+
+        BodyBoxes.Moved clear = BodyBoxes.straight(List.of(body), wall, new Vec3(0.5, 0.0, 4.0));
+        assertEquals(new Vec3(0.5, 0.0, 4.0), clear.move(), "nothing in the way, the whole move");
+        assertEquals(new Vec3(0.5, 0.0, 4.0), clear.speed());
+        assertTrue(clear.normals().isEmpty());
+        assertEquals(Vec3.ZERO, BodyBoxes.straight(List.of(body), wall, Vec3.ZERO).move());
+    }
 }

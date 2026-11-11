@@ -29,4 +29,14 @@ class HiddenLayersTest {
     void whatIsNoIdIsLeftOut() {
         assertEquals(Set.of(), HiddenLayers.parse(List.of("Not An Id!", "", "minecraft:Bad Path")));
     }
+
+    @Test
+    void theGogglesReadoutGivesWayOnlyWhileAtTheHelm() {
+        ResourceLocation goggles = ResourceLocation.parse("create:goggle_info");
+        org.junit.jupiter.api.Assertions.assertTrue(HiddenLayers.hiddenAtTheHelm(goggles, true, false), "a pilot's rows are under the goggles' panel");
+        org.junit.jupiter.api.Assertions.assertFalse(HiddenLayers.hiddenAtTheHelm(goggles, false, false), "on foot the goggles read blocks as ever");
+        org.junit.jupiter.api.Assertions.assertFalse(HiddenLayers.hiddenAtTheHelm(goggles, true, true), "the option brings the readout back at the Helm");
+        org.junit.jupiter.api.Assertions.assertFalse(HiddenLayers.hiddenAtTheHelm(ResourceLocation.parse("void_reclaimer:pilot"), true, false), "the pilot's own rows stay");
+        org.junit.jupiter.api.Assertions.assertFalse(HiddenLayers.hiddenAtTheHelm(ResourceLocation.parse("create:toolbox"), true, false), "Create's other layers stay");
+    }
 }

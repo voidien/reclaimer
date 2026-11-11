@@ -126,11 +126,16 @@ Read-only. A computer sets the throttle the way a player does: with redstone (`r
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Helm (`HelmPeripheral`)
-Read-only: a computer cannot take the stick.
+A computer cannot take the stick; it can set the parking hold and the speed match.
 
 | Function | Returns |
 |---|---|
 | `isOnShip()` | whether the Helm is built into a ship |
+| `isParked()` | whether the parking hold is on: the Helm holds its vessel still while nobody sits in it |
+| `setParked(on)` | turns the parking hold on or off |
+| `getMatchedVessel()` | the name of the vessel the Helm matches speed with (`""` for one with no name), or nil |
+| `matchNearestVessel()` | matches speed with the nearest other vessel in range (`ship.helmMatchRange`); true when there was one |
+| `clearMatchedVessel()` | ends the speed match |
 | `getPilot()` | the pilot's name, or nil |
 | `getThrusterCount()` | thrusters the Helm found on its ship |
 | `getTranslation()` | how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }` |
@@ -217,9 +222,24 @@ Its field is on while it has power and no redstone signal switches it off. A scr
 | `getMode()`, `setMode(mode)` | `"point"` (toward itself) or `"plane"` (onto the face it stands on); an unknown mode is an error |
 | `getRadius()`, `setRadius(blocks)` | the field's radius, kept to 1 up to `getMaxRadius()`; the setter returns what it set |
 | `getMaxRadius()` | the largest radius this world allows (config `shipBlocks.gravityMaxRadius`) |
-| `getStrength()`, `setStrength(share)` | the pull, from 0 to 1 of normal gravity; the setter returns what it set. A weaker field uses less power |
+| `getShape()`, `setShape(shape)` | `"sphere"` or `"box"`; an unknown shape is an error. A box is a plane field's: in point mode the field is a sphere whatever is set |
+| `getBox()`, `setBox(width, height, depth)` | the box's sides in blocks, as a table with `width`, `height` and `depth`: width and depth across the face it stands on and centred on it, height out of that face. Each is kept to 1 up to `getMaxRadius()`; the setter returns what it set. A box costs power by its width times its depth |
+| `getStrength()`, `setStrength(share)` | the pull, from -1 to 1 of normal gravity; the setter returns what it set. A negative field pushes: away from the face it stands on in plane mode, so things settle on the far surface, and away from its middle in point mode. A weaker field, either way, uses less power |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick it runs, for its field as set now |
+
+## Artificial Mass (`ArtificialMassPeripheral`)
+It has mass while it has power and no redstone signal switches it off: gravity fields then pull on it, and through it on the vessel that carries it (`station/MassPull`).
+
+| Function | Returns |
+|---|---|
+| `isOnline()` | whether it has mass now |
+| `isPowered()` | whether a redstone signal switches it off, which a script can't override |
+| `getMass()`, `setMass(share)` | the mass set, kept to 0 up to 1; the setter returns what it set. Less mass is pulled less and uses less power |
+| `getPulledMass()` | the mass fields pull on now: what is set while it runs, 0 while it is dark or switched off |
+| `getGravity()` | the gravity where it stands now, whether it runs or not: `x`, `y`, `z` along the world's axes as shares of normal gravity, every field that reaches it added up; all 0 where none does. Its vessel is pushed by this times `getPulledMass()` |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getEnergyUse()` | Forge Energy it uses each tick it runs, for its mass as set now (config `massFeBase` plus the set share of `massFePerMass`) |
 
 ## Hull Door and Hull Hatch (`DoorPeripheral`)
 A plain block, found through the peripheral capability; a door answers from either half. A script moves it as a hand would, but never against a redstone signal that holds it.
@@ -315,6 +335,38 @@ Read-only: fuel goes in through funnels and hoppers, power through Forge Energy 
 | `getHeat()` | `"cold"`, `"heated"` or `"superheated"`: what a Basin above it gets |
 | `getFuel()`, `getBurnTicks()` | pieces of fuel waiting, and ticks left on the piece burning now |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+
+## Solar Tracker (`SolarTrackerPeripheral`)
+Both tiers, the Solar Tracker and the Solar Tracker Mk II. Read-only: sunlight sets what it gives.
+
+| Function | Returns |
+|---|---|
+| `getSpeed()` | the speed it turns the network at (RPM), 0 in the dark |
+| `getStressCapacity()` | the stress capacity it adds, in SU |
+| `getSunlight()` | the effective sky light it turns by, 0 to 15; deep space's sun is 10, full output |
+| `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
+
+## Solar Panel (`SolarPanelPeripheral`)
+Read-only: sunlight sets what it makes.
+
+| Function | Returns |
+|---|---|
+| `getGeneration()` | Forge Energy it makes each tick in the light it has now |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getSunlight()` | the effective sky light it makes energy by, 0 to 15; deep space's sun is 10, full output |
+| `getFacing()` | how much its top faces the sky, 0 to 1: 1 off a ship, less as its ship turns away |
+| `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
+
+## Steam Turbine (`SteamTurbinePeripheral`)
+Read-only: ice and fuel go in through funnels and hoppers.
+
+| Function | Returns |
+|---|---|
+| `isRunning()` | whether it is boiling, and so turning, now |
+| `getSpeed()`, `getStressCapacity()` | the speed it turns the network at (RPM) and the stress it adds (SU), 0 while it stands still |
+| `getWater()`, `getWaterCapacity()` | water in its tank and the tank's size, in mB |
+| `getIce()`, `getFuel()` | ice items waiting to melt, and pieces of fuel waiting |
+| `getBurnTicks()` | ticks left on the piece of fuel burning now |
 
 ## Fabricator (`FabricatorPeripheral`)
 A job is paid from a body, so only a player queues one. A computer reads the queue and the output, and can cancel a job; what it makes leaves through pipes and funnels. Queuing from Lua comes with storage links (planned: `docs/design/ships-and-stations.md`, "Planned peripherals").

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "void_reclaimer:block/artificial_mass"
+    },
+    "lit=true": {
+      "model": "void_reclaimer:block/artificial_mass_lit"
+    }
+  }
+}

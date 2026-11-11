@@ -49,7 +49,9 @@ public final class StationGoggles {
             if (assembled) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "station.assembled", blocks, max);
             } else {
-                MachineGoggles.say(lines, ChatFormatting.GRAY, "station.not_assembled", Component.keybind("key.sneak"), Component.keybind("key.use"), max);
+                // Two short lines, not one long one: Jade sizes its box to the longest line, and at GUI 427 wide one line ran off the screen.
+                MachineGoggles.say(lines, ChatFormatting.GRAY, "station.not_assembled", max);
+                MachineGoggles.say(lines, ChatFormatting.GRAY, "station.preview", Component.keybind("key.sneak"), Component.keybind("key.use"));
             }
             if (speed > 1.0) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "station.replicator", times(speed), times(range));

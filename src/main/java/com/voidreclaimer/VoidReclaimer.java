@@ -61,6 +61,9 @@ public final class VoidReclaimer {
         modBus.addListener(ModPayloads::register);
         com.voidreclaimer.ship.ShipTickets.init();
         com.voidreclaimer.link.Relays.init();
+        com.voidreclaimer.space.hold.Holds.init();
+        com.voidreclaimer.ship.motion.ShipResume.init();
+        com.voidreclaimer.compat.hypertube.HypertubeTrips.init();
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->
                 event.put(com.voidreclaimer.registry.ModEntities.BODY_HOST.get(), com.voidreclaimer.link.BodyHost.attributes().build()));
         StarterNebula.init();

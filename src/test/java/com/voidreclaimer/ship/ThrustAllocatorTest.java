@@ -241,6 +241,85 @@ class ThrustAllocatorTest {
         assertEquals(1.0, ThrustAllocator.underCap(new Vector3d(0, 0, 1), new Vector3d(0, 0, -100), 100, 4).length(), 1e-9, "slowing is never held back");
     }
 
+    private static final Vector3d NO_TURN = new Vector3d();
+
+    /** Jets on all six sides at the ship's middle, the bow and stern engines {@code main} strong and the other four {@code side}. */
+    private static List<Thruster> sixWays(double main, double side) {
+        return List.of(new Thruster(new Vector3d(), new Vector3d(0, 0, -1), main), new Thruster(new Vector3d(), new Vector3d(0, 0, 1), main),
+                new Thruster(new Vector3d(), new Vector3d(1, 0, 0), side), new Thruster(new Vector3d(), new Vector3d(-1, 0, 0), side),
+                new Thruster(new Vector3d(), new Vector3d(0, 1, 0), side), new Thruster(new Vector3d(), new Vector3d(0, -1, 0), side));
+    }
+
+    private static double share(List<Thruster> ship, Vector3d key, Vector3d velocity, double cap, double ramp) {
+        return ThrustAllocator.capShare(ship, FRAME, ThrustAllocator.underCap(key, velocity, cap, ramp), NO_TURN, new double[ship.size()], velocity, cap);
+    }
+
+    /** What the keys, held to their share, add along the drift over the throttles in {@code others}: the force the cap must not let through. */
+    private static double added(List<Thruster> ship, Vector3d key, Vector3d velocity, double cap, double ramp, double[] others) {
+        Vector3d keys = ThrustAllocator.underCap(key, velocity, cap, ramp);
+        keys.mul(ThrustAllocator.capShare(ship, FRAME, keys, NO_TURN, others, velocity, cap));
+        double[] throttles = ThrustAllocator.throttles(ship, FRAME, keys, NO_TURN);
+        for (int i = 0; i < throttles.length; i++) {
+            throttles[i] = Math.max(throttles[i], others[i]);
+        }
+        Vector3d drift = new Vector3d(velocity).normalize();
+        return ThrustAllocator.along(ship, throttles, drift) - ThrustAllocator.along(ship, others, drift);
+    }
+
+    @Test
+    void atTheCapAShipWithJetsAllRoundKeepsItsWholePushAcrossTheDrift() {
+        List<Thruster> ship = sixWays(1, 1);
+        Vector3d forward = new Vector3d(0, 0, -1);
+        assertEquals(1.0, share(ship, forward, new Vector3d(100, 0, 0), 100, 1), EPS, "straight across the drift");
+        assertEquals(1.0, share(ship, forward, new Vector3d(80, 0, -60), 100, 1), EPS, "the drift turned part of the way: the side jets take their share off");
+        assertEquals(1.0, share(ship, forward, new Vector3d(0, 0, -50), 100, 1), EPS, "well under the cap");
+    }
+
+    @Test
+    void atTheCapAShipThatCannotBrakeAcrossItsHeadingGetsNoPushThatAddsSpeed() {
+        // Side jets dry: the push across the drift could only come out as more speed, north on top of east.
+        List<Thruster> ship = sixWays(1, 0);
+        Vector3d forward = new Vector3d(0, 0, -1);
+        assertEquals(1.0, share(ship, forward, new Vector3d(100, 0, 0), 100, 1), EPS, "straight across the drift nothing lengthens it yet");
+        // The drift has turned: the engine would only add to it. What share is left is under what a thruster opens for.
+        org.junit.jupiter.api.Assertions.assertTrue(share(ship, forward, new Vector3d(80, 0, -60), 100, 1) < 0.1, "the engine is all but shut");
+        assertEquals(0.0, added(ship, forward, new Vector3d(80, 0, -60), 100, 1, new double[6]), 1e-9, "at the cap nothing is added along the drift");
+        assertEquals(0.0, added(ship, forward, new Vector3d(90, 0, -60), 100, 1, new double[6]), 1e-9, "over the cap too");
+        assertEquals(1.0, share(ship, new Vector3d(0, 0, 1), new Vector3d(80, 0, -60), 100, 1), EPS, "braking is never held back");
+        assertEquals(1.0, share(ship, forward, new Vector3d(40, 0, -30), 100, 1), EPS, "under the cap it flies as it likes");
+    }
+
+    @Test
+    void atTheCapStrongEnginesAreHeldToWhatWeakSideJetsCanTurn() {
+        // Engines ten times the side jets: of the push the keys ask for, the ship keeps what leaves the drift no longer.
+        List<Thruster> ship = sixWays(10, 1);
+        Vector3d velocity = new Vector3d(80, 0, -60);
+        Vector3d keys = ThrustAllocator.underCap(new Vector3d(0, 0, -1), velocity, 100, 1);
+        double share = ThrustAllocator.capShare(ship, FRAME, keys, NO_TURN, new double[6], velocity, 100);
+        org.junit.jupiter.api.Assertions.assertTrue(share < 1.0, "the engine is held back: " + share);
+        Vector3d drift = new Vector3d(velocity).normalize();
+        double[] whole = ThrustAllocator.throttles(ship, FRAME, keys, NO_TURN);
+        org.junit.jupiter.api.Assertions.assertTrue(ThrustAllocator.along(ship, whole, drift) > 0.1, "unheld, the push would lengthen the drift");
+        double[] held = ThrustAllocator.throttles(ship, FRAME, new Vector3d(keys).mul(share), NO_TURN);
+        org.junit.jupiter.api.Assertions.assertTrue(ThrustAllocator.along(ship, held, drift) <= 1e-6, "held, it does not: " + ThrustAllocator.along(ship, held, drift));
+    }
+
+    @Test
+    void theBrakeOverTheCapIsNotUndoneByTheKeys() {
+        // Over the cap the bow engine brakes its share of the drift; the key's stern engine may not outdo it.
+        List<Thruster> ship = sixWays(1, 0);
+        Vector3d velocity = new Vector3d(90, 0, -60);
+        double[] brake = ThrustAllocator.throttles(ship, FRAME, ThrustAllocator.overCap(velocity, 100, 1), NO_TURN);
+        org.junit.jupiter.api.Assertions.assertTrue(ThrustAllocator.along(ship, brake, new Vector3d(velocity).normalize()) < 0.0, "the bow engine brakes");
+        assertEquals(0.0, added(ship, new Vector3d(0, 0, -1), velocity, 100, 1, brake), 1e-9);
+    }
+
+    @Test
+    void justUnderTheCapTheKeysAreNotHeldBackTwice() {
+        // The request is already eased up to the cap; the share leaves it alone until the cap itself.
+        assertEquals(1.0, share(sixWays(1, 0), new Vector3d(0, 0, -1), new Vector3d(79.84, 0, -59.88), 100, 4), EPS);
+    }
+
     @Test
     void aDriftIsTakenOffOnlyAsFarAsTheJetsAgainstItCould() {
         Vector3d drift = new Vector3d(0.03, 0.0, -0.04);
@@ -255,5 +334,57 @@ class ThrustAllocatorTest {
         // No jets, or dry ones: nothing.
         assertEquals(0.0, ThrustAllocator.stoppable(List.of(), drift, 10.0, 0.05).length(), EPS);
         assertEquals(0.0, ThrustAllocator.stoppable(List.of(new Thruster(new Vector3d(), new Vector3d(-1, 0, 0), 0.0)), drift, 10.0, 0.05).length(), EPS);
+    }
+
+    /** Engines at the stern and the bow, a hair above the centre line, and a pair of jets at the bow pushing up and down. */
+    private static List<Thruster> enginesAndPitchJets(double jetForce) {
+        return List.of(at(0, 0.043, 3, 0, 0, -1), at(0, 0.043, -3, 0, 0, 1),
+                new Thruster(new Vector3d(0, 0, -3), new Vector3d(0, 1, 0), jetForce), new Thruster(new Vector3d(0, 0, -3), new Vector3d(0, -1, 0), jetForce));
+    }
+
+    @Test
+    void anEngineAHairOffTheCentreLineLeavesATurnToTheJets() {
+        // Nose down is a turn about -X. The stern engine's push passes 0.043 over the centre: it turns the ship that way too, barely.
+        double[] throttles = ThrustAllocator.throttles(enginesAndPitchJets(100), FRAME, new Vector3d(), new Vector3d(-1, 0, 0));
+        assertArrayEquals(new double[] {0, 0, 0, 1}, throttles, EPS, "the jet takes the turn, the engines stay shut");
+        // And with the dampener asking the stern engine for a little: the turn neither opens the bow engine nor shuts the stern one.
+        throttles = ThrustAllocator.throttles(enginesAndPitchJets(100), FRAME, new Vector3d(0, 0, -0.2), new Vector3d(0.2, 0, 0));
+        assertEquals(0.2, throttles[0], 0.01);
+        assertEquals(0.0, throttles[1], EPS);
+        assertEquals(0.2, throttles[2], EPS);
+    }
+
+    @Test
+    void anEngineThatIsAllTheShipHasForATurnStillTurnsIt() {
+        // No jets at all, and then jets that are dry: the engines are the best lever there is, and count in full.
+        List<Thruster> engines = List.of(at(0, 0.043, 3, 0, 0, -1), at(0, 0.043, -3, 0, 0, 1));
+        assertArrayEquals(new double[] {1, 0}, ThrustAllocator.throttles(engines, FRAME, new Vector3d(), new Vector3d(-1, 0, 0)), EPS);
+        double[] throttles = ThrustAllocator.throttles(enginesAndPitchJets(0), FRAME, new Vector3d(), new Vector3d(-1, 0, 0));
+        assertEquals(1.0, throttles[0], EPS);
+        assertEquals(0.0, throttles[1], EPS);
+    }
+
+    @Test
+    void aThrusterWithHalfTheBestLeverCountsInFull() {
+        // Jets pushing down at 3 blocks and at 1.5 blocks ahead of the centre: both take the whole of a nose-down turn. One at 0.75 takes half.
+        List<Thruster> jets = List.of(at(0, 0, -3, 0, -1, 0), at(0, 0, -1.5, 0, -1, 0), at(0, 0, -0.75, 0, -1, 0));
+        assertArrayEquals(new double[] {0.4, 0.4, 0.2}, ThrustAllocator.throttles(jets, FRAME, new Vector3d(), new Vector3d(-0.4, 0, 0)), EPS);
+    }
+
+    @Test
+    void onlyTheSlowAxesOfADriftAreTakenOff() {
+        // East is slow and so is up; north is still too fast, and its being fast does not keep the others waiting.
+        Vector3d slow = ThrustAllocator.slowAxes(new Vector3d(0.04, -0.09, -0.3), 0.1);
+        assertEquals(0.04, slow.x, EPS);
+        assertEquals(-0.09, slow.y, EPS);
+        assertEquals(0.0, slow.z, EPS);
+        assertEquals(0.0, ThrustAllocator.slowAxes(new Vector3d(0.1, -0.1, 2), 0.1).length(), EPS, "at the band is not under it");
+    }
+
+    @Test
+    void theTakeOffReachesUpToWhereTheHoldsPushForSure() {
+        // At the edge of the take-off band the dampener asks a thruster for twice what it opens for, or more.
+        assertTrue(HelmBlockEntity.TAKE_OFF_BAND / HelmBlockEntity.HOLD_RAMP >= 2 * ThrustAllocator.DEAD_ZONE);
+        assertTrue(HelmBlockEntity.TAKE_OFF_BAND > HelmBlockEntity.HOLD_DEADBAND);
     }
 }

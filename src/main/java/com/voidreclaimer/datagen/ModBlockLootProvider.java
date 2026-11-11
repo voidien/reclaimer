@@ -31,6 +31,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.STATION_ANCHOR.get());
         dropSelf(ModBlocks.DOCKING_CLAMP.get());
         dropSelf(ModBlocks.GRAVITY_GENERATOR.get());
+        dropSelf(ModBlocks.ARTIFICIAL_MASS.get());
         dropSelf(ModBlocks.UPLINK_SEAT.get());
         dropSelf(ModBlocks.RELAY.get());
         dropSelf(ModBlocks.CHARGING_PAD.get());
@@ -83,6 +84,10 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.PAYLOAD_CHAMBER.get());
         dropSelf(ModBlocks.MAGNETIC_BARREL_NOZZLE.get());
         dropSelf(ModBlocks.QUANTUM_RECEIVER.get());
+        dropSelf(ModBlocks.SOLAR_TRACKER.get());
+        dropSelf(ModBlocks.SOLAR_TRACKER_MK2.get());
+        dropSelf(ModBlocks.STEAM_TURBINE.get());
+        dropSelf(ModBlocks.SOLAR_PANEL.get());
         // What the Matter Harvester takes out whole; the Mechanical Drill grinds the block to dust instead.
         dropSelf(ModBlocks.ASTEROID_SILICATE.get());
         dropSelf(ModBlocks.ASTEROID_ICE.get());
@@ -112,6 +117,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RICH_ASTEROID_ICE.get());
         dropSelf(ModBlocks.RICH_ASTEROID_CARBON.get());
         dropSelf(ModBlocks.RICH_ASTEROID_METALLIC.get());
+        dropSelf(ModBlocks.DENSE_CORE.get());
     }
 
     @Override

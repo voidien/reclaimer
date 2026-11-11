@@ -54,6 +54,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HULL_PLATING_MK3.get());
                 output.accept(ModItems.AFTERBURNER.get());
                 output.accept(ModItems.LANDING_MODULE.get());
+                output.accept(ModItems.MAG_BOOTS.get());
+                output.accept(ModItems.COMPACT_GYRO.get());
                 output.accept(ModItems.UPLINK_MODULE.get());
                 output.accept(ModItems.STORM_SCANNER.get());
                 output.accept(ModItems.SIGNAL_MAPPER.get());
@@ -85,6 +87,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.PAYLOAD_CHAMBER.get());
                 output.accept(ModItems.MAGNETIC_BARREL_NOZZLE.get());
                 output.accept(ModItems.QUANTUM_RECEIVER.get());
+                output.accept(ModItems.SOLAR_TRACKER.get());
+                output.accept(ModItems.SOLAR_TRACKER_MK2.get());
+                output.accept(ModItems.STEAM_TURBINE.get());
+                output.accept(ModItems.SOLAR_PANEL.get());
                 output.accept(ModItems.MECHANICAL_DRILL.get());
                 output.accept(ModItems.MATTER_HARVESTER.get());
                 output.accept(ModItems.ASTEROID_SILICATE.get());
@@ -101,6 +107,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.STATION_ANCHOR.get());
                 output.accept(ModItems.DOCKING_CLAMP.get());
                 output.accept(ModItems.GRAVITY_GENERATOR.get());
+                output.accept(ModItems.ARTIFICIAL_MASS.get());
                 output.accept(ModItems.UPLINK_SEAT.get());
                 output.accept(ModItems.RELAY.get());
                 output.accept(ModItems.CHARGING_PAD.get());
@@ -164,6 +171,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.RICH_ASTEROID_ICE.get());
                 output.accept(ModItems.RICH_ASTEROID_CARBON.get());
                 output.accept(ModItems.RICH_ASTEROID_METALLIC.get());
+                output.accept(ModItems.DENSE_CORE.get());
                 for (var material : ModMaterials.ALL) {
                     output.accept(material.item().get());
                 }

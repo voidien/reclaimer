@@ -20,12 +20,15 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
     public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
     public static final ModConfigSpec.BooleanValue SHIP_VIEW_ROLL;
+    public static final ModConfigSpec.BooleanValue FREE_FLIGHT_TURN;
+    public static final ModConfigSpec.BooleanValue CRAFT_MOUSE_TURN;
     public static final ModConfigSpec.DoubleValue ORBIT_SENSITIVITY;
     public static final ModConfigSpec.BooleanValue ORBIT_INVERT_Y;
     public static final ModConfigSpec.BooleanValue REDUCE_FLASHING;
     public static final ModConfigSpec.IntValue HUD_SCALE;
     public static final ModConfigSpec.IntValue BACKGROUND_OPACITY;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> HIDDEN_LAYERS;
+    public static final ModConfigSpec.BooleanValue GOGGLES_AT_HELM;
 
     static {
         BUILDER.comment("Sense of motion in deep space.").push("motion");
@@ -77,18 +80,32 @@ public final class ClientConfig {
         HIDDEN_LAYERS = BUILDER
                 .comment("HUD layers to hide, by id. A bare name is this mod's: dust_meter, pinned_objective, top_centre (the Dust Sensor's lines, the"
                         + " Ore Prospector's ore and the weather), right_of_hotbar (the flight readout, the tether, the tool module and the Helm's rows),"
-                        + " pilot (the Helm's attitude box), prograde (the Helm's prograde marker), docking (the Helm's way in to a Docking Clamp), hint, link_static, flight (the falling and hover warnings), planetary_grid, rock_markers,"
+                        + " pilot (the Helm's attitude box), prograde (the Helm's prograde marker), docking (the Helm's way in to a Docking Clamp), held_down (which way is down while a vessel's frame holds you), hint, link_static, flight (the falling and hover warnings), planetary_grid, rock_markers,"
                         + " signal_bars, signal_mapper, wreck_finder, relic_scanner, ore_prospector (the veins' marks), death_marker, way_home (the return gate on Earth), station_markers,"
                         + " dust_sensor (the cloud's marks), boot (the \"systems online\" second at a new frame or sensor)."
                         + " Any other mod's or vanilla's by its full id, such as minecraft:experience_bar.")
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
+        GOGGLES_AT_HELM = BUILDER
+                .comment("Show Create's goggles readout for the block looked at while seated at a Helm. Off hides it there, since its panel"
+                        + " draws over the pilot's speed and exit rows; getting up brings it back either way.")
+                .define("gogglesAtHelm", false);
         BUILDER.pop();
 
-        BUILDER.comment("The cameras: the view at a Helm and the orbit camera.").push("camera");
+        BUILDER.comment("The cameras: the view at a Helm, the mouse in flight and the orbit camera.").push("camera");
         SHIP_VIEW_ROLL = BUILDER
                 .comment("At a Helm, roll the view with the vessel, so its deck stays level on screen as it banks. Off keeps the view upright"
                         + " while the vessel rolls around it.")
                 .define("shipViewRoll", true);
+        FREE_FLIGHT_TURN = BUILDER
+                .comment("In flight, the mouse turns the body about its own axes, as in Space Engineers: the view always moves the way the"
+                        + " mouse does on the rolled screen and can loop over the top, and turning while looking up or down rolls it. Off turns"
+                        + " about the world's up: the view never rolls by itself, but stops at straight up and down.")
+                .define("freeFlightTurn", true);
+        CRAFT_MOUSE_TURN = BUILDER
+                .comment("In a big body (Shuttle, Frigate, Titan), the mouse turns the body itself, as in Space Engineers: the view stays"
+                        + " fixed to the body and turns no faster than the body can, and mouse movement past that is dropped. Off lets the"
+                        + " view turn freely, with the body following it at its own rate.")
+                .define("craftMouseTurn", true);
         ORBIT_SENSITIVITY = BUILDER
                 .comment("Orbit camera (the orbit key in third person): how fast the mouse swings the camera round the body, as a multiplier.")
                 .defineInRange("orbitSensitivity", 1.0, 0.1, 3.0);

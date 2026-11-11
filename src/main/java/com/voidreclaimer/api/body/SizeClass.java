@@ -15,8 +15,12 @@ import net.minecraft.resources.ResourceLocation;
  * @param rank  ordering for "at least this size" checks (modules with a minimum size); built-ins 0, 1, 2
  * @param speedFactor multiplies the top speed of the body's best thruster, so a big body covers ground to match its size
  * @param maxSpeed    the most any body of this class can reach, in blocks a second, however good its thrusters
+ * @param parksAboard a body of this class with hit boxes of its own, its thrusters switched off in a plane gravity field it fits whole
+ *                    in, is parked there: held flat on the deck, riding with it (held bodies, step 6.1b). Bodies of one box need no such
+ *                    leave: they are held as anything is
  */
-public record SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit) {
+public record SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed, double storageFactor, boolean staysInOrbit,
+        boolean parksAboard) {
     public static final double DEFAULT_MAX_SPEED = 40.0;
 
 
@@ -27,7 +31,8 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
             Codec.doubleRange(0.01, 100.0).optionalFieldOf("speed_factor", 1.0).forGetter(SizeClass::speedFactor),
             Codec.doubleRange(0.01, 150.0).optionalFieldOf("max_speed", DEFAULT_MAX_SPEED).forGetter(SizeClass::maxSpeed),
             Codec.doubleRange(0.01, 100.0).optionalFieldOf("storage_factor", 1.0).forGetter(SizeClass::storageFactor),
-            Codec.BOOL.optionalFieldOf("stays_in_orbit", false).forGetter(SizeClass::staysInOrbit)
+            Codec.BOOL.optionalFieldOf("stays_in_orbit", false).forGetter(SizeClass::staysInOrbit),
+            Codec.BOOL.optionalFieldOf("parks_aboard", false).forGetter(SizeClass::parksAboard)
     ).apply(instance, SizeClass::new));
 
     public SizeClass(double scale, int rank) {
@@ -35,20 +40,25 @@ public record SizeClass(double scale, int rank, Optional<Component> name, double
     }
 
     public SizeClass(double scale, int rank, double speedFactor) {
-        this(scale, rank, Optional.empty(), speedFactor, DEFAULT_MAX_SPEED, 1.0, false);
+        this(scale, rank, Optional.empty(), speedFactor, DEFAULT_MAX_SPEED, 1.0, false, false);
     }
 
     public SizeClass(double scale, int rank, double speedFactor, double storageFactor) {
-        this(scale, rank, Optional.empty(), speedFactor, DEFAULT_MAX_SPEED, storageFactor, false);
+        this(scale, rank, Optional.empty(), speedFactor, DEFAULT_MAX_SPEED, storageFactor, false, false);
     }
 
     public SizeClass(double scale, int rank, Optional<Component> name, double speedFactor, double maxSpeed) {
-        this(scale, rank, name, speedFactor, maxSpeed, 1.0, false);
+        this(scale, rank, name, speedFactor, maxSpeed, 1.0, false, false);
     }
 
     /** The same size, too big for a portal: bodies of this size stay in orbit and send a Shuttle down. */
     public SizeClass inOrbit() {
-        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true);
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, true, parksAboard);
+    }
+
+    /** The same size, parked aboard a ship when its thrusters are switched off in a field it fits in ({@code parksAboard}). */
+    public SizeClass parking() {
+        return new SizeClass(scale, rank, name, speedFactor, maxSpeed, storageFactor, staysInOrbit, true);
     }
 
     public Component displayName(ResourceLocation id) {

@@ -23,7 +23,8 @@ import org.joml.Vector3d;
 
 /**
  * The test scene {@code frames}, for bodies held in a ship's frame ({@code space.hold}): a hollow cube station with a Gravity Generator on
- * the middle of each inner face, a deck turned 45° with one, and a deck at 30° that keeps spinning, each with pigs on it. Each generator has
+ * the middle of each inner face, a deck turned 45° with one, and a deck at 30° that keeps spinning, each with pigs on it. The decks'
+ * fields reach 24 blocks, so a Shuttle fits in one and parks, and the decks stand 40 and 96 blocks east of the cube, clear of each other's fields. Each generator has
  * an endless FE source behind it, so the fields stay on. The hold rule needs config {@code gravity.holdBodies}
  * ({@code /void_reclaimer debug holdbodies on}). Building again replaces all three.
  */
@@ -33,9 +34,17 @@ public final class FrameScenes {
     /** The cube's half size: outside 9 across, inside 7. */
     private static final int CUBE = 4;
     private static final int DECK = 4;
-    /** The cube's fields each reach their own side of it; a deck's one reaches the whole deck from its corner. */
+    /**
+     * The cube's fields each reach their own side of it; a deck's one reaches the whole deck from its corner and far enough above it
+     * that a Shuttle hanging over the deck is inside it whole, and so parks there.
+     */
     private static final int CUBE_FIELD = 4;
-    private static final int DECK_FIELD = 8;
+    public static final int DECK_FIELD = 24;
+    /** How far east of the cube each deck is: far enough apart that no field of radius {@link #DECK_FIELD} reaches the cube's or the other deck's. */
+    public static final int DECK_AT = 40;
+    public static final int SPINNER_AT = 96;
+    /** How far from the cube's origin anything of the scene may be: its pigs are looked for this far out. */
+    public static final int REACH = 140;
 
     private FrameScenes() {}
 
@@ -43,9 +52,9 @@ public final class FrameScenes {
     public static TestScenes.View build(ServerLevel level, BlockPos origin) {
         remove(level, origin);
         cube(level, origin);
-        deck(level, origin.offset(24, 0, 0), new Quaterniond().rotateX(Math.toRadians(45)), "deck", 0.0);
-        deck(level, origin.offset(48, 0, 0), new Quaterniond().rotateX(Math.toRadians(30)), "spinner", Math.toRadians(12));
-        return new TestScenes.View(Vec3.atCenterOf(origin).add(24, 10, -30), 0f, 15f);
+        deck(level, origin.offset(DECK_AT, 0, 0), new Quaterniond().rotateX(Math.toRadians(45)), "deck", 0.0);
+        deck(level, origin.offset(SPINNER_AT, 0, 0), new Quaterniond().rotateX(Math.toRadians(30)), "spinner", Math.toRadians(12));
+        return new TestScenes.View(Vec3.atCenterOf(origin).add(SPINNER_AT / 2.0, 14, -70), 0f, 15f);
     }
 
     private static void remove(ServerLevel level, BlockPos origin) {
@@ -55,12 +64,12 @@ public final class FrameScenes {
                 container.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
             }
         }
-        AABB area = new AABB(origin).inflate(80);
+        AABB area = new AABB(origin).inflate(REACH);
         for (Entity entity : level.getEntities((Entity) null, area, e -> e.getTags().contains(TAG))) {
             com.voidreclaimer.space.hold.Holds.release(entity);
             entity.discard();
         }
-        for (BlockPos at : BlockPos.betweenClosed(origin.offset(-8, -8, -8), origin.offset(60, 16, 8))) {
+        for (BlockPos at : BlockPos.betweenClosed(origin.offset(-8, -8, -8), origin.offset(SPINNER_AT + 12, 16, 8))) {
             if (!level.getBlockState(at).isAir()) {
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }

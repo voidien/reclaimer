@@ -76,6 +76,9 @@ public final class AsteroidGameTests {
                             var vein = com.voidreclaimer.asteroid.AsteroidVeins.at(body, veins, x + 0.5, y + 0.5, z + 0.5);
                             BlockState found = space.getBlockState(new BlockPos(x, y, z));
                             BlockState wanted = vein == null ? AsteroidChunkGenerator.blockFor(body.kind()) : net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(vein.block()).defaultBlockState();
+                            if (new BlockPos(x, y, z).equals(com.voidreclaimer.space.NaturalGravity.core(body, com.voidreclaimer.space.NaturalFields.rules()))) {
+                                wanted = ModBlocks.DENSE_CORE.get().defaultBlockState();
+                            }
                             helper.assertTrue(found.equals(wanted), "at " + x + " " + y + " " + z + " the field says " + wanted + " and the chunk has " + found);
                             checked++;
                             ore += vein == null ? 0 : 1;
@@ -96,8 +99,11 @@ public final class AsteroidGameTests {
         BlockState expected = AsteroidChunkGenerator.blockFor(body.kind());
         space.setChunkForced(middle.getX() >> 4, middle.getZ() >> 4, true);
         helper.runAfterDelay(20, () -> {
-            helper.assertTrue(space.getBlockState(middle).is(com.voidreclaimer.registry.ModBlocks.ASTEROID_BLOCKS), "no rock at the middle of " + body + ", found "
-                    + space.getBlockState(middle));
+            // A rock big enough to pull has a Dense Core for its middle block; any other has rock there.
+            boolean core = middle.equals(com.voidreclaimer.space.NaturalGravity.core(body, com.voidreclaimer.space.NaturalFields.rules()));
+            BlockState found = space.getBlockState(middle);
+            helper.assertTrue(core ? found.is(ModBlocks.DENSE_CORE.get()) : found.is(ModBlocks.ASTEROID_BLOCKS),
+                    "no " + (core ? "Dense Core" : "rock") + " at the middle of " + body + ", found " + found);
             double reach = body.maxExtent();
             BlockPos outside = BlockPos.containing(body.center().add(reach + 3, 0, 0));
             space.setChunkForced(outside.getX() >> 4, outside.getZ() >> 4, true);

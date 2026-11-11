@@ -20,7 +20,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * The ship layer's one owner of what it does to ships ({@code ship.motion}): after each of Sable's physics steps, on the server thread, it
  * walks the ships of the level that stepped once, and gives each step its turn in a fixed order, so no two fight over a ship. Through
  * Sable's public API only, which keeps stock Sable and airships working: first the precision corrector, then keeping slow ships moving,
- * then dust clouds' drag, then the speed limit. Before each step, the sweep of fast ships' paths.
+ * then dust clouds' drag, then a test black hole's pull ({@code debug/DebugAttractor}), then fields' pull on mass blocks ({@code station/MassPull}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
+ * ({@link ShipResume}), then the sweep of fast ships' paths.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipLayer {
@@ -73,6 +74,18 @@ public final class ShipLayer {
         long start = System.nanoTime();
         ServerLevel level = levelOf(event.getPhysicsSystem());
         if (level != null) {
+            // First, so the sweep, contacts and the step see a returning ship's true speeds.
+            SubLevelContainer container = SubLevelContainer.getContainer(level);
+            if (container != null) {
+                for (SubLevel any : new ArrayList<>(container.getAllSubLevels())) {
+                    if (any instanceof ServerSubLevel ship && !ship.isRemoved()) {
+                        RigidBodyHandle handle = RigidBodyHandle.of(ship);
+                        if (handle != null && handle.isValid()) {
+                            ShipResume.arrive(level, ship, handle);
+                        }
+                    }
+                }
+            }
             ShipSweeper.beforeStep(level, event.getTimeStep());
         }
         SPENT.addAndGet(System.nanoTime() - start);
@@ -109,15 +122,22 @@ public final class ShipLayer {
                 continue;
             }
             here.add(ship.getUniqueId());
+            // A ship whose body wasn't ready before the step comes back now; one already given its speeds isn't given them twice.
+            ShipResume.arrive(level, ship, handle);
             ShipPrecision.correct(level, ship, handle, seconds);
             ShipSweeper.afterStep(level, ship, handle);
             ShipKeeper.keep(level, ship, handle, seconds);
             ShipDustDrag.drag(level, ship, handle, seconds);
+            com.voidreclaimer.debug.DebugAttractor.pull(level, ship, handle, seconds);
+            com.voidreclaimer.station.MassPull.push(level, ship, handle, seconds);
             ShipSpeedLimit.limit(level, ship, handle);
+            ShipResume.remember(level, ship, handle);
         }
+        ShipResume.endStep(level, here);
         ShipPrecision.keepOnly(level, here);
         ShipKeeper.keepOnly(level, here);
         ShipDustDrag.keepOnly(level, here);
+        com.voidreclaimer.station.MassPull.keepOnly(level, here);
         ShipSpeedLimit.keepOnly(level, here);
         ShipSweeper.keepOnly(level, here);
     }

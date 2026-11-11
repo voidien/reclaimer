@@ -3,12 +3,16 @@ package com.voidreclaimer.client.hold;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.network.HeldStatePayload;
+import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.Set;
+import javax.annotation.Nullable;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -57,6 +61,18 @@ public final class HeldClient {
     }
 
     /**
+     * The frame of {@code hold} as this client draws it at {@code partial}: its ship's pose as drawn, or no turn and no shift for the
+     * world's own ({@code Holds.WORLD}), which never moves. Null when its ship isn't here.
+     */
+    @Nullable
+    public static dev.ryanhcode.sable.companion.math.Pose3dc drawnPose(net.minecraft.world.level.Level level, Hold hold, float partial) {
+        if (Holds.isWorld(hold.ship)) {
+            return Holds.pose(level, hold.ship);
+        }
+        return Holds.ship(level, hold.ship) instanceof ClientSubLevel ship ? ship.renderPose(partial) : null;
+    }
+
+    /**
      * Moves {@code pose} so {@code entity}, if it is held on a ship, is drawn at its place as the ship is drawn, turned so its up is the
      * frame's; true if it pushed, and the caller pops once it has drawn. Our bodies are drawn by {@code BodyRenderer}, which no
      * {@code RenderLivingEvent} surrounds (a player's render is cancelled for it, and a shell's renderer is not a living one), so they
@@ -65,17 +81,38 @@ public final class HeldClient {
     public static boolean push(net.minecraft.world.entity.Entity entity, float partial, PoseStack pose) {
         Hold hold = Holds.of(entity);
         // A screen posing the body (the inventory, the Body tab) draws it as the screen says, not in the ship's frame.
-        if (hold == null || com.voidreclaimer.client.render.body.BodyRenderer.posed() || !(Holds.ship(entity.level(), hold.ship) instanceof ClientSubLevel ship)) {
+        var drawn = hold == null || com.voidreclaimer.client.render.body.BodyRenderer.posed() ? null : drawnPose(entity.level(), hold, partial);
+        if (drawn == null) {
             return false;
         }
-        var drawn = ship.renderPose(partial);
-        Quaternionf turn = new Quaternionf(Holds.drawnTurn(entity, drawn));
+        // A body walking in its frame turns by the whole frame and then by its local look; any other only stands along the frame's up.
+        Quaternionf turn = new Quaternionf(hold.big() ? HoldRule.frameTurn(drawn.orientation(), hold.up) : localLook(entity, partial) != null ? HoldRule.frameTurn(drawn.orientation(), Holds.drawnBasis(entity, hold, partial)) : Holds.drawnTurn(entity, drawn, partial));
         Vec3 there = drawn.transformPosition(hold.feet);
         Vec3 here = entity.getPosition(partial);
         pose.pushPose();
         pose.translate(there.x - here.x, there.y - here.y, there.z - here.z);
         pose.mulPose(turn);
         return true;
+    }
+
+    /**
+     * The look a held player walking in its frame is drawn by, in its frame's terms ({@code Hold.look}), or null: not held, flying (its
+     * look is the world's), its mouse not yet turned, its ship not here, or posed by a screen. {@link #push} then turns by the whole frame
+     * ({@link HoldRule#frameTurn}) and {@code BodyRenderer} turns the body by this, not by the world's yaw.
+     */
+    @Nullable
+    public static FrameLook.Angles localLook(net.minecraft.world.entity.Entity entity, float partial) {
+        Hold hold = Holds.of(entity);
+        // A parked big body stands flat on its face by the yaw it was taken with, whoever's it is and wherever its view turns.
+        if (hold != null && hold.big()) {
+            return com.voidreclaimer.client.render.body.BodyRenderer.posed() || drawnPose(entity.level(), hold, partial) == null ? null
+                    : new FrameLook.Angles(hold.yaw, 0f);
+        }
+        if (hold == null || hold.look == null || !(entity instanceof Player player) || !Holds.walksInFrame(player)
+                || com.voidreclaimer.client.render.body.BodyRenderer.posed() || drawnPose(entity.level(), hold, partial) == null) {
+            return null;
+        }
+        return Holds.drawnLook(entity, hold, partial);
     }
 
     @SubscribeEvent

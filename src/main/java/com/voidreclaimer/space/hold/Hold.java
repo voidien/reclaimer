@@ -6,11 +6,19 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A body held in a ship's frame: where its feet are and how fast it moves, in the ship's own coordinates, and which way is up there.
- * Never saved: a hold is worked out again from what holds the body. The diagnostics are what the spike measures.
+ * Saved with the body as a {@link SavedHold} (plan step 1.9), and taken again from it once the ship is back. The diagnostics are what
+ * the spike measures.
  */
 public final class Hold {
     public final UUID ship;
     public final Direction up;
+    /**
+     * Up exactly, a unit vector in the ship's coordinates (plan step 3.2): {@link #up}'s axis on a plane field, away from the centre on a
+     * point field, so it turns smoothly as the body goes round. Set by the hold rule each tick ({@link Holds#decide}), saved, and sent to
+     * the players who see the body. Where it is off {@link #up}'s axis the body moves by it (plan step 3.2c, {@code Holds.moveUp}); its
+     * box, eyes and draw still go by {@link #up} (plan step 3.2d).
+     */
+    public Vec3 exactUp;
     /** The pull toward the surface, in blocks per tick squared. */
     public double pull;
     /** The feet, in the ship's plot coordinates. */
@@ -18,13 +26,68 @@ public final class Hold {
     /** The speed relative to the ship, in its plot coordinates, blocks per tick. */
     public Vec3 velocity = Vec3.ZERO;
     public boolean grounded;
+    /**
+     * The face it stands on, a unit vector in the ship's coordinates, while it stands with its up off its face's axis (plan step 3.2c):
+     * it is pressed onto that face, so it doesn't slide off a deck that leans under it. Null otherwise. Not saved: the next move finds it.
+     */
+    @javax.annotation.Nullable
+    Vec3 ground;
+    /**
+     * The up its box was last moved with: the face's axis after a move on it, and off it the up its box turns to {@link #exactUp} from
+     * as there is room ({@code Holds.turnBox}). Null for a new hold, whose box is taken as at its exact up. Not saved.
+     */
+    @javax.annotation.Nullable
+    Vec3 sweptUp;
+    /**
+     * The up {@link #look} is measured about ({@code Holds.lookBasis}): the up its box stood along when the look was last carried
+     * ({@code Holds.carryLook}). Null until then: the face's axis. Not saved, as the look isn't.
+     */
+    @javax.annotation.Nullable
+    Vec3 lookUp;
+    /** The up its box stood along ({@code Holds.boxUp}) as its last tick began: frames between ticks are drawn from it to the up now. Not saved. */
+    @javax.annotation.Nullable
+    Vec3 boxUpBefore;
+    /** The game time {@link #boxUpBefore} was noted at: a body whose tick didn't run this tick is drawn at its up now. */
+    long boxUpTick = Long.MIN_VALUE;
     /** A held item or orb the frame has moved this tick: its own move is skipped until the tick ends. */
     boolean movedThisTick;
+    /**
+     * Its Mag Boots are what holds it this tick, no field ({@code Holds.bootsPull}): set by the rule each tick on the server, which tells
+     * the clients when it changes ({@code HeldStatePayload}). Not saved.
+     */
+    public boolean boots;
+    /**
+     * Its ship's spin is what holds it this tick, no field and no boots ({@code Holds.spinPulls}): set and told as {@link #boots} is. Only
+     * a hold with this mark takes its up from the spin ({@code Holds.refreshUp}). Not saved.
+     */
+    public boolean spin;
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
     public boolean byRule;
+    /**
+     * A big body's yaw in its frame, in Minecraft's degrees about its face's up ({@link BigBoxes#turn}): fixed when it is taken, the way
+     * it pointed then, since a big body aboard is parked and rides (the owner's answer of 2026-11-10). Its hit boxes stand by it
+     * ({@link BigBoxes#stand}). NaN for a body of one box, which has none.
+     */
+    public float yaw = Float.NaN;
+
+    /** Whether this is a big body's hold: it moves by its several hit boxes, parked, and never walks. */
+    public boolean big() {
+        return !Float.isNaN(yaw);
+    }
+    /**
+     * Ticks the rule still keeps this hold while no field reaches it: set when it is taken again from a {@link SavedHold}, for the ship's
+     * field to come back (its generator loading after the ship), and spent by {@link Holds#decide}. Not saved.
+     */
+    int fieldGrace;
     /** The way a held player last walked, across up in the ship's coordinates: it stands in while the player looks straight along up. */
     @javax.annotation.Nullable
     public Vec3 forward;
+    /**
+     * Where a held player looks in the frame, about up (plan step 2.2), once its own client has turned it; null until then, and always
+     * for a body no client turns. Its world yaw and pitch are set from this through the ship's pose ({@link Holds#face}).
+     */
+    @javax.annotation.Nullable
+    public FrameLook.Angles look;
     /** A walk across up, blocks per tick in the ship's coordinates, or zero: while it is set the body moves so, and grips otherwise. */
     public Vec3 walk = Vec3.ZERO;
     /** How far it has fallen along down since it last stood, and how far it has walked, for its steps' sounds. */
@@ -57,6 +120,7 @@ public final class Hold {
         this.up = up;
         this.pull = pull;
         this.feet = feet;
+        this.exactUp = upVector();
     }
 
     /** A unit vector along up, in the ship's coordinates. */

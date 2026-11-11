@@ -225,6 +225,8 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
     public void die(DamageSource source) {
         if (!level().isClientSide && role() == HostRole.SHELL) {
             Wrecks.make(this);
+            // A new generation, as after a scrap: the list now says wreck, and the next thing to save it must not leave a chunk's shell under it.
+            Links.salvaged(this);
         } else {
             super.die(source);
         }

@@ -1,0 +1,180 @@
+package com.voidreclaimer.client.screen;
+
+import com.voidreclaimer.client.render.GravityPreviewRenderer;
+import com.voidreclaimer.space.GravityMode;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.GravityGeneratorMenu;
+import java.util.function.IntSupplier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+/**
+ * A Gravity Generator's settings (the owner's answer of 2026-11-10): which way it pulls, its shape, a sphere's radius or a box's three
+ * sides, and its strength, each on a row with a button or a pair of steppers; under them, what it uses and whether it runs, and a button that
+ * shows the field in the world as phantom blocks ({@link GravityPreviewRenderer}). The numbers
+ * are the client's own copy of the block entity, which the server sends on every change.
+ */
+public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGeneratorMenu> implements Kit.Framed {
+    private static final int WIDTH = 176;
+    private static final int HEIGHT = 162;
+    private static final int LEFT = 8;
+    private static final int TOP = 22;
+    private static final int ROW = 18;
+    private static final int BUTTON_HEIGHT = 16;
+    /** A stepper's two buttons, and the choice buttons of the first two rows, which span both. */
+    private static final int LESS_X = 88;
+    private static final int MORE_X = 152;
+    private static final int STEP_WIDTH = 16;
+    /** The field preview's button, right of the line that says what the generator uses. */
+    private static final int PREVIEW_X = 104;
+    private static final int PREVIEW_Y = TOP + 6 * ROW + 13;
+    private static final String KEY = "screen.void_reclaimer.gravity_generator.";
+
+    private Button mode;
+    private Button shape;
+    private Tooltip pointIsRound;
+    private Button preview;
+    private final Button[][] steppers = new Button[GravityGeneratorMenu.STRENGTH + 1][];
+
+    public GravityGeneratorScreen(GravityGeneratorMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        imageWidth = WIDTH;
+        imageHeight = HEIGHT;
+    }
+
+    @javax.annotation.Nullable
+    private GravityGeneratorBlockEntity generator() {
+        return minecraft.level != null && minecraft.level.getBlockEntity(menu.pos()) instanceof GravityGeneratorBlockEntity found ? found : null;
+    }
+
+    private void press(int button) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+    }
+
+    /** The row a setting's steppers stand on: a sphere's radius where a box's width is. */
+    private static int row(int setting) {
+        return switch (setting) {
+            case GravityGeneratorMenu.RADIUS, GravityGeneratorMenu.WIDTH -> 2;
+            case GravityGeneratorMenu.HEIGHT -> 3;
+            case GravityGeneratorMenu.DEPTH -> 4;
+            default -> 5;
+        };
+    }
+
+    private static String name(int setting) {
+        return switch (setting) {
+            case GravityGeneratorMenu.RADIUS -> "radius";
+            case GravityGeneratorMenu.WIDTH -> "width";
+            case GravityGeneratorMenu.HEIGHT -> "height";
+            case GravityGeneratorMenu.DEPTH -> "depth";
+            default -> "strength";
+        };
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int wide = MORE_X + STEP_WIDTH - LESS_X;
+        mode = addRenderableWidget(KitButton.of(Component.empty(), button -> press(GravityGeneratorMenu.MODE), leftPos + LESS_X, topPos + TOP, wide, BUTTON_HEIGHT));
+        shape = addRenderableWidget(KitButton.of(Component.empty(), button -> press(GravityGeneratorMenu.SHAPE), leftPos + LESS_X, topPos + TOP + ROW, wide, BUTTON_HEIGHT));
+        pointIsRound = Tooltip.create(Component.translatable(KEY + "shape.point"));
+        // Client-only: which generators' fields this client draws in the world is nothing the server knows.
+        preview = addRenderableWidget(Button.builder(Component.empty(), button -> {
+            GravityGeneratorBlockEntity generator = generator();
+            if (generator != null) {
+                GravityPreviewRenderer.toggle(generator);
+            }
+        }).bounds(leftPos + PREVIEW_X, topPos + PREVIEW_Y, imageWidth - LEFT - PREVIEW_X, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable(KEY + "preview.tooltip"))).build(KitButton::new));
+        for (int setting = GravityGeneratorMenu.RADIUS; setting <= GravityGeneratorMenu.STRENGTH; setting++) {
+            int which = setting;
+            int y = topPos + TOP + row(setting) * ROW;
+            Component label = Component.translatable(KEY + name(setting));
+            Tooltip big = Tooltip.create(Component.translatable(KEY + (setting == GravityGeneratorMenu.STRENGTH ? "step.strength" : "step.size")));
+            Button less = addRenderableWidget(Button.builder(Component.literal("-"), button -> press(GravityGeneratorMenu.button(which, false, hasShiftDown())))
+                    .bounds(leftPos + LESS_X, y, STEP_WIDTH, BUTTON_HEIGHT).tooltip(big)
+                    .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.less", label)).build(KitButton::new));
+            Button more = addRenderableWidget(Button.builder(Component.literal("+"), button -> press(GravityGeneratorMenu.button(which, true, hasShiftDown())))
+                    .bounds(leftPos + MORE_X, y, STEP_WIDTH, BUTTON_HEIGHT).tooltip(big)
+                    .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.more", label)).build(KitButton::new));
+            steppers[setting] = new Button[] {less, more};
+        }
+    }
+
+    /** Whether a setting's row shows for the field as it is now: a radius for a sphere, three sides for a box. */
+    private static boolean shows(int setting, boolean box) {
+        return setting == GravityGeneratorMenu.STRENGTH || (setting == GravityGeneratorMenu.RADIUS) != box;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        GravityGeneratorBlockEntity generator = generator();
+        if (generator != null) {
+            boolean point = generator.mode() == GravityMode.POINT;
+            mode.setMessage(Component.translatable(KEY + "mode." + generator.mode().id()));
+            shape.setMessage(Component.translatable(KEY + "shape." + (generator.isBox() ? "box" : "sphere")));
+            shape.active = !point;
+            shape.setTooltip(point ? pointIsRound : null);
+            preview.setMessage(Component.translatable(KEY + (GravityPreviewRenderer.shown(generator) ? "preview.hide" : "preview.show")));
+            for (int setting = GravityGeneratorMenu.RADIUS; setting <= GravityGeneratorMenu.STRENGTH; setting++) {
+                for (Button button : steppers[setting]) {
+                    button.visible = shows(setting, generator.isBox());
+                }
+            }
+        }
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    private int margin() {
+        return Kit.margin(imageWidth, imageHeight, width, height);
+    }
+
+    @Override
+    public net.minecraft.client.renderer.Rect2i frameArea() {
+        return Kit.area(leftPos, topPos, imageWidth, imageHeight, margin());
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+    }
+
+    private void row(GuiGraphics graphics, int row, String key) {
+        graphics.drawString(font, Component.translatable(KEY + key), LEFT, TOP + row * ROW + 4, Kit.DIM, false);
+    }
+
+    private void value(GuiGraphics graphics, int setting, Component value) {
+        int middle = (LESS_X + STEP_WIDTH + MORE_X) / 2;
+        graphics.drawString(font, value, middle - font.width(value) / 2, TOP + row(setting) * ROW + 4, Kit.TEXT, false);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, title, LEFT, 6, Kit.ACCENT, false);
+        GravityGeneratorBlockEntity generator = generator();
+        if (generator == null) {
+            return;
+        }
+        row(graphics, 0, "mode");
+        row(graphics, 1, "shape");
+        IntSupplier[] sizes = {generator::radius, generator::width, generator::height, generator::depth};
+        for (int setting = GravityGeneratorMenu.RADIUS; setting < GravityGeneratorMenu.STRENGTH; setting++) {
+            if (shows(setting, generator.isBox())) {
+                row(graphics, row(setting), name(setting));
+                value(graphics, setting, Component.translatable(KEY + "blocks", sizes[setting].getAsInt()));
+            }
+        }
+        row(graphics, row(GravityGeneratorMenu.STRENGTH), "strength");
+        value(graphics, GravityGeneratorMenu.STRENGTH, Component.translatable(KEY + "percent", Math.round(generator.strength() * 100)));
+        int y = TOP + 6 * ROW + 4;
+        String state = generator.isLit() ? "on" : generator.isPowered() ? "switched_off" : "dark";
+        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator." + state), LEFT, y, generator.isLit() ? Kit.OK : Kit.CAUTION, false);
+        Component use = Component.translatable("goggles.void_reclaimer.gravity_generator.use", generator.energyPerTick());
+        graphics.drawString(font, use, LEFT, y + 11, Kit.DIM, false);
+    }
+}

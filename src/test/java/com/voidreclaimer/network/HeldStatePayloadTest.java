@@ -23,9 +23,26 @@ class HeldStatePayloadTest {
     void aHoldComesBackWhole() {
         for (Direction up : Direction.values()) {
             HeldStatePayload sent = HeldStatePayload.held(42, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), up, 0.0625,
-                    new Vec3(20_481_032.5, 2.0, 20_481_036.25), new Vec3(0.01, -0.08, 0.3), up.ordinal() % 2 == 0);
+                    new Vec3(20_481_032.5, 2.0, 20_481_036.25), new Vec3(0.01, -0.08, 0.3), up.ordinal() % 2 == 0,
+                    new Vec3(up.getStepX() + 0.25, up.getStepY() - 0.5, up.getStepZ() + 0.125).normalize(), up.ordinal() % 3 == 0, up.ordinal() % 3 == 1,
+                    up.ordinal() % 2 == 0 ? Float.NaN : -137.5f + up.ordinal());
             assertEquals(sent, roundTrip(sent));
+            assertEquals(Float.floatToIntBits(sent.yaw()), Float.floatToIntBits(roundTrip(sent).yaw()), "a big body's yaw, or none");
+            assertEquals(Float.floatToIntBits(sent.yaw()), Float.floatToIntBits(roundTrip(sent.onlyMark()).yaw()), "a mark-only word keeps it");
+            assertEquals(sent.onlyMark(), roundTrip(sent.onlyMark()), "a word that only changes what holds it");
+            org.junit.jupiter.api.Assertions.assertNotEquals(sent, roundTrip(sent.onlyMark()), "a mark-only word read as a whole one");
+            assertEquals(sent.exactUp(), roundTrip(sent).exactUp(), "a point field's up, to the bit");
         }
+    }
+
+    @Test
+    void aYawOfZeroIsStillABigBodys() {
+        HeldStatePayload sent = HeldStatePayload.held(3, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), Direction.UP, 0.08, Vec3.ZERO,
+                Vec3.ZERO, true, new Vec3(0, 1, 0), false, false, 0.0f);
+        assertEquals(0.0f, roundTrip(sent).yaw());
+        HeldStatePayload small = HeldStatePayload.held(3, UUID.fromString("c74ed503-57ff-432c-921b-8b5d283e9a22"), Direction.UP, 0.08, Vec3.ZERO,
+                Vec3.ZERO, true, new Vec3(0, 1, 0), false, false, Float.NaN);
+        org.junit.jupiter.api.Assertions.assertTrue(Float.isNaN(roundTrip(small).yaw()), "a body of one box has none");
     }
 
     @Test

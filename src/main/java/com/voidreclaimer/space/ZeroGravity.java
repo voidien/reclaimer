@@ -75,6 +75,10 @@ public final class ZeroGravity {
         // A field on a ship may take the body into the ship's frame first; a held body's pull is the frame's own (space.hold.Holds).
         com.voidreclaimer.space.hold.Holds.decide(event.getEntity());
         com.voidreclaimer.space.hold.Holds.tickLoose(event.getEntity());
+        // A player's side keeps each nearby ship's poses, every tick: a client reads a ship's spin from them (SpinFields.fromPoses).
+        if (event.getEntity() instanceof Player player) {
+            com.voidreclaimer.body.ShipMotion.watch(player);
+        }
         update(event.getEntity());
     }
 
@@ -88,13 +92,12 @@ public final class ZeroGravity {
         if (!ModDimensions.isDeepSpace(level) || com.voidreclaimer.space.hold.Holds.isHeld(entity)) {
             return;
         }
-        boolean fields = !GravityFields.fields(level).isEmpty();
         if (entity instanceof LivingEntity living) {
             AttributeInstance gravity = living.getAttribute(Attributes.GRAVITY);
             if (gravity == null) {
                 return;
             }
-            Vec3 pull = fields ? GravityFields.pull(level, living.getBoundingBox().getCenter()) : Vec3.ZERO;
+            Vec3 pull = GravityFields.pull(level, living.getBoundingBox().getCenter());
             boolean stands = stands(pull);
             setGravity(gravity, stands ? pull.length() / GravityField.NORMAL - 1.0 : -1.0);
             if (!stands) {
@@ -111,7 +114,7 @@ public final class ZeroGravity {
             } else if (!stands && !living.isNoGravity()) {
                 living.addDeltaMovement(pull);
             }
-        } else if (fields && entity.getType().is(com.voidreclaimer.registry.ModTags.PULLED_BY_GRAVITY_FIELDS)) {
+        } else if (entity.getType().is(com.voidreclaimer.registry.ModTags.PULLED_BY_GRAVITY_FIELDS)) {
             Vec3 pull = GravityFields.pull(level, entity.getBoundingBox().getCenter());
             if (pull.lengthSqr() > 0.0) {
                 entity.addDeltaMovement(pull);

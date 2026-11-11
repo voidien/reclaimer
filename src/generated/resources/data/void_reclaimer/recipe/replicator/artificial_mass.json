@@ -1,0 +1,24 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 40.0,
+    "void_reclaimer:ice": 20.0,
+    "void_reclaimer:metallic": 120.0,
+    "void_reclaimer:silicate": 40.0
+  },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "item": "void_reclaimer:dense_core"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:artificial_mass"
+  },
+  "ticks": 2400
+}

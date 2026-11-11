@@ -66,6 +66,18 @@ public final class BoxCollision {
         return boxes.isEmpty() ? List.of(BodyBoxes.Box.of(player.getBoundingBox())) : boxes;
     }
 
+    /**
+     * Whether {@code body} rests on something along {@code down}, a unit vector: its boxes, or its one box, would meet a block in the world
+     * or on a ship within {@code depth}. Vanilla's {@code onGround} sees only world-down, so a body landed on a wall that a field pulls it
+     * toward asks this (held bodies, plan step 2.9).
+     */
+    public static boolean restsAlong(LivingEntity body, Vec3 down, double depth) {
+        List<BodyBoxes.Box> boxes = footprint(body);
+        Vec3 probe = down.scale(depth);
+        List<BodyBoxes.Box> solids = blocksNear(body.level(), boxes, probe, MARGIN);
+        return !solids.isEmpty() && BodyBoxes.move(boxes, solids, probe).move().dot(down) < depth - MARGIN;
+    }
+
     public static BodyBoxes.Moved move(LivingEntity player, Vec3 velocity) {
         ShipMotion.watch(player);
         if (velocity.lengthSqr() == 0.0) {
@@ -250,7 +262,7 @@ public final class BoxCollision {
         BodyView view = Bodies.view(body);
         BodyData data = view.data();
         BodyHeading heading = BodyTurning.of(body);
-        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), body.position(), heading.yaw(), heading.pitch(), view.stats().scale());
+        return BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), body.position(), heading.rotation(), view.stats().scale());
     }
 
     /** How far any body reaches from its feet, at its own scale, for the bodies this world has. */

@@ -360,6 +360,107 @@ public final class RestartGameTests {
         onlyOnce(helper, TWICE_PLAYER, Bodies.preset(BuiltinBodies.DRONE).sections().size());
     }
 
+    private static final BlockPos SCRAP_SPOT = new BlockPos(79_400, 80, 0);
+    private static final UUID SCRAP_PLAYER = UUID.nameUUIDFromBytes("vr_scrap_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final BlockPos KILLED_SPOT = new BlockPos(79_800, 80, 0);
+    private static final UUID KILLED_PLAYER = UUID.nameUUIDFromBytes("vr_killed_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /**
+     * A shell old enough that its chunk holds it and no outbox does becomes a wreck, the list is saved, and the server dies before the chunk is
+     * saved again. The list says wreck, so the wreck has to come back, not the chunk's shell.
+     */
+    private static void wreckAndCrash(GameTestHelper helper, BlockPos spot, UUID id, java.util.function.BiConsumer<ServerPlayer, BodyHost> wreck) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inLoadedArea(helper, spot, 1, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, id);
+            player.setData(ModAttachments.LINK, LinkState.NONE);
+            player.teleportTo(space, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0f, 0f);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.hasChangedDimension();
+            player.getInventory().clearContent();
+            BodyHost shell = BodyHost.spawn(space, player.position().add(0.0, 0.0, 4.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            space.save(null, true, false);
+            space.save(null, true, false);
+            helper.assertTrue(Links.state(player).outbox(shell.getUUID()).isEmpty(), "the shell has an outbox before it is wrecked");
+            wreck.accept(player, shell);
+            helper.assertTrue(shell.role() == HostRole.WRECK, "it did not become a wreck");
+            RestartTests.crash();
+        });
+    }
+
+    /** First the chunk's copy alone, which has to be the old shell, or the rest proves nothing; then its owner comes, and it has to be the wreck. */
+    private static void stillAWreck(GameTestHelper helper, BlockPos spot, UUID id) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        int sections = Bodies.preset(BuiltinBodies.DRONE).sections().size();
+        ServerPlayer[] owner = new ServerPlayer[1];
+        UUID[] wreckId = new UUID[1];
+        force(space, spot, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertFalse(space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(spot).inflate(12.0)).isEmpty(), "the shell's chunk did not load"))
+                .thenExecute(() -> {
+                    var copies = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(spot).inflate(12.0));
+                    helper.assertTrue(copies.size() == 1 && copies.get(0).role() == HostRole.SHELL, "the chunk did not hold the one old shell: " + copies.size());
+                    long old = copies.get(0).epoch();
+                    ServerPlayer player = TestPlayers.joinAs(helper, id);
+                    owner[0] = player;
+                    LinkState state = Links.state(player);
+                    helper.assertTrue(state.shells().size() == 1 && state.shells().get(0).wrecked(), "the list does not hold one wreck: " + state.shells());
+                    wreckId[0] = state.shells().get(0).shell();
+                    helper.assertTrue(state.outbox(wreckId[0]).filter(outbox -> outbox.epoch() > old).isPresent(), "no newer copy of the wreck is in the outbox");
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    ServerPlayer player = owner[0];
+                    var copies = space.getEntitiesOfClass(BodyHost.class, new net.minecraft.world.phys.AABB(spot).inflate(48.0));
+                    helper.assertTrue(copies.size() == 1, copies.size() + " copies after the owner came");
+                    helper.assertTrue(space.getEntity(wreckId[0]) instanceof BodyHost, "the wreck is lost");
+                    BodyHost wreck = (BodyHost) space.getEntity(wreckId[0]);
+                    helper.assertTrue(wreck.role() == HostRole.WRECK, "the list says wreck and it came back as a " + wreck.role());
+                    int parts = 0;
+                    for (int i = 0; i < wreck.items().size(); i++) {
+                        var stack = net.minecraft.world.item.ItemStack.parseOptional(player.registryAccess(), wreck.items().getCompound(i));
+                        parts += com.voidreclaimer.body.Parts.section(stack) != null ? 1 : 0;
+                    }
+                    helper.assertTrue(parts == sections, parts + " sections in the wreck's items, not " + sections);
+                    helper.assertTrue(Links.state(player).known(wreckId[0]).filter(LinkState.KnownShell::wrecked).isPresent(), "the list stopped saying wreck");
+                    wreck.discard();
+                    force(space, spot, false);
+                    player.setData(ModAttachments.LINK, LinkState.NONE);
+                    TestPlayers.remove(player);
+                })
+                .thenSucceed();
+    }
+
+    /** Scrapped by its owner: the scrap saves the list itself. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aScrappedShellStaysAWreckAfterACrashBeforeRestart(GameTestHelper helper) {
+        wreckAndCrash(helper, SCRAP_SPOT, SCRAP_PLAYER, (player, shell) -> {
+            player.setShiftKeyDown(true);
+            shell.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            player.setShiftKeyDown(false);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aScrappedShellStaysAWreckAfterACrashAfterRestart(GameTestHelper helper) {
+        stillAWreck(helper, SCRAP_SPOT, SCRAP_PLAYER);
+    }
+
+    /** Killed by a command: nothing is saved then, but the next link, wake or salvage anywhere saves the whole list. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aKilledShellStaysAWreckAfterACrashBeforeRestart(GameTestHelper helper) {
+        wreckAndCrash(helper, KILLED_SPOT, KILLED_PLAYER, (player, shell) -> {
+            shell.hurt(shell.damageSources().genericKill(), Float.MAX_VALUE);
+            // What Links.saveNow does on a server that is not singleplayer.
+            player.server.getPlayerList().saveAll();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aKilledShellStaysAWreckAfterACrashAfterRestart(GameTestHelper helper) {
+        stillAWreck(helper, KILLED_SPOT, KILLED_PLAYER);
+    }
+
     private static final UUID JOIN_PLAYER = UUID.nameUUIDFromBytes("vr_join_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final BlockPos WRECK_SPOT = new BlockPos(76_500, 80, 0);
     private static final UUID WRECK_PLAYER = UUID.nameUUIDFromBytes("vr_wreck_crash".getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -398,7 +499,7 @@ public final class RestartGameTests {
         helper.assertTrue(state.outboxes().size() == 1, "the player file holds " + state.outboxes().size() + " outboxes");
         helper.assertTrue(com.voidreclaimer.replicator.Replicator.data(player).jobs().isEmpty(), "the job is in the queue as well as the wreck");
         helper.assertTrue(player.getInventory().isEmpty(), "the player has the items as well as the wreck");
-        helper.assertTrue(Bodies.data(player).equals(Bodies.starter()), "the player kept the body as well as the wreck");
+        helper.assertTrue(Bodies.data(player).equals(Bodies.starter(com.voidreclaimer.body.IssuedParts.current(player))), "the player kept the body as well as the wreck");
         UUID id = state.outboxes().get(0).shell();
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(space.getEntity(id) instanceof BodyHost, "the wreck is lost"))

@@ -177,6 +177,25 @@ class BodyStatsTest {
         assertEquals(Cosmetics.DEFAULT, Cosmetics.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{}")).getOrThrow());
     }
 
+    /** The utility specs moved into a group of their own (the codec's sixteen fields were full): the data's shape must not change. */
+    @Test
+    void utilitySpecsStayKeysOfTheModuleItself() {
+        String json = "{\"kind\":\"utility\",\"plating\":{\"health\":4.0},\"afterburner\":{\"speed_factor\":1.5,\"burn_seconds\":3.0,\"cooldown_seconds\":6.0},"
+                + "\"mag_boots\":{\"energy_factor\":2.0}}";
+        ModuleStats parsed = ModuleStats.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+        assertEquals(2f, parsed.magBoots().orElseThrow().energyFactor());
+        assertEquals(1.5f, parsed.afterburner().orElseThrow().speedFactor());
+        assertEquals(4f, parsed.plating().orElseThrow().health());
+        assertTrue(parsed.lander().isEmpty());
+        com.google.gson.JsonObject written = ModuleStats.CODEC.encodeStart(JsonOps.INSTANCE, parsed).getOrThrow().getAsJsonObject();
+        assertTrue(written.has("mag_boots") && written.has("afterburner") && written.has("plating") && !written.has("utility") && !written.has("lander"),
+                "a module is written as it was before the split: " + written);
+        assertEquals(parsed, ModuleStats.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow());
+        ModuleStats boots = ModuleStats.utility(1, 0.5f, new ModuleStats.MagBoots(1f));
+        assertTrue(boots.magBoots().isPresent() && boots.stabiliser().isEmpty() && boots.scaled(2f, 1f, 1f, 1f, 1f, 1f).magBoots().isPresent()
+                && boots.withMinSize(BuiltinBodies.MECH_SIZE).magBoots().isPresent(), "a module keeps its utility specs when scaled or given a size");
+    }
+
     @Test
     void oldCosmeticsWithBareNamesStillLoad() {
         com.google.gson.JsonObject json = new com.google.gson.JsonObject();

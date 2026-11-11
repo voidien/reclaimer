@@ -254,11 +254,11 @@ public class GogglesGameTests {
             helper.startSequence()
                     .thenExecuteAfter(2, () -> {
                         String coreSays = ClimateShieldGameTests.goggles(core::addMachineLines);
-                        helper.assertTrue(coreSays.contains("Station: Goggle Rock") && coreSays.contains("Not a station yet")
-                                && coreSays.contains("The Replicator works 2× as fast within 8 blocks"), "a Station Core in the world: " + coreSays);
+                        helper.assertTrue(coreSays.contains("Station: Goggle Rock") && coreSays.contains("Not assembled")
+                                && coreSays.contains("Replicator 2× within 8 blocks"), "a Station Core in the world: " + coreSays);
                         String anchorSays = ClimateShieldGameTests.goggles(anchor::addMachineLines);
-                        helper.assertTrue(anchorSays.contains("Not a station yet") && anchorSays.contains("up to 2000 blocks")
-                                && anchorSays.contains("1.5× as fast"), "a Station Anchor in the world: " + anchorSays);
+                        helper.assertTrue(anchorSays.contains("Not assembled") && anchorSays.contains("up to 2000 blocks")
+                                && anchorSays.contains("Replicator 1.5× within"), "a Station Anchor in the world: " + anchorSays);
                         var coreTag = core.getUpdateTag(level.registryAccess());
                         helper.assertTrue(coreTag.contains("goggles") && "Goggle Rock".equals(coreTag.getCompound("goggles").getString("name"))
                                 && !coreTag.contains("Items") && !coreTag.contains("owner"), "the client is sent the wrong core data: " + coreTag);

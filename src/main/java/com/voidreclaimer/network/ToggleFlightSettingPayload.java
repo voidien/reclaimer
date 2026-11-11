@@ -24,7 +24,13 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         DAMPENER,
         CREATIVE_THRUSTERS,
         RCS_LOCK,
-        AIM_STEERING;
+        AIM_STEERING,
+        /** Not the player's own: the parking hold of the Helm they sit in ({@code HelmBlockEntity.togglePark}). */
+        PARKING_HOLD,
+        /** Not the player's own either: the speed match of the Helm they sit in ({@code HelmBlockEntity.toggleMatch}). */
+        MATCH_SPEED,
+        /** A body with legs or a Mag Boots module switches its thrusters off or on ({@code FlightSettings.thrustersOff}); any other body's stay on. */
+        THRUSTERS;
 
         private static final IntFunction<Setting> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Setting> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -37,7 +43,30 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
 
     /** Runs on the server thread. */
     static void handle(ToggleFlightSettingPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) {
+        if (context.player() instanceof ServerPlayer player) {
+            toggle(player, payload);
+        }
+    }
+
+    /** Toggles {@code payload}'s setting for {@code player}, as its key did. */
+    public static void toggle(ServerPlayer player, ToggleFlightSettingPayload payload) {
+        if (payload.setting() == Setting.PARKING_HOLD) {
+            com.voidreclaimer.ship.HelmBlockEntity helm = com.voidreclaimer.ship.HelmBlockEntity.togglePark(player);
+            if (helm != null) {
+                player.displayClientMessage(Component.translatable(helm.parked()
+                        ? "message.void_reclaimer.parking_hold_on" : "message.void_reclaimer.parking_hold_off").withStyle(ChatFormatting.AQUA), true);
+            }
+            return;
+        }
+        if (payload.setting() == Setting.MATCH_SPEED) {
+            com.voidreclaimer.ship.HelmBlockEntity.Match match = com.voidreclaimer.ship.HelmBlockEntity.toggleMatch(player);
+            if (match != null) {
+                Component said = !match.found() ? Component.translatable("message.void_reclaimer.match_speed_none", Math.round(com.voidreclaimer.Config.HELM_MATCH_RANGE.get()))
+                        : match.vessel() == null ? Component.translatable("message.void_reclaimer.match_speed_off")
+                        : match.vessel().getName() == null || match.vessel().getName().isBlank() ? Component.translatable("message.void_reclaimer.match_speed_unnamed")
+                        : Component.translatable("message.void_reclaimer.match_speed_on", match.vessel().getName());
+                player.displayClientMessage(said.copy().withStyle(ChatFormatting.AQUA), true);
+            }
             return;
         }
         FlightSettings settings = player.getData(ModAttachments.FLIGHT_SETTINGS);
@@ -51,6 +80,17 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
                 settings = settings.withRcsLock(!settings.rcsLock());
                 player.displayClientMessage(Component.translatable(settings.rcsLock()
                         ? "message.void_reclaimer.rcs_lock_on" : "message.void_reclaimer.rcs_lock_off").withStyle(ChatFormatting.AQUA), true);
+            }
+            case PARKING_HOLD, MATCH_SPEED -> { }
+            case THRUSTERS -> {
+                if (!com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player)) {
+                    return;
+                }
+                settings = settings.withThrustersOff(!settings.thrustersOff());
+                // A body with no legs doesn't walk or jump: it is told what it does do.
+                String off = com.voidreclaimer.body.Bodies.walks(player) ? "message.void_reclaimer.thrusters_off" : "message.void_reclaimer.thrusters_off.adrift";
+                player.displayClientMessage(Component.translatable(settings.thrustersOff() ? off : "message.void_reclaimer.thrusters_on")
+                        .withStyle(ChatFormatting.AQUA), true);
             }
             case AIM_STEERING -> {
                 settings = settings.withAimSteering(!settings.aimSteering());

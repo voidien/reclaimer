@@ -59,8 +59,14 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         replicator(output, "relay", ModItems.RELAY.get(), 1, DustCost.of(60, 45, 30, 60), 90,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "gravity_generator", ModItems.GRAVITY_GENERATOR.get(), 1, DustCost.of(90, 60, 30, 60), 120,
-                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // The owner's answer of 2026-11-10: a Gravity Generator is built round one Dense Core, the heart of a big asteroid.
+        output.accept(VoidReclaimer.id("replicator/gravity_generator"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.GRAVITY_GENERATOR.get())), DustCost.of(90, 60, 30, 60), 120 * 20,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(),
+                List.of(SizedIngredient.of(ModItems.DENSE_CORE.get(), 1))), null);
+        // The owner's answers of 2026-11-10 and 2026-11-11: dust and two Dense Cores, twice the generator's one.
+        output.accept(VoidReclaimer.id("replicator/artificial_mass"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.ARTIFICIAL_MASS.get())), DustCost.of(120, 40, 20, 40), 120 * 20,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(),
+                List.of(SizedIngredient.of(ModItems.DENSE_CORE.get(), 2))), null);
         output.accept(VoidReclaimer.id("replicator/data_monolith"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.DATA_MONOLITH.get())), DustCost.of(600, 450, 300, 400), 300 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(),
                 List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 4), SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 8))), null);
@@ -74,9 +80,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         output.accept(VoidReclaimer.id("replicator/monolith_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.MONOLITH_STONE.get(), 16)), DustCost.of(30, 20, 10, 20), 15 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
         shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(60, 60, 40, 40), 120, DustCost.of(200, 200, 100, 100), 300, DustCost.of(100, 100, 50, 50), 150);
-        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(140, 95, 20, 40), 180, DustCost.of(715, 525, 285, 435), 585, DustCost.of(370, 275, 150, 210), 295);
-        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(190, 130, 30, 55), 240, DustCost.of(950, 700, 380, 585), 780, DustCost.of(490, 365, 200, 280), 390);
-        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(235, 160, 35, 65), 300, DustCost.of(1190, 875, 475, 730), 975, DustCost.of(615, 460, 250, 350), 490);
+        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(160, 110, 30, 50), 180, DustCost.of(715, 525, 285, 435), 585, DustCost.of(370, 275, 150, 210), 295);
+        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(215, 150, 40, 70), 240, DustCost.of(950, 700, 380, 585), 780, DustCost.of(490, 365, 200, 280), 390);
+        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300, DustCost.of(1190, 875, 475, 730), 975, DustCost.of(615, 460, 250, 350), 490);
         titanShell(output, ShellPrices.CHEAP, DustCost.of(560, 410, 270, 360), 700);
         titanShell(output, ShellPrices.REDUCED, DustCost.of(1050, 770, 505, 675), 1050);
         titanShell(output, ShellPrices.PARTS, DustCost.of(1400, 1030, 670, 900), 1400);
@@ -129,6 +135,32 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Space has no kelp (the owner's answers of 2026-11-02: the Fabricator); belts and the Spout need Dried Kelp, the last gap the
         // reachability solver found. From Carbon and Ice dust alone. Placeholder price.
         fabricating(output, "dried_kelp", new ItemStack(net.minecraft.world.item.Items.DRIED_KELP, 4), List.of(), DustCost.of(0, 0, 2, 4), 2f, 40);
+        // The first rotation in space (the owner's answers of 2026-11-04 and 2026-11-08): a Solar Tracker from what survival has before
+        // any rotation, made in the Fabricator at First Dust. Placeholder price. A Solar Sail goes into a stronger tracker later.
+        fabricating(output, "solar_tracker", new ItemStack(ModItems.SOLAR_TRACKER.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.IRON_INGOT, 3),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllBlocks.SHAFT.get(), 1)),
+                DustCost.of(10, 20, 0, 0), 20f, 200);
+        // The stronger tracker (the owner's answer of 2026-11-08): a first tracker round a High-Output Solar Sail, so it follows
+        // Starship. Placeholder price.
+        fabricating(output, "solar_tracker_mk2", new ItemStack(ModItems.SOLAR_TRACKER_MK2.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModItems.SOLAR_TRACKER.get(), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModMaterials.HIGH_OUTPUT_SOLAR_SAIL.get(), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 4)),
+                DustCost.of(40, 60, 0, 20), 60f, 400);
+        // Forge Energy before any rotation (the owner's answers of 2026-11-08): a cheap panel at First Dust. Placeholder price.
+        fabricating(output, "solar_panel", new ItemStack(ModItems.SOLAR_PANEL.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.IRON_INGOT, 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1)),
+                DustCost.of(4, 16, 0, 0), 10f, 100);
+        // Steam (the owner's answers of 2026-11-08): copper sheets need a press, so the turbine follows the first trackers. Placeholder price.
+        fabricating(output, "steam_turbine", new ItemStack(ModItems.STEAM_TURBINE.get()),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.COPPER_SHEET.get(), 4),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModItems.HEATER.get(), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllBlocks.SHAFT.get(), 1)),
+                DustCost.of(20, 10, 10, 10), 40f, 300);
         hullPlating(output);
         // No crafting table in space (the owner's answers of 2026-11-04): vanilla's recipe, written over here, loads only with the
         // craftingTableRecipe toggle, which is off. The Fabricator crafts; a table found in a wreck still works.
@@ -203,6 +235,10 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "ion_shield_upgrade", ModItems.ION_SHIELD_UPGRADE.get(), 1, DustCost.of(30, 20, 30, 30), 90, parts, Milestones.EXPANSION);
         replicator(output, "toxic_air_filter", ModItems.TOXIC_AIR_FILTER.get(), 1, DustCost.of(40, 30, 30, 20), 90, parts, Milestones.STARSHIP);
         replicator(output, "filter_cartridge", ModItems.FILTER_CARTRIDGE.get(), 4, DustCost.of(6, 2, 2, 6), 20, parts, Milestones.STARSHIP);
+        // A placeholder price (the owner's answer of 2026-11-10): the real one is the owner's to set.
+        replicator(output, "mag_boots", ModItems.MAG_BOOTS.get(), 1, DustCost.of(40, 30, 0, 0), 60, parts, Milestones.FIRST_STRUCTURE);
+        // A price taken alone (2026-11-11): the owner's to set, as the boots' is.
+        replicator(output, "compact_gyro", ModItems.COMPACT_GYRO.get(), 1, DustCost.of(30, 25, 0, 10), 60, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), 60, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), 150, parts, Milestones.STARSHIP);

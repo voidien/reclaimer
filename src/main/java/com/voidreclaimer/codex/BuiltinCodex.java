@@ -66,7 +66,9 @@ public final class BuiltinCodex {
     private static Map<ResourceKey<CodexEntry>, CodexEntry> all() {
         Map<ResourceKey<CodexEntry>, CodexEntry> map = new LinkedHashMap<>();
         map.put(FLIGHT, entry(FLIGHT, BASICS, Milestones.AWAKENING, 0, "thruster_mk1", List.of("key.void_reclaimer.toggle_dampener",
-                "key.void_reclaimer.orbit_camera"), null, "thruster_mk1", with(MOVE, "key.void_reclaimer.toggle_dampener")));
+                "key.void_reclaimer.fly_roll_left", "key.void_reclaimer.fly_roll_right", "key.void_reclaimer.inventory",
+                "key.void_reclaimer.fly_free_look", "key.void_reclaimer.orbit_camera"), null, "thruster_mk1", with(MOVE, "key.void_reclaimer.toggle_dampener",
+                "key.void_reclaimer.fly_roll_left", "key.void_reclaimer.fly_roll_right")));
         map.put(ENERGY, entry(ENERGY, BASICS, Milestones.AWAKENING, 10, "solar_core_mk1", List.of(), null, "solar_core_mk1"));
         // Dust has no recipe of its own; its Uses button shows what grains become (the owner's answer of 2026-11-07: Uses as its own field).
         map.put(DUST, withUses(entry(DUST, BASICS, Milestones.AWAKENING, 20, "metallic_grains", List.of(), null, null), "metallic_grains"));
@@ -83,7 +85,7 @@ public final class BuiltinCodex {
         map.put(TETHER, entry(TETHER, SELF, Milestones.FIRST_STRUCTURE, 80, "tether_anchor", List.of("key.void_reclaimer.recall"), null,
                 "tether_anchor", "key.void_reclaimer.recall"));
         map.put(MACHINES, entry(MACHINES, MAKING, Milestones.DIVERSIFIED, 90, "electrolyzer", List.of(), "electrolyzer", "electrolyzer"));
-        map.put(HELM, entry(HELM, VESSELS, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock",
+        map.put(HELM, entry(HELM, VESSELS, Milestones.STARSHIP, 110, "helm", List.of("key.void_reclaimer.toggle_rcs_lock", "key.void_reclaimer.toggle_parking_hold", "key.void_reclaimer.toggle_match_speed",
                 "key.void_reclaimer.toggle_aim_steering", "key.void_reclaimer.free_look", "key.void_reclaimer.leave_seat"), "helm", "helm",
                 with(MOVE, "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.leave_seat",
                         "key.void_reclaimer.free_look")));

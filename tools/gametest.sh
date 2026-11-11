@@ -13,17 +13,23 @@
 #   tools/gametest.sh --chunk-delay 20 main  a chunk's main-thread tasks wait for every 20th tick and a ship's plot chunks don't tick for
 #                                          their first 20, so a test that needs a chunk within so many ticks fails every time, and not
 #                                          one run in fifty. VR_CHUNK_DELAY=20 does the same,
-#                                          and reaches tools/restart-test.sh. Both options can be given, in either order.
+#                                          and reaches tools/restart-test.sh.
+#   tools/gametest.sh --chunk-saves main   real chunk saves and a real stop, as CI runs both suites (-PgametestChunkSaves), with this
+#                                          script's cleanup of what a run leaves behind: a bare ./gradlew run with saves keeps the last
+#                                          run's dropped items in the world. VR_CHUNK_SAVES=1 does the same. The options can be given
+#                                          in any order.
 #
 # Exit status is 0 when every test passed. The full log is kept in build/gametest-<suite>.log.
 set -u
 cd "$(dirname "$0")/.."
 rate=${VR_TICK_RATE:-}
 delay=${VR_CHUNK_DELAY:-}
+saves=${VR_CHUNK_SAVES:-}
 while :; do
   case "${1:-}" in
     --tick-rate) rate=${2:?a tick rate, in ticks a second}; shift 2 ;;
     --chunk-delay) delay=${2:?a chunk delay, in ticks}; shift 2 ;;
+    --chunk-saves) saves=1; shift ;;
     *) break ;;
   esac
 done
@@ -63,17 +69,27 @@ killjvm
 # another in mid-air. Entities, forced chunks and each level's saved data attachments go; blocks stay, so a test still clears its own. The
 # attachments hold railgun shots in flight, which reach the disk the moment they leave: one a run ended before it landed came down on the
 # next long run's test spot when the world's clock reached it, a second crate where a test expected one. A fresh world, as CI has, holds
-# none. A restart test's second half keeps it all.
+# none. Ships go too: Sable keeps them beside the chunks (sublevels/, with what it and we note about them in each level's data), and a
+# test that fails never reaches the line that removes its ship. aShipFarOutStillStopsAtAWall once stopped 3.5 blocks short of its wall,
+# three runs in a row, until the world was deleted; a left ship is the likely cause, though one failed run did not bring it back.
+# A restart test's second half keeps it all.
 if [ -z "${VR_KEEP_WORLD:-}" ] && [ -d "$dir/world" ]; then
   find "$dir/world" -type d -name entities -prune -exec rm -rf {} +
   find "$dir/world" -type f -name chunks.dat -delete
   find "$dir/world" -type f -name neoforge_data_attachments.dat -delete
+  find "$dir/world" -type d -name sublevels -prune -exec rm -rf {} +
+  find "$dir/world" -type f \( -name 'sable_sub_level_*.dat' -o -name void_reclaimer_ship_speeds.dat -o -name aeronautics_unloaded_balloons.dat \) -delete
 fi
+# The mod's config too: a toml written under an older default keeps the old number for ever (massKilograms stayed 1000 after the default
+# became 10), and a test that failed between setting a value and putting it back left it for the next run. CI's checkout has no config,
+# so every value there is the default: the same here. A restart test's second half keeps what its first half set.
+[ -n "${VR_KEEP_WORLD:-}" ] || rm -f "$dir/config/void_reclaimer-common.toml"
 : > "$log"
 args=()
 [ -n "$filter" ] && args+=(-PgametestFilter="$filter")
 [ -n "$rate" ] && args+=(-PgametestTickRate="$rate")
 [ -n "$delay" ] && args+=(-PgametestChunkDelay="$delay")
+[ -n "$saves" ] && args+=(-PgametestChunkSaves)
 ./gradlew "$task" "${args[@]}" > "$log" 2>&1 8>&- 9>&- &
 gradle=$!
 # Fifteen minutes is far past a run at full speed. A held run is as long as its ticks: give it three hours.
@@ -92,9 +108,10 @@ grep -aE "required tests|failed at|error:|What went wrong" "$log" | grep -v "DEB
 # The slowest tests: a batch lasts as long as its slowest test.
 grep -a "VR_TEST_TIME" "$log" | sed 's/.*VR_TEST_TIME //' | sort -rn | head -5
 # CI has no killer: the server must exit by itself after the summary (GameTestStopMixin bounds the stop loop). Give it
-# 40 s and say so when it does not, so a shutdown hang is seen here and not first on CI.
-for _ in $(seq 1 20); do kill -0 $gradle 2>/dev/null || break; sleep 2; done
-if kill -0 $gradle 2>/dev/null; then echo "WARNING: the server did not exit within 40 s of the summary (killed); CI would hang"; fi
+# 60 s (a clean shutdown takes about 33 s, so 40 s warned falsely) and say so when it does not, so a shutdown hang
+# is seen here and not first on CI.
+for _ in $(seq 1 30); do kill -0 $gradle 2>/dev/null || break; sleep 2; done
+if kill -0 $gradle 2>/dev/null; then echo "WARNING: the server did not exit within 60 s of the summary (killed); CI would hang"; fi
 killjvm
 wait $gradle 2>/dev/null
 grep -aq "required tests passed" "$log"

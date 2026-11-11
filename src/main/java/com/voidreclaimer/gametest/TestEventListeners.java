@@ -61,11 +61,31 @@ public final class TestEventListeners {
 
     /** A body carrying this tag is refused by {@code BodyHoldEvent.Enter}: the extension test of the hold event. */
     public static final String REFUSE_HOLD = "vr_test_refuse_hold";
+    /** A body carrying this tag counts its hold events in its persistent data, under {@link #ENTERS} and {@link #LEAVES}. */
+    public static final String COUNT_HOLD = "vr_test_count_hold";
+    public static final String ENTERS = "vr_test_enters";
+    public static final String LEAVES = "vr_test_leaves";
+    /** An entity carrying this tag is carried by a stand-in addon ({@code CarriedEntities}, registered by {@link GameTestPack}). */
+    public static final String CARRIED = "vr_test_carried";
+    /** An entity carrying this tag makes the stand-in addon's other carried-entity test throw. */
+    public static final String CARRIED_BROKEN = "vr_test_carried_broken";
     /** A ship by this name is let rest when Sable puts it to sleep, rather than kept moving. */
     public static final String LET_REST = "vr_test_let_rest";
 
     /** A ship by this name gets half its spin back each time it is kept moving: a drag an addon adds. */
     public static final String HALF_BACK = "vr_test_half_back";
+
+    /** A ship by this name comes back with half the speeds it went with, from an addon ({@code ShipResumeEvent}). */
+    public static final String RESUME_HALF = "vr_test_resume_half";
+
+    @SubscribeEvent
+    static void resumeHalf(com.voidreclaimer.api.event.ShipResumeEvent event) {
+        var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
+        if (ship != null && ship.getName() != null && ship.getName().startsWith(RESUME_HALF)) {
+            event.setLinear(event.getLinear().scale(0.5));
+            event.setAngular(event.getAngular().scale(0.5));
+        }
+    }
 
     /** A ship by this name is given back a spin that isn't a number, by a broken addon: it must get its own back. */
     public static final String BAD_BACK = "vr_test_bad_back";
@@ -120,6 +140,22 @@ public final class TestEventListeners {
     }
 
     @SubscribeEvent
+    static void countEnter(com.voidreclaimer.api.event.BodyHoldEvent.Enter event) {
+        count(event.getEntity(), ENTERS);
+    }
+
+    @SubscribeEvent
+    static void countLeave(com.voidreclaimer.api.event.BodyHoldEvent.Leave event) {
+        count(event.getEntity(), LEAVES);
+    }
+
+    private static void count(net.minecraft.world.entity.Entity entity, String key) {
+        if (entity.getTags().contains(COUNT_HOLD)) {
+            entity.getPersistentData().putInt(key, entity.getPersistentData().getInt(key) + 1);
+        }
+    }
+
+    @SubscribeEvent
     static void refuseHold(com.voidreclaimer.api.event.BodyHoldEvent.Enter event) {
         if (event.getEntity().getTags().contains(REFUSE_HOLD)) {
             event.setCanceled(true);
@@ -148,6 +184,34 @@ public final class TestEventListeners {
 
     /** A ship by this name has a broken addon's handler throw when asked its limit: it must keep the config's. */
     public static final String LIMIT_THROWS = "vr_test_limit_throws";
+
+    /** A gravity source standing here is answered as {@link #fieldAnswer} says; every other source is left alone. */
+    public static final net.minecraft.core.BlockPos FIELD_AT = new net.minecraft.core.BlockPos(337_300, 230, 3_000);
+    /** What a listener does with the field of the source at {@link #FIELD_AT}: one of the names below, {@link #FIELD_NONE} between tests. */
+    public static final String FIELD_NONE = "none";
+    public static final String FIELD_HALVE = "halve";
+    public static final String FIELD_CANCEL = "cancel";
+    public static final String FIELD_TOO_MUCH = "too_much";
+    public static final String FIELD_THROW = "throw";
+    public static volatile String fieldAnswer = FIELD_NONE;
+    /** How often the source at {@link #FIELD_AT} was asked about, and the ship it was last said to be on. */
+    public static final java.util.concurrent.atomic.AtomicInteger FIELD_ASKS = new java.util.concurrent.atomic.AtomicInteger();
+
+    @SubscribeEvent
+    static void onGravityField(com.voidreclaimer.api.event.GravityFieldEvent event) {
+        if (event.getLevel().isClientSide() || !FIELD_AT.equals(event.getSource().getBlockPos()) || event.getShip() != null) {
+            return;
+        }
+        FIELD_ASKS.incrementAndGet();
+        var made = event.getMade();
+        switch (fieldAnswer) {
+            case FIELD_HALVE -> event.setMade(com.voidreclaimer.api.gravity.GravitySource.Made.point(made.radius() / 2.0, made.strength() / 2.0));
+            case FIELD_CANCEL -> event.setCanceled(true);
+            case FIELD_TOO_MUCH -> event.setMade(com.voidreclaimer.api.gravity.GravitySource.Made.point(10_000.0, 5.0));
+            case FIELD_THROW -> throw new IllegalStateException("a broken addon's gravity field (test)");
+            default -> { }
+        }
+    }
 
     @SubscribeEvent
     static void onShipSpeedLimit(com.voidreclaimer.api.event.ShipSpeedLimitEvent event) {
@@ -434,7 +498,7 @@ public final class TestEventListeners {
             BodyStats s = event.getStats();
             event.setStats(new BodyStats(s.size(), s.scale(), s.sizeRank(), s.mass(), s.massBudget(), s.coreTier(), s.flight(),
                     s.energyUse(), s.energyCapacity(), s.solarRate(), s.maxHealth() + 10f, s.reach(), s.dustIntake(), s.rows(),
-                    s.dustCapacity(), s.stability(), s.turnRate(), s.dysonSolar()));
+                    s.dustCapacity(), s.stability(), s.turnRate(), s.rollBoost(), s.dysonSolar()));
         }
     }
 
@@ -503,6 +567,8 @@ public final class TestEventListeners {
         if (event.getServer() instanceof net.minecraft.gametest.framework.GameTestServer) {
             event.getServer().getPlayerList().setViewDistance(3);
             event.getServer().getPlayerList().setSimulationDistance(3);
+            // Natural gravity runs only in its own tests here (NaturalGravityGameTests): the rocks of a fresh test world are anywhere.
+            com.voidreclaimer.space.NaturalFields.pause(true);
         }
     }
 

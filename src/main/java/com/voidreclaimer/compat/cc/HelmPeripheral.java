@@ -27,6 +27,40 @@ public final class HelmPeripheral implements GenericPeripheral {
         return helm.readout().onShip();
     }
 
+    /** Whether the parking hold is on: the Helm holds its vessel still while nobody sits in it. */
+    @LuaFunction(mainThread = true)
+    public final boolean isParked(HelmBlockEntity helm) {
+        return helm.parked();
+    }
+
+    /** Turns the parking hold on or off. */
+    @LuaFunction(mainThread = true)
+    public final void setParked(HelmBlockEntity helm, boolean parked) {
+        helm.setParked(parked);
+    }
+
+    /** The name of the vessel the Helm matches speed with ("" for one with no name), or nil with no match. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final String getMatchedVessel(HelmBlockEntity helm) {
+        var vessel = helm.matchedVessel();
+        return vessel == null ? null : vessel.getName() == null ? "" : vessel.getName();
+    }
+
+    /** Matches speed with the nearest other vessel in range: true when there was one. */
+    @LuaFunction(mainThread = true)
+    public final boolean matchNearestVessel(HelmBlockEntity helm) {
+        return helm.getLevel() instanceof net.minecraft.server.level.ServerLevel server
+                && com.voidreclaimer.ship.Ships.shipAt(server, helm.getBlockPos()) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel ship
+                && helm.matchNearest(server, ship) != null;
+    }
+
+    /** Ends the speed match: the dampener stops the vessel dead again. */
+    @LuaFunction(mainThread = true)
+    public final void clearMatchedVessel(HelmBlockEntity helm) {
+        helm.clearMatch();
+    }
+
     /** The pilot's name, or nil. */
     @Nullable
     @LuaFunction(mainThread = true)

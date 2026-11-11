@@ -4,6 +4,8 @@
   "icon": "void_reclaimer:helm",
   "keys": [
     "key.void_reclaimer.toggle_rcs_lock",
+    "key.void_reclaimer.toggle_parking_hold",
+    "key.void_reclaimer.toggle_match_speed",
     "key.void_reclaimer.toggle_aim_steering",
     "key.void_reclaimer.free_look",
     "key.void_reclaimer.leave_seat"

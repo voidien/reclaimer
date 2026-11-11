@@ -6,6 +6,8 @@ import com.voidreclaimer.body.ShipMotion;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.hold.Hold;
+import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
@@ -72,9 +74,17 @@ public final class ShipFrame {
         return found == null || found.isRemoved() ? null : found;
     }
 
-    /** The ship the body is on right now. A Helm's seat floats in the world, not on the ship, so Sable does not count it. */
+    /**
+     * The ship the body is on right now. A Helm's seat floats in the world, not on the ship, so Sable does not count it; nor does it track a
+     * body held in a ship's frame, which is on that ship (held bodies, plan step 2.9), so one that takes off from a moving deck keeps it.
+     */
     @Nullable
     private static SubLevel aboard(Player player) {
+        Hold hold = Holds.of(player);
+        SubLevel holding = hold == null ? null : Holds.ship(player.level(), hold.ship);
+        if (holding != null) {
+            return holding;
+        }
         if (player.getVehicle() instanceof HelmSeat seat) {
             return Ships.shipAt(player.level(), seat.helmPos());
         }

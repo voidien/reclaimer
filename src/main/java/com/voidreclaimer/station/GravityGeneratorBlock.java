@@ -28,8 +28,9 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * A Gravity Generator: while it has Forge Energy, a sphere around it has gravity again. It goes on any face, and {@link #FACING} points
- * away from what it is fixed to, which is the floor of a plane field. Right-click reads it, a sneak-click steps its radius, Create's wrench
- * swaps its mode, a redstone signal switches it off, and a computer sets all three. See {@link GravityGeneratorBlockEntity}.
+ * away from what it is fixed to, which is the floor of a plane field. A right-click opens its screen (the owner's answer of 2026-11-10:
+ * mode, shape, sizes and strength), Create's wrench swaps its mode and a sneaking wrench picks it up, as it does any Create block; a redstone
+ * signal switches it off, and a computer sets all the screen does. See {@link GravityGeneratorBlockEntity}.
  */
 public class GravityGeneratorBlock extends BaseEntityBlock implements IWrenchable {
     public static final MapCodec<GravityGeneratorBlock> CODEC = simpleCodec(GravityGeneratorBlock::new);
@@ -93,14 +94,11 @@ public class GravityGeneratorBlock extends BaseEntityBlock implements IWrenchabl
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.GRAVITY_GENERATOR.get(), GravityGeneratorBlockEntity::serverTick);
     }
 
-    /** Right-click reads it; a sneak-click with an empty hand steps its radius first. */
+    /** Opens its screen. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof GravityGeneratorBlockEntity generator) {
-            if (player.isSecondaryUseActive()) {
-                generator.stepRadius();
-            }
-            player.displayClientMessage(generator.readout(), true);
+            player.openMenu(generator);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

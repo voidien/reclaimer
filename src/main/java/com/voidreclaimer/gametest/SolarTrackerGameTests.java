@@ -1,0 +1,94 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.machine.SolarOutput;
+import com.voidreclaimer.machine.SolarTrackerBlockEntity;
+import com.voidreclaimer.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The Solar Tracker: sunlight turns it, darkness stops it, and its output follows the light. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class SolarTrackerGameTests {
+    private SolarTrackerGameTests() {}
+
+    private static final BlockPos AREA = new BlockPos(324_008, 80, 8);
+
+    private static float stress(SolarTrackerBlockEntity tracker) {
+        return tracker.calculateAddedStressCapacity() * tracker.getGeneratedSpeed();
+    }
+
+    /** Deep space's sun turns it at its speed with the light's share of its stress; a sealed box around it stops it. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void sunlightTurnsATrackerAndDarknessStopsIt(GameTestHelper helper) {
+        NaniteGameTests.inLoadedArea(helper, AREA, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(AREA, ModBlocks.SOLAR_TRACKER.get().defaultBlockState(), 3);
+            SolarTrackerBlockEntity tracker = (SolarTrackerBlockEntity) level.getBlockEntity(AREA);
+            tracker.refresh();
+            helper.assertTrue(tracker.light() > 0, "no sky light reaches an open tracker in deep space");
+            helper.assertTrue(tracker.getGeneratedSpeed() == Config.SOLAR_TRACKER_RPM.get(), "speed in sunlight " + tracker.getGeneratedSpeed());
+            helper.assertTrue(tracker.getSpeed() == Config.SOLAR_TRACKER_RPM.get(), "the network does not turn in sunlight: " + tracker.getSpeed());
+            float sunny = stress(tracker);
+            float wanted = (float) (SolarOutput.share(tracker.light()) * Config.SOLAR_TRACKER_STRESS.get());
+            helper.assertTrue(sunny > 0 && Math.abs(sunny - wanted) < 0.01f, "stress in sunlight " + sunny + ", wanted " + wanted);
+
+            var toggle = Config.TOGGLES.get("solarTracker");
+            try {
+                toggle.set(false);
+                helper.assertTrue(tracker.getGeneratedSpeed() == 0f, "turned while switched off");
+            } finally {
+                toggle.set(true);
+            }
+
+            // A hollow stone box, the tracker and the block above it inside: no sky light gets in once the light engine catches up.
+            BlockPos.betweenClosed(AREA.offset(-2, -2, -2), AREA.offset(2, 3, 2)).forEach(p -> {
+                boolean shell = Math.abs(p.getX() - AREA.getX()) == 2 || Math.abs(p.getZ() - AREA.getZ()) == 2
+                        || p.getY() == AREA.getY() - 2 || p.getY() == AREA.getY() + 3;
+                if (shell) {
+                    level.setBlock(p.immutable(), Blocks.STONE.defaultBlockState(), 3);
+                }
+            });
+            SpireGameTests.until(helper, 200, () -> {
+                tracker.refresh();
+                return tracker.light() == 0;
+            }, () -> {
+                helper.assertTrue(tracker.getGeneratedSpeed() == 0f, "turned in the dark: " + tracker.getGeneratedSpeed());
+                helper.assertTrue(tracker.getSpeed() == 0f, "the network still turns in the dark: " + tracker.getSpeed());
+                helper.assertTrue(stress(tracker) == 0f, "gave stress in the dark: " + stress(tracker));
+                BlockPos.betweenClosed(AREA.offset(-2, -2, -2), AREA.offset(2, 3, 2)).forEach(p -> level.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 3));
+                helper.succeed();
+            }, () -> {
+                BlockPos.betweenClosed(AREA.offset(-2, -2, -2), AREA.offset(2, 3, 2)).forEach(p -> level.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 3));
+                helper.fail("sky light still reaches a tracker sealed in stone: " + tracker.light());
+            });
+        });
+    }
+
+    /** The Mk II follows the same light with its own numbers: 32 RPM and up to 2,048 SU in deep space's sun. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMk2TrackerTurnsFasterWithMoreStress(GameTestHelper helper) {
+        BlockPos pos = AREA.east(1_000);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.SOLAR_TRACKER_MK2.get().defaultBlockState(), 3);
+            SolarTrackerBlockEntity tracker = (SolarTrackerBlockEntity) level.getBlockEntity(pos);
+            tracker.refresh();
+            helper.assertTrue(tracker.light() > 0, "no sky light reaches an open Mk II in deep space");
+            helper.assertTrue(tracker.getSpeed() == Config.SOLAR_TRACKER_MK2_RPM.get(), "the network turns at " + tracker.getSpeed());
+            float stress = stress(tracker);
+            float wanted = (float) (SolarOutput.share(tracker.light()) * Config.SOLAR_TRACKER_MK2_STRESS.get());
+            helper.assertTrue(Math.abs(stress - wanted) < 0.01f, "Mk II stress " + stress + ", wanted " + wanted);
+            helper.assertTrue(wanted > Config.SOLAR_TRACKER_STRESS.get(), "a Mk II gives no more than a first tracker");
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+}

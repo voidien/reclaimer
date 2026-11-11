@@ -145,6 +145,10 @@ public class BodyInventoryScreen extends AbstractContainerScreen<BodyInventoryMe
             minecraft.setScreen(new ReplicatorScreen(ReplicatorScreen.Start.RECIPES));
             return true;
         }
+        if (ModKeyMappings.INVENTORY.matches(keyCode, scanCode)) {
+            onClose();
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 }

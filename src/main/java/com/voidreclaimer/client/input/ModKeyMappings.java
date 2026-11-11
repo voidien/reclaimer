@@ -21,6 +21,13 @@ public final class ModKeyMappings {
     public static final KeyMapping SENSOR_PULSE = new KeyMapping("key.void_reclaimer.sensor_pulse",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
 
+    /**
+     * Opens the body's inventory wherever vanilla's own key can't: in flight Q and E roll (held bodies, plan step 2.10), so vanilla's
+     * inventory key on E steps aside there. I, as in Space Engineers.
+     */
+    public static final KeyMapping INVENTORY = new KeyMapping("key.void_reclaimer.inventory",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, CATEGORY);
+
     public static final KeyMapping REPLICATOR = new KeyMapping("key.void_reclaimer.replicator",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
 
@@ -68,17 +75,45 @@ public final class ModKeyMappings {
     public static final KeyMapping PHOTO_MODE = new KeyMapping("key.void_reclaimer.photo_mode",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, CATEGORY);
 
+    /** At the Helm only, so X away from it is {@link #TOGGLE_THRUSTERS}. */
     public static final KeyMapping TOGGLE_RCS_LOCK = new KeyMapping("key.void_reclaimer.toggle_rcs_lock",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
+    /** Away from a Helm: a body with legs switches its thrusters off or on (X, as the jetpack key in Space Engineers). */
+    public static final KeyMapping TOGGLE_THRUSTERS = new KeyMapping("key.void_reclaimer.toggle_thrusters",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
     /** No default key: choosing how the Helm steers is a setting, not something to press by accident in flight. */
     public static final KeyMapping TOGGLE_AIM_STEERING = new KeyMapping("key.void_reclaimer.toggle_aim_steering",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+    /** At the Helm: its parking hold, which holds the vessel still while nobody sits in it (P by default). */
+    public static final KeyMapping TOGGLE_PARKING_HOLD = new KeyMapping("key.void_reclaimer.toggle_parking_hold",
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, CATEGORY);
+    /** At the Helm: match speed with the nearest vessel, Space Engineers' relative dampeners and its Ctrl+Z. */
+    public static final KeyMapping TOGGLE_MATCH_SPEED = new KeyMapping("key.void_reclaimer.toggle_match_speed",
+            SeatKeyContext.HELM, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
     public static final KeyMapping FREE_LOOK = new KeyMapping("key.void_reclaimer.free_look",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
     /** Gets up from a Helm: Shift is heave-down there, so leaving has its own key (docs/design/ui.md, "Keys"; the owner's answer of 2026-11-06). */
     public static final KeyMapping LEAVE_SEAT = new KeyMapping("key.void_reclaimer.leave_seat",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
+
+    /**
+     * Roll a flying body about its view, Space Engineers style (held bodies, plan step 2.10). In the body's key context, so the Helm keeps
+     * its own Q and E; while thrusters are on, vanilla's drop and inventory keys step aside where they share a key with these
+     * ({@link ClientFlightRoll}), and the Inventory key opens the inventory instead.
+     */
+    public static final KeyMapping FLY_ROLL_LEFT = new KeyMapping("key.void_reclaimer.fly_roll_left",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
+    public static final KeyMapping FLY_ROLL_RIGHT = new KeyMapping("key.void_reclaimer.fly_roll_right",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_E, CATEGORY);
+
+    /**
+     * Hold to look around without turning the body, Space Engineers style (the owner's answer of 2026-11-09): the mouse swings the camera
+     * and the body keeps its heading; letting go eases the view back ({@code client/camera/OrbitCamera}). In the body's key context, so the
+     * Helm keeps its own Free Look on the same key.
+     */
+    public static final KeyMapping FLY_FREE_LOOK = new KeyMapping("key.void_reclaimer.fly_free_look",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 
     /** The Helm's rotation axes; its translation axes are the movement keys. */
     public static final KeyMapping ROLL_LEFT = new KeyMapping("key.void_reclaimer.roll_left",
@@ -101,6 +136,10 @@ public final class ModKeyMappings {
         event.register(TOGGLE_CREATIVE_THRUSTERS);
         event.register(SENSOR_PULSE);
         event.register(REPLICATOR);
+        event.register(INVENTORY);
+        event.register(FLY_ROLL_LEFT);
+        event.register(FLY_ROLL_RIGHT);
+        event.register(FLY_FREE_LOOK);
         event.register(RECALL);
         event.register(CLOUD_SCANNER);
         event.register(SIGNAL_MAP);
@@ -114,6 +153,9 @@ public final class ModKeyMappings {
         event.register(PHOTO_MODE);
         event.register(ASSEMBLY);
         event.register(TOGGLE_RCS_LOCK);
+        event.register(TOGGLE_THRUSTERS);
+        event.register(TOGGLE_PARKING_HOLD);
+        event.register(TOGGLE_MATCH_SPEED);
         event.register(TOGGLE_AIM_STEERING);
         event.register(FREE_LOOK);
         event.register(LEAVE_SEAT);

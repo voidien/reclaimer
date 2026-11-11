@@ -34,6 +34,122 @@ public final class DebugReadoutGameTests {
                 .forEach(Entity::discard);
     }
 
+    /** {@code debug held} reads a held pig's hold (its ship, face and standing) and says a free one isn't held. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugHeldReadsAHold(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_800, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new org.joml.Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8));
+            helper.runAfterDelay(5, () -> {
+                Entity held = EntityType.PIG.create(space);
+                Vec3 at = deck.world(deck.local(1.5, 0.5, 1.5));
+                held.moveTo(at.x, at.y, at.z);
+                space.addFreshEntity(held);
+                Entity free = EntityType.PIG.create(space);
+                free.moveTo(at.x + 30, at.y, at.z);
+                space.addFreshEntity(free);
+                helper.runAfterDelay(40, () -> {
+                    List<String> heldLines = com.voidreclaimer.space.hold.HoldReadout.lines(held);
+                    List<String> freeLines = com.voidreclaimer.space.hold.HoldReadout.lines(free);
+                    VoidReclaimer.LOGGER.info("debug held: {} / {}", heldLines, freeLines);
+                    String name = deck.ship().getName();
+                    com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                    com.voidreclaimer.space.hold.Holds.release(held);
+                    held.discard();
+                    free.discard();
+                    deck.remove(space);
+                    String all = String.join(" | ", heldLines);
+                    helper.assertTrue(all.contains("held by " + name) && all.contains("face up") && all.contains("standing yes"),
+                            "debug held did not read the pig's hold: " + heldLines);
+                    helper.assertTrue(freeLines.size() == 1 && freeLines.get(0).endsWith("not held"), "debug held did not say the free pig isn't held: " + freeLines);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * {@code debug held waiting} lists a pig waiting for a ship that isn't loaded and how long it has, {@code debug held} says the same
+     * of it, {@code debug held forget} ends its wait, and a carried pig's readout names what carries it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "debug_held_waiting")
+    public static void debugHeldListsTheWaitingAndNamesWhatCarries(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(325_000, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            net.minecraft.world.entity.Mob pig = EntityType.PIG.create(space);
+            pig.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0f, 0f);
+            pig.goalSelector.removeAllGoals(goal -> true);
+            java.util.UUID ship = new java.util.UUID(24L, 24L);
+            pig.setData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD, new com.voidreclaimer.space.hold.SavedHold(ship,
+                    net.minecraft.core.Direction.UP, 0.08, Vec3.ZERO, Vec3.ZERO, true, true, 0.0, false));
+            space.addFreshEntity(pig);
+            helper.runAfterDelay(10, () -> {
+                List<String> list = com.voidreclaimer.space.hold.HoldReadout.waiting(space);
+                List<String> own = com.voidreclaimer.space.hold.HoldReadout.lines(pig);
+                boolean forgot = com.voidreclaimer.space.hold.Holds.forgetWait(pig);
+                boolean again = com.voidreclaimer.space.hold.Holds.forgetWait(pig);
+                List<String> after = com.voidreclaimer.space.hold.HoldReadout.waiting(space);
+                boolean kept = pig.hasData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+                pig.getPersistentData().putBoolean(com.voidreclaimer.api.CarriedEntities.FLAG, true);
+                List<String> carried = com.voidreclaimer.space.hold.HoldReadout.lines(pig);
+                VoidReclaimer.LOGGER.info("debug held waiting: {} / {} / {} / {}", list, own, after, carried);
+                pig.discard();
+                String mine = list.stream().filter(line -> line.contains(ship.toString())).findFirst().orElse("");
+                java.util.regex.Matcher waited = java.util.regex.Pattern.compile("waited (\\d+) ticks, gives up in (\\d+)").matcher(mine);
+                helper.assertTrue(waited.find(), "debug held waiting did not list the pig: " + list);
+                int ticks = Integer.parseInt(waited.group(1));
+                helper.assertTrue(ticks >= 5 && ticks <= 12 && ticks + Integer.parseInt(waited.group(2)) == com.voidreclaimer.space.hold.SavedHold.WAIT_UNLOADED,
+                        "after 10 ticks the list says: " + mine);
+                helper.assertTrue(own.size() == 1 && own.get(0).contains("waits for ship " + ship) && own.get(0).contains("waited " + ticks + " ticks"),
+                        "debug held did not say how long the pig has waited: " + own);
+                helper.assertTrue(forgot && !again && !kept, "debug held forget: forgot " + forgot + ", twice " + again + ", saved hold kept " + kept);
+                helper.assertTrue(after.stream().noneMatch(line -> line.contains(ship.toString())), "a forgotten pig is still listed: " + after);
+                helper.assertTrue(carried.size() == 1 && carried.get(0).contains("not held; carried by flag " + com.voidreclaimer.api.CarriedEntities.FLAG),
+                        "debug held did not name what carries the pig: " + carried);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * {@code debug charge} fills a Gravity Generator in the world and one aboard a deck, whose block is in the deck's plot far from where
+     * it flies, and says which was aboard; one out of reach is left as it was.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugChargeFillsTheBlocksNearInTheWorldAndAboard(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_600, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new org.joml.Quaterniond(),
+                    (level, top) -> level.setBlockAndUpdate(top, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState()));
+            BlockPos inWorld = BlockPos.containing(deck.world(deck.local(0.0, 3.0, 0.0)));
+            BlockPos farAway = inWorld.offset(20, 0, 0);
+            space.setBlockAndUpdate(inWorld, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState());
+            space.setBlockAndUpdate(farAway, com.voidreclaimer.registry.ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState());
+            helper.runAfterDelay(5, () -> {
+                var aboard = HeldDecks.generatorAboard(space, deck);
+                var charged = com.voidreclaimer.debug.DebugCharge.near(space, Vec3.atCenterOf(inWorld), 8);
+                List<String> lines = com.voidreclaimer.debug.DebugCharge.lines(charged, 8, 12);
+                VoidReclaimer.LOGGER.info("debug charge: {}", lines);
+                var world = (com.voidreclaimer.station.GravityGeneratorBlockEntity) space.getBlockEntity(inWorld);
+                var far = (com.voidreclaimer.station.GravityGeneratorBlockEntity) space.getBlockEntity(farAway);
+                boolean aboardFull = aboard != null && aboard.energy().getEnergyStored() == aboard.energyCapacity();
+                boolean worldFull = world.energy().getEnergyStored() == world.energyCapacity();
+                boolean farEmpty = far.energy().getEnergyStored() == 0;
+                boolean saysAboard = charged.stream().anyMatch(c -> c.aboard() && aboard != null && c.pos().equals(aboard.getBlockPos()));
+                space.setBlockAndUpdate(inWorld, Blocks.AIR.defaultBlockState());
+                space.setBlockAndUpdate(farAway, Blocks.AIR.defaultBlockState());
+                deck.remove(space);
+                helper.assertTrue(worldFull && aboardFull && farEmpty && saysAboard && charged.size() == 2, "debug charge did not fill the two near generators only: " + lines);
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theReadoutNamesTheFirstBlockAlongTheViewWithItsContents(GameTestHelper helper) {
         BlockPos origin = new BlockPos(93_000, 300, 0);

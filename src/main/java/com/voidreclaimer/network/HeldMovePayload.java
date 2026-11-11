@@ -3,6 +3,7 @@ package com.voidreclaimer.network;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.space.hold.Holds;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,8 +17,17 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * and its speed there. The server takes the move through its own sweep of the body among the ship's blocks ({@link Holds#acceptMove}), so a
  * claim into a wall stops at the wall, and places the body in the world by its own copy of the ship's pose. A world position would carry
  * the ship's motion as the client saw it, which the server would count again.
+ *
+ * <p>{@code sweptUp} is the up the client's box stood along for this move, in the ship's coordinates ({@code Hold.sweptUp}); null where
+ * it has none yet. Off its face's axis the server turns its own box to it, not to the up it worked out at its own last tick, when it is
+ * near enough that one ({@link com.voidreclaimer.space.hold.HoldRule#claimedUp}): moves that come bunched then turn as the client's did.
  */
-public record HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity) implements CustomPacketPayload {
+public record HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity, @Nullable Vec3 sweptUp) implements CustomPacketPayload {
+    /** A move with no swept up: the server turns its box to its own exact up. */
+    public HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity) {
+        this(ship, up, feet, velocity, null);
+    }
+
     public static final Type<HeldMovePayload> TYPE = new Type<>(VoidReclaimer.id("held_move"));
 
     public static final StreamCodec<FriendlyByteBuf, HeldMovePayload> STREAM_CODEC = StreamCodec.of(HeldMovePayload::write, HeldMovePayload::read);
@@ -27,10 +37,18 @@ public record HeldMovePayload(UUID ship, Direction up, Vec3 feet, Vec3 velocity)
         buf.writeByte(payload.up.get3DDataValue());
         buf.writeVec3(payload.feet);
         buf.writeVec3(payload.velocity);
+        buf.writeBoolean(payload.sweptUp != null);
+        if (payload.sweptUp != null) {
+            buf.writeVec3(payload.sweptUp);
+        }
     }
 
     private static HeldMovePayload read(FriendlyByteBuf buf) {
-        return new HeldMovePayload(buf.readUUID(), Direction.from3DDataValue(buf.readByte()), buf.readVec3(), buf.readVec3());
+        UUID ship = buf.readUUID();
+        Direction up = Direction.from3DDataValue(buf.readByte());
+        Vec3 feet = buf.readVec3();
+        Vec3 velocity = buf.readVec3();
+        return new HeldMovePayload(ship, up, feet, velocity, buf.readBoolean() ? buf.readVec3() : null);
     }
 
     @Override

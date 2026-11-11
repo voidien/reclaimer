@@ -146,28 +146,98 @@ public final class TestScenesGameTests {
             titan.doTick();
             // In the order they arrive: the packet that moved the view, then the heading, which has only just left where the view was.
             titan.setYRot(120f);
-            com.voidreclaimer.body.BodyTurning.heard(titan, true, 0.5f, 0f);
+            com.voidreclaimer.body.BodyTurning.heard(titan, true, 0.5f, 0f, 0f);
             helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(titan).yaw() == 0.5f, "the first word was dragged to " + com.voidreclaimer.body.BodyTurning.of(titan).yaw());
-            com.voidreclaimer.body.BodyTurning.heard(titan, false, 0f, 0f);
+            com.voidreclaimer.body.BodyTurning.heard(titan, false, 0f, 0f, 0f);
             titan.setYRot(0f);
             titan.doTick();
             titan.setYRot(90f);
-            com.voidreclaimer.body.BodyTurning.heard(titan, true, 90f, 0f);
+            com.voidreclaimer.body.BodyTurning.heard(titan, true, 90f, 0f, 0f);
             float believed = com.voidreclaimer.body.BodyTurning.of(titan).yaw();
             helper.assertTrue(believed > 0f && believed < 2f, "a Titan was believed to have turned " + believed + " degrees in a tick");
             helper.assertTrue(com.voidreclaimer.body.BodyTurning.of((net.minecraft.world.entity.LivingEntity) titan).yaw() == believed, "the two lookups differ");
-            com.voidreclaimer.body.BodyTurning.heard(titan, true, Float.NaN, 0f);
+            com.voidreclaimer.body.BodyTurning.heard(titan, true, Float.NaN, 0f, 0f);
             helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(titan).yaw() == believed, "a heading of NaN got through");
-            com.voidreclaimer.body.BodyTurning.heard(titan, false, 0f, 0f);
+            com.voidreclaimer.body.BodyTurning.heard(titan, false, 0f, 0f, 0f);
             helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(titan).yaw() == titan.getYRot(), "a body that caught up still lags");
             var drone = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             com.voidreclaimer.body.Bodies.store(drone, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE));
-            com.voidreclaimer.body.BodyTurning.heard(drone, true, 90f, 0f);
+            com.voidreclaimer.body.BodyTurning.heard(drone, true, 90f, 0f, 0f);
             helper.assertTrue(com.voidreclaimer.body.BodyTurning.of(drone).yaw() == drone.getYRot(), "a Drone has no heading of its own");
             TestPlayers.remove(titan);
             TestPlayers.remove(drone);
             helper.succeed();
         });
+    }
+
+    /**
+     * A big body's hit boxes roll with its flight roll (the owner's answer of 2026-11-09): the roll its client tells the server turns the
+     * server's boxes, so a Ship rolled a quarter turn stands as tall as it was wide; and a big body's own turn follows its view's roll at
+     * its turn rate, as it does the view's yaw and pitch.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRolledBigBodysBoxesRollWithIt(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(96_600, 300, 0);
+        NaniteGameTests.inEntityTickingArea(helper, origin, 2, () -> {
+            var ship = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            com.voidreclaimer.body.Bodies.store(ship, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
+            ship.setYRot(0f);
+            ship.setXRot(0f);
+            com.voidreclaimer.body.BodyTurning.heard(ship, false, 0f, 0f, 0f);
+            net.minecraft.world.phys.AABB level = extent(com.voidreclaimer.body.BoxCollision.footprint(ship));
+            com.voidreclaimer.body.BodyTurning.heard(ship, false, 0f, 0f, 90f);
+            net.minecraft.world.phys.AABB rolled = extent(com.voidreclaimer.body.BoxCollision.footprint(ship));
+            String facts = String.format(java.util.Locale.ROOT, "level %.3f wide and %.3f tall, rolled %.3f wide and %.3f tall, heard roll %.1f",
+                    level.getXsize(), level.getYsize(), rolled.getXsize(), rolled.getYsize(), com.voidreclaimer.body.BodyTurning.of(ship).roll());
+            com.voidreclaimer.VoidReclaimer.LOGGER.info("Rolled boxes: {}", facts);
+            helper.assertTrue(Math.abs(level.getXsize() - level.getYsize()) > 0.5, "a Ship as wide as it is tall proves nothing: " + facts);
+            helper.assertTrue(Math.abs(rolled.getXsize() - level.getYsize()) < 0.05 && Math.abs(rolled.getYsize() - level.getXsize()) < 0.05,
+                    "the server's boxes did not roll a quarter turn: " + facts);
+            // The overlap check (BodyTurning.place) too: a slab of blocks above the level Ship, across its rolled width and its length, that
+            // only its rolled boxes reach.
+            var space = ship.serverLevel();
+            int rowY = (int) Math.floor((level.maxY + rolled.maxY) / 2.0);
+            java.util.List<BlockPos> row = new java.util.ArrayList<>();
+            for (int x = (int) Math.floor(rolled.minX); x <= (int) Math.floor(rolled.maxX); x++) {
+                for (int z = (int) Math.floor(level.minZ); z <= (int) Math.floor(level.maxZ); z++) {
+                    row.add(new BlockPos(x, rowY, z));
+                }
+            }
+            row.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3));
+            double rolledIn = com.voidreclaimer.body.BoxCollision.overlap(ship);
+            com.voidreclaimer.body.BodyTurning.heard(ship, false, 0f, 0f, 0f);
+            double levelIn = com.voidreclaimer.body.BoxCollision.overlap(ship);
+            row.forEach(at -> space.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+            helper.assertTrue(levelIn == 0.0 && rolledIn > 0.1, "the overlap check's boxes did not roll: level " + levelIn + " deep, rolled " + rolledIn
+                    + " deep, slab at y " + rowY + " (level top " + level.maxY + ", rolled top " + rolled.maxY + "); " + facts);
+            // A Titan's own turn: its view rolls a quarter turn, and it follows at its rate, under a degree a tick.
+            var titan = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 40.5, origin.getY(), origin.getZ() + 0.5);
+            com.voidreclaimer.body.Bodies.store(titan, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+            titan.setYRot(0f);
+            titan.setXRot(0f);
+            titan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 0f);
+            com.voidreclaimer.body.BodyTurning.turn(titan);
+            titan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 90f);
+            com.voidreclaimer.body.BodyTurning.turn(titan);
+            com.voidreclaimer.body.BodyHeading turned = com.voidreclaimer.body.BodyTurning.of(titan);
+            helper.assertTrue(turned.roll() > 0f && turned.roll() < 1f && Math.abs(turned.yaw()) < 1e-3f && Math.abs(turned.pitch()) < 1e-3f,
+                    "a Titan's heading did not follow its view's roll at its rate: " + turned);
+            TestPlayers.remove(ship);
+            TestPlayers.remove(titan);
+            helper.succeed();
+        });
+    }
+
+    /** The box round every corner of {@code boxes}. */
+    private static net.minecraft.world.phys.AABB extent(java.util.List<com.voidreclaimer.body.BodyBoxes.Box> boxes) {
+        net.minecraft.world.phys.AABB out = null;
+        for (com.voidreclaimer.body.BodyBoxes.Box box : boxes) {
+            for (net.minecraft.world.phys.Vec3 corner : com.voidreclaimer.body.BodyBoxes.corners(box)) {
+                net.minecraft.world.phys.AABB at = new net.minecraft.world.phys.AABB(corner, corner);
+                out = out == null ? at : out.minmax(at);
+            }
+        }
+        return out;
     }
 
     /** The server sees a Ship parked deep in a wall it was clear of, and after two seconds sends it back. */
@@ -371,11 +441,11 @@ public final class TestScenesGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         com.voidreclaimer.Config.HOLD_BODIES.set(true);
         // The cube and each deck in chunks that tick entities: a pig in a chunk that doesn't never ticks, so nothing would hold it.
-        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(24, 0, 0), 2,
-                () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(48, 0, 0), 2, () -> {
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(com.voidreclaimer.debug.FrameScenes.DECK_AT, 0, 0), 2,
+                () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(com.voidreclaimer.debug.FrameScenes.SPINNER_AT, 0, 0), 2, () -> {
             TestScenes.build(space, TestScenes.Scene.FRAMES, null);
             helper.runAfterDelay(100, () -> {
-                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(origin).inflate(80),
+                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(origin).inflate(com.voidreclaimer.debug.FrameScenes.REACH),
                         e -> e.getTags().contains(com.voidreclaimer.debug.FrameScenes.TAG));
                 long held = pigs.stream().filter(pig -> com.voidreclaimer.space.hold.Holds.of(pig) != null && com.voidreclaimer.space.hold.Holds.of(pig).grounded).count();
                 helper.assertTrue(com.voidreclaimer.debug.FrameScenes.ships(space).size() == 3, "the scene built " + com.voidreclaimer.debug.FrameScenes.ships(space).size() + " ships, not 3");
@@ -391,19 +461,113 @@ public final class TestScenesGameTests {
                 // The fields stay on: each generator's buffer is kept full by the endless source behind it, where a full buffer alone runs
                 // down in a minute or two and the scene's fields would go dark.
                 java.util.List<String> buffers = new java.util.ArrayList<>();
+                java.util.List<Integer> radii = new java.util.ArrayList<>();
                 for (var ship : com.voidreclaimer.debug.FrameScenes.ships(space)) {
                     for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
                         if (space.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
-                            buffers.add(generator.energy().getEnergyStored() + "/" + generator.energyCapacity());
+                            radii.add(generator.radius());
+                            buffers.add((generator.energy().getEnergyStored() + generator.energyPerTick()) + "/" + generator.energyCapacity());
                         }
                     }
                 }
-                // Within a tick's spend of full: 100 ticks on a full buffer alone would spend 660 FE or more.
+                // Within a tick's spend of full (its own spend is added back above; a deck's field of 24 spends more than 50 a tick):
+                // 100 ticks on a full buffer alone would spend 660 FE or more.
                 helper.assertTrue(buffers.size() == 8 && buffers.stream().allMatch(b -> Integer.parseInt(b.split("/")[1]) - Integer.parseInt(b.split("/")[0]) <= 50),
                         "the scene's generators are not kept full: " + buffers);
-                com.voidreclaimer.Config.HOLD_BODIES.set(false);
+                // Each deck's one field is wide enough for a Shuttle to fit in whole, and so to park on the deck.
+                helper.assertTrue(radii.stream().filter(r -> r == 24).count() == 2, "the two decks' fields don't reach 24 blocks: " + radii);
+                com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
                 helper.succeed();
             });
         })));
+    }
+
+    /**
+     * The boots scene builds its deck, its wall and its ring, twice over still three; the deck has its stone strip, Viewport and iron
+     * where the scene says; the ring keeps its spin, and with holding on its pig drifts out to the rim and is held there by the spin.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "scene_boots")
+    public static void theBootsSceneSpinsItsRing(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.BOOTS);
+        BlockPos ringAt = origin.offset(com.voidreclaimer.debug.BootsScene.RING_OFFSET, 0, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space,
+                origin.offset(com.voidreclaimer.debug.BootsScene.WALL_OFFSET, 0, 0), 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, ringAt, 2, () -> {
+            TestScenes.build(space, TestScenes.Scene.BOOTS, null);
+            TestScenes.build(space, TestScenes.Scene.BOOTS, null);
+            helper.runAfterDelay(300, () -> {
+                var ships = com.voidreclaimer.debug.BootsScene.ships(space);
+                var ring = ships.stream().filter(ship -> ship.getName().endsWith("ring")).findFirst().orElse(null);
+                var deck = ships.stream().filter(ship -> ship.getName().endsWith("deck")).findFirst().orElse(null);
+                double spin = ring == null ? 0.0 : dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ring).getAngularVelocity(new org.joml.Vector3d()).length();
+                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new AABB(ringAt).inflate(40),
+                        e -> e.getTags().contains(com.voidreclaimer.debug.BootsScene.TAG));
+                var hold = pigs.size() == 1 ? com.voidreclaimer.space.hold.Holds.of(pigs.get(0)) : null;
+                String pigFacts = pigs.size() + " pigs; " + (hold == null ? "not held" : "spin " + hold.spin + ", standing " + hold.grounded + ", up " + hold.up + ", feet " + hold.feet)
+                        + (pigs.isEmpty() ? "" : ", at " + pigs.get(0).position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(ringAt)));
+                long magnetic = 0;
+                long stone = 0;
+                boolean viewport = false;
+                if (deck != null) {
+                    // The deck's blocks as the ship has them, found from where its middle was built.
+                    net.minecraft.world.phys.Vec3 middle = deck.logicalPose().transformPositionInverse(net.minecraft.world.phys.Vec3.atCenterOf(origin));
+                    for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(middle.add(-4, 0, -4)), BlockPos.containing(middle.add(4, 0, 4)))) {
+                        var state = space.getBlockState(at);
+                        magnetic += state.is(com.voidreclaimer.registry.ModTags.MAGNETIC) ? 1 : 0;
+                        stone += state.is(net.minecraft.world.level.block.Blocks.SMOOTH_STONE) ? 1 : 0;
+                        viewport |= state.is(com.voidreclaimer.registry.ModBlocks.VIEWPORT.get());
+                    }
+                }
+                String deckFacts = magnetic + " magnetic, " + stone + " stone, viewport " + viewport;
+                com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                pigs.forEach(pig -> {
+                    com.voidreclaimer.space.hold.Holds.release(pig);
+                    pig.discard();
+                });
+                var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
+                ships.forEach(ship -> container.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED));
+                helper.assertTrue(ships.size() == 3, "the scene built twice has " + ships.size() + " ships, not 3");
+                helper.assertTrue(stone == 9 && viewport && magnetic >= 71, "the deck is not hull with a stone strip and a Viewport: " + deckFacts);
+                helper.assertTrue(Math.abs(spin - com.voidreclaimer.debug.BootsScene.RING_SPIN) < 0.1, "the ring turns at " + spin + " rad/s");
+                helper.assertTrue(hold != null && hold.spin && hold.grounded && ring != null && hold.ship.equals(ring.getUniqueId()),
+                        "the ring's spin does not stand its pig on the rim: " + pigFacts);
+                helper.succeed();
+            });
+        })));
+    }
+
+    /**
+     * With the mouse turning a big body itself (client config {@code camera.craftMouseTurn}, the {@code direct_turn} attachment), a
+     * Titan whose view turns just under its rate each tick points where its view does, tick by tick; eased, as with the option off, it
+     * trails that view by several degrees.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "craft_mouse_turn")
+    public static void aBigBodyTheMouseTurnsKeepsToItsView(GameTestHelper helper) {
+        var titan = TestPlayers.survivalInDeepSpace(helper, 330_400.5, 300, 0.5);
+        com.voidreclaimer.body.Bodies.store(titan, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+        double rate = com.voidreclaimer.body.BodyTurning.degreesPerTick(titan);
+        double[] worst = new double[2];
+        for (int mode = 0; mode < 2; mode++) {
+            titan.setData(com.voidreclaimer.registry.ModAttachments.DIRECT_TURN, mode == 0);
+            titan.setData(com.voidreclaimer.registry.ModAttachments.BODY_TURN, com.voidreclaimer.body.BodyTurning.State.NONE);
+            titan.setYRot(0f);
+            titan.setXRot(0f);
+            titan.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL, 0f);
+            com.voidreclaimer.body.BodyTurning.turn(titan);
+            for (int tick = 1; tick <= 40; tick++) {
+                titan.tickCount++;
+                titan.setYRot((float) (tick * rate * 0.9));
+                com.voidreclaimer.body.BodyTurning.turn(titan);
+                com.voidreclaimer.body.BodyHeading view = new com.voidreclaimer.body.BodyHeading(titan.getYRot(), 0f);
+                worst[mode] = Math.max(worst[mode], com.voidreclaimer.body.BodyTurning.of(titan).degreesTo(view));
+            }
+        }
+        String facts = String.format(java.util.Locale.ROOT, "rate %.3f degrees a tick; furthest behind its view: direct %.4f, eased %.4f", rate, worst[0], worst[1]);
+        com.voidreclaimer.VoidReclaimer.LOGGER.info("CRAFT turn: {}", facts);
+        TestPlayers.remove(titan);
+        helper.assertTrue(Double.isFinite(rate) && worst[0] < 0.01, "a Titan the mouse turns fell behind its view: " + facts);
+        helper.assertTrue(worst[1] > 3 * rate, "an eased Titan kept to its view, so the test shows nothing: " + facts);
+        helper.succeed();
     }
 }

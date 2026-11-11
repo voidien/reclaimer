@@ -108,6 +108,20 @@ public final class RecipeRows {
     }
 
     /**
+     * How long after a cancel the queue takes no other, in ms. The server's new queue is usually back between the two clicks of a
+     * double-click (a frame or a tick, against 100 to 300 ms), so the second click would land on the job that moved up under the "x" and
+     * name it rightly; only a pause stops it.
+     */
+    public static final long CANCEL_GAP_MS = 300;
+    /** {@link #cancelTooSoon}'s "no cancel yet". */
+    public static final long NO_CANCEL = Long.MIN_VALUE;
+
+    /** Whether a cancel at {@code now} comes too soon after the one at {@code last} ({@link #NO_CANCEL} for none), both in ms. */
+    public static boolean cancelTooSoon(long last, long now) {
+        return last != NO_CANCEL && now >= last && now - last < CANCEL_GAP_MS;
+    }
+
+    /**
      * What the narrator reads for the socket tree's row at {@code index} of {@code count} (UI 4.4e): the socket's name, the section in it
      * ({@code section}, the panel's "no section" line when empty), that its details are shown when {@code open}, then where the row is.
      */

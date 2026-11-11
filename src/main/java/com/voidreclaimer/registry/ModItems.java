@@ -90,10 +90,13 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> AFTERBURNER = module("afterburner", ModuleStats.utility(2, 0.4f, new ModuleStats.Afterburner(1.5f, 5f, 20f, 16f)));
     /** An Uplink Seat a body carries: what makes it one is the tag {@code void_reclaimer:uplink_modules}. */
     public static final DeferredItem<ModuleItem> UPLINK_MODULE = module("uplink_module", ModuleStats.simple(ModuleKind.UTILITY, 2, 0.6f).withMinSize(BuiltinBodies.SHIP_SIZE));
+    public static final DeferredItem<ModuleItem> MAG_BOOTS = module("mag_boots", ModuleStats.utility(1, 0.3f, new ModuleStats.MagBoots(1f)));
     public static final DeferredItem<ModuleItem> LANDING_MODULE = module("landing_module", ModuleStats.utility(1, 0.3f, new ModuleStats.Lander(24f, 3f)));
     public static final DeferredItem<ModuleItem> DEFLECTOR = module("deflector", ModuleStats.utility(2, 0.8f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Deflector(6f)));
     public static final DeferredItem<ModuleItem> TOXIC_AIR_FILTER = module("toxic_air_filter", ModuleStats.utility(1, 0.2f,
             new ModuleStats.AirFilter(java.util.List.of(VoidReclaimer.id("toxic_air")), 600)));
+    /** A small gyro: it speeds the roll of a body that turns freely (a Drone, a Mech); on a big body only its small turn rate counts. */
+    public static final DeferredItem<ModuleItem> COMPACT_GYRO = module("compact_gyro", ModuleStats.utility(1, 0.15f, Optional.empty(), new ModuleStats.Stabiliser(0.05f, 90f)));
     public static final DeferredItem<ModuleItem> GYRO_STABILISER = module("gyro_stabiliser", ModuleStats.utility(3, 0.5f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Stabiliser(0.2f)));
     public static final DeferredItem<ModuleItem> ION_SHIELDING = module("ion_shielding", ModuleStats.utility(2, 0.3f, new ModuleStats.IonShield(1f)));
     public static final DeferredItem<Item> ION_SHIELD_UPGRADE = ITEMS.registerSimpleItem("ion_shield_upgrade", new Item.Properties().stacksTo(16));
@@ -250,6 +253,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> UPLINK_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.UPLINK_SEAT);
     public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
     public static final DeferredItem<BlockItem> GRAVITY_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.GRAVITY_GENERATOR);
+    public static final DeferredItem<BlockItem> ARTIFICIAL_MASS = ITEMS.registerSimpleBlockItem(ModBlocks.ARTIFICIAL_MASS);
     public static final DeferredItem<BlockItem> CHARGING_PAD = ITEMS.registerSimpleBlockItem(ModBlocks.CHARGING_PAD);
     public static final DeferredItem<BlockItem> HEATER = ITEMS.registerSimpleBlockItem(ModBlocks.HEATER);
     public static final DeferredItem<BlockItem> FABRICATOR = ITEMS.registerSimpleBlockItem(ModBlocks.FABRICATOR);
@@ -347,6 +351,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RICH_ASTEROID_ICE = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_ICE);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_CARBON = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_CARBON);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_METALLIC = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_METALLIC);
+    public static final DeferredItem<BlockItem> DENSE_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.DENSE_CORE);
     public static final DeferredItem<BlockItem> ELECTROLYZER = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTROLYZER);
     public static final DeferredItem<BlockItem> SPINNER = ITEMS.registerSimpleBlockItem(ModBlocks.SPINNER);
     public static final DeferredItem<BlockItem> CLOUD_SIPHON = ITEMS.registerSimpleBlockItem(ModBlocks.CLOUD_SIPHON);
@@ -355,6 +360,10 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> MAGNETIC_BARREL_NOZZLE = ITEMS.registerSimpleBlockItem(ModBlocks.MAGNETIC_BARREL_NOZZLE);
     public static final DeferredItem<BlockItem> LAUNCH_CONTROLLER = ITEMS.registerSimpleBlockItem(ModBlocks.LAUNCH_CONTROLLER);
     public static final DeferredItem<BlockItem> QUANTUM_RECEIVER = ITEMS.registerSimpleBlockItem(ModBlocks.QUANTUM_RECEIVER);
+    public static final DeferredItem<BlockItem> SOLAR_TRACKER = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_TRACKER);
+    public static final DeferredItem<BlockItem> SOLAR_TRACKER_MK2 = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_TRACKER_MK2);
+    public static final DeferredItem<BlockItem> STEAM_TURBINE = ITEMS.registerSimpleBlockItem(ModBlocks.STEAM_TURBINE);
+    public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
     public static final DeferredItem<BlockItem> TETHER_ANCHOR = ITEMS.registerSimpleBlockItem(ModBlocks.TETHER_ANCHOR);
     public static final DeferredItem<BlockItem> BACKUP_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.BACKUP_CORE);
 

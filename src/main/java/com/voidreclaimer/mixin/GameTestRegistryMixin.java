@@ -1,6 +1,7 @@
 package com.voidreclaimer.mixin;
 
 import com.voidreclaimer.gametest.GameTestFilter;
+import com.voidreclaimer.gametest.WarmRuns;
 import net.minecraft.gametest.framework.GameTestRegistry;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,6 +24,8 @@ abstract class GameTestRegistryMixin {
         String filter = System.getProperty(GameTestFilter.PROPERTY);
         if (!GameTestFilter.registers(filter, testMethod.getDeclaringClass().getSimpleName(), testMethod.getName())) {
             ci.cancel();
+        } else {
+            WarmRuns.note(testMethod.getDeclaringClass().getSimpleName(), testMethod.getName());
         }
     }
 }

@@ -52,7 +52,10 @@ git --git-dir="$dir/forge.git" rev-parse -q --verify refs/heads/checked >/dev/nu
 git checkout -q -b clash "$(git rev-list --max-parents=0 HEAD)"; echo four > code.txt; g commit -qam clash
 git checkout -q -b clash-main origin/main; echo five > code.txt; g commit -qam clash-main; git rev-parse HEAD >> "$list"
 expect "the main side" 0 tools/land.sh clash-main
-git checkout -q clash; git rev-parse HEAD >> "$list"
+git checkout -q clash
+expect "an unchecked conflict is refused as a conflict" 1 tools/land.sh clash
+tools/land.sh clash 2>&1 | grep -q "does not merge cleanly" || fail "the reason given for an unchecked conflict"
+git rev-parse HEAD >> "$list"
 before=$(main)
 expect "a conflict" 1 tools/land.sh clash
 [ "$(main)" = "$before" ] || fail "a conflict changed main"

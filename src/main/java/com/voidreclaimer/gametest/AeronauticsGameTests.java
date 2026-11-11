@@ -45,6 +45,8 @@ public final class AeronauticsGameTests {
     private static final int HOLD_TICKS = 160;
     /** How long a turn test steers before it reads where the ship points. */
     private static final int TURN_TICKS = 60;
+    /** Too few ticks for a ship to reach the mouse's rate: its spin is still building. */
+    private static final int BUILDING_TICKS = 8;
     private static final String[] lastReadout = {""};
     private static final double STOPPED_SPIN = 0.15;
     private static final int SETTLE_TICKS = 10;
@@ -52,6 +54,11 @@ public final class AeronauticsGameTests {
     /** A pushed ship travels at least this far in {@link #SAMPLE_TICKS}. */
     private static final double PUSHED = 3.0;
     private static final AtomicBoolean EARLIER_RUNS_CLEARED = new AtomicBoolean();
+
+    static {
+        // "Once per run" means each warm run too.
+        WarmRuns.onBegin(() -> EARLIER_RUNS_CLEARED.set(false));
+    }
 
     private AeronauticsGameTests() {}
 
@@ -511,7 +518,11 @@ public final class AeronauticsGameTests {
             nameShip(server, space, pos);
             ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
             helper.runAfterDelay(5, () -> {
-                removeShip(server, space, pos);
+                // How many ships had its name, and what the removal said: a rare failure (2026-11-08) was a second ship with this name, another
+                // test's, which the removal took instead. nameShip refuses a taken name now.
+                long named = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                        .filter(ship -> !ship.isRemoved() && ("vr_test_" + pos.getX()).equals(ship.getName())).count();
+                List<String> removed = command(server, space, pos, "sable remove " + shipSelector(pos));
                 // A real player ticks and so keeps the chunks around them entity-ticking, which is what lets the seat
                 // tick and notice; a test player only ticks when told to.
                 tickPlayer(helper, server, player.getUUID(), UNSEAT_TICKS, () -> {
@@ -529,7 +540,8 @@ public final class AeronauticsGameTests {
                     }
                     TestPlayers.remove(player);
                     if (now == null || riding || at.distanceTo(Vec3.atCenterOf(pos)) > 16) {
-                        helper.fail("the pilot was not left in the world: at " + at + ", riding " + riding + why + "; setup: " + log);
+                        helper.fail("the pilot was not left in the world: at " + at + ", riding " + riding + why + "; ships named for the test before the removal "
+                                + named + ", the removal said " + removed + "; setup: " + log);
                     } else {
                         helper.succeed();
                     }
@@ -1414,13 +1426,16 @@ public final class AeronauticsGameTests {
         helper.succeed();
     }
 
-    /** The debug readout on a ship that has turned: it has to say something a person can tune from. */
+    /**
+     * The debug readout on a ship that is turning: it has to say something a person can tune from. Read while the spin still builds: a
+     * ship that has reached the mouse's rate spins steadily, and a steady spin has no lag to measure.
+     */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void theHelmDebugReadoutSaysWhatHappened(GameTestHelper helper) {
         BlockPos pos = new BlockPos(152_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
-        turnTest(helper, pos, TURN_TICKS,
+        turnTest(helper, pos, BUILDING_TICKS,
                 player -> {
                     player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f));
                     if (player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat && space.getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity helm) {
@@ -1434,10 +1449,52 @@ public final class AeronauticsGameTests {
                 });
     }
 
-    /** The review's case: with both engines wide open on W, a turn has to throttle one back, and this ship has nothing else to turn with. */
+    /**
+     * The review's case: with both engines wide open on W, a turn has to throttle one back, and this ship has nothing else to turn with.
+     * Twenty ticks at 3 degrees: a ship that follows the mouse for {@link #TURN_TICKS} comes half round, its nose off east again, and
+     * its engines, which push a little under its middle, have pitched it over by then with nothing to stop them.
+     */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void theMouseStillTurnsAShipUnderFullThrust(GameTestHelper helper) {
         BlockPos pos = new BlockPos(150_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        twoEngineShip(helper, pos, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false), (player, ship) ->
+                eachTick(helper, 20, () -> player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f)), () -> {
+                    org.joml.Vector3d nose = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 0, -1));
+                    removeShip(server, space, pos);
+                    TestPlayers.remove(player);
+                    helper.assertTrue(nose.x > 0.1, "full thrust stopped the mouse turning the ship: " + nose);
+                    helper.succeed();
+                }));
+    }
+
+    /**
+     * The dampener takes the last of a drift off each axis on its own. This ship pushes north and nothing else: sliding east at 2 blocks
+     * a second, which it can do nothing about, it still loses a slow drift south. Waiting for every axis to be slow left that for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aFastAxisDoesNotKeepASlowOneDrifting(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(150_500, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        twoEngineShip(helper, pos, com.voidreclaimer.ship.PilotInput.NONE, (player, ship) -> {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(2, 0, 0.03), new org.joml.Vector3d());
+            helper.runAfterDelay(20, () -> {
+                org.joml.Vector3d speed = body.getLinearVelocity(new org.joml.Vector3d());
+                removeShip(server, space, pos);
+                TestPlayers.remove(player);
+                helper.assertTrue(Math.abs(speed.x - 2) < 0.01, "nothing pushes west, so the slide east stays: " + speed);
+                helper.assertTrue(Math.abs(speed.z) < 1e-6, "the slow drift south should be gone: " + speed);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A bar of iron with a Helm and two engines far apart at its ends, both pushing north, and nothing else; its pilot seated, holds on. */
+    private static void twoEngineShip(GameTestHelper helper, BlockPos pos, com.voidreclaimer.ship.PilotInput keys,
+                                      java.util.function.BiConsumer<ServerPlayer, dev.ryanhcode.sable.sublevel.ServerSubLevel> act) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         for (int chunks = 0; chunks <= 8; chunks++) {
@@ -1450,7 +1507,6 @@ public final class AeronauticsGameTests {
             command(server, space, pos, "fill " + (x - 3) + " " + y + " " + z + " " + (x + 3) + " " + y + " " + z + " minecraft:iron_block");
             command(server, space, pos, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=north]");
             command(server, space, pos, "setblock " + x + " " + (y - 1) + " " + z + " minecraft:stone");
-            // Two engines far apart, engineLeft north, and nothing else.
             List<BlockPos> engines = List.of(new BlockPos(x - 3, y, z + 1), new BlockPos(x + 3, y, z + 1));
             for (BlockPos engine : engines) {
                 command(server, space, pos, "setblock " + engine.getX() + " " + engine.getY() + " " + engine.getZ() + " void_reclaimer:ion_thruster[facing=south]");
@@ -1460,15 +1516,9 @@ public final class AeronauticsGameTests {
                 command(server, space, pos, "sable assemble connected " + x + " " + y + " " + z);
                 helper.runAfterDelay(1, () -> {
                     nameShip(server, space, pos);
-                    ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
+                    ServerPlayer player = pilot(helper, space, pos, keys);
                     var ship = shipNamed(space, pos);
-                    whenAboardTicks(helper, space, pos, 0, () -> eachTick(helper, TURN_TICKS, () -> player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_MOUSE, new com.voidreclaimer.ship.PilotMouse(3f, 0f)), () -> {
-                        org.joml.Vector3d nose = com.voidreclaimer.ship.Ships.orientation(ship).transform(new org.joml.Vector3d(0, 0, -1));
-                        removeShip(server, space, pos);
-                        TestPlayers.remove(player);
-                        helper.assertTrue(nose.x > 0.1, "full thrust stopped the mouse turning the ship: " + nose);
-                        helper.succeed();
-                    }));
+                    whenAboardTicks(helper, space, pos, 0, () -> act.accept(player, ship));
                 });
             });
         });
@@ -1632,6 +1682,157 @@ public final class AeronauticsGameTests {
         });
     }
 
+    /**
+     * A slow pitch on the holds ship is its jets' to stop, also while the dampener slows it. Its two engines push a hair off its middle,
+     * and they used to answer the turn hold as if they were jets: one opened against the other, which the dampener had open, and the ship
+     * drifted on between them at 0.19 blocks a second for good.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aSlowPitchNeverSetsTheMainEnginesAgainstEachOther(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(89_375, 200, 3_000);
+        int[] fights = {0};
+        holdShip(helper, pos, true, (player, ship) -> {
+            ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -1), new org.joml.Vector3d(0.004, 0, 0));
+            helper.runAfterDelay(2, () -> eachTick(helper, HOLD_TICKS - 10, () -> {
+                int firing = 0;
+                for (var thruster : com.voidreclaimer.ship.Ships.thrustersOf(space, ship)) {
+                    if (thruster instanceof com.voidreclaimer.ship.IonThrusterBlockEntity && thruster.force() > 0.0) {
+                        firing++;
+                    }
+                }
+                if (firing > 1) {
+                    fights[0]++;
+                }
+            }, () -> {}));
+        }, log -> {
+            if (Double.isNaN(linearSpeed(log))) {
+                helper.fail("lost the ship: " + log);
+            } else if (fights[0] > 0) {
+                helper.fail("the main engines pushed against each other for " + fights[0] + " ticks; speed " + linearSpeed(log));
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The dampener brings a ship to a dead stop. It used to leave this one drifting at 0.08 blocks a second for good, every thruster
+     * shut: the last of the drift was taken off only with all three axes inside the dead band, and one stayed outside it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theDampenerBringsAShipToADeadStop(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(89_125, 200, 3_000);
+        holdShip(helper, pos, true, log -> {
+            double speed = linearSpeed(log);
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed > 1e-3) {
+                helper.fail("the dampener left the ship drifting at " + speed + " blocks a second; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The holds settle a ship whatever order its blocks tick in. On this rig some thrusters tick before the Helm, and they used to fire on
+     * its command a tick late: the turn hold, which asks for exactly what stops the spin in one tick, then rocked the ship at 0.2 to 0.3
+     * radians a second for as long as it was on. The shove comes 5 ticks after the pilot sits, as it did when that was found.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theHoldsSettleAShipWhateverItsTickOrder(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(89_750, 200, 3_000);
+        double[] worst = {0.0};
+        holdShip(helper, pos, true, (player, ship) -> helper.runAfterDelay(5, () -> {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
+            // The last two seconds before the rig ends: a rocking ship passes through no spin twice a swing, so one reading could miss it.
+            helper.runAfterDelay(HOLD_TICKS - 50, () -> eachTick(helper, 40,
+                    () -> worst[0] = Math.max(worst[0], body.getAngularVelocity(new org.joml.Vector3d()).length()), () -> {}));
+        }), log -> {
+            if (Double.isNaN(linearSpeed(log))) {
+                helper.fail("lost the ship: " + log);
+            } else if (worst[0] > 0.05) {
+                helper.fail("the turn hold left the ship rocking at up to " + worst[0] + " radians a second");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * A thruster that has already ticked when its Helm tells it a throttle fires on that at once, and pays for that and nothing else: the
+     * push the next physics step gives is the one the Helm asked for this tick, whatever order the blocks tick in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void anElectricThrusterToldAfterItsTickFiresOnThat(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(90_750, 200, 3_000);
+        String[] wrong = {null};
+        holdShip(helper, pos, false, (player, ship) -> {
+            ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+            var thruster = (com.voidreclaimer.ship.ElectricThrusterBlockEntity) com.voidreclaimer.ship.Ships.thrustersOf(space, ship).get(0);
+            thruster.setCommandedThrottle(0.0);
+            com.voidreclaimer.ship.ElectricThrusterBlockEntity.serverTick(space, thruster.getBlockPos(), thruster.getBlockState(), thruster);
+            int before = thruster.storedEnergy();
+            double full = thruster.maxForce();
+            thruster.setCommandedThrottle(1.0);
+            int cost = before - thruster.storedEnergy();
+            if (thruster.force() != full || full <= 0.0 || cost <= 0) {
+                wrong[0] = "told full throttle after its tick it pushes " + thruster.force() + " of " + full + " for " + cost + " FE";
+                return;
+            }
+            thruster.setCommandedThrottle(1.0);
+            if (before - thruster.storedEnergy() != cost) {
+                wrong[0] = "told twice in a tick it paid " + (before - thruster.storedEnergy()) + " FE, not " + cost;
+                return;
+            }
+            thruster.setCommandedThrottle(0.0);
+            if (thruster.force() != 0.0 || thruster.storedEnergy() != before) {
+                wrong[0] = "told to stop in the same tick it pushes " + thruster.force() + " and is out " + (before - thruster.storedEnergy()) + " FE";
+            }
+        }, log -> {
+            helper.assertTrue(wrong[0] == null, String.valueOf(wrong[0]));
+            helper.succeed();
+        });
+    }
+
+    /** The same for a Chemical Thruster, which pays in fuel. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aChemicalThrusterToldAfterItsTickFiresOnThat(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(91_250, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            thrusterHull(server, space, pos, true, false, new ArrayList<>());
+            // The motor's spin takes a few ticks to reach the thruster.
+            helper.runAfterDelay(20, () -> {
+                var thruster = (com.voidreclaimer.ship.ChemicalThrusterBlockEntity) space.getBlockEntity(pos);
+                thruster.setCommandedThrottle(0.0);
+                thruster.tick();
+                int before = thruster.tank().getFluidAmount();
+                double full = thruster.maxForce();
+                double burn = thruster.tank().getFluid().getFluidHolder().getData(com.voidreclaimer.registry.ModDataMaps.THRUSTER_FUEL).burn();
+                thruster.setCommandedThrottle(1.0);
+                double pushed = thruster.force();
+                // Told a thousand times in one tick, it has burned one tick's fuel.
+                for (int i = 0; i < 1000; i++) {
+                    thruster.setCommandedThrottle(1.0);
+                }
+                int burned = before - thruster.tank().getFluidAmount();
+                thruster.setCommandedThrottle(0.0);
+                double stopped = thruster.force();
+                clearArea(server, space, pos);
+                helper.assertTrue(full > 0.0 && pushed == full, "told full throttle after its tick it pushes " + pushed + " of " + full);
+                helper.assertTrue(burned <= Math.ceil(burn) + 1, "told a thousand times in a tick it burned " + burned + " mB at " + burn + " a tick");
+                helper.assertTrue(stopped == 0.0, "told to stop in the same tick it still pushes " + stopped);
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void withTheHoldsOffAShovedShipKeepsGoing(GameTestHelper helper) {
         BlockPos pos = new BlockPos(90_000, 200, 3_000);
@@ -1645,6 +1846,128 @@ public final class AeronauticsGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /**
+     * The parking hold: the pilot, whose own dampener and RCS lock are off, turns it on and gets up, and the empty Helm stops the shoved
+     * and spinning ship by itself.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aParkedHelmStopsItsEmptyShip(GameTestHelper helper) {
+        emptyShip(helper, new BlockPos(89_500, 200, 3_000), true, log -> {
+            double speed = linearSpeed(log), spin = angularSpeed(log);
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed > STOPPED || spin > STOPPED_SPIN) {
+                helper.fail("the parked Helm did not stop its empty ship: speed " + speed + ", spin " + spin + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Without the parking hold an empty ship coasts, as it always has, whatever its last pilot's holds were. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void anEmptyShipNotParkedKeepsGoing(GameTestHelper helper) {
+        emptyShip(helper, new BlockPos(90_500, 200, 3_000), false, log -> {
+            double speed = linearSpeed(log), spin = angularSpeed(log);
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed < 1.0 || spin < 0.3) {
+                helper.fail("something slowed an empty ship that was not parked: speed " + speed + ", spin " + spin + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * Matching speed: a second vessel coasts by at 2 blocks a second, and the pilot, dampener on, matches it. Shoved to 3 and spinning,
+     * the ship comes back to the other's 2; it does not stop dead.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHelmMatchingAVesselHoldsItsSpeed(GameTestHelper helper) {
+        matchShip(helper, new BlockPos(89_250, 200, 3_000), true, (speed, log) -> {
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (Math.abs(speed - 2.0) > 0.3) {
+                helper.fail("the Helm did not hold the matched vessel's 2 blocks a second: speed " + speed + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /** Beside the same coasting vessel with no match, the dampener stops the ship dead, as it always has. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aHelmNotMatchingStopsDeadBesideAVessel(GameTestHelper helper) {
+        matchShip(helper, new BlockPos(90_250, 200, 3_000), false, (speed, log) -> {
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed > STOPPED) {
+                helper.fail("the dampener did not stop the ship beside a vessel it does not match: speed " + speed + "; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    private interface Ended {
+        void accept(double speed, List<String> log);
+    }
+
+    /**
+     * The holds ship with its holds on, and a block of stone assembled 9 blocks to its east and sent north at 2 blocks a second. These
+     * tests read the speed only: {@link #theHoldsStopAShovedAndSpinningShip} and {@link #theHoldsSettleAShipWhateverItsTickOrder} are the
+     * tests of the spin.
+     */
+    private static void matchShip(GameTestHelper helper, BlockPos pos, boolean match, Ended then) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String targetName = "vr_test_" + pos.getX() + "_target";
+        holdShip(helper, pos, true, (player, ship) -> {
+            BlockPos at = pos.east(9);
+            command(server, space, pos, "setblock " + at.getX() + " " + at.getY() + " " + at.getZ() + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+            // The new vessel has no bounds until it has ticked: the rest waits for it.
+            helper.runAfterDelay(5, () -> {
+                dev.ryanhcode.sable.sublevel.ServerSubLevel target = null;
+                for (var sub : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (sub != ship && !sub.isRemoved() && sub.getName() == null && Vec3.atCenterOf(at).distanceToSqr(sub.logicalPose().position().x(),
+                            sub.logicalPose().position().y(), sub.logicalPose().position().z()) < 9.0) {
+                        target = sub;
+                    }
+                }
+                if (target == null) {
+                    helper.fail("the second vessel did not assemble at " + at);
+                    return;
+                }
+                target.setName(targetName);
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(target).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -2), new org.joml.Vector3d());
+                if (match) {
+                    com.voidreclaimer.ship.HelmBlockEntity.Match made = com.voidreclaimer.ship.HelmBlockEntity.toggleMatch(player);
+                    if (made == null || made.vessel() != target) {
+                        helper.fail("the seated pilot did not match the vessel beside them: " + made);
+                    }
+                }
+                dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
+            });
+        }, log -> {
+            remove(server, space, pos, "@e[name=" + targetName + ",limit=1]");
+            then.accept(linearSpeed(log), log);
+        });
+    }
+
+    /** The holds ship, its pilot gone before the shove; {@code parked} is whether they flipped the Helm's parking hold first, as the key does. */
+    private static void emptyShip(GameTestHelper helper, BlockPos pos, boolean parked, java.util.function.Consumer<List<String>> then) {
+        holdShip(helper, pos, !parked, (player, ship) -> {
+            com.voidreclaimer.ship.HelmBlockEntity helm = parked ? com.voidreclaimer.ship.HelmBlockEntity.togglePark(player) : null;
+            if (parked && (helm == null || !helm.parked())) {
+                helper.fail("the seated pilot could not turn the parking hold on");
+            }
+            player.stopRiding();
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -3), new org.joml.Vector3d(0, 1.0, 0));
+        }, then);
     }
 
     /**
@@ -1737,6 +2060,39 @@ public final class AeronauticsGameTests {
                 helper.fail("the ship is doing " + speed + " with the key held, against a cap of 1; " + log);
             } else if (engineLeft[0] < 4000.0) {
                 helper.fail("the engine has " + engineLeft[0] + " FE left of 8000: it burned against the brake at the cap; " + log);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
+     * The cap holds for a ship that cannot brake across its heading (the owner's answer of 2026-11-10: at the cap the keys only turn
+     * the drift). The ship drifts east at the cap with its side jets dry and only its bow and stern engines fed, and the pilot holds
+     * forward. Turning that drift north needs a push west, and those jets are dry, so the stern engine could only add speed:
+     * {@code ThrustAllocator.capShare} leaves it shut, and the ship stays at its cap. Before, it settled at 1.56 against this cap of 1.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "helm_cap")
+    public static void aShipThatCannotBrakeSidewaysKeepsItsCap(GameTestHelper helper) {
+        lowCap();
+        double cap = 1.0;
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        // A slow cap and a start at the west edge of its chunk: eight seconds of drift east stay inside the chunks held.
+        holdShip(helper, new BlockPos(90_593, 200, 3_000), false, 0, (player, ship) -> {
+            for (com.voidreclaimer.ship.ThrusterLike thruster : com.voidreclaimer.ship.Ships.thrustersOf(space, ship)) {
+                if (thruster.pushDirection().getAxis() == net.minecraft.core.Direction.Axis.Z && thruster instanceof com.voidreclaimer.ship.ElectricThrusterBlockEntity electric) {
+                    electric.energy().receiveEnergy(8000, false);
+                }
+            }
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(cap, 0, 0), new org.joml.Vector3d());
+            player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false));
+        }, log -> {
+            double speed = linearSpeed(log);
+            com.voidreclaimer.VoidReclaimer.LOGGER.info("Helm cap, side jets dry: {} b/s after {} ticks of forward across a drift at the cap of {}", speed, HOLD_TICKS, cap);
+            if (Double.isNaN(speed)) {
+                helper.fail("lost the ship: " + log);
+            } else if (speed > 1.1) {
+                helper.fail("the ship is doing " + speed + " against a cap of " + cap + " with its side jets dry; " + log);
             } else {
                 helper.succeed();
             }
@@ -1918,10 +2274,14 @@ public final class AeronauticsGameTests {
         });
     }
 
-    /** Enough holes at the bottom of a pit, and a slab of the floor comes away as a ship, and really leaves: a piece can jam in the rock it came from. */
+    /**
+     * Enough holes at the bottom of a pit, and a slab of the floor comes away as a ship, and really leaves: a piece can jam in the rock it came from.
+     * Its own X, and the piece removed at the end: at 92,000 it shared {@link #removingTheShipUnseatsThePilotInTheWorld}'s ship name, and that
+     * test's removal sometimes took this piece instead of its own ship.
+     */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "fracture")
     public static void tooMuchDrillingBreaksOffAPieceThatDrifts(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(92_000, 200, 3_000);
+        BlockPos pos = new BlockPos(91_500, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         for (int dx = -1; dx <= 1; dx++) {
@@ -1948,6 +2308,7 @@ public final class AeronauticsGameTests {
             double start = piece.logicalPose().position().y();
             helper.runAfterDelay(240, () -> {
                 double moved = piece.logicalPose().position().y() - start;
+                removeShip(server, space, pos);
                 helper.assertTrue(moved > 6.0, "the piece is wedged: it moved " + moved + " blocks");
                 helper.succeed();
             });
@@ -2197,7 +2558,16 @@ public final class AeronauticsGameTests {
         if (nearest == null) {
             throw new IllegalStateException("no ship within " + OWN_SHIP_RANGE + " blocks of " + pos + " to name");
         }
-        nearest.setName("vr_test_" + pos.getX());
+        // The name goes by X alone, so a second live ship with it is another test's at the same X, or one a test left behind, and a command by
+        // name can reach either: a removal once took the other test's ship and left this one's pilot seated.
+        String name = "vr_test_" + pos.getX();
+        for (dev.ryanhcode.sable.sublevel.ServerSubLevel ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+            if (ship != nearest && !ship.isRemoved() && name.equals(ship.getName())) {
+                throw new IllegalStateException("another ship is already named " + name + ", at " + ship.logicalPose().position()
+                        + ": two tests at X " + pos.getX() + ", or a test left its ship; give each test its own X and remove its ships");
+            }
+        }
+        nearest.setName(name);
     }
 
     static Vec3 shipPosition(MinecraftServer server, ServerLevel space, BlockPos pos) {

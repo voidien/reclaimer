@@ -33,6 +33,8 @@ public final class ClientFlightController {
     private static final int HEADING_AGAIN_TICKS = 20;
     /** The last heading the server was told, or null if it thinks the body points at its view. */
     private static com.voidreclaimer.body.BodyHeading sentHeading;
+    /** Whether the last word sent was a lagging heading rather than a caught-up view's roll. */
+    private static boolean sentLagging;
 
     private ClientFlightController() {}
 
@@ -61,8 +63,7 @@ public final class ClientFlightController {
             setInput(player, FlightInput.NONE);
             return;
         }
-        boolean engaged = FlightInput.engagedNext(ThrusterFlight.walks(player), com.voidreclaimer.space.ZeroGravity.isZeroG(player), walker,
-                player.onGround(), input.jumping);
+        boolean engaged = ThrusterFlight.engagedNext(player, input.jumping);
         setInput(player, FlightInput.of(input.up, input.down, input.left, input.right, input.jumping, input.shiftKeyDown)
                 .withEngaged(engaged).withBoost(net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown()));
 
@@ -101,15 +102,21 @@ public final class ClientFlightController {
         }
     }
 
-    /** Tells the server where a big body points while that isn't its view, once for each change and once more when it catches up. */
+    /**
+     * Tells the server where a big body points while that isn't its view, once for each change and once more when it catches up, and how
+     * its view is rolled while it is rolled, so the server's boxes roll with it. A small body has no boxes to roll, and says nothing.
+     */
     private static void reportHeading(LocalPlayer player) {
         com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
-        boolean lagging = Math.abs(net.minecraft.util.Mth.wrapDegrees(heading.yaw() - player.getYRot())) > HEADING_SAME
-                || Math.abs(heading.pitch() - player.getXRot()) > HEADING_SAME;
+        float roll = com.voidreclaimer.body.BodyTurning.turning(player) ? player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_ROLL) : 0f;
+        boolean lagging = heading.degreesTo(new com.voidreclaimer.body.BodyHeading(player.getYRot(), player.getXRot(), roll)) > HEADING_SAME;
+        com.voidreclaimer.body.BodyHeading word = lagging ? heading : new com.voidreclaimer.body.BodyHeading(0f, 0f, roll);
+        boolean speaking = lagging || roll != 0f;
         // Once a second regardless: the server may have held a word back, and a body stuck against a wall has no change to report.
-        if (lagging ? !heading.equals(sentHeading) || player.tickCount % HEADING_AGAIN_TICKS == 0 : sentHeading != null) {
-            PacketDistributor.sendToServer(new com.voidreclaimer.network.BodyHeadingPayload(lagging, heading.yaw(), heading.pitch()));
-            sentHeading = lagging ? heading : null;
+        if (speaking ? !word.equals(sentHeading) || lagging != sentLagging || player.tickCount % HEADING_AGAIN_TICKS == 0 : sentHeading != null) {
+            PacketDistributor.sendToServer(new com.voidreclaimer.network.BodyHeadingPayload(lagging, word.yaw(), word.pitch(), word.roll()));
+            sentHeading = speaking ? word : null;
+            sentLagging = lagging;
         }
     }
 
@@ -129,6 +136,15 @@ public final class ClientFlightController {
         }
         while (ModKeyMappings.TOGGLE_RCS_LOCK.consumeClick()) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.RCS_LOCK));
+        }
+        while (ModKeyMappings.TOGGLE_THRUSTERS.consumeClick()) {
+            PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.THRUSTERS));
+        }
+        while (ModKeyMappings.TOGGLE_MATCH_SPEED.consumeClick()) {
+            PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.MATCH_SPEED));
+        }
+        while (ModKeyMappings.TOGGLE_PARKING_HOLD.consumeClick()) {
+            PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.PARKING_HOLD));
         }
         while (ModKeyMappings.TOGGLE_AIM_STEERING.consumeClick()) {
             PacketDistributor.sendToServer(new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.AIM_STEERING));

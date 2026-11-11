@@ -417,11 +417,19 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         boolean pitches = spec != null ? spec.pitches() : BodyLook.pitches(rig);
         // A big body in flight points at its heading, which follows the view as its weight lets it.
         com.voidreclaimer.body.BodyHeading heading = pitches && !posed && entity instanceof net.minecraft.world.entity.player.Player player ? com.voidreclaimer.body.BodyTurning.at(player, partialTick) : null;
-        float yaw = heading != null ? heading.yaw() : pitches ? entity.getViewYRot(partialTick) : Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-        float pitch = heading != null ? heading.pitch() : pitches ? entity.getViewXRot(partialTick) : 0f;
-        poseStack.mulPose(BodyLook.turn(yaw, pitch, spec == null ? 0f : spec.yaw()));
+        // A body walking in a ship's frame was turned by the whole frame ({@code HeldClient.push}): it faces its look in that frame.
+        com.voidreclaimer.space.hold.FrameLook.Angles held = posed ? null : com.voidreclaimer.client.hold.HeldClient.localLook(entity, partialTick);
+        float yaw = held != null ? held.yaw() : heading != null ? heading.yaw() : pitches ? entity.getViewYRot(partialTick) : Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        float pitch = held != null ? (pitches ? held.pitch() : 0f) : heading != null ? heading.pitch() : pitches ? entity.getViewXRot(partialTick) : 0f;
+        // The player's own body rolls with its flight roll (Q/E and the free mouse turn), as its camera does, a big one as its heading
+        // follows; another's big body as the server heard it. One that stands upright doesn't.
+        float roll = !pitches || posed || held != null ? 0f
+                : entity instanceof net.minecraft.client.player.LocalPlayer local ? flightRoll(local, partialTick, heading)
+                : heading != null ? heading.roll() : 0f;
+        poseStack.mulPose(BodyLook.turn(yaw, pitch, roll, spec == null ? 0f : spec.yaw()));
         BodyRigSpec.Lean lean = spec == null ? BodyRigSpec.Lean.NONE : spec.lean();
-        if (!lean.isNone()) {
+        // The lean reads the motion in the world against the world's yaw, so a body walking in a frame doesn't lean.
+        if (!lean.isNone() && held == null) {
             applyLean(poseStack, entity, lean, yaw, partialTick, nativeScale);
         }
     }
@@ -447,6 +455,27 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
     }
 
     private static final BodyLean.State LEAN = new BodyLean.State();
+
+    /** The local player's model roll as last drawn, and when: off thrusters it eases upright from there, as the camera does. */
+    private static float drawnRoll;
+    private static long drawnRollNanos;
+
+    /**
+     * The roll to draw the local player's body with: on thrusters its big body's heading's roll, else its flight roll
+     * ({@code ClientFlightRoll.roll}), and off them the last
+     * one drawn eased upright at the camera's rate ({@code RollSettle.ease}), so landing doesn't snap the model. One not drawn for half a
+     * second (first person) starts again from its roll now.
+     */
+    private static float flightRoll(net.minecraft.client.player.LocalPlayer player, float partialTick, com.voidreclaimer.body.BodyHeading heading) {
+        long now = System.nanoTime();
+        boolean flying = com.voidreclaimer.flight.ThrusterFlight.isActive(player);
+        float target = !flying ? 0f : heading != null ? heading.roll() : com.voidreclaimer.client.input.ClientFlightRoll.roll(player, partialTick);
+        double seconds = (now - drawnRollNanos) / 1.0e9;
+        float roll = flying || seconds > 0.5 ? target : com.voidreclaimer.client.camera.RollSettle.ease(drawnRoll, seconds);
+        drawnRoll = roll;
+        drawnRollNanos = now;
+        return roll;
+    }
 
     /** Leans the model into its motion about the middle of the body (the rig's front is local +Z after the turn above). */
     private static void applyLean(PoseStack poseStack, LivingEntity entity, BodyRigSpec.Lean lean, float yaw, float partialTick, float scale) {

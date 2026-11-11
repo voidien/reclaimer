@@ -24,10 +24,10 @@ CACHED = ['net.neoforged/neoforge/*/*/neoforge-*-universal.jar', 'maven.modrinth
 LOADED = {'minecraft', 'create', 'createaddition', 'tfmg', 'createpropulsion', 'aeronautics', 'simulated', 'offroad', 'computercraft', 'neoforge', 'void_reclaimer',
           'light_bulb_addon_create_crafts_and__addions', 'advanced_computer_technic', 'sable', 'jei', 'geckolib'}
 OURS = 'void_reclaimer:'
-# What a survival player can take from deep space: rock, ore with a Mining Laser, and wreck lockers. Replicator recipes are added by milestone,
+# What a survival player can take from deep space: rock, the Dense Core at the middle of a big rock, ore with a Mining Laser, and wreck lockers. Replicator recipes are added by milestone,
 # and what asteroid rock drops (stones, ice and snow, ore drops) is read from its loot tables (asteroid_drops).
 SOURCES = {OURS + name for name in ('asteroid_silicate', 'asteroid_ice', 'asteroid_carbon', 'asteroid_metallic', 'rich_asteroid_silicate', 'rich_asteroid_ice', 'rich_asteroid_carbon',
-                                    'rich_asteroid_metallic', 'void_alloy', 'relic_scrap', 'data_shard', 'schematic')} | {
+                                    'rich_asteroid_metallic', 'dense_core', 'void_alloy', 'relic_scrap', 'data_shard', 'schematic')} | {
     'minecraft:raw_iron', 'minecraft:raw_copper', 'create:raw_zinc', 'minecraft:raw_gold', 'minecraft:coal', 'tfmg:raw_lead', 'tfmg:raw_nickel', 'tfmg:raw_lithium',
     'minecraft:iron_ingot', 'minecraft:copper_ingot'}
 EARLY = ['awakening', 'first_dust', 'first_structure', 'diversified', 'expansion']
@@ -272,12 +272,14 @@ class Graph:
             changed = False
             if '@ROT' not in have and STEAM <= have and have & BOILER_HEAT:
                 have.add('@ROT')
+            if '@ROT' not in have and (OURS + 'solar_tracker' in have or OURS + 'steam_turbine' in have):
+                have.add('@ROT')
                 changed = True
             # Our Heater: heated on Carbon Flakes, superheated on Forge Energy (a Crafts & Additions alternator turning).
             if '@HEATED' not in have and {OURS + 'heater', OURS + 'carbon_flakes'} <= have:
                 have.add('@HEATED')
                 changed = True
-            if '@SUPERHEATED' not in have and OURS + 'heater' in have and 'createaddition:alternator' in have and '@ROT' in have:
+            if '@SUPERHEATED' not in have and OURS + 'heater' in have and (('createaddition:alternator' in have and '@ROT' in have) or OURS + 'solar_panel' in have):
                 have.add('@SUPERHEATED')
                 changed = True
             for milestone, outputs, inputs in self.replicator:

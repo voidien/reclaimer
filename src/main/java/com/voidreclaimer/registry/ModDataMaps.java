@@ -23,8 +23,13 @@ public final class ModDataMaps {
     public static final DataMapType<net.minecraft.world.item.Item, com.voidreclaimer.replicator.DustCost> SALVAGE_VALUE =
             DataMapType.builder(VoidReclaimer.id("salvage_value"), Registries.ITEM, com.voidreclaimer.replicator.DustCost.CODEC).build();
 
+    /** The water an item melts to in a Steam Turbine, in mB: only listed items go into its ice slot. */
+    public static final DataMapType<net.minecraft.world.item.Item, Integer> STEAM_WATER =
+            DataMapType.builder(VoidReclaimer.id("steam_water"), Registries.ITEM, net.minecraft.util.ExtraCodecs.POSITIVE_INT).build();
+
     public static void register(RegisterDataMapTypesEvent event) {
         event.register(SALVAGE_VALUE);
+        event.register(STEAM_WATER);
         event.register(THRUSTER_FUEL);
         event.register(BIO_ENGINE_FUEL);
     }

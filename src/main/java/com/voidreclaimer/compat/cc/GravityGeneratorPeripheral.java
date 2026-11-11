@@ -56,19 +56,48 @@ public final class GravityGeneratorPeripheral implements GenericPeripheral {
         return generator.setRadius(radius);
     }
 
+    /** "sphere" or "box": the shape set. A box is a plane field's; in point mode the field is a sphere whatever is set. */
+    @LuaFunction(mainThread = true)
+    public final String getShape(GravityGeneratorBlockEntity generator) {
+        return generator.boxShape() ? "box" : "sphere";
+    }
+
+    /** Sets the shape, "sphere" or "box". */
+    @LuaFunction(mainThread = true)
+    public final String setShape(GravityGeneratorBlockEntity generator, String shape) throws LuaException {
+        if (!"sphere".equalsIgnoreCase(shape) && !"box".equalsIgnoreCase(shape)) {
+            throw new LuaException("unknown shape '" + shape + "': sphere or box");
+        }
+        generator.setBoxShape("box".equalsIgnoreCase(shape));
+        return getShape(generator);
+    }
+
+    /** The box's sides in blocks: width and depth across the face it stands on, height out of it. */
+    @LuaFunction(mainThread = true)
+    public final java.util.Map<String, Integer> getBox(GravityGeneratorBlockEntity generator) {
+        return java.util.Map.of("width", generator.width(), "height", generator.height(), "depth", generator.depth());
+    }
+
+    /** Sets the box's sides, each kept to 1 up to {@code getMaxRadius()}; returns what they were set to. */
+    @LuaFunction(mainThread = true)
+    public final java.util.Map<String, Integer> setBox(GravityGeneratorBlockEntity generator, int width, int height, int depth) {
+        generator.setBox(width, height, depth);
+        return getBox(generator);
+    }
+
     /** The largest radius this world allows. */
     @LuaFunction(mainThread = true)
     public final int getMaxRadius(GravityGeneratorBlockEntity generator) {
         return GravityGeneratorBlockEntity.maxRadius();
     }
 
-    /** The field's strength, from 0 to 1 of normal gravity. */
+    /** The field's strength, from -1 to 1 of normal gravity: negative pushes away. */
     @LuaFunction(mainThread = true)
     public final double getStrength(GravityGeneratorBlockEntity generator) {
         return generator.strength();
     }
 
-    /** Sets the strength, kept to 0 up to 1; returns what it was set to. A weaker field uses less power. */
+    /** Sets the strength, kept to -1 up to 1; returns what it was set to. Negative pushes away; a weaker field, either way, uses less power. */
     @LuaFunction(mainThread = true)
     public final double setStrength(GravityGeneratorBlockEntity generator, double strength) {
         return generator.setStrength(strength);

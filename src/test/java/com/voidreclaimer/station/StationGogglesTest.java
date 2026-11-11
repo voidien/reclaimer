@@ -27,13 +27,13 @@ class StationGogglesTest {
     @Test
     void aHeartSaysItsNameItsSizeAndItsSpeed() {
         assertEquals(List.of("name", "assembled", "replicator"), keys(new StationGoggles.State("Outpost 7", true, 4, 50_000, 2.0, 8.0)));
-        assertEquals(List.of("name", "not_assembled", "replicator"), keys(new StationGoggles.State("Outpost 7", false, 0, 2_000, 1.5, 8.0)));
+        assertEquals(List.of("name", "not_assembled", "preview", "replicator"), keys(new StationGoggles.State("Outpost 7", false, 0, 2_000, 1.5, 8.0)));
     }
 
     @Test
     void noSpeedLineWithoutABonusAndNoNameLineWithoutAName() {
-        assertEquals(List.of("not_assembled"), keys(new StationGoggles.State("", false, 0, 2_000, 1.0, 8.0)));
-        assertEquals(List.of("not_assembled"), keys(StationGoggles.State.NONE));
+        assertEquals(List.of("not_assembled", "preview"), keys(new StationGoggles.State("", false, 0, 2_000, 1.0, 8.0)));
+        assertEquals(List.of("not_assembled", "preview"), keys(StationGoggles.State.NONE));
     }
 
     @Test

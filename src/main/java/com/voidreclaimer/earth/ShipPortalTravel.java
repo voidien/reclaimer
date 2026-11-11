@@ -63,6 +63,12 @@ public final class ShipPortalTravel {
     /** Blocks of clear space between the gate and the arriving ship's nearest face. */
     static final double CLEARANCE = 2.0;
     static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
+    /**
+     * Names of ships whose far-side assembly fails on purpose. For GameTests only: nothing else adds to it, and there is no other way
+     * to make the assembler refuse a ship that fits.
+     */
+    public static final java.util.Set<String> UNASSEMBLED_FOR_TESTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** Ticks after assembly before the arrived ship's body can be turned and pushed. */
     static final int SETTLE_TICKS = 2;
 
@@ -286,17 +292,20 @@ public final class ShipPortalTravel {
                 entity.setChanged();
             }
         }
-        ServerSubLevel arrived = SubLevelAssemblyHelper.assembleBlocks(to, landing.get(0), landing, new BoundingBox3i(origin.offset(minX, minY, minZ), origin.offset(maxX, maxY, maxZ)));
+        ServerSubLevel arrived = name != null && UNASSEMBLED_FOR_TESTS.contains(name) ? null
+                : SubLevelAssemblyHelper.assembleBlocks(to, landing.get(0), landing, new BoundingBox3i(origin.offset(minX, minY, minZ), origin.offset(maxX, maxY, maxZ)));
         if (arrived == null) {
+            // The blocks are through and the ship here is gone, so the crew goes with the blocks: left behind, they would float where
+            // their ship was, a dimension away from it. They stand on the loose hull and can assemble it again.
             VoidReclaimer.LOGGER.warn("A ship crossed the portal but could not be assembled on the far side at {}", origin);
-            return;
+        } else {
+            if (name != null && !name.isBlank()) {
+                arrived.setName(name);
+            }
+            CompoundTag data = userData == null ? new CompoundTag() : userData;
+            data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);
+            arrived.setUserDataTag(data);
         }
-        if (name != null && !name.isBlank()) {
-            arrived.setName(name);
-        }
-        CompoundTag data = userData == null ? new CompoundTag() : userData;
-        data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);
-        arrived.setUserDataTag(data);
         // The crew, to their spots on the grid-aligned hull; then the exact orientation and the velocity.
         for (int i = 0; i < crew.size(); i++) {
             ServerPlayer player = crew.get(i);
@@ -306,13 +315,22 @@ public final class ShipPortalTravel {
             Vec3 spot = Vec3.atLowerCornerOf(origin).add(relTurned);
             player.teleportTo(to, spot.x, spot.y, spot.z, player.getYRot() + delta * 90f, player.getXRot());
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
-            if (helmPlot != null && now2 != null) {
+            if (arrived != null && helmPlot != null && now2 != null) {
                 BlockPos helmWorld = origin.offset(StationMath.rotateY(helmPlot.subtract(centreBlock), turns));
                 HelmBlockEntity helm = Ships.helmNearest(to, arrived, Vec3.atCenterOf(helmWorld));
                 if (helm != null) {
                     helm.seat(now2);
                 }
             }
+        }
+        if (arrived == null) {
+            for (ServerPlayer player : crew) {
+                ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
+                if (now2 != null) {
+                    now2.displayClientMessage(Component.translatable("message.void_reclaimer.ship_portal.unassembled").withStyle(ChatFormatting.RED), false);
+                }
+            }
+            return;
         }
         // The new body exists after Sable's next physics tick: give it its exact orientation and its velocity then.
         Quaterniond exact = new Quaterniond(turn).mul(orientation).mul(ShipGate.turn(-turns));

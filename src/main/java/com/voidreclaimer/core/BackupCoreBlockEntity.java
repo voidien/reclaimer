@@ -125,7 +125,8 @@ public final class BackupCoreBlockEntity extends BlockEntity implements com.simi
         if (level.getGameTime() % SUN_UPDATE_TICKS != 0 || core.charges >= CoreCharging.MAX_CHARGES) {
             return;
         }
-        int sky = skyLight(level, pos);
+        // The world's light under a ship's hull stays open, as the ship's blocks are in its plot, so the hull is looked for too.
+        int sky = com.voidreclaimer.machine.Sunlight.at(level, pos);
         CoreCharging.State next = CoreCharging.sunTick(core.charges, core.sunProgress, SUN_UPDATE_TICKS, sky, Config.CORE_SUN_TICKS.get());
         core.sunProgress = next.progress();
         if (next.charges() != core.charges) {

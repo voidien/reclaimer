@@ -3,6 +3,7 @@ package com.voidreclaimer.ship;
 import org.joml.Quaterniondc;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 import org.joml.Vector3f;
 
 /** The camera roll that keeps a pilot's view upright relative to their ship. Pure, so the sign can be unit-tested. */
@@ -29,7 +30,15 @@ public final class ShipCameraMath {
      * lies along the line of sight {@code fallback} is returned.
      */
     public static float roll(Quaterniondc orientation, float yaw, float pitch, float fallback) {
-        Vector3d shipUp = orientation.transform(new Vector3d(0, 1, 0));
+        return roll(orientation.transform(new Vector3d(0, 1, 0)), yaw, pitch, fallback);
+    }
+
+    /**
+     * The roll, in degrees, that turns a camera looking along {@code yaw} and {@code pitch} so that its up matches {@code shipUp} (a unit
+     * vector in the world) as far as the line of sight allows: a ship's up, or the up of the frame a held body stands in. When that up
+     * lies along the line of sight {@code fallback} is returned.
+     */
+    public static float roll(Vector3dc shipUp, float yaw, float pitch, float fallback) {
         // Vanilla's camera: rotationYXZ(pi - yaw, -pitch, -roll), with up (0, 1, 0) and left (-1, 0, 0) in its own frame.
         Quaternionf view = new Quaternionf().rotationYXZ((float) Math.PI - (float) Math.toRadians(yaw), -(float) Math.toRadians(pitch), 0f);
         Vector3f up = view.transform(new Vector3f(0, 1, 0));

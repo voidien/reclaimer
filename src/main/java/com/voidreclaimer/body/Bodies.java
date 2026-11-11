@@ -65,17 +65,26 @@ public final class Bodies {
 
     private Bodies() {}
 
-    /** What every AI starts as: a complete Drone with a Mk I core and one Mk I thruster. */
+    /**
+     * What every AI starts as: a complete Drone with a Mk I core and one Mk I thruster. Every part is {@linkplain IssuedParts issued}, so
+     * a wreck leaves them out and dying in a new body never makes parts.
+     */
     public static BodyData starter() {
+        return starter(0);
+    }
+
+    /** {@link #starter()}, its parts issued under starter body number {@code issue} ({@link IssuedParts#issueStarter}). */
+    public static BodyData starter(int issue) {
         Map<String, ItemStack> sections = BodyMigration.basicSections(BuiltinBodies.DRONE);
+        sections.replaceAll((socket, stack) -> IssuedParts.issue(stack, issue));
         return new BodyData("hull", sections, Map.of(
-                new BodyData.Mount("hull", ModuleKind.CORE, 0), new ItemStack(ModItems.CORE_MK1.get()),
-                new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0), new ItemStack(ModItems.THRUSTER_MK1.get())),
+                new BodyData.Mount("hull", ModuleKind.CORE, 0), IssuedParts.issue(new ItemStack(ModItems.CORE_MK1.get()), issue),
+                new BodyData.Mount("rotor_front_left", ModuleKind.THRUSTER, 0), IssuedParts.issue(new ItemStack(ModItems.THRUSTER_MK1.get()), issue)),
                 0, Cosmetics.DEFAULT, List.of());
     }
 
     /**
-     * A complete body of a built-in chassis: every socket filled with its basic section, a Mk I core, and a Mk I thruster
+     * A complete body of a built-in chassis: every socket filled with its basic section, a Mk I core (the Mech: Mk II), and a Mk I thruster
      * and storage pod on every mount that takes one. For tests and the {@code /void_reclaimer body preset} command.
      */
     public static BodyData preset(ResourceKey<Chassis> key) {
@@ -153,7 +162,7 @@ public final class Bodies {
         return new BodyData(chassis.coreSocket(), sections, modules, 0, Cosmetics.DEFAULT, List.of());
     }
 
-    /** The core module a preset carries: one the chassis' sections can be installed under (Ship and Shuttle: Mk III, Titan: Mk IV). */
+    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship and Shuttle: Mk III, Titan: Mk IV). */
     private static net.minecraft.world.item.Item presetCore(ResourceKey<Chassis> chassis, boolean full) {
         if (chassis.equals(BuiltinBodies.TITAN)) {
             return ModItems.CORE_MK4.get();
@@ -161,7 +170,8 @@ public final class Bodies {
         if (chassis.equals(BuiltinBodies.SHIP) || chassis.equals(BuiltinBodies.SHUTTLE)) {
             return ModItems.CORE_MK3.get();
         }
-        return (full ? ModItems.CORE_MK2 : ModItems.CORE_MK1).get();
+        // The Mech's own parts are tier 2; its data declares the same core (ModDatapackProvider.mechBasicBody).
+        return (full || chassis.equals(BuiltinBodies.MECH) ? ModItems.CORE_MK2 : ModItems.CORE_MK1).get();
     }
 
     public static BodyData data(LivingEntity entity) {
@@ -336,6 +346,10 @@ public final class Bodies {
         if (source == null) {
             return reply(player, BodyRules.Check.EMPTY);
         }
+        BodyRules.Check issued = IssuedParts.refusal(player, source);
+        if (issued != null) {
+            return reply(player, issued);
+        }
         BodyView view = view(player);
         BodyRules.Check check = BodyRules.canInstallSection(view, socket, source);
         if (check != BodyRules.Check.OK) {
@@ -362,6 +376,10 @@ public final class Bodies {
         ItemStack source = inventoryStack(player, inventorySlot);
         if (source == null) {
             return reply(player, BodyRules.Check.EMPTY);
+        }
+        BodyRules.Check issued = IssuedParts.refusal(player, source);
+        if (issued != null) {
+            return reply(player, issued);
         }
         BodyView view = view(player);
         BodyRules.Check check = BodyRules.canInstallModule(view, mount, source);

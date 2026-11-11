@@ -223,11 +223,20 @@ public final class Links {
         shell.filter(id -> state(player).known(id).isPresent()).ifPresentOrElse(id -> WAKE_CHOICES.put(player.getUUID(), id), () -> WAKE_CHOICES.remove(player.getUUID()));
     }
 
-    /** A shell is a link like any other, so the player has a body to come back to: the new one, where it respawned. */
+    /**
+     * A shell is a link like any other, so the player has a body to come back to: the new one, where it respawned. Like any other link it
+     * needs the signal: a shell out of the network's range from where the player woke stays where it is, or dying would be a free trip
+     * to any shell. The new body is no seat, so it gets no seat's charge while away.
+     */
     @SubscribeEvent
     static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         UUID shell = WAKE_CHOICES.remove(event.getEntity().getUUID());
         if (shell != null && event.getEntity() instanceof ServerPlayer player) {
+            Optional<LinkState.Place> at = state(player).known(shell).map(LinkState.KnownShell::at);
+            if (at.isPresent() && !Signal.read(player.server, place(player), at.get()).reachable()) {
+                player.displayClientMessage(Component.translatable("message.void_reclaimer.respawn.shell_out_of_range"), false);
+                return;
+            }
             requestLink(player, shell, result -> {
                 if (result != Result.LINKED) {
                     LOGGER.warn("{} chose to wake in shell {} and could not: {}", player.getScoreboardName(), shell, result);
@@ -261,7 +270,7 @@ public final class Links {
         Optional<BodyHost> wreck = restored(player.serverLevel(), at, id, FIRST_EPOCH, body, player);
         wreck.ifPresent(host -> {
             Outboxes.settled(id);
-            Wrecks.make(host);
+            Wrecks.make(host, true);
             Wrecks.setDrifting(host);
         });
         DeathMarker.point(player, id, GlobalPos.of(at.dimension(), BlockPos.containing(at.position())));
@@ -269,7 +278,8 @@ public final class Links {
         player.getInventory().clearContent();
         player.setData(ModAttachments.TETHER, TetherData.NONE);
         player.syncData(ModAttachments.TETHER);
-        Bodies.store(player, Bodies.starter());
+        // A new starter body, under the next issue number: parts of the old one put away before this don't fit it (body.IssuedParts).
+        com.voidreclaimer.body.IssuedParts.issueStarter(player);
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(energy.capacity(), energy.capacity(), false), true);
         saveNow(player.server);
@@ -660,7 +670,8 @@ public final class Links {
      * {@code wreck} has been salvaged in part. The items that left are in a player file, which is saved now, and the wreck's chunk is not, so a
      * crash would bring back a copy with them still in it, whether from the outbox or from the chunk's last save. So a salvage makes a new
      * generation of the wreck: a chunk's copy is older than the outbox, and the outbox holds what's left. The body stays with it, for the size
-     * and the look, marked as made, or making a wreck of it again would count the parts twice.
+     * and the look, marked as made, or making a wreck of it again would count the parts twice. A shell scrapped by its owner is the same
+     * case the other way round: the list that says wreck is saved at once, and the chunk still holds the shell.
      */
     static void salvaged(BodyHost wreck) {
         ServerPlayer owner = owner(wreck);

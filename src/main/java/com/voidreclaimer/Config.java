@@ -18,6 +18,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue SPAWN_Z;
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
+    public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
     public static final ModConfigSpec.DoubleValue DOCKING_RANGE;
     public static final ModConfigSpec.BooleanValue WEATHER_ENABLED;
     public static final ModConfigSpec.DoubleValue WEATHER_ROCK_DAMAGE;
@@ -46,6 +47,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SPEED_CHECK_TOLERANCE;
     public static final ModConfigSpec.DoubleValue HOVER_WEIGHT_FACTOR;
     public static final ModConfigSpec.DoubleValue SHIP_FRAME_RANGE;
+    public static final ModConfigSpec.DoubleValue FLIGHT_ROLL_RATE;
 
     public static final ModConfigSpec.DoubleValue DUST_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
@@ -190,6 +192,17 @@ public final class Config {
     public static final ModConfigSpec.IntValue MASS_DRIVER_FAST_TICKS;
     public static final ModConfigSpec.IntValue RECEIVER_RPM;
     public static final ModConfigSpec.DoubleValue RECEIVER_MAX_STRESS;
+    public static final ModConfigSpec.IntValue SOLAR_TRACKER_RPM;
+    public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_STRESS;
+    public static final ModConfigSpec.IntValue SOLAR_TRACKER_MK2_RPM;
+    public static final ModConfigSpec.IntValue STEAM_TURBINE_RPM;
+    public static final ModConfigSpec.IntValue SOLAR_PANEL_FE_PER_TICK;
+    public static final ModConfigSpec.IntValue SOLAR_PANEL_BUFFER;
+    public static final ModConfigSpec.DoubleValue STEAM_TURBINE_STRESS;
+    public static final ModConfigSpec.IntValue STEAM_TURBINE_TANK;
+    public static final ModConfigSpec.IntValue STEAM_TURBINE_WATER;
+    public static final ModConfigSpec.IntValue STEAM_TURBINE_FUEL_TICKS;
+    public static final ModConfigSpec.DoubleValue SOLAR_TRACKER_MK2_STRESS;
     public static final ModConfigSpec.IntValue HEATER_FUEL_TICKS;
     public static final ModConfigSpec.IntValue HEATER_FE_PER_TICK;
     public static final ModConfigSpec.IntValue HEATER_FE_BUFFER;
@@ -203,11 +216,25 @@ public final class Config {
     public static final ModConfigSpec.IntValue GRAVITY_FE_BASE;
     public static final ModConfigSpec.DoubleValue GRAVITY_FE_PER_RADIUS_SQUARED;
     public static final ModConfigSpec.IntValue GRAVITY_FE_BUFFER;
+    public static final ModConfigSpec.IntValue MASS_FE_BASE;
+    public static final ModConfigSpec.IntValue MASS_FE_PER_MASS;
+    public static final ModConfigSpec.IntValue MASS_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue MASS_KILOGRAMS;
     public static final ModConfigSpec.IntValue GRAVITY_MAX_RADIUS;
     public static final ModConfigSpec.IntValue GRAVITY_STAND_ANGLE;
+    public static final ModConfigSpec.IntValue NATURAL_GRAVITY_MIN_BLOCKS;
+    public static final ModConfigSpec.DoubleValue NATURAL_GRAVITY_STRENGTH;
+    public static final ModConfigSpec.DoubleValue NATURAL_GRAVITY_REACH;
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
+    public static final ModConfigSpec.DoubleValue BOOTS_ENERGY_COST;
+    public static final ModConfigSpec.DoubleValue BOOTS_DRAW_REACH;
+    public static final ModConfigSpec.DoubleValue DENSE_CORE_RADIUS;
+    public static final ModConfigSpec.DoubleValue DENSE_CORE_STRENGTH;
+    public static final ModConfigSpec.DoubleValue SPIN_GRAVITY_THRESHOLD;
+    public static final ModConfigSpec.DoubleValue SPIN_HOLD_SHARE;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
     public static final ModConfigSpec.BooleanValue SHIP_KEEP_MOVING;
+    public static final ModConfigSpec.BooleanValue SHIP_RESUME_SPEEDS;
     public static final ModConfigSpec.DoubleValue SHIP_CLOUD_DRAG;
     public static final ModConfigSpec.DoubleValue SHIP_SPEED_LIMIT;
     public static final ModConfigSpec.BooleanValue SHIP_SWEEP;
@@ -390,6 +417,10 @@ public final class Config {
                 .comment("A body flies relative to the vessel it was last on while it stays this close to it, in blocks: the dampener stops it at the vessel's speed. "
                         + "Further off, or at 0, the dampener stops it dead. No more than 64, as far as a body keeps track of vessels.")
                 .defineInRange("shipFrameRange", 48.0, 0.0, 64.0);
+        FLIGHT_ROLL_RATE = BUILDER
+                .comment("How fast the roll keys roll a flying body about its view, in degrees a second. A big body rolls no faster than it turns, "
+                        + "so its Gyro Stabilisers speed its roll up to this. (Was rollRate, 90, until 2026-11-11.)")
+                .defineInRange("rollSpeed", com.voidreclaimer.flight.FlightPhysics.ROLL_SPEED, 1.0, 720.0);
         BUILDER.pop();
 
         BUILDER.comment("Dust a new body starts with: enough for the Dust Sensor, Scaffold, Thruster Mk I and Rotor Arm. Granted once, when a player first wakes up.").push("starter");
@@ -495,9 +526,11 @@ public final class Config {
                 .defineInRange("morePast", 150.0, 1.0, 10_000.0);
         BUILDER.pop();
 
-        BUILDER.comment("Vessels.").push("ship");
+        BUILDER.comment("The Helm.").push("ship");
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);
+        HELM_MATCH_RANGE = BUILDER.comment("How far from another vessel, in blocks between the hulls, a Helm can start matching speed with it. The match is kept to one and a half times this. 0 turns matching off.")
+                .defineInRange("helmMatchRange", 128.0, 0.0, 512.0);
         DOCKING_RANGE = BUILDER.comment("How far from a free Docking Clamp on another vessel, in blocks from the hull, a Helm starts docking mode: the HUD's target and rows and CC's getApproach().")
                 .defineInRange("dockingRange", DockingApproach.DEFAULT_RANGE, 1.0, 512.0);
         BUILDER.pop();
@@ -657,6 +690,34 @@ public final class Config {
                 .defineInRange("receiverMaxStress", 262_144.0, 0.0, 100_000_000.0);
         BUILDER.pop();
 
+        BUILDER.comment("The Solar Tracker: rotation from sunlight, the first rotation source in space (the owner's answers: 128 SU, tuneable; raised to 256 SU on 2026-11-08).").push("solarTracker");
+        toggle("solarTracker", "Solar Trackers (both tiers) turn sunlight into rotation.");
+        SOLAR_TRACKER_RPM = BUILDER.comment("Rotation speed a Solar Tracker outputs in any sunlight. At 16 RPM its 256 SU runs two Mechanical Presses; four run an alternator.")
+                .defineInRange("solarTrackerRpm", 16, 1, 256);
+        SOLAR_TRACKER_STRESS = BUILDER.comment("Stress in SU one Solar Tracker gives in full sun (deep space's sun is full); dimmer light gives less in proportion.")
+                .defineInRange("solarTrackerStress", 256.0, 0.0, 1_000_000.0);
+        SOLAR_TRACKER_MK2_RPM = BUILDER.comment("Rotation speed a Solar Tracker Mk II outputs in any sunlight.")
+                .defineInRange("solarTrackerMk2Rpm", 32, 1, 256);
+        SOLAR_TRACKER_MK2_STRESS = BUILDER.comment("Stress in SU one Solar Tracker Mk II gives in full sun: at 32 RPM its 2,048 SU runs one alternator.")
+                .defineInRange("solarTrackerMk2Stress", 2048.0, 0.0, 1_000_000.0);
+        BUILDER.pop();
+
+        BUILDER.comment("The Solar Panel: Forge Energy from sunlight, with no rotation (the owner's answers of 2026-11-08).").push("solarPanel");
+        toggle("solarPanel", "Solar Panels turn sunlight into Forge Energy.");
+        SOLAR_PANEL_FE_PER_TICK = BUILDER.comment("Forge Energy a Solar Panel makes each tick in full sun (deep space's sun is full); dimmer light makes less in proportion.")
+                .defineInRange("solarPanelFePerTick", 10, 0, 1_000_000);
+        SOLAR_PANEL_BUFFER = BUILDER.comment("Forge Energy one Solar Panel holds before it has somewhere to push it.").defineInRange("solarPanelBuffer", 4000, 1, 100_000_000);
+        BUILDER.pop();
+
+        BUILDER.comment("The Steam Turbine: rotation from melted ice and burnt fuel (the owner's answers of 2026-11-08). Placeholder numbers.").push("steamTurbine");
+        toggle("steamTurbine", "The Steam Turbine turns while it boils water.");
+        STEAM_TURBINE_RPM = BUILDER.comment("Rotation speed a Steam Turbine outputs while it boils.").defineInRange("steamTurbineRpm", 64, 1, 256);
+        STEAM_TURBINE_STRESS = BUILDER.comment("Stress in SU a Steam Turbine gives while it boils.").defineInRange("steamTurbineStress", 4096.0, 0.0, 1_000_000.0);
+        STEAM_TURBINE_TANK = BUILDER.comment("Water in mB a Steam Turbine's tank holds; an ice item melts only when it fits.").defineInRange("steamTurbineTank", 16_000, 1, 1_000_000);
+        STEAM_TURBINE_WATER = BUILDER.comment("Water in mB a Steam Turbine boils each tick it turns (10 = an ice block every 5 s).").defineInRange("steamTurbineWater", 10, 1, 100_000);
+        STEAM_TURBINE_FUEL_TICKS = BUILDER.comment("Ticks one piece of fuel (#void_reclaimer:heater_fuel) keeps a Steam Turbine boiling (400 = 20 s).").defineInRange("steamTurbineFuelTicks", 400, 1, 1_000_000);
+        BUILDER.pop();
+
         BUILDER.comment("The Heater: Create's Basin heat without a Blaze. Heated on fuel (#void_reclaimer:heater_fuel, Carbon Flakes), superheated on Forge Energy. Placeholder numbers.").push("heater");
         HEATER_FUEL_TICKS = BUILDER.comment("Ticks one piece of fuel keeps a Heater heated (800 = 40 s; a Blaze Burner gets 1,600 from coal).").defineInRange("fuelTicks", 800, 1, 1_000_000);
         HEATER_FE_PER_TICK = BUILDER.comment("Forge Energy a Heater uses per tick to stay superheated. Without that much it falls back to its fuel.").defineInRange("fePerTick", 40, 1, 1_000_000);
@@ -672,9 +733,21 @@ public final class Config {
         FABRICATOR_FE_SPEED = BUILDER.comment("How many times as fast a Fabricator works while it has power.").defineInRange("feSpeed", 4, 1, 64);
         BUILDER.pop();
 
-        BUILDER.comment("Bodies held in a vessel's frame (space/hold): moved by the mod among a vessel's blocks in the vessel's own coordinates, so they stand on its walls and ceilings and ride it exactly.").push("gravity");
-        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field on a vessel holds bodies in that vessel's frame. Off until the player can walk in one too; tests turn it on.")
-                .define("holdBodies", false);
+        BUILDER.comment("Bodies held in a frame (space/hold), a vessel's or the world's own: moved by the mod among the frame's blocks in its own coordinates, so they stand on walls and ceilings, walk round an asteroid, and ride a vessel exactly.").push("gravity");
+        HOLD_BODIES = BUILDER.comment("Whether a Gravity Generator's field holds bodies in its frame, its vessel's or (on an asteroid or any world block) the world's own, so they walk on floors, walls and ceilings, round an asteroid, and ride a vessel exactly. Off: a field only pulls.")
+                .define("holdBodies", true);
+        BOOTS_ENERGY_COST = BUILDER.comment("Energy per second a body's Mag Boots use while they hold it to a magnetic block (#void_reclaimer:magnetic) where no field does. 0: they use none.")
+                .defineInRange("bootsEnergyCost", 0.25, 0.0, 1000.0);
+        BOOTS_DRAW_REACH = BUILDER.comment("How far under a Drone's feet, in blocks, its Mag Boots reach a magnetic block and draw the body gently down onto it. A bigger body reaches further, by its size: a Mech three times as far. 0: no pull-in, boots take hold only a third of a block from the surface.")
+                .defineInRange("bootsDrawReach", 1.25, 0.0, 16.0);
+        DENSE_CORE_RADIUS = BUILDER.comment("How far a Dense Core's own field reaches, in blocks: the small free field of the block from the middle of a big asteroid, wherever it stands. 0: it makes none.")
+                .defineInRange("denseCoreRadius", 8.0, 0.0, 64.0);
+        DENSE_CORE_STRENGTH = BUILDER.comment("How hard a Dense Core's own field pulls toward the block, as a share of normal gravity. 0: it makes none.")
+                .defineInRange("denseCoreStrength", 0.25, 0.0, 1.0);
+        SPIN_GRAVITY_THRESHOLD = BUILDER.comment("Spin gravity: a vessel turning faster than this, in radians a second, throws the loose things inside its bounds outward from its axis, harder the faster it turns and the further out they are, up to normal gravity. 0.25 is about one turn in 25 seconds, more than a vessel turns to steer. 1000: no vessel is ever that fast, so it is off.")
+                .defineInRange("spinThreshold", 0.25, 0.0, 1000.0);
+        SPIN_HOLD_SHARE = BUILDER.comment("Spin gravity: a spinning vessel takes a body into its frame, to stand on its rim, only where its pull is at least this share of normal gravity. Under it the pull only pushes, so a vessel that is merely steering does not take hold of its crew. 0.25 is a quarter of normal gravity, so only a fast ring holds.")
+                .defineInRange("spinHoldShare", 0.25, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.comment("The vessel layer (ship/motion): our own fixes on top of Sable's physics, through its public API only.").push("ships");
@@ -682,6 +755,8 @@ public final class Config {
                 .define("precisionCorrection", true);
         SHIP_KEEP_MOVING = BUILDER.comment("Whether a slow vessel keeps moving. Sable stops a vessel slower than about a tenth of a block or a radian a second after two seconds; with this on, one that was going steadily gets its speed back, so a gently spinning ring or a drifting rock goes on.")
                 .define("keepMoving", true);
+        SHIP_RESUME_SPEEDS = BUILDER.comment("Whether a vessel that comes back moves as it did when it went. Sable wakes a vessel whose chunks load again, or one in a world just opened, with about 90% of its speed, so an orbit sinks a little each time; with this on, it gets back the speeds it had.")
+                .define("resumeSpeeds", true);
         SHIP_CLOUD_DRAG = BUILDER.comment("How much dust clouds slow vessels and asteroid fragments, as a share of how they slow a body (dust.drag): 1 the same, 0 not at all. A vessel is slowed by the density at its centre of mass.")
                 .defineInRange("cloudDrag", 1.0, 0.0, 10.0);
         SHIP_SPEED_LIMIT = BUILDER.comment("The fastest any vessel goes, in blocks a second, flown or not (the owner's 200). Faster, it is cut back after each physics step, its direction and spin kept. With sweepFastShips off, lower in practice: a vessel is then held to 5/6 of a block a physics step, so a thin vessel can't pass through a thin wall (the log says so).")
@@ -699,9 +774,22 @@ public final class Config {
         GRAVITY_FE_PER_RADIUS_SQUARED = BUILDER.comment("More Forge Energy a tick for each square block of its radius, times its strength: 0.1 makes a full-strength field of 16 cost 26 more, and one of 64 cost 410 more.")
                 .defineInRange("gravityFePerRadiusSquared", 0.1, 0.0, 1000.0);
         GRAVITY_FE_BUFFER = BUILDER.comment("Forge Energy a Gravity Generator holds.").defineInRange("gravityFeBuffer", 20_000, 1, 100_000_000);
+        MASS_FE_BASE = BUILDER.comment("Forge Energy an Artificial Mass block uses each tick it runs, whatever its mass is set to (the owner's answer of 2026-11-10: a base plus more by the mass set; dearer to run since the answer of 2026-11-11, it was 5).")
+                .defineInRange("massFeBase", 10, 0, 1_000_000);
+        MASS_FE_PER_MASS = BUILDER.comment("More Forge Energy a tick for an Artificial Mass block set to full mass, and that share of it for less: 80 makes a full block cost 90 a tick with the base of 10 (it was 40 until 2026-11-11).")
+                .defineInRange("massFePerMass", 80, 0, 1_000_000);
+        MASS_FE_BUFFER = BUILDER.comment("Forge Energy an Artificial Mass block holds.").defineInRange("massFeBuffer", 20_000, 1, 100_000_000);
+        MASS_KILOGRAMS = BUILDER.comment("What an Artificial Mass block set to full mass weighs to gravity fields, in the kilograms vessels are weighed in: a field pushes its vessel by this much weight at the block. It adds nothing to the vessel's own mass. 0: fields push no vessel.")
+                .defineInRange("massKilograms", 10.0, 0.0, 1.0E9);
         GRAVITY_MAX_RADIUS = BUILDER.comment("The largest radius a Gravity Generator's field may have, in blocks.").defineInRange("gravityMaxRadius", 64, 1, 256);
         GRAVITY_STAND_ANGLE = BUILDER.comment("How far from straight down, in degrees, a field's pull may be and still let bodies and mobs stand and walk as on a planet. Any other pull holds them to a surface: standing is always world-upright on Sable.")
                 .defineInRange("gravityStandAngle", 30, 0, 89);
+        NATURAL_GRAVITY_MIN_BLOCKS = BUILDER.comment("An asteroid of about this many blocks or more has gravity of its own, pulling toward its middle with no generator and no power (the owner's answer of 2026-11-10: only big rocks). Counted from its shape as generated: about 500 is a rock 10 blocks across.")
+                .defineInRange("naturalGravityMinBlocks", 500, 1, 100_000_000);
+        NATURAL_GRAVITY_STRENGTH = BUILDER.comment("How hard a big asteroid pulls, as a share of normal gravity (weak by the owner's answer). 0 turns natural gravity off.")
+                .defineInRange("naturalGravityStrength", 0.2, 0.0, 1.0);
+        NATURAL_GRAVITY_REACH = BUILDER.comment("How far a big asteroid's gravity reaches from its middle, as a multiple of the furthest its rock reaches (never over 384 blocks): 1.5 pulls out to half its size above its highest point.")
+                .defineInRange("naturalGravityReach", 1.5, 1.0, 4.0);
         BUILDER.pop();
 
         BUILDER.comment("The Cloud Collector module: raw items out of dust clouds while flying.").push("collector");
@@ -764,7 +852,7 @@ public final class Config {
         RELIC_SCAN_COOLDOWN = BUILDER.comment("Seconds between a Relic Scanner's pings. Its marks last as long.").defineInRange("scanCooldown", 60, 1, 3_600);
         BUILDER.pop();
 
-        BUILDER.comment("Vessel thrusters.").push("ships");
+        BUILDER.comment("Vessel thrusters and physics.").push("ships");
         toggle("chemicalThruster", "The Chemical Thruster pushes vessels.");
         CHEMICAL_THRUST = BUILDER.comment("Force of a Chemical Thruster at full throttle, full spin (64 RPM) and a fuel of thrust 1.")
                 .defineInRange("chemicalThrust", 400.0, 0.0, 1_000_000.0);

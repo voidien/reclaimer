@@ -19,6 +19,8 @@ public record HudPiece(int width, int height, Drawer drawer) {
     public static final int ROW = 10;
     /** The most rows a line wraps onto when even its shortest form is wider than its slot ({@link #fitted}). */
     public static final int MAX_ROWS = 3;
+    /** The most rows a centred line wraps onto at the top centre ({@link #centredIn}; the owner's answer of 2026-11-11: two, not three). */
+    public static final int MAX_CENTRED_ROWS = 2;
     private static final String CUT = "...";
 
     /** Draws a piece at its place: {@code x} is the slot's left edge and {@code room} its width. */
@@ -37,6 +39,24 @@ public record HudPiece(int width, int height, Drawer drawer) {
     public static HudPiece centred(Component text, int colour) {
         Font font = Minecraft.getInstance().font;
         return new HudPiece(font.width(text), ROW, (graphics, x, y, room) -> graphics.drawCenteredString(font, cut(font, text, room), x + room / 2, y, colour));
+    }
+
+    /**
+     * A line of text centred in the slot; wider than {@code room}, it wraps onto as many rows as it needs, each centred, up to
+     * {@link #MAX_CENTRED_ROWS}, rather than being cut; past that it is cut.
+     */
+    public static HudPiece centredIn(int room, Component text, int colour) {
+        Font font = Minecraft.getInstance().font;
+        List<FormattedCharSequence> rows = font.width(text) <= room ? List.of() : font.split(text, Math.max(1, room));
+        if (!wraps(rows.size(), MAX_CENTRED_ROWS)) {
+            return centred(text, colour);
+        }
+        int width = rows.stream().mapToInt(font::width).max().orElse(0);
+        return new HudPiece(width, ROW * rows.size(), (graphics, x, y, slotRoom) -> {
+            for (int i = 0; i < rows.size(); i++) {
+                graphics.drawCenteredString(font, rows.get(i), x + slotRoom / 2, y + i * ROW, colour);
+            }
+        });
     }
 
     /** A line of text against the slot's right edge, with a shadow, cut where it runs out of room. */
@@ -61,7 +81,7 @@ public record HudPiece(int width, int height, Drawer drawer) {
         }
         Component form = forms[firstFitting(room, widths)];
         List<FormattedCharSequence> rows = font.width(form) <= room ? List.of() : font.split(form, Math.max(1, room));
-        if (rows.size() < 2 || rows.size() > MAX_ROWS) {
+        if (!wraps(rows.size(), MAX_ROWS)) {
             return right ? right(form, colour) : line(form, colour);
         }
         int width = rows.stream().mapToInt(font::width).max().orElse(0);
@@ -71,6 +91,11 @@ public record HudPiece(int width, int height, Drawer drawer) {
                 graphics.drawString(font, row, right ? x + slotRoom - font.width(row) : x, y + i * ROW, colour);
             }
         });
+    }
+
+    /** Whether a line that splits into {@code rows} rows is drawn wrapped: it needs a second row and no more than {@code most}; otherwise it is cut. */
+    static boolean wraps(int rows, int most) {
+        return rows >= 2 && rows <= most;
     }
 
     /** Which of a line's forms, {@code widths} wide and longest first, shows in {@code room}: the first that fits, or the last. */

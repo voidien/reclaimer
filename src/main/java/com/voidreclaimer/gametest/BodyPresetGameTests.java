@@ -137,6 +137,81 @@ public final class BodyPresetGameTests {
             helper.assertTrue(body.section("left_forearm").isEmpty(), "forearm still there");
             helper.assertFalse(body.section("left_upper_arm").isEmpty(), "the upper arm went too");
             helper.assertFalse(body.section("right_forearm").isEmpty(), "the other forearm went too");
+            // The hand hangs off the forearm, so it came off with it (body.md: a missing section empties its child sockets).
+            helper.assertTrue(body.section("left_hand").isEmpty(), "the hand stayed on an empty forearm");
+            helper.assertFalse(body.section("right_hand").isEmpty(), "the other hand went too");
+            var inventory = player.getInventory();
+            helper.assertTrue(TestPlayers.slotOf(inventory, com.voidreclaimer.registry.ModItems.MECH_HAND.get()) >= 0, "the hand didn't come back to the pack");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * A hand can't go on an empty forearm socket's child, and goes on once the forearm is back; a body loaded with a hand on no forearm
+     * (from before the rule, or a datapack's change) gives the hand back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aSectionHangsOnlyOffAFittedOne(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 89_140.5, 80, 0.5);
+        try {
+            Bodies.store(player, strongMech());
+            helper.assertTrue(Bodies.removeSection(player, "left_forearm") == BodyRules.Check.OK, "forearm not removed");
+            var inventory = player.getInventory();
+            int hand = TestPlayers.slotOf(inventory, com.voidreclaimer.registry.ModItems.MECH_HAND.get());
+            helper.assertTrue(hand >= 0, "no hand in the pack");
+            BodyRules.Check onNothing = Bodies.installSection(player, "left_hand", hand);
+            helper.assertTrue(onNothing == BodyRules.Check.NO_PARENT, "a hand went on with no forearm: " + onNothing);
+            BodyRules.Check forearm = Bodies.installSection(player, "left_forearm", TestPlayers.slotOf(inventory, com.voidreclaimer.registry.ModItems.MECH_FOREARM.get()));
+            helper.assertTrue(forearm == BodyRules.Check.OK, "the forearm didn't go back on: " + forearm);
+            BodyRules.Check onForearm = Bodies.installSection(player, "left_hand", TestPlayers.slotOf(inventory, com.voidreclaimer.registry.ModItems.MECH_HAND.get()));
+            helper.assertTrue(onForearm == BodyRules.Check.OK, "the hand didn't go on the forearm: " + onForearm);
+
+            BodyData full = Bodies.preset(BuiltinBodies.MECH);
+            java.util.Map<String, net.minecraft.world.item.ItemStack> sections = new java.util.LinkedHashMap<>(full.sections());
+            sections.remove("left_upper_arm");
+            BodyData orphaned = new BodyData(full.coreSocket(), sections, full.modules(), full.activeTool(), full.cosmetics(), full.pending(), full.unread());
+            BodyRules.Change fitted = BodyRules.normalize(orphaned, BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH));
+            java.util.List<net.minecraft.world.item.Item> back = fitted.returned().stream().map(net.minecraft.world.item.ItemStack::getItem).toList();
+            helper.assertTrue(back.contains(com.voidreclaimer.registry.ModItems.MECH_FOREARM.get()) && back.contains(com.voidreclaimer.registry.ModItems.MECH_HAND.get()),
+                    "a forearm and hand on no upper arm weren't given back: " + back);
+            helper.assertTrue(fitted.body().section("left_hand").isEmpty() && fitted.body().section("left_forearm").isEmpty(), "they stayed on the body");
+            helper.assertFalse(fitted.body().section("right_hand").isEmpty(), "the other arm's hand was given back too");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** The Mech preset with a Mk IV core, which runs its tier 2 limbs (the plain preset's core doesn't: they can come off but not go on). */
+    private static BodyData strongMech() {
+        BodyData base = Bodies.preset(BuiltinBodies.MECH);
+        BodyData.Mount core = base.modules().keySet().stream().filter(m -> m.kind() == com.voidreclaimer.api.body.ModuleKind.CORE).findFirst().orElseThrow();
+        return base.withModule(core, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK4.get()));
+    }
+
+    /** A design lists a hand before its arm: building it still fits the arm first, so nothing is refused. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void aBlueprintFitsAnArmBeforeItsHand(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 89_160.5, 80, 0.5);
+        try {
+            Bodies.store(player, strongMech());
+            net.minecraft.world.item.ItemStack paper = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.BODY_BLUEPRINT.get());
+            com.voidreclaimer.body.Blueprints.save(player, paper);
+            com.voidreclaimer.body.Blueprint saved = paper.get(com.voidreclaimer.registry.ModDataComponents.BLUEPRINT.get());
+            // Children first: the order a saved map may come back in.
+            java.util.Map<String, net.minecraft.world.item.Item> reversed = new java.util.LinkedHashMap<>();
+            java.util.List<String> sockets = new java.util.ArrayList<>(saved.sections().keySet());
+            java.util.Collections.reverse(sockets);
+            sockets.forEach(socket -> reversed.put(socket, saved.sections().get(socket)));
+            com.voidreclaimer.body.Blueprint design = new com.voidreclaimer.body.Blueprint(saved.coreSocket(), reversed, saved.modules(), saved.cosmetics());
+            helper.assertTrue(Bodies.removeSection(player, "left_upper_arm") == BodyRules.Check.OK, "the upper arm not removed");
+            var built = com.voidreclaimer.body.Blueprints.build(player, design);
+            helper.assertTrue(built.missing().isEmpty() && built.refused().isEmpty(), "building the arm back: " + built);
+            for (String socket : java.util.List.of("left_upper_arm", "left_forearm", "left_hand")) {
+                helper.assertFalse(Bodies.data(player).section(socket).isEmpty(), socket + " not back");
+            }
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

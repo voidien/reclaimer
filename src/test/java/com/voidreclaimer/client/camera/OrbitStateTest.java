@@ -97,4 +97,15 @@ class OrbitStateTest {
         float blended = state.yaw(0.5f);
         assertTrue(Math.abs(blended) > 100f, "blending between ticks must not swing through zero: " + blended);
     }
+
+    /** The Free Look key swings the camera in any view while held; the orbit toggle only in third person; a screen stops both. */
+    @Test
+    void freeLookSwingsTheCameraInFirstPersonToo() {
+        assertTrue(OrbitState.swings(false, false, true, false));
+        assertTrue(OrbitState.swings(true, false, true, false));
+        assertTrue(OrbitState.swings(true, true, false, false));
+        assertFalse(OrbitState.swings(false, true, false, false));
+        assertFalse(OrbitState.swings(true, false, false, false));
+        assertFalse(OrbitState.swings(true, true, true, true));
+    }
 }

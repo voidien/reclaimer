@@ -57,7 +57,7 @@ public final class StationGameTests {
                 helper.assertTrue(moved != null && moved.ship() != null, "no assembled core named Outpost 7");
                 helper.assertTrue("Outpost 7".equals(moved.ship().getName()), "the ship is named " + moved.ship().getName());
                 String says = ClimateShieldGameTests.goggles(moved::addMachineLines);
-                helper.assertTrue(says.contains("Station: Outpost 7") && says.contains("Assembled: 4 of up to"), "the core's goggles: " + says);
+                helper.assertTrue(says.contains("Station: Outpost 7") && says.contains("Assembled: 4 of "), "the core's goggles: " + says);
                 helper.assertTrue(moved.getUpdateTag(space.registryAccess()).getCompound("goggles").getBoolean("assembled"),
                         "the client is not told the core is a station");
                 StationList list = space.getData(ModAttachments.STATIONS);
@@ -107,7 +107,7 @@ public final class StationGameTests {
                 helper.assertTrue(entry.replicatorSpeed() == com.voidreclaimer.Config.ANCHOR_REPLICATOR_SPEED.get(), "listed with speed " + entry.replicatorSpeed());
                 var moved = heartOf(space, "Waystone 2", com.voidreclaimer.station.StationAnchorBlockEntity.class);
                 String says = moved == null ? "no anchor" : ClimateShieldGameTests.goggles(moved::addMachineLines);
-                helper.assertTrue(says.contains("Station: Waystone 2") && says.contains("Assembled: 4 of up to 2000 blocks"), "the anchor's goggles: " + says);
+                helper.assertTrue(says.contains("Station: Waystone 2") && says.contains("Assembled: 4 of 2000 blocks"), "the anchor's goggles: " + says);
                 command(server, space, pos, "sable remove @e[name=Waystone 2,limit=1]");
                 helper.succeed();
             });
@@ -334,6 +334,8 @@ public final class StationGameTests {
             new Holder("spinner", com.voidreclaimer.registry.ModBlocks.SPINNER::get, new BlockPos(1, 0, 4),
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
             new Holder("cloud siphon", com.voidreclaimer.registry.ModBlocks.CLOUD_SIPHON::get, new BlockPos(-1, 0, 4),
+                    be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
+            new Holder("steam turbine", com.voidreclaimer.registry.ModBlocks.STEAM_TURBINE::get, new BlockPos(0, 0, 5),
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()));
 
     /**
@@ -394,6 +396,161 @@ public final class StationGameTests {
                     helper.succeed();
                 });
             });
+        });
+    }
+
+    /**
+     * Sunlight reaches our sunlight blocks aboard a station: a block on a ship sits in its plot, so its sky light is read there, not
+     * where the ship shows it. A Solar Panel and a Solar Tracker on an open deck must still see the sun once lifted, the panel must
+     * fill and feed a Charging Pad beside it, and the tracker must turn. Then the ship is turned: the panel makes energy by how much
+     * its top faces the sky (half at 60 degrees, none on its side or upside down) while the tracker, which tracks the sun, keeps
+     * turning (the owner's answers of 2026-11-08). The light numbers go to the log.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void sunlightReachesPanelsAndTrackersAboardAStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(273_600, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            space.setBlock(pos.offset(1, 0, 1), com.voidreclaimer.registry.ModBlocks.SOLAR_PANEL.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(1, 0, 2), com.voidreclaimer.registry.ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(-1, 0, 1), com.voidreclaimer.registry.ModBlocks.SOLAR_TRACKER.get().defaultBlockState(), 3);
+            int panelBefore = com.voidreclaimer.core.BackupCoreBlockEntity.skyLight(space, pos.offset(1, 0, 1));
+            int trackerBefore = com.voidreclaimer.core.BackupCoreBlockEntity.skyLight(space, pos.offset(-1, 0, 1));
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("Sunlit");
+            helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
+            helper.runAfterDelay(45, () -> {
+                com.voidreclaimer.machine.SolarPanelBlockEntity panel = null;
+                com.voidreclaimer.machine.SolarTrackerBlockEntity tracker = null;
+                com.voidreclaimer.helper.ChargingPadBlockEntity pad = null;
+                for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                    if (!ship.isRemoved() && "Sunlit".equals(ship.getName())) {
+                        for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                            var be = space.getBlockEntity(p);
+                            if (be instanceof com.voidreclaimer.machine.SolarPanelBlockEntity found) {
+                                panel = found;
+                            } else if (be instanceof com.voidreclaimer.machine.SolarTrackerBlockEntity found) {
+                                tracker = found;
+                            } else if (be instanceof com.voidreclaimer.helper.ChargingPadBlockEntity found) {
+                                pad = found;
+                            }
+                        }
+                    }
+                }
+                helper.assertTrue(panel != null && tracker != null && pad != null, "the panel, tracker or pad is not aboard Sunlit");
+                tracker.refresh();
+                com.voidreclaimer.VoidReclaimer.LOGGER.info("Sunlight aboard: panel {} -> {} at {}, tracker {} -> {} at {}, pad holds {}",
+                        panelBefore, panel.light(), panel.getBlockPos(), trackerBefore, tracker.light(), tracker.getBlockPos(), pad.storedEnergy());
+                helper.assertTrue(panelBefore > 0 && trackerBefore > 0, "no sun on the deck before lifting: " + panelBefore + ", " + trackerBefore);
+                helper.assertTrue(panel.light() > 0 && panel.generation() > 0, "a panel aboard sees light " + panel.light());
+                helper.assertTrue(pad.storedEnergy() > 0, "the panel aboard fed the pad nothing");
+                helper.assertTrue(tracker.light() > 0 && tracker.getGeneratedSpeed() > 0, "a tracker aboard sees light " + tracker.light());
+                helper.assertTrue(Math.abs(panel.facing() - 1f) < 1e-3, "a level ship's panel faces the sky by " + panel.facing());
+                var ship = com.voidreclaimer.ship.Ships.shipAt(space, panel.getBlockPos());
+                turnAndCheck(helper, server, space, pos, ship, panel, tracker, List.of(Math.PI / 3, Math.PI / 2, Math.PI), 0);
+            });
+        });
+    }
+
+    /**
+     * A ship's hull shades the world below it: a ship's blocks sit in its plot, so the world's sky light under it stays open, and the
+     * Solar Panel, the Solar Tracker and a Backup Core's sunlight charging ask for a hull overhead as well (the owner's answers of
+     * 2026-11-08). Under a stone ship all three stop; once it has moved off they work again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aShipOverheadShadesPanelsAndTrackers(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(274_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        BlockPos roof = pos.offset(1, 6, 0);
+        helper.runAfterDelay(5, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            space.setBlock(pos, com.voidreclaimer.registry.ModBlocks.SOLAR_PANEL.get().defaultBlockState(), 3);
+            space.setBlock(pos.east(2), com.voidreclaimer.registry.ModBlocks.SOLAR_TRACKER.get().defaultBlockState(), 3);
+            var panel = (com.voidreclaimer.machine.SolarPanelBlockEntity) space.getBlockEntity(pos);
+            var tracker = (com.voidreclaimer.machine.SolarTrackerBlockEntity) space.getBlockEntity(pos.east(2));
+            space.setBlock(pos.south(2), com.voidreclaimer.registry.ModBlocks.BACKUP_CORE.get().defaultBlockState(), 3);
+            var core = (com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(pos.south(2));
+            core.setCharges(0);
+            AeronauticsGameTests.command(server, space, pos, "fill " + (roof.getX() - 2) + " " + roof.getY() + " " + (roof.getZ() - 2) + " "
+                    + (roof.getX() + 2) + " " + roof.getY() + " " + (roof.getZ() + 2) + " minecraft:stone");
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + roof.getX() + " " + roof.getY() + " " + roof.getZ());
+                AeronauticsGameTests.nameShip(server, space, roof);
+                // The core adds its sunlight once every 20 ticks, and stood open to the sky for the ticks before the roof was a ship:
+                // what it gained then is not the ship's doing. Under the ship it gains nothing more, over two of its updates at least.
+                float before = core.sunFraction();
+                helper.runAfterDelay(45, () -> {
+                    panel.refresh();
+                    tracker.refresh();
+                    int open = com.voidreclaimer.core.BackupCoreBlockEntity.skyLight(space, pos);
+                    com.voidreclaimer.VoidReclaimer.LOGGER.info("Under a ship: world sky light {}, panel {}, tracker {}", open, panel.light(), tracker.light());
+                    helper.assertTrue(open > 0, "the world's light under the ship is shut (" + open + "), so this test proves nothing");
+                    helper.assertTrue(panel.light() == 0 && panel.generation() == 0, "a panel under a ship sees light " + panel.light());
+                    helper.assertTrue(tracker.light() == 0 && tracker.getGeneratedSpeed() == 0f, "a tracker under a ship sees light " + tracker.light());
+                    helper.assertTrue(core.sunFraction() == before, "a Backup Core under a ship charged from " + before + " to " + core.sunFraction());
+                    dev.ryanhcode.sable.sublevel.ServerSubLevel ship = null;
+                    for (var each : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels()) {
+                        if (!each.isRemoved() && ("vr_test_" + roof.getX()).equals(each.getName())) {
+                            ship = each;
+                        }
+                    }
+                    helper.assertTrue(ship != null, "the roof ship is gone");
+                    var away = new org.joml.Vector3d(ship.logicalPose().position()).add(0, 0, 40);
+                    dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).teleport(away, new org.joml.Quaterniond());
+                    helper.runAfterDelay(45, () -> {
+                        panel.refresh();
+                        tracker.refresh();
+                        boolean lit = panel.light() > 0 && panel.generation() > 0 && tracker.light() > 0 && tracker.getGeneratedSpeed() > 0
+                                && core.sunFraction() > before;
+                        String seen = "panel " + panel.light() + ", tracker " + tracker.light() + ", core charged to " + core.sunFraction();
+                        AeronauticsGameTests.removeShip(server, space, roof);
+                        AeronauticsGameTests.clearArea(server, space, pos);
+                        helper.assertTrue(lit, "with the ship moved off, the sun is still shut out: " + seen);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /** Turns {@code ship} about x by each angle in turn and checks the panel and tracker aboard, then sets it down level. */
+    private static void turnAndCheck(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos pos,
+                                     dev.ryanhcode.sable.sublevel.ServerSubLevel ship, com.voidreclaimer.machine.SolarPanelBlockEntity panel,
+                                     com.voidreclaimer.machine.SolarTrackerBlockEntity tracker, List<Double> angles, int at) {
+        if (at == angles.size()) {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.teleport(new org.joml.Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond());
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(StationAssembly.disassemble(coreOf(space, "Sunlit")) == StationAssembly.Result.DISASSEMBLED, "setting down failed");
+                helper.runAfterDelay(5, () -> {
+                    clearArea(server, space, pos);
+                    helper.succeed();
+                });
+            });
+            return;
+        }
+        double angle = angles.get(at);
+        dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
+                .teleport(new org.joml.Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond().rotateX(angle));
+        helper.runAfterDelay(5, () -> {
+            panel.refresh();
+            tracker.refresh();
+            float wanted = com.voidreclaimer.machine.SolarPanelRules.facing(Math.cos(angle));
+            int gen = com.voidreclaimer.machine.SolarPanelRules.gain(panel.light(), com.voidreclaimer.Config.SOLAR_PANEL_FE_PER_TICK.get(), wanted);
+            com.voidreclaimer.VoidReclaimer.LOGGER.info("Sunlight aboard, turned {} degrees: panel faces {}, makes {}, light {}; tracker light {}",
+                    Math.round(Math.toDegrees(angle)), panel.facing(), panel.generation(), panel.light(), tracker.light());
+            helper.assertTrue(Math.abs(panel.facing() - wanted) < 1e-3, "turned " + Math.round(Math.toDegrees(angle)) + " degrees, the panel faces the sky by "
+                    + panel.facing() + ", wanted " + wanted);
+            helper.assertTrue(panel.generation() == gen, "turned " + Math.round(Math.toDegrees(angle)) + " degrees, the panel makes " + panel.generation()
+                    + ", wanted " + gen);
+            helper.assertTrue(tracker.getGeneratedSpeed() > 0, "turned " + Math.round(Math.toDegrees(angle)) + " degrees, the tracker stopped");
+            turnAndCheck(helper, server, space, pos, ship, panel, tracker, angles, at + 1);
         });
     }
 
@@ -1060,6 +1217,14 @@ public final class StationGameTests {
                     .thenExecute(() -> {
                         int ground = space.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
                         int sky = space.getBrightness(net.minecraft.world.level.LightLayer.SKY, player.blockPosition());
+                        // The hull goes before its chunk does: a ship that unloads is kept by Sable and comes back with the chunk, and
+                        // on a warm server (tools/gametest-warm.sh) it then shades the next run's player from the start.
+                        var ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
+                        for (var ship : List.copyOf(ships.getAllSubLevels())) {
+                            if (!ship.isRemoved() && ship.logicalPose().position().distance(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) < 32.0) {
+                                ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                            }
+                        }
                         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
                         TestPlayers.remove(player);
                         helper.assertFalse(ground > player.getEyeY(), "the blocks are still in the world, so this proves nothing about a ship");

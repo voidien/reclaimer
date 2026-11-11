@@ -16,10 +16,10 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.PROBE_CAPSULE.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.PROBE_CAPSULE.get(), ModBlocks.DENSE_CORE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(),
                 ModBlocks.RELIC_ARRAY.get(), ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
                 ModBlocks.KINETIC_DRIVE_BASE.get(), ModBlocks.PAYLOAD_CHAMBER.get(), ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), ModBlocks.QUANTUM_RECEIVER.get(),
                 ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.LAUNCH_PAD.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.GYROSCOPE.get());
         // What Aeronautics and Sable read: an envelope holds gas and weighs next to nothing, and a light block is half a normal one.
@@ -29,6 +29,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.PYLON_DRIVERS).add(ModBlocks.QUANTUM_RECEIVER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HEATER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.FABRICATOR.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get(), ModBlocks.SOLAR_PANEL.get());
         // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
         ModBlocks.HULL.values().forEach(set -> {
             tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get());
@@ -53,8 +54,39 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // Earth's own ground, as it was made and as it heals; never anything a player puts down there.
         tag(ModBlocks.VILLAGE_CLEARS).addTag(net.minecraft.tags.BlockTags.DIRT).addTag(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
                 .addTag(net.minecraft.tags.BlockTags.SAND).add(net.minecraft.world.level.block.Blocks.GRAVEL, ModBlocks.ASHEN_SLAG.get());
+        tag(com.voidreclaimer.registry.ModTags.NEEDS_DRILL).addTag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.DENSE_CORE.get());
+        // What Mag Boots hold to (held bodies plan step 4.1; the owner's answer of 2026-11-10: hull, metal, Create's casings, wrecks; not rock or ice).
+        var magnetic = tag(com.voidreclaimer.registry.ModTags.MAGNETIC).addTag(com.voidreclaimer.registry.ModTags.HULL_PLATING)
+                .add(ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get(), ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(),
+                        ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get())
+                .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.PORTAL_FRAME.get())
+                .add(net.minecraft.world.level.block.Blocks.IRON_BLOCK,
+                        net.minecraft.world.level.block.Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE, net.minecraft.world.level.block.Blocks.ANVIL,
+                        net.minecraft.world.level.block.Blocks.NETHERITE_BLOCK);
+        // The owner's answer of 2026-11-10: our own windows and lights too, whose recipes have hull plating in them (no other mod's glass).
+        // The owner's answer of 2026-11-11 (the running page): no trapdoors, not the Hull Door and not our Scaffold.
+        magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
+        // And Create's machines: every block of Create's a wrench turns (shafts, gearboxes, presses, tanks, pipes), listed one by one so
+        // a datapack can take any out; not its sails, belts, water wheels,
+        // table cloths and the like, which are cloth and wood (its casings are added below). The list is as of the Create this was generated with.
+        net.minecraft.core.registries.BuiltInRegistries.BLOCK.entrySet().stream()
+                .filter(entry -> entry.getKey().location().getNamespace().equals("create")
+                        && entry.getValue() instanceof com.simibubi.create.content.equipment.wrench.IWrenchable)
+                .map(entry -> entry.getKey().location())
+                .filter(id -> java.util.stream.Stream.of("sail", "belt", "water_wheel", "windmill", "wooden", "rope", "seat", "table_cloth", "clipboard", "copycat", "_casing").noneMatch(id.getPath()::contains))
+                // The owner's answer of 2026-11-10 (page 11-10d): no doors, ladders or scaffolding of Create's; since 2026-11-11 no trapdoors either.
+                .filter(id -> !id.getPath().endsWith("_door") && !id.getPath().endsWith("_ladder") && !id.getPath().endsWith("_scaffolding")
+                        && !id.getPath().endsWith("_trapdoor"))
+                .sorted().forEach(magnetic::addOptional);
+        for (String metal : java.util.List.of("iron", "steel", "nickel", "cast_iron", "copper", "gold", "brass", "zinc", "aluminum", "lead")) {
+            magnetic.addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/" + metal));
+        }
+        for (String casing : java.util.List.of("andesite_casing", "brass_casing", "copper_casing", "railway_casing", "shadow_steel_casing",
+                "refined_radiance_casing", "industrial_iron_block", "weathered_iron_block")) {
+            magnetic.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", casing));
+        }
         // Rock needs a drill, and these hold up a working machine or a way home.
-        var crashProof = tag(ModBlocks.CRASH_PROOF).addTag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
+        var crashProof = tag(ModBlocks.CRASH_PROOF).add(ModBlocks.PORTAL_FRAME.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.LAUNCH_PAD.get());
         // These hold a constraint between ships, and nothing has shown what breaking one under load does.
         for (String block : com.voidreclaimer.body.CrashRules.HOLDS_A_CONSTRAINT) {
             crashProof.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("simulated", block));
@@ -63,7 +95,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "wrench_pickup")))
                 .add(ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
                         ModBlocks.KINETIC_DRIVE_BASE.get(), ModBlocks.PAYLOAD_CHAMBER.get(), ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), ModBlocks.QUANTUM_RECEIVER.get(),
-                        ModBlocks.LAUNCH_CONTROLLER.get());
+                        ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get());
         // The launch complex's ring: our frame blocks, and Create's sturdier casings when Create is there.
         tag(ModBlocks.LAUNCH_FRAME).add(ModBlocks.SCAFFOLD.get(), ModBlocks.PORTAL_FRAME.get())
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "industrial_iron_block"))

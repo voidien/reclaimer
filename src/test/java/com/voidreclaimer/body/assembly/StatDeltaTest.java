@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class StatDeltaTest {
     private static BodyStats stats(float mass, double thrust, float health) {
-        return new BodyStats(BuiltinBodies.DRONE_SIZE, 0.4, 0, mass, 2f, 1, new FlightStats(mass, thrust, 0.04, 0.5), 1f, 100f, 1f, health, 0f, 1f, 1, 0f, 0f, 0f, 0f);
+        return new BodyStats(BuiltinBodies.DRONE_SIZE, 0.4, 0, mass, 2f, 1, new FlightStats(mass, thrust, 0.04, 0.5), 1f, 100f, 1f, health, 0f, 1f, 1, 0f, 0f, 0f, 0f, 0f);
     }
 
     @Test
@@ -50,6 +50,38 @@ class StatDeltaTest {
         assertTrue((half >> 8 & 0xFF) > (half & 0xFF), "amber: more green than blue");
         int spent = com.voidreclaimer.body.Wear.tint(0f);
         assertEquals(0xFFFF0000, spent, "spent is pure red");
+    }
+
+    /** A Ship's stats with this mass and turn rate: rank 2, where weight starts to slow the turn. */
+    private static BodyStats ship(float mass, float turnRate) {
+        return new BodyStats(BuiltinBodies.DRONE_SIZE, 2.0, 2, mass, 400f, 1, new FlightStats(mass, 0.03, 0.04, 0.5), 1f, 100f, 1f, 40f, 0f, 1f, 1, 0f, 0f,
+                turnRate, 0f, 0f);
+    }
+
+    @Test
+    void theTurnShowsInDegreesASecondFromTurnRateAndMassTogether() {
+        // 2400 x 1.5 / 80 = 45 degrees a second, a basic Ship's.
+        assertEquals(45.0, StatDelta.TurnLimits.DEFAULT.degreesPerSecond(ship(80f, 1.5f)), 1e-6);
+        StatDelta.Row heavier = turn(StatDelta.between(ship(80f, 1.5f), ship(120f, 1.5f)));
+        assertEquals(45.0, heavier.before(), 1e-6);
+        assertEquals(30.0, heavier.after(), 1e-6, "the same turn rate swings more mass slower");
+        assertFalse(heavier.better());
+        assertTrue(turn(StatDelta.between(ship(80f, 1.5f), ship(80f, 2.5f))).better(), "a gyro's turn rate turns it faster");
+        StatDelta.Row capped = turn(StatDelta.between(ship(80f, 1.5f), ship(80f, 2.5f), new StatDelta.TurnLimits(2400, 6, 60)));
+        assertEquals(60.0, capped.after(), 1e-6, "the config's fastest turn holds");
+    }
+
+    @Test
+    void aBodyBelowTheShipHasNoTurnRow() {
+        assertTrue(StatDelta.between(stats(1f, 0.03, 12f), stats(2f, 0.03, 12f)).stream().noneMatch(r -> r.key().equals("turn")),
+                "a Drone faces where it looks");
+        // A frame swap from a Mech to a Ship has a turn speed after but none before: no "Infinity > 45" row.
+        assertTrue(StatDelta.between(stats(80f, 0.03, 12f), ship(80f, 1.5f)).stream().noneMatch(r -> r.key().equals("turn")),
+                "a Mech becoming a Ship");
+    }
+
+    private static StatDelta.Row turn(List<StatDelta.Row> rows) {
+        return rows.stream().filter(r -> r.key().equals("turn")).findFirst().orElseThrow(() -> new AssertionError("no turn row in " + rows));
     }
 
     @Test

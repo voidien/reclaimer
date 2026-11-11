@@ -21,3 +21,5 @@ The exhibits of this wing ([README](README.md)). `ExhibitsListedTest` fails if a
 | 14 | `crusher` | 1 | The crusher rig: two wheels on their own motors over a Depot, a hopper and chest on top feeding them | the inputs of our crushing recipes |
 | 15 | `deployer` | 1 | The deployer rig: a Deployer over a Depot | the inputs of our deploying recipes |
 | 16 | `assembly` | 2 | A Sequenced Assembly line made from the Zero-G Precision Frame's recipe with the assembly rig's blocks: a belt under a Deployer or Press per step of each loop, onto a Depot, so a frame is made in one pass (the rig as it is if the recipe is gone) | the base and every part for four frames |
+| 18 | `solar_power` | 1 | Three touching Solar Panels lighting a Hull Lamp they touch, and a Solar Tracker and a Mk II, each on two shafts to a stressometer; no motor, sunlight runs it as soon as it is built | Create goggles |
+| 19 | `steam_turbine` | 1 | The Steam Turbine on two shafts to a stressometer, a chest over a hopper feeding it ice and fuel; idle until they go in | 64 Raw Ice Shards, 32 Carbon Flakes, Create goggles |

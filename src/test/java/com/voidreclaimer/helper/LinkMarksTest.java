@@ -1,6 +1,7 @@
 package com.voidreclaimer.helper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -50,6 +51,15 @@ class LinkMarksTest {
         HelperLinks collector = HelperLinks.EMPTY.withCollect(C);
         assertEquals(Optional.of(C), LinkMarks.heading(collector, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.TO_POINT));
         assertEquals(Optional.empty(), LinkMarks.heading(collector, Ferry.Phase.IDLE, Mining.Phase.IDLE, Collecting.Phase.TO_OWNER));
+    }
+
+    @Test
+    void theClientKnowsATripToChargeOnlyByTheMark() {
+        assertTrue(HelperStatus.GOING_HOME.onTripToCharge());
+        assertTrue(HelperStatus.CHARGING.onTripToCharge());
+        for (HelperStatus job : java.util.List.of(HelperStatus.IDLE, HelperStatus.WORKING, HelperStatus.WAITING, HelperStatus.BLOCKED)) {
+            assertFalse(job.onTripToCharge(), job + " is the job's, not a trip to charge");
+        }
     }
 
     @Test

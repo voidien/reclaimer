@@ -55,6 +55,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.LAUNCH_CONTROLLER.get(), launchController);
         simpleBlock(ModBlocks.LAUNCH_PAD.get(), models().getBuilder("launch_pad").texture("particle", modLoc("block/launch_controller_side")));
         machine(ModBlocks.QUANTUM_RECEIVER.get(), "quantum_receiver");
+        machine(ModBlocks.SOLAR_TRACKER.get(), "solar_tracker");
+        machine(ModBlocks.SOLAR_TRACKER_MK2.get(), "solar_tracker_mk2");
+        machine(ModBlocks.STEAM_TURBINE.get(), "steam_turbine");
+        // A half-height panel: cells on top, a metal frame round the sides and under it.
+        var panel = models().slab("solar_panel", modLoc("block/solar_panel_side"), modLoc("block/solar_panel_bottom"), modLoc("block/solar_panel_top"));
+        simpleBlock(ModBlocks.SOLAR_PANEL.get(), panel);
+        simpleBlockItem(ModBlocks.SOLAR_PANEL.get(), panel);
         simpleBlockWithItem(ModBlocks.PAYLOAD_CHAMBER.get(), cubeAll(ModBlocks.PAYLOAD_CHAMBER.get()));
         simpleBlockWithItem(ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), cubeAll(ModBlocks.MAGNETIC_BARREL_NOZZLE.get()));
         simpleBlockWithItem(ModBlocks.PORTAL_FRAME.get(), cubeAll(ModBlocks.PORTAL_FRAME.get()));
@@ -95,6 +102,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var gravityLit = models().cubeBottomTop("gravity_generator_lit", modLoc("block/gravity_generator_side"), modLoc("block/gravity_generator_back"), modLoc("block/gravity_generator_face_lit"));
         directionalBlock(ModBlocks.GRAVITY_GENERATOR.get(), state -> state.getValue(com.voidreclaimer.station.GravityGeneratorBlock.LIT) ? gravityLit : gravity);
         simpleBlockItem(ModBlocks.GRAVITY_GENERATOR.get(), gravity);
+        var mass = models().cubeAll("artificial_mass", modLoc("block/artificial_mass"));
+        var massLit = models().cubeAll("artificial_mass_lit", modLoc("block/artificial_mass_lit"));
+        getVariantBuilder(ModBlocks.ARTIFICIAL_MASS.get()).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? massLit : mass).build(), com.voidreclaimer.station.ArtificialMassBlock.POWERED);
+        simpleBlockItem(ModBlocks.ARTIFICIAL_MASS.get(), mass);
         var uplinkSeat = models().cubeBottomTop("uplink_seat", modLoc("block/station_core_side"), modLoc("block/station_core_bottom"), modLoc("block/station_core_top"));
         simpleBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockItem(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
@@ -263,6 +275,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));
+        simpleBlockWithItem(ModBlocks.DENSE_CORE.get(), cubeAll(ModBlocks.DENSE_CORE.get()));
     }
 
     /** A light strip's model: a panel 2 px thick on the floor, its face up, its edges in hull plate. */

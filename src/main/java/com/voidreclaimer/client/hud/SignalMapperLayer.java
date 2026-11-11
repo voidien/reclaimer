@@ -46,10 +46,19 @@ public final class SignalMapperLayer {
         heardAt = mc.level == null ? 0 : mc.level.getGameTime();
     }
 
+    /** How far the map reaches in from the screen's right edge, in the corner's frame ({@link HudScale#topRight}); 0 while it doesn't show. */
+    static int width(Minecraft mc) {
+        return shown(mc) && (texture != null || waiting != null) ? WIDTH : 0;
+    }
+
+    private static boolean shown(Minecraft mc) {
+        return !mc.options.hideGui && com.voidreclaimer.ClientConfig.SIGNAL_MAP.get() && mc.level != null && mc.getCameraEntity() instanceof Player player && SignalMapper.has(player)
+                && Math.abs(mc.level.getGameTime() - heardAt) <= STALE_TICKS && WeatherScramble.of(mc.level) <= 0f;
+    }
+
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || !com.voidreclaimer.ClientConfig.SIGNAL_MAP.get() || mc.level == null || !(mc.getCameraEntity() instanceof Player player) || !SignalMapper.has(player)
-                || Math.abs(mc.level.getGameTime() - heardAt) > STALE_TICKS || WeatherScramble.of(mc.level) > 0f) {
+        if (!shown(mc)) {
             return;
         }
         SignalMapperPayload next = waiting;

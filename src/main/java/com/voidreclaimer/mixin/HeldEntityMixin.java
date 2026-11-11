@@ -6,6 +6,7 @@ import com.voidreclaimer.space.hold.Holds;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -43,6 +44,14 @@ abstract class HeldEntityMixin implements HeldEntity {
         }
     }
 
+    /** A held body saves its hold with it, as it is now ({@link Holds#beforeSave}). */
+    @Inject(method = "saveWithoutId", at = @At("HEAD"))
+    private void void_reclaimer$saveHold(net.minecraft.nbt.CompoundTag tag, CallbackInfoReturnable<net.minecraft.nbt.CompoundTag> cir) {
+        if (void_reclaimer$hold != null) {
+            Holds.beforeSave((Entity) (Object) this);
+        }
+    }
+
     /** A teleport on purpose (a command, chorus fruit) takes a held body out of its frame ({@link Holds#teleported}). */
     @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"))
     private void void_reclaimer$teleportHeld(double x, double y, double z, CallbackInfo ci) {
@@ -53,6 +62,37 @@ abstract class HeldEntityMixin implements HeldEntity {
             "changeDimension(Lnet/minecraft/world/level/portal/DimensionTransition;)Lnet/minecraft/world/entity/Entity;"}, at = @At("HEAD"))
     private void void_reclaimer$teleportHeldTo(CallbackInfoReturnable<?> cir) {
         Holds.teleported((Entity) (Object) this);
+    }
+
+    /** A held body's eyes are along its frame's up (plan step 2.5), so the crosshair, reach and use go from where it looks. */
+    @Inject(method = {"getEyePosition()Lnet/minecraft/world/phys/Vec3;", "getEyePosition(F)Lnet/minecraft/world/phys/Vec3;"}, at = @At("RETURN"),
+            cancellable = true)
+    private void void_reclaimer$eyesOfHeld(CallbackInfoReturnable<Vec3> cir) {
+        if (void_reclaimer$hold != null) {
+            cir.setReturnValue(cir.getReturnValue().add(Holds.eyeShift((Entity) (Object) this)));
+        }
+    }
+
+    /** A held body's box stands along its frame's up ({@link Holds#worldBox}): what others push, pick and touch. */
+    @Inject(method = "makeBoundingBox", at = @At("HEAD"), cancellable = true)
+    private void void_reclaimer$boxOfHeld(CallbackInfoReturnable<AABB> cir) {
+        if (void_reclaimer$hold != null) {
+            AABB box = Holds.worldBox((Entity) (Object) this);
+            if (box != null) {
+                cir.setReturnValue(box);
+            }
+        }
+    }
+
+    /** A held body suffocates in its ship's blocks at its eyes in the frame, not in the world's at its world-upright eyes. */
+    @Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
+    private void void_reclaimer$wallOfHeld(CallbackInfoReturnable<Boolean> cir) {
+        if (void_reclaimer$hold != null && !((Entity) (Object) this).noPhysics) {
+            Boolean in = Holds.inWall((Entity) (Object) this);
+            if (in != null) {
+                cir.setReturnValue(in);
+            }
+        }
     }
 
     /** A held body's light is read at its eyes along its frame's up ({@link Holds#eyes}), not at its world-upright eye height. */

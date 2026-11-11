@@ -36,6 +36,15 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<SectionStats>> SECTION = COMPONENTS.registerComponentType("section",
             builder -> builder.persistent(SectionStats.CODEC).networkSynchronized(SectionStats.STREAM_CODEC));
 
+    /**
+     * A part that came with a new starter body, and which one: the player's starter issue number ({@code body.IssuedParts}). A wreck leaves
+     * it out, and it fits only a body of the issue it came with. Saved before the number as an empty mark, which reads as issue 0.
+     */
+    public static final Supplier<DataComponentType<Integer>> ISSUED = COMPONENTS.registerComponentType("issued",
+            builder -> builder.persistent(com.mojang.serialization.Codec.withAlternative(com.mojang.serialization.Codec.INT,
+                            net.minecraft.util.Unit.CODEC.xmap(unit -> 0, number -> net.minecraft.util.Unit.INSTANCE)))
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+
     /** A body section's condition, 1 (new) to 0 (worn out); absent means new. See {@code body.Wear}. */
     public static final Supplier<DataComponentType<Float>> CONDITION = COMPONENTS.registerComponentType("condition",
             builder -> builder.persistent(Codec.floatRange(0f, 1f)).networkSynchronized(ByteBufCodecs.FLOAT));

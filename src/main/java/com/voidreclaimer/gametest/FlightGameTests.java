@@ -55,6 +55,29 @@ public final class FlightGameTests {
         }
     }
 
+    /** {@code debug still} stops a player, remembers it is held, and lets it go again; with no word it flips. The hold itself is the client's. */
+    @GameTest(template = "empty")
+    public static void debugStillStopsAndHoldsAPlayer(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 199_500.5, 80, 0.5);
+        try {
+            var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+            player.setDeltaMovement(0.3, 0.0, 0.2);
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug still");
+            helper.assertTrue(com.voidreclaimer.debug.DebugStill.isStill(player), "debug still did not hold the player");
+            helper.assertTrue(player.getDeltaMovement().lengthSqr() == 0.0, "debug still left the player moving: " + player.getDeltaMovement());
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug still on");
+            helper.assertTrue(com.voidreclaimer.debug.DebugStill.isStill(player), "debug still on let a held player go");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug still");
+            helper.assertTrue(!com.voidreclaimer.debug.DebugStill.isStill(player), "a second debug still did not let the player go");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug still off");
+            helper.assertTrue(!com.voidreclaimer.debug.DebugStill.isStill(player), "debug still off held the player");
+            helper.succeed();
+        } finally {
+            com.voidreclaimer.debug.DebugStill.set(player, false);
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty")
     public static void sunlightChargesInOpenSpace(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 20_000.5, 80, 0.5);
@@ -101,6 +124,36 @@ public final class FlightGameTests {
                 space.setChunkForced(center.getX() >> 4, center.getZ() >> 4, false);
             }
         });
+    }
+
+    /**
+     * Rolled, a body thrusts along the axes its screen shows (held bodies, plan step 2.10): rolled 90 degrees right, Space pushes toward the
+     * body's old right and the strafe-right key toward its old down, through the real step.
+     */
+    @GameTest(template = "empty")
+    public static void aRolledBodyThrustsAlongItsRolledAxes(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 66_500.5, 80, 0.5);
+        try {
+            player.setYRot(0f);
+            player.setXRot(0f);
+            FlightInput up = FlightInput.of(false, false, false, false, true, false);
+            FlightInput right = FlightInput.of(false, false, false, true, false, false);
+            Vec3 level = ThrusterFlight.step(player, Vec3.ZERO, up);
+            helper.assertTrue(level.y > 0.0 && Math.abs(level.x) < 1.0e-6, "level, Space pushed " + level);
+            // Looking south (+Z), the body's right is -X.
+            player.setData(ModAttachments.FLIGHT_ROLL, 90f);
+            Vec3 rolledUp = ThrusterFlight.step(player, Vec3.ZERO, up);
+            Vec3 rolledRight = ThrusterFlight.step(player, Vec3.ZERO, right);
+            helper.assertTrue(rolledUp.x < 0.0 && Math.abs(rolledUp.y) < 1.0e-6 && Math.abs(rolledUp.z) < 1.0e-6,
+                    "rolled right, Space pushed " + rolledUp);
+            helper.assertTrue(rolledRight.y < 0.0 && Math.abs(rolledRight.x) < 1.0e-6 && Math.abs(rolledRight.z) < 1.0e-6,
+                    "rolled right, strafe right pushed " + rolledRight);
+            helper.assertTrue(Math.abs(rolledUp.length() - level.length()) < 1.0e-6, "the roll changed the thrust's size: " + level + " to " + rolledUp);
+            VoidReclaimer.LOGGER.info("ROLL thrust: level up {}, rolled up {}, rolled right {}", level, rolledUp, rolledRight);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
     }
 
     /** Keys held before a dimension change may be let go during the load, and the client would never say so. */
@@ -158,6 +211,60 @@ public final class FlightGameTests {
             Vec3 free = ThrusterFlight.step(player, drift, forward);
             helper.assertTrue(free.x - trimmed.x > stats.brakeDeceleration() / 2.0, "the drift was not braked: " + trimmed + " and " + free);
             helper.assertTrue(trimmed.z > 0.0 && free.z > 0.0, "the thrust went: " + trimmed + " and " + free);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** {@code debug thrusters on|off} sets the thruster switch as X does, with no key: a Mech stops flying and flies again. */
+    @GameTest(template = "empty")
+    public static void debugThrustersSetsTheSwitch(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 24_700.5, 80, 0.5);
+        try {
+            setEnergy(player, 50f);
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+            var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+            helper.assertTrue(ThrusterFlight.isActive(player), "a Mech in zero-G does not fly");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug thrusters off");
+            helper.assertTrue(player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && !ThrusterFlight.isActive(player), "debug thrusters off left the Mech flying");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug thrusters off");
+            helper.assertTrue(player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff(), "debug thrusters off twice switched them on: it sets, it does not toggle");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug thrusters on");
+            helper.assertTrue(!player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && ThrusterFlight.isActive(player), "debug thrusters on left the Mech walking");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /**
+     * X on foot (the thruster switch, held bodies plan step 4.1): a Mech that switched its thrusters off does not fly in zero-G and cannot
+     * engage them, and on again it flies; and so does a Drone, which then only drifts (every body has the switch, the owner's answer of
+     * 2026-11-11).
+     */
+    @GameTest(template = "empty")
+    public static void aMechAndADroneSwitchTheirThrustersOff(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 24_500.5, 80, 0.5);
+        try {
+            setEnergy(player, 50f);
+            var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
+            helper.assertTrue(ThrusterFlight.isActive(player), "a Drone in zero-G does not fly");
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && ThrusterFlight.switchedOff(player),
+                    "X did not switch a Drone's thrusters off");
+            helper.assertTrue(!ThrusterFlight.isActive(player), "a Drone with its thrusters off still flies");
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(ThrusterFlight.isActive(player), "a Drone with its thrusters back on does not fly");
+
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+            helper.assertTrue(ThrusterFlight.isActive(player) && ThrusterFlight.engagedNext(player, false), "a Mech in zero-G does not fly");
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff(), "X did not switch the Mech's thrusters off");
+            helper.assertTrue(!ThrusterFlight.isActive(player), "a Mech with its thrusters off still flies");
+            helper.assertTrue(!ThrusterFlight.canEngage(player) && !ThrusterFlight.engagedNext(player, true), "Space engages thrusters that are switched off");
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(ThrusterFlight.isActive(player) && ThrusterFlight.engagedNext(player, false), "a Mech with its thrusters back on does not fly");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

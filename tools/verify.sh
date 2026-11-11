@@ -81,6 +81,12 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(datagen_cache|test_datagen_cache)'; then
     run datagen-cache python3 tools/test_datagen_cache.py
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(light|test_light)'; then
+    run light bash tools/test_light.sh
+fi
+if [ "${1:-}" = "all" ] || touches '^tools/(gametest-warm|heavy|test_warm_weight)'; then
+    run warm-weight bash tools/test_warm_weight.sh
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(fault|test_fault)'; then
     run fault python3 tools/test_fault.py
 fi

@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-180 rows, with the 16 envelope colours as one and shells at the default price. 88 open in survival today.
+183 rows, with the 16 envelope colours as one and shells at the default price. 90 open in survival today.
 
 ## Replicator
 
@@ -63,6 +63,8 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `tether_anchor` | Tether Anchor | blocks | 15 / 5 / 0 / 0 | 20 s |  |  |  |
 | `viewport` | Viewport x4 | blocks | 2 / 4 / 0 / 0 | 20 s |  |  |  |
 | `brass_trim` | Brass Trim | parts | 5 / 0 / 0 / 0 | 10 s |  | 1 |  |
+| `compact_gyro` | Compact Gyro | parts | 30 / 25 / 0 / 10 | 60 s |  | 1 |  |
+| `mag_boots` | Mag Boots | parts | 40 / 30 / 0 / 0 | 60 s |  | 1 |  |
 
 ### Diversified
 
@@ -123,7 +125,7 @@ Gather 200 dust of one kind
 | `charging_pad` | Charging Pad (needs Forge Energy) | tools | 15 / 10 / 5 / 15 | 30 s |  |  |  |
 | `helper_drone` | Helper Drone | tools | 60 / 40 / 10 / 40 | 90 s |  |  |  |
 | `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |
-| `mech_shell_parts` | Remote Shell: Mech | tools | 190 / 130 / 30 / 55 | 240 s |  |  |  |
+| `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |
 
 ### Cutting Torch schematic
 
@@ -179,9 +181,10 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Tier | Body |
 |---|---|---|---|---|---|---|---|
+| `artificial_mass` | Artificial Mass | blocks | 120 / 40 / 20 / 40 | 120 s | 2 Dense Core |  |  |
 | `chemical_thruster` | Chemical Thruster | blocks | 60 / 40 / 30 / 40 | 40 s |  |  |  |
 | `docking_clamp` | Docking Clamp | blocks | 40 / 30 / 10 / 60 | 60 s |  |  |  |
-| `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s |  |  |  |
+| `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |
 | `helm` | Helm | blocks | 40 / 30 / 20 / 50 | 60 s |  |  |  |
 | `ion_thruster` | Ion Thruster | blocks | 50 / 50 / 40 / 30 | 40 s |  |  |  |
 | `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 90 / 65 / 20 / 70 | 60 s |  |  |  |

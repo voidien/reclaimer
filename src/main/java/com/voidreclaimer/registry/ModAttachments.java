@@ -26,6 +26,13 @@ public final class ModAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, VoidReclaimer.MOD_ID);
 
+    /**
+     * A held body's hold, saved with it (held bodies, plan step 1.9): written as the body saves, gone when it is let go. A body loaded
+     * with one waits for its ship and is held again where its feet were on it ({@code space.hold.Holds}). Not kept on death, not synced.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.space.hold.SavedHold>> SAVED_HOLD = ATTACHMENT_TYPES.register("saved_hold",
+            () -> AttachmentType.<com.voidreclaimer.space.hold.SavedHold>builder(() -> null).serialize(com.voidreclaimer.space.hold.SavedHold.CODEC).build());
+
     /** Per-player energy. Persisted, kept on death, and synced only to the owning player. */
     public static final Supplier<AttachmentType<EnergyData>> ENERGY = ATTACHMENT_TYPES.register("energy",
             () -> AttachmentType.builder(EnergyData::createDefault)
@@ -38,7 +45,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<com.voidreclaimer.body.BodyTurning.State>> BODY_TURN = ATTACHMENT_TYPES.register("body_turn",
             () -> AttachmentType.builder(() -> com.voidreclaimer.body.BodyTurning.State.NONE).build());
 
-    /** Where the server last heard a big body points, while it lags its view. Not saved. Synced to everyone but its own client, which flies it. */
+    /**
+     * Where the server last heard a big body points while it lags its view, and its view's flight roll while it doesn't, so the server's
+     * boxes roll with it. Not saved. Synced to everyone but its own client, which flies it.
+     */
     public static final Supplier<AttachmentType<com.voidreclaimer.body.BodyTurning.Heard>> BODY_HEARD = ATTACHMENT_TYPES.register("body_heard",
             () -> AttachmentType.builder(() -> com.voidreclaimer.body.BodyTurning.Heard.NONE)
                     .sync((holder, to) -> holder != to, com.voidreclaimer.body.BodyTurning.Heard.STREAM_CODEC)
@@ -58,6 +68,23 @@ public final class ModAttachments {
      */
     public static final Supplier<AttachmentType<FlightInput>> FLIGHT_INPUT = ATTACHMENT_TYPES.register("flight_input",
             () -> AttachmentType.builder(() -> FlightInput.NONE).build());
+
+    /**
+     * A flying body's roll about its look, in degrees, positive to the right (held bodies, plan step 2.10; {@link
+     * com.voidreclaimer.flight.FlightAttitude}). Transient, neither saved nor synced: flight runs on the client, which sets it from the roll
+     * keys, and a big body's client tells the server its roll (body_heard), so the server's boxes roll with it. Thrust goes along the rolled axes ({@link
+     * com.voidreclaimer.flight.ThrusterFlight#attitude}).
+     */
+    public static final Supplier<AttachmentType<Float>> FLIGHT_ROLL = ATTACHMENT_TYPES.register("flight_roll",
+            () -> AttachmentType.builder(() -> 0f).build());
+
+    /**
+     * Transient, client only: whether the mouse turns this big body itself, no faster than it can turn (client config
+     * {@code camera.craftMouseTurn}, {@code client/input/ClientFlightRoll}), so its heading goes straight to its view with no easing
+     * ({@link com.voidreclaimer.body.BodyTurning#turn}). Neither saved nor synced: the flying client turns the body and tells the server.
+     */
+    public static final Supplier<AttachmentType<Boolean>> DIRECT_TURN = ATTACHMENT_TYPES.register("direct_turn",
+            () -> AttachmentType.builder(() -> false).build());
 
     /** Transient: how an Afterburner stands, synced to the owning player, whose top speed depends on it. */
     public static final Supplier<AttachmentType<com.voidreclaimer.flight.AfterburnerState>> AFTERBURNER = ATTACHMENT_TYPES.register("afterburner",
@@ -99,6 +126,25 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<DustFieldSeed>> DUST_FIELD_SEED = ATTACHMENT_TYPES.register("dust_field_seed",
             () -> AttachmentType.builder(() -> new DustFieldSeed(0L))
                     .sync(DustFieldSeed.STREAM_CODEC)
+                    .build());
+
+    /**
+     * Deep space level only: the world seed its asteroids come from, synced to every client in that level so both sides know where the
+     * big rocks are and work out their gravity alike ({@code space.NaturalFields}). Not saved: set again on load.
+     */
+    public static final Supplier<AttachmentType<Long>> ASTEROID_SEED = ATTACHMENT_TYPES.register("asteroid_seed",
+            () -> AttachmentType.builder(() -> 0L)
+                    .sync(net.minecraft.network.codec.ByteBufCodecs.VAR_LONG)
+                    .build());
+
+    /**
+     * Deep space level only: how much is left of each big asteroid that has been mined, which scales its gravity
+     * ({@code space.NaturalFields}). Saved with the level and synced to every client in it.
+     */
+    public static final Supplier<AttachmentType<com.voidreclaimer.space.RockWear>> ROCK_WEAR = ATTACHMENT_TYPES.register("rock_wear",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.space.RockWear.NONE)
+                    .serialize(com.voidreclaimer.space.RockWear.CODEC)
+                    .sync(com.voidreclaimer.space.RockWear.STREAM_CODEC)
                     .build());
 
     /** Deep space level only: whether this world has the starter nebula, fixed on first load. Saved, server-only. */
@@ -334,12 +380,31 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, net.minecraft.network.codec.ByteBufCodecs.FLOAT)
                     .build());
 
+    /**
+     * How many starter bodies the player has been issued since the first: raised each time the main body is wrecked and a new one
+     * issued ({@code body.IssuedParts#issueStarter}). An issued part fits only a body of its own issue. Kept on death, and the owner's
+     * client hears it, for the tooltip of a part from an old body.
+     */
+    public static final Supplier<AttachmentType<Integer>> STARTER_ISSUE = ATTACHMENT_TYPES.register("starter_issue",
+            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath()
+                    .sync((holder, to) -> holder == to, net.minecraft.network.codec.ByteBufCodecs.VAR_INT)
+                    .build());
+
     public static final Supplier<AttachmentType<BodyData>> BODY = ATTACHMENT_TYPES.register("body",
-            () -> AttachmentType.builder(Bodies::starter)
+            () -> AttachmentType.builder(() -> Bodies.starter())
                     .serialize(BodyData.CODEC)
                     .copyOnDeath()
                     // Everyone who can see the player gets the body, to draw it on the model.
                     .sync((holder, to) -> true, BodyData.STREAM_CODEC)
+                    .build());
+
+    /**
+     * A level's test black hole ({@code debug/DebugAttractor}): none, or one point that pulls ships. Saved with the level, so an orbit
+     * set up in the orbit scene survives a restart, until {@code debug attractor clear}. A list so the empty default needs no marker.
+     */
+    public static final Supplier<AttachmentType<java.util.List<com.voidreclaimer.debug.DebugAttractor.Attractor>>> DEBUG_ATTRACTOR = ATTACHMENT_TYPES.register("debug_attractor",
+            () -> AttachmentType.<java.util.List<com.voidreclaimer.debug.DebugAttractor.Attractor>>builder(() -> java.util.List.of())
+                    .serialize(com.voidreclaimer.debug.DebugAttractor.Attractor.CODEC.listOf())
                     .build());
 
     private ModAttachments() {}

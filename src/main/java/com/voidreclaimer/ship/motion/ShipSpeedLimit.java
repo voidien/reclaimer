@@ -14,6 +14,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.joml.Vector3d;
 
 /**
@@ -63,6 +64,12 @@ public final class ShipSpeedLimit {
 
     /** For {@code shipSpeedLimitBench} only: off while it measures what passes through a wall with no limit. */
     public static volatile boolean measuring;
+
+    /** A bench that stopped partway can't leave the limit off for the next world opened. */
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        measuring = false;
+    }
 
     /**
      * {@code ship}'s own limit now, in blocks a second: config {@code ships.speedLimit} unless an addon gave it another

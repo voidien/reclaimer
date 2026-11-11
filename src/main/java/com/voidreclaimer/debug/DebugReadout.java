@@ -155,8 +155,9 @@ public final class DebugReadout {
         }
         com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(entity);
         if (hold != null) {
-            lines.add("  held in ship " + hold.ship.toString().substring(0, 8) + ", up " + hold.up.getName() + ", " + (hold.grounded ? "standing" : "in the air")
-                    + ", pull " + two(hold.pull / com.voidreclaimer.space.GravityField.NORMAL) + " g, feet " + vec(hold.feet) + " on the ship, " + (hold.byRule ? "by a field" : "by hand"));
+            lines.add("  held in " + (com.voidreclaimer.space.hold.Holds.isWorld(hold.ship) ? "the world" : "ship " + hold.ship.toString().substring(0, 8)) + ", up " + hold.up.getName()
+                    + (hold.exactUp.distanceToSqr(com.voidreclaimer.space.hold.HoldRule.axis(hold.up)) > 1.0E-12 ? " (exactly " + vec(hold.exactUp) + ")" : "") + ", " + (hold.grounded ? "standing" : "in the air")
+                    + ", pull " + two(hold.pull / com.voidreclaimer.space.GravityField.NORMAL) + " g, feet " + vec(hold.feet) + " in its frame, " + (hold.byRule ? "by a field" : "by hand"));
         }
         lines.add("  data " + entity.saveWithoutId(new CompoundTag()));
         return lines;
@@ -192,8 +193,8 @@ public final class DebugReadout {
                 + (com.voidreclaimer.space.hold.Holds.walksInFrame(player) ? ", walks in a frame" : ", flies in a frame"));
         com.voidreclaimer.space.hold.Hold held = com.voidreclaimer.space.hold.Holds.of(player);
         if (held != null) {
-            lines.add("  held in ship " + held.ship.toString().substring(0, 8) + ", up " + held.up.getName() + ", " + (held.grounded ? "standing" : "in the air")
-                    + ", feet " + vec(held.feet) + " on the ship, " + held.corrections + " moves sent back");
+            lines.add("  held in " + (com.voidreclaimer.space.hold.Holds.isWorld(held.ship) ? "the world" : "ship " + held.ship.toString().substring(0, 8)) + ", up " + held.up.getName() + ", " + (held.grounded ? "standing" : "in the air")
+                    + ", feet " + vec(held.feet) + " in its frame, " + held.corrections + " moves sent back");
         }
         var frame = com.voidreclaimer.flight.ShipFrame.ship(player);
         if (frame != null) {

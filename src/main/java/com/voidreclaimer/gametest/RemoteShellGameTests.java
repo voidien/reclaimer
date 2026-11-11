@@ -130,6 +130,46 @@ public final class RemoteShellGameTests {
         });
     }
 
+    /**
+     * The Mech declares its basic body in its data, core and all (the owner's answer of 2026-11-11): it is the body the preset
+     * command gives, its core is high enough for its own parts, and every limb that comes off goes back on. Under a Mk I core
+     * its tier 2 limbs came off and stayed off, in a Mech shell too.
+     */
+    @GameTest(template = "empty")
+    public static void theMechsBasicBodyIsInItsDataAndTakesItsLimbsBack(GameTestHelper helper) {
+        net.minecraft.core.RegistryAccess access = helper.getLevel().registryAccess();
+        Chassis mech = access.registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).get(com.voidreclaimer.body.BuiltinBodies.MECH);
+        com.voidreclaimer.body.BodyData declared = Bodies.basic(mech);
+        helper.assertTrue(declared != null, "the Mech's data declares no basic body");
+        ItemStack shell = new ItemStack(ModItems.MECH_SHELL.get());
+        com.voidreclaimer.body.BodyData unfolded = com.voidreclaimer.link.RemoteShellItem.bodyOf(shell, access);
+        com.voidreclaimer.body.BodyData preset = Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH);
+        for (com.voidreclaimer.body.BodyData other : List.of(unfolded, preset)) {
+            helper.assertTrue(declared.sections().keySet().equals(other.sections().keySet()),
+                    "sections " + declared.sections().keySet() + " against " + other.sections().keySet());
+            declared.sections().forEach((socket, stack) -> helper.assertTrue(ItemStack.matches(stack, other.section(socket)),
+                    socket + " holds " + stack + " against " + other.section(socket)));
+            helper.assertTrue(declared.modules().keySet().equals(other.modules().keySet()),
+                    "modules " + declared.modules().keySet() + " against " + other.modules().keySet());
+            declared.modules().forEach((mount, stack) -> helper.assertTrue(ItemStack.matches(stack, other.modules().get(mount)),
+                    mount + " holds " + stack + " against " + other.modules().get(mount)));
+        }
+        com.voidreclaimer.body.BodyView view = Bodies.preview(declared, access);
+        int limbs = 0;
+        for (String socket : declared.sections().keySet()) {
+            if (socket.equals(declared.coreSocket())) {
+                continue;
+            }
+            ItemStack limb = declared.section(socket);
+            com.voidreclaimer.body.BodyData without = com.voidreclaimer.body.BodyRules.removeSection(view, socket).body();
+            com.voidreclaimer.body.BodyRules.Check check = com.voidreclaimer.body.BodyRules.canInstallSection(Bodies.preview(without, access), socket, limb);
+            helper.assertTrue(check == com.voidreclaimer.body.BodyRules.Check.OK, socket + " came off and will not go back on: " + check);
+            limbs++;
+        }
+        helper.assertTrue(limbs >= 15, "only " + limbs + " limbs were tried");
+        helper.succeed();
+    }
+
     private static Chassis tripod(ServerPlayer player) {
         return player.registryAccess().registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS)
                 .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod"));

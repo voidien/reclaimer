@@ -69,6 +69,14 @@ public final class OrbitState {
         }
     }
 
+    /**
+     * Whether the mouse swings the camera instead of turning the body: the orbit toggle in third person, or the Free Look key held in
+     * any view, first person too. Never under a screen.
+     */
+    public static boolean swings(boolean thirdPerson, boolean on, boolean freeLook, boolean screen) {
+        return !screen && (freeLook || (thirdPerson && on));
+    }
+
     /** Scroll steps: positive zooms in. Each step changes the distance by 15%. */
     public void scroll(double steps) {
         zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, (float) (zoom * Math.pow(0.85, steps))));

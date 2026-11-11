@@ -1,6 +1,7 @@
 package com.voidreclaimer.space.hold;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.BodyBoxes;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
@@ -64,11 +65,65 @@ public final class Holds {
         return of(entity) != null;
     }
 
+    /** A held entity's up in the world, a unit vector by its ship's pose this tick; null when it isn't held or its ship isn't here. */
+    public static Vec3 worldUp(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        org.joml.Vector3d up = pose.orientation().transform(com.voidreclaimer.ship.Ships.unit(hold.up));
+        return new Vec3(up.x, up.y, up.z);
+    }
+
+    /**
+     * Where a parked big body points in the world, by its ship's pose this tick: the turn its boxes stand by in the frame
+     * ({@link BigBoxes#turn}) carried out by the ship's own, as the heading a flying body has. Null for anything not parked, or whose
+     * ship isn't here. What draws it and what collides with it ask this, so both see it where it stands on a ship that turns.
+     */
+    @Nullable
+    public static com.voidreclaimer.body.BodyHeading parkedHeading(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null || !hold.big() ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        return com.voidreclaimer.body.BodyHeading.of(new org.joml.Quaterniond(pose.orientation()).mul(BigBoxes.turn(FrameLook.basis(hold.up), hold.yaw)),
+                entity.getYRot());
+    }
+
     /** Holds {@code entity} in {@code ship}'s frame with {@code up} as up there, pulled toward the surface by {@code pull}. */
     public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull) {
-        Pose3dc pose = ship.logicalPose();
-        Hold hold = new Hold(ship.getUniqueId(), up, pull, pose.transformPositionInverse(entity.position()));
-        hold.velocity = relativeSpeed(entity, ship);
+        return hold(entity, ship, up, pull, HoldRule.axis(up));
+    }
+
+    /** Holds {@code entity} as {@link #hold(Entity, SubLevel, Direction, double)} does, with {@code exact} its up exactly ({@link Hold#exactUp}). */
+    public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull, Vec3 exact) {
+        return hold(entity, ship.getUniqueId(), ship.logicalPose(), up, pull, exact, false);
+    }
+
+    /**
+     * Holds a big body parked in {@code ship}'s frame (plan step 6.1b): flat on the face {@code up}, pointing the way it points now laid
+     * onto that face ({@link Hold#yaw}), moved by its several hit boxes ({@link BigBoxes#stand}) and never walking. A body with no hit
+     * boxes of its own is held as {@link #hold(Entity, SubLevel, Direction, double)} holds it.
+     */
+    public static Hold holdParked(Entity entity, SubLevel ship, Direction up, double pull) {
+        return hold(entity, ship.getUniqueId(), ship.logicalPose(), up, pull, HoldRule.axis(up), true);
+    }
+
+    /**
+     * Holds {@code entity} in the world's own frame ({@link #WORLD}, plan step 3.3) with {@code up} as up, pulled toward the surface by
+     * {@code pull}, and {@code exact} its up exactly: among the world's blocks, standing along any of their faces.
+     */
+    public static Hold holdInWorld(Entity entity, Direction up, double pull, Vec3 exact) {
+        return hold(entity, WORLD, WORLD_POSE, up, pull, exact, false);
+    }
+
+    private static Hold hold(Entity entity, UUID frame, Pose3dc pose, Direction up, double pull, Vec3 exact, boolean parked) {
+        Hold hold = new Hold(frame, up, pull, pose.transformPositionInverse(entity.position()));
+        hold.yaw = parked ? parkedYaw(entity, pose, up) : Float.NaN;
+        hold.exactUp = HoldRule.unitOr(exact, up);
+        hold.velocity = relativeSpeed(entity, frame, pose);
         // The speed it has now is the one just taken into the frame, not a knock to add again.
         hold.writtenSpeed = entity.getDeltaMovement();
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
@@ -77,10 +132,76 @@ public final class Holds {
         return hold;
     }
 
-    /** {@code entity}'s speed relative to the part of {@code ship} where it is, in the ship's coordinates. */
-    private static Vec3 relativeSpeed(Entity entity, SubLevel ship) {
-        Vec3 shipSpeed = com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
-        return ship.logicalPose().transformNormalInverse(entity.getDeltaMovement().subtract(shipSpeed));
+    /**
+     * The yaw a big body parks at on the face {@code up} of a frame: the way it points now, laid onto that face ({@link BigBoxes#yaw});
+     * NaN for anything with no hit boxes of its own, which is held as one box.
+     */
+    private static float parkedYaw(Entity entity, Pose3dc pose, Direction up) {
+        if (!(entity instanceof net.minecraft.world.entity.player.Player || entity instanceof com.voidreclaimer.link.BodyHost)) {
+            return Float.NaN;
+        }
+        LivingEntity body = (LivingEntity) entity;
+        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view(body);
+        com.voidreclaimer.body.BodyData data = view.data();
+        if (BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), Vec3.ZERO, 0.0f, 0.0f, 1.0).isEmpty()) {
+            return Float.NaN;
+        }
+        // A body is built looking along -Z (BodyHeading.rotation).
+        org.joml.Vector3d ahead = com.voidreclaimer.body.BodyTurning.of(body).rotation().transform(new org.joml.Vector3d(0.0, 0.0, -1.0));
+        return BigBoxes.yaw(FrameLook.basis(up), pose.transformNormalInverse(new Vec3(ahead.x, ahead.y, ahead.z)));
+    }
+
+    /**
+     * A parked big body's hit boxes where it stands in its frame ({@link BigBoxes#stand}): flat on its face's axis, whatever the field's
+     * exact up (the owner's {@code big-tilt}). Null for a hold of one box. A body whose boxes are gone since it was taken (its sections
+     * taken off, another body put on) is parked no longer: the server takes its yaw away and says so in a whole word, so both sides go
+     * back to the rules of one box together, walking and all; a client that sees it first moves it as one box until that word comes.
+     */
+    @Nullable
+    private static List<BodyBoxes.Box> bigBody(Entity entity, Hold hold) {
+        if (!hold.big() || !(entity instanceof LivingEntity body)) {
+            return null;
+        }
+        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view(body);
+        com.voidreclaimer.body.BodyData data = view.data();
+        List<BodyBoxes.Box> boxes = BigBoxes.stand(view.chassis(), socket -> !data.section(socket).isEmpty(), FrameLook.basis(hold.up), hold.feet,
+                hold.yaw, view.stats().scale());
+        if (!boxes.isEmpty()) {
+            return boxes;
+        }
+        if (!entity.level().isClientSide()) {
+            hold.yaw = Float.NaN;
+            sync(entity, hold, true);
+        }
+        return null;
+    }
+
+    /** The body's boxes for a push or a probe: a parked big body's own ({@link #bigBody}), or its one box standing along {@code up}. */
+    private static List<BodyBoxes.Box> boxes(Entity entity, Hold hold, Vec3 up) {
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        return big != null ? big : List.of(TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()));
+    }
+
+    /** The bounds of all of {@code boxes}, which is not empty. */
+    private static AABB bounds(List<BodyBoxes.Box> boxes) {
+        AABB all = boxes.get(0).bounds();
+        for (int at = 1; at < boxes.size(); at++) {
+            all = all.minmax(boxes.get(at).bounds());
+        }
+        return all;
+    }
+
+    /**
+     * {@code entity}'s speed relative to the part of {@code ship} where it is, in the ship's coordinates. A body that flew the tick before
+     * brings the speed it asked for, before vanilla's collision bent its approach into a shove along what it met
+     * ({@link com.voidreclaimer.flight.ThrusterFlight#askedSpeed}): the frame's own sweep and grip take it from there, so a straight landing
+     * on a tilted deck stops where it lands, and a sideways one slides as it would on the ground.
+     */
+    private static Vec3 relativeSpeed(Entity entity, UUID frame, Pose3dc pose) {
+        SubLevel ship = WORLD.equals(frame) ? null : ship(entity.level(), frame);
+        Vec3 shipSpeed = ship == null ? Vec3.ZERO : com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), ship, entity.position());
+        Vec3 asked = com.voidreclaimer.flight.ThrusterFlight.askedSpeed(entity);
+        return pose.transformNormalInverse((asked != null ? asked : entity.getDeltaMovement()).subtract(shipSpeed));
     }
 
     /** Every this many ticks a held body's state goes to the players who see it again, to correct their copy. */
@@ -108,7 +229,18 @@ public final class Holds {
     }
 
     private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, Hold hold) {
-        return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded);
+        return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded,
+                hold.exactUp, hold.boots, hold.spin, hold.yaw);
+    }
+
+    /**
+     * Tells everyone who sees {@code entity}, and itself, what holds it now ({@link Hold#boots}, {@link Hold#spin}), how hard, and nothing else: a
+     * player keeps its own place and speed in its frame, which a whole word would set back to the server's.
+     */
+    private static void syncMark(Entity entity, Hold hold) {
+        if (!entity.level().isClientSide()) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload(entity, hold).onlyMark());
+        }
     }
 
     /** A player starts seeing a held body: it is told the body's frame at once. */
@@ -145,24 +277,46 @@ public final class Holds {
             }
             return;
         }
-        SubLevel ship = ship(level, payload.ship());
-        if (hold == null || !hold.ship.equals(payload.ship()) || hold.up != payload.up()) {
+        Pose3dc pose = pose(level, payload.ship());
+        boolean sameFrame = hold != null && hold.ship.equals(payload.ship()) && hold.up == payload.up();
+        if (payload.markOnly()) {
+            // What holds it changed, its frame didn't: a word about a frame this client doesn't have it in came late, and the next whole one says.
+            if (sameFrame) {
+                hold.boots = payload.boots();
+                hold.spin = payload.spin();
+                hold.pull = payload.pull();
+                // Which boxes it moves by is the server's to say, in any word: one side on other boxes has every move sent back.
+                hold.yaw = payload.yaw();
+            }
+            return;
+        }
+        if (!sameFrame) {
+            Hold before = hold;
             hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
+            keepLook(before, hold);
+            hold.yaw = payload.yaw();
             hold.writtenSpeed = entity.getDeltaMovement();
             ((HeldEntity) entity).void_reclaimer$setHold(hold);
             HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
-            if (own && ship != null) {
+            hold.boots = payload.boots();
+            hold.spin = payload.spin();
+            if (own && pose != null) {
                 hold.pull = payload.pull();
-                hold.feet = ship.logicalPose().transformPositionInverse(entity.position());
-                hold.velocity = relativeSpeed(entity, ship);
+                hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
+                hold.feet = pose.transformPositionInverse(entity.position());
+                hold.velocity = relativeSpeed(entity, hold.ship, pose);
                 hold.grounded = payload.grounded();
                 return;
             }
         }
+        hold.boots = payload.boots();
+        hold.spin = payload.spin();
         hold.pull = payload.pull();
+        hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
         hold.feet = payload.feet();
         hold.velocity = payload.velocity();
         hold.grounded = payload.grounded();
+        hold.yaw = payload.yaw();
     }
 
     /**
@@ -176,22 +330,25 @@ public final class Holds {
             if (hold == null || entity.isRemoved() || entity instanceof net.minecraft.world.entity.player.Player player && player.isLocalPlayer()) {
                 continue;
             }
-            SubLevel ship = ship(level, hold.ship);
-            if (ship == null) {
+            Pose3dc pose = pose(level, hold.ship);
+            if (pose == null) {
                 continue;
             }
             // A tick of the frame's pull along its down, as the server adds: a body at rest stays on its deck, a falling one goes on falling.
-            Vec3 down = Vec3.atLowerCornerOf(hold.up.getOpposite().getNormal()).scale(hold.pull);
+            Vec3 down = moveUp(hold).scale(-hold.pull);
             hold.velocity = sweep(entity, hold, hold.velocity.add(down), 0.0, true);
-            place(entity, ship.logicalPose(), hold, false);
+            place(entity, pose, hold, false);
         }
     }
 
-    /** How to turn a held body this frame ({@link HoldRule#drawnTilt}), by the pose the ship is drawn with, which can lag its latest. */
+    /**
+     * How to turn a held body this frame ({@link HoldRule#drawnTilt}), by the pose the ship is drawn with, which can lag its latest: along
+     * the up its box stands along ({@link #boxUp}), so one leaning off its face's axis is drawn leaning.
+     */
     @Nullable
-    public static org.joml.Quaterniond drawnTurn(Entity entity, dev.ryanhcode.sable.companion.math.Pose3dc drawn) {
+    public static org.joml.Quaterniond drawnTurn(Entity entity, dev.ryanhcode.sable.companion.math.Pose3dc drawn, float partial) {
         Hold hold = of(entity);
-        return hold == null ? null : HoldRule.drawnTilt(drawn.orientation(), hold.up);
+        return hold == null ? null : HoldRule.drawnTilt(drawn.orientation(), drawnUp(entity, hold, partial));
     }
 
     /** The most a body is lifted to get its world-upright box clear of the ship when it is let go. */
@@ -209,18 +366,27 @@ public final class Holds {
     private static void release(Entity entity, boolean liftClear) {
         Hold hold = of(entity);
         if (hold == null) {
+            // A body waiting for its ship is let go too: it stops waiting.
+            forgetSaved(entity);
             return;
         }
-        SubLevel ship = liftClear ? ship(entity.level(), hold.ship) : null;
-        if (ship != null) {
-            liftClear(entity, hold, ship.logicalPose());
+        Pose3dc pose = liftClear ? pose(entity.level(), hold.ship) : null;
+        if (pose != null) {
+            liftClear(entity, hold, pose);
         }
+        com.voidreclaimer.body.BodyHeading parked = parkedHeading(entity);
         ((HeldEntity) entity).void_reclaimer$setHold(null);
+        if (parked != null && entity instanceof net.minecraft.world.entity.player.Player player) {
+            com.voidreclaimer.body.BodyTurning.resume(player, parked);
+        }
+        // Its box was turned with the frame: it is world-upright again from here.
+        entity.setPos(entity.getX(), entity.getY(), entity.getZ());
         Set<Entity> held = HELD.get(entity.level());
         if (held != null) {
             held.remove(entity);
         }
         entity.setDeltaMovement(hold.worldSpeed);
+        forgetSaved(entity);
         sync(entity, null, true, liftClear);
     }
 
@@ -234,8 +400,9 @@ public final class Holds {
 
     /** Lifts {@code entity} along its frame's up, a little at a time, until its world-upright box meets none of the ship's blocks. */
     private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {
-        Vec3 up = pose.transformNormal(hold.upVector()).normalize();
-        AABB box = entity.getBoundingBox();
+        Vec3 up = pose.transformNormal(boxUp(hold)).normalize();
+        // The box it will have once let go: while held, its own box is turned with its frame (plan step 2.5).
+        AABB box = entity.getDimensions(entity.getPose()).makeBoundingBox(entity.position());
         for (double lift = 0.0; lift <= MOST_LIFT; lift += LIFT_STEP) {
             AABB moved = box.move(up.scale(lift));
             if (!inShip(entity.level(), pose, moved)) {
@@ -280,11 +447,11 @@ public final class Holds {
     /**
      * Whether the hold rule may take {@code entity}: a living thing other than a linked player's own body (a mirror, which stays where the
      * player left it) or a player who flies ({@link #walksInFrame}), or a loose item or XP orb; not tagged
-     * {@code #void_reclaimer:never_held}, alive, and not riding, sleeping or in a fluid.
+     * {@code #void_reclaimer:never_held}, alive, not riding, sleeping or in a fluid, and not carried by another mod (a Hypertubes trip,
+     * {@link com.voidreclaimer.api.CarriedEntities}).
      */
     static boolean eligible(Entity entity) {
-        if (entity.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD) || !entity.isAlive() || entity.isPassenger() || entity.isInWater()
-                || entity.isInLava()) {
+        if (!holdable(entity) || com.voidreclaimer.api.CarriedEntities.isCarried(entity)) {
             return false;
         }
         if (entity instanceof net.minecraft.world.entity.item.ItemEntity || entity instanceof net.minecraft.world.entity.ExperienceOrb) {
@@ -299,14 +466,38 @@ public final class Holds {
         return entity instanceof LivingEntity living && !living.isSleeping();
     }
 
+    /** Not tagged {@code #void_reclaimer:never_held}, alive, and not riding or in a fluid: what every held thing must be. */
+    private static boolean holdable(Entity entity) {
+        return !entity.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD) && entity.isAlive() && !entity.isPassenger() && !entity.isInWater()
+                && !entity.isInLava();
+    }
+
+    /**
+     * Whether a field would take this flying body with legs into its frame, its ship's or the world's, if it stopped flying (plan step 2.9): behind
+     * config {@code gravity.holdBodies}, in deep space, by the same rule as {@link #decide}. A Mech engaged in such a field is no longer in
+     * zero-G for its thrusters, so it drops back to walking when it lands along the field's pull, and is held then. Both sides ask it: the
+     * client to know when to disengage, the server's tests to check that.
+     */
+    public static boolean wouldHoldWalking(net.minecraft.world.entity.player.Player player) {
+        Level level = player.level();
+        if (!com.voidreclaimer.Config.HOLD_BODIES.get() || !com.voidreclaimer.space.ModDimensions.isDeepSpace(level) || isHeld(player)
+                || !com.voidreclaimer.body.Bodies.walks(player) || !holdable(player) || player.isSpectator() || player.getAbilities().flying
+                || player.isSleeping()) {
+            return false;
+        }
+        List<com.voidreclaimer.space.GravityFields.Field> fields = com.voidreclaimer.space.GravityFields.at(level, centre(player));
+        return !fields.isEmpty() && HoldRule.frameFor(pulls(level, fields, player), null) != null
+                || HoldRule.frameFor(spinPulls(level, player), null) != null;
+    }
+
     /**
      * Whether a player's body walks where a ship's field holds it, rather than flies (the owner's answer of 2026-11-05: flyers keep feeling
      * the field): one with legs that hasn't engaged its thrusters, or one with no thrust at all. A Drone flies in a frame as it does
      * anywhere.
      */
     public static boolean walksInFrame(net.minecraft.world.entity.player.Player player) {
-        return com.voidreclaimer.flight.FlightStats.of(player).thrust() <= 0.0 || com.voidreclaimer.body.Bodies.walks(player)
-                && !player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT).engaged();
+        return com.voidreclaimer.flight.FlightStats.of(player).thrust() <= 0.0 || com.voidreclaimer.flight.ThrusterFlight.switchedOff(player)
+                || com.voidreclaimer.body.Bodies.walks(player) && !player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT).engaged();
     }
 
     /**
@@ -318,17 +509,16 @@ public final class Holds {
         if (hold == null || entity instanceof LivingEntity || entity.level().isClientSide()) {
             return;
         }
-        SubLevel ship = ship(entity.level(), hold.ship);
-        if (ship == null) {
-            release(entity);
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        if (pose == null) {
+            lost(entity);
             return;
         }
-        Pose3dc pose = ship.logicalPose();
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
         if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
             hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
         }
-        Vec3 up = hold.upVector();
+        Vec3 up = moveUp(hold);
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         if (hold.grounded) {
             Vec3 normal = up.scale(velocity.dot(up));
@@ -340,9 +530,10 @@ public final class Holds {
     }
 
     /**
-     * Each tick, on the server, before zero-G's own pull: takes {@code entity} into the frame of the ship whose fields pull it hardest
-     * ({@link HoldRule}), moves it to another face of that ship or another ship when one pulls clearly harder, and lets it go when none
-     * reaches it. Behind config {@code gravity.holdBodies}. Only holds it took itself are let go here.
+     * Each tick, on the server, before zero-G's own pull: takes {@code entity} into the frame whose fields pull it hardest
+     * ({@link HoldRule}): a ship's, or the world's own for fields on world blocks (plan step 3.3). It moves it to another face of that
+     * frame or to another frame when one pulls clearly harder, and lets it go when none reaches it. Behind config
+     * {@code gravity.holdBodies}. Only holds it took itself are let go here.
      */
     public static void decide(Entity entity) {
         Level level = entity.level();
@@ -350,28 +541,86 @@ public final class Holds {
             return;
         }
         Hold hold = of(entity);
+        if (hold == null) {
+            SavedHold saved = entity.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+            if (saved != null) {
+                waitForShip(entity, saved);
+                return;
+            }
+        } else if (pose(level, hold.ship) == null) {
+            lost(entity);
+            return;
+        }
         if (hold != null && !hold.byRule) {
             return;
         }
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
-        List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.fields(level) : List.of();
-        if (fields.isEmpty() && hold == null) {
+        List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
+        boolean may = on && eligible(entity);
+        // A body with hit boxes of its own is only ever parked (plan step 6.1b): by a plane field, never by boots or a spin.
+        boolean big = may && hasBoxes(entity);
+        boolean booted = on && !big && bootsOn(entity);
+        if (fields.isEmpty() && hold == null && !booted && !may) {
             return;
         }
-        HoldRule.Frame frame = on && eligible(entity)
-                ? HoldRule.frameFor(pulls(level, fields, entity), hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull)) : null;
+        HoldRule.Frame current = hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull);
+        HoldRule.Frame frame = may ? HoldRule.frameFor(big ? flat(pulls(level, fields, entity)) : pulls(level, fields, entity), current) : null;
+        double lift = 0.0;
+        if (big && frame != null) {
+            if (hold != null && !hold.big()) {
+                // Held as one box (a save from before big bodies parked): let go, and parked on a later tick if it fits.
+                frame = null;
+            } else if (hold == null || !hold.ship.equals(frame.ship()) || hold.up != frame.up()) {
+                // Taken only where it fits whole; once parked it stays while the field has it.
+                lift = parkLift(entity, frame, fields);
+                if (Double.isNaN(lift)) {
+                    frame = null;
+                }
+            }
+        }
+        // Where no field holds it, its Mag Boots may (plan step 4.1): a field's own rule comes first.
+        HoldRule.Pull boots = frame == null && booted ? bootsPull(entity, hold) : null;
+        boolean wasBoots = hold != null && hold.boots;
+        boolean wasSpin = hold != null && hold.spin;
+        boolean spun = false;
+        if (hold != null) {
+            hold.boots = boots != null;
+            hold.spin = false;
+        }
+        if (boots != null) {
+            frame = new HoldRule.Frame(boots.ship(), boots.up(), boots.strength());
+        }
+        if (frame == null && may && !big && (hold == null || hold.fieldGrace <= 0)) {
+            // Last of the three: a field's rule, then the boots (they keep a body on a spinning deck), then a spinning ship's own pull
+            // (plan Phase 5), to the rim. Asked only here, so a thing the rule can't take, or one a field holds, costs no look for ships;
+            // and not while a body taken from the disk still waits for its ship's field.
+            frame = HoldRule.frameFor(spinPulls(level, entity), current);
+            spun = frame != null;
+        }
         if (frame == null) {
-            if (hold != null) {
+            if (hold != null && may && hold.fieldGrace > 0) {
+                // Taken again from the disk: its ship's field may not be back yet.
+                hold.fieldGrace--;
+            } else if (hold != null) {
                 letGo(entity, hold);
             }
             return;
         }
         if (hold != null && hold.ship.equals(frame.ship()) && hold.up == frame.up()) {
+            // Boots pull gently while they draw a body in and fully once it stands: its own client moves it, so it is told.
+            boolean bootsPullChanged = boots != null && hold.pull != frame.pull();
             hold.pull = frame.pull();
+            hold.exactUp = frame.exact();
+            hold.fieldGrace = 0;
+            hold.spin = spun;
+            if (hold.boots != wasBoots || spun != wasSpin || bootsPullChanged) {
+                syncMark(entity, hold);
+            }
+            bootsCost(entity, boots);
             return;
         }
-        SubLevel ship = ship(level, frame.ship());
-        if (ship == null || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, frame.ship(), frame.up())).isCanceled()) {
+        Pose3dc pose = pose(level, frame.ship());
+        if (pose == null || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, frame.ship(), frame.up())).isCanceled()) {
             if (hold != null) {
                 letGo(entity, hold);
             }
@@ -382,7 +631,208 @@ public final class Holds {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
             release(entity, false);
         }
-        hold(entity, ship, frame.up(), frame.pull()).byRule = true;
+        if (big && lift > 0.0) {
+            // Stood flat it would dip into the deck it hovers over: it is taken from just above, and falls onto it.
+            Vec3 up = pose.transformNormal(HoldRule.axis(frame.up())).normalize();
+            entity.setPos(entity.position().add(up.scale(lift)));
+        }
+        Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact(), big);
+        keepLook(hold, taken);
+        taken.byRule = true;
+        taken.boots = boots != null;
+        taken.spin = spun;
+        if (taken.boots || spun) {
+            // The hold's own word went out as it was made, before the rule marked it.
+            syncMark(entity, taken);
+        }
+        bootsCost(entity, boots);
+    }
+
+    /** Whether {@code entity} is a body with hit boxes of its own, a big body ({@link BodyBoxes#place}). */
+    private static boolean hasBoxes(Entity entity) {
+        if (!(entity instanceof net.minecraft.world.entity.player.Player || entity instanceof com.voidreclaimer.link.BodyHost)) {
+            return false;
+        }
+        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view((LivingEntity) entity);
+        com.voidreclaimer.body.BodyData data = view.data();
+        return !BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), Vec3.ZERO, 0.0f, 0.0f, 1.0).isEmpty();
+    }
+
+    /** The pulls straight along a face, as plane fields' are: a big body parks flat, so a point field's turning up never holds it. */
+    private static List<HoldRule.Pull> flat(List<HoldRule.Pull> pulls) {
+        return pulls.stream().filter(pull -> TurnedSweep.onAxis(pull.exact(), pull.up())).toList();
+    }
+
+    /** How far above where it is a big body may be taken from, tried in turn, so one that hovers low or leans over its deck still parks. */
+    private static final double[] PARK_LIFTS = {0.0, 0.125, 0.25, 0.5};
+
+    /**
+     * Whether a big body may be parked in {@code frame} where it is (plan step 6.1b, the page's {@code big-fit}): its size class parks
+     * aboard ({@code SizeClass.parksAboard}; the Shuttle's), and stood flat on the frame's face, pointing the way it points, every corner
+     * of its boxes is inside one of the frame's plane fields that pull it now and no box is in a block, the ship's or the world's
+     * ({@link BigBoxes#fits}). Returns how far along the face's up to lift it first (the least of {@link #PARK_LIFTS} that fits), or NaN
+     * where it doesn't fit: it stays a flyer with its thrusters off, and only feels the pull.
+     */
+    private static double parkLift(Entity entity, HoldRule.Frame frame, List<com.voidreclaimer.space.GravityFields.Field> fields) {
+        Level level = entity.level();
+        Pose3dc pose = pose(level, frame.ship());
+        if (pose == null) {
+            return Double.NaN;
+        }
+        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view((LivingEntity) entity);
+        com.voidreclaimer.api.body.SizeClass size = view.sizes().apply(view.stats().size());
+        if (size == null || !size.parksAboard()) {
+            return Double.NaN;
+        }
+        com.voidreclaimer.body.BodyData data = view.data();
+        float yaw = parkedYaw(entity, pose, frame.up());
+        Vec3 feet = pose.transformPositionInverse(entity.position());
+        Vec3 up = HoldRule.axis(frame.up());
+        java.util.function.Predicate<Vec3> inField = corner -> {
+            Vec3 world = pose.transformPosition(corner);
+            for (com.voidreclaimer.space.GravityFields.Field field : fields) {
+                Direction fieldUp = field.strength() < 0.0 ? field.facing().getOpposite() : field.facing();
+                if (field.mode() != com.voidreclaimer.space.GravityMode.POINT && frame.ship().equals(field.ship() == null ? WORLD : field.ship())
+                        && fieldUp == frame.up() && field.holds(world)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        for (double lift : PARK_LIFTS) {
+            List<BodyBoxes.Box> boxes = BigBoxes.stand(view.chassis(), socket -> !data.section(socket).isEmpty(), FrameLook.basis(frame.up()),
+                    feet.add(up.scale(lift)), yaw, view.stats().scale());
+            if (boxes.isEmpty()) {
+                return Double.NaN;
+            }
+            AABB around = bounds(boxes).inflate(0.1);
+            List<BodyBoxes.Box> blocks = new ArrayList<>(parts(level, around).stream().map(BodyBoxes.Box::of).toList());
+            if (!isWorld(frame.ship())) {
+                blocks.addAll(worldParts(level, pose, around));
+            }
+            if (BigBoxes.fits(boxes, blocks, inField)) {
+                return lift;
+            }
+        }
+        return Double.NaN;
+    }
+
+    /** What holding boots use this tick: only once the hold stands, so a hold an addon refused costs nothing. */
+    private static void bootsCost(Entity entity, @Nullable HoldRule.Pull boots) {
+        if (boots != null && entity instanceof net.minecraft.server.level.ServerPlayer player) {
+            com.voidreclaimer.energy.Energy.consume(player,
+                    (float) (com.voidreclaimer.Config.BOOTS_ENERGY_COST.get() / 20.0) * com.voidreclaimer.flight.BootModules.costFactor(player));
+        }
+    }
+
+    /** The pull of Mag Boots toward the block they hold to, blocks per tick squared: normal gravity's, so a booted body walks as under it. */
+    public static final double BOOTS_PULL = com.voidreclaimer.space.GravityField.NORMAL;
+    /**
+     * How far under a free body's feet, along the surface's down, a magnetic block is taken hold of. A tilted deck meets its box's
+     * corner first, so its middle rests higher: {@link #bootsPull} adds that rise for the tilt.
+     */
+    public static final double BOOTS_REACH = 0.35;
+    /** The share of {@link #BOOTS_PULL} boots draw a body in with while it is off the surface (the owner's answer of 2026-11-10: a gentle pull). */
+    public static final double BOOTS_DRAW_SHARE = 0.3;
+    /** The scale of the Drone, the body config {@code gravity.bootsDrawReach} is given for; and the furthest any body's boots reach. */
+    private static final double DRAW_SCALE = 0.4;
+    private static final double DRAW_MOST = 16.0;
+
+    /**
+     * How far under {@code entity}'s feet its boots reach a magnetic block to draw it in (the owner's answer of 2026-11-10: about 1.25
+     * blocks for the Drone, scaled up for the Mech and bigger): config {@code gravity.bootsDrawReach} by the body's scale over the
+     * Drone's, never under {@link #BOOTS_REACH}.
+     */
+    public static double bootsDraw(Entity entity) {
+        double scale = entity instanceof LivingEntity living ? living.getScale() : 1.0;
+        return HoldRule.bootsDraw(com.voidreclaimer.Config.BOOTS_DRAW_REACH.get(), scale / DRAW_SCALE, BOOTS_REACH, DRAW_MOST);
+    }
+    /**
+     * How far past a booted body's own box, across the surface, its magnetic block may be and still hold it: it walks over one block
+     * that isn't magnetic (a window, a lamp, a shaft in a hull floor) and sneaks out over an edge without being thrown into space.
+     */
+    public static final double BOOTS_MARGIN = 0.5;
+    /** How far under a booted body's feet its magnetic block may be and still hold it: a step down a slab keeps it. */
+    public static final double BOOTS_KEEP = 0.75;
+    /** Rising off the surface faster than this, blocks per tick, a booted body has jumped: its boots let go. */
+    public static final double BOOTS_LET_GO = 0.2;
+
+    /**
+     * Whether {@code entity}'s Mag Boots are on (plan steps 4.1 and 4.2): a player's body with legs or a Mag Boots module whose thrusters are switched off (X on foot,
+     * {@code ThrusterFlight.switchedOff}), with energy for them, alive, not riding, flying as a spectator or in creative, asleep, tagged
+     * {@code #void_reclaimer:never_held} or carried by another mod. Fluids don't matter to them (the owner's answer of 2026-11-10: they
+     * stay locked in liquids), unlike a field's hold.
+     */
+    static boolean bootsOn(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player player && com.voidreclaimer.flight.ThrusterFlight.switchedOff(player)
+                && com.voidreclaimer.flight.ThrusterFlight.hasBoots(player) && com.voidreclaimer.energy.Energy.canPowerSystems(player) && player.isAlive() && !player.isPassenger() && !player.isSpectator()
+                && !player.getAbilities().flying && !player.isSleeping() && !player.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD)
+                && !com.voidreclaimer.api.CarriedEntities.isCarried(player);
+    }
+
+    /**
+     * What {@code entity}'s Mag Boots hold it with where no field does, or null: toward a block tagged {@code #void_reclaimer:magnetic}
+     * under its feet. A body already held keeps its frame and face while such a block is within {@link #BOOTS_KEEP} under its feet and
+     * it hasn't jumped (rising faster than {@link #BOOTS_LET_GO} off the ground): it then leaves with its real speed, the deck's at that
+     * point and its jump. A free body is taken, feet first, by one within {@link #BOOTS_REACH}: the world's own under it, or a ship's,
+     * on the ship's face nearest the world's up. Call only where {@link #bootsOn}.
+     */
+    @Nullable
+    static HoldRule.Pull bootsPull(Entity entity, @Nullable Hold hold) {
+        Level level = entity.level();
+        double half = entity.getBbWidth() / 2.0;
+        if (hold != null) {
+            if (!hold.grounded && hold.velocity.dot(hold.upVector()) > BOOTS_LET_GO) {
+                return null;
+            }
+            // Off the surface it is still being drawn in, from as far as it was taken, and gently; standing, it is held as under gravity.
+            double keep = hold.grounded ? BOOTS_KEEP : Math.max(BOOTS_KEEP, bootsDraw(entity));
+            double pull = hold.grounded ? BOOTS_PULL : BOOTS_PULL * BOOTS_DRAW_SHARE;
+            return magneticUnder(level, hold.feet, hold.up, keep, half + BOOTS_MARGIN) ? new HoldRule.Pull(hold.ship, hold.up, pull) : null;
+        }
+        Vec3 feet = entity.position();
+        double reach = bootsDraw(entity);
+        if (magneticUnder(level, feet, Direction.UP, reach, half)) {
+            return new HoldRule.Pull(WORLD, Direction.UP, BOOTS_PULL * BOOTS_DRAW_SHARE);
+        }
+        for (dev.ryanhcode.sable.companion.SubLevelAccess access : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level,
+                new dev.ryanhcode.sable.companion.math.BoundingBox3d(entity.getBoundingBox().inflate(reach)))) {
+            if (!(access instanceof SubLevel ship) || ship(level, ship.getUniqueId()) != ship) {
+                continue;
+            }
+            Pose3dc pose = ship.logicalPose();
+            Vec3 away = pose.transformNormalInverse(new Vec3(0.0, 1.0, 0.0));
+            Direction up = HoldRule.nearestUp(away.x, away.y, away.z);
+            // Resting on a tilted deck its upright box touches by a corner: its middle is off the deck by half its width times the tilt's sine.
+            double cos = pose.transformNormal(HoldRule.axis(up)).normalize().y;
+            double rise = half * Math.sqrt(Math.max(0.0, 1.0 - cos * cos));
+            if (magneticUnder(level, pose.transformPositionInverse(feet), up, reach + rise, half)) {
+                return new HoldRule.Pull(ship.getUniqueId(), up, BOOTS_PULL * BOOTS_DRAW_SHARE);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether a block tagged {@code #void_reclaimer:magnetic} is just under a body's feet or within {@code reach} under them along
+     * {@code up}'s down (looked for every block of the way), in a frame's coordinates: under its middle, or under the sides and corners
+     * of a square {@code half} to each side of it.
+     */
+    private static boolean magneticUnder(Level level, Vec3 feet, Direction up, double reach, double half) {
+        Vec3 axis = HoldRule.axis(up);
+        Vec3 one = HoldRule.axis(up.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP);
+        Vec3 other = axis.cross(one);
+        for (double depth : HoldRule.depths(GROUND_PROBE, reach)) {
+            Vec3 under = feet.subtract(axis.scale(depth));
+            for (int a = -1; a <= 1; a++) {
+                for (int b = -1; b <= 1; b++) {
+                    if (level.getBlockState(BlockPos.containing(under.add(one.scale(a * half)).add(other.scale(b * half)))).is(com.voidreclaimer.registry.ModTags.MAGNETIC)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static void letGo(Entity entity, Hold hold) {
@@ -396,12 +846,14 @@ public final class Holds {
      */
     public static Vec3 centre(Entity entity) {
         Hold hold = of(entity);
-        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
             return entity.getBoundingBox().getCenter();
         }
+        // By its face's axis, not its exact up: a point field's up is worked out from here (pulls), and must not depend on itself. Each
+        // side works it out afresh from the feet (refreshUp), so both get the same up whatever up they had before.
         Vec3 local = hold.feet.add(hold.upVector().scale(entity.getBbHeight() / 2.0));
-        return ship.logicalPose().transformPosition(local);
+        return pose.transformPosition(local);
     }
 
     /**
@@ -412,39 +864,231 @@ public final class Holds {
     @Nullable
     public static Vec3 eyes(Entity entity) {
         Hold hold = of(entity);
-        SubLevel ship = hold == null ? null : ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
             return null;
         }
-        return ship.logicalPose().transformPosition(hold.feet.add(hold.upVector().scale(entity.getEyeHeight())));
+        return pose.transformPosition(hold.feet.add(boxUp(hold).scale(entity.getEyeHeight())));
     }
 
-    /** What each ship field pulls {@code entity} with, and which way is up for it there: a plane field's face, a point field's nearest. */
+    /**
+     * How far a held body's eyes are from where vanilla puts them, its eye height along the world's +Y: along its frame's up instead, by the
+     * ship's pose (plan step 2.5). {@code getEyePosition} adds it, so the crosshair, reach and use go from where the body looks. Zero when
+     * not held.
+     */
+    public static Vec3 eyeShift(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return Vec3.ZERO;
+        }
+        return FrameLook.eyeShift(pose.transformNormal(boxUp(hold)).normalize(), entity.getEyeHeight());
+    }
+
+    /**
+     * A held body's box in the world: its box stood along its frame's up at where it is, turned with the ship, and the world box round
+     * that (plan step 2.5). On a level ship's wall that is the body's own box, lying along the wall's up; on a turned ship it is the
+     * smallest square box that holds it. Null when not held.
+     */
+    @Nullable
+    public static AABB worldBox(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        Vec3 feet = pose.transformPositionInverse(entity.position());
+        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            // Off its face's axis the box is turned in the ship's frame too (plan step 3.2d): the world box round its eight corners.
+            AABB world = null;
+            for (Vec3 corner : BodyBoxes.corners(TurnedSweep.bodyBox(boxUp(hold), feet, entity.getBbWidth(), entity.getBbHeight()))) {
+                Vec3 at = pose.transformPosition(corner);
+                AABB point = new AABB(at, at);
+                world = world == null ? point : world.minmax(point);
+            }
+            return world;
+        }
+        AABB local = FrameSweep.bodyBox(hold.up, feet, entity.getBbWidth(), entity.getBbHeight());
+        AABB world = null;
+        for (double x : new double[] {local.minX, local.maxX}) {
+            for (double y : new double[] {local.minY, local.maxY}) {
+                for (double z : new double[] {local.minZ, local.maxZ}) {
+                    Vec3 corner = pose.transformPosition(new Vec3(x, y, z));
+                    AABB point = new AABB(corner, corner);
+                    world = world == null ? point : world.minmax(point);
+                }
+            }
+        }
+        return world;
+    }
+
+    /**
+     * Whether a held body's eyes are in a block that suffocates, among its ship's own blocks, as vanilla's {@code isInWall} asks of the
+     * world's: a thin square across up, 0.8 of its width, at its eyes in the frame. Null when not held, for vanilla to answer.
+     */
+    @Nullable
+    public static Boolean inWall(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        double across = entity.getBbWidth() * 0.8 / 2.0;
+        double along = 0.5E-6;
+        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            return inWallTurned(entity, hold.feet.add(boxUp(hold).scale(entity.getEyeHeight())), boxUp(hold), across, along);
+        }
+        Vec3 eyes = hold.feet.add(hold.upVector().scale(entity.getEyeHeight()));
+        Direction.Axis axis = hold.up.getAxis();
+        AABB box = new AABB(eyes.x - (axis == Direction.Axis.X ? along : across), eyes.y - (axis == Direction.Axis.Y ? along : across),
+                eyes.z - (axis == Direction.Axis.Z ? along : across), eyes.x + (axis == Direction.Axis.X ? along : across),
+                eyes.y + (axis == Direction.Axis.Y ? along : across), eyes.z + (axis == Direction.Axis.Z ? along : across));
+        Level level = entity.level();
+        for (BlockPos at : BlockPos.betweenClosed(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.floor(box.maxX),
+                Mth.floor(box.maxY), Mth.floor(box.maxZ))) {
+            BlockState state = level.getBlockState(at);
+            if (!state.isAir() && state.isSuffocating(level, at)) {
+                for (AABB part : state.getCollisionShape(level, at).toAabbs()) {
+                    if (part.move(at).intersects(box)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** {@link #inWall} for a body off its face's axis (plan step 3.2d): the thin square at its eyes is turned to its box's up. */
+    private static boolean inWallTurned(Entity entity, Vec3 eyes, Vec3 up, double across, double along) {
+        BodyBoxes.Box square = new BodyBoxes.Box("eyes", new org.joml.Vector3d(eyes.x, eyes.y, eyes.z), new org.joml.Vector3d(across, along, across),
+                TurnedSweep.turnTo(up));
+        AABB around = square.bounds();
+        Level level = entity.level();
+        for (BlockPos at : BlockPos.betweenClosed(Mth.floor(around.minX), Mth.floor(around.minY), Mth.floor(around.minZ), Mth.floor(around.maxX),
+                Mth.floor(around.maxY), Mth.floor(around.maxZ))) {
+            BlockState state = level.getBlockState(at);
+            if (!state.isAir() && state.isSuffocating(level, at)) {
+                for (AABB part : state.getCollisionShape(level, at).toAabbs()) {
+                    if (BodyBoxes.push(square, BodyBoxes.Box.of(part.move(at))).isPresent()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * What each field pulls {@code entity} with, in its frame (its ship's, or the world's own for one on world blocks), and which way is up
+     * for it there: a plane field's face, a point field's nearest, and a point field's way exactly, away from its centre. {@code fields}
+     * need only be those that reach its centre ({@code GravityFields.at}).
+     */
     private static List<HoldRule.Pull> pulls(Level level, List<com.voidreclaimer.space.GravityFields.Field> fields, Entity entity) {
         List<HoldRule.Pull> out = new ArrayList<>();
         Vec3 at = centre(entity);
         for (com.voidreclaimer.space.GravityFields.Field field : fields) {
-            if (field.ship() == null) {
-                continue;
-            }
             Vec3 pull = field.pull(at);
             if (pull.lengthSqr() == 0.0) {
                 continue;
             }
-            Direction up = field.facing();
+            // A field on the world's own blocks holds in the world's frame (plan step 3.3), whose coordinates are the world's.
+            UUID frame = field.ship() == null ? WORLD : field.ship();
+            // A field that pushes (a negative strength) holds to the far surface: its down is out of the generator's face.
+            Direction up = field.strength() < 0.0 ? field.facing().getOpposite() : field.facing();
             if (field.mode() == com.voidreclaimer.space.GravityMode.POINT) {
-                SubLevel ship = ship(level, field.ship());
-                if (ship == null) {
+                Pose3dc pose = pose(level, frame);
+                if (pose == null) {
                     continue;
                 }
-                Vec3 away = ship.logicalPose().transformNormalInverse(pull.scale(-1.0));
+                Vec3 away = pose.transformNormalInverse(pull.scale(-1.0));
                 up = HoldRule.nearestUp(away.x, away.y, away.z);
+                out.add(new HoldRule.Pull(frame, up, pull.length(), away));
+                continue;
             }
-            out.add(new HoldRule.Pull(field.ship(), up, pull.length()));
+            out.add(new HoldRule.Pull(frame, up, pull.length()));
         }
         return out;
     }
 
+    /**
+     * What each spinning ship pulls {@code entity} with in its own frame (plan Phase 5, {@code SpinFields}): outward from its axis, so the
+     * body's up there is toward the axis, exactly, and the face of the ship nearest that.
+     */
+    private static List<HoldRule.Pull> spinPulls(Level level, Entity entity) {
+        List<com.voidreclaimer.space.SpinFields.Spun> spun = com.voidreclaimer.space.SpinFields.at(level, centre(entity));
+        if (spun.isEmpty()) {
+            return List.of();
+        }
+        List<HoldRule.Pull> out = new ArrayList<>();
+        Hold hold = of(entity);
+        double least = com.voidreclaimer.Config.SPIN_HOLD_SHARE.get() * com.voidreclaimer.space.GravityField.NORMAL;
+        for (com.voidreclaimer.space.SpinFields.Spun one : spun) {
+            Pose3dc pose = pose(level, one.ship());
+            boolean heldThere = hold != null && hold.ship.equals(one.ship());
+            // A weak pull only pushes: a ship that is steering, not spinning for gravity, does not take hold of its crew.
+            if (pose == null || !HoldRule.spinHolds(one.pull().length(), least, heldThere)) {
+                continue;
+            }
+            Vec3 away = pose.transformNormalInverse(one.pull().scale(-1.0));
+            out.add(new HoldRule.Pull(one.ship(), HoldRule.spinUp(away.x, away.y, away.z, heldThere ? hold.up : null), one.pull().length(), away));
+        }
+        return out;
+    }
+
+    /**
+     * Sets a held body's up exactly ({@link Hold#exactUp}) from the fields of its own frame, its ship's pulling toward that face, as
+     * the rule would ({@link HoldRule#frameFor}); left as it was where none of them reaches it now. The server's rule does this each tick
+     * ({@link #decide}); a client does it before each move, so a body walking round a point field turns smoothly between the server's
+     * word, its own player most of all (told only when its frame changes). Which frame holds it stays the server's to say.
+     */
+    public static void refreshUp(Entity entity, Hold hold) {
+        List<HoldRule.Pull> own = new ArrayList<>();
+        for (HoldRule.Pull pull : pulls(entity.level(), com.voidreclaimer.space.GravityFields.at(entity.level(), centre(entity)), entity)) {
+            if (pull.ship().equals(hold.ship) && pull.up() == hold.up) {
+                own.add(pull);
+            }
+        }
+        if (own.isEmpty() && hold.spin) {
+            // Held by the ship's spin, the server says (Hold.spin): its up is toward the axis. Not for a body a field holds whose field
+            // this side misses at its edge, which keeps the up it has.
+            for (HoldRule.Pull pull : spinPulls(entity.level(), entity)) {
+                if (pull.ship().equals(hold.ship) && pull.up() == hold.up) {
+                    own.add(pull);
+                }
+            }
+        }
+        HoldRule.Frame frame = HoldRule.frameFor(own, null);
+        if (frame != null) {
+            hold.exactUp = frame.exact();
+        }
+    }
+
+    /**
+     * The world itself as a frame (plan step 3.3): a body held in it stands along any face of the world's own blocks, or round a point
+     * field on them, where no ship is. It is always here, never moves, and its coordinates are the world's.
+     */
+    public static final UUID WORLD = com.voidreclaimer.api.event.BodyHoldEvent.WORLD;
+    private static final Pose3dc WORLD_POSE = new dev.ryanhcode.sable.companion.math.Pose3d();
+
+    /** Whether {@code frame} is the world's own ({@link #WORLD}), not a ship's. */
+    public static boolean isWorld(UUID frame) {
+        return WORLD.equals(frame);
+    }
+
+    /**
+     * Where the frame {@code id} is now: its ship's pose this tick, or no turn and no shift for the world's own ({@link #WORLD}). Null
+     * when its ship isn't here.
+     */
+    @Nullable
+    public static Pose3dc pose(Level level, UUID id) {
+        if (WORLD.equals(id)) {
+            return WORLD_POSE;
+        }
+        SubLevel ship = ship(level, id);
+        return ship == null ? null : ship.logicalPose();
+    }
+
+    /** The ship {@code id} where it is loaded and not removed; null for the world's own frame ({@link #WORLD}) too, which is no ship. */
     @Nullable
     public static SubLevel ship(Level level, UUID id) {
         SubLevelContainer container = SubLevelContainer.getContainer(level);
@@ -458,13 +1102,18 @@ public final class Holds {
         if (hold == null) {
             return;
         }
-        SubLevel ship = ship(entity.level(), hold.ship);
-        if (ship == null) {
-            release(entity);
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        if (pose == null) {
+            lost(entity);
             return;
         }
         long start = System.nanoTime();
-        Pose3dc pose = ship.logicalPose();
+        hold.boxUpBefore = boxUp(hold);
+        hold.boxUpTick = entity.level().getGameTime();
+        if (entity.level().isClientSide()) {
+            // The rule that keeps it up to date runs on the server; the client's own player hears from it only when its frame changes.
+            refreshUp(entity, hold);
+        }
         // A knock, a push or an explosion since the last tick changed the body's speed in the world: that change goes into the frame too.
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
         if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
@@ -472,12 +1121,17 @@ public final class Holds {
         }
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             walkPlayer(player, hold, pose);
+            if (hold.look != null && of(player) == hold) {
+                // Its box may have turned in that move: the look goes with it now, not a tick behind its eyes.
+                carryLook(hold);
+                face(player, pose, hold, false);
+            }
             if (!player.level().isClientSide()) {
                 cost(System.nanoTime() - start);
             }
             return;
         }
-        Vec3 up = hold.upVector();
+        Vec3 up = moveUp(hold);
         Vec3 velocity = hold.velocity.add(up.scale(-hold.pull));
         Vec3 normal = up.scale(velocity.dot(up));
         if (hold.walk.lengthSqr() > 0.0) {
@@ -502,30 +1156,198 @@ public final class Holds {
      * the server, which then works out its falls and steps itself.
      */
     private static void walkPlayer(net.minecraft.world.entity.player.Player player, Hold hold, Pose3dc pose) {
-        Vec3 up = hold.upVector();
-        hold.forward = HeldWalk.forward(pose.transformNormalInverse(player.getViewVector(1.0f)), pose.transformNormalInverse(player.getUpVector(1.0f)), up,
-                hold.forward);
-        Vec3 wish = HeldWalk.wish(hold.forward, up, player.zza, player.xxa);
+        Vec3 up = moveUp(hold);
+        if (hold.look != null) {
+            carryLook(hold);
+            // The ship turned since the last tick: the look stays where it was in the frame, and the way on is the look's own yaw.
+            face(player, pose, hold, false);
+            hold.forward = FrameLook.look(lookBasis(hold), hold.look.yaw(), 0.0f);
+        } else {
+            hold.forward = HeldWalk.forward(pose.transformNormalInverse(player.getViewVector(1.0f)), pose.transformNormalInverse(player.getUpVector(1.0f)), up,
+                    hold.forward);
+        }
+        // A parked big body doesn't walk or climb: it falls to its deck and rides.
+        boolean parked = bigBody(player, hold) != null;
+        Vec3 wish = parked ? Vec3.ZERO : HeldWalk.wish(hold.forward, up, player.zza, player.xxa);
         double friction = friction(player, hold);
         // Vanilla's speed in the air for a player who isn't flying.
         double airSpeed = player.isSprinting() ? 0.025999999 : 0.02;
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;
         hold.velocity = HeldWalk.step(hold.velocity, wish, up, stoodBefore, friction, player.getSpeed(), airSpeed, hold.pull,
-                velocity -> sweep(player, hold, velocity, player.maxUpStep(), true));
+                velocity -> parked ? sweep(player, hold, velocity, 0.0, true) : climbSweep(player, hold, velocity, stoodBefore));
         if (!player.level().isClientSide()) {
             fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
         }
         place(player, pose, hold, true);
         if (player.level().isClientSide()) {
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                    new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity));
+                    new com.voidreclaimer.network.HeldMovePayload(hold.ship, hold.up, hold.feet, hold.velocity, hold.sweptUp));
+        }
+    }
+
+    /**
+     * A walking player's move, on a ladder as vanilla's climbs one along the frame's up (plan step 2.8): its speed capped going in, held
+     * still along up while sneaking, and up the ladder after the move when it pushes into something or holds jump. Its fall is forgotten.
+     */
+    private static Vec3 climbSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
+        Vec3 up = fieldUp(hold);
+        boolean climbing = climbing(player, hold);
+        if (climbing) {
+            hold.localFall = 0.0;
+            velocity = HeldWalk.climb(velocity, up, player.isShiftKeyDown());
+        }
+        Vec3 kept = walkSweep(player, hold, velocity, stood);
+        boolean pushing = player.horizontalCollision || ((com.voidreclaimer.mixin.LivingEntityJumpingAccessor) player).void_reclaimer$jumping();
+        return pushing && climbing(player, hold) ? HeldWalk.climbUp(kept, up) : kept;
+    }
+
+    /**
+     * Whether a held body is on a ladder in its frame: the block its feet are in, in the ship's coordinates, is one a living thing climbs
+     * (NeoForge's {@code isLadder}), standing square to the frame's up. Vanilla's own check looks at the world block where the body is
+     * drawn, never a ship's.
+     */
+    static boolean climbing(LivingEntity entity, Hold hold) {
+        if (entity.isSpectator()) {
+            return false;
+        }
+        BlockPos at = BlockPos.containing(hold.feet.add(fieldUp(hold).scale(1.0E-3)));
+        BlockState state = entity.level().getBlockState(at);
+        if (!state.isLadder(entity.level(), at, entity)) {
+            return false;
+        }
+        Direction facing = state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)
+                ? state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) : null;
+        return HeldWalk.climbsAlong(facing, hold.up);
+    }
+
+    /**
+     * A walking player's own move among the ship's blocks. A sneaking one stops at an edge as vanilla's does (plan step 2.8,
+     * {@link FrameSweep#backOff}), and as vanilla's the back-off cuts the move, not the speed: only a block's stop takes the speed.
+     */
+    private static Vec3 walkSweep(net.minecraft.world.entity.player.Player player, Hold hold, Vec3 velocity, boolean stood) {
+        double step = player.maxUpStep();
+        // The edge stop is the axis's only: off it a sneaking player walks off edges as anyone else (a known issue, plan step 3.2c). It
+        // sees its ship's blocks only, so where the world's are near it would hold a player on the world's floor still: none there either.
+        AABB box = FrameSweep.bodyBox(hold.up, hold.feet, player.getBbWidth(), player.getBbHeight());
+        if (!player.isShiftKeyDown() || !TurnedSweep.onAxis(hold.exactUp, hold.up)
+                || !worldNear(player, hold, box.expandTowards(velocity).inflate(step + 0.1)).isEmpty()) {
+            return sweep(player, hold, velocity, step, true);
+        }
+        Vec3 move = FrameSweep.backOff(box, parts(player.level(), box.expandTowards(velocity).inflate(step + 0.1)), velocity, hold.up, step, stood);
+        Vec3 kept = sweep(player, hold, move, step, true);
+        return new Vec3(heldBack(velocity.x, move.x, kept.x), heldBack(velocity.y, move.y, kept.y), heldBack(velocity.z, move.z, kept.z));
+    }
+
+    /** The speed on an axis after a back-off: what was wanted where the move went as far as it was let, what the sweep kept where a block stopped it. */
+    private static double heldBack(double wanted, double moved, double kept) {
+        return Math.abs(kept - moved) > 1.0E-7 ? kept : wanted;
+    }
+
+    /**
+     * A held player's mouse turn, in degrees (vanilla's {@code Entity.turn} times 0.15): it turns the look about the frame's up, whose
+     * pitch stops at the frame's own ±90, and the world yaw and pitch follow (plan step 2.2). False, for vanilla to turn it, unless the
+     * player is held in a frame it walks in, rides nothing, and the client has the ship.
+     */
+    public static boolean turnLook(net.minecraft.world.entity.player.Player player, double yaw, double pitch) {
+        Hold hold = of(player);
+        // A rider turns its seat with vanilla's turn (onPassengerTurned), so a seated player is left to it.
+        if (hold == null || player.isPassenger() || !walksInFrame(player)) {
+            return false;
+        }
+        Pose3dc pose = pose(player.level(), hold.ship);
+        if (pose == null) {
+            return false;
+        }
+        carryLook(hold);
+        FrameLook.Angles look = hold.look != null ? hold.look
+                : FrameLook.fromLook(lookBasis(hold), pose.transformNormalInverse(player.getViewVector(1.0f)), player.getYRot());
+        hold.look = FrameLook.turn(look, yaw, pitch);
+        face(player, pose, hold, true);
+        return true;
+    }
+
+    /**
+     * The basis a held body's look ({@link Hold#look}) is measured in (plan step 3.2d): its face's own on the axis, as before, and off it
+     * that basis leaning to the up its box stood along when the look was last carried. The draw and the camera read the look by this.
+     */
+    public static FrameLook.Basis lookBasis(Hold hold) {
+        return FrameLook.basis(hold.up, hold.lookUp == null ? hold.upVector() : hold.lookUp);
+    }
+
+    /** The up a held body's box stands along as it is drawn {@code partial} of the way through this tick ({@link FrameLook#between}). */
+    public static Vec3 drawnUp(Entity entity, Hold hold, float partial) {
+        // Only a body whose own tick ran this tick (travel) has an up to come from: any other is drawn at its up now.
+        return FrameLook.between(hold.boxUpTick == entity.level().getGameTime() ? hold.boxUpBefore : null, boxUp(hold), partial);
+    }
+
+    /** {@link #lookBasis} as it is drawn {@code partial} of the way through this tick: leaning to {@link #drawnUp}. */
+    public static FrameLook.Basis drawnBasis(Entity entity, Hold hold, float partial) {
+        return FrameLook.basis(hold.up, drawnUp(entity, hold, partial));
+    }
+
+    /**
+     * A held body's look as it is drawn {@code partial} of the way through this tick, measured in {@link #drawnBasis}: the look carried
+     * back from the up it is measured about to the drawn one, so the view turns smoothly with the frame between ticks. Null with no look.
+     */
+    @Nullable
+    public static FrameLook.Angles drawnLook(Entity entity, Hold hold, float partial) {
+        if (hold.look == null) {
+            return null;
+        }
+        FrameLook.Basis from = lookBasis(hold);
+        FrameLook.Basis to = drawnBasis(entity, hold, partial);
+        return from.up().equals(to.up()) ? hold.look : FrameLook.carry(from, to, hold.look);
+    }
+
+    /**
+     * Brings a held body's look to the up its box stands along now ({@link #boxUp}), before it is read or turned (plan step 3.2e): the
+     * look is carried by the least turn between the two ups ({@link FrameLook#carry}), so walking round a ball doesn't swing it.
+     */
+    static void carryLook(Hold hold) {
+        Vec3 up = boxUp(hold);
+        if (hold.look != null && hold.lookUp != null && !up.equals(hold.lookUp)) {
+            hold.look = FrameLook.carry(FrameLook.basis(hold.up, hold.lookUp), FrameLook.basis(hold.up, up), hold.look);
+        }
+        hold.lookUp = up;
+    }
+
+    /**
+     * A body that goes over to another face of the frame it is held in keeps its look: {@code to}, the new hold, starts with the look
+     * {@code from} had, measured about the new face, so the carry ({@link #carryLook}) goes on across an edge without missing a tick.
+     * Another frame's hold starts with none, and takes the world's view at the next mouse turn.
+     */
+    static void keepLook(@javax.annotation.Nullable Hold from, Hold to) {
+        if (from == null || from.look == null || !from.ship.equals(to.ship)) {
+            return;
+        }
+        Vec3 up = from.lookUp == null ? from.upVector() : from.lookUp;
+        Vec3 look = FrameLook.look(lookBasis(from), from.look.yaw(), from.look.pitch());
+        to.lookUp = up;
+        to.look = FrameLook.fromLook(FrameLook.basis(to.up, up), look, from.look.yaw());
+    }
+
+    /**
+     * Sets a held player's world yaw and pitch to its look in the frame, through {@code pose}, so vanilla's raycasts go where it looks.
+     * {@code turned}: a mouse turn moves last frame's angles by as much, as vanilla's does, so the turn isn't smeared across frames.
+     */
+    static void face(net.minecraft.world.entity.player.Player player, Pose3dc pose, Hold hold, boolean turned) {
+        Vec3 world = pose.transformNormal(FrameLook.look(lookBasis(hold), hold.look.yaw(), hold.look.pitch()));
+        FrameLook.Angles angles = FrameLook.world(world, player.getYRot());
+        float yaw = angles.yaw() - player.getYRot();
+        float pitch = angles.pitch() - player.getXRot();
+        player.setYRot(angles.yaw());
+        player.setXRot(angles.pitch());
+        player.setYHeadRot(angles.yaw());
+        if (turned) {
+            player.yRotO += yaw;
+            player.xRotO += pitch;
         }
     }
 
     /** The friction of the block under the feet in the frame, as vanilla reads the block half a block under them. */
     private static double friction(LivingEntity entity, Hold hold) {
-        BlockPos under = BlockPos.containing(hold.feet.subtract(hold.upVector().scale(0.500001)));
+        BlockPos under = BlockPos.containing(hold.feet.subtract(fieldUp(hold).scale(0.500001)));
         BlockState state = entity.level().getBlockState(under);
         return state.isAir() ? 0.6 : state.getFriction(entity.level(), under, entity);
     }
@@ -538,13 +1360,13 @@ public final class Holds {
      */
     public static void jump(LivingEntity entity) {
         Hold hold = of(entity);
-        if (hold == null || !(entity instanceof net.minecraft.world.entity.player.Player player) || !hold.grounded) {
+        if (hold == null || !(entity instanceof net.minecraft.world.entity.player.Player player) || !hold.grounded || hold.big()) {
             return;
         }
         double power = entity.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) * jumpFactor(entity, hold)
                 + entity.getJumpBoostPower();
         if (power > 1.0E-5) {
-            hold.velocity = HeldWalk.jump(hold.velocity, hold.upVector(), true, power, hold.forward, player.isSprinting());
+            hold.velocity = HeldWalk.jump(hold.velocity, moveUp(hold), true, power, hold.forward, player.isSprinting());
             net.neoforged.neoforge.common.CommonHooks.onLivingJump(entity);
         }
     }
@@ -553,7 +1375,7 @@ public final class Holds {
     private static double jumpFactor(LivingEntity entity, Hold hold) {
         BlockPos at = BlockPos.containing(hold.feet);
         double here = entity.level().getBlockState(at).getBlock().getJumpFactor();
-        BlockPos under = BlockPos.containing(hold.feet.subtract(hold.upVector().scale(0.500001)));
+        BlockPos under = BlockPos.containing(hold.feet.subtract(fieldUp(hold).scale(0.500001)));
         return here == 1.0 ? entity.level().getBlockState(under).getBlock().getJumpFactor() : here;
     }
 
@@ -578,9 +1400,9 @@ public final class Holds {
             // A move from before the server let go: the let-go is on its way to the client.
             return;
         }
-        SubLevel ship = ship(player.level(), hold.ship);
-        if (ship == null) {
-            release(player);
+        Pose3dc pose = pose(player.level(), hold.ship);
+        if (pose == null) {
+            lost(player);
             return;
         }
         if (!Double.isFinite(payload.feet().lengthSqr()) || !Double.isFinite(payload.velocity().lengthSqr())) {
@@ -588,34 +1410,166 @@ public final class Holds {
             correct(player, hold);
             return;
         }
+        if (!hold.ship.equals(payload.ship()) || hold.up != payload.up()) {
+            // A move still on its way from the frame the body just left: refused before its up can touch the new hold's box, which
+            // starts at the server's own exact up, as the client's new hold does.
+            correct(player, hold);
+            return;
+        }
+        // Asked once, first: a body that lost its boxes stops being parked here, before any of the move is measured.
+        boolean parked = bigBody(player, hold) != null;
+        if (!parked && !TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            // The client turned its box before it moved (turnedSweep): the claim is from where that left it. It says which up it turned
+            // to: the server's own exact up is from its last tick, a move behind when moves come bunched.
+            turnBox(player, hold, HoldRule.claimedUp(payload.sweptUp(), hold.exactUp));
+        }
+        // So did its push out of the world's blocks (worldSweep): measured from where that left it too.
+        pushFromWorld(player, hold, parked ? hold.upVector() : boxUp(hold));
         Vec3 claimed = payload.feet().subtract(hold.feet);
         // Moving builds up at MOST_MOVE a tick to MOST_BANKED, so moves that come bunched after a stall are taken, and no more than that.
         long tick = player.level().getGameTime();
         hold.banked = Math.min(MOST_BANKED, hold.banked + MOST_MOVE * Math.max(0L, tick - hold.bankedTick));
         hold.bankedTick = tick;
-        if (!hold.ship.equals(payload.ship()) || hold.up != payload.up() || claimed.length() > MOST_MOVE || claimed.length() > hold.banked) {
+        if (claimed.length() > MOST_MOVE || claimed.length() > hold.banked) {
             correct(player, hold);
             return;
         }
         hold.banked -= claimed.length();
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;
-        sweep(player, hold, claimed, player.maxUpStep(), true);
+        sweep(player, hold, claimed, player.maxUpStep(), true, true);
         hold.grounded = stands(player, hold);
         Vec3 speed = payload.velocity();
         hold.velocity = speed.length() > MOST_MOVE ? speed.normalize().scale(MOST_MOVE) : speed;
         fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
-        place(player, ship.logicalPose(), hold, false);
+        place(player, pose, hold, false);
         if (hold.feet.distanceTo(payload.feet()) > CORRECT_OVER) {
             correct(player, hold);
         }
     }
 
-    /** Whether a held body stands on something: a step down along its frame's down is stopped. */
+    /**
+     * Whether a held body stands on something: a step down along its frame's down is stopped. Off its face's axis the step is along its
+     * box's up, and it notes the face it stands on ({@link Hold#ground}); with the world's blocks near it, the step meets them too and the
+     * face is noted on the axis as well.
+     */
     private static boolean stands(Entity entity, Hold hold) {
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        if (big != null) {
+            // Any one of its boxes resting is the body resting, along its face's axis.
+            Vec3 along = hold.upVector();
+            AABB near = bounds(big).inflate(GROUND_PROBE + 0.1);
+            TurnedSweep.Swept probe = TurnedSweep.sweep(along, big, parts(entity.level(), near), worldNear(entity, hold, near), along.scale(-GROUND_PROBE));
+            hold.ground = probe.ground();
+            return probe.grounded();
+        }
+        boolean onAxis = TurnedSweep.onAxis(hold.exactUp, hold.up);
+        Vec3 up = boxUp(hold);
+        AABB around = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()).bounds().inflate(GROUND_PROBE + 0.1);
+        List<BodyBoxes.Box> world = worldNear(entity, hold, around);
+        if (!onAxis || !world.isEmpty()) {
+            TurnedSweep.Swept probe = TurnedSweep.sweep(up, hold.feet, entity.getBbWidth(), entity.getBbHeight(), parts(entity.level(), around), world,
+                    up.scale(-GROUND_PROBE));
+            hold.ground = probe.ground();
+            return probe.grounded();
+        }
+        hold.ground = null;
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
         Vec3 down = hold.upVector().scale(-GROUND_PROBE);
         return FrameSweep.sweep(box, parts(entity.level(), box.expandTowards(down).inflate(0.1)), down, hold.up, 0.0).grounded();
+    }
+
+    /**
+     * Pushes a held body, standing along {@code up}, out of the world's blocks its ship's own motion carried into it (in the ship's
+     * coordinates the world moves), a tick's push at most ({@link BodyBoxes#pushOut}); unless that would drive it deeper into its ship's own
+     * blocks, as a ship rising into a world ceiling would: then the world passes through it, as it did before held bodies met the world.
+     * The server pushes a player before it measures its move claim ({@link #acceptMove}), as its client pushed before moving, so the push
+     * counts once.
+     */
+    private static void pushFromWorld(Entity entity, Hold hold, Vec3 up) {
+        AABB reach = bounds(boxes(entity, hold, up)).inflate(BodyBoxes.MOST_PUSH + 0.1);
+        List<BodyBoxes.Box> world = worldNear(entity, hold, reach);
+        if (!world.isEmpty()) {
+            pushFromWorld(entity, hold, up, world);
+        }
+    }
+
+    private static void pushFromWorld(Entity entity, Hold hold, Vec3 up, List<BodyBoxes.Box> world) {
+        // One box for most; a parked big body's several, pushed as one.
+        List<BodyBoxes.Box> body = boxes(entity, hold, up);
+        Vec3 push = BodyBoxes.pushOut(body, world);
+        if (push.lengthSqr() == 0.0) {
+            return;
+        }
+        List<BodyBoxes.Box> ship = parts(entity.level(), bounds(body).inflate(BodyBoxes.MOST_PUSH + 0.1)).stream().map(BodyBoxes.Box::of).toList();
+        if (!ship.isEmpty() && BodyBoxes.deepest(TurnedSweep.shifted(body, push), ship) > BodyBoxes.deepest(body, ship) + 1.0E-7) {
+            return;
+        }
+        hold.feet = hold.feet.add(push);
+    }
+
+    /**
+     * The world's own blocks near a held body, in its ship's coordinates ({@link #worldParts}); none where its ship isn't loaded. A body
+     * held by a ship's field meets the world as well as its ship (the owner's answer of 2026-11-09).
+     */
+    private static List<BodyBoxes.Box> worldNear(Entity entity, Hold hold, AABB reach) {
+        // In the world's own frame its blocks are the frame's (parts): counted here as well, each would be met twice.
+        Pose3dc pose = isWorld(hold.ship) ? null : pose(entity.level(), hold.ship);
+        return pose == null ? List.of() : worldParts(entity.level(), pose, reach);
+    }
+
+    /**
+     * {@link #sweep} where the world's blocks are near: the body's box, standing along {@code up}, moves among its ship's blocks and the
+     * world's in one sweep ({@link TurnedSweep}), so neither can slide it into the other, and notes the face it stands on, which it is then
+     * pressed onto ({@link #moveUp}): a world floor that leans in the ship's frame holds it still. First it is pushed out of any world block
+     * its ship's own motion carried into it (in the ship's coordinates the world moves), a tick's push at most. It climbs a step as
+     * {@link TurnedSweep} does.
+     */
+    private static Vec3 worldSweep(Entity entity, Hold hold, Vec3 up, Vec3 velocity, double step, boolean ownMove, boolean claim,
+            List<BodyBoxes.Box> world) {
+        double width = entity.getBbWidth();
+        double height = entity.getBbHeight();
+        hold.sweptUp = up;
+        pushFromWorld(entity, hold, up, world);
+        AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
+        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
+                parts(entity.level(), TurnedSweep.reach(box, velocity, step)), world, velocity, step, stoodOn(hold, up), claim);
+        hold.feet = hold.feet.add(swept.move());
+        if (swept.grounded() || ownMove) {
+            hold.grounded = swept.grounded();
+            hold.ground = swept.ground();
+        }
+        entity.horizontalCollision = swept.hitAcross();
+        entity.verticalCollision = swept.hitUp();
+        entity.verticalCollisionBelow = swept.grounded();
+        return swept.speed();
+    }
+
+    /**
+     * The world's blocks in {@code reach}, a box in a ship's coordinates, as boxes in those coordinates: each turned by the inverse of the
+     * ship's turn. A ship's own blocks are in its plot, far from where it flies, so none of them is here.
+     */
+    static List<BodyBoxes.Box> worldParts(Level level, Pose3dc pose, AABB reach) {
+        AABB around = null;
+        for (int corner = 0; corner < 8; corner++) {
+            Vec3 at = pose.transformPosition(new Vec3((corner & 1) == 0 ? reach.minX : reach.maxX, (corner & 2) == 0 ? reach.minY : reach.maxY,
+                    (corner & 4) == 0 ? reach.minZ : reach.maxZ));
+            AABB point = new AABB(at, at);
+            around = around == null ? point : around.minmax(point);
+        }
+        List<AABB> parts = parts(level, around);
+        if (parts.isEmpty()) {
+            return List.of();
+        }
+        org.joml.Quaterniond back = new org.joml.Quaterniond(pose.orientation()).conjugate();
+        org.joml.Vector3dc scale = pose.scale();
+        List<BodyBoxes.Box> out = new ArrayList<>(parts.size());
+        for (AABB part : parts) {
+            Vec3 middle = pose.transformPositionInverse(part.getCenter());
+            out.add(new BodyBoxes.Box("", new org.joml.Vector3d(middle.x, middle.y, middle.z), new org.joml.Vector3d(part.getXsize() / scale.x() / 2.0,
+                    part.getYsize() / scale.y() / 2.0, part.getZsize() / scale.z() / 2.0), back));
+        }
+        return out;
     }
 
     /** Tells a held player where the server has it in its frame; its client goes on from there. */
@@ -633,7 +1587,7 @@ public final class Holds {
      * from the block under its feet in the frame.
      */
     private static void fallAndStep(LivingEntity entity, Hold hold, Vec3 moved, boolean stoodBefore) {
-        Vec3 up = hold.upVector();
+        Vec3 up = fieldUp(hold);
         double along = moved.dot(up);
         if (!hold.grounded) {
             hold.localFall += Math.max(0.0, -along);
@@ -675,20 +1629,70 @@ public final class Holds {
             // world move carries the ship's motion as the client saw it, which would count it twice.
             return;
         }
-        SubLevel ship = ship(entity.level(), hold.ship);
-        if (ship == null) {
-            release(entity);
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        if (pose == null) {
+            lost(entity);
             return;
         }
-        Pose3dc pose = ship.logicalPose();
         double step = type == MoverType.SELF || type == MoverType.PLAYER ? entity.maxUpStep() : 0.0;
         sweep(entity, hold, pose.transformNormalInverse(delta), step, false);
         place(entity, pose, hold, false);
     }
 
+    /**
+     * The way a held body's pull, friction, walk and jump go (plan step 3.2c): its face's axis where its up is that axis, bit for bit as
+     * before. Off it, its exact up, or while it stands, the face of what it stands on, so it is pressed onto that and doesn't slide off a
+     * deck that leans under it (a default the owner may change: PROGRESS.md, "Decisions pending"). A body standing whose ground no move
+     * has found yet (a new or resumed hold, or one that stood on the axis) is pressed onto its face's own plane, as on the axis.
+     */
+    static Vec3 moveUp(Hold hold) {
+        if (TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            // A face is noted on the axis only where the world's blocks are near (worldSweep, which leaves its box on the axis): elsewhere,
+            // and on a tick its up has just come back onto the axis from off it, this is the axis, as before.
+            return hold.grounded && hold.ground != null && hold.upVector().equals(hold.sweptUp) ? hold.ground : hold.upVector();
+        }
+        if (hold.grounded) {
+            return hold.ground != null ? hold.ground : hold.upVector();
+        }
+        return hold.exactUp;
+    }
+
+    /**
+     * The up a held body's box stands along (plan step 3.2d): its face's axis where its up is that axis, bit for bit as before. Off it,
+     * the up its box last turned to ({@link #turnBox}), or its exact up before any move. Its eyes, world box and the lift on letting go
+     * all go by this, so they stay with the box that moves; {@link #centre} stays on the axis, as the field's up is worked out from it.
+     */
+    public static Vec3 boxUp(Hold hold) {
+        return TurnedSweep.onAxis(hold.exactUp, hold.up) ? hold.upVector() : hold.sweptUp == null ? hold.exactUp : hold.sweptUp;
+    }
+
+    /** The field's own up for a held body: its face's axis where its up is that axis, its exact up off it. A fall and the block under it go by this. */
+    static Vec3 fieldUp(Hold hold) {
+        return TurnedSweep.onAxis(hold.exactUp, hold.up) ? hold.upVector() : hold.exactUp;
+    }
+
     /** Sweeps the body's box by {@code velocity} among the ship's blocks; returns the speed it keeps, losing what it was stopped in. */
     private static Vec3 sweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove) {
+        return sweep(entity, hold, velocity, step, ownMove, false);
+    }
+
+    /** {@link #sweep}; {@code claim} for a move a player's client already made, a step's climb in it ({@link TurnedSweep}). */
+    private static Vec3 sweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove, boolean claim) {
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        if (big != null) {
+            return bigSweep(entity, hold, big, velocity, ownMove);
+        }
+        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+            return turnedSweep(entity, hold, velocity, step, ownMove, claim);
+        }
+        // Its box stands on the axis now: if its up leaves the axis (a generator switched to a point field), the box turns from here.
+        hold.sweptUp = hold.upVector();
         AABB box = FrameSweep.bodyBox(hold.up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
+        List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
+        if (!world.isEmpty()) {
+            return worldSweep(entity, hold, hold.upVector(), velocity, step, ownMove, claim, world);
+        }
+        hold.ground = null;
         List<AABB> parts = parts(entity.level(), box.expandTowards(velocity).inflate(step + 0.1));
         FrameSweep.Swept swept = FrameSweep.sweep(box, parts, velocity, hold.up, step);
         hold.feet = hold.feet.add(swept.move());
@@ -701,6 +1705,107 @@ public final class Holds {
         double kept2 = keep(velocity.z, swept.move().z, swept.stepped() && hold.up.getAxis() == Direction.Axis.Z);
         return new Vec3(kept0, kept1, kept2);
     }
+
+    /**
+     * {@link #sweep} for a parked big body (plan step 6.1b): its hit boxes, {@code body}, flat on its face's axis, move as one among its
+     * ship's blocks and the world's ({@link TurnedSweep}), pushed out of the world's first as any held body is. It never steps: the
+     * step is none here whatever the caller gave, on a client's own move and on the server's measure of it alike, so the two agree.
+     */
+    private static Vec3 bigSweep(Entity entity, Hold hold, List<BodyBoxes.Box> body, Vec3 velocity, boolean ownMove) {
+        Vec3 up = hold.upVector();
+        hold.sweptUp = up;
+        List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(bounds(body), velocity, 0.0).inflate(BodyBoxes.MOST_PUSH));
+        if (!world.isEmpty()) {
+            Vec3 before = hold.feet;
+            pushFromWorld(entity, hold, up, world);
+            body = TurnedSweep.shifted(body, hold.feet.subtract(before));
+        }
+        TurnedSweep.Swept swept = TurnedSweep.sweep(up, body, parts(entity.level(), TurnedSweep.reach(bounds(body), velocity, 0.0)), world, velocity);
+        hold.feet = hold.feet.add(swept.move());
+        if (swept.grounded() || ownMove) {
+            hold.grounded = swept.grounded();
+            hold.ground = swept.ground();
+        }
+        entity.horizontalCollision = swept.hitAcross();
+        entity.verticalCollision = swept.hitUp();
+        entity.verticalCollisionBelow = swept.grounded();
+        return swept.speed();
+    }
+
+    /**
+     * {@link #sweep} where the body's up is off its face's axis (plan step 3.2c): its box, turned to that up, moves among the ship's blocks
+     * ({@link TurnedSweep}) and keeps the speed it doesn't lose to what it meets. A box that turned since its last move is first pushed
+     * clear of what its corners would dip into ({@link TurnedSweep#turnPush}); where it can't turn that far here, it keeps the up it had
+     * until it can. It climbs a step along its box's up ({@link TurnedSweep}); no sneak edge stop on this way yet (a known issue).
+     */
+    private static Vec3 turnedSweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove, boolean claim) {
+        double width = entity.getBbWidth();
+        double height = entity.getBbHeight();
+        // A claim's box was turned already, as its client turned it (acceptMove): a second turn here would be one the client never made.
+        Vec3 up = claim && hold.sweptUp != null ? hold.sweptUp : turnBox(entity, hold, hold.exactUp);
+        AABB box = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds();
+        List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(box, velocity, step).inflate(BodyBoxes.MOST_PUSH));
+        if (!world.isEmpty()) {
+            return worldSweep(entity, hold, up, velocity, step, ownMove, claim, world);
+        }
+        TurnedSweep.Swept swept = TurnedSweep.sweep(up, hold.feet, width, height,
+                parts(entity.level(), TurnedSweep.reach(box, velocity, step)), List.of(), velocity, step, stoodOn(hold, up), claim);
+        hold.feet = hold.feet.add(swept.move());
+        // Another's move (a piston, a push) that met no ground leaves the body standing as it was, as on the axis.
+        if (swept.grounded() || ownMove) {
+            hold.grounded = swept.grounded();
+            hold.ground = swept.ground();
+        }
+        entity.horizontalCollision = swept.hitAcross();
+        entity.verticalCollision = swept.hitUp();
+        entity.verticalCollisionBelow = swept.grounded();
+        return swept.speed();
+    }
+
+    /** The face a held body stands on before a move, for its step ({@link TurnedSweep}): its box's up where none was noted, null in the air. */
+    @Nullable
+    private static Vec3 stoodOn(Hold hold, Vec3 up) {
+        if (!hold.grounded) {
+            return null;
+        }
+        return hold.ground != null ? hold.ground : up;
+    }
+
+    /**
+     * Turns the box of a body off its face's axis to {@code target}, its exact up (or the up a player's client says it turned to,
+     * {@link HoldRule#claimedUp}), before it moves: pushed clear of what its corners would dip into
+     * ({@link TurnedSweep#turnPush}). Where the whole turn needs more push than that allows, it turns half or a quarter of the way this
+     * tick and the rest on later ones; where none of those fits, its box keeps the up it had until it can. A new hold's box is taken as
+     * already at its exact up. Returns the up its box has now. The server runs it before it measures a player's move claim
+     * ({@link #acceptMove}), as the client ran it before that move, so the push counts once.
+     */
+    private static Vec3 turnBox(Entity entity, Hold hold, Vec3 target) {
+        Vec3 up = hold.sweptUp == null ? target : hold.sweptUp;
+        // A turn smaller than TurnedSweep's own "on the axis" is none: a moving ship's pose changes the up in its last bits every tick.
+        if (up.distanceToSqr(target) > TURN_OVER * TURN_OVER) {
+            double width = entity.getBbWidth();
+            double height = entity.getBbHeight();
+            AABB around = TurnedSweep.bodyBox(up, hold.feet, width, height).bounds()
+                    .minmax(TurnedSweep.bodyBox(target, hold.feet, width, height).bounds());
+            List<AABB> parts = parts(entity.level(), around.inflate(com.voidreclaimer.body.BodyBoxes.MOST_PUSH + 0.1));
+            Vec3 to = target;
+            for (int tries = 0; tries < 3; tries++) {
+                java.util.Optional<Vec3> push = TurnedSweep.turnPush(up, to, hold.feet, width, height, parts);
+                if (push.isPresent()) {
+                    hold.feet = hold.feet.add(push.get());
+                    up = to;
+                    break;
+                }
+                // Half the turn that didn't fit: the two ups are unit vectors well under half a turn apart.
+                to = up.add(to).normalize();
+            }
+        }
+        hold.sweptUp = up;
+        return up;
+    }
+
+    /** The least change of up, in ship coordinates, that turns a held body's box ({@link #turnBox}). */
+    private static final double TURN_OVER = 1.0E-9;
 
     /** An axis stopped short loses its speed; a step's climb is no speed either. */
     private static double keep(double wanted, double got, boolean climbed) {
@@ -781,8 +1886,8 @@ public final class Holds {
         costCount = 0;
     }
 
-    private static double drift(Entity entity, Hold hold, SubLevel ship) {
-        return entity.position().distanceTo(ship.logicalPose().transformPosition(hold.feet));
+    private static double drift(Entity entity, Hold hold, Pose3dc pose) {
+        return entity.position().distanceTo(pose.transformPosition(hold.feet));
     }
 
     /** After the body's own tick, and Sable's hooks on it: how far it is from where the frame has it, and whether Sable claims it. */
@@ -794,12 +1899,12 @@ public final class Holds {
             return;
         }
         hold.movedThisTick = false;
-        SubLevel ship = ship(entity.level(), hold.ship);
-        if (ship == null) {
+        Pose3dc pose = pose(entity.level(), hold.ship);
+        if (pose == null) {
             return;
         }
         hold.ticks++;
-        hold.driftAfterTick = Math.max(hold.driftAfterTick, drift(entity, hold, ship));
+        hold.driftAfterTick = Math.max(hold.driftAfterTick, drift(entity, hold, pose));
         if (Sable.HELPER.getTrackingSubLevel(entity) != null) {
             hold.trackedTicks++;
         }
@@ -815,9 +1920,9 @@ public final class Holds {
         }
         for (Entity entity : held(level)) {
             Hold hold = of(entity);
-            SubLevel ship = hold == null ? null : ship(level, hold.ship);
-            if (ship != null) {
-                hold.driftAfterLevel = Math.max(hold.driftAfterLevel, drift(entity, hold, ship));
+            Pose3dc pose = hold == null ? null : pose(level, hold.ship);
+            if (pose != null) {
+                hold.driftAfterLevel = Math.max(hold.driftAfterLevel, drift(entity, hold, pose));
             }
         }
     }
@@ -832,13 +1937,13 @@ public final class Holds {
                     HELD.getOrDefault(level, Set.of()).remove(entity);
                     continue;
                 }
-                SubLevel ship = ship(level, hold.ship);
-                if (ship == null) {
-                    release(entity);
+                Pose3dc pose = pose(level, hold.ship);
+                if (pose == null) {
+                    lost(entity);
                     continue;
                 }
-                hold.driftAfterServer = Math.max(hold.driftAfterServer, drift(entity, hold, ship));
-                place(entity, ship.logicalPose(), hold, false);
+                hold.driftAfterServer = Math.max(hold.driftAfterServer, drift(entity, hold, pose));
+                place(entity, pose, hold, false);
                 if ((level.getGameTime() + entity.getId()) % SYNC_TICKS == 0) {
                     sync(entity, hold, false);
                 }
@@ -854,7 +1959,186 @@ public final class Holds {
     public static void teleported(Entity entity) {
         if (!entity.level().isClientSide() && isHeld(entity)) {
             release(entity, false);
+        } else if (!entity.level().isClientSide()) {
+            forgetSaved(entity);
         }
+    }
+
+    /** Each server level's ships removed for good (not just unloaded) this session: a body waiting for one of them stops waiting. */
+    private static final Map<LevelAccessor, Set<UUID>> GONE = new ConcurrentHashMap<>();
+    /** Each waiting body's wait; the server thread's own. */
+    private static final Map<Entity, Waiting> WAITING = new java.util.WeakHashMap<>();
+
+    /** How long a body has waited for its ship, and where it began to wait: a body that has moved away from there no longer waits. */
+    private static final class Waiting {
+        int waited;
+        final Vec3 parkedAt;
+
+        Waiting(Vec3 parkedAt) {
+            this.parkedAt = parkedAt;
+        }
+    }
+
+    /** Called when the mod is constructed: Sable says which ships are removed, which no block breaking would. */
+    public static void init() {
+        dev.ryanhcode.sable.platform.SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level instanceof ServerLevel server) {
+                container.addObserver(new dev.ryanhcode.sable.api.sublevel.SubLevelObserver() {
+                    @Override
+                    public void onSubLevelAdded(SubLevel ship) {
+                        Set<UUID> gone = GONE.get(server);
+                        if (gone != null) {
+                            gone.remove(ship.getUniqueId());
+                        }
+                    }
+
+                    @Override
+                    public void onSubLevelRemoved(SubLevel ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason reason) {
+                        if (reason == dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED) {
+                            GONE.computeIfAbsent(server, key -> ConcurrentHashMap.newKeySet()).add(ship.getUniqueId());
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private static boolean gone(Level level, UUID ship) {
+        Set<UUID> gone = GONE.get(level);
+        return gone != null && gone.contains(ship);
+    }
+
+    /** A held body is saving: its hold goes with it ({@link SavedHold}), as it is this moment. */
+    public static void beforeSave(Entity entity) {
+        Hold hold = of(entity);
+        if (hold != null && !entity.level().isClientSide()) {
+            entity.setData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD, SavedHold.of(hold));
+        }
+    }
+
+    private static void forgetSaved(Entity entity) {
+        if (entity.level().isClientSide()) {
+            return;
+        }
+        if (entity.hasData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD)) {
+            entity.removeData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+        }
+        WAITING.remove(entity);
+    }
+
+    /**
+     * A held body's ship is not here. On the server, unless the ship was removed for good, the body keeps its hold as a saved one and
+     * waits, still, where it is ({@link #waitForShip}); otherwise, and on the client, it is let go. A hold of the rule's own posts its
+     * leaving either way: the ship and its field are gone from here.
+     */
+    private static void lost(Entity entity) {
+        Hold hold = of(entity);
+        if (hold == null) {
+            return;
+        }
+        if (entity.level().isClientSide()) {
+            release(entity);
+            return;
+        }
+        if (gone(entity.level(), hold.ship)) {
+            if (hold.byRule) {
+                letGo(entity, hold);
+            } else {
+                release(entity);
+            }
+            return;
+        }
+        if (hold.byRule) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
+        }
+        SavedHold saved = SavedHold.of(hold, hold.byRule);
+        ((HeldEntity) entity).void_reclaimer$setHold(null);
+        entity.setPos(entity.getX(), entity.getY(), entity.getZ());
+        Set<Entity> held = HELD.get(entity.level());
+        if (held != null) {
+            held.remove(entity);
+        }
+        entity.setDeltaMovement(Vec3.ZERO);
+        entity.setData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD, saved);
+        WAITING.put(entity, new Waiting(entity.position()));
+        sync(entity, null, true, false);
+    }
+
+    /**
+     * One tick of a body with a saved hold and no live one: loaded from the disk held, or its ship unloaded under it. It holds still while
+     * it waits, and is held again at its saved feet as soon as its ship is loaded, wherever the ship has gone meanwhile; one that has moved
+     * more than {@link #MOST_MOVE} from where it began to wait floats free instead ({@link SavedHold#step}). A hold of the rule's own is then
+     * kept {@link SavedHold#WAIT_FIELD} ticks for the ship's field to reach it ({@link #decide}). The hold event may refuse it, when its
+     * leaving was posted; a hold taken again from the disk posts nothing, as it was never left.
+     */
+    private static void waitForShip(Entity entity, SavedHold saved) {
+        Level level = entity.level();
+        Waiting waiting = WAITING.computeIfAbsent(entity, key -> new Waiting(entity.position()));
+        Pose3dc pose = pose(level, saved.ship());
+        // Carried off by another mod (a tube) counts as moved: holding it still would stall the trip.
+        boolean moved = entity.position().distanceToSqr(waiting.parkedAt) > MOST_MOVE * MOST_MOVE
+                || com.voidreclaimer.api.CarriedEntities.isCarried(entity);
+        SavedHold.Step step = SavedHold.step(gone(level, saved.ship()), pose != null, moved, waiting.waited++);
+        if (step == SavedHold.Step.WAIT) {
+            entity.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        forgetSaved(entity);
+        if (step == SavedHold.Step.DROP) {
+            if (saved.byRule() && !saved.leavePosted()) {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, saved.ship(), saved.up()));
+            }
+            return;
+        }
+        if (saved.byRule() && saved.leavePosted() && net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, saved.ship(), saved.up())).isCanceled()) {
+            return;
+        }
+        Hold hold = new Hold(saved.ship(), saved.up(), saved.pull(), saved.feet());
+        hold.velocity = saved.velocity();
+        hold.grounded = saved.grounded();
+        hold.byRule = saved.byRule();
+        hold.localFall = saved.fall();
+        hold.exactUp = saved.exactUp();
+        hold.yaw = saved.yaw();
+        hold.fieldGrace = saved.byRule() ? SavedHold.WAIT_FIELD : 0;
+        ((HeldEntity) entity).void_reclaimer$setHold(hold);
+        HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
+        place(entity, pose, hold, true);
+        sync(entity, hold, true);
+    }
+
+    /**
+     * The bodies of {@code level} waiting for their ship now ({@link #waitForShip}), each with the ticks it has waited, for
+     * {@code debug held waiting}. The server thread's own.
+     */
+    public static Map<Entity, Integer> waiting(Level level) {
+        Map<Entity, Integer> out = new java.util.LinkedHashMap<>();
+        WAITING.forEach((entity, waiting) -> {
+            if (entity.level() == level && !entity.isRemoved() && entity.hasData(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD)) {
+                out.put(entity, waiting.waited);
+            }
+        });
+        return out;
+    }
+
+    /**
+     * Ends a body's wait for its ship: its saved hold is forgotten and it floats free where it is, as if the wait had run out
+     * ({@code debug held forget}). False for a body that wasn't waiting.
+     */
+    public static boolean forgetWait(Entity entity) {
+        if (entity.level().isClientSide() || of(entity) != null) {
+            return false;
+        }
+        SavedHold saved = entity.getExistingDataOrNull(com.voidreclaimer.registry.ModAttachments.SAVED_HOLD);
+        if (saved == null) {
+            return false;
+        }
+        forgetSaved(entity);
+        if (saved.byRule() && !saved.leavePosted()) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, saved.ship(), saved.up()));
+        }
+        return true;
     }
 
     /** The bodies held in {@code level} now, on either side. */
@@ -866,5 +2150,6 @@ public final class Holds {
     @SubscribeEvent
     static void onLevelUnload(LevelEvent.Unload event) {
         HELD.remove(event.getLevel());
+        GONE.remove(event.getLevel());
     }
 }

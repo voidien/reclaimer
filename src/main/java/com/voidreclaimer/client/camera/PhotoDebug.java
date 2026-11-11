@@ -415,6 +415,10 @@ public final class PhotoDebug {
                         field.ship() == null ? "" : ", on a ship"));
             }
         }
+        // A big asteroid's own gravity, which no generator makes: missing here, the client was not told the seed its rocks come from.
+        for (var field : com.voidreclaimer.space.NaturalFields.at(mc.level, mc.player.getBoundingBox().getCenter())) {
+            lines.add(String.format(java.util.Locale.ROOT, "Client: natural field at %s, radius %.0f, %.2f g", place(field.centre()), field.radius(), field.strength()));
+        }
         // The field as this client feels it: its flight and its walker's engaging go by this, not by the server's.
         Vec3 pull = com.voidreclaimer.space.ZeroGravity.pullOn(mc.player);
         lines.add(String.format(java.util.Locale.ROOT, "Client: pull %.3f %.3f %.3f, %s, %s, %s", pull.x, pull.y, pull.z,
@@ -434,7 +438,7 @@ public final class PhotoDebug {
             if (hold != null) {
                 var ship = com.voidreclaimer.space.hold.Holds.ship(mc.level, hold.ship);
                 lines.add(String.format(java.util.Locale.ROOT, "Client: holds %s #%d in %s, up %s, %s, at %s, feet %s, moving %.3f %.3f %.3f in the frame",
-                        body.getType().toShortString(), body.getId(), ship == null ? "a ship it can't see" : ship.getName(),
+                        body.getType().toShortString(), body.getId(), com.voidreclaimer.space.hold.Holds.isWorld(hold.ship) ? "the world" : ship == null ? "a ship it can't see" : ship.getName(),
                         hold.up.getSerializedName(), hold.grounded ? "standing" : "falling", place(body.position()), place(hold.feet),
                         hold.velocity.x, hold.velocity.y, hold.velocity.z));
             }

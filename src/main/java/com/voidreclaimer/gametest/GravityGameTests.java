@@ -97,7 +97,7 @@ public final class GravityGameTests {
         });
     }
 
-    /** It goes on the face it is placed against; a sneak-click steps its radius, a wrench swaps its mode, and a bigger field costs more. */
+    /** It goes on the face it is placed against; a click sets nothing by itself, a wrench swaps its mode, and a bigger field costs more. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aGravityGeneratorIsSetByHand(GameTestHelper helper) {
         BlockPos pos = new BlockPos(290_400, 80, 0);
@@ -116,14 +116,16 @@ public final class GravityGameTests {
                     "a new generator is " + generator.mode() + ", radius " + generator.radius() + ", strength " + generator.strength());
             int small = generator.energyPerTick();
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            player.setShiftKeyDown(true);
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-            level.getBlockState(pos).useWithoutItem(level, player, hit);
-            helper.assertTrue(generator.radius() == 24, "a sneak-click stepped the radius to " + generator.radius());
+            // A click, sneaking or not, opens the screen and sets nothing (the screen's own test is aScreenSetsTheGenerator).
+            for (boolean sneaking : new boolean[] {true, false}) {
+                player.setShiftKeyDown(sneaking);
+                level.getBlockState(pos).useWithoutItem(level, player, hit);
+                helper.assertTrue(generator.radius() == GravityGeneratorBlockEntity.DEFAULT_RADIUS, "a click changed the radius to " + generator.radius());
+                player.closeContainer();
+            }
+            generator.setRadius(24);
             helper.assertTrue(generator.energyPerTick() > small, "a bigger field costs " + generator.energyPerTick() + " FE/t, a smaller " + small);
-            player.setShiftKeyDown(false);
-            level.getBlockState(pos).useWithoutItem(level, player, hit);
-            helper.assertTrue(generator.radius() == 24, "a plain click changed the radius to " + generator.radius());
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.simibubi.create.AllItems.WRENCH.get()));
             BlockState state = level.getBlockState(pos);
@@ -147,7 +149,7 @@ public final class GravityGameTests {
             double strength = generator.setStrength(0.5);
             generator.energy().receiveEnergy(1234, false);
             helper.assertTrue(radius == 40 && strength == 0.5, "set to radius " + radius + ", strength " + strength);
-            helper.assertTrue(generator.setRadius(10_000) == GravityGeneratorBlockEntity.maxRadius() && generator.setStrength(-1) == 0.0,
+            helper.assertTrue(generator.setRadius(10_000) == GravityGeneratorBlockEntity.maxRadius() && generator.setStrength(-7) == -1.0 && generator.setStrength(7) == 1.0,
                     "out-of-range settings were kept: radius " + generator.radius() + ", strength " + generator.strength());
             generator.setRadius(40);
             generator.setStrength(0.5);
@@ -207,11 +209,13 @@ public final class GravityGameTests {
 
     /**
      * A plane field on a floor at half strength: a pig, a dropped item and a parked shell come down onto the floor, the pig with half of
-     * normal gravity, and a body standing there weighs half too. Switched off by redstone, the pull goes and they float again.
+     * normal gravity, and a body standing there weighs half too. Switched off by redstone, the pull goes and they float again. With
+     * config {@code gravity.holdBodies} off: with it on, the field holds them in the world's frame instead ({@code HeldWorldGameTests}).
      */
-    @GameTest(template = "empty", timeoutTicks = 400)
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "gravity_holding_off")
     public static void aFloorFieldBringsThingsDownAndLetsGoWhenOff(GameTestHelper helper) {
         BlockPos pos = new BlockPos(291_000, 80, 0);
+        com.voidreclaimer.Config.HOLD_BODIES.set(false);
         NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             clear(level, pos, 8);
@@ -224,7 +228,10 @@ public final class GravityGameTests {
             var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
                     pos.getX() - 2.5, floor + 2, pos.getZ() + 0.5);
             item.setDeltaMovement(Vec3.ZERO);
-            BlockPos sand = pos.offset(2, 3, -2);
+            // In the generator's own chunk, the one this test waited for: two blocks north it stood in the next chunk, which ticks blocks
+            // only once its own neighbours are in, and on a fresh world under a full run its fall was never ticked (full CI, 2026-11-10).
+            BlockPos sand = pos.offset(2, 3, 2);
+            helper.assertTrue(sand.getX() >> 4 == pos.getX() >> 4 && sand.getZ() >> 4 == pos.getZ() >> 4, "the sand is outside the chunk the test waited for");
             level.setBlock(sand, Blocks.SAND.defaultBlockState(), 3);
             var shell = com.voidreclaimer.link.BodyHost.spawn(level, new Vec3(pos.getX() + 0.5, floor + 3, pos.getZ() + 2.5),
                     com.voidreclaimer.link.HostRole.SHELL, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DRONE), null);
@@ -255,6 +262,7 @@ public final class GravityGameTests {
                     helper.assertTrue(gravity(pig) == 0.0 && gravity(player) == 0.0, "switched off, the pig's gravity is " + gravity(pig) + ", the body's " + gravity(player));
                     helper.assertTrue(com.voidreclaimer.space.ZeroGravity.isZeroG(level, pig.blockPosition()), "switched off, it is not zero-G");
                     helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.weight(player) == 0.0, "switched off, the body weighs " + com.voidreclaimer.flight.ThrusterFlight.weight(player));
+                    com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
                     pig.discard();
                     item.discard();
                     shell.discard();
@@ -302,6 +310,47 @@ public final class GravityGameTests {
         });
     }
 
+    /**
+     * A Landing Module brakes a fall toward a wall in a wall field, along the field's own down (held bodies, plan step 2.9): the speed
+     * toward the wall is held, the speed along the wall is left alone, and with no module nothing is held.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLandingModuleBrakesAFallTowardAWall(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(292_600, 80, 0);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 8);
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -3, -3), pos.offset(-1, 5, 3))) {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+            }
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.EAST, GravityMode.PLANE, 8, 1.0);
+            double wall = pos.getX();
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(generator.isLit(), "the generator is dark");
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, wall + 3.5, pos.getY() + 3, pos.getZ() - 1.5);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.starter());
+                com.voidreclaimer.space.ZeroGravity.update(player);
+                double weight = com.voidreclaimer.flight.ThrusterFlight.weight(player);
+                helper.assertTrue(weight > 0.0, "by the wall a body has no weight");
+                double top = 1.0;
+                Vec3 falling = new Vec3(-top, 0.25, 0.0);
+                Vec3 free = com.voidreclaimer.flight.Landers.brake(player, falling, top, weight);
+                helper.assertTrue(free.distanceTo(falling) < 1.0E-9, "a body with no module was braked to " + free);
+
+                var view = com.voidreclaimer.body.Bodies.view(player);
+                var mount = view.mounts().stream().filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.UTILITY).findFirst().orElseThrow();
+                com.voidreclaimer.body.Bodies.store(player, view.data().withModule(mount, new ItemStack(ModItems.LANDING_MODULE.get())));
+                Vec3 held = com.voidreclaimer.flight.Landers.brake(player, falling, top, weight);
+                VoidReclaimer.LOGGER.info("LANDER wall: {} became {}", falling, held);
+                helper.assertTrue(-held.x < top - 0.5, "the fall toward the wall stayed at " + -held.x);
+                helper.assertTrue(Math.abs(held.y - falling.y) < 1.0E-9 && Math.abs(held.z) < 1.0E-9, "the speed along the wall changed: " + held);
+                TestPlayers.remove(player);
+                clear(level, pos, 8);
+                helper.succeed();
+            });
+        });
+    }
+
     /** A point field pulls an item and an XP orb in toward the generator from either side, and leaves alone what is outside it. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aPointFieldPullsItemsAndXpInward(GameTestHelper helper) {
@@ -333,9 +382,261 @@ public final class GravityGameTests {
     }
 
     /**
+     * The owner's answer of 2026-11-10: a Dense Core placed anywhere makes a small field of its own, for no power: it pulls toward the
+     * block at {@code gravity.denseCoreStrength} out to {@code gravity.denseCoreRadius}, an item drifts in, and the field goes with the block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aDenseCoreMakesASmallFieldOfItsOwn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_800, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            double radius = com.voidreclaimer.Config.DENSE_CORE_RADIUS.get();
+            double strength = com.voidreclaimer.Config.DENSE_CORE_STRENGTH.get() * com.voidreclaimer.space.GravityField.NORMAL;
+            Vec3 inside = Vec3.atCenterOf(pos).add(radius - 1.0, 0.0, 0.0);
+            Vec3 outside = Vec3.atCenterOf(pos).add(radius + 1.0, 0.0, 0.0);
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, inside).lengthSqr() == 0.0, "something pulls at " + inside + " before the Dense Core stands");
+            level.setBlock(pos, ModBlocks.DENSE_CORE.get().defaultBlockState(), 3);
+            helper.assertTrue(level.getBlockEntity(pos) instanceof com.voidreclaimer.asteroid.DenseCoreBlockEntity, "a Dense Core has no block entity");
+            // A new block entity is loaded, and so listed, on the level's next tick.
+            helper.runAfterDelay(2, () -> {
+            Vec3 pull = com.voidreclaimer.space.GravityFields.pull(level, inside);
+            helper.assertTrue(pull.distanceTo(new Vec3(-strength, 0.0, 0.0)) < 1.0E-9, "a block inside its reach a Dense Core pulls " + pull + ", not " + strength + " to it");
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, outside).lengthSqr() == 0.0, "past its reach a Dense Core pulls " + com.voidreclaimer.space.GravityFields.pull(level, outside));
+            var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 5.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            item.setDeltaMovement(Vec3.ZERO);
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(item.getX() < pos.getX() + 4.5, "the item was not drawn in to the Dense Core: " + item.position());
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, inside).lengthSqr() == 0.0, "the field stayed after its Dense Core was taken");
+                item.discard();
+                clear(level, pos, 14);
+                helper.succeed();
+            });
+            });
+        });
+    }
+
+    /** Track G1: a point field with a negative strength pushes an item and an XP orb out from the generator, and leaves alone what is outside it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aNegativePointFieldPushesItemsOut(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(334_800, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.POINT, 8, -1.0);
+            helper.assertTrue(generator.strength() == -1.0 && generator.energyPerTick() == running(level, pos.above(12), Direction.UP, GravityMode.POINT, 8, 1.0).energyPerTick(),
+                    "a pushing field of the same size costs " + generator.energyPerTick());
+            level.setBlock(pos.above(12), Blocks.AIR.defaultBlockState(), 3);
+            var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 3.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            var orb = add(level, new net.minecraft.world.entity.ExperienceOrb(level, 0, 0, 0, 5), pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() - 2.5);
+            var far = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() - 11.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            for (var entity : java.util.List.of(item, orb, far)) {
+                entity.setDeltaMovement(Vec3.ZERO);
+            }
+            Vec3 farStart = far.position();
+            helper.runAfterDelay(30, () -> {
+                helper.assertTrue(item.getX() > pos.getX() + 4.5, "the item was not pushed out to the east: " + item.position());
+                helper.assertTrue(orb.getZ() < pos.getZ() - 3.5, "the orb was not pushed out to the north: " + orb.position());
+                helper.assertTrue(far.position().distanceTo(farStart) < 0.01, "an item outside the field moved from " + farStart + " to " + far.position());
+                for (var entity : java.util.List.of(item, orb, far)) {
+                    entity.discard();
+                }
+                clear(level, pos, 14);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * Track G1: a floor field with a negative strength lifts an item off its face, and its down turns with it: a Mech in it is held
+     * in the world's frame with the generator's face as its ceiling, and with the strength back above zero as its floor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aNegativePlaneFieldLiftsThingsAndHoldsBodiesToTheFarSide(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(335_000, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 8, -1.0);
+            var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 2.5, pos.getY() + 1.25, pos.getZ() + 0.5);
+            item.setDeltaMovement(Vec3.ZERO);
+            double itemStart = item.getY();
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 2.5);
+            Runnable clean = () -> {
+                com.voidreclaimer.space.hold.Holds.release(player);
+                TestPlayers.remove(player);
+                item.discard();
+                clear(level, pos, 14);
+            };
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+            helper.runAfterDelay(20, () -> {
+                com.voidreclaimer.space.hold.Holds.decide(player);
+                com.voidreclaimer.space.hold.Hold pushed = com.voidreclaimer.space.hold.Holds.of(player);
+                Direction pushedUp = pushed == null ? null : pushed.up;
+                boolean world = pushed != null && com.voidreclaimer.space.hold.Holds.isWorld(pushed.ship);
+                double rose = item.getY() - itemStart;
+                com.voidreclaimer.space.hold.Holds.release(player);
+                generator.setStrength(1.0);
+                helper.runAfterDelay(3, () -> {
+                    com.voidreclaimer.space.hold.Holds.decide(player);
+                    com.voidreclaimer.space.hold.Hold pulled = com.voidreclaimer.space.hold.Holds.of(player);
+                    Direction pulledUp = pulled == null ? null : pulled.up;
+                    clean.run();
+                    helper.assertTrue(rose > 1.0, "the pushing floor field lifted the item " + rose);
+                    helper.assertTrue(world && pushedUp == Direction.DOWN, "a Mech in the pushing floor field has up " + pushedUp + ", in the world's frame: " + world);
+                    helper.assertTrue(pulledUp == Direction.UP, "with the strength back at 1 the Mech has up " + pulledUp);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
+     * Track G2: a plane field set to a box pulls what is inside its sides and leaves alone what is past its width or over its height,
+     * though the sphere it had would have reached it. The shape and sides last through a save and reach the client; a point field
+     * stays a sphere; and a box costs by its volume.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBoxFieldPullsOnlyInsideItsBox(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(335_200, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 12, 1.0);
+            generator.setBoxShape(true);
+            generator.setBox(4, 6, 12);
+            helper.assertTrue(generator.isBox() && generator.width() == 4 && generator.height() == 6 && generator.depth() == 12, "the box was not set");
+            helper.assertTrue(generator.energyPerTick() == com.voidreclaimer.space.GravityField.fePerTickBox(4, 6, 12, 1.0,
+                    com.voidreclaimer.Config.GRAVITY_FE_BASE.get(), com.voidreclaimer.Config.GRAVITY_FE_PER_RADIUS_SQUARED.get()), "a box costs " + generator.energyPerTick());
+            BlockState state = level.getBlockState(pos);
+            for (var tag : java.util.List.of(generator.saveWithoutMetadata(level.registryAccess()), generator.getUpdateTag(level.registryAccess()))) {
+                GravityGeneratorBlockEntity again = new GravityGeneratorBlockEntity(pos, state);
+                again.loadWithComponents(tag, level.registryAccess());
+                helper.assertTrue(again.boxShape() && again.width() == 4 && again.height() == 6 && again.depth() == 12,
+                        "a box read back as " + again.boxShape() + " " + again.width() + " " + again.height() + " " + again.depth());
+            }
+            GravityGeneratorBlockEntity old = new GravityGeneratorBlockEntity(pos, state);
+            var before = generator.saveWithoutMetadata(level.registryAccess());
+            for (String key : java.util.List.of("box", "width", "height", "depth")) {
+                before.remove(key);
+            }
+            old.loadWithComponents(before, level.registryAccess());
+            helper.assertTrue(!old.boxShape() && old.radius() == 12, "a generator saved before the box shape is not the sphere it was");
+            generator.setMode(GravityMode.POINT);
+            helper.assertTrue(generator.boxShape() && !generator.isBox(), "a point field became a box");
+            generator.setMode(GravityMode.PLANE);
+            Object size = ((TranslatableContents) generator.readout().getContents()).getArgs()[1];
+            helper.assertTrue(size instanceof net.minecraft.network.chat.Component sides && sides.getContents() instanceof TranslatableContents words
+                    && words.getKey().equals("gravity_size.void_reclaimer.box"), "the readout does not give the box's sides: " + size);
+
+            var inside = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 2.0, pos.getY() + 3.0, pos.getZ() + 0.5);
+            var deep = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 0.5, pos.getY() + 3.0, pos.getZ() + 5.5);
+            var wide = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 4.0, pos.getY() + 3.0, pos.getZ() + 0.5);
+            var high = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 0.5, pos.getY() + 7.5, pos.getZ() + 0.5);
+            for (var entity : java.util.List.of(inside, deep, wide, high)) {
+                entity.setDeltaMovement(Vec3.ZERO);
+            }
+            Vec3 wideStart = wide.position();
+            Vec3 highStart = high.position();
+            helper.runAfterDelay(15, () -> {
+                double fell = pos.getY() + 3.0 - inside.getY();
+                double deepFell = pos.getY() + 3.0 - deep.getY();
+                double wideMoved = wide.position().distanceTo(wideStart);
+                double highMoved = high.position().distanceTo(highStart);
+                for (var entity : java.util.List.of(inside, deep, wide, high)) {
+                    entity.discard();
+                }
+                clear(level, pos, 14);
+                helper.assertTrue(fell > 0.5 && deepFell > 0.5, "items inside the box fell " + fell + " and " + deepFell);
+                helper.assertTrue(wideMoved < 0.01, "an item past the box's width moved " + wideMoved);
+                helper.assertTrue(highMoved < 0.01, "an item over the box's height moved " + highMoved);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A pig that has drifted down a long way through zero-G (vanilla counts every move down as falling) enters a floor field and lands:
      * only the fall inside the field hurts it, not the forty blocks before.
      */
+    /**
+     * The screen (the owner's answer of 2026-11-10): a right-click opens it, never for a spectator; its buttons swap the shape and the
+     * mode and step the radius, each side of a box and the strength, by one or by a shift-click's big step, each kept in its range;
+     * a button it does not have changes nothing; it closes for a player who has gone; and a sneaking wrench picks the block up.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aScreenSetsTheGenerator(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_600, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 4);
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 12, 1.0);
+            generator.setBox(4, 6, 12);
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            try {
+                var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                boolean spectator = player.openMenu(generator).isPresent();
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                level.getBlockState(pos).useWithoutItem(level, player, hit);
+                helper.assertTrue(!spectator && player.containerMenu instanceof com.voidreclaimer.station.GravityGeneratorMenu && player.containerMenu.stillValid(player),
+                        "a right-click did not open the screen, or a spectator opened it (" + spectator + "): " + player.containerMenu);
+                var menu = (com.voidreclaimer.station.GravityGeneratorMenu) player.containerMenu;
+                var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                generator.writeClientSideData(menu, written);
+                helper.assertTrue(written.readBlockPos().equals(pos), "the client's menu is not told where the generator is");
+                java.util.function.IntConsumer press = button -> helper.assertTrue(menu.clickMenuButton(player, button), "button " + button + " did nothing");
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.SHAPE);
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.WIDTH, true, false));
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.HEIGHT, false, true));
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.DEPTH, true, true));
+                helper.assertTrue(generator.isBox() && generator.width() == 5 && generator.height() == 1 && generator.depth() == 20,
+                        "the box's buttons left it " + generator.boxShape() + " " + generator.width() + " " + generator.height() + " " + generator.depth());
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.RADIUS, false, false));
+                int down = com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.STRENGTH, false, false);
+                int downBig = com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.STRENGTH, false, true);
+                press.accept(downBig);
+                press.accept(downBig);
+                boolean zero = generator.strength() == 0.0;
+                press.accept(down);
+                press.accept(down);
+                press.accept(down);
+                double pushes = generator.strength();
+                press.accept(downBig);
+                press.accept(downBig);
+                helper.assertTrue(generator.radius() == 11 && zero && Math.abs(pushes + 0.3) < 1.0E-9 && generator.strength() == -1.0,
+                        "radius " + generator.radius() + "; strength reached zero " + zero + ", then " + pushes + ", then " + generator.strength());
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.MODE);
+                helper.assertTrue(generator.mode() == GravityMode.POINT && !generator.isBox(), "the mode button left " + generator.mode());
+                var before = generator.saveWithoutMetadata(level.registryAccess());
+                helper.assertTrue(!menu.clickMenuButton(player, 99) && !menu.clickMenuButton(player, -1) && before.equals(generator.saveWithoutMetadata(level.registryAccess())),
+                        "a button the screen does not have changed the generator");
+                player.teleportTo(pos.getX() + 40.5, pos.getY() + 2, pos.getZ() + 0.5);
+                helper.assertTrue(!menu.stillValid(player), "the screen stays open for a player 40 blocks away");
+                player.teleportTo(pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+                player.closeContainer();
+                // No shape swap on a sneaking wrench any more: it picks the block up, as Create's wrench does everywhere.
+                ((com.simibubi.create.content.equipment.wrench.IWrenchable) level.getBlockState(pos).getBlock()).onSneakWrenched(level.getBlockState(pos),
+                        new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+                boolean carried = player.getInventory().contains(new net.minecraft.world.item.ItemStack(ModBlocks.GRAVITY_GENERATOR.get()));
+                helper.assertTrue(level.getBlockState(pos).isAir() && carried, "a sneaking wrench did not pick the generator up: " + level.getBlockState(pos) + ", carried " + carried);
+            } finally {
+                TestPlayers.remove(player);
+                level.removeBlock(pos, false);
+            }
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aFallFromZeroGIsNotChargedInAField(GameTestHelper helper) {
         BlockPos pos = new BlockPos(291_600, 80, 0);
@@ -496,6 +797,124 @@ public final class GravityGameTests {
                         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /** A source an addon might write: a block entity, not placed, that makes whatever field the test sets. */
+    private static final class TestSource extends net.minecraft.world.level.block.entity.BlockEntity implements com.voidreclaimer.api.gravity.GravitySource {
+        private Made made;
+
+        private TestSource(ServerLevel level, BlockPos pos) {
+            super(com.voidreclaimer.registry.ModBlockEntities.DENSE_CORE.get(), pos, ModBlocks.DENSE_CORE.get().defaultBlockState());
+            setLevel(level);
+        }
+
+        @Override
+        public Made made() {
+            return made;
+        }
+    }
+
+    /**
+     * The extension point {@code api.gravity.GravitySource} (the owner's answer of 2026-11-10): a block entity an addon wrote makes a
+     * field through the API alone. It comes with {@code add}, follows {@code changed}, makes none while {@code made} is null, goes
+     * with {@code remove}, and numbers past a generator's limits are held to them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAddonsSourceMakesAFieldHeldToAGeneratorsLimits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(337_200, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 10);
+            Vec3 middle = Vec3.atCenterOf(pos);
+            Vec3 inside = middle.add(3.0, 0.0, 0.0);
+            Vec3 outside = middle.add(9.0, 0.0, 0.0);
+            java.util.function.Supplier<Vec3> pull = () -> com.voidreclaimer.space.GravityFields.pull(level, inside);
+            helper.assertTrue(pull.get().lengthSqr() == 0.0, "something pulls at " + inside + " before the source is added");
+            TestSource source = new TestSource(level, pos);
+            int before = com.voidreclaimer.space.GravityFields.generators(level);
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.point(8.0, 0.5);
+            com.voidreclaimer.api.gravity.GravitySource.add(source);
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.generators(level) == before + 1, "the added source is not listed");
+            Vec3 half = new Vec3(-0.5 * GravityField.NORMAL, 0.0, 0.0);
+            helper.assertTrue(pull.get().distanceTo(half) < 1.0E-9, "an added source at 0.5 pulls " + pull.get() + ", not " + half);
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, outside).lengthSqr() == 0.0, "past its radius the source pulls");
+
+            // Past a generator's limits: a strength of 5 is 1, a radius of 10,000 is the most a field reaches.
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.point(10_000.0, 5.0);
+            com.voidreclaimer.api.gravity.GravitySource.changed(level);
+            var fields = com.voidreclaimer.space.GravityFields.fields(level).stream().filter(field -> field.centre().distanceTo(middle) < 0.01).toList();
+            helper.assertTrue(fields.size() == 1, "the source makes " + fields.size() + " fields, not one");
+            helper.assertTrue(fields.get(0).strength() == 1.0 && fields.get(0).radius() == com.voidreclaimer.space.GravityFields.MOST_REACH,
+                    "a source asking for strength 5 and radius 10,000 got " + fields.get(0).strength() + " and " + fields.get(0).radius());
+
+            // A push, a plane field, and none at all.
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.plane(Direction.WEST, 8.0, -0.25);
+            com.voidreclaimer.api.gravity.GravitySource.changed(level);
+            Vec3 west = middle.add(-3.0, 0.0, 0.0);
+            Vec3 pushed = com.voidreclaimer.space.GravityFields.pull(level, west);
+            helper.assertTrue(pushed.distanceTo(new Vec3(-0.25 * GravityField.NORMAL, 0.0, 0.0)) < 1.0E-9, "a plane source at -0.25 facing west pulls " + pushed + " on its west side");
+            source.made = null;
+            com.voidreclaimer.api.gravity.GravitySource.changed(level);
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, west).lengthSqr() == 0.0, "a source that makes nothing still pulls");
+
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.point(8.0, 0.5);
+            com.voidreclaimer.api.gravity.GravitySource.changed(level);
+            helper.assertTrue(pull.get().distanceTo(half) < 1.0E-9, "the source set anew pulls " + pull.get());
+            com.voidreclaimer.api.gravity.GravitySource.remove(source);
+            helper.assertTrue(pull.get().lengthSqr() == 0.0 && com.voidreclaimer.space.GravityFields.generators(level) == before, "the field stayed after its source was removed");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The extension point {@code GravityFieldEvent} (the owner's answer of 2026-11-11): as a source's field is made, a listener gives
+     * it another (half the strength and radius), cancels it (no field), asks for more than a generator may have (held to the limits),
+     * or throws (the source keeps its own field); and left alone, the source's own field stands.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListenerChangesOrCancelsAFieldAsItIsMade(GameTestHelper helper) {
+        BlockPos pos = TestEventListeners.FIELD_AT;
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 10);
+            Vec3 middle = Vec3.atCenterOf(pos);
+            Vec3 near = middle.add(3.0, 0.0, 0.0);
+            Vec3 far = middle.add(6.0, 0.0, 0.0);
+            java.util.function.Function<String, Vec3[]> pulls = answer -> {
+                TestEventListeners.fieldAnswer = answer;
+                com.voidreclaimer.api.gravity.GravitySource.changed(level);
+                return new Vec3[] {com.voidreclaimer.space.GravityFields.pull(level, near), com.voidreclaimer.space.GravityFields.pull(level, far)};
+            };
+            TestSource source = new TestSource(level, pos);
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.point(8.0, 0.5);
+            com.voidreclaimer.api.gravity.GravitySource.add(source);
+            try {
+                int before = TestEventListeners.FIELD_ASKS.get();
+                Vec3[] own = pulls.apply(TestEventListeners.FIELD_NONE);
+                int asked = TestEventListeners.FIELD_ASKS.get() - before;
+                Vec3[] halved = pulls.apply(TestEventListeners.FIELD_HALVE);
+                Vec3[] cancelled = pulls.apply(TestEventListeners.FIELD_CANCEL);
+                pulls.apply(TestEventListeners.FIELD_TOO_MUCH);
+                var most = com.voidreclaimer.space.GravityFields.fields(level).stream().filter(field -> field.centre().distanceTo(middle) < 0.01).toList();
+                Vec3[] thrown = pulls.apply(TestEventListeners.FIELD_THROW);
+                Vec3[] again = pulls.apply(TestEventListeners.FIELD_NONE);
+                Vec3 half = new Vec3(-0.5 * GravityField.NORMAL, 0.0, 0.0);
+                Vec3 quarter = new Vec3(-0.25 * GravityField.NORMAL, 0.0, 0.0);
+                String text = "own " + own[0] + " and " + own[1] + " (asked " + asked + " times); halved " + halved[0] + " and " + halved[1] + "; cancelled " + cancelled[0]
+                        + "; too much made " + most + "; thrown " + thrown[0] + "; left alone again " + again[0];
+                helper.assertTrue(asked >= 1 && own[0].distanceTo(half) < 1.0E-9 && own[1].distanceTo(half) < 1.0E-9, "a listener that does nothing changed the field, or was not asked: " + text);
+                helper.assertTrue(halved[0].distanceTo(quarter) < 1.0E-9 && halved[1].lengthSqr() == 0.0, "a listener's field of half the strength and radius was not made: " + text);
+                helper.assertTrue(cancelled[0].lengthSqr() == 0.0, "a cancelled field still pulls: " + text);
+                helper.assertTrue(most.size() == 1 && most.get(0).strength() == 1.0 && most.get(0).radius() == com.voidreclaimer.space.GravityFields.MOST_REACH,
+                        "a listener's strength of 5 and radius of 10,000 were not held to a generator's limits: " + text);
+                helper.assertTrue(thrown[0].distanceTo(half) < 1.0E-9, "a listener that throws did not leave the source its own field: " + text);
+                helper.assertTrue(again[0].distanceTo(half) < 1.0E-9, "the source's own field did not come back: " + text);
+            } finally {
+                TestEventListeners.fieldAnswer = TestEventListeners.FIELD_NONE;
+                com.voidreclaimer.api.gravity.GravitySource.remove(source);
+            }
+            helper.succeed();
         });
     }
 }

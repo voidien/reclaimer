@@ -47,6 +47,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
@@ -99,6 +100,12 @@ public final class ShipSweeper {
     /** How many passes the sweep makes at most now. */
     public static int passes() {
         return passes;
+    }
+
+    /** A {@code debug sweep passes} lasts while its server runs: the next world opened starts with the usual {@link #PASSES}. */
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        passes = PASSES;
     }
     private static final Vector3dc STILL = new Vector3d();
     /** What the trace calls the world's blocks. */

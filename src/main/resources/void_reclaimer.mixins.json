@@ -21,6 +21,7 @@
     "GameTestBatchChunkMixin",
     "GameTestChunkSaveMixin",
     "GameTestQuickExitMixin",
+    "GameTestWarmMixin",
     "GameTestTimeMixin",
     "InventoryLockMixin",
     "SlotLockMixin",
@@ -30,11 +31,16 @@
     "HeldEntityMixin",
     "HeldTeleportMixin",
     "HeldLivingEntityMixin",
-    "ServerGamePacketListenerImplAccessor"
+    "LivingEntityJumpingAccessor",
+    "ServerGamePacketListenerImplAccessor",
+    "ChunkSerializerMixin"
   ],
   "client": [
     "AdvancementTabStartMixin",
     "CameraPhotoMixin",
+    "HeldPickMixin",
+    "HeldPushOutMixin",
+    "HeldTurnMixin",
     "ParticleEngineAccessor",
     "RenderClassesFirstMixin"
   ],

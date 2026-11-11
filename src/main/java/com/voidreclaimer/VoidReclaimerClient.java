@@ -41,6 +41,8 @@ public final class VoidReclaimerClient {
             event.register(com.voidreclaimer.registry.ModMenus.PROBE_LAUNCHER.get(), com.voidreclaimer.client.screen.ProbeScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.FABRICATOR.get(), com.voidreclaimer.client.screen.FabricatorScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.MONOLITH.get(), com.voidreclaimer.client.screen.MonolithScreen::new);
+            event.register(com.voidreclaimer.registry.ModMenus.GRAVITY_GENERATOR.get(), com.voidreclaimer.client.screen.GravityGeneratorScreen::new);
+            event.register(com.voidreclaimer.registry.ModMenus.ARTIFICIAL_MASS.get(), com.voidreclaimer.client.screen.ArtificialMassScreen::new);
         });
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
@@ -62,6 +64,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.ProbeChartPayload.clientHandler = com.voidreclaimer.client.screen.ProbeScreen::showChart;
         com.voidreclaimer.network.ObjectivesPayload.clientHandler = com.voidreclaimer.client.screen.ClientObjectives::set;
         com.voidreclaimer.network.HintPayload.clientHandler = com.voidreclaimer.client.hud.HintCardLayer::onHint;
+        com.voidreclaimer.network.DebugAttractorPayload.clientHandler = com.voidreclaimer.client.render.BlackHoleLook::onAttractor;
         com.voidreclaimer.network.SignalMapperPayload.clientHandler = com.voidreclaimer.client.hud.SignalMapperLayer::onMap;
         com.voidreclaimer.network.WreckFinderPayload.clientHandler = com.voidreclaimer.client.hud.WreckFinderLayer::onMarks;
         com.voidreclaimer.network.RelicScanPayload.Result.clientHandler = com.voidreclaimer.client.hud.RelicScannerLayer::onResult;
@@ -115,8 +118,12 @@ public final class VoidReclaimerClient {
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.CLOUD_SIPHON.get());
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.MASS_DRIVER_BASE.get());
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.QUANTUM_RECEIVER.get());
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.SOLAR_TRACKER.get());
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.SOLAR_TRACKER_MK2.get());
+        machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.STEAM_TURBINE.get());
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
+        event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.GRAVITY_GENERATOR.get(), com.voidreclaimer.client.render.GravityPreviewRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HELM.get(), com.voidreclaimer.client.render.HelmRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SLIDING_HATCH.get(), com.voidreclaimer.client.render.SlidingHatchRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.IRIS_HATCH.get(), com.voidreclaimer.client.render.IrisHatchRenderer::new);
@@ -145,6 +152,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("link_static"), com.voidreclaimer.client.hud.StaticLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("flight"), FlightHudLayer::render);
         event.registerAbove(VanillaGuiLayers.HOTBAR, VoidReclaimer.id("pilot"), com.voidreclaimer.client.hud.PilotHudLayer::render);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, com.voidreclaimer.client.hud.HeldDownLayer.ID, com.voidreclaimer.client.hud.HeldDownLayer::render);
         // The centre slot: drawn over the crosshair, under everything at the edges and the corners.
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, com.voidreclaimer.client.hud.ProgradeLayer.ID, com.voidreclaimer.client.hud.ProgradeLayer::render);
         event.registerAbove(com.voidreclaimer.client.hud.ProgradeLayer.ID, com.voidreclaimer.client.hud.DockingLayer.ID, com.voidreclaimer.client.hud.DockingLayer::render);

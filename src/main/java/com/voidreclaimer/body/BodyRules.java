@@ -25,7 +25,13 @@ public final class BodyRules {
 
     public enum Check {
         OK, NOT_A_SECTION, NOT_A_MODULE, NO_SUCH_SOCKET, WRONG_SOCKET, NO_SECTION, NO_SUCH_MOUNT, WRONG_MOUNT,
-        TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS, REPEATED, NO_TRIM
+        TIER_TOO_HIGH, TOO_SMALL, CORE_TOO_LOW, REQUIRED, EMPTY, UNKNOWN_CHASSIS, REPEATED, NO_TRIM,
+        /** The socket hangs off one with no section in it (its {@code parent}): that one is fitted first. */
+        NO_PARENT,
+        /** A part issued with an earlier starter body: it fits only the body it came with ({@code IssuedParts}). Checked with the player. */
+        OLD_ISSUE,
+        /** A part issued with a starter body, offered to a shell: it fits only the main body ({@code IssuedParts}). Checked with the player. */
+        NOT_MAIN_BODY
     }
 
     /** The body after a change, and the items that left it. */
@@ -53,6 +59,9 @@ public final class BodyRules {
         }
         if (coreSocket && !half && view.layouts().apply(section.chassis().get()) == null) {
             return Check.UNKNOWN_CHASSIS;
+        }
+        if (!coreSocket && !hangsOn(view.chassis(), socket, view.data().sections())) {
+            return Check.NO_PARENT;
         }
         if (section.tier() > view.stats().coreTier()) {
             return Check.TIER_TOO_HIGH;
@@ -105,7 +114,7 @@ public final class BodyRules {
         return new Change(normalized.body(), returned);
     }
 
-    /** Takes a section and every module on it off the body. */
+    /** Takes a section and every module on it off the body, and the sections that hang off it, with theirs ({@link #normalize}). */
     public static Change removeSection(BodyView view, String socketId) {
         BodyData data = view.data();
         List<ItemStack> returned = new ArrayList<>();
@@ -200,6 +209,20 @@ public final class BodyRules {
                 returned.add(stack.copy());
             }
         });
+        // A section hanging off an empty socket leaves too, and so on down the joint tree: a Mech's hand goes with its forearm.
+        boolean pruned = true;
+        while (pruned) {
+            pruned = false;
+            for (var it = sections.entrySet().iterator(); it.hasNext();) {
+                var entry = it.next();
+                Socket socket = chassis.socket(entry.getKey());
+                if (!entry.getKey().equals(chassis.coreSocket()) && !hangsOn(chassis, socket, sections)) {
+                    returned.add(entry.getValue().copy());
+                    it.remove();
+                    pruned = true;
+                }
+            }
+        }
         Map<BodyData.Mount, ItemStack> modules = new LinkedHashMap<>();
         data.modules().forEach((mount, stack) -> {
             SectionStats section = Parts.section(sections.getOrDefault(mount.socket(), ItemStack.EMPTY));
@@ -224,6 +247,34 @@ public final class BodyRules {
             result = result.withActiveTool(0);
         }
         return new Change(result, returned);
+    }
+
+    /**
+     * Whether {@code socket}'s parent has a section in {@code sections}: a socket with no parent, or one hanging off the core socket
+     * (never empty), or off a socket this layout doesn't have (a split half's joint to its other half), always does.
+     */
+    private static boolean hangsOn(Chassis chassis, Socket socket, Map<String, ItemStack> sections) {
+        String parent = socket.parent().orElse(null);
+        if (parent == null || parent.equals(chassis.coreSocket()) || chassis.socket(parent) == null) {
+            return true;
+        }
+        ItemStack held = sections.get(parent);
+        return held != null && !held.isEmpty();
+    }
+
+    /**
+     * How deep {@code socketId} hangs in {@code chassis}'s joint tree: 0 for the root and for a socket the layout doesn't have, one more
+     * for each parent above it. Sections fitted in this order always find their parents fitted ({@code Blueprints.build}). A loop of
+     * parents in a broken datapack stops after as many steps as there are sockets.
+     */
+    public static int depth(Chassis chassis, String socketId) {
+        int depth = 0;
+        Socket socket = chassis.socket(socketId);
+        while (socket != null && socket.parent().isPresent() && depth < chassis.sockets().size()) {
+            socket = chassis.socket(socket.parent().get());
+            depth++;
+        }
+        return depth;
     }
 
     private static int highestTierExceptCore(BodyData data) {

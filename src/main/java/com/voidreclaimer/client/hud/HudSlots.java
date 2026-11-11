@@ -84,9 +84,19 @@ public final class HudSlots {
      * within the screen less its edges. A piece wider than the band is cut.
      */
     public static Band topCentreBand(int guiWidth, int widest, int meterRight) {
+        return topCentreBand(guiWidth, widest, meterRight, guiWidth);
+    }
+
+    /**
+     * {@link #topCentreBand(int, int, int)} with something at the top right too (the signal bars, the map under them), starting at
+     * {@code cornerLeft}, the screen's width when nothing shows there: the band also moves left just enough to clear it, and when it
+     * can clear only one side it sits midway between the two. A piece wider than the band wraps or is cut.
+     */
+    public static Band topCentreBand(int guiWidth, int widest, int meterRight, int cornerLeft) {
         int left = meterRight > 0 ? meterRight + BESIDE_METER : EDGE;
-        int right = guiWidth - EDGE;
-        int centre = Math.min(Math.max(guiWidth / 2, left + (widest + 1) / 2), (left + right) / 2);
+        int right = Math.max(left, cornerLeft < guiWidth ? cornerLeft - BESIDE_METER : guiWidth - EDGE);
+        int halfWidest = (widest + 1) / 2;
+        int centre = left + halfWidest <= right - halfWidest ? Math.clamp(guiWidth / 2, left + halfWidest, right - halfWidest) : (left + right) / 2;
         int half = Math.max(0, Math.min(centre - left, right - centre));
         return new Band(centre - half, 2 * half);
     }

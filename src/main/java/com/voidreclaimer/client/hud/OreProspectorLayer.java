@@ -34,7 +34,6 @@ public final class OreProspectorLayer {
     private static final int MARGIN = 24;
     private static final int BOTTOM_MARGIN = 72;
     private static final int LABELLED = 8;
-    private static final int LINE = 10;
     /** A map colour is drawn for the map: this much white keeps a dark one readable on black space. */
     private static final float PALER = 0.4f;
     /** Marks arrive once a second: after this the server has stopped sending them. */
@@ -78,7 +77,6 @@ public final class OreProspectorLayer {
                 (mark, distance) -> Component.translatable("hud.void_reclaimer.ore_prospector", mark.block().getName(), distance), mc.font::width));
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        List<int[]> labels = new ArrayList<>();
         for (EdgeMark mark : shown) {
             ScreenProjection.Point point = ScreenProjection.project(mc.gameRenderer.getMainCamera(), mark.at().subtract(eyes).normalize(), mc.options.fov().get(), width, height, MARGIN, BOTTOM_MARGIN);
             point = HudKeepOut.clear(point);
@@ -86,25 +84,18 @@ public final class OreProspectorLayer {
             if (mark.label() != null) {
                 int textWidth = mark.labelWidth();
                 int x = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-                int step = point.y() > height / 2 ? -LINE : LINE;
-                int y = point.y() + (step < 0 ? -12 : 5);
-                // Marks that way all land on the same edge: each label goes clear of those drawn already.
-                for (int[] taken : labels) {
-                    if (x < taken[0] + taken[2] && taken[0] < x + textWidth && Math.abs(y - taken[1]) < LINE) {
-                        y = taken[1] + step;
-                    }
-                }
-                y = HudKeepOut.labelY(x, y, textWidth);
-                labels.add(new int[] {x, y, textWidth});
+                boolean up = point.y() > height / 2;
+                // Marks that way all land on the same edge: each label goes clear of those placed already, this layer's or another's.
+                int y = HudKeepOut.label(x, point.y() + (up ? -12 : 5), textWidth, up);
                 graphics.drawString(mc.font, mark.label(), x, y, mark.colour());
             }
         }
     }
 
     /** The ore the ping follows, a line in the stack at the top centre ({@link TopCentreLayer}) under the Dust Sensor's. */
-    static void piece(Minecraft mc, List<HudPiece> out) {
+    static void piece(Minecraft mc, int room, List<HudPiece> out) {
         if (followed != null && showing(mc)) {
-            out.add(HudPiece.centred(Component.translatable("hud.void_reclaimer.ore_prospector.following", followed.getName()), FOLLOWING));
+            out.add(HudPiece.centredIn(room, Component.translatable("hud.void_reclaimer.ore_prospector.following", followed.getName()), FOLLOWING));
         }
     }
 

@@ -20,7 +20,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
  * press it again to stop. The body does not turn while it is on; stopping eases the camera back. A press in first person says it
  * needs third person, and going to first person stops it. The angles are added in NeoForge's
  * {@code ViewportEvent.ComputeCameraAngles}, which fires before the third-person camera is moved back along its rotation, so the
- * camera swings round the body.
+ * camera swings round the body. Holding the Free Look key (Left Alt by default, Space Engineers' way) does the same for as long as it
+ * is held, in first person too, where the view turns in place; there the scroll wheel stays the hotbar's.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class OrbitCamera {
@@ -28,6 +29,9 @@ public final class OrbitCamera {
     /** Switched on and off by the orbit key; it stays on while a screen is open, without orbiting. */
     private static boolean on;
     private static boolean held;
+    /** Whether the scroll wheel zooms: swinging the camera in third person. */
+    private static boolean zooms;
+    private static boolean wasBehind;
     /** Vanilla's mouse turn is the cube of this sum, sensitivity x 0.6 + 0.2, so this gives no turn at all. */
     public static final double NO_TURN = -1.0 / 3.0;
     private static double lastX;
@@ -73,8 +77,8 @@ public final class OrbitCamera {
             mc.player.displayClientMessage(Component.translatable("message.void_reclaimer.orbit_off")
                     .withStyle(ChatFormatting.AQUA), true);
         }
-        boolean thirdPerson = behind && mc.screen == null;
-        held = thirdPerson && on;
+        held = mc.player != null && OrbitState.swings(behind, on, ModKeyMappings.FLY_FREE_LOOK.isDown(), mc.screen != null);
+        zooms = held && behind;
         double x = mc.mouseHandler.xpos();
         double y = mc.mouseHandler.ypos();
         double dx = haveLast ? x - lastX : 0;
@@ -82,7 +86,10 @@ public final class OrbitCamera {
         lastX = x;
         lastY = y;
         haveLast = true;
-        if (!behind) {
+        boolean left = wasBehind && !behind;
+        wasBehind = behind;
+        if (mc.player == null || left) {
+            // Going to first person stops an orbit at once; a free look there starts from the view.
             STATE.reset();
             return;
         }
@@ -109,7 +116,7 @@ public final class OrbitCamera {
 
     @SubscribeEvent
     static void onScroll(InputEvent.MouseScrollingEvent event) {
-        if (held) {
+        if (zooms) {
             STATE.scroll(event.getScrollDeltaY());
             event.setCanceled(true);
         }

@@ -274,6 +274,19 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int held(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets) {
+        for (var entity : targets) {
+            com.voidreclaimer.space.hold.HoldReadout.lines(entity).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        }
+        return targets.size();
+    }
+
+    private static int charge(CommandSourceStack source, int radius) {
+        var charged = com.voidreclaimer.debug.DebugCharge.near(source.getLevel(), source.getPosition(), radius);
+        com.voidreclaimer.debug.DebugCharge.lines(charged, radius, 12).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return charged.size();
+    }
+
     private static int village(CommandSourceStack source, String action) {
         var level = source.getLevel();
         var monolith = com.voidreclaimer.debug.VillageReadout.monolith(level, net.minecraft.core.BlockPos.containing(source.getPosition()));
@@ -360,7 +373,7 @@ public final class ModCommands {
         var view = com.voidreclaimer.debug.TestScenes.build(space, scene.get(), player.getUUID());
         player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
-        if (scene.get() == com.voidreclaimer.debug.TestScenes.Scene.FRAMES && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
+        if ((scene.get() == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || scene.get() == com.voidreclaimer.debug.TestScenes.Scene.BOOTS) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
             source.sendSuccess(() -> Component.literal("Holding bodies is off: /void_reclaimer debug holdbodies on"), false);
         }
         return 1;
@@ -378,7 +391,13 @@ public final class ModCommands {
     }
 
     /** Holds each target in the frame of the ship nearest it, with {@code up} as up in that ship's own coordinates; or lets it go. */
-    private static int hold(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets, @javax.annotation.Nullable net.minecraft.core.Direction up) {
+    /**
+     * {@code debug hold <targets> [up|release|park]}: holds each target in the nearest ship's frame, lets it go ({@code up} null), or
+     * with {@code parked} holds it as a big body is parked ({@code Holds.holdParked}): on its own hit boxes, never walking, whatever its
+     * thruster switch or size class says.
+     */
+    private static int hold(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets, @javax.annotation.Nullable net.minecraft.core.Direction up,
+            boolean parked) {
         int done = 0;
         for (net.minecraft.world.entity.Entity target : targets) {
             if (up == null) {
@@ -394,13 +413,40 @@ public final class ModCommands {
             var ship = com.voidreclaimer.debug.ShipSpeed.nearest(level, target.position());
             if (ship.isPresent()) {
                 com.voidreclaimer.space.hold.Holds.release(target);
-                com.voidreclaimer.space.hold.Holds.hold(target, ship.get(), up, com.voidreclaimer.space.GravityField.NORMAL);
+                if (parked) {
+                    com.voidreclaimer.space.hold.Holds.holdParked(target, ship.get(), up, com.voidreclaimer.space.GravityField.NORMAL);
+                } else {
+                    com.voidreclaimer.space.hold.Holds.hold(target, ship.get(), up, com.voidreclaimer.space.GravityField.NORMAL);
+                }
                 done++;
             }
         }
         int count = done;
-        source.sendSuccess(() -> Component.literal((up == null ? "Let go of " : "Held ") + count + (up == null ? "" : " in the nearest ship's frame, up " + up.getName())), false);
+        source.sendSuccess(() -> Component.literal((up == null ? "Let go of " : parked ? "Parked " : "Held ") + count + (up == null ? "" : " in the nearest ship's frame, up " + up.getName())), false);
         return count;
+    }
+
+    /** {@code debug spin <rate> [axis]}: sets the vessel here turning, then reads it back. */
+    private static int spin(CommandSourceStack source, double rate, net.minecraft.core.Direction.Axis axis) {
+        var ship = com.voidreclaimer.debug.SpinReadout.set(source.getLevel(), source.getPosition(), rate, axis);
+        if (ship == null) {
+            source.sendFailure(Component.literal(String.format(java.util.Locale.ROOT, "No vessel here or within %.0f blocks", com.voidreclaimer.debug.SpinReadout.NEAR)));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "Set %s turning at %.3f rad/s about its own %s",
+                ship.getName() == null ? "a vessel" : ship.getName(), rate, axis.getName())), true);
+        return 1;
+    }
+
+    /** {@code debug thrusters on|off}: the thruster switch (X on foot) set without a key, for client checks and scripts. */
+    private static int thrusters(CommandSourceStack source, boolean on) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(!on));
+        player.syncData(ModAttachments.FLIGHT_SETTINGS);
+        boolean has = com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player);
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + "'s thrusters are switched " + (on ? "on" : "off")
+                + (has || on ? "" : "; this body has no thruster switch, so it flies on")), false);
+        return has || on ? 1 : 0;
     }
 
     private static int holdBodies(CommandSourceStack source, boolean on) {
@@ -459,6 +505,10 @@ public final class ModCommands {
                                     com.voidreclaimer.probe.ProbeFlights.hurry(ctx.getSource().getLevel());
                                     return probes(ctx.getSource());
                                 })))
+                        .then(Commands.literal("charge")
+                                .executes(ctx -> charge(ctx.getSource(), com.voidreclaimer.debug.DebugCharge.RADIUS))
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 64))
+                                        .executes(ctx -> charge(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius")))))
                         .then(Commands.literal("village")
                                 .executes(ctx -> village(ctx.getSource(), "show"))
                                 .then(Commands.literal("raise").executes(ctx -> village(ctx.getSource(), "raise")))
@@ -499,9 +549,11 @@ public final class ModCommands {
                                                                 DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z"))))))))
                         .then(Commands.literal("hold")
                                 .then(Commands.argument("targets", EntityArgument.entities())
-                                        .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), net.minecraft.core.Direction.UP))
+                                        .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), net.minecraft.core.Direction.UP, false))
                                         .then(Commands.literal("release")
-                                                .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), null)))
+                                                .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), null, false)))
+                                        .then(Commands.literal("park")
+                                                .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), net.minecraft.core.Direction.UP, true)))
                                         .then(Commands.argument("up", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(net.minecraft.core.Direction.values()).map(net.minecraft.core.Direction::getName), builder))
                                                 .executes(ctx -> {
@@ -510,13 +562,74 @@ public final class ModCommands {
                                                         ctx.getSource().sendFailure(Component.literal("Not a direction: up, down, north, south, east or west"));
                                                         return 0;
                                                     }
-                                                    return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up);
+                                                    return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up, false);
                                                 }))))
+                        .then(Commands.literal("held")
+                                .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
+                                .then(Commands.literal("waiting")
+                                        .executes(ctx -> {
+                                            com.voidreclaimer.space.hold.HoldReadout.waiting(ctx.getSource().getLevel())
+                                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                            return com.voidreclaimer.space.hold.Holds.waiting(ctx.getSource().getLevel()).size();
+                                        }))
+                                .then(Commands.literal("forget")
+                                        .then(Commands.argument("targets", EntityArgument.entities())
+                                                .executes(ctx -> {
+                                                    int forgotten = 0;
+                                                    for (var entity : EntityArgument.getEntities(ctx, "targets")) {
+                                                        forgotten += com.voidreclaimer.space.hold.Holds.forgetWait(entity) ? 1 : 0;
+                                                    }
+                                                    int count = forgotten;
+                                                    ctx.getSource().sendSuccess(() -> Component.literal(count + " waiting bodies let float free"), false);
+                                                    return count;
+                                                })))
+                                .then(Commands.argument("targets", EntityArgument.entities())
+                                        .executes(ctx -> held(ctx.getSource(), EntityArgument.getEntities(ctx, "targets")))))
+                        .then(Commands.literal("rockwear")
+                                .executes(ctx -> {
+                                    var lines = com.voidreclaimer.space.NaturalFields.readout(ctx.getSource().getLevel(), ctx.getSource().getPosition());
+                                    lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return lines.size() / 2;
+                                }))
+                        .then(Commands.literal("mass")
+                                .executes(ctx -> {
+                                    var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());
+                                    lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return lines.size() - 1;
+                                }))
+                        .then(Commands.literal("spin")
+                                .executes(ctx -> {
+                                    var lines = com.voidreclaimer.debug.SpinReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition());
+                                    lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return lines.size() - 1;
+                                })
+                                .then(Commands.argument("rate", DoubleArgumentType.doubleArg(-20, 20))
+                                        .executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.Y))
+                                        .then(Commands.literal("x").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.X)))
+                                        .then(Commands.literal("y").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.Y)))
+                                        .then(Commands.literal("z").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.Z)))))
+                        .then(Commands.literal("thrusters")
+                                .then(Commands.literal("on").executes(ctx -> thrusters(ctx.getSource(), true)))
+                                .then(Commands.literal("off").executes(ctx -> thrusters(ctx.getSource(), false))))
                         .then(Commands.literal("holdbodies")
                                 .then(Commands.literal("on").executes(ctx -> holdBodies(ctx.getSource(), true)))
                                 .then(Commands.literal("off").executes(ctx -> holdBodies(ctx.getSource(), false))))
+                        .then(Commands.literal("still")
+                                .executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), null))
+                                .then(Commands.literal("on").executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), true)))
+                                .then(Commands.literal("off").executes(ctx -> com.voidreclaimer.debug.DebugStill.command(ctx.getSource(), ctx.getSource().getPlayerOrException(), false))))
                         .then(Commands.literal("shipcost")
                                 .executes(ctx -> shipCost(ctx.getSource())))
+                        .then(Commands.literal("attractor")
+                                .executes(ctx -> com.voidreclaimer.debug.DebugAttractor.show(ctx.getSource()))
+                                .then(Commands.literal("here")
+                                        .then(Commands.argument("edge", DoubleArgumentType.doubleArg(1, 64))
+                                                .executes(ctx -> com.voidreclaimer.debug.DebugAttractor.here(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "edge")))))
+                                .then(Commands.literal("clear").executes(ctx -> com.voidreclaimer.debug.DebugAttractor.clear(ctx.getSource()))))
+                        .then(Commands.literal("orbit").executes(ctx -> {
+                            com.voidreclaimer.debug.OrbitReadout.lines(ctx.getSource().getLevel()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            return 1;
+                        }))
                         .then(Commands.literal("sweep")
                                 .executes(ctx -> sweep(ctx.getSource(), null))
                                 // At most this many passes a step, 0 for the usual: fewer forces the hold when they run out, to see it work.
@@ -1000,9 +1113,14 @@ public final class ModCommands {
         return 1;
     }
 
-    /** Back to the starter drone. Installed parts are discarded (it's a debug command). */
+    /** Back to the starter drone, issued as a new one as a death would. Installed parts are discarded (it's a debug command). */
     private static int resetBody(CommandSourceStack source, ServerPlayer player) {
-        Bodies.store(player, Bodies.starter());
+        // Linked, the body here is a shell's, and a new starter number would leave the main body's own parts unable to go back on.
+        if (com.voidreclaimer.body.IssuedParts.inShell(player)) {
+            source.sendFailure(Component.translatable("commands.void_reclaimer.body.reset_linked", player.getDisplayName()));
+            return 0;
+        }
+        com.voidreclaimer.body.IssuedParts.issueStarter(player);
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.body.reset", player.getDisplayName()), true);
         return 1;
     }

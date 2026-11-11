@@ -27,18 +27,27 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * and a strength, are kept with the block and sent to clients, which need them to move their own player.
  */
 public class GravityGeneratorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.GravitySource {
     public static final int DEFAULT_RADIUS = 16;
     private static final String ENERGY = "energy";
     private static final String MODE = "mode";
     private static final String RADIUS = "radius";
     private static final String STRENGTH = "strength";
+    private static final String BOX = "box";
+    private static final String WIDTH = "width";
+    private static final String HEIGHT = "height";
+    private static final String DEPTH = "depth";
 
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private GravityMode mode = GravityMode.PLANE;
     private int radius = DEFAULT_RADIUS;
     private double strength = 1.0;
+    /** Whether a plane field is a box instead of a sphere (Track G2), and the box's sides in the generator's own frame. */
+    private boolean box;
+    private int width = 2 * DEFAULT_RADIUS;
+    private int height = DEFAULT_RADIUS;
+    private int depth = 2 * DEFAULT_RADIUS;
     /** What the client was last sent for the goggles, so an unchanged generator sends nothing. */
     private int sent = -1;
 
@@ -74,9 +83,55 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         return GravityField.radius(radius, maxRadius());
     }
 
-    /** The field's strength, as a share of normal gravity. */
+    /** The field's strength, as a share of normal gravity: negative pushes away. */
     public double strength() {
         return strength;
+    }
+
+    /** Whether the shape is set to a box. Point mode stays a sphere whatever this says ({@link #isBox}). */
+    public boolean boxShape() {
+        return box;
+    }
+
+    /** Whether the field is a box now: the shape is a box and the mode is plane. */
+    public boolean isBox() {
+        return box && mode == GravityMode.PLANE;
+    }
+
+    /** The box's side across the face it stands on ({@code GravityField.boxAxes}, the first axis), 1 to the configured largest radius. */
+    public int width() {
+        return GravityField.radius(width, maxRadius());
+    }
+
+    /** How far the box reaches out of the face it stands on. */
+    public int height() {
+        return GravityField.radius(height, maxRadius());
+    }
+
+    /** The box's other side across the face it stands on. */
+    public int depth() {
+        return GravityField.radius(depth, maxRadius());
+    }
+
+    /** Sets the shape: a box, or a sphere. */
+    public void setBoxShape(boolean asked) {
+        if (box != asked) {
+            box = asked;
+            changed();
+        }
+    }
+
+    /** Sets the box's sides, each kept to 1 up to the configured largest radius. */
+    public void setBox(int askedWidth, int askedHeight, int askedDepth) {
+        int w = GravityField.radius(askedWidth, maxRadius());
+        int h = GravityField.radius(askedHeight, maxRadius());
+        int d = GravityField.radius(askedDepth, maxRadius());
+        if (w != width || h != height || d != depth) {
+            width = w;
+            height = h;
+            depth = d;
+            changed();
+        }
     }
 
     public static int maxRadius() {
@@ -100,12 +155,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         return radius;
     }
 
-    /** A sneak-click: the next radius step, then the smallest again. */
-    public int stepRadius() {
-        return setRadius(GravityField.nextRadius(radius(), maxRadius()));
-    }
-
-    /** Sets the strength, kept to 0 up to 1; returns what it was set to. */
+    /** Sets the strength, kept to -1 up to 1 (negative pushes away); returns what it was set to. */
     public double setStrength(double asked) {
         double next = GravityField.strength(asked);
         if (next != strength) {
@@ -125,7 +175,21 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
 
     /** Forge Energy it uses each tick it runs, for its field as set now. */
     public int energyPerTick() {
+        if (isBox()) {
+            return GravityField.fePerTickBox(width(), height(), depth(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
+        }
         return GravityField.fePerTick(radius(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
+    }
+
+    @Override
+    public Made made() {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof GravityGeneratorBlock) || !state.getValue(GravityGeneratorBlock.LIT)) {
+            return null;
+        }
+        // A box is a plane field's shape only: a point field is a sphere whatever its box is set to.
+        return new Made(mode() == GravityMode.POINT, state.getValue(GravityGeneratorBlock.FACING), radius(), strength(),
+                isBox() ? new Sides(width(), height(), depth()) : null);
     }
 
     @Override
@@ -176,11 +240,35 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         }
     }
 
-    /** What a right-click says: on or dark and why, the field, and the power. */
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    /** Its screen; none for a spectator, who hears vanilla's "can't open". */
+    @javax.annotation.Nullable
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
+        return player.isSpectator() ? null : new GravityGeneratorMenu(id, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    @Override
+    public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+
+    /** What a wrench's swap says: on or dark and why, the field, and the power. */
     public Component readout() {
         String state = isLit() ? "on" : isPowered() ? "switched_off" : "dark";
-        return Component.translatable("message.void_reclaimer.gravity_generator." + state, modeName(), radius(), Math.round(strength * 100),
+        return Component.translatable("message.void_reclaimer.gravity_generator." + state, modeName(), sizeName(), Math.round(strength * 100),
                 stored, energyCapacity(), energyPerTick()).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED);
+    }
+
+    /** "radius 16", or a box's three sides. */
+    private Component sizeName() {
+        return isBox() ? Component.translatable("gravity_size.void_reclaimer.box", width(), height(), depth())
+                : Component.translatable("gravity_size.void_reclaimer.radius", radius());
     }
 
     private Component modeName() {
@@ -209,7 +297,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         return new ArrayList<>(List.of(
                 Component.translatable("block.void_reclaimer.gravity_generator"),
                 Component.translatable("goggles.void_reclaimer.gravity_generator." + state).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
-                Component.translatable("goggles.void_reclaimer.gravity_generator.field", modeName(), radius(), Math.round(strength * 100)).withStyle(ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.gravity_generator.field", modeName(), sizeName(), Math.round(strength * 100)).withStyle(ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.gravity_generator.use", energyPerTick()).withStyle(ChatFormatting.GRAY)));
     }
@@ -231,6 +319,10 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         tag.putString(MODE, mode.id());
         tag.putInt(RADIUS, radius);
         tag.putDouble(STRENGTH, strength);
+        tag.putBoolean(BOX, box);
+        tag.putInt(WIDTH, width);
+        tag.putInt(HEIGHT, height);
+        tag.putInt(DEPTH, depth);
     }
 
     @Override
@@ -240,6 +332,11 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         mode = tag.contains(MODE) ? GravityMode.of(tag.getString(MODE)) : GravityMode.PLANE;
         radius = tag.contains(RADIUS) ? Math.max(1, tag.getInt(RADIUS)) : DEFAULT_RADIUS;
         strength = tag.contains(STRENGTH) ? GravityField.strength(tag.getDouble(STRENGTH)) : 1.0;
+        // A generator saved before the box shape is a sphere, as it was.
+        box = tag.getBoolean(BOX);
+        width = tag.contains(WIDTH) ? Math.max(1, tag.getInt(WIDTH)) : 2 * DEFAULT_RADIUS;
+        height = tag.contains(HEIGHT) ? Math.max(1, tag.getInt(HEIGHT)) : DEFAULT_RADIUS;
+        depth = tag.contains(DEPTH) ? Math.max(1, tag.getInt(DEPTH)) : 2 * DEFAULT_RADIUS;
         com.voidreclaimer.space.GravityFields.changed(level);
     }
 

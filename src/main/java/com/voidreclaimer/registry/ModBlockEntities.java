@@ -37,6 +37,14 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.QuantumReceiverBlockEntity>> QUANTUM_RECEIVER = BLOCK_ENTITIES.register("quantum_receiver",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.QuantumReceiverBlockEntity::new, ModBlocks.QUANTUM_RECEIVER.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarTrackerBlockEntity>> SOLAR_TRACKER = BLOCK_ENTITIES.register("solar_tracker",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarTrackerBlockEntity::new, ModBlocks.SOLAR_TRACKER.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarPanelBlockEntity>> SOLAR_PANEL = BLOCK_ENTITIES.register("solar_panel",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarPanelBlockEntity::new, ModBlocks.SOLAR_PANEL.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SteamTurbineBlockEntity>> STEAM_TURBINE = BLOCK_ENTITIES.register("steam_turbine",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SteamTurbineBlockEntity::new, ModBlocks.STEAM_TURBINE.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarTrackerMk2BlockEntity>> SOLAR_TRACKER_MK2 = BLOCK_ENTITIES.register("solar_tracker_mk2",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarTrackerMk2BlockEntity::new, ModBlocks.SOLAR_TRACKER_MK2.get()).build(null));
 
     public static final Supplier<BlockEntityType<com.voidreclaimer.terraform.SpireBlockEntity>> SPIRE = BLOCK_ENTITIES.register("terraforming_spire",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.terraform.SpireBlockEntity::new, ModBlocks.TERRAFORMING_SPIRE.get()).build(null));
@@ -77,8 +85,12 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.IrisHatchBlockEntity::new, ModBlocks.IRIS_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.asteroid.DenseCoreBlockEntity>> DENSE_CORE = BLOCK_ENTITIES.register("dense_core",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.asteroid.DenseCoreBlockEntity::new, ModBlocks.DENSE_CORE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.GravityGeneratorBlockEntity>> GRAVITY_GENERATOR = BLOCK_ENTITIES.register("gravity_generator",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.GravityGeneratorBlockEntity::new, ModBlocks.GRAVITY_GENERATOR.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.station.ArtificialMassBlockEntity>> ARTIFICIAL_MASS = BLOCK_ENTITIES.register("artificial_mass",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.station.ArtificialMassBlockEntity::new, ModBlocks.ARTIFICIAL_MASS.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.RelayBlockEntity>> RELAY = BLOCK_ENTITIES.register("relay",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.RelayBlockEntity::new, ModBlocks.RELAY.get()).build(null));
 

@@ -21,8 +21,8 @@ import org.joml.Vector3d;
 /**
  * Zero-G thruster flight shared by both sides.
  *
- * <p>Thrust is relative to the view: forward/back along the look vector, strafe along the view's right vector
- * (always horizontal, since there is no roll), up/down along the view's up vector. With the inertial dampener on,
+ * <p>Thrust is relative to the view: forward/back along the look vector, strafe along the view's right vector, up/down along the
+ * view's up vector, all turned by the body's roll about its look ({@link #attitude}). With the inertial dampener on,
  * the body brakes to a stop whenever no thrust key is held, and while one is held it brakes the drift off the
  * thrust's direction, so velocity follows the nose. There is no drag otherwise, so with the dampener off the body
  * drifts until it thrusts the other way. Speed is hard-capped by {@link FlightStats#maxSpeed()}. In low
@@ -38,7 +38,9 @@ public final class ThrusterFlight {
     /** Whether the player moves by thrusters right now instead of vanilla movement. */
     public static boolean isActive(Player player) {
         // A body held in a ship's frame walks there (space.hold): it is only held while it doesn't fly.
-        if (player.isSpectator() || player.isPassenger() || player.isFallFlying() || com.voidreclaimer.space.hold.Holds.isHeld(player)) {
+        // Another mod carrying it (a Hypertubes trip) sets its position each tick: thrusters, and the server's checks of them, stand down.
+        if (player.isSpectator() || player.isPassenger() || player.isFallFlying() || com.voidreclaimer.space.hold.Holds.isHeld(player)
+                || com.voidreclaimer.api.CarriedEntities.isCarried(player) || switchedOff(player)) {
             return false;
         }
         if (!ZeroGravity.isZeroG(player)
@@ -63,12 +65,57 @@ public final class ThrusterFlight {
         return com.voidreclaimer.body.Bodies.walks(player);
     }
 
+    /**
+     * Whether the body has a thruster switch (X): every body has (the owner's answer of 2026-11-11; it was only one with legs or a Mag
+     * Boots module). Kept as the one place that says so.
+     */
+    public static boolean hasSwitch(Player player) {
+        return true;
+    }
+
+    /** Whether the body has Mag Boots: legs, which have them built in, or a Mag Boots module ({@link BootModules}). */
+    public static boolean hasBoots(Player player) {
+        return walks(player) || BootModules.of(player) != null;
+    }
+
+    /**
+     * Whether a body with a thruster switch ({@link #hasSwitch}) has switched its thrusters off ({@link FlightSettings#thrustersOff},
+     * X on foot): it never flies or engages them, in zero-G either, where it drifts. Any other body has no such switch.
+     */
+    public static boolean switchedOff(Player player) {
+        return player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && hasSwitch(player);
+    }
+
     /** Whether this body could fire its thrusters here but is walking until they are engaged. */
     public static boolean canEngage(Player player) {
-        // Held in a ship's frame it walks in the frame's gravity, whichever way that pulls, and takes off from there.
-        boolean gravity = canHover(player) || com.voidreclaimer.space.hold.Holds.isHeld(player) && FlightStats.of(player).thrust() > 0.0;
+        if (switchedOff(player)) {
+            return false;
+        }
+        // Held in a ship's frame it walks in the frame's gravity, whichever way that pulls, and takes off from there; and in a field that
+        // would hold it, it lands there as it would under gravity.
+        boolean framed = com.voidreclaimer.space.hold.Holds.isHeld(player) || com.voidreclaimer.space.hold.Holds.wouldHoldWalking(player);
+        boolean gravity = canHover(player) || framed && FlightStats.of(player).thrust() > 0.0;
         return gravity && walks(player) && !player.isSpectator() && !player.isPassenger()
                 && (!player.isCreative() || player.getData(ModAttachments.FLIGHT_SETTINGS).creativeThrusters());
+    }
+
+    /** How far under a body's feet, along its weight's down, ground still counts as landed on. */
+    public static final double LANDED_DEPTH = 0.1;
+
+    /**
+     * Whether a walking body's thrusters are engaged next tick ({@link FlightInput#engagedNext}), with {@code upHeld} for Space. In a ship's
+     * field that would hold it if it walked ({@link com.voidreclaimer.space.hold.Holds#wouldHoldWalking}) the body is not in zero-G for
+     * this, whichever way the field pulls, and it has landed when it rests on something along the pull: so a Mech that flies down onto a
+     * wall walks there, held, as one landing on a floor does (held bodies, plan step 2.9).
+     */
+    public static boolean engagedNext(Player player, boolean upHeld) {
+        if (switchedOff(player)) {
+            return false;
+        }
+        boolean framed = com.voidreclaimer.space.hold.Holds.wouldHoldWalking(player);
+        boolean landed = player.onGround()
+                || framed && com.voidreclaimer.body.BoxCollision.restsAlong(player, down(player), LANDED_DEPTH);
+        return FlightInput.engagedNext(walks(player), ZeroGravity.isZeroG(player) && !framed, canEngage(player), landed, upHeld);
     }
 
     /**
@@ -137,6 +184,26 @@ public final class ThrusterFlight {
         }
     }
 
+    /** The speed a flyer asked for in a flight tick, before what it met bent it, and on which of its ticks. */
+    private record Asked(Vec3 speed, int tick) {}
+
+    private static final java.util.Map<Player, Asked> ASKED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * The speed {@code entity} asked for in its flight tick just past, before vanilla's collision bent it, or null if it didn't fly then.
+     * A body a ship's field takes as it lands keeps this, not what the collision left: landing straight onto a tilted deck, vanilla stops
+     * the fall into the slope one axis at a time and leaves the rest of the approach as a shove along it (the owner's report of
+     * 2026-11-09, {@code Holds.relativeSpeed}).
+     */
+    @javax.annotation.Nullable
+    public static Vec3 askedSpeed(net.minecraft.world.entity.Entity entity) {
+        if (!(entity instanceof Player player)) {
+            return null;
+        }
+        Asked asked = ASKED.get(player);
+        return asked != null && player.tickCount - asked.tick() <= 1 ? asked.speed() : null;
+    }
+
     /** Replaces vanilla travel for the local player: apply thrust, then move with collisions and no drag. */
     public static void travel(Player player) {
         takeShipSpeed(player);
@@ -146,6 +213,7 @@ public final class ThrusterFlight {
             player.move(MoverType.SELF, push);
         }
         Vec3 wanted = step(player, player.getDeltaMovement(), player.getData(ModAttachments.FLIGHT_INPUT));
+        ASKED.put(player, new Asked(wanted, player.tickCount));
         com.voidreclaimer.body.BodyBoxes.Moved moved = com.voidreclaimer.body.BoxCollision.move(player, wanted);
         player.setDeltaMovement(moved.speed());
         player.move(MoverType.SELF, moved.move());
@@ -175,15 +243,37 @@ public final class ThrusterFlight {
         player.oBob = 0f;
     }
 
+    /**
+     * Which way a flying body's thrust axes point: where it points ({@link com.voidreclaimer.body.BodyTurning#of}, a big body's heading
+     * lagging its view, its roll too), else its view rolled by its flight roll ({@link ModAttachments#FLIGHT_ROLL}; held bodies, plan step 2.10).
+     */
+    public static FlightAttitude attitude(Player player) {
+        com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
+        // A big body's heading carries its roll: as it turns on its own client, and as the server heard it there.
+        boolean heard = !player.level().isClientSide() && Double.isFinite(com.voidreclaimer.body.BodyTurning.degreesPerTick(player));
+        float roll = com.voidreclaimer.body.BodyTurning.turning(player) || heard ? heading.roll() : player.getData(ModAttachments.FLIGHT_ROLL);
+        return new FlightAttitude(heading.yaw(), heading.pitch(), roll);
+    }
+
+    /** The most a flying body rolls in a tick, in degrees ({@link FlightPhysics#rollPerTick}), by the config's roll speed and the body's roll gyros. */
+    public static double rollPerTick(Player player) {
+        return FlightPhysics.rollPerTick(Config.FLIGHT_ROLL_RATE.get(), com.voidreclaimer.body.Bodies.view(player).stats().rollBoost(),
+                com.voidreclaimer.body.BodyTurning.degreesPerTick(player));
+    }
+
+    /** The thrust an input asks for, a vector of up to unit length per axis, along the body's rolled axes ({@link #attitude}). */
+    public static Vec3 thrust(Player player, FlightInput input) {
+        return attitude(player).basis().along(input.forwardAxis(), input.strafeAxis(), input.verticalAxis());
+    }
+
     /** One tick of thruster physics for this player, plus the tether: returns the new velocity. */
     public static Vec3 step(Player player, Vec3 velocity, FlightInput input) {
         FlightStats stats = FlightStats.of(player);
-        com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
         Vec3 frame = ShipFrame.speed(player);
         double weight = weight(player);
         Vec3 next = FlightPhysics.step(
                 velocity.subtract(frame),
-                FlightPhysics.thrustDirection(heading.pitch(), heading.yaw(), input),
+                thrust(player, input),
                 Energy.canPowerSystems(player),
                 player.getData(ModAttachments.FLIGHT_SETTINGS).dampener(),
                 stats,

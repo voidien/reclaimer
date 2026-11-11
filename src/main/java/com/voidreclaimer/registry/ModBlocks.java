@@ -201,6 +201,11 @@ public final class ModBlocks {
             com.voidreclaimer.station.GravityGeneratorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0f, 8.0f).sound(SoundType.COPPER)
                     .lightLevel(state -> state.getValue(com.voidreclaimer.station.GravityGeneratorBlock.LIT) ? 9 : 0));
+    /** Artificial Mass: on Forge Energy, gravity fields pull on it and so on its ship (Track G4). */
+    public static final DeferredBlock<com.voidreclaimer.station.ArtificialMassBlock> ARTIFICIAL_MASS = BLOCKS.registerBlock("artificial_mass",
+            com.voidreclaimer.station.ArtificialMassBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0f, 8.0f).sound(SoundType.COPPER)
+                    .lightLevel(state -> state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? 6 : 0));
     /** Passes an Uplink Seat's signal on, on Forge Energy. */
     public static final DeferredBlock<com.voidreclaimer.link.RelayBlock> RELAY = BLOCKS.registerBlock("relay",
             com.voidreclaimer.link.RelayBlock::new,
@@ -379,6 +384,11 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_CARBON = asteroid("rich_asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_METALLIC = asteroid("rich_asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
 
+    /** The heavy middle of a big asteroid; placed, it makes a small field of its own. It needs a drill, as rock does ({@code #void_reclaimer:needs_drill}). */
+    public static final DeferredBlock<com.voidreclaimer.asteroid.DenseCoreBlock> DENSE_CORE = BLOCKS.registerBlock("dense_core",
+            com.voidreclaimer.asteroid.DenseCoreBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(8.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 3));
+
     /** SU-driven machines of the nebula chains. Their stress impact is registered in {@code MachineSetup}. */
     public static final DeferredBlock<com.voidreclaimer.machine.MachineBlock<com.voidreclaimer.machine.ElectrolyzerBlockEntity>> ELECTROLYZER =
             BLOCKS.registerBlock("electrolyzer", properties -> new com.voidreclaimer.machine.MachineBlock<>(properties,
@@ -421,6 +431,28 @@ public final class ModBlocks {
             BLOCKS.registerBlock("quantum_receiver", properties -> new com.voidreclaimer.machine.MachineBlock<>(properties,
                     com.voidreclaimer.machine.QuantumReceiverBlockEntity.class, ModBlockEntities.QUANTUM_RECEIVER::get),
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
+    /** The Solar Tracker: rotation from sunlight, the first rotation source in space. */
+    public static final DeferredBlock<com.voidreclaimer.machine.MachineBlock<com.voidreclaimer.machine.SolarTrackerBlockEntity>> SOLAR_TRACKER =
+            BLOCKS.registerBlock("solar_tracker", properties -> new com.voidreclaimer.machine.MachineBlock<>(properties,
+                    com.voidreclaimer.machine.SolarTrackerBlockEntity.class, ModBlockEntities.SOLAR_TRACKER::get),
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
+    /** The Solar Tracker Mk II: the stronger tracker, round a High-Output Solar Sail. */
+    public static final DeferredBlock<com.voidreclaimer.machine.MachineBlock<com.voidreclaimer.machine.SolarTrackerMk2BlockEntity>> SOLAR_TRACKER_MK2 =
+            BLOCKS.registerBlock("solar_tracker_mk2", properties -> new com.voidreclaimer.machine.MachineBlock<>(properties,
+                    com.voidreclaimer.machine.SolarTrackerMk2BlockEntity.class, ModBlockEntities.SOLAR_TRACKER_MK2::get),
+                    BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
+    /** The Steam Turbine: rotation from melted ice and burnt fuel. */
+    public static final DeferredBlock<com.voidreclaimer.machine.SteamTurbineBlock> STEAM_TURBINE =
+            BLOCKS.registerBlock("steam_turbine", com.voidreclaimer.machine.SteamTurbineBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
+    /** The Solar Panel: Forge Energy from sunlight, pushed into what it touches. */
+    public static final DeferredBlock<com.voidreclaimer.machine.SolarPanelBlock> SOLAR_PANEL =
+            BLOCKS.registerBlock("solar_panel", com.voidreclaimer.machine.SolarPanelBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion());
 
     private static DeferredBlock<AsteroidBlock> asteroid(String name, ResourceLocation kind, MapColor color) {
         return BLOCKS.registerBlock(name, properties -> new AsteroidBlock(kind, properties),

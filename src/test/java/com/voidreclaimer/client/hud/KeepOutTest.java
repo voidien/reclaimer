@@ -34,4 +34,48 @@ class KeepOutTest {
         // A label centred on a mark just right of the meter reaches back over the meter's amounts.
         assertEquals(45, KeepOut.below(60, 20, 70, 9, List.of(METER), 1));
     }
+
+    private static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> pieces) {
+        return KeepOut.label(x, y, w, up, labels, pieces, 10, 9);
+    }
+
+    @Test
+    void aLabelStepsClearOfTheLabelsPlacedBeforeIt() {
+        List<int[]> wreck = List.of(new int[] {2, 100, 70});
+        assertEquals(110, label(2, 100, 80, false, wreck, List.of()), "a station's label on a wreck's goes a line down");
+        assertEquals(90, label(2, 104, 80, true, wreck, List.of()), "and a line up for a mark in the lower half");
+        assertEquals(100, label(72, 100, 80, false, wreck, List.of()), "beside it, it stays");
+        assertEquals(110, label(2, 110, 80, false, wreck, List.of()), "a line away, it stays");
+    }
+
+    @Test
+    void aLabelGoesPastAWholeStackOfLabels() {
+        // Shell, Wreck and a station far off the same way: the third goes past both, in whatever order they were placed.
+        List<int[]> two = List.of(new int[] {2, 110, 70}, new int[] {2, 100, 70});
+        assertEquals(120, label(2, 100, 90, false, two, List.of()));
+        assertEquals(90, label(2, 110, 90, true, List.of(new int[] {2, 100, 70}, new int[] {2, 110, 70}), List.of()));
+    }
+
+    @Test
+    void aLabelMovedDownByATopPieceGoesOnDownPastLabels() {
+        // Going up it meets a label, then the meter over that: the meter sends it down, and it must not come back up onto the label.
+        List<int[]> taken = List.of(new int[] {2, 50, 70});
+        int y = label(2, 55, 70, true, taken, List.of(METER));
+        assertEquals(60, y, "under the label that is under the meter");
+        assertEquals(45, label(2, 10, 70, false, List.of(), List.of(METER)), "with no labels it is the plain keep-out");
+    }
+
+    @Test
+    void aLabelsOnlyBoxMovesLabelsAndLeavesMarksAlone() {
+        int[] meter = {0, 0, 80, 40};
+        int[] jade = {100, 0, 220, 60};
+        List<KeepOut.Claim> claims = List.of(new KeepOut.Claim(meter, 1000, false), new KeepOut.Claim(jade, 1000, true),
+                new KeepOut.Claim(new int[] {0, 100, 50, 150}, 800, true));
+        List<int[]> forMarks = KeepOut.fresh(claims, 1100, 150, false);
+        List<int[]> forLabels = KeepOut.fresh(claims, 1100, 150, true);
+        assertEquals(1, forMarks.size(), "a mark keeps out of the meter only");
+        assertEquals(2, forLabels.size(), "a label keeps out of Jade's box too, and of nothing that stopped drawing");
+        assertEquals(20, KeepOut.below(150, 20, 9, 9, forMarks, 1), "a mark over Jade's box stays on its target");
+        assertEquals(61, KeepOut.label(150, 20, 60, true, List.of(), forLabels, 10, 9), "its label goes under the box");
+    }
 }

@@ -126,7 +126,7 @@ public final class SectionCareGameTests {
             Blueprints.save(player, blueprint);
             Blueprint design = blueprint.get(ModDataComponents.BLUEPRINT.get());
             Bodies.removeSection(player, ARM);
-            ItemStack arm = player.getInventory().getItem(player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.ROTOR_ARM.get())));
+            ItemStack arm = player.getInventory().getItem(TestPlayers.slotOf(player.getInventory(), ModItems.ROTOR_ARM.get()));
             arm.set(ModDataComponents.ARTIFACT.get(), new com.voidreclaimer.relic.Artifact(3, java.util.List.of(), java.util.List.of(), java.util.Map.of(), false));
             helper.assertTrue(Blueprints.missing(player, design).isEmpty(), "the artifact doesn't count: " + Blueprints.missing(player, design));
             Map<Item, Integer> missing = Blueprints.apply(player, design);

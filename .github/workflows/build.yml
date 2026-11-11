@@ -108,9 +108,12 @@ jobs:
           - aFabricatorJobSurvivesACrashLikeAChest
           - aSalvagedSavedWreckIsNotDoubled
           - aSalvagedOldWreckIsNotDoubled
+          - aScrappedShellStaysAWreckAfterACrash
+          - aKilledShellStaysAWreckAfterACrash
           - anOldShellGoesAfterACrash
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered
+          - aHeldPigOutlivesARestart
     steps:
       - uses: actions/checkout@v7
 
@@ -151,6 +154,12 @@ jobs:
 
       - name: A held ship survives a restart
         run: tools/restart-test.sh aero aHeldShipLoadsItself
+
+      - name: A drifting ship keeps its speed over a restart
+        run: tools/restart-test.sh aero aDriftingShipKeepsItsSpeed
+
+      - name: An orbit outlasts a crash
+        run: tools/restart-test.sh aero anOrbitOutlastsACrash
 
       - name: Upload run logs
         if: failure()

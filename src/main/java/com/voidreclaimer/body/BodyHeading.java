@@ -1,17 +1,27 @@
 package com.voidreclaimer.body;
 
+import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.flight.FlightStats;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
- * Where a body points, in Minecraft's degrees. The view turns at once and a big body follows it, as fast as its weight lets it: the
- * view asks and the heading answers. A smaller body's heading is its view. Pure, so it can be unit tested.
+ * Where a body points, in Minecraft's degrees, and its roll about that, positive to the right as a flight roll is
+ * ({@link FlightAttitude}). The view turns at once and a big body follows it, as fast as its weight lets it: the view asks and the
+ * heading answers, turning by the shortest rotation between the two whole turns, so a view that loops over the top (its yaw and roll
+ * turned half round) is followed over the top too. A smaller body's heading is its view. Pure, so it can be unit tested.
  */
-public record BodyHeading(float yaw, float pitch) {
+public record BodyHeading(float yaw, float pitch, float roll) {
+    /** Unrolled. */
+    public BodyHeading(float yaw, float pitch) {
+        this(yaw, pitch, 0f);
+    }
+
     /**
      * Degrees a second for each unit of turn rate per unit of mass. A basic Ship turns at 45, a basic Shuttle at 123 and a basic Titan at
      * 15: half turns of 4, 1.5 and 12 seconds, the owner's numbers. Weight scales it, so a loaded body turns slower than an empty one.
@@ -46,27 +56,68 @@ public record BodyHeading(float yaw, float pitch) {
         return Mth.clamp(factor * stats.turnRate() / stats.mass(), slowest, fastest) / FlightStats.TICKS_PER_SECOND;
     }
 
-    /** The next heading on the way to the view, the short way round, with yaw and pitch arriving together. */
+    /** The next heading on the way to an unrolled view: {@link #toward(float, float, float, double)} with no roll. */
     public BodyHeading toward(float viewYaw, float viewPitch, double degreesPerTick) {
-        float turnYaw = Mth.wrapDegrees(viewYaw - yaw);
-        float turnPitch = viewPitch - pitch;
-        double left = Math.hypot(turnYaw, turnPitch);
+        return toward(viewYaw, viewPitch, 0f, degreesPerTick);
+    }
+
+    /**
+     * The next heading on the way to the view, by the shortest rotation between the two whole turns, {@code degreesPerTick} of it at
+     * most, easing in over the last few degrees. Yaw, pitch and roll arrive together, and exactly.
+     */
+    public BodyHeading toward(float viewYaw, float viewPitch, float viewRoll, double degreesPerTick) {
+        BodyHeading view = new BodyHeading(viewYaw, viewPitch, viewRoll);
+        double left = degreesTo(view);
         if (Double.isInfinite(degreesPerTick) || left <= ARRIVED) {
-            return new BodyHeading(viewYaw, viewPitch);
+            return view;
         }
-        return partWay(turnYaw, turnPitch, Math.min(degreesPerTick, left * EASE) / left);
+        return partWay(view, Math.min(degreesPerTick, left * EASE) / left);
     }
 
-    /** {@code to}, or as far toward it as {@code degrees} goes, the short way round. */
+    /** {@code to}, or as far toward it as {@code degrees} goes, by the shortest rotation. */
     public BodyHeading atMost(BodyHeading to, double degrees) {
-        float turnYaw = Mth.wrapDegrees(to.yaw - yaw);
-        float turnPitch = to.pitch - pitch;
-        double left = Math.hypot(turnYaw, turnPitch);
-        return left <= degrees ? to : partWay(turnYaw, turnPitch, degrees / left);
+        double left = degreesTo(to);
+        return left <= degrees ? to : partWay(to, degrees / left);
     }
 
-    private BodyHeading partWay(float turnYaw, float turnPitch, double share) {
-        return new BodyHeading((float) (yaw + turnYaw * share), (float) (pitch + turnPitch * share));
+    /** The angle of the shortest rotation from this heading to {@code to}, in degrees. */
+    public double degreesTo(BodyHeading to) {
+        double dot = Math.abs(rotation().dot(to.rotation()));
+        return Math.toDegrees(2.0 * Math.acos(Math.min(1.0, dot)));
+    }
+
+    /**
+     * This turn as a rotation of the world from a body built looking along -Z with +Y up: {@code BodyBoxes.turn} and the model's
+     * {@code BodyLook.turn} with no rig yaw.
+     */
+    public Quaterniond rotation() {
+        return new Quaterniond()
+                .rotationY(Math.toRadians(180.0 - yaw))
+                .rotateX(Math.toRadians(-pitch))
+                .rotateZ(Math.toRadians(-roll));
+    }
+
+    /** {@code share} of the way to {@code to} by the shortest rotation: a heading drawn between two ticks. */
+    public BodyHeading lerp(BodyHeading to, double share) {
+        return share <= 0.0 || equals(to) ? this : share >= 1.0 ? to : partWay(to, share);
+    }
+
+    /** {@code share} of the shortest rotation to {@code to}, with the yaw nearest this one's (never wrapped). */
+    private BodyHeading partWay(BodyHeading to, double share) {
+        return of(rotation().slerp(to.rotation(), share), yaw);
+    }
+
+    /**
+     * The heading whose {@link #rotation} is {@code turned}: a body stood some other way (parked in a ship's frame) as the yaw, pitch
+     * and roll it flies by. Where it points straight up or down any yaw would do, and it takes the one nearest {@code nearYaw}.
+     */
+    public static BodyHeading of(org.joml.Quaterniondc turned, float nearYaw) {
+        Vector3d forward = turned.transform(new Vector3d(0.0, 0.0, -1.0));
+        Vector3d up = turned.transform(new Vector3d(0.0, 1.0, 0.0));
+        Vec3 f = new Vec3(forward.x, forward.y, forward.z);
+        Vec3 u = new Vec3(up.x, up.y, up.z);
+        FlightAttitude at = FlightAttitude.of(new FlightAttitude.Basis(f, u, f.cross(u)), nearYaw);
+        return new BodyHeading(at.yaw(), at.pitch(), at.roll());
     }
 
     /**
@@ -83,11 +134,9 @@ public record BodyHeading(float yaw, float pitch) {
             return new Turn(this, Vec3.ZERO);
         }
         List<BodyBoxes.Box> now = boxes.apply(this);
-        float turnYaw = Mth.wrapDegrees(next.yaw - yaw);
-        float turnPitch = next.pitch - pitch;
         double share = 1.0;
         for (int i = 0; i <= HALVINGS; i++) {
-            BodyHeading heading = i == 0 ? next : partWay(turnYaw, turnPitch, share);
+            BodyHeading heading = i == 0 ? next : partWay(next, share);
             Optional<Vec3> push = BodyBoxes.turnPush(now, boxes.apply(heading), blocks);
             if (push.isPresent()) {
                 return new Turn(heading, push.get());

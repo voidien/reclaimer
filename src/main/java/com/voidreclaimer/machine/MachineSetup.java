@@ -37,6 +37,10 @@ public final class MachineSetup {
             BlockStressValues.IMPACTS.register(ModBlocks.SHIELD_PYLON.get(), () -> Config.PYLON_STRESS.get());
             // Per RPM, for tooltips; the Receiver's real output scales with the trusses launched (QuantumReceiverBlockEntity).
             BlockStressValues.CAPACITIES.register(ModBlocks.QUANTUM_RECEIVER.get(), () -> Config.RECEIVER_MAX_STRESS.get() / Config.RECEIVER_RPM.get());
+            // Per RPM, for tooltips; the Tracker's real output scales with the light (SolarTrackerBlockEntity).
+            BlockStressValues.CAPACITIES.register(ModBlocks.SOLAR_TRACKER.get(), () -> Config.SOLAR_TRACKER_STRESS.get() / Config.SOLAR_TRACKER_RPM.get());
+            BlockStressValues.CAPACITIES.register(ModBlocks.STEAM_TURBINE.get(), () -> Config.STEAM_TURBINE_STRESS.get() / Config.STEAM_TURBINE_RPM.get());
+            BlockStressValues.CAPACITIES.register(ModBlocks.SOLAR_TRACKER_MK2.get(), () -> Config.SOLAR_TRACKER_MK2_STRESS.get() / Config.SOLAR_TRACKER_MK2_RPM.get());
             BlockSpoutingBehaviour.BY_BLOCK.register(AllBlocks.DEPOT.get(), new SpoutCasting());
         });
     }
@@ -96,6 +100,8 @@ public final class MachineSetup {
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.GRAVITY_GENERATOR.get(),
                 (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.ARTIFICIAL_MASS.get(),
+                (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SHIP_LIGHT.get(),
                 (entity, side) -> entity.energy());
         for (var end : java.util.List.of(com.voidreclaimer.registry.ModBlockEntities.CARGO_RAILGUN.get(), com.voidreclaimer.registry.ModBlockEntities.RAILGUN_CATCHER.get())) {
@@ -105,6 +111,7 @@ public final class MachineSetup {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.CHARGING_PAD.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HEATER.get(), (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SOLAR_PANEL.get(), (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HEATER.get(), (entity, side) -> entity.fuel());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.FABRICATOR.get(), (entity, side) -> entity.takeOnly());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.FABRICATOR.get(), (entity, side) -> entity.energy());
@@ -112,6 +119,7 @@ public final class MachineSetup {
                 (entity, side) -> entity.items());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.LAUNCH_CONTROLLER.get(),
                 (entity, side) -> entity.items());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STEAM_TURBINE.get(), (entity, side) -> entity.insertOnly());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_CORE.get(),
                 (entity, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(entity));
     }

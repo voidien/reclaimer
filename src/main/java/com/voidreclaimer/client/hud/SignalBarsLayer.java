@@ -18,10 +18,19 @@ public final class SignalBarsLayer {
 
     private SignalBarsLayer() {}
 
+    /** How far the bars reach in from the screen's right edge, in the corner's frame ({@link HudScale#topRight}); 0 while they don't show. */
+    static int width(Minecraft minecraft) {
+        return shown(minecraft) ? MARGIN + SignalMath.BARS * (BAR_WIDTH + BAR_GAP) : 0;
+    }
+
+    private static boolean shown(Minecraft minecraft) {
+        // Negative with no link: the main body's dust storage is what says the mind is away.
+        return minecraft.player != null && !minecraft.options.hideGui && minecraft.player.getData(ModAttachments.HOME_DUST_CAPACITY) >= 0f;
+    }
+
     public static void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
-        // Negative with no link: the main body's dust storage is what says the mind is away.
-        if (minecraft.player == null || minecraft.options.hideGui || minecraft.player.getData(ModAttachments.HOME_DUST_CAPACITY) < 0f) {
+        if (!shown(minecraft)) {
             return;
         }
         int lit = SignalMath.bars(minecraft.player.getData(ModAttachments.LINK_SIGNAL));
