@@ -1,4 +1,4 @@
-# The Artificial Mass screen shows "Gravity here N%" (2026-11-11)
+## The Artificial Mass screen shows "Gravity here N%" (2026-11-11)
 
 The owner's answer on the "Stretch Calls 11-11" page: the goggles' line is on the block's own screen too.
 

@@ -1,4 +1,4 @@
-# `api.gravity.PulledMass`: an addon's block can be a pulled mass (2026-11-11)
+## `api.gravity.PulledMass`: an addon's block can be a pulled mass (2026-11-11)
 
 The owner's yes on the "Stretch Calls 11-11" page: a pulled-mass interface in `api.gravity`, like `GravitySource`.
 

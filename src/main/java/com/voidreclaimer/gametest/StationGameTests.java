@@ -1217,6 +1217,14 @@ public final class StationGameTests {
                     .thenExecute(() -> {
                         int ground = space.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
                         int sky = space.getBrightness(net.minecraft.world.level.LightLayer.SKY, player.blockPosition());
+                        // The hull goes before its chunk does: a ship that unloads is kept by Sable and comes back with the chunk, and
+                        // on a warm server (tools/gametest-warm.sh) it then shades the next run's player from the start.
+                        var ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
+                        for (var ship : List.copyOf(ships.getAllSubLevels())) {
+                            if (!ship.isRemoved() && ship.logicalPose().position().distance(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) < 32.0) {
+                                ships.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED);
+                            }
+                        }
                         space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
                         TestPlayers.remove(player);
                         helper.assertFalse(ground > player.getEyeY(), "the blocks are still in the world, so this proves nothing about a ship");

@@ -1,4 +1,4 @@
-# `GravityFieldEvent`: an addon can change or cancel a gravity field (2026-11-11)
+## `GravityFieldEvent`: an addon can change or cancel a gravity field (2026-11-11)
 
 The owner's yes on the "Stretch Calls 11-11" page: an event fired as a gravity field is built.
 

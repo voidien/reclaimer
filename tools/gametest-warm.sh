@@ -14,8 +14,8 @@
 #
 # `run` swaps in what a method does. A new, removed or renamed method or field (a new test too), or a changed mixin, needs
 # `stop` and `start`: it says so. So does a changed data file or config default. Between runs the server removes the last run's
-# players, loaded entities, forced chunks and ships; saved level data and the mod's static state stay until a restart, so a
-# result that surprises is checked on a fresh server (tools/gametest.sh) before it is believed. Restart tests and benchmarks
+# players, loaded entities, forced chunks and ships and clears the mod's per-session state (WarmRuns); saved level data and a
+# test's own statics stay until a restart, so a result that surprises is checked on a fresh server (tools/gametest.sh) before it is believed. Restart tests and benchmarks
 # do not run here. A cold run of the same suite in this checkout (tools/gametest.sh, tools/verify.sh) ends the warm server:
 # they share the world.
 #
@@ -162,7 +162,7 @@ run|swap)
     new | grep -a "VR_TEST_TIME" | sed 's/.*VR_TEST_TIME //' | sort -rn | head -5
     echo "warm run took ${SECONDS}s"
     if ! new | grep -aq "required tests passed"; then
-        echo "a failure here can come from what an earlier warm run left (the mod's static state, saved level data): confirm it with tools/gametest.sh $suite before believing it"
+        echo "a failure here can come from what an earlier warm run left (saved level data, a test's own statics): confirm it with tools/gametest.sh $suite before believing it"
         exit 1
     fi
     ;;

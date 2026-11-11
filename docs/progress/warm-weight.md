@@ -1,4 +1,4 @@
-# The warm server's weight (2026-11-11)
+## The warm server's weight (2026-11-11)
 
 The owner's answer on the "Stretch Calls 11-11" page: a warm GameTest run is light while it only runs tests, heavy when it has to compile first.
 

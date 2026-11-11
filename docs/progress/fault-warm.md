@@ -1,4 +1,4 @@
-# `tools/fault.py --warm` (2026-11-11)
+## `tools/fault.py --warm` (2026-11-11)
 
 The owner's yes on the "Stretch Calls 11-11" page: a fault check on the warm GameTest server, for iterating only.
 

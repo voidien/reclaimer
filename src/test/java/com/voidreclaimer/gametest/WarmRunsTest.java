@@ -45,4 +45,29 @@ class WarmRunsTest {
         assertTrue(WarmRuns.settled(10, 11), "the chunk count held");
         assertTrue(WarmRuns.settled(0, 200), "a world that never rests still runs");
     }
+
+    /** A class that clears its state when the server stops must be in the list a warm server resets between runs. */
+    @Test
+    void everyListenerOfTheServersStopIsResetBetweenWarmRuns() throws java.io.IOException {
+        // The game's tests run from another directory than the fast ones: find the repository from wherever this is.
+        java.nio.file.Path top = java.nio.file.Path.of("").toAbsolutePath();
+        while (!java.nio.file.Files.exists(top.resolve("CLAUDE.md"))) {
+            top = top.getParent();
+        }
+        java.nio.file.Path root = top.resolve("src/main/java");
+        java.util.regex.Pattern listener = java.util.regex.Pattern.compile("\\(Server(Stopped|Stopping)Event \\w+\\)");
+        List<String> found;
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(root)) {
+            found = files.filter(file -> file.toString().endsWith(".java")).filter(file -> {
+                try {
+                    return listener.matcher(java.nio.file.Files.readString(file)).find();
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }).map(file -> root.relativize(file).toString().replace(".java", "").replace(java.io.File.separatorChar, '.')).sorted().toList();
+        }
+        assertFalse(found.isEmpty(), "no listener found: the pattern is wrong");
+        assertEquals(found, WarmRuns.SESSION_STATE.stream().sorted().toList(),
+                "WarmRuns.SESSION_STATE must name every class with a listener of the server's stop, and no other");
+    }
 }

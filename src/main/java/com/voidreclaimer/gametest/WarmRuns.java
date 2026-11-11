@@ -5,6 +5,8 @@ import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.io.IOException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -23,6 +25,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
  * Test infrastructure only: a warm GameTest server ({@code -PgametestWarm}, {@code tools/gametest-warm.sh}) runs no test when it
@@ -31,8 +36,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  * {@code tools/verify.sh} and CI always start a fresh server.
  *
  * <p>Between runs it removes what the last run left: test players, loaded entities, forced chunks and ships. An entity the
- * last run left in an unloaded chunk is refused when its chunk loads again. Saved level data (a railgun shot in flight) and the
- * mod's static state are not reset: stop and start the server for those.
+ * last run left in an unloaded chunk is refused when its chunk loads again, and a ship it left unloaded is removed when it comes
+ * back. As each run begins, the state the mod keeps for one
+ * session of a server is cleared as a real stop clears it ({@link #reset}). Saved level data (a railgun shot in flight) is not
+ * reset: stop and start the server for that.
  */
 public final class WarmRuns {
     public static final String PROPERTY = "void_reclaimer.gametestWarm";
@@ -44,7 +51,30 @@ public final class WarmRuns {
     private static final Map<String, String> CLASS_BY_TEST = new ConcurrentHashMap<>();
     private static final int SETTLE_TICKS = 10;
     private static final int SETTLE_LIMIT = 200;
+    /**
+     * The classes that keep state for one session of a server and clear it in a listener of the server's stop. A warm server never
+     * stops between runs, so {@link #reset} runs those listeners itself. {@code WarmRunsTest} fails when a class with such a listener
+     * is missing here.
+     */
+    static final List<String> SESSION_STATE = List.of(
+            "com.voidreclaimer.asteroid.Fracture",
+            "com.voidreclaimer.core.BackupCores",
+            "com.voidreclaimer.debug.DebugAttractor",
+            "com.voidreclaimer.debug.Speedway",
+            "com.voidreclaimer.debug.showcase.ShowcaseBuilder",
+            "com.voidreclaimer.link.BodyUplink",
+            "com.voidreclaimer.link.Links",
+            "com.voidreclaimer.link.Outboxes",
+            "com.voidreclaimer.link.ShellReach",
+            "com.voidreclaimer.link.ShellRecovery",
+            "com.voidreclaimer.ship.HelmSeats",
+            "com.voidreclaimer.ship.ShipCrash",
+            "com.voidreclaimer.ship.motion.ShipSpeedLimit",
+            "com.voidreclaimer.ship.motion.ShipSweeper",
+            "com.voidreclaimer.station.Stations");
     private static int run;
+    /** The run each ship was first seen in, by its id. */
+    private static final Map<java.util.UUID, Integer> SHIP_RUN = new ConcurrentHashMap<>();
     private static boolean listening;
 
     private WarmRuns() {}
@@ -95,8 +125,39 @@ public final class WarmRuns {
     }
 
     /** A new run starts: what an earlier one left on disk is told apart by its number. */
-    public static void begin() {
+    public static void begin(MinecraftServer server) {
         run++;
+        VoidReclaimer.LOGGER.info("VR_WARM reset: {} listeners of the server's stop ran", reset(server));
+    }
+
+    /**
+     * Clears the mod's own per-session state as a server stop does: every {@link #SESSION_STATE} class's listener of
+     * {@link ServerStoppedEvent} or {@link ServerStoppingEvent} is called with an event made here. The event is never posted, so
+     * no other mod hears of a stop that did not happen. Returns how many listeners ran; one that cannot be found or throws is
+     * logged, and the rest still run.
+     */
+    static int reset(MinecraftServer server) {
+        int ran = 0;
+        for (String name : SESSION_STATE) {
+            try {
+                for (Method method : Class.forName(name).getDeclaredMethods()) {
+                    Class<?>[] takes = method.getParameterTypes();
+                    if (!Modifier.isStatic(method.getModifiers()) || takes.length != 1) {
+                        continue;
+                    }
+                    Object event = takes[0] == ServerStoppedEvent.class ? new ServerStoppedEvent(server)
+                            : takes[0] == ServerStoppingEvent.class ? new ServerStoppingEvent(server) : null;
+                    if (event != null) {
+                        method.setAccessible(true);
+                        method.invoke(null, event);
+                        ran++;
+                    }
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                VoidReclaimer.LOGGER.warn("VR_WARM could not reset {}", name, e);
+            }
+        }
+        return ran;
     }
 
     /**
@@ -122,6 +183,7 @@ public final class WarmRuns {
         if (!listening) {
             listening = true;
             NeoForge.EVENT_BUS.addListener(WarmRuns::onJoin);
+            NeoForge.EVENT_BUS.addListener(WarmRuns::onTick);
         }
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             TestPlayers.remove(player);
@@ -151,6 +213,32 @@ public final class WarmRuns {
     /** Whether an entity with this run mark, read from disk during run {@code now}, is one an earlier run left. */
     static boolean stale(int mark, int now) {
         return mark != now;
+    }
+
+    /**
+     * A ship that unloaded before its run ended was not there for {@link #clean} to remove: Sable keeps it apart from the chunks and
+     * brings it back when its chunks load, in a later run, where it shades a player or holds a name another test's ship needs. So
+     * every ship is marked with the run it was first seen in, each tick, and one from an earlier run is removed as soon as it is
+     * back. It can be there for a tick first.
+     */
+    private static void onTick(ServerTickEvent.Pre event) {
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            SubLevelContainer ships = SubLevelContainer.getContainer(level);
+            if (ships == null) {
+                continue;
+            }
+            for (var ship : List.copyOf(ships.getAllSubLevels())) {
+                if (ship.isRemoved()) {
+                    continue;
+                }
+                Integer seen = SHIP_RUN.putIfAbsent(ship.getUniqueId(), run);
+                if (seen != null && stale(seen, run)) {
+                    ships.removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
+                    SHIP_RUN.remove(ship.getUniqueId());
+                    VoidReclaimer.LOGGER.info("VR_WARM removed a ship run {} left, back in run {}", seen, run);
+                }
+            }
+        }
     }
 
     private static void onJoin(EntityJoinLevelEvent event) {
