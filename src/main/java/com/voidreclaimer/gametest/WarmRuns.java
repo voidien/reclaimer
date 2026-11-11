@@ -76,6 +76,8 @@ public final class WarmRuns {
     /** The run each ship was first seen in, by its id. */
     private static final Map<java.util.UUID, Integer> SHIP_RUN = new ConcurrentHashMap<>();
     private static boolean listening;
+    /** What tests asked to have run as each warm run begins ({@link #onBegin}). */
+    private static final List<Runnable> RESETS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private WarmRuns() {}
 
@@ -124,9 +126,33 @@ public final class WarmRuns {
         return picked;
     }
 
+    /**
+     * Has {@code reset} run as every warm run begins, for a test class's own statics (a "once per run" flag, a counter), which a
+     * fresh server starts clean and a warm one would carry from run to run (the owner's yes of 2026-11-11). Call it once, from the
+     * class's static initializer: {@code static { WarmRuns.onBegin(() -> FLAG.set(false)); }}. On a cold server nothing calls it back.
+     */
+    public static void onBegin(Runnable reset) {
+        RESETS.add(reset);
+    }
+
+    /** Runs every {@link #onBegin} reset; one that throws is logged and the rest still run. Returns how many ran clean. */
+    static int resetTests() {
+        int ran = 0;
+        for (Runnable reset : RESETS) {
+            try {
+                reset.run();
+                ran++;
+            } catch (RuntimeException e) {
+                VoidReclaimer.LOGGER.warn("VR_WARM a test's own reset failed", e);
+            }
+        }
+        return ran;
+    }
+
     /** A new run starts: what an earlier one left on disk is told apart by its number. */
     public static void begin(MinecraftServer server) {
         run++;
+        VoidReclaimer.LOGGER.info("VR_WARM reset: {} resets of tests' own statics ran", resetTests());
         VoidReclaimer.LOGGER.info("VR_WARM reset: {} listeners of the server's stop ran", reset(server));
     }
 
