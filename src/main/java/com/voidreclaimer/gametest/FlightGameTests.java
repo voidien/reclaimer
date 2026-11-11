@@ -194,6 +194,27 @@ public final class FlightGameTests {
         }
     }
 
+    /** {@code debug thrusters on|off} sets the thruster switch as X does, with no key: a Mech stops flying and flies again. */
+    @GameTest(template = "empty")
+    public static void debugThrustersSetsTheSwitch(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 24_700.5, 80, 0.5);
+        try {
+            setEnergy(player, 50f);
+            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+            var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+            helper.assertTrue(ThrusterFlight.isActive(player), "a Mech in zero-G does not fly");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug thrusters off");
+            helper.assertTrue(player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && !ThrusterFlight.isActive(player), "debug thrusters off left the Mech flying");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug thrusters off");
+            helper.assertTrue(player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff(), "debug thrusters off twice switched them on: it sets, it does not toggle");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug thrusters on");
+            helper.assertTrue(!player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && ThrusterFlight.isActive(player), "debug thrusters on left the Mech walking");
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
     /**
      * X on foot (the thruster switch, held bodies plan step 4.1): a Mech that switched its thrusters off does not fly in zero-G and cannot
      * engage them, and on again it flies; a Drone has no such switch, and the toggle leaves its settings alone.

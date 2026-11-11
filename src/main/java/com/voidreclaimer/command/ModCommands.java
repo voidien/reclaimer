@@ -428,6 +428,17 @@ public final class ModCommands {
         return 1;
     }
 
+    /** {@code debug thrusters on|off}: the thruster switch (X on foot) set without a key, for client checks and scripts. */
+    private static int thrusters(CommandSourceStack source, boolean on) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        player.setData(ModAttachments.FLIGHT_SETTINGS, player.getData(ModAttachments.FLIGHT_SETTINGS).withThrustersOff(!on));
+        player.syncData(ModAttachments.FLIGHT_SETTINGS);
+        boolean has = com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player);
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + "'s thrusters are switched " + (on ? "on" : "off")
+                + (has || on ? "" : "; this body has no thruster switch, so it flies on")), false);
+        return has || on ? 1 : 0;
+    }
+
     private static int holdBodies(CommandSourceStack source, boolean on) {
         com.voidreclaimer.Config.HOLD_BODIES.set(on);
         source.sendSuccess(() -> Component.literal("Holding bodies in ships' frames is " + (on ? "on" : "off")), false);
@@ -579,6 +590,9 @@ public final class ModCommands {
                                         .then(Commands.literal("x").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.X)))
                                         .then(Commands.literal("y").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.Y)))
                                         .then(Commands.literal("z").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.Z)))))
+                        .then(Commands.literal("thrusters")
+                                .then(Commands.literal("on").executes(ctx -> thrusters(ctx.getSource(), true)))
+                                .then(Commands.literal("off").executes(ctx -> thrusters(ctx.getSource(), false))))
                         .then(Commands.literal("holdbodies")
                                 .then(Commands.literal("on").executes(ctx -> holdBodies(ctx.getSource(), true)))
                                 .then(Commands.literal("off").executes(ctx -> holdBodies(ctx.getSource(), false))))
