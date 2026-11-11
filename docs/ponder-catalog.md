@@ -65,4 +65,4 @@ Blocks with a block entity. The first group would teach most, because how they w
 | `iris_hatch` | Laying segments in a square, the iris opening from the middle, and partway from a computer |
 | `gravity_generator` | Point and plane fields, the face it stands on, the radius and power; worth a scene once its pull lands |
 
-Not worth a scene: `ship_light` (the Hull Lamp and Light Strip; the goggles say why one is dark). Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built).
+Not worth a scene: `ship_light` (the Hull Lamp and Light Strip; the goggles say why one is dark). Inert or not worth a scene: `kinetic_drive_base` and `payload_chamber` (old Mass Driver blocks, kept for old worlds), `relic_locker` and `relic_core` (found in wrecks, not built), `dense_core` (found at the middle of a big asteroid; its small field has no settings).

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -100,6 +101,14 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
 
     /** Places the blocks of every body that crosses {@code chunk}, with {@code veins} through them. Public for tests. */
     public static void fillAsteroids(AsteroidField field, ChunkAccess chunk, List<AsteroidVein> veins) {
+        fillAsteroids(field, chunk, veins, com.voidreclaimer.space.NaturalFields.rules());
+    }
+
+    /**
+     * The same, by {@code gravity}: a rock big enough to pull by these rules gets a Dense Core for the block at its middle (the owner's
+     * answer of 2026-11-10). Rocks generated before that keep plain rock there, and pull all the same.
+     */
+    public static void fillAsteroids(AsteroidField field, ChunkAccess chunk, List<AsteroidVein> veins, com.voidreclaimer.space.NaturalGravity.Rules gravity) {
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         int minY = chunk.getMinBuildHeight();
@@ -123,12 +132,23 @@ public final class AsteroidChunkGenerator extends BarrenChunkGenerator {
                 }
                 BlockState rock = blockFor(body.kind());
                 List<AsteroidVein> here = AsteroidVeins.of(body, veins);
+                BlockPos core = com.voidreclaimer.space.NaturalGravity.core(body, gravity);
                 for (int x = fromX; x <= toX; x++) {
                     for (int z = fromZ; z <= toZ; z++) {
                         for (int y = fromY; y <= toY; y++) {
                             if (body.contains(x + 0.5, y + 0.5, z + 0.5)) {
                                 AsteroidVein vein = AsteroidVeins.at(body, here, x + 0.5, y + 0.5, z + 0.5);
                                 BlockState state = vein == null ? rock : BuiltInRegistries.BLOCK.getOptional(vein.block()).map(Block::defaultBlockState).orElse(rock);
+                                if (core != null && core.getX() == x && core.getY() == y && core.getZ() == z) {
+                                    state = ModBlocks.DENSE_CORE.get().defaultBlockState();
+                                    // As WorldGenRegion does for a block with a block entity: the chunk makes the real one when it is whole.
+                                    CompoundTag pending = new CompoundTag();
+                                    pending.putInt("x", x);
+                                    pending.putInt("y", y);
+                                    pending.putInt("z", z);
+                                    pending.putString("id", "DUMMY");
+                                    chunk.setBlockEntityNbt(pending);
+                                }
                                 chunk.setBlockState(pos.set(x, y, z), state, false);
                                 oceanFloor.update(x & 15, y, z & 15, state);
                                 surface.update(x & 15, y, z & 15, state);

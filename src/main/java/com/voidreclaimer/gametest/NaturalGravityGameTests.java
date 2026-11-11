@@ -210,4 +210,47 @@ public final class NaturalGravityGameTests {
                     .thenSucceed();
         });
     }
+
+    /** A chunk as the generator fills it now, whatever an older run left in the world. */
+    private static net.minecraft.world.level.chunk.ProtoChunk generated(ServerLevel space, AsteroidField field, BlockPos in, NaturalGravity.Rules rules) {
+        var chunk = new net.minecraft.world.level.chunk.ProtoChunk(new net.minecraft.world.level.ChunkPos(in), net.minecraft.world.level.chunk.UpgradeData.EMPTY, space,
+                space.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME), null);
+        AsteroidChunkGenerator.fillAsteroids(field, chunk, java.util.List.of(), rules);
+        return chunk;
+    }
+
+    /**
+     * The owner's answer of 2026-11-10: a rock big enough to pull is generated with a Dense Core for the block at its middle, with its
+     * block entity waiting to be made; a small rock, and any rock while natural gravity is off, has plain rock there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBigRockIsGeneratedWithADenseCoreAtItsMiddle(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        AsteroidField field = new AsteroidField(space.getSeed(), SpawnHandler.spawnPosition(), AsteroidChunkGenerator.SPAWN_CLEARANCE);
+        NaturalGravity.Rules rules = NaturalFields.rules();
+        java.util.function.Predicate<AsteroidBody> inTheWorld = body -> !space.isOutsideBuildHeight(BlockPos.containing(body.center()));
+        AsteroidBody big = firstBody(field, body -> NaturalGravity.field(body, rules) != null && inTheWorld.test(body));
+        AsteroidBody small = firstBody(field, body -> NaturalGravity.field(body, rules) == null && inTheWorld.test(body)
+                && body.contains(body.center().x, body.center().y, body.center().z));
+        var dense = com.voidreclaimer.registry.ModBlocks.DENSE_CORE.get();
+        BlockPos core = BlockPos.containing(big.center());
+        helper.assertTrue(core.equals(NaturalGravity.core(big, rules)), "the core block of the rock at " + big.center() + " is " + NaturalGravity.core(big, rules));
+        var chunk = generated(space, field, core, rules);
+        helper.assertTrue(chunk.getBlockState(core).is(dense), "the middle of a big rock is " + chunk.getBlockState(core) + " at " + core);
+        helper.assertTrue(chunk.getBlockEntityNbt(core) != null, "the Dense Core at " + core + " has no block entity waiting");
+        int cores = 0;
+        for (BlockPos at : BlockPos.betweenClosed(core.offset(-2, -2, -2), core.offset(2, 2, 2))) {
+            if (new net.minecraft.world.level.ChunkPos(at).equals(chunk.getPos()) && chunk.getBlockState(at).is(dense)) {
+                cores++;
+            }
+        }
+        helper.assertTrue(cores == 1, "a big rock has " + cores + " Dense Cores about its middle");
+        BlockPos plain = BlockPos.containing(small.center());
+        helper.assertTrue(NaturalGravity.core(small, rules) == null, "a small rock has a core block");
+        var smallChunk = generated(space, field, plain, rules);
+        helper.assertTrue(!smallChunk.getBlockState(plain).isAir() && !smallChunk.getBlockState(plain).is(dense), "the middle of a small rock is " + smallChunk.getBlockState(plain));
+        var off = generated(space, field, core, new NaturalGravity.Rules(rules.minBlocks(), 0.0, rules.reach()));
+        helper.assertTrue(!off.getBlockState(core).isAir() && !off.getBlockState(core).is(dense), "with natural gravity off the middle of a big rock is " + off.getBlockState(core));
+        helper.succeed();
+    }
 }

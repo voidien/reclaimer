@@ -47,6 +47,12 @@ public final class NaturalGravity {
         return new GravityFields.Field(GravityMode.POINT, body.center(), UP, radius, GravityField.pullOnly(rules.strength()), null, Direction.UP, body.center(), null);
     }
 
+    /** The block at the middle of {@code body} its pull hangs on, where its Dense Core is generated; null for a rock too small to pull. */
+    @javax.annotation.Nullable
+    public static BlockPos core(AsteroidBody body, Rules rules) {
+        return field(body, rules) == null ? null : BlockPos.containing(body.center());
+    }
+
     /** The fields of the rocks in cell (cx, cy, cz) of {@code asteroids}, in the cell's own order. */
     public static List<GravityFields.Field> fieldsIn(AsteroidField asteroids, int cx, int cy, int cz, Rules rules) {
         List<GravityFields.Field> out = new ArrayList<>();

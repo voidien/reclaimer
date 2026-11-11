@@ -688,6 +688,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RICH_ASTEROID_ICE.get(), "Rich Ice Asteroid Rock");
         add(ModItems.RICH_ASTEROID_CARBON.get(), "Rich Carbon Asteroid Rock");
         add(ModItems.RICH_ASTEROID_METALLIC.get(), "Rich Metallic Asteroid Rock");
+        add(ModItems.DENSE_CORE.get(), "Dense Core");
+        add("tooltip.void_reclaimer.dense_core", "The heavy heart of a big asteroid. The rock pulls while it is there. Placed, it pulls a little by itself, for no power");
         add("replicator.void_reclaimer.tab.materials", "Raw");
         add(ModItems.ELECTROLYZER.get(), "Electrolyzer");
         add(ModItems.SPINNER.get(), "Spinner");

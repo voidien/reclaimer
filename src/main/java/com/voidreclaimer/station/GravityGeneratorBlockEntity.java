@@ -27,7 +27,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * and a strength, are kept with the block and sent to clients, which need them to move their own player.
  */
 public class GravityGeneratorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.space.GravityFields.Source {
     public static final int DEFAULT_RADIUS = 16;
     private static final String ENERGY = "energy";
     private static final String MODE = "mode";
@@ -179,6 +179,16 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
             return GravityField.fePerTickBox(width(), height(), depth(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
         }
         return GravityField.fePerTick(radius(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
+    }
+
+    @Override
+    public com.voidreclaimer.space.GravityFields.Made made() {
+        BlockState state = getBlockState();
+        if (!(state.getBlock() instanceof GravityGeneratorBlock) || !state.getValue(GravityGeneratorBlock.LIT)) {
+            return null;
+        }
+        return new com.voidreclaimer.space.GravityFields.Made(mode(), state.getValue(GravityGeneratorBlock.FACING), radius(), strength(),
+                isBox() ? new com.voidreclaimer.space.GravityFields.Sides(width(), height(), depth()) : null);
     }
 
     @Override

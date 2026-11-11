@@ -116,6 +116,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RICH_ASTEROID_ICE.get());
         dropSelf(ModBlocks.RICH_ASTEROID_CARBON.get());
         dropSelf(ModBlocks.RICH_ASTEROID_METALLIC.get());
+        dropSelf(ModBlocks.DENSE_CORE.get());
     }
 
     @Override

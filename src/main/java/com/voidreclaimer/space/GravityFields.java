@@ -2,8 +2,6 @@ package com.voidreclaimer.space;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.station.GravityGeneratorBlock;
-import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -50,8 +48,27 @@ public final class GravityFields {
         }
     }
 
+    /** A block entity that makes a field: a Gravity Generator, a Dense Core. */
+    public interface Source {
+        /** The field it makes now, or null while it makes none: switched off, out of power. */
+        @javax.annotation.Nullable
+        Made made();
+    }
+
+    /**
+     * A field as its block makes it, in the block's own coordinates.
+     *
+     * @param facing the face the block stands on points this way: a plane field's up
+     * @param radius a sphere's radius; not read for a box
+     * @param sides  a box's width, height and depth, or null for a sphere
+     */
+    public record Made(GravityMode mode, Direction facing, double radius, double strength, @javax.annotation.Nullable Sides sides) {}
+
+    /** A box field's sides: width and depth across the face its block stands on, height out of it. */
+    public record Sides(double width, double height, double depth) {}
+
     private static final class Loaded {
-        final Set<GravityGeneratorBlockEntity> generators = ConcurrentHashMap.newKeySet();
+        final Set<BlockEntity> generators = ConcurrentHashMap.newKeySet();
         long tick = Long.MIN_VALUE;
         List<Field> fields = List.of();
         FieldIndex index = FieldIndex.EMPTY;
@@ -63,7 +80,7 @@ public final class GravityFields {
     private GravityFields() {}
 
     /** A generator came into its level: placed, or its chunk loaded. */
-    public static void add(GravityGeneratorBlockEntity generator) {
+    public static <T extends BlockEntity & Source> void add(T generator) {
         Level level = generator.getLevel();
         // Fields are only read in deep space; a level elsewhere, or one never unloaded (Ponder's, Create's render worlds), keeps none.
         if (level != null && ModDimensions.isDeepSpace(level)) {
@@ -74,7 +91,7 @@ public final class GravityFields {
     }
 
     /** A generator left: broken, or its chunk unloaded. */
-    public static void remove(GravityGeneratorBlockEntity generator) {
+    public static <T extends BlockEntity & Source> void remove(T generator) {
         Level level = generator.getLevel();
         Loaded loaded = level == null ? null : LEVELS.get(level);
         if (loaded != null) {
@@ -141,18 +158,18 @@ public final class GravityFields {
         return GravityField.add(total, SpinFields.pull(level, at));
     }
 
-    private static List<Field> build(Level level, Set<GravityGeneratorBlockEntity> generators) {
+    private static List<Field> build(Level level, Set<BlockEntity> generators) {
         List<Field> out = new ArrayList<>();
-        for (GravityGeneratorBlockEntity generator : generators) {
+        for (BlockEntity generator : generators) {
             if (generator.isRemoved() || generator.getLevel() != level) {
                 continue;
             }
-            BlockState state = generator.getBlockState();
-            if (!(state.getBlock() instanceof GravityGeneratorBlock) || !state.getValue(GravityGeneratorBlock.LIT)) {
+            Made made = ((Source) generator).made();
+            if (made == null) {
                 continue;
             }
             BlockPos pos = generator.getBlockPos();
-            Direction facing = state.getValue(GravityGeneratorBlock.FACING);
+            Direction facing = made.facing();
             Vec3 centre = Vec3.atCenterOf(pos);
             Vec3 localCentre = centre;
             Vec3 up = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
@@ -160,7 +177,7 @@ public final class GravityFields {
             if (ship != null && ship.isRemoved()) {
                 continue;
             }
-            Vec3[] axes = generator.isBox() ? GravityField.boxAxes(facing) : null;
+            Vec3[] axes = made.sides() != null ? GravityField.boxAxes(facing) : null;
             if (ship != null) {
                 centre = ship.logicalPose().transformPosition(centre);
                 up = ship.logicalPose().transformNormal(up).normalize();
@@ -170,9 +187,9 @@ public final class GravityFields {
             } else if (Ships.inPlots(level, pos)) {
                 continue;
             }
-            GravityField.Box box = axes == null ? null : new GravityField.Box(axes[0], axes[1], generator.width(), generator.height(), generator.depth());
-            double reach = box == null ? generator.radius() : GravityField.boxReach(box.width(), box.height(), box.depth());
-            out.add(new Field(generator.mode(), centre, up, reach, generator.strength(), ship == null ? null : ship.getUniqueId(), facing, localCentre, box));
+            GravityField.Box box = axes == null ? null : new GravityField.Box(axes[0], axes[1], made.sides().width(), made.sides().height(), made.sides().depth());
+            double reach = box == null ? made.radius() : GravityField.boxReach(box.width(), box.height(), box.depth());
+            out.add(new Field(made.mode(), centre, up, reach, made.strength(), ship == null ? null : ship.getUniqueId(), facing, localCentre, box));
         }
         return List.copyOf(out);
     }

@@ -381,6 +381,43 @@ public final class GravityGameTests {
         });
     }
 
+    /**
+     * The owner's answer of 2026-11-10: a Dense Core placed anywhere makes a small field of its own, for no power: it pulls toward the
+     * block at {@code gravity.denseCoreStrength} out to {@code gravity.denseCoreRadius}, an item drifts in, and the field goes with the block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aDenseCoreMakesASmallFieldOfItsOwn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_800, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 14);
+            double radius = com.voidreclaimer.Config.DENSE_CORE_RADIUS.get();
+            double strength = com.voidreclaimer.Config.DENSE_CORE_STRENGTH.get() * com.voidreclaimer.space.GravityField.NORMAL;
+            Vec3 inside = Vec3.atCenterOf(pos).add(radius - 1.0, 0.0, 0.0);
+            Vec3 outside = Vec3.atCenterOf(pos).add(radius + 1.0, 0.0, 0.0);
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, inside).lengthSqr() == 0.0, "something pulls at " + inside + " before the Dense Core stands");
+            level.setBlock(pos, ModBlocks.DENSE_CORE.get().defaultBlockState(), 3);
+            helper.assertTrue(level.getBlockEntity(pos) instanceof com.voidreclaimer.asteroid.DenseCoreBlockEntity, "a Dense Core has no block entity");
+            // A new block entity is loaded, and so listed, on the level's next tick.
+            helper.runAfterDelay(2, () -> {
+            Vec3 pull = com.voidreclaimer.space.GravityFields.pull(level, inside);
+            helper.assertTrue(pull.distanceTo(new Vec3(-strength, 0.0, 0.0)) < 1.0E-9, "a block inside its reach a Dense Core pulls " + pull + ", not " + strength + " to it");
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, outside).lengthSqr() == 0.0, "past its reach a Dense Core pulls " + com.voidreclaimer.space.GravityFields.pull(level, outside));
+            var item = add(level, new net.minecraft.world.entity.item.ItemEntity(level, 0, 0, 0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)),
+                    pos.getX() + 5.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            item.setDeltaMovement(Vec3.ZERO);
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(item.getX() < pos.getX() + 4.5, "the item was not drawn in to the Dense Core: " + item.position());
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, inside).lengthSqr() == 0.0, "the field stayed after its Dense Core was taken");
+                item.discard();
+                clear(level, pos, 14);
+                helper.succeed();
+            });
+            });
+        });
+    }
+
     /** Track G1: a point field with a negative strength pushes an item and an XP orb out from the generator, and leaves alone what is outside it. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aNegativePointFieldPushesItemsOut(GameTestHelper helper) {
