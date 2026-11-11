@@ -72,6 +72,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                         && entry.getValue() instanceof com.simibubi.create.content.equipment.wrench.IWrenchable)
                 .map(entry -> entry.getKey().location())
                 .filter(id -> java.util.stream.Stream.of("sail", "belt", "water_wheel", "windmill", "wooden", "rope", "seat", "table_cloth", "clipboard", "copycat", "_casing").noneMatch(id.getPath()::contains))
+                // The owner's answer of 2026-11-10 (page 11-10d): no doors, ladders or scaffolding of Create's; its trapdoors stay.
+                .filter(id -> !id.getPath().endsWith("_door") && !id.getPath().endsWith("_ladder") && !id.getPath().endsWith("_scaffolding"))
                 .sorted().forEach(magnetic::addOptional);
         for (String metal : java.util.List.of("iron", "steel", "nickel", "cast_iron", "copper", "gold", "brass", "zinc", "aluminum", "lead")) {
             magnetic.addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/" + metal));
