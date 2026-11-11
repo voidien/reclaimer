@@ -70,6 +70,19 @@ public final class TurnedSweep {
         return swept(up, BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), all(parts, more), velocity));
     }
 
+    /**
+     * {@link #sweep(Vec3, Vec3, double, double, List, List, Vec3)} for a body of several boxes, a big body's stood in the frame
+     * ({@link BigBoxes#stand}, plan step 6.1): {@code body} is where they are now, and they move as one.
+     */
+    public static Swept sweep(Vec3 up, List<BodyBoxes.Box> body, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity) {
+        return swept(up, BodyBoxes.move(body, all(parts, more), velocity));
+    }
+
+    /** {@code body} moved by {@code by}, every box of it. */
+    public static List<BodyBoxes.Box> shifted(List<BodyBoxes.Box> body, Vec3 by) {
+        return body.stream().map(box -> box.moved(by)).toList();
+    }
+
     private static List<BodyBoxes.Box> all(List<AABB> parts, List<BodyBoxes.Box> more) {
         List<BodyBoxes.Box> all = blocks(parts);
         if (!more.isEmpty()) {
@@ -133,11 +146,28 @@ public final class TurnedSweep {
      */
     public static Swept sweep(Vec3 up, Vec3 feet, double width, double height, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity,
             double step, @Nullable Vec3 stood, boolean claim) {
-        if (step <= 0.0) {
-            return sweep(up, feet, width, height, parts, more, velocity);
-        }
+        // Built from the feet each time, so a leg of a step starts from the same numbers it always has, to the last bit.
+        return sweep(up, by -> List.of(bodyBox(up, feet.add(by), width, height)), parts, more, velocity, step, stood, claim);
+    }
+
+    /**
+     * {@link #sweep(Vec3, Vec3, double, double, List, List, Vec3, double, Vec3, boolean)} for a body of several boxes, a big body's
+     * stood in the frame ({@link BigBoxes#stand}, plan step 6.1): {@code body} is where they are now, they move and step as one, and
+     * {@code up} is the up they stand along.
+     */
+    public static Swept sweep(Vec3 up, List<BodyBoxes.Box> body, List<AABB> parts, List<BodyBoxes.Box> more, Vec3 velocity, double step,
+            @Nullable Vec3 stood, boolean claim) {
+        return sweep(up, by -> shifted(body, by), parts, more, velocity, step, stood, claim);
+    }
+
+    /** The sweep itself: {@code at} gives the body's boxes moved by a way from where they are now. */
+    private static Swept sweep(Vec3 up, java.util.function.Function<Vec3, List<BodyBoxes.Box>> at, List<AABB> parts, List<BodyBoxes.Box> more,
+            Vec3 velocity, double step, @Nullable Vec3 stood, boolean claim) {
         List<BodyBoxes.Box> all = all(parts, more);
-        BodyBoxes.Moved moved = BodyBoxes.move(List.of(bodyBox(up, feet, width, height)), all, velocity);
+        BodyBoxes.Moved moved = BodyBoxes.move(at.apply(Vec3.ZERO), all, velocity);
+        if (step <= 0.0) {
+            return swept(up, moved);
+        }
         Swept plain = swept(up, moved);
         // The face it stood on before the move says what is level; one landing in this move goes by the face it landed on.
         Vec3 face = stood != null ? stood : plain.ground();
@@ -169,7 +199,7 @@ public final class TurnedSweep {
             if (way == null || tries == 1 && face != null && face.distanceToSqr(up) <= ON_AXIS * ON_AXIS) {
                 continue;
             }
-            Swept stepped = step(up, feet, width, height, all, velocity, step, way, claim);
+            Swept stepped = step(up, at, all, velocity, step, way, claim);
             if (stepped == null) {
                 continue;
             }
@@ -183,17 +213,17 @@ public final class TurnedSweep {
 
     /** One way up a step, {@code way}: null where the move has nothing across it or rises more than a step. */
     @Nullable
-    private static Swept step(Vec3 up, Vec3 feet, double width, double height, List<BodyBoxes.Box> all, Vec3 velocity, double step, Vec3 way,
-            boolean claim) {
+    private static Swept step(Vec3 up, java.util.function.Function<Vec3, List<BodyBoxes.Box>> at, List<BodyBoxes.Box> all, Vec3 velocity,
+            double step, Vec3 way, boolean claim) {
         double along = velocity.dot(way);
         Vec3 across = velocity.subtract(way.scale(along));
         if (across.lengthSqr() <= SHORT * SHORT || along > step + SHORT) {
             return null;
         }
-        Vec3 rise = BodyBoxes.straight(List.of(bodyBox(up, feet, width, height)), all, way.scale(step)).move();
-        Swept over = swept(up, BodyBoxes.move(List.of(bodyBox(up, feet.add(rise), width, height)), all, across));
+        Vec3 rise = BodyBoxes.straight(at.apply(Vec3.ZERO), all, way.scale(step)).move();
+        Swept over = swept(up, BodyBoxes.move(at.apply(rise), all, across));
         Vec3 top = rise.add(over.move());
-        Swept drop = swept(up, BodyBoxes.straight(List.of(bodyBox(up, feet.add(top), width, height)), all,
+        Swept drop = swept(up, BodyBoxes.straight(at.apply(top), all,
                 way.scale(-rise.dot(way) + (claim ? along : Math.min(0.0, along)))));
         Vec3 speed = over.speed().subtract(way.scale(over.speed().dot(way)));
         return new Swept(top.add(drop.move()), speed, drop.grounded(), true, over.hitAcross(), drop.ground());
@@ -202,6 +232,11 @@ public final class TurnedSweep {
     /** Whether the body stands on something: a move of {@code probe} along its down is stopped by something it stands on. */
     public static boolean stands(Vec3 up, Vec3 feet, double width, double height, List<AABB> parts, double probe) {
         return sweep(up, feet, width, height, parts, up.scale(-probe)).grounded();
+    }
+
+    /** {@link #stands(Vec3, Vec3, double, double, List, double)} for a body of several boxes: any one of them resting is the body resting. */
+    public static boolean stands(Vec3 up, List<BodyBoxes.Box> body, List<AABB> parts, double probe) {
+        return sweep(up, body, parts, List.of(), up.scale(-probe)).grounded();
     }
 
     /**
