@@ -185,6 +185,34 @@ public final class TestEventListeners {
     /** A ship by this name has a broken addon's handler throw when asked its limit: it must keep the config's. */
     public static final String LIMIT_THROWS = "vr_test_limit_throws";
 
+    /** A gravity source standing here is answered as {@link #fieldAnswer} says; every other source is left alone. */
+    public static final net.minecraft.core.BlockPos FIELD_AT = new net.minecraft.core.BlockPos(337_300, 230, 3_000);
+    /** What a listener does with the field of the source at {@link #FIELD_AT}: one of the names below, {@link #FIELD_NONE} between tests. */
+    public static final String FIELD_NONE = "none";
+    public static final String FIELD_HALVE = "halve";
+    public static final String FIELD_CANCEL = "cancel";
+    public static final String FIELD_TOO_MUCH = "too_much";
+    public static final String FIELD_THROW = "throw";
+    public static volatile String fieldAnswer = FIELD_NONE;
+    /** How often the source at {@link #FIELD_AT} was asked about, and the ship it was last said to be on. */
+    public static final java.util.concurrent.atomic.AtomicInteger FIELD_ASKS = new java.util.concurrent.atomic.AtomicInteger();
+
+    @SubscribeEvent
+    static void onGravityField(com.voidreclaimer.api.event.GravityFieldEvent event) {
+        if (event.getLevel().isClientSide() || !FIELD_AT.equals(event.getSource().getBlockPos()) || event.getShip() != null) {
+            return;
+        }
+        FIELD_ASKS.incrementAndGet();
+        var made = event.getMade();
+        switch (fieldAnswer) {
+            case FIELD_HALVE -> event.setMade(com.voidreclaimer.api.gravity.GravitySource.Made.point(made.radius() / 2.0, made.strength() / 2.0));
+            case FIELD_CANCEL -> event.setCanceled(true);
+            case FIELD_TOO_MUCH -> event.setMade(com.voidreclaimer.api.gravity.GravitySource.Made.point(10_000.0, 5.0));
+            case FIELD_THROW -> throw new IllegalStateException("a broken addon's gravity field (test)");
+            default -> { }
+        }
+    }
+
     @SubscribeEvent
     static void onShipSpeedLimit(com.voidreclaimer.api.event.ShipSpeedLimitEvent event) {
         var ship = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(event.getLevel()).getSubLevel(event.getShip());
