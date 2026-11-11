@@ -24,7 +24,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * gravity fields pull on. Its one setting, the mass from 0 to 1, is kept with the block and sent to clients for the goggles.
  */
 public class ArtificialMassBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider {
     private static final String ENERGY = "energy";
     private static final String MASS = "mass";
 
@@ -142,10 +142,22 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         return isLit() ? "on" : isPowered() ? "switched_off" : "dark";
     }
 
-    /** What a right-click says: on or dark and why, the mass, and the power. */
-    public Component readout() {
-        return Component.translatable("message.void_reclaimer.artificial_mass." + stateName(), Math.round(mass * 100), stored, energyCapacity(),
-                energyPerTick()).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED);
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    /** No screen for a spectator. */
+    @Override
+    @javax.annotation.Nullable
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
+        return player.isSpectator() ? null : new ArtificialMassMenu(id, this);
+    }
+
+    /** Tells the client's menu where the block is. */
+    @Override
+    public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
     }
 
     /** Create's goggles. */

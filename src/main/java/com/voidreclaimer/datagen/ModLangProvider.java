@@ -139,10 +139,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DOCKING_CLAMP.get(), "Docking Clamp");
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
         add(ModItems.ARTIFICIAL_MASS.get(), "Artificial Mass");
-        add("message.void_reclaimer.artificial_mass.on", "Artificial Mass on: mass %s%%. %s / %s FE, uses %s FE/t");
-        add("message.void_reclaimer.artificial_mass.dark", "Artificial Mass dark: mass %s%%. %s / %s FE, needs %s FE/t");
-        add("message.void_reclaimer.artificial_mass.switched_off", "Artificial Mass switched off by redstone: mass %s%%. %s / %s FE, uses %s FE/t");
         add("goggles.void_reclaimer.artificial_mass.mass", "Mass %s%%");
+        add("screen.void_reclaimer.artificial_mass.mass", "Mass");
+        add("screen.void_reclaimer.artificial_mass.step", "Shift-click: 25%% at a time. At 0%% no field pulls it");
         add("gravity_mode.void_reclaimer.point", "Point");
         add("gravity_mode.void_reclaimer.plane", "Plane");
         add("gravity_size.void_reclaimer.radius", "radius %s");

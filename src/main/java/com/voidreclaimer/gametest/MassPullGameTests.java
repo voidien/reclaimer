@@ -150,4 +150,55 @@ public final class MassPullGameTests {
             });
         });
     }
+
+    /**
+     * The screen (the owner's answer of 2026-11-10): a right-click opens it, never for a spectator; its buttons step the mass by 5% or
+     * a shift-click's 25%, kept to 0 up to 1; a button it does not have changes nothing; and it closes for a player who has gone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "mass_pull")
+    public static void aScreenSetsTheMass(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(341_300, 230, 5_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            massOn(level, pos);
+            ArtificialMassBlockEntity mass = (ArtificialMassBlockEntity) level.getBlockEntity(pos);
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            try {
+                var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                boolean spectator = player.openMenu(mass).isPresent();
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                level.getBlockState(pos).useWithoutItem(level, player, hit);
+                helper.assertTrue(!spectator && player.containerMenu instanceof com.voidreclaimer.station.ArtificialMassMenu && player.containerMenu.stillValid(player),
+                        "a right-click did not open the screen, or a spectator opened it (" + spectator + "): " + player.containerMenu);
+                var menu = (com.voidreclaimer.station.ArtificialMassMenu) player.containerMenu;
+                var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                mass.writeClientSideData(menu, written);
+                helper.assertTrue(written.readBlockPos().equals(pos), "the client's menu is not told where the block is");
+                java.util.function.IntConsumer press = button -> helper.assertTrue(menu.clickMenuButton(player, button), "button " + button + " did nothing");
+                press.accept(com.voidreclaimer.station.ArtificialMassMenu.button(false, false));
+                double less = mass.mass();
+                press.accept(com.voidreclaimer.station.ArtificialMassMenu.button(false, true));
+                double lessBig = mass.mass();
+                press.accept(com.voidreclaimer.station.ArtificialMassMenu.button(true, false));
+                double more = mass.mass();
+                for (int i = 0; i < 5; i++) {
+                    press.accept(com.voidreclaimer.station.ArtificialMassMenu.button(false, true));
+                }
+                double none = mass.mass();
+                press.accept(com.voidreclaimer.station.ArtificialMassMenu.button(true, true));
+                helper.assertTrue(less == 0.95 && lessBig == 0.7 && more == 0.75 && none == 0.0 && mass.mass() == 0.25,
+                        "the buttons left the mass " + less + ", " + lessBig + ", " + more + ", " + none + ", " + mass.mass());
+                helper.assertTrue(!menu.clickMenuButton(player, 4) && !menu.clickMenuButton(player, -1) && mass.mass() == 0.25, "a button the screen does not have changed the mass: " + mass.mass());
+                player.teleportTo(pos.getX() + 40.5, pos.getY() + 2, pos.getZ() + 0.5);
+                helper.assertTrue(!menu.stillValid(player), "the screen stays open for a player 40 blocks away");
+                player.closeContainer();
+            } finally {
+                TestPlayers.remove(player);
+                level.removeBlock(pos, false);
+            }
+            helper.succeed();
+        });
+    }
 }

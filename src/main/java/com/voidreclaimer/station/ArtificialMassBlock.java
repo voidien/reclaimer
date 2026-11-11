@@ -75,11 +75,11 @@ public class ArtificialMassBlock extends BaseEntityBlock {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.ARTIFICIAL_MASS.get(), ArtificialMassBlockEntity::serverTick);
     }
 
-    /** Says what it is doing: on, dark or switched off, its mass and its power. */
+    /** Opens its screen: the mass, whether it runs and its power. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ArtificialMassBlockEntity mass) {
-            player.displayClientMessage(mass.readout(), true);
+            player.openMenu(mass);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

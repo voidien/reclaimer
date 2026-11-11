@@ -42,6 +42,7 @@ public final class VoidReclaimerClient {
             event.register(com.voidreclaimer.registry.ModMenus.FABRICATOR.get(), com.voidreclaimer.client.screen.FabricatorScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.MONOLITH.get(), com.voidreclaimer.client.screen.MonolithScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.GRAVITY_GENERATOR.get(), com.voidreclaimer.client.screen.GravityGeneratorScreen::new);
+            event.register(com.voidreclaimer.registry.ModMenus.ARTIFICIAL_MASS.get(), com.voidreclaimer.client.screen.ArtificialMassScreen::new);
         });
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);

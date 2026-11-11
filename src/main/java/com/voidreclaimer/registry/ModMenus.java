@@ -28,6 +28,9 @@ public final class ModMenus {
     /** A Gravity Generator: its settings, no slots. */
     public static final Supplier<MenuType<com.voidreclaimer.station.GravityGeneratorMenu>> GRAVITY_GENERATOR = MENUS.register("gravity_generator",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.GravityGeneratorMenu::new));
+    /** An Artificial Mass block: its mass, no slots. */
+    public static final Supplier<MenuType<com.voidreclaimer.station.ArtificialMassMenu>> ARTIFICIAL_MASS = MENUS.register("artificial_mass",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(com.voidreclaimer.station.ArtificialMassMenu::new));
 
     private ModMenus() {}
 }
