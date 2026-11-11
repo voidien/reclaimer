@@ -94,6 +94,10 @@ public final class Hold {
     double localFall;
     /** The game tick it was first found off the ground since it last stood, or -1 while it stands: a landing is no faster than the pull over that time. */
     long airSince = -1L;
+    /** Whether something pushed the body up its frame since it last stood, a jump of its own or a knock: such a fall's landing pushes no deck. */
+    boolean powered;
+    /** How fast a mob was really going down its frame as its last move began, in blocks a tick: the server moves it itself. */
+    double sweptDown = Double.MAX_VALUE;
     double walked;
     double nextStep = 1.0;
     /** The speed it was last given in the world: anything that changes it after (a knock, a push) is added to its speed in the frame. */

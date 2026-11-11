@@ -2299,6 +2299,8 @@
   "void_reclaimer.configuration.minRpm": "Min RPM",
   "void_reclaimer.configuration.mineRadius": "Mine radius",
   "void_reclaimer.configuration.mineRadius.tooltip": "How far from its mine point a mining drone looks for asteroid rock, in blocks.\nDefault: 8",
+  "void_reclaimer.configuration.mobPushMass": "Mob push mass",
+  "void_reclaimer.configuration.mobPushMass.tooltip": "What a mob weighs when it lands on a vessel's deck, for each block of its box's volume (width x width x height), in the units of a body's mass: a cow is 1.1 blocks, about a Drone at 1.0. 0 stops mobs pushing vessels.\nDefault: 1.0",
   "void_reclaimer.configuration.monolithAlloyTrust": "Monolith alloy trust",
   "void_reclaimer.configuration.monolithAlloyTrust.tooltip": "Trust out of 100 a village needs before it gives Void Alloy.\nDefault: 60",
   "void_reclaimer.configuration.monolithBuildTicks": "Monolith build ticks",

@@ -1139,7 +1139,12 @@ public final class Holds {
         // A knock, a push or an explosion since the last tick changed the body's speed in the world: that change goes into the frame too.
         Vec3 outside = entity.getDeltaMovement().subtract(hold.writtenSpeed);
         if (outside.lengthSqr() > OUTSIDE * OUTSIDE) {
-            hold.velocity = hold.velocity.add(pose.transformNormalInverse(outside));
+            Vec3 inFrame = pose.transformNormalInverse(outside);
+            hold.velocity = hold.velocity.add(inFrame);
+            if (inFrame.dot(fieldUp(hold)) > 0.0) {
+                // A slime's jump, a knock upward, a chicken braking its fall: what lands after it is no plain fall (see fallAndStep).
+                hold.powered = true;
+            }
         }
         if (entity instanceof net.minecraft.world.entity.player.Player player) {
             walkPlayer(player, hold, pose);
@@ -1164,6 +1169,7 @@ public final class Holds {
         }
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;
+        hold.sweptDown = Math.max(0.0, -velocity.dot(fieldUp(hold)));
         hold.velocity = sweep(entity, hold, velocity, entity.maxUpStep(), true);
         Vec3 moved = hold.feet.subtract(feetBefore);
         fallAndStep(entity, hold, moved, stoodBefore);
@@ -1620,18 +1626,25 @@ public final class Holds {
         } else {
             if (!stoodBefore && hold.localFall > 0.0) {
                 // Before the fall hurts: a landing that ends the body is the hardest there is.
-                if (entity instanceof net.minecraft.server.level.ServerPlayer player && ship(entity.level(), hold.ship) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel deck
+                if (!entity.level().isClientSide() && ship(entity.level(), hold.ship) instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel deck
                         && onDeck(entity, hold)) {
-                    // The deck takes the landing (the owner's answer of 2026-11-11): the fall's speed, from what the server swept itself,
+                    // The deck takes the landing, a player's body's or a mob's (the owner's answers of 2026-11-11): the fall's speed, from what the server swept itself,
                     // and no faster than the pull could make it in the ticks the body was off the ground, whatever path a client claimed.
                     long air = hold.airSince < 0L ? 0L : now - hold.airSince + 1L;
                     double speed = Math.min(com.voidreclaimer.ship.ShipPushMath.landingSpeed(hold.localFall, hold.pull), hold.pull * air);
-                    com.voidreclaimer.ship.ShipPush.landed(player, deck, hold.feet, up.scale(-speed));
+                    if (entity instanceof net.minecraft.world.entity.player.Player) {
+                        com.voidreclaimer.ship.ShipPush.landed(entity, deck, hold.feet, up.scale(-speed));
+                    } else if (!hold.powered) {
+                        // The server moved it itself, so its real speed is known: a mob that brakes its fall lands as slowly as it did. And
+                        // a fall it powered, a slime's hop, gave the deck nothing as it left, so its landing gives nothing either: no free drive.
+                        com.voidreclaimer.ship.ShipPush.landed(entity, deck, hold.feet, up.scale(-Math.min(speed, hold.sweptDown)));
+                    }
                 }
                 float distance = (float) (hold.localFall * hold.pull / com.voidreclaimer.space.GravityField.NORMAL);
                 entity.causeFallDamage(distance, 1.0f, entity.damageSources().fall());
             }
             hold.airSince = -1L;
+            hold.powered = false;
             hold.localFall = 0.0;
             hold.walked += moved.subtract(up.scale(along)).length();
             if (hold.walked >= hold.nextStep) {
