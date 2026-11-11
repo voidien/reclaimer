@@ -88,6 +88,46 @@ public final class MassPull {
         return pull;
     }
 
+    /**
+     * What a mass block of {@code ship} at {@code world} feels: other vessels' fields and the world's where it is now, and its own
+     * vessel's where it was when they were placed, {@code lag} ago.
+     */
+    private static Vec3 pullAt(ServerLevel level, ServerSubLevel ship, Vec3 world, @javax.annotation.Nullable Vec3 lag) {
+        if (lag == null || lag.lengthSqr() == 0.0) {
+            return pullAt(level, world);
+        }
+        UUID id = ship.getUniqueId();
+        Vec3 pull = Vec3.ZERO;
+        for (GravityFields.Field field : GravityFields.at(level, world)) {
+            if (!id.equals(field.ship())) {
+                pull = GravityField.add(pull, field.pull(world));
+            }
+        }
+        Vec3 then = world.subtract(lag);
+        for (GravityFields.Field field : GravityFields.at(level, then)) {
+            if (id.equals(field.ship())) {
+                pull = GravityField.add(pull, field.pull(then));
+            }
+        }
+        return pull;
+    }
+
+    /**
+     * How far {@code ship} has moved since this tick's fields were placed, or null if it makes none. A vessel's own fields are placed
+     * once a tick and it moves every physics step, so they trail it by up to a tick: at 30 blocks a second, a block and a half, which
+     * put a deck's mass blocks out of its own field and cut a drive out at exactly that speed (measured 2026-11-11). So its own fields
+     * are read where the block was when they were placed, which is where the block is in the vessel. A turn within the tick is let go.
+     */
+    @javax.annotation.Nullable
+    private static Vec3 lag(ServerLevel level, ServerSubLevel ship) {
+        for (GravityFields.Field field : GravityFields.fields(level)) {
+            if (ship.getUniqueId().equals(field.ship())) {
+                return ship.logicalPose().transformPosition(field.localCentre()).subtract(field.centre());
+            }
+        }
+        return null;
+    }
+
     /** One physics step of {@code seconds} for {@code ship}: the fields push it at each of its running mass blocks. */
     public static void push(ServerLevel level, ServerSubLevel ship, RigidBodyHandle handle, double seconds) {
         Loaded loaded = LEVELS.get(level);
@@ -101,6 +141,7 @@ public final class MassPull {
         }
         double kilograms = Config.MASS_KILOGRAMS.get();
         Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
+        Vec3 lag = lag(level, ship);
         Vec3 total = Vec3.ZERO;
         for (ArtificialMassBlockEntity block : aboard) {
             double mass = block.isRemoved() ? 0.0 : block.pulledMass();
@@ -109,7 +150,7 @@ public final class MassPull {
             }
             Vec3 local = Vec3.atCenterOf(block.getBlockPos());
             Vec3 world = ship.logicalPose().transformPosition(local);
-            Vec3 pull = pullAt(level, world);
+            Vec3 pull = pullAt(level, ship, world, lag);
             if (pull.lengthSqr() == 0.0) {
                 continue;
             }
