@@ -441,11 +441,11 @@ public final class TestScenesGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         com.voidreclaimer.Config.HOLD_BODIES.set(true);
         // The cube and each deck in chunks that tick entities: a pig in a chunk that doesn't never ticks, so nothing would hold it.
-        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(24, 0, 0), 2,
-                () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(48, 0, 0), 2, () -> {
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(com.voidreclaimer.debug.FrameScenes.DECK_AT, 0, 0), 2,
+                () -> NaniteGameTests.inEntityTickingArea(helper, space, origin.offset(com.voidreclaimer.debug.FrameScenes.SPINNER_AT, 0, 0), 2, () -> {
             TestScenes.build(space, TestScenes.Scene.FRAMES, null);
             helper.runAfterDelay(100, () -> {
-                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(origin).inflate(80),
+                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(origin).inflate(com.voidreclaimer.debug.FrameScenes.REACH),
                         e -> e.getTags().contains(com.voidreclaimer.debug.FrameScenes.TAG));
                 long held = pigs.stream().filter(pig -> com.voidreclaimer.space.hold.Holds.of(pig) != null && com.voidreclaimer.space.hold.Holds.of(pig).grounded).count();
                 helper.assertTrue(com.voidreclaimer.debug.FrameScenes.ships(space).size() == 3, "the scene built " + com.voidreclaimer.debug.FrameScenes.ships(space).size() + " ships, not 3");
@@ -461,16 +461,21 @@ public final class TestScenesGameTests {
                 // The fields stay on: each generator's buffer is kept full by the endless source behind it, where a full buffer alone runs
                 // down in a minute or two and the scene's fields would go dark.
                 java.util.List<String> buffers = new java.util.ArrayList<>();
+                java.util.List<Integer> radii = new java.util.ArrayList<>();
                 for (var ship : com.voidreclaimer.debug.FrameScenes.ships(space)) {
                     for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
                         if (space.getBlockEntity(at) instanceof com.voidreclaimer.station.GravityGeneratorBlockEntity generator) {
-                            buffers.add(generator.energy().getEnergyStored() + "/" + generator.energyCapacity());
+                            radii.add(generator.radius());
+                            buffers.add((generator.energy().getEnergyStored() + generator.energyPerTick()) + "/" + generator.energyCapacity());
                         }
                     }
                 }
-                // Within a tick's spend of full: 100 ticks on a full buffer alone would spend 660 FE or more.
+                // Within a tick's spend of full (its own spend is added back above; a deck's field of 24 spends more than 50 a tick):
+                // 100 ticks on a full buffer alone would spend 660 FE or more.
                 helper.assertTrue(buffers.size() == 8 && buffers.stream().allMatch(b -> Integer.parseInt(b.split("/")[1]) - Integer.parseInt(b.split("/")[0]) <= 50),
                         "the scene's generators are not kept full: " + buffers);
+                // Each deck's one field is wide enough for a Shuttle to fit in whole, and so to park on the deck.
+                helper.assertTrue(radii.stream().filter(r -> r == 24).count() == 2, "the two decks' fields don't reach 24 blocks: " + radii);
                 com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
                 helper.succeed();
             });
