@@ -418,8 +418,9 @@ public final class Config {
                         + "Further off, or at 0, the dampener stops it dead. No more than 64, as far as a body keeps track of vessels.")
                 .defineInRange("shipFrameRange", 48.0, 0.0, 64.0);
         FLIGHT_ROLL_RATE = BUILDER
-                .comment("How fast the roll keys roll a flying body about its view, in degrees a second. A big body rolls no faster than it turns.")
-                .defineInRange("rollRate", 90.0, 1.0, 720.0);
+                .comment("How fast the roll keys roll a flying body about its view, in degrees a second. A big body rolls no faster than it turns, "
+                        + "so its Gyro Stabilisers speed its roll up to this. (Was rollRate, 90, until 2026-11-11.)")
+                .defineInRange("rollSpeed", com.voidreclaimer.flight.FlightPhysics.ROLL_SPEED, 1.0, 720.0);
         BUILDER.pop();
 
         BUILDER.comment("Dust a new body starts with: enough for the Dust Sensor, Scaffold, Thruster Mk I and Rotor Arm. Granted once, when a player first wakes up.").push("starter");

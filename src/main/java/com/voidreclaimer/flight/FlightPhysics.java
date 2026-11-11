@@ -215,4 +215,20 @@ public final class FlightPhysics {
     public static boolean exceedsSpeedLimit(Vec3 start, Vec3 end, int ticks, double maxSpeed, double tolerance, double slack) {
         return start.distanceTo(end) > maxSpeed * ticks * tolerance + slack;
     }
+
+    /**
+     * Degrees a second the roll keys roll a body that turns freely (a Drone, a Mech): a half roll in a second. Space Engineers lets a
+     * small grid spin at up to 360 a second and a large one at 180, reached only with gyroscopes enough for its mass; a body here
+     * has no spin-up, so it takes the lower of the two.
+     */
+    public static final double ROLL_SPEED = 180.0;
+
+    /**
+     * The most a flying body rolls in a tick, in degrees: {@code rollSpeed} degrees a second, and no faster than it turns
+     * ({@code turnPerTick}, infinite for a body too small to turn with weight). A big body's turn is its turn rate over its mass,
+     * so its gyros set its roll as they set its turn, up to the roll speed.
+     */
+    public static double rollPerTick(double rollSpeed, double turnPerTick) {
+        return Math.min(rollSpeed / FlightStats.TICKS_PER_SECOND, turnPerTick);
+    }
 }

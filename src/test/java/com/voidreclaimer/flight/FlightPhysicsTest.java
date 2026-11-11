@@ -370,4 +370,17 @@ class FlightPhysicsTest {
         assertEquals(Math.sqrt(0.5), FlightPhysics.sideShare(FlightInput.of(true, false, true, false, false, false)), 1e-9);
         assertEquals(0.0, FlightPhysics.sideShare(FlightInput.of(false, false, false, false, false, false)), 1e-9);
     }
+
+    /** A small body rolls at the roll speed; a big one as fast as it turns, so more gyros roll it faster, up to the roll speed. */
+    @Test
+    void aBodyRollsAtTheRollSpeedAndNoFasterThanItTurns() {
+        double perTick = FlightPhysics.ROLL_SPEED / FlightStats.TICKS_PER_SECOND;
+        assertEquals(180.0, FlightPhysics.ROLL_SPEED, "a half roll in a second");
+        assertEquals(perTick, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, Double.POSITIVE_INFINITY), 1e-9, "a Drone");
+        double titan = 15.0 / FlightStats.TICKS_PER_SECOND;
+        assertEquals(titan, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, titan), 1e-9, "a Titan rolls as it turns");
+        double shuttle = 120.0 / FlightStats.TICKS_PER_SECOND;
+        assertEquals(shuttle, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, shuttle), 1e-9, "a Shuttle's whole turn rate (it was held to 90)");
+        assertEquals(perTick, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, 2 * shuttle), 1e-9, "gyros past the roll speed add nothing");
+    }
 }
