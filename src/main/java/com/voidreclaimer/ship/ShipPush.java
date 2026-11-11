@@ -71,32 +71,36 @@ public final class ShipPush {
      * ({@link #landingMass}); anything else that lives, an armour stand say, pushes nothing. {@code feet} and {@code speed} (blocks a tick, the
      * way it fell) are in the ship's own coordinates, where the server swept the fall itself, so the speed is already the two's closing
      * speed. A landing slower than config {@code bodyLandSpeed} pushes nothing: a jump on a deck gave the ship nothing when it left.
+     * Of that speed only {@code pushes} blocks a tick pushes, the speed the body came into the ship's field with (the owner's answer of
+     * 2026-11-11 to the ledge drive): the field pulled the deck toward the falling body, so the rest cancels, and only wakes the ship.
      */
-    public static void landed(LivingEntity entity, ServerSubLevel ship, Vec3 feet, Vec3 speed) {
+    public static void landed(LivingEntity entity, ServerSubLevel ship, Vec3 feet, Vec3 speed, double pushes) {
         double perSecond = FlightStats.TICKS_PER_SECOND;
         double least = Config.BODY_LAND_SPEED.get();
-        if (!Double.isFinite(speed.lengthSqr()) || !Double.isFinite(feet.lengthSqr()) || least <= 0.0 || speed.length() * perSecond < least
+        double length = speed.length();
+        if (!Double.isFinite(length) || !Double.isFinite(feet.lengthSqr()) || least <= 0.0 || length * perSecond < least
                 || !entity.isAlive() || entity.isSpectator() || Config.BODY_PUSH_MASS.get() <= 0.0 || ship.getMassTracker() == null) {
             return;
         }
         double mass = landingMass(entity);
-        if (!(mass > 0.0)) {
-            return;
-        }
-        Vector3d inWorld = new Quaterniond(Ships.orientation(ship)).transform(new Vector3d(speed.x, speed.y, speed.z));
-        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(entity, new Vec3(inWorld.x, inWorld.y, inWorld.z), true)).isCanceled()) {
-            return;
-        }
         RigidBodyHandle body = RigidBodyHandle.of(ship);
-        if (body == null || !body.isValid()) {
+        if (!(mass > 0.0) || body == null || !body.isValid()) {
             return;
         }
         var physics = dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem.get(entity.level());
         if (physics != null) {
             physics.getPipeline().wakeUp(ship);
         }
+        if (!(pushes > 0.0)) {
+            return;
+        }
+        Vec3 push = speed.scale(Math.min(pushes, length) / length);
+        Vector3d inWorld = new Quaterniond(Ships.orientation(ship)).transform(new Vector3d(push.x, push.y, push.z));
+        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(entity, new Vec3(inWorld.x, inWorld.y, inWorld.z), true)).isCanceled()) {
+            return;
+        }
         double impulse = ShipPushMath.pushMass(mass * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass(), Config.BODY_PUSH_MOST.get()) * perSecond;
-        Vector3d inShip = new Vector3d(speed.x, speed.y, speed.z).mul(impulse);
+        Vector3d inShip = new Vector3d(push.x, push.y, push.z).mul(impulse);
         double spin = Config.BODY_PUSH_SPIN.get();
         body.applyLinearImpulse(new Vector3d(inShip).mul(1.0 - spin));
         body.applyImpulseAtPoint(new Vector3d(feet.x, feet.y, feet.z), new Vector3d(inShip).mul(spin));

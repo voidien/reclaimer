@@ -9,7 +9,9 @@ import net.neoforged.bus.api.ICancellableEvent;
 
 /**
  * A big body is about to push a ship it ran into, or a held body, a player's or a mob's, is about to push the deck it lands on after a
- * fall, on the game bus and the server side. Cancel it and the ship stays as it was.
+ * fall, on the game bus and the server side. Cancel it and the ship is not pushed. A landing pushes only by the speed the body came
+ * into the ship's field with: a hard landing after a fall from rest inside the field wakes the ship and posts nothing, and a cancelled
+ * landing leaves the ship awake.
  */
 public final class ShipPushedEvent extends Event implements ICancellableEvent {
     private final LivingEntity entity;
@@ -42,7 +44,7 @@ public final class ShipPushedEvent extends Event implements ICancellableEvent {
         return entity instanceof ServerPlayer player ? player : null;
     }
 
-    /** The speed the body lost to the ship, in blocks a tick, in the world; for a landing, the speed it fell onto the deck at. */
+    /** The speed the body lost to the ship, in blocks a tick, in the world; for a landing, the part of its speed that pushes: the speed it came into the field with. */
     public Vec3 getSpeed() {
         return speed;
     }
