@@ -63,6 +63,38 @@ public final class MiningLaserGameTests {
         });
     }
 
+    /** The owner's answer of 2026-11-10: a Dense Core needs a drill, as rock does; it comes out whole. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDenseCoreNeedsADrillAndComesOutWhole(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(337_000, 300, 0);
+        NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerPlayer player = withLaser(helper, origin);
+            BlockPos core = origin.offset(0, 0, 8);
+            var state = ModBlocks.DENSE_CORE.get().defaultBlockState();
+            space.setBlock(core, state, 3);
+            ItemStack held = player.getMainHandItem().copy();
+            ItemStack laser = new ItemStack(ModItems.MINING_LASER.get());
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT));
+            helper.assertTrue(!Drilling.canDig(player), "it can dig with dirt in hand");
+            var slow = new net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed(player, state, 1f, core);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(slow);
+            helper.assertTrue(slow.getNewSpeed() == 0f, "a bare hand wears a Dense Core down: " + slow.getNewSpeed());
+            player.gameMode.destroyBlock(core);
+            helper.assertTrue(space.getBlockState(core).is(ModBlocks.DENSE_CORE.get()), "a bare hand broke a Dense Core");
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+            helper.assertTrue(Drilling.canDig(player), "the laser can't dig");
+            helper.assertTrue(Parts.toolType(laser).breakSpeed(player, laser, state, 1f) > 1f, "the laser is no faster on a Dense Core than a hand");
+            player.gameMode.destroyBlock(core);
+            helper.assertTrue(space.getBlockState(core).isAir(), "the laser left the Dense Core");
+            boolean dropped = !space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(core).inflate(3.0),
+                    item -> item.getItem().is(ModItems.DENSE_CORE.get())).isEmpty();
+            helper.assertTrue(dropped, "the Dense Core did not come out whole");
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aLaserGrindsRockSlowerThanADrillAndForMoreEnergy(GameTestHelper helper) {
         BlockPos origin = new BlockPos(188_800, 300, 0);

@@ -103,7 +103,7 @@ public final class ToolModules {
     public static final DeferredHolder<ToolModuleType, ToolModuleType> DRILL = TYPES.register("drill", () -> new ToolModuleType() {
         @Override
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
-            return state.is(ModBlocks.ASTEROID_BLOCKS) ? DRILL_SPEED : speed;
+            return state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) ? DRILL_SPEED : speed;
         }
     });
 
@@ -111,7 +111,7 @@ public final class ToolModules {
     public static final DeferredHolder<ToolModuleType, ToolModuleType> MINING_LASER = TYPES.register("mining_laser", () -> new ToolModuleType() {
         @Override
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
-            return state.is(ModBlocks.ASTEROID_BLOCKS) ? LASER_SPEED : speed;
+            return state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) ? LASER_SPEED : speed;
         }
 
         @Override
@@ -124,7 +124,7 @@ public final class ToolModules {
     public static final DeferredHolder<ToolModuleType, ToolModuleType> HARVESTER = TYPES.register("harvester", () -> new ToolModuleType() {
         @Override
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
-            return state.is(ModBlocks.ASTEROID_BLOCKS) ? HARVESTER_SPEED : speed;
+            return state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) ? HARVESTER_SPEED : speed;
         }
     });
 
@@ -132,7 +132,7 @@ public final class ToolModules {
     public static final DeferredHolder<ToolModuleType, ToolModuleType> CUTTING_TORCH = TYPES.register("cutting_torch", () -> new ToolModuleType() {
         @Override
         public float breakSpeed(Player player, ItemStack module, BlockState state, float speed) {
-            return state.is(ModBlocks.ASTEROID_BLOCKS) ? TORCH_SPEED : speed;
+            return state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) ? TORCH_SPEED : speed;
         }
 
         @Override

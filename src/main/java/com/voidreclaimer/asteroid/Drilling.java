@@ -70,7 +70,7 @@ public final class Drilling {
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player player = event.getEntity();
-        if (event.getState().is(ModBlocks.ASTEROID_BLOCKS) && !player.isCreative() && !canDig(player)) {
+        if (event.getState().is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL) && !player.isCreative() && !canDig(player)) {
             event.setNewSpeed(0f);
         }
     }
@@ -78,7 +78,7 @@ public final class Drilling {
     @SubscribeEvent
     static void onBreak(BlockEvent.BreakEvent event) {
         BlockState state = event.getState();
-        if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative() || !state.is(ModBlocks.ASTEROID_BLOCKS)) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative() || !state.is(com.voidreclaimer.registry.ModTags.NEEDS_DRILL)) {
             return;
         }
         if (!canDig(player)) {
