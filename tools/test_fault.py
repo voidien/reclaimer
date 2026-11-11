@@ -80,4 +80,13 @@ with tempfile.TemporaryDirectory() as root:
     assert not backup.exists(), 'a SIGTERM left the backup'
     time.sleep(0.2)
     assert subprocess.run(['pgrep', '-f', '^' + mark], capture_output=True).returncode != 0, 'the run went on after a SIGTERM'
+
+# Several faults: "--" stands between them, and the worst result is the exit status.
+assert fault.split(['main a', 'F', 'o', 'n']) == [['main a', 'F', 'o', 'n']], 'one fault'
+assert fault.split(['main a', 'F', 'o', 'n', '--', 'unit *T', 'G', 'p', '']) == [['main a', 'F', 'o', 'n'], ['unit *T', 'G', 'p', '']], 'two faults'
+target, edits = fault.parse(['unit *T', 'G', 'p', '', 'H', 'q', 'r'])
+assert target == ['unit', '*T'] and [(path.name, old, new) for path, old, new in edits] == [('G', 'p', ''), ('H', 'q', 'r')], 'a fault with two edits'
+assert fault.worst([0, 0]) == 0, 'all caught'
+assert fault.worst([0, 3, 0]) == 3, 'one proved nothing'
+assert fault.worst([3, 1, 0]) == 1, 'one not caught outweighs the rest'
 print('ok fault.py')

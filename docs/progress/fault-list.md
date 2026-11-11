@@ -1,0 +1,5 @@
+## Tooling: several faults in one run (2026-11-11)
+The owner's ask of 2026-11-11 (#6 of the speed-up ideas). `tools/fault.py "main A" F old new -- "unit *T" G old new -- ...` runs its faults back to back, each put back before the next goes in, so one `tools/heavy.sh` holds the lock for them all and no other job slips in between. Every fault is checked against its file before the first runs; each prints under a heading, a last line counts them, and the exit status is the worst (not caught over proved nothing over caught). One fault alone behaves as before. `tools/test_fault.py` covers the splitting and the exit status; tried on three real faults (two unit, one GameTest).
+
+## Ideas for the owner
+- **Fault checks on the warm GameTest server** (`tools/fault.py --warm`): a baseline warm run that must pass, the fault swapped in, a run that must fail, the code swapped back; about 8 s a fault against 30 s cold, falling back to cold when the change cannot be swapped. Not built: the owner's answer keeps warm runs to iterating, and a fault check is proof for a merge. Worth a yes or no.
