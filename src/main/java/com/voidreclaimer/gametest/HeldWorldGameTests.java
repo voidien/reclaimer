@@ -301,6 +301,99 @@ public final class HeldWorldGameTests {
     }
 
     /**
+     * The lap of {@link #aPigWalksRoundAnAsteroid} with a player: a Mech on foot, looking east and level, holds forward and walks over
+     * the edge, down the east face, under the rock, up the west face and back onto the top. Its look is carried with its up all the way
+     * round (plan step 3.2e), so forward stays forward and it ends looking the way it began.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "held_world_player_lap")
+    public static void aPlayerWalkingRoundAnAsteroidKeepsItsLook(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos at : BlockPos.betweenClosed(pos.offset(-8, -8, -8), pos.offset(8, 8, 8))) {
+                boolean rock = Math.abs(at.getX() - pos.getX()) <= 3 && Math.abs(at.getY() - pos.getY()) <= 3 && Math.abs(at.getZ() - pos.getZ()) <= 3;
+                space.setBlock(at, (rock ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+            }
+            generator(space, pos, Direction.UP, com.voidreclaimer.space.GravityMode.POINT, 10);
+            helper.runAfterDelay(5, () -> {
+                net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 4.2, pos.getZ() + 0.5);
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
+                player.setYRot(-90f);
+                player.setYHeadRot(-90f);
+                player.setXRot(0f);
+                playerLap(helper, space, pos, player, new java.util.ArrayList<>(), 0);
+            });
+        });
+    }
+
+    /** One tick of the player's lap: it holds forward, and the faces it stands on are noted in turn. */
+    private static void playerLap(GameTestHelper helper, ServerLevel space, BlockPos pos, net.minecraft.server.level.ServerPlayer player,
+            java.util.List<Direction> faces, int tick) {
+        player.doTick();
+        Hold hold = Holds.of(player);
+        Vec3 middle = Vec3.atCenterOf(pos);
+        Vec3 view = player.getViewVector(1.0f);
+        String facts = String.format(Locale.ROOT, "tick %d, faces %s, held %s, standing %s, at %s, %.2f from the middle, looking %s", tick, faces,
+                hold != null, hold != null && hold.grounded, player.position(), player.position().distanceTo(middle), view);
+        boolean done = false;
+        try {
+            if (hold == null) {
+                helper.assertTrue(tick < 20 && faces.isEmpty(), "the player is not held on the asteroid: " + facts);
+            } else {
+                helper.assertTrue(Holds.isWorld(hold.ship) && hold.byRule, "the player is held in a frame other than the world's: " + facts);
+                helper.assertTrue(player.position().distanceTo(middle) < 6.5, "the player left the asteroid: " + facts);
+                if (faces.isEmpty()) {
+                    // The first mouse turn gives a held player its look in the frame; from then on the look is the frame's to carry.
+                    helper.assertTrue(Holds.turnLook(player, 0.0, 0.0), "a Mech on foot on the asteroid did not look in its frame: " + facts);
+                }
+                helper.assertTrue(hold.look != null, "the player lost its look in the frame going over an edge: " + facts);
+                if (faces.isEmpty() || faces.get(faces.size() - 1) != hold.up) {
+                    faces.add(hold.up);
+                }
+                player.zza = 0.98f;
+                Holds.travel(player);
+                // Carried with its box's up, a level look stays level across it: on the east face it looks down, under the rock west.
+                double offLevel = Math.abs(90.0 - Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, player.getViewVector(1.0f).dot(Holds.boxUp(hold)))))));
+                helper.assertTrue(offLevel < 1.0, "a level look did not stay level across the player's up: " + offLevel + "° off, up " + Holds.boxUp(hold)
+                        + ", now looking " + player.getViewVector(1.0f) + ", " + facts);
+                if (faces.equals(java.util.List.of(Direction.UP, Direction.EAST, Direction.DOWN, Direction.WEST, Direction.UP)) && hold.feet.x >= middle.x) {
+                    // Where it began, level and east; its up here leans a little off the world's, so east is laid across that up.
+                    Vec3 up = Holds.boxUp(hold);
+                    Vec3 east = new Vec3(1.0, 0.0, 0.0);
+                    Vec3 began = east.subtract(up.scale(east.dot(up))).normalize();
+                    Vec3 now = player.getViewVector(1.0f);
+                    double off = Math.toDegrees(Math.atan2(now.cross(began).length(), now.dot(began)));
+                    VoidReclaimer.LOGGER.info("Player lap: {}, {}° off its first look", facts, String.format(Locale.ROOT, "%.3f", off));
+                    done = true;
+                    helper.assertTrue(hold.grounded && Math.abs(hold.feet.y - (pos.getY() + 4.0)) < 0.05 && Math.abs(hold.feet.z - middle.z) < 0.5,
+                            "the player did not come back to where it began: " + facts);
+                    helper.assertTrue(off < 1.0, "the player's look was not carried round the asteroid: " + off + "° off, " + facts);
+                    helper.succeed();
+                    return;
+                }
+            }
+            helper.assertTrue(tick < 800, "the player did not get round the asteroid: " + facts);
+        } catch (RuntimeException failed) {
+            done = true;
+            throw failed;
+        } finally {
+            if (done) {
+                com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                Holds.release(player);
+                TestPlayers.remove(player);
+                for (BlockPos at : BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 3, 3))) {
+                    space.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+        if (tick % 40 == 0) {
+            VoidReclaimer.LOGGER.info("Player lap: {}", facts);
+        }
+        helper.runAfterDelay(1, () -> playerLap(helper, space, pos, player, faces, tick + 1));
+    }
+
+    /**
      * A body leaning on a point field climbs a step (plan step 3.2c's step-up): on an asteroid seven blocks across, a pig off the middle
      * of the top, leaning along its exact up, walks east onto a row of slabs half a block high and stands on them. Before, a box off its
      * face's axis had no step-up and stopped at the slabs for good.

@@ -291,7 +291,9 @@ public final class Holds {
             return;
         }
         if (!sameFrame) {
+            Hold before = hold;
             hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
+            keepLook(before, hold);
             hold.yaw = payload.yaw();
             hold.writtenSpeed = entity.getDeltaMovement();
             ((HeldEntity) entity).void_reclaimer$setHold(hold);
@@ -635,6 +637,7 @@ public final class Holds {
             entity.setPos(entity.position().add(up.scale(lift)));
         }
         Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact(), big);
+        keepLook(hold, taken);
         taken.byRule = true;
         taken.boots = boots != null;
         taken.spin = spun;
@@ -1307,6 +1310,21 @@ public final class Holds {
             hold.look = FrameLook.carry(FrameLook.basis(hold.up, hold.lookUp), FrameLook.basis(hold.up, up), hold.look);
         }
         hold.lookUp = up;
+    }
+
+    /**
+     * A body that goes over to another face of the frame it is held in keeps its look: {@code to}, the new hold, starts with the look
+     * {@code from} had, measured about the new face, so the carry ({@link #carryLook}) goes on across an edge without missing a tick.
+     * Another frame's hold starts with none, and takes the world's view at the next mouse turn.
+     */
+    static void keepLook(@javax.annotation.Nullable Hold from, Hold to) {
+        if (from == null || from.look == null || !from.ship.equals(to.ship)) {
+            return;
+        }
+        Vec3 up = from.lookUp == null ? from.upVector() : from.lookUp;
+        Vec3 look = FrameLook.look(lookBasis(from), from.look.yaw(), from.look.pitch());
+        to.lookUp = up;
+        to.look = FrameLook.fromLook(FrameLook.basis(to.up, up), look, from.look.yaw());
     }
 
     /**
