@@ -1,0 +1,153 @@
+package com.voidreclaimer.gametest;
+
+import com.voidreclaimer.Config;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import com.voidreclaimer.station.MassPull;
+import com.voidreclaimer.station.MassRules;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/** Gravity fields pulling a vessel through its Artificial Mass blocks ({@code station/MassPull}, held bodies plan Track G4). */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class MassPullGameTests {
+    /** How long the fields push before each reading, in ticks. */
+    private static final int TICKS = 20;
+
+    private MassPullGameTests() {}
+
+    private static void massOn(ServerLevel level, BlockPos at) {
+        level.setBlock(at, ModBlocks.ARTIFICIAL_MASS.get().defaultBlockState(), 3);
+        if (level.getBlockEntity(at) instanceof ArtificialMassBlockEntity mass) {
+            mass.energy().receiveEnergy(mass.energyCapacity(), false);
+        }
+    }
+
+    private static List<ArtificialMassBlockEntity> massesAboard(ServerLevel level, HeldDecks.Deck deck) {
+        List<ArtificialMassBlockEntity> out = new ArrayList<>();
+        for (BlockPos at : Ships.blocksOf(level, deck.ship())) {
+            if (level.getBlockEntity(at) instanceof ArtificialMassBlockEntity mass) {
+                out.add(mass);
+            }
+        }
+        return out;
+    }
+
+    private static Vec3 speed(HeldDecks.Deck deck) {
+        Vector3d speed = RigidBodyHandle.of(deck.ship()).getLinearVelocity(new Vector3d());
+        return new Vec3(speed.x, speed.y, speed.z);
+    }
+
+    /**
+     * Two decks, each with a running Gravity Generator, one of them with two Artificial Mass blocks either side of it: in a second the
+     * one with mass blocks is pushed down its own field by the weight of two blocks, without turning, and the one without stays put.
+     * Then its mass blocks are set to nothing, and it drifts on no faster.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "mass_pull")
+    public static void fieldsPullAVesselByItsMassBlocksAndNoOther(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos withMass = new BlockPos(341_000, 230, 5_000);
+        BlockPos without = new BlockPos(341_100, 230, 5_000);
+        NaniteGameTests.inEntityTickingArea(helper, space, withMass, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, without, 2, () -> {
+            HeldDecks.Deck pulled = HeldDecks.build(space, withMass, 2, new Quaterniond(), (level, top) -> {
+                HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8);
+                massOn(level, top.offset(-2, 0, 0));
+                massOn(level, top.offset(2, 0, 0));
+            });
+            HeldDecks.Deck plain = HeldDecks.build(space, without, 2, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8));
+            // A moment for the blocks to light and the fields to be made, then the readings start from whatever speed that gave.
+            helper.runAfterDelay(10, () -> {
+                Vec3 before = speed(pulled);
+                double mass = pulled.ship().getMassTracker().getMass();
+                helper.runAfterDelay(TICKS, () -> {
+                    Vec3 gained = speed(pulled).subtract(before);
+                    Vec3 pushed = MassPull.pushed(pulled.ship());
+                    double spin = Math.toDegrees(RigidBodyHandle.of(pulled.ship()).getAngularVelocity(new Vector3d()).length());
+                    double plainSpeed = speed(plain).length();
+                    double expected = MassRules.NORMAL_PER_SECOND * 2.0 * Config.MASS_KILOGRAMS.get() / mass * TICKS / 20.0;
+                    List<ArtificialMassBlockEntity> masses = massesAboard(space, pulled);
+                    String text = String.format(Locale.ROOT, "vessel of %.0f kg with %d mass blocks (%d loaded) pushed by %s: gained %s b/s in %d ticks (expected %.3f down), spinning %.2f deg/s; the one without at %.4f b/s, pushed by %s",
+                            mass, masses.size(), MassPull.blocks(space), pushed, gained, TICKS, expected, spin, plainSpeed, MassPull.pushed(plain.ship()));
+                    VoidReclaimer.LOGGER.info("MASSPULL: {}", text);
+                    helper.assertTrue(masses.size() == 2 && masses.stream().allMatch(ArtificialMassBlockEntity::isLit), "two mass blocks run aboard: " + text);
+                    var gravity = new com.voidreclaimer.compat.cc.ArtificialMassPeripheral().getGravity(masses.get(0));
+                    helper.assertTrue(Math.abs(gravity.get("y") + 1.0) < 0.001 && gravity.get("x") == 0.0 && gravity.get("z") == 0.0, "a computer reads normal gravity straight down at the block: " + gravity + "; " + text);
+                    helper.assertTrue(Math.abs(pushed.y + 2.0) < 0.01 && Math.abs(pushed.x) < 0.01 && Math.abs(pushed.z) < 0.01, "its own field pulls two full blocks straight down: " + text);
+                    helper.assertTrue(Math.abs(gained.y + expected) < expected * 0.1 && Math.abs(gained.x) < expected * 0.02 && Math.abs(gained.z) < expected * 0.02,
+                            "a vessel with mass blocks is pushed down its field by their weight: " + text);
+                    helper.assertTrue(spin < 0.5, "two blocks either side of the middle don't turn it: " + text);
+                    helper.assertTrue(plainSpeed < 0.001 && MassPull.pushed(plain.ship()).lengthSqr() == 0.0, "a vessel with no mass block stays put: " + text);
+                    masses.forEach(block -> block.setMass(0.0));
+                    helper.runAfterDelay(2, () -> {
+                        Vec3 off = speed(pulled);
+                        helper.runAfterDelay(TICKS, () -> {
+                            Vec3 after = speed(pulled).subtract(off);
+                            String then = String.format(Locale.ROOT, "set to no mass it gained %s b/s in %d ticks, pushed by %s", after, TICKS, MassPull.pushed(pulled.ship()));
+                            VoidReclaimer.LOGGER.info("MASSPULL: {}", then);
+                            helper.assertTrue(after.length() < expected * 0.01 && MassPull.pushed(pulled.ship()).lengthSqr() == 0.0, "mass blocks set to nothing are pushed no more: " + then);
+                            pulled.remove(space);
+                            plain.remove(space);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
+     * A vessel flying down its own deck field at 29 blocks a second is still pushed by it every tick: its fields are placed once a tick,
+     * and they are placed where the physics steps of that tick find its blocks (measured 2026-11-11: no lag to make up for).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "mass_pull")
+    public static void aFastVesselDoesNotOutrunItsOwnField(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos at = new BlockPos(341_200, 230, 5_000);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> {
+                HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8);
+                massOn(level, top.offset(-2, 0, 0));
+                massOn(level, top.offset(2, 0, 0));
+            });
+            helper.runAfterDelay(10, () -> {
+                massesAboard(space, deck).forEach(block -> block.setMass(0.05));
+                com.voidreclaimer.debug.ShipSpeed.set(deck.ship(), new Vec3(0, -29, 0));
+                int[] pushedSteps = {0};
+                int[] steps = {0};
+                Runnable[] watch = new Runnable[1];
+                watch[0] = () -> {
+                    steps[0]++;
+                    if (Math.abs(MassPull.pushed(deck.ship()).y + 0.1) < 0.001) {
+                        pushedSteps[0]++;
+                    }
+                    if (steps[0] < 10) {
+                        helper.runAfterDelay(1, () -> watch[0].run());
+                        return;
+                    }
+                    String text = String.format(Locale.ROOT, "at %s b/s its field pushed it in %d of %d ticks, last by %s", speed(deck), pushedSteps[0], steps[0], MassPull.pushed(deck.ship()));
+                    VoidReclaimer.LOGGER.info("MASSPULL: {}", text);
+                    helper.assertTrue(speed(deck).y < -28.0, "the vessel flies down fast: " + text);
+                    helper.assertTrue(pushedSteps[0] == steps[0], "a fast vessel is pushed by its own field every tick: " + text);
+                    deck.remove(space);
+                    helper.succeed();
+                };
+                helper.runAfterDelay(2, () -> watch[0].run());
+            });
+        });
+    }
+}

@@ -20,7 +20,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * The ship layer's one owner of what it does to ships ({@code ship.motion}): after each of Sable's physics steps, on the server thread, it
  * walks the ships of the level that stepped once, and gives each step its turn in a fixed order, so no two fight over a ship. Through
  * Sable's public API only, which keeps stock Sable and airships working: first the precision corrector, then keeping slow ships moving,
- * then dust clouds' drag, then a test black hole's pull ({@code debug/DebugAttractor}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
+ * then dust clouds' drag, then a test black hole's pull ({@code debug/DebugAttractor}), then fields' pull on mass blocks ({@code station/MassPull}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
  * ({@link ShipResume}), then the sweep of fast ships' paths.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -129,6 +129,7 @@ public final class ShipLayer {
             ShipKeeper.keep(level, ship, handle, seconds);
             ShipDustDrag.drag(level, ship, handle, seconds);
             com.voidreclaimer.debug.DebugAttractor.pull(level, ship, handle, seconds);
+            com.voidreclaimer.station.MassPull.push(level, ship, handle, seconds);
             ShipSpeedLimit.limit(level, ship, handle);
             ShipResume.remember(level, ship, handle);
         }
@@ -136,6 +137,7 @@ public final class ShipLayer {
         ShipPrecision.keepOnly(level, here);
         ShipKeeper.keepOnly(level, here);
         ShipDustDrag.keepOnly(level, here);
+        com.voidreclaimer.station.MassPull.keepOnly(level, here);
         ShipSpeedLimit.keepOnly(level, here);
         ShipSweeper.keepOnly(level, here);
     }

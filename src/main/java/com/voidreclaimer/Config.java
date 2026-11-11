@@ -219,6 +219,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue MASS_FE_BASE;
     public static final ModConfigSpec.IntValue MASS_FE_PER_MASS;
     public static final ModConfigSpec.IntValue MASS_FE_BUFFER;
+    public static final ModConfigSpec.DoubleValue MASS_KILOGRAMS;
     public static final ModConfigSpec.IntValue GRAVITY_MAX_RADIUS;
     public static final ModConfigSpec.IntValue GRAVITY_STAND_ANGLE;
     public static final ModConfigSpec.IntValue NATURAL_GRAVITY_MIN_BLOCKS;
@@ -777,6 +778,8 @@ public final class Config {
         MASS_FE_PER_MASS = BUILDER.comment("More Forge Energy a tick for an Artificial Mass block set to full mass, and that share of it for less: 40 makes a full block cost 45 a tick with the base of 5.")
                 .defineInRange("massFePerMass", 40, 0, 1_000_000);
         MASS_FE_BUFFER = BUILDER.comment("Forge Energy an Artificial Mass block holds.").defineInRange("massFeBuffer", 20_000, 1, 100_000_000);
+        MASS_KILOGRAMS = BUILDER.comment("What an Artificial Mass block set to full mass weighs to gravity fields, in the kilograms vessels are weighed in: a field pushes its vessel by this much weight at the block. It adds nothing to the vessel's own mass. 0: fields push no vessel.")
+                .defineInRange("massKilograms", 10.0, 0.0, 1.0E9);
         GRAVITY_MAX_RADIUS = BUILDER.comment("The largest radius a Gravity Generator's field may have, in blocks.").defineInRange("gravityMaxRadius", 64, 1, 256);
         GRAVITY_STAND_ANGLE = BUILDER.comment("How far from straight down, in degrees, a field's pull may be and still let bodies and mobs stand and walk as on a planet. Any other pull holds them to a surface: standing is always world-upright on Sable.")
                 .defineInRange("gravityStandAngle", 30, 0, 89);

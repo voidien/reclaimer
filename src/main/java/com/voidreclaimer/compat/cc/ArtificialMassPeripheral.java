@@ -42,6 +42,17 @@ public final class ArtificialMassPeripheral implements GenericPeripheral {
         return mass.pulledMass();
     }
 
+    /**
+     * The gravity where the block stands now, whether it runs or not: {@code x}, {@code y} and {@code z} along the world's axes, as
+     * shares of normal gravity, every field that reaches it added up. All 0 where no field reaches. What pushes its vessel is this
+     * times {@code getPulledMass()}.
+     */
+    @LuaFunction(mainThread = true)
+    public final java.util.Map<String, Double> getGravity(ArtificialMassBlockEntity mass) {
+        net.minecraft.world.phys.Vec3 pull = mass.gravityHere();
+        return java.util.Map.of("x", pull.x, "y", pull.y, "z", pull.z);
+    }
+
     /** Forge Energy in the buffer. */
     @LuaFunction(mainThread = true)
     public final int getEnergy(ArtificialMassBlockEntity mass) {

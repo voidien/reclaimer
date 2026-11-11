@@ -22,4 +22,16 @@ class MassRulesTest {
         // Any mass at all costs more than none.
         assertEquals(6, MassRules.fePerTick(0.001, 5, 40));
     }
+
+    @Test
+    void aFieldPushesByTheWeightOfTheMassSet() {
+        net.minecraft.world.phys.Vec3 down = new net.minecraft.world.phys.Vec3(0, -com.voidreclaimer.space.GravityField.NORMAL, 0);
+        // Normal gravity on a full block of 10 kg for a second: 32 blocks a second each second times 10.
+        assertEquals(-320.0, MassRules.impulse(down, 1.0, 10.0, 1.0).y, 1.0E-9);
+        assertEquals(-80.0, MassRules.impulse(down, 0.5, 10.0, 0.5).y, 1.0E-9);
+        assertEquals(0.0, MassRules.impulse(down, 0.0, 10.0, 1.0).length(), 0.0);
+        assertEquals(0.0, MassRules.impulse(down, Double.NaN, 10.0, 1.0).length(), 0.0);
+        assertEquals(0.0, MassRules.impulse(down, 1.0, -5.0, 1.0).length(), 0.0);
+        assertEquals(-320.0, MassRules.impulse(down, 7.0, 10.0, 1.0).y, 1.0E-9);
+    }
 }

@@ -62,6 +62,18 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         return isLit() ? mass : 0.0;
     }
 
+    /**
+     * The gravity where it stands now, whether it runs or not, as a share of normal gravity along the world's axes: every field that
+     * reaches it added up, (0, -1, 0) for normal gravity straight down. Zero where no field reaches, and on a client.
+     */
+    public net.minecraft.world.phys.Vec3 gravityHere() {
+        if (!(level instanceof ServerLevel server)) {
+            return net.minecraft.world.phys.Vec3.ZERO;
+        }
+        net.minecraft.world.phys.Vec3 at = Ships.worldCentre(server, worldPosition);
+        return at == null ? net.minecraft.world.phys.Vec3.ZERO : MassPull.pullAt(server, at).scale(1.0 / com.voidreclaimer.space.GravityField.NORMAL);
+    }
+
     /** Sets the mass, kept to 0 up to 1; returns what it was set to. */
     public double setMass(double asked) {
         double next = MassRules.mass(asked);
@@ -106,6 +118,24 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        MassPull.add(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        MassPull.remove(this);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        MassPull.remove(this);
     }
 
     private String stateName() {
