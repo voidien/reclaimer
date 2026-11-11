@@ -21,6 +21,12 @@ public final class ModTags {
      * casings. Rock and ice are not in it: an asteroid needs a field.
      */
     public static final TagKey<net.minecraft.world.level.block.Block> MAGNETIC = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("magnetic"));
+    /**
+     * Blocks only a powered drill, laser or harvester breaks ({@code asteroid.Drilling}): all asteroid rock
+     * ({@code #void_reclaimer:asteroid_blocks}) and the Dense Core (the owner's answer of 2026-11-10). Being in it makes a block nothing
+     * else rock is: helper drones and fracture still go by the rock tag.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> NEEDS_DRILL = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("needs_drill"));
     /** Every hull plating block, of every grade and shape ({@code hull/HullGrade}). */
     public static final TagKey<net.minecraft.world.level.block.Block> HULL_PLATING = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("hull_plating"));
     /** Items the Fabricator never makes: a recipe whose result is in it is neither listed nor run. Empty here; for packs and the progression. */
