@@ -5,6 +5,13 @@ A test nobody has seen fail proves little (CLAUDE.md, "Testing"). This does that
 
     tools/fault.py "main aShotNeedsAllItsParts" src/.../Launcher.java 'old text' 'new text' [file old new ...]
 
+Several faults run back to back, each put back before the next goes in, with "--" between them:
+
+    tools/fault.py "main aTest" A.java 'old' 'new' -- "unit *BTest" B.java 'old' 'new' -- "main cTest" C.java 'old' 'new'
+
+so one tools/heavy.sh holds the lock for them all. Every fault is checked against its file before the first one runs, each prints
+under its own heading, and a last line counts them. The exit status is then the worst of them: 1 over 3 over 0.
+
 The first argument is what to run: "main FILTER" or "aero FILTER" for tools/gametest.sh, "restart main NAME" or "restart aero NAME" for
 tools/restart-test.sh, and "unit FILTER" for ./gradlew test --tests. Each old text has to be in its file exactly once, and the new text
 can be empty. Files go back afterwards, whatever happens: an error, its timeout, or SIGTERM, SIGINT or SIGHUP (a Bash timeout sends
@@ -38,11 +45,30 @@ def fail(message, code):
     sys.exit(code)
 
 
-def parse(argv):
-    if len(argv) < 5 or (len(argv) - 2) % 3 != 0:
+def split(args):
+    """The faults of a command line, as lists of arguments: "--" stands between two."""
+    faults, now = [], []
+    for arg in args:
+        if arg == "--":
+            faults.append(now)
+            now = []
+        else:
+            now.append(arg)
+    faults.append(now)
+    return faults
+
+
+def parse(args):
+    """One fault's arguments: what to run, then file, old text and new text, as often as it has edits."""
+    if len(args) < 4 or (len(args) - 1) % 3 != 0:
         fail(__doc__, 2)
-    edits = [(ROOT / argv[i], argv[i + 1], argv[i + 2]) for i in range(2, len(argv), 3)]
-    return argv[1].split(), edits
+    edits = [(ROOT / args[i], args[i + 1], args[i + 2]) for i in range(1, len(args), 3)]
+    return args[0].split(), edits
+
+
+def worst(codes):
+    """The exit status of several faults: one not caught (1) outweighs one that proved nothing (3), which outweighs caught (0)."""
+    return next((code for code in (1, 3) if code in codes), 0)
 
 
 def command(target):
@@ -169,7 +195,25 @@ def main():
         else:
             print("Put the code back.")
         return
-    target, edits = parse(sys.argv)
+    faults = [parse(args) for args in split(sys.argv[1:])]
+    # Every fault is checked before the first runs: a typing mistake in the last one must not cost the minutes of the others.
+    for target, edits in faults:
+        command(target)
+        plan(edits)
+    if len(faults) == 1:
+        sys.exit(one(*faults[0]))
+    codes = []
+    for number, (target, edits) in enumerate(faults, 1):
+        print(f"== fault {number} of {len(faults)}: {' '.join(target)}, {', '.join(sorted({path.name for path, _, _ in edits}))}", flush=True)
+        codes.append(one(target, edits))
+    caught = codes.count(0)
+    print(f"== {caught} of {len(faults)} faults caught" + ("." if caught == len(faults) else
+          f"; not caught: {[i for i, code in enumerate(codes, 1) if code == 1]}, proved nothing: {[i for i, code in enumerate(codes, 1) if code == 3]}."))
+    sys.exit(worst(codes))
+
+
+def one(target, edits):
+    """Runs one fault and prints what came of it. Returns its exit status: 0 caught, 1 not caught, 3 proved nothing."""
     run = command(target)
     changes = plan(edits)
     started = time.time()
@@ -188,16 +232,21 @@ def main():
     for line in shown:
         print(line)
     if not compiled:
-        fail("Proved nothing: the code didn't compile with this fault.", 3)
+        return say("Proved nothing: the code didn't compile with this fault.", 3)
     if failures:
-        print(f"Caught: {len(failures)} failed.")
-        sys.exit(0)
+        print(f"Caught: {len(failures)} failed.", flush=True)
+        return 0
     if passed:
-        fail("NOT caught: every test passed with the fault in.", 1)
+        return say("NOT caught: every test passed with the fault in.", 1)
     if not ran:
-        fail("Proved nothing: no test ran. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
+        return say("Proved nothing: no test ran. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
     # A server that died on the fault ran its tests and never got to report them.
-    fail("Proved nothing it can read: the run ended with no result. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
+    return say("Proved nothing it can read: the run ended with no result. The last lines were:\n" + "\n".join(output.splitlines()[-6:]), 3)
+
+
+def say(message, code):
+    print(message, file=sys.stderr, flush=True)
+    return code
 
 
 if __name__ == "__main__":
