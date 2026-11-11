@@ -533,7 +533,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.station_anchor", "A small starter station core. Build it into a platform and sneak-use it: up to 2,000 connected blocks become one floating station, named after the anchor. The Replicator works a little faster nearby. The full Station Core comes later.");
         add("replicator.void_reclaimer.description.station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station, named after the core. Right-click opens the station's chest. The Replicator works faster nearby, and a Backup Core aboard respawns you wherever the station has moved to.");
         add("key.void_reclaimer.toggle_rcs_lock", "Toggle RCS Lock (vessel)");
-        add("key.void_reclaimer.toggle_thrusters", "Toggle Thrusters (legs or Mag Boots)");
+        add("key.void_reclaimer.toggle_thrusters", "Toggle Thrusters");
         add("key.void_reclaimer.toggle_parking_hold", "Toggle Parking Hold (at the Helm)");
         add("message.void_reclaimer.parking_hold_on", "Parking hold: ON. The vessel holds still while nobody is at the Helm.");
         add("message.void_reclaimer.parking_hold_off", "Parking hold: OFF. The vessel drifts while nobody is at the Helm.");
@@ -551,6 +551,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.mouse_steering", "Helm steering: the mouse turns the vessel");
         add("message.void_reclaimer.aim_steering", "Helm steering: the vessel swings to where you look");
         add("message.void_reclaimer.thrusters_off", "Thrusters: OFF. You walk, jump and drift.");
+        add("message.void_reclaimer.thrusters_off.adrift", "Thrusters: OFF. You drift, and gravity sets you down.");
         add("message.void_reclaimer.thrusters_on", "Thrusters: ON.");
         add("message.void_reclaimer.rcs_lock_on", "RCS lock: ON. The vessel holds its heading.");
         add("message.void_reclaimer.rcs_lock_off", "RCS lock: OFF. The vessel keeps spinning until you stop it.");

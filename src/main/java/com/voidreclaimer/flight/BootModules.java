@@ -11,8 +11,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A Mag Boots module's work (held bodies plan step 4.2): a body without legs that carries one on a section that still works has the
- * thruster switch a body with legs has ({@link ThrusterFlight#hasSwitch}), and switched off its boots hold it to magnetic blocks as a
+ * A Mag Boots module's work (held bodies plan step 4.2): a body without legs that carries one on a section that still works has
+ * boots as a body with legs has ({@link ThrusterFlight#hasBoots}), and with its thrusters switched off they hold it to magnetic blocks as a
  * Mech's do ({@code space.hold.Holds.bootsPull}). The module itself has no state: the switch is the body's ({@link FlightSettings}).
  */
 public final class BootModules {

@@ -217,17 +217,22 @@ public final class FlightGameTests {
 
     /**
      * X on foot (the thruster switch, held bodies plan step 4.1): a Mech that switched its thrusters off does not fly in zero-G and cannot
-     * engage them, and on again it flies; a Drone has no such switch, and the toggle leaves its settings alone.
+     * engage them, and on again it flies; and so does a Drone, which then only drifts (every body has the switch, the owner's answer of
+     * 2026-11-11).
      */
     @GameTest(template = "empty")
-    public static void aMechSwitchesItsThrustersOffAndADroneCannot(GameTestHelper helper) {
+    public static void aMechAndADroneSwitchTheirThrustersOff(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 24_500.5, 80, 0.5);
         try {
             setEnergy(player, 50f);
             var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
-            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
-            helper.assertTrue(!player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff(), "a body with no legs switched its thrusters off");
             helper.assertTrue(ThrusterFlight.isActive(player), "a Drone in zero-G does not fly");
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(player.getData(ModAttachments.FLIGHT_SETTINGS).thrustersOff() && ThrusterFlight.switchedOff(player),
+                    "X did not switch a Drone's thrusters off");
+            helper.assertTrue(!ThrusterFlight.isActive(player), "a Drone with its thrusters off still flies");
+            com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+            helper.assertTrue(ThrusterFlight.isActive(player), "a Drone with its thrusters back on does not fly");
 
             com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH, true));
             helper.assertTrue(ThrusterFlight.isActive(player) && ThrusterFlight.engagedNext(player, false), "a Mech in zero-G does not fly");
