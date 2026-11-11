@@ -37,4 +37,13 @@ class ShipPushMathTest {
         assertEquals(0.0, ShipPushMath.landingSpeed(5.0, 0.0), 1e-9, "no pull, no fall");
         assertEquals(0.0, ShipPushMath.landingSpeed(Double.NaN, 0.08), 1e-9);
     }
+
+    @Test
+    void aMobWeighsItsBoxsVolume() {
+        assertEquals(0.9 * 0.9 * 1.4, ShipPushMath.mobMass(0.9, 1.4, 1.0), 1e-9, "a cow");
+        assertEquals(2.0 * 0.6 * 0.6 * 1.95, ShipPushMath.mobMass(0.6, 1.95, 2.0), 1e-9, "a zombie at twice the number");
+        assertEquals(0.0, ShipPushMath.mobMass(0.9, 1.4, 0.0), 1e-9, "0 stops mobs pushing");
+        assertEquals(0.0, ShipPushMath.mobMass(Double.NaN, 1.4, 1.0), 1e-9);
+        assertEquals(0.0, ShipPushMath.mobMass(0.9, -1.0, 1.0), 1e-9);
+    }
 }

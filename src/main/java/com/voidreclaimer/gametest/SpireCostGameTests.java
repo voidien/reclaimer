@@ -254,6 +254,8 @@ public final class SpireCostGameTests {
                 helper.assertTrue(SpireAssembly.assemble(first) == SpireAssembly.Result.ASSEMBLED, "the first tower did not stand again");
                 first.start(1, 1_000, first.sector());
                 Spires.note(first);
+                // Without the saved claim, so the wait below is the list's doing.
+                Spires.release(earth, firstPos);
                 int ticks = Config.SPIRE_CHARGE_TICKS.get();
                 for (int i = 0; i < ticks * 2; i++) {
                     turn(second, 128f, 1);
@@ -303,6 +305,8 @@ public final class SpireCostGameTests {
                 // The tower's own tick writes its row; written here, so the wave never takes a step toward the ground.
                 Spires.note(first);
                 helper.assertTrue(first.running() && !first.assembled(), "the pulse did not carry on without its frame");
+                // The saved claim would refuse the second tower by itself: taken away, so this is the list's doing.
+                Spires.release(earth, firstPos);
                 helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.SECTOR_BUSY, "a second tower started under a pulse whose frame fell");
                 // A debug pulse that names no sector restores nothing, and holds nothing.
                 first.start(1, 1_000);
@@ -315,6 +319,135 @@ public final class SpireCostGameTests {
                 SpireGameTests.forceChunks(earth, firstPos, 8, false);
                 SpireGameTests.forceChunks(earth, secondPos, 8, false);
             }
+        }));
+    }
+
+    /**
+     * A pulse holds its sector by a claim saved with the level, so a tower pulsing in an unloaded chunk still refuses a second one (the
+     * gap the one-tower rule left: only towers in loaded chunks were seen). A claim on a loaded spot with no pulsing Spire is stale and
+     * is dropped; a pulse that names no sector, and a Spire that is broken, hold nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPulseHoldsItsSectorByASavedClaim(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        BlockPos firstPos = new BlockPos(20, 200, 380);
+        BlockPos secondPos = new BlockPos(52, 200, 380);
+        // The far corner of sector 14, where no test stands a tower: its chunk is not loaded.
+        BlockPos far = new BlockPos(255, 200, 511);
+        SpireGameTests.forceChunks(earth, firstPos, 8, true);
+        SpireGameTests.forceChunks(earth, secondPos, 8, true);
+        helper.runAfterDelay(5, () -> NaniteGameTests.whenEntitiesTick(helper, earth, firstPos, () -> {
+            try {
+                SpireTowerGameTests.clear(earth, firstPos);
+                SpireTowerGameTests.clear(earth, secondPos);
+                SpireBlockEntity first = SpireTowerGameTests.build(helper, earth, firstPos);
+                SpireBlockEntity second = SpireTowerGameTests.build(helper, earth, secondPos);
+                int sector = second.sector();
+                helper.assertTrue(com.voidreclaimer.earth.Sectors.at(far.getX(), far.getZ()) == sector, "the far spot is in another sector");
+                helper.assertTrue(earth.getChunkSource().getChunkNow(far.getX() >> 4, far.getZ() >> 4) == null, "the far spot's chunk is loaded, so this proves nothing");
+                earth.setData(com.voidreclaimer.registry.ModAttachments.SPIRE_CLAIMS, Spires.claims(earth).without(sector));
+                load(second);
+                second.setSpeed(64f);
+
+                Spires.claim(earth, sector, far);
+                helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.SECTOR_BUSY, "a tower started under a pulse claimed from an unloaded chunk");
+                helper.assertTrue(Spires.claims(earth).holder(sector).filter(far::equals).isPresent(), "a claim in an unloaded chunk was dropped");
+                Spires.release(earth, far);
+
+                // A claim that its loaded chunk does not bear out holds nothing, and goes.
+                Spires.claim(earth, sector, firstPos.below(40));
+                helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.STARTED, "a stale claim held the sector");
+                helper.assertTrue(Spires.claims(earth).holder(sector).isEmpty(), "the stale claim stayed: " + Spires.claims(earth));
+
+                first.start(1, 1_000, sector);
+                helper.assertTrue(Spires.claims(earth).holder(sector).filter(firstPos::equals).isPresent(), "the pulse did not claim its sector: " + Spires.claims(earth));
+                // The second tower's own pulse, were one forced, takes nothing from the first.
+                Spires.claim(earth, sector, secondPos);
+                helper.assertTrue(Spires.claims(earth).holder(sector).filter(firstPos::equals).isPresent(), "a second claim took the sector");
+                first.start(1, 1_000);
+                helper.assertTrue(Spires.claims(earth).holder(sector).isEmpty(), "a pulse with no sector kept the claim");
+                // A chunk loading puts the claim right by what the Spire says (onLoad, called here as the level does): a pulse saved before
+                // claims takes its sector, and a Spire that is not pulsing over a sector lets go of one it held.
+                first.start(1, 1_000, sector);
+                Spires.release(earth, firstPos);
+                first.onLoad();
+                helper.assertTrue(Spires.claims(earth).holder(sector).filter(firstPos::equals).isPresent(), "a loaded pulse did not take its sector: " + Spires.claims(earth));
+                first.start(1, 1_000);
+                Spires.claim(earth, sector, firstPos);
+                first.onLoad();
+                helper.assertTrue(Spires.claims(earth).holder(sector).isEmpty(), "a loaded Spire that is not pulsing over a sector kept a claim");
+                first.start(1, 1_000, sector);
+                SpireTowerGameTests.clear(earth, firstPos);
+                helper.assertTrue(Spires.claims(earth).holder(sector).isEmpty(), "a broken Spire still holds its sector: " + Spires.claims(earth));
+                helper.succeed();
+            } finally {
+                SpireTowerGameTests.clear(earth, firstPos);
+                SpireTowerGameTests.clear(earth, secondPos);
+                earth.setData(com.voidreclaimer.registry.ModAttachments.SPIRE_CLAIMS, Spires.claims(earth).without(com.voidreclaimer.earth.Sectors.at(far.getX(), far.getZ())));
+                SpireGameTests.forceChunks(earth, firstPos, 8, false);
+                SpireGameTests.forceChunks(earth, secondPos, 8, false);
+            }
+        }));
+    }
+
+    private static final BlockPos HELD_TOWER = new BlockPos(20, 200, 300);
+    private static final BlockPos LATER_TOWER = new BlockPos(200, 200, 480);
+
+    /** A tower pays, its pulse leaves, and the server stops with the tower's chunk unloaded: the claim and the pulse are both on disk. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPulseHoldsItsSectorOverARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        SpireGameTests.forceChunks(earth, HELD_TOWER, 8, true);
+        helper.runAfterDelay(5, () -> NaniteGameTests.whenEntitiesTick(helper, earth, HELD_TOWER, () -> {
+            SpireTowerGameTests.clear(earth, HELD_TOWER);
+            SpireBlockEntity spire = SpireTowerGameTests.build(helper, earth, HELD_TOWER);
+            load(spire);
+            int ticks = Config.SPIRE_CHARGE_TICKS.get();
+            spire.setSpeed(128f);
+            helper.assertTrue(spire.tryStart() == SpireBlockEntity.Start.STARTED, "the tower did not start");
+            for (int i = 0; i < ticks && !spire.running(); i++) {
+                turn(spire, 128f, 1);
+            }
+            helper.assertTrue(spire.running(), "the tower did not pay and pulse");
+            helper.assertTrue(Spires.claims(earth).holder(spire.sector()).filter(HELD_TOWER::equals).isPresent(), "the pulse did not claim its sector");
+            // A restart test keeps its forced chunks: let this one go, so the tower is in an unloaded chunk when the server comes back.
+            SpireGameTests.forceChunks(earth, HELD_TOWER, 8, false);
+            helper.succeed();
+        }));
+    }
+
+    /** The sector is still held with the pulsing tower's chunk unloaded, still held once it loads, and free when that Spire is broken. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPulseHoldsItsSectorOverARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        int sector = com.voidreclaimer.earth.Sectors.at(HELD_TOWER.getX(), HELD_TOWER.getZ());
+        helper.assertTrue(Spires.claims(earth).holder(sector).filter(HELD_TOWER::equals).isPresent(), "the claim did not come back: " + Spires.claims(earth));
+        SpireGameTests.forceChunks(earth, LATER_TOWER, 8, true);
+        helper.runAfterDelay(5, () -> NaniteGameTests.whenEntitiesTick(helper, earth, LATER_TOWER, () -> {
+            SpireTowerGameTests.clear(earth, LATER_TOWER);
+            SpireBlockEntity second = SpireTowerGameTests.build(helper, earth, LATER_TOWER);
+            helper.assertTrue(second.sector() == sector, "the towers are not in one sector");
+            load(second);
+            second.setSpeed(64f);
+            helper.assertTrue(earth.getChunkSource().getChunkNow(HELD_TOWER.getX() >> 4, HELD_TOWER.getZ() >> 4) == null, "the pulsing tower's chunk is loaded, so this proves nothing");
+            helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.SECTOR_BUSY, "a second tower started while the first pulses in an unloaded chunk");
+            SpireGameTests.forceChunks(earth, HELD_TOWER, 8, true);
+            helper.runAfterDelay(5, () -> NaniteGameTests.whenEntitiesTick(helper, earth, HELD_TOWER, () -> {
+                try {
+                    helper.assertTrue(earth.getBlockEntity(HELD_TOWER) instanceof SpireBlockEntity first && first.running(), "the pulse did not come back");
+                    second.setSpeed(64f);
+                    helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.SECTOR_BUSY, "a second tower started beside the loaded, pulsing first");
+                    SpireTowerGameTests.clear(earth, HELD_TOWER);
+                    second.setSpeed(64f);
+                    helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.STARTED, "the sector stayed held after the pulsing Spire was broken");
+                    helper.succeed();
+                } finally {
+                    SpireTowerGameTests.clear(earth, HELD_TOWER);
+                    SpireTowerGameTests.clear(earth, LATER_TOWER);
+                    SpireGameTests.forceChunks(earth, HELD_TOWER, 8, false);
+                    SpireGameTests.forceChunks(earth, LATER_TOWER, 8, false);
+                }
+            }));
         }));
     }
 }

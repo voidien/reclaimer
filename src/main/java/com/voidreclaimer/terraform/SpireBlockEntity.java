@@ -158,11 +158,15 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
     }
 
     /**
-     * Whether another tower in {@code sector} is pulsing over it, or with {@code pulsingOnly} false also charging there. Only towers in
-     * loaded chunks count ({@link Spires}' list, which keeps a pulsing tower even once its frame falls), and each is read live, so a stale
-     * row never holds a sector. A pulse counts by the sector it restores, so a debug pulse that names none holds nothing.
+     * Whether another tower in {@code sector} is pulsing over it, or with {@code pulsingOnly} false also charging there. A pulse holds
+     * its sector by the level's saved claim ({@link Spires#heldByOther}), so one in an unloaded chunk counts. A charge counts only in a
+     * loaded chunk ({@link Spires}' list, which keeps a pulsing tower even once its frame falls), and each tower is read live, so a
+     * stale row never holds a sector. A pulse counts by the sector it restores, so a debug pulse that names none holds nothing.
      */
     private boolean otherAtWork(ServerLevel server, int sector, boolean pulsingOnly) {
+        if (Spires.heldByOther(server, sector, worldPosition)) {
+            return true;
+        }
         for (SpireList.Entry entry : Spires.of(server).spires()) {
             if (entry.sector() != sector || entry.pos().equals(worldPosition) || !server.isLoaded(entry.pos())) {
                 continue;
@@ -175,11 +179,39 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         return false;
     }
 
-    /** Lists the tower as soon as its chunk loads, so a tower that was charging or pulsing holds its sector before its first tick. */
+    /**
+     * Lists the tower as soon as its chunk loads, so a tower that was charging or pulsing holds its sector before its first tick. The
+     * saved claim is put right by what the block says: a pulse saved before claims, or whose claim a crash lost, takes its sector, and
+     * a Spire that is not pulsing over a sector holds none.
+     */
     @Override
     public void onLoad() {
         super.onLoad();
         Spires.note(this);
+        if (level instanceof ServerLevel server) {
+            syncClaim(server);
+        }
+    }
+
+    /** The sector the running pulse restores, or {@link Sectors#NONE}: idle, or a pulse that only rewrites its square. */
+    public int pulseSector() {
+        return running() ? sector : Sectors.NONE;
+    }
+
+    /** Makes the level's saved claim say what this Spire is doing: it holds the sector its pulse restores, and nothing otherwise. */
+    private void syncClaim(ServerLevel server) {
+        if (!RuinedEarth.is(server)) {
+            return;
+        }
+        int held = pulseSector();
+        if (held == Sectors.NONE || Spires.claims(server).holder(held).filter(worldPosition::equals).isEmpty()) {
+            Spires.release(server, worldPosition);
+        }
+        if (held != Sectors.NONE) {
+            // Drops another holder its loaded chunk does not bear out, so this pulse takes the sector that holder left.
+            Spires.heldByOther(server, held, worldPosition);
+            Spires.claim(server, held, worldPosition);
+        }
     }
 
     /** How far the charge has come, 0 to 1; 0 when none is under way. */
@@ -440,6 +472,10 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         this.elapsed = 0;
         this.pulseCentre = assembled ? SpireTower.centre(worldPosition, facing()) : worldPosition;
         setChanged();
+        if (level instanceof ServerLevel server) {
+            // Saved with the level, so the sector stays held while this chunk is unloaded.
+            syncClaim(server);
+        }
         if (level != null) {
             level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 3f, 0.6f);
         }
@@ -487,6 +523,11 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         if (elapsed >= 0 && com.voidreclaimer.relic.SeedVault.near(server, worldPosition)) {
             pulseTick(server);
         }
+        // A running pulse says again, once a second, that it holds its sector: whatever order loads, moves and breaks came in, the claim
+        // ends up with a pulse that is really there.
+        if (running() && server.getGameTime() % CHECK_TICKS == 0) {
+            syncClaim(server);
+        }
         // The planet's list of towers, for the Planetary Grid: written only when this tower's row changes.
         Spires.note(this);
     }
@@ -498,6 +539,8 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         Optional<TerraformProfile> profile = profile(server);
         if (profile.isEmpty()) {
             elapsed = -1;
+            setChanged();
+            syncClaim(server);
             return;
         }
         PulseSchedule schedule = new PulseSchedule(radius, duration);
@@ -537,6 +580,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         if (found.isEmpty()) {
             elapsed = -1;
             setChanged();
+            syncClaim(level);
             return;
         }
         var biome = found.get();
@@ -558,6 +602,7 @@ public class SpireBlockEntity extends KineticBlockEntity implements GeoBlockEnti
         elapsed = -1;
         pulses++;
         setChanged();
+        syncClaim(level);
         level.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 3f, 0.5f);
     }
 
