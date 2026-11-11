@@ -67,6 +67,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`body fit` into a named mount (2026-11-11):** `body fit <player> <module>` takes the first mount and replaces what is there, so a Signal Mapper and a Storm Scanner can't be on the test Mech together and the map beside a long storm line could not be seen in the client. A `body fit <player> <module> <socket> <index>` form, or a `map` state for the HUD sweep, would show it.
 - **The "Mech preset's core can't run its own arms" idea above is done** (2026-11-11, `79b8bdfd`): remove it.
 - **A debug command that opens a block's screen (2026-11-11):** the Artificial Mass block's new screen line was shipped unseen because reaching it needs a powered block in a field and a click. `debug screen <pos>` would open any of our block screens for the test client.
+- (The reviewer's.) `/void_reclaimer link shells` shows only the list's link number. With each shell's outbox (number, saved, made) and the loaded copy's number and role beside it, every crash bug in this area could be read in one command.
+- (The reviewer's.) One helper, say `Wrecks.finish`, for "this is a wreck now, or its items changed: new generation, outbox", used by scrap, salvage and die, so the next path cannot forget it as `die` did.
+- (The reviewer's.) `Links.salvaged` raises the copy's own number by one; `Links.link` takes the highest of the copy, the list and the outbox, plus one. Using the same in `salvaged` would stop an old copy's bump ever equalling a lost newer copy's number. No route to doubled items was found today.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -361,6 +364,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The shortened words** above are mine; say other words if these read wrong.
 - **The Titan as a bigger Mech (the owner's note of 2026-11-11):** "I may want to change the titan from a big ship like entity to being a bigger mech". Nothing changed; asked back on the running decisions page (`n1111d-titan-mech`). Default: the Titan stays as it is and its art stays out of any redo list.
 - **"Approved ideas live in docs/approved-ideas.md"** was the only line ticked on the housekeeping row, which asked for what to change: a yes or a change? Asked back (`n1111d-ideas-file`). Default: they stay in `docs/approved-ideas.md`.
+- Should a shell's wreck that a crash brings back keep still, as it was? Default taken: left drifting, as wrecks salvaged in part already did; changing it needs the outbox to say whose wreck it is (a save field).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2827,6 +2831,20 @@ The owner's second round of answers on the running decisions page.
 
 ## The second round of running-decisions answers (2026-11-11)
 The owner answered the last 19 rows of the running decisions page. Two asked for changes, both landed (`5d1cd269`); two are asked back above; the rest keep what is built. The page now holds six open rows, all from this stretch. Full CI was green on `e4c9ead7` in 1037 s.
+
+## Fix: a scrapped or killed shell stays a wreck after a crash (2026-11-11)
+The last open link bug of the 2026-11-06 review. `Wrecks.scrap` saved the owner's list at once ("wreck") while the shell's chunk waited for an autosave. A crash in between brought the chunk's shell back whole under a list that said wreck, whenever the chunk held the shell (no outbox, or an outbox already seen in one save): the picker would not offer it and the Replicator took its jobs for gone, until the next level save with it loaded, or an order, corrected the list.
+
+- **The fix:** a scrap now ends with `Links.salvaged(shell)`, as a salvage in part does: the wreck's link number goes up by one and its copy goes in the outbox, marked as made, before `Links.saveNow`. After a crash the chunk's shell is an old copy: `Outboxes` rebuilds the wreck and the old copy goes (`BodyHost.restore`, or its own check through `Links.replaced`). No new save field.
+- **A parked shell killed by a command** (`BodyHost.die`) had the same fault one step later (found by the reviewer): nothing is saved at the kill, but the next link, wake, salvage or scrap anywhere saves the whole list. It gets the same line.
+- **Also better:** a shell scrapped while its wake's outbox was still there used to be rebuilt through `Wrecks.make(host, true)`, which leaves out issued parts; it is now rebuilt as the wreck it was (read from the code, no test of its own).
+- **Tests:** the restart pairs `aScrappedShellStaysAWreckAfterACrash` and `aKilledShellStaysAWreckAfterACrash` (both in the CI matrix): a shell through two level saves, wrecked, the list saved, crash. Afterwards the chunk alone is seen to hold the one old shell; then the owner joins, and there is one wreck, its sections counted once, the list still saying wreck. Faults: without either `Links.salvaged` line its pair fails ("no newer copy of the wreck is in the outbox"; the first version of the test said "came back as a SHELL").
+- **Reviewed once** by the reviewer agent (saved data): no bug in the fix; its findings were the `die` case, the test's unproven precondition and wording, all taken in.
+
+## Known issues
+- A shell's wreck rebuilt from its outbox after a crash drifts (`Outboxes.rebuild` calls `Wrecks.setDrifting` for every made outbox), though a scrapped shell's wreck otherwise stays still. It was already so for a wreck salvaged in part; now any scrap followed by a crash does it. The outbox does not say whose wreck it was or how it moved. Left as it is.
+- If the owner's snapshot can't be written (`Links.saved` returns null), a scrap is as before this fix, and the log line says "stays where they are", which is wrong for a scrap.
+- Of the 2026-11-06 review's link and helper bugs, still open after this: helper drones serving chests on ships or in another dimension (a design call), a miner that may eat a base's rock (suspected), and the death card bypassing the signal (a design call).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
