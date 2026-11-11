@@ -237,6 +237,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "filter_cartridge", ModItems.FILTER_CARTRIDGE.get(), 4, DustCost.of(6, 2, 2, 6), 20, parts, Milestones.STARSHIP);
         // A placeholder price (the owner's answer of 2026-11-10): the real one is the owner's to set.
         replicator(output, "mag_boots", ModItems.MAG_BOOTS.get(), 1, DustCost.of(40, 30, 0, 0), 60, parts, Milestones.FIRST_STRUCTURE);
+        // A price taken alone (2026-11-11): the owner's to set, as the boots' is.
+        replicator(output, "compact_gyro", ModItems.COMPACT_GYRO.get(), 1, DustCost.of(30, 25, 0, 10), 60, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "landing_module", ModItems.LANDING_MODULE.get(), 1, DustCost.of(40, 30, 20, 20), 60, parts, Milestones.STARSHIP);
         replicator(output, "hull_plating_mk1", ModItems.HULL_PLATING_MK1.get(), 1, DustCost.of(40, 20, 10, 0), 60, parts, Milestones.DIVERSIFIED);
         replicator(output, "hull_plating_mk2", ModItems.HULL_PLATING_MK2.get(), 1, DustCost.of(120, 60, 30, 20), 150, parts, Milestones.STARSHIP);

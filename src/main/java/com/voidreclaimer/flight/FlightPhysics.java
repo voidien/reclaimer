@@ -229,6 +229,16 @@ public final class FlightPhysics {
      * so its gyros set its roll as they set its turn, up to the roll speed.
      */
     public static double rollPerTick(double rollSpeed, double turnPerTick) {
-        return Math.min(rollSpeed / FlightStats.TICKS_PER_SECOND, turnPerTick);
+        return rollPerTick(rollSpeed, 0.0, turnPerTick);
+    }
+
+    /**
+     * {@link #rollPerTick(double, double)} with the body's roll gyros ({@code rollBoost}, degrees a second, a Compact Gyro's
+     * {@code roll_speed}): they add to the roll speed up to twice it, and the body still rolls no faster than it turns, so on a big
+     * body only a gyro's turn rate counts.
+     */
+    public static double rollPerTick(double rollSpeed, double rollBoost, double turnPerTick) {
+        double speed = Math.min(rollSpeed + Math.max(0.0, rollBoost), 2.0 * rollSpeed);
+        return Math.min(speed / FlightStats.TICKS_PER_SECOND, turnPerTick);
     }
 }

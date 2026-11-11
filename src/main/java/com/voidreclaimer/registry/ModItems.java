@@ -95,6 +95,8 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> DEFLECTOR = module("deflector", ModuleStats.utility(2, 0.8f, Optional.of(BuiltinBodies.MECH_SIZE), new ModuleStats.Deflector(6f)));
     public static final DeferredItem<ModuleItem> TOXIC_AIR_FILTER = module("toxic_air_filter", ModuleStats.utility(1, 0.2f,
             new ModuleStats.AirFilter(java.util.List.of(VoidReclaimer.id("toxic_air")), 600)));
+    /** A small gyro: it speeds the roll of a body that turns freely (a Drone, a Mech); on a big body only its small turn rate counts. */
+    public static final DeferredItem<ModuleItem> COMPACT_GYRO = module("compact_gyro", ModuleStats.utility(1, 0.15f, Optional.empty(), new ModuleStats.Stabiliser(0.05f, 90f)));
     public static final DeferredItem<ModuleItem> GYRO_STABILISER = module("gyro_stabiliser", ModuleStats.utility(3, 0.5f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Stabiliser(0.2f)));
     public static final DeferredItem<ModuleItem> ION_SHIELDING = module("ion_shielding", ModuleStats.utility(2, 0.3f, new ModuleStats.IonShield(1f)));
     public static final DeferredItem<Item> ION_SHIELD_UPGRADE = ITEMS.registerSimpleItem("ion_shield_upgrade", new Item.Properties().stacksTo(16));

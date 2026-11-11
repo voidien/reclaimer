@@ -46,6 +46,7 @@
     "void_reclaimer:landing_module",
     "void_reclaimer:deflector",
     "void_reclaimer:toxic_air_filter",
+    "void_reclaimer:compact_gyro",
     "void_reclaimer:gyro_stabiliser",
     "void_reclaimer:ion_shielding",
     "void_reclaimer:sensor_dome",
