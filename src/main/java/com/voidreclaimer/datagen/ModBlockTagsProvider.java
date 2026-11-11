@@ -59,12 +59,13 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         var magnetic = tag(com.voidreclaimer.registry.ModTags.MAGNETIC).addTag(com.voidreclaimer.registry.ModTags.HULL_PLATING)
                 .add(ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get(), ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(),
                         ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get())
-                .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.SCAFFOLD.get(), ModBlocks.PORTAL_FRAME.get())
-                .add(net.minecraft.world.level.block.Blocks.IRON_BLOCK, net.minecraft.world.level.block.Blocks.IRON_TRAPDOOR,
+                .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.PORTAL_FRAME.get())
+                .add(net.minecraft.world.level.block.Blocks.IRON_BLOCK,
                         net.minecraft.world.level.block.Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE, net.minecraft.world.level.block.Blocks.ANVIL,
                         net.minecraft.world.level.block.Blocks.NETHERITE_BLOCK);
         // The owner's answer of 2026-11-10: our own windows and lights too, whose recipes have hull plating in them (no other mod's glass).
-        magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
+        // The owner's answer of 2026-11-11 (the running page): no trapdoors, not the Hull Door and not our Scaffold.
+        magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
         // And Create's machines: every block of Create's a wrench turns (shafts, gearboxes, presses, tanks, pipes), listed one by one so
         // a datapack can take any out; not its sails, belts, water wheels,
         // table cloths and the like, which are cloth and wood (its casings are added below). The list is as of the Create this was generated with.
@@ -73,8 +74,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                         && entry.getValue() instanceof com.simibubi.create.content.equipment.wrench.IWrenchable)
                 .map(entry -> entry.getKey().location())
                 .filter(id -> java.util.stream.Stream.of("sail", "belt", "water_wheel", "windmill", "wooden", "rope", "seat", "table_cloth", "clipboard", "copycat", "_casing").noneMatch(id.getPath()::contains))
-                // The owner's answer of 2026-11-10 (page 11-10d): no doors, ladders or scaffolding of Create's; its trapdoors stay.
-                .filter(id -> !id.getPath().endsWith("_door") && !id.getPath().endsWith("_ladder") && !id.getPath().endsWith("_scaffolding"))
+                // The owner's answer of 2026-11-10 (page 11-10d): no doors, ladders or scaffolding of Create's; since 2026-11-11 no trapdoors either.
+                .filter(id -> !id.getPath().endsWith("_door") && !id.getPath().endsWith("_ladder") && !id.getPath().endsWith("_scaffolding")
+                        && !id.getPath().endsWith("_trapdoor"))
                 .sorted().forEach(magnetic::addOptional);
         for (String metal : java.util.List.of("iron", "steel", "nickel", "cast_iron", "copper", "gold", "brass", "zinc", "aluminum", "lead")) {
             magnetic.addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/" + metal));

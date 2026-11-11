@@ -213,11 +213,14 @@ public final class MagBootsGameTests {
                             + ", shaft " + create.apply("shaft").defaultBlockState().is(ModTags.MAGNETIC) + ", press " + create.apply("mechanical_press").defaultBlockState().is(ModTags.MAGNETIC)
                             + "; glass " + Blocks.GLASS.defaultBlockState().is(ModTags.MAGNETIC) + ", sail " + create.apply("white_sail").defaultBlockState().is(ModTags.MAGNETIC)
                             + " (" + create.apply("white_sail") + ")"
-                            // Page 11-10d: Create's doors, ladders and scaffolding are out; its trapdoors stay.
+                            // Page 11-10d: Create's doors, ladders and scaffolding are out; since 2026-11-11 its trapdoors, the iron trapdoor, our Hull Door and our Scaffold too.
                             + "; door " + create.apply("brass_door").defaultBlockState().is(ModTags.MAGNETIC) + ", ladder " + create.apply("andesite_ladder").defaultBlockState().is(ModTags.MAGNETIC)
                             + ", scaffolding " + create.apply("copper_scaffolding").defaultBlockState().is(ModTags.MAGNETIC)
-                            + ", trapdoor " + create.apply("train_trapdoor").defaultBlockState().is(ModTags.MAGNETIC) + " (" + create.apply("brass_door") + ")";
-                    helper.assertTrue(wider.equals("copper true, gold true, brass true, zinc true, viewport true, shaft true, press true; glass false, sail false (Block{create:white_sail}); door false, ladder false, scaffolding false, trapdoor true (Block{create:brass_door})"),
+                            + ", trapdoor " + create.apply("train_trapdoor").defaultBlockState().is(ModTags.MAGNETIC)
+                            + ", iron trapdoor " + Blocks.IRON_TRAPDOOR.defaultBlockState().is(ModTags.MAGNETIC)
+                            + ", hull door " + com.voidreclaimer.registry.ModBlocks.HULL_DOOR.get().defaultBlockState().is(ModTags.MAGNETIC)
+                            + ", scaffold " + com.voidreclaimer.registry.ModBlocks.SCAFFOLD.get().defaultBlockState().is(ModTags.MAGNETIC) + " (" + create.apply("brass_door") + ")";
+                    helper.assertTrue(wider.equals("copper true, gold true, brass true, zinc true, viewport true, shaft true, press true; glass false, sail false (Block{create:white_sail}); door false, ladder false, scaffolding false, trapdoor false, iron trapdoor false, hull door false, scaffold false (Block{create:brass_door})"),
                             "the magnetic tag is not as the owner asked: " + wider);
                     Holds.decide(player);
                     helper.assertTrue(!Holds.isHeld(player), "boots held to stone");
