@@ -3,6 +3,7 @@ package com.voidreclaimer.debug;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import com.voidreclaimer.station.MassPull;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
@@ -27,10 +28,10 @@ public final class MassReadout {
     /** The readout for {@code level}; one line saying so where no mass block is loaded. */
     public static List<String> lines(ServerLevel level) {
         List<String> lines = new ArrayList<>();
-        Map<String, List<ArtificialMassBlockEntity>> byVessel = new TreeMap<>();
+        Map<String, List<BlockEntity>> byVessel = new TreeMap<>();
         Map<String, ServerSubLevel> vessels = new TreeMap<>();
-        List<ArtificialMassBlockEntity> inWorld = new ArrayList<>();
-        for (ArtificialMassBlockEntity block : MassPull.loaded(level)) {
+        List<BlockEntity> inWorld = new ArrayList<>();
+        for (BlockEntity block : MassPull.loaded(level)) {
             ServerSubLevel ship = Ships.shipAt(level, block.getBlockPos());
             if (ship == null) {
                 inWorld.add(block);
@@ -46,24 +47,34 @@ public final class MassReadout {
         }
         byVessel.forEach((key, blocks) -> {
             ServerSubLevel ship = vessels.get(key);
-            long running = blocks.stream().filter(ArtificialMassBlockEntity::isLit).count();
+            long running = blocks.stream().filter(MassReadout::running).count();
             double mass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
             lines.add(String.format(Locale.ROOT, "Vessel %s: %.0f kg, %d mass blocks (%d running), pushed by %s block-g at its last step",
                     key, mass, blocks.size(), running, vector(MassPull.pushed(ship))));
-            blocks.stream().sorted(Comparator.comparing(ArtificialMassBlockEntity::getBlockPos)).forEach(block -> lines.add(block(level, ship, block)));
+            blocks.stream().sorted(Comparator.comparing(BlockEntity::getBlockPos)).forEach(block -> lines.add(block(level, ship, block)));
         });
         if (!inWorld.isEmpty()) {
             lines.add(String.format(Locale.ROOT, "In the world, on no vessel (%d, pulling nothing):", inWorld.size()));
-            inWorld.stream().sorted(Comparator.comparing(ArtificialMassBlockEntity::getBlockPos)).forEach(block -> lines.add(block(level, null, block)));
+            inWorld.stream().sorted(Comparator.comparing(BlockEntity::getBlockPos)).forEach(block -> lines.add(block(level, null, block)));
         }
         return lines;
     }
 
-    private static String block(ServerLevel level, ServerSubLevel ship, ArtificialMassBlockEntity block) {
+    /** Our own block runs while it is lit, whatever its mass is set to; an addon's pulled mass while it has any. */
+    private static boolean running(BlockEntity block) {
+        return block instanceof ArtificialMassBlockEntity ours ? ours.isLit() : pulled(block) > 0.0;
+    }
+
+    private static double pulled(BlockEntity block) {
+        return block instanceof com.voidreclaimer.api.gravity.PulledMass mass ? MassPull.held(mass.pulledMass()) : 0.0;
+    }
+
+    private static String block(ServerLevel level, ServerSubLevel ship, BlockEntity block) {
         BlockPos at = block.getBlockPos();
         Vec3 felt = MassPull.felt(level, ship, block).scale(1.0 / GravityField.NORMAL);
         return String.format(Locale.ROOT, "  %d %d %d: %s, mass %.2f, gravity %s g (%.2f)",
-                at.getX(), at.getY(), at.getZ(), block.isLit() ? "running" : "dark", block.mass(), vector(felt), felt.length());
+                at.getX(), at.getY(), at.getZ(), running(block) ? "running" : "dark", block instanceof ArtificialMassBlockEntity ours ? ours.mass() : pulled(block),
+                vector(felt), felt.length());
     }
 
     private static String vector(Vec3 v) {

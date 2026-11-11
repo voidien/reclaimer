@@ -218,4 +218,72 @@ public final class MassPullGameTests {
             helper.succeed();
         });
     }
+
+    /** A pulled mass an addon might write: a block entity, not placed, that the fields pull by whatever the test sets. */
+    private static final class TestMass extends net.minecraft.world.level.block.entity.BlockEntity implements com.voidreclaimer.api.gravity.PulledMass {
+        private volatile double pulled;
+
+        private TestMass(ServerLevel level, BlockPos pos) {
+            super(com.voidreclaimer.registry.ModBlockEntities.DENSE_CORE.get(), pos, ModBlocks.DENSE_CORE.get().defaultBlockState());
+            setLevel(level);
+        }
+
+        @Override
+        public double pulledMass() {
+            return pulled;
+        }
+    }
+
+    /**
+     * The extension point {@code api.gravity.PulledMass} (the owner's answer of 2026-11-11): a block entity an addon wrote is pulled
+     * through the API alone. Aboard a deck with a running generator and no Artificial Mass block, it comes with {@code add} and the
+     * deck is pushed down its field by one block's weight; asking for five blocks' is held to one; set to nothing it is pushed no
+     * more; and it goes with {@code remove}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "mass_pull")
+    public static void anAddonsPulledMassPullsItsVesselHeldToOneBlock(GameTestHelper helper) {
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos at = new BlockPos(341_400, 230, 5_000);
+        NaniteGameTests.inEntityTickingArea(helper, space, at, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8));
+            // In the deck's own plot, the block over its generator: a place aboard, where assembly moved the deck's blocks to.
+            BlockPos plot = BlockPos.containing(deck.top().add(0.0, 1.5, 0.0));
+            helper.runAfterDelay(10, () -> {
+                int loaded = MassPull.blocks(space);
+                Vec3 idle = MassPull.pushed(deck.ship());
+                TestMass mass = new TestMass(space, plot);
+                mass.pulled = 1.0;
+                com.voidreclaimer.api.gravity.PulledMass.add(mass);
+                int added = MassPull.blocks(space);
+                Vec3 before = speed(deck);
+                double kilograms = deck.ship().getMassTracker().getMass();
+                helper.runAfterDelay(TICKS, () -> {
+                    Vec3 one = MassPull.pushed(deck.ship());
+                    Vec3 gained = speed(deck).subtract(before);
+                    double expected = MassRules.NORMAL_PER_SECOND * Config.MASS_KILOGRAMS.get() / kilograms * TICKS / 20.0;
+                    mass.pulled = 5.0;
+                    helper.runAfterDelay(3, () -> {
+                        Vec3 five = MassPull.pushed(deck.ship());
+                        mass.pulled = 0.0;
+                        helper.runAfterDelay(3, () -> {
+                            Vec3 none = MassPull.pushed(deck.ship());
+                            com.voidreclaimer.api.gravity.PulledMass.remove(mass);
+                            int removed = MassPull.blocks(space);
+                            String text = String.format(Locale.ROOT, "before it came the deck was pushed by %s; %d mass blocks loaded, %d with it, %d after; at 1 pushed by %s and gained %s b/s in %d ticks "
+                                    + "(expected %.3f down); at 5 pushed by %s; at 0 pushed by %s", idle, loaded, added, removed, one, gained, TICKS, expected, five, none);
+                            VoidReclaimer.LOGGER.info("MASSPULL addon: {}", text);
+                            deck.remove(space);
+                            helper.assertTrue(idle.lengthSqr() == 0.0, "a deck with no mass of any kind is pushed: " + text);
+                            helper.assertTrue(added == loaded + 1 && removed == loaded, "add and remove do not list and unlist it: " + text);
+                            helper.assertTrue(Math.abs(one.y + 1.0) < 0.01 && Math.abs(one.x) < 0.01 && Math.abs(one.z) < 0.01, "an addon's mass of 1 is not pulled as one block: " + text);
+                            helper.assertTrue(Math.abs(gained.y + expected) < expected * 0.1, "the deck did not gain one block's push: " + text);
+                            helper.assertTrue(Math.abs(five.y + 1.0) < 0.01, "an addon's mass of 5 is not held to one block: " + text);
+                            helper.assertTrue(none.lengthSqr() == 0.0, "an addon's mass of 0 is still pulled: " + text);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
 }
