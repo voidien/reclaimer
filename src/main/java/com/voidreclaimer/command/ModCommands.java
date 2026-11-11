@@ -416,6 +416,18 @@ public final class ModCommands {
         return count;
     }
 
+    /** {@code debug spin <rate> [axis]}: sets the vessel here turning, then reads it back. */
+    private static int spin(CommandSourceStack source, double rate, net.minecraft.core.Direction.Axis axis) {
+        var ship = com.voidreclaimer.debug.SpinReadout.set(source.getLevel(), source.getPosition(), rate, axis);
+        if (ship == null) {
+            source.sendFailure(Component.literal(String.format(java.util.Locale.ROOT, "No vessel here or within %.0f blocks", com.voidreclaimer.debug.SpinReadout.NEAR)));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "Set %s turning at %.3f rad/s about its own %s",
+                ship.getName() == null ? "a vessel" : ship.getName(), rate, axis.getName())), true);
+        return 1;
+    }
+
     private static int holdBodies(CommandSourceStack source, boolean on) {
         com.voidreclaimer.Config.HOLD_BODIES.set(on);
         source.sendSuccess(() -> Component.literal("Holding bodies in ships' frames is " + (on ? "on" : "off")), false);
@@ -556,6 +568,17 @@ public final class ModCommands {
                                     lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                                     return lines.size() / 2;
                                 }))
+                        .then(Commands.literal("spin")
+                                .executes(ctx -> {
+                                    var lines = com.voidreclaimer.debug.SpinReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition());
+                                    lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return lines.size() - 1;
+                                })
+                                .then(Commands.argument("rate", DoubleArgumentType.doubleArg(-20, 20))
+                                        .executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.Y))
+                                        .then(Commands.literal("x").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.X)))
+                                        .then(Commands.literal("y").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.Y)))
+                                        .then(Commands.literal("z").executes(ctx -> spin(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "rate"), net.minecraft.core.Direction.Axis.Z)))))
                         .then(Commands.literal("holdbodies")
                                 .then(Commands.literal("on").executes(ctx -> holdBodies(ctx.getSource(), true)))
                                 .then(Commands.literal("off").executes(ctx -> holdBodies(ctx.getSource(), false))))
