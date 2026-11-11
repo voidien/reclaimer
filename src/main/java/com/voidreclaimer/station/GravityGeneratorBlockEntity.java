@@ -27,7 +27,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * and a strength, are kept with the block and sent to clients, which need them to move their own player.
  */
 public class GravityGeneratorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.space.GravityFields.Source {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.GravitySource {
     public static final int DEFAULT_RADIUS = 16;
     private static final String ENERGY = "energy";
     private static final String MODE = "mode";
@@ -182,13 +182,14 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     }
 
     @Override
-    public com.voidreclaimer.space.GravityFields.Made made() {
+    public Made made() {
         BlockState state = getBlockState();
         if (!(state.getBlock() instanceof GravityGeneratorBlock) || !state.getValue(GravityGeneratorBlock.LIT)) {
             return null;
         }
-        return new com.voidreclaimer.space.GravityFields.Made(mode(), state.getValue(GravityGeneratorBlock.FACING), radius(), strength(),
-                isBox() ? new com.voidreclaimer.space.GravityFields.Sides(width(), height(), depth()) : null);
+        // A box is a plane field's shape only: a point field is a sphere whatever its box is set to.
+        return new Made(mode() == GravityMode.POINT, state.getValue(GravityGeneratorBlock.FACING), radius(), strength(),
+                isBox() ? new Sides(width(), height(), depth()) : null);
     }
 
     @Override
