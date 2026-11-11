@@ -59,8 +59,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         replicator(output, "relay", ModItems.RELAY.get(), 1, DustCost.of(60, 45, 30, 60), 90,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
-        replicator(output, "gravity_generator", ModItems.GRAVITY_GENERATOR.get(), 1, DustCost.of(90, 60, 30, 60), 120,
-                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // The owner's answer of 2026-11-10: a Gravity Generator is built round one Dense Core, the heart of a big asteroid.
+        output.accept(VoidReclaimer.id("replicator/gravity_generator"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.GRAVITY_GENERATOR.get())), DustCost.of(90, 60, 30, 60), 120 * 20,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(),
+                List.of(SizedIngredient.of(ModItems.DENSE_CORE.get(), 1))), null);
         output.accept(VoidReclaimer.id("replicator/data_monolith"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.DATA_MONOLITH.get())), DustCost.of(600, 450, 300, 400), 300 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(),
                 List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 4), SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 8))), null);
