@@ -186,7 +186,7 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
     /** Forge Energy it uses each tick it runs, for its field as set now. */
     public int energyPerTick() {
         if (isBox()) {
-            return GravityField.fePerTickBox(width(), depth(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
+            return GravityField.fePerTickBox(width(), height(), depth(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
         }
         return GravityField.fePerTick(radius(), strength, Config.GRAVITY_FE_BASE.get(), Config.GRAVITY_FE_PER_RADIUS_SQUARED.get());
     }

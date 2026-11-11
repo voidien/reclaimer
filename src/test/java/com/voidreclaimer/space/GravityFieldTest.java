@@ -143,10 +143,17 @@ class GravityFieldTest {
     }
 
     @Test
-    void aBoxCostsByItsFloor() {
-        assertEquals(GravityField.fePerTick(16, 1.0, 5, 0.1), GravityField.fePerTickBox(32, 32, 1.0, 5, 0.1), "a box as wide as a sphere costs the same");
-        assertEquals(5 + 2, GravityField.fePerTickBox(4, 12, 1.0, 5, 0.1));
-        assertEquals(5 + 1, GravityField.fePerTickBox(4, 12, -0.5, 5, 0.1), "by the strength's size");
+    void aBoxCostsByItsVolume() {
+        for (int radius : new int[] {1, 4, 16, 64}) {
+            assertEquals(GravityField.fePerTick(radius, 1.0, 5, 0.1), GravityField.fePerTickBox(2 * radius, 2 * radius, 2 * radius, 1.0, 5, 0.1),
+                    "a cube as wide as a sphere of radius " + radius + " costs the same");
+        }
+        assertEquals(GravityField.fePerTickBox(8, 8, 8, 1.0, 5, 10.0), GravityField.fePerTickBox(4, 8, 16, 1.0, 5, 10.0), "the same volume, the same cost");
+        assertEquals(5 + 26, GravityField.fePerTickBox(8, 8, 8, 1.0, 5, 1.6));
+        assertEquals(5 + 41, GravityField.fePerTickBox(8, 16, 8, 1.0, 5, 1.6), "twice as tall costs more, by two to the power two thirds");
+        assertEquals(5 + 17, GravityField.fePerTickBox(8, 4, 8, 1.0, 5, 1.6), "and a low room less");
+        assertEquals(5 + 13, GravityField.fePerTickBox(8, 8, 8, -0.5, 5, 1.6), "by the strength's size");
+        assertEquals(5, GravityField.fePerTickBox(8, 8, 8, 0.0, 5, 1.6));
     }
 
     @Test

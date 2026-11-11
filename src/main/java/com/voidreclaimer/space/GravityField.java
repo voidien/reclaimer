@@ -116,11 +116,13 @@ public final class GravityField {
     }
 
     /**
-     * Forge Energy a tick for a box field: a base, and more with the area of its floor and how strong it is. A box as wide and deep
-     * as a sphere's diameter costs what that sphere does; its height is free.
+     * Forge Energy a tick for a box field: a base, and more with its volume and how strong it is (the owner's answer of 2026-11-10: by
+     * volume, so a tall box costs more). A cube as wide as a sphere's diameter costs what that sphere does, and a box of any shape what
+     * the cube of its volume does: the volume to the power two thirds, over four, stands where the sphere's radius squared does.
      */
-    public static int fePerTickBox(int width, int depth, double strength, int base, double perRadiusSquared) {
-        return Math.max(0, base) + (int) Math.ceil(Math.max(0.0, perRadiusSquared) * width * (double) depth / 4.0 * Math.abs(strength(strength)));
+    public static int fePerTickBox(int width, int height, int depth, double strength, int base, double perRadiusSquared) {
+        double volume = Math.max(0, width) * (double) Math.max(0, height) * Math.max(0, depth);
+        return Math.max(0, base) + (int) Math.ceil(Math.max(0.0, perRadiusSquared) * Math.pow(volume, 2.0 / 3.0) / 4.0 * Math.abs(strength(strength)) - 1.0E-9);
     }
 
     /**
