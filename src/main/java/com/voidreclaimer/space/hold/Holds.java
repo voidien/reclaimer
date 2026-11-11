@@ -149,7 +149,7 @@ public final class Holds {
     }
 
     /**
-     * Tells everyone who sees {@code entity}, and itself, what holds it now ({@link Hold#boots}, {@link Hold#spin}) and nothing else: a
+     * Tells everyone who sees {@code entity}, and itself, what holds it now ({@link Hold#boots}, {@link Hold#spin}), how hard, and nothing else: a
      * player keeps its own place and speed in its frame, which a whole word would set back to the server's.
      */
     private static void syncMark(Entity entity, Hold hold) {
@@ -199,6 +199,7 @@ public final class Holds {
             if (sameFrame) {
                 hold.boots = payload.boots();
                 hold.spin = payload.spin();
+                hold.pull = payload.pull();
             }
             return;
         }
@@ -496,11 +497,13 @@ public final class Holds {
             return;
         }
         if (hold != null && hold.ship.equals(frame.ship()) && hold.up == frame.up()) {
+            // Boots pull gently while they draw a body in and fully once it stands: its own client moves it, so it is told.
+            boolean bootsPullChanged = boots != null && hold.pull != frame.pull();
             hold.pull = frame.pull();
             hold.exactUp = frame.exact();
             hold.fieldGrace = 0;
             hold.spin = spun;
-            if (hold.boots != wasBoots || spun != wasSpin) {
+            if (hold.boots != wasBoots || spun != wasSpin || bootsPullChanged) {
                 syncMark(entity, hold);
             }
             bootsCost(entity, boots);
@@ -544,6 +547,21 @@ public final class Holds {
      * corner first, so its middle rests higher: {@link #bootsPull} adds that rise for the tilt.
      */
     public static final double BOOTS_REACH = 0.35;
+    /** The share of {@link #BOOTS_PULL} boots draw a body in with while it is off the surface (the owner's answer of 2026-11-10: a gentle pull). */
+    public static final double BOOTS_DRAW_SHARE = 0.3;
+    /** The scale of the Drone, the body config {@code gravity.bootsDrawReach} is given for; and the furthest any body's boots reach. */
+    private static final double DRAW_SCALE = 0.4;
+    private static final double DRAW_MOST = 16.0;
+
+    /**
+     * How far under {@code entity}'s feet its boots reach a magnetic block to draw it in (the owner's answer of 2026-11-10: about 1.25
+     * blocks for the Drone, scaled up for the Mech and bigger): config {@code gravity.bootsDrawReach} by the body's scale over the
+     * Drone's, never under {@link #BOOTS_REACH}.
+     */
+    public static double bootsDraw(Entity entity) {
+        double scale = entity instanceof LivingEntity living ? living.getScale() : 1.0;
+        return HoldRule.bootsDraw(com.voidreclaimer.Config.BOOTS_DRAW_REACH.get(), scale / DRAW_SCALE, BOOTS_REACH, DRAW_MOST);
+    }
     /**
      * How far past a booted body's own box, across the surface, its magnetic block may be and still hold it: it walks over one block
      * that isn't magnetic (a window, a lamp, a shaft in a hull floor) and sneaks out over an edge without being thrown into space.
@@ -582,14 +600,18 @@ public final class Holds {
             if (!hold.grounded && hold.velocity.dot(hold.upVector()) > BOOTS_LET_GO) {
                 return null;
             }
-            return magneticUnder(level, hold.feet, hold.up, BOOTS_KEEP, half + BOOTS_MARGIN) ? new HoldRule.Pull(hold.ship, hold.up, BOOTS_PULL) : null;
+            // Off the surface it is still being drawn in, from as far as it was taken, and gently; standing, it is held as under gravity.
+            double keep = hold.grounded ? BOOTS_KEEP : Math.max(BOOTS_KEEP, bootsDraw(entity));
+            double pull = hold.grounded ? BOOTS_PULL : BOOTS_PULL * BOOTS_DRAW_SHARE;
+            return magneticUnder(level, hold.feet, hold.up, keep, half + BOOTS_MARGIN) ? new HoldRule.Pull(hold.ship, hold.up, pull) : null;
         }
         Vec3 feet = entity.position();
-        if (magneticUnder(level, feet, Direction.UP, BOOTS_REACH, half)) {
-            return new HoldRule.Pull(WORLD, Direction.UP, BOOTS_PULL);
+        double reach = bootsDraw(entity);
+        if (magneticUnder(level, feet, Direction.UP, reach, half)) {
+            return new HoldRule.Pull(WORLD, Direction.UP, BOOTS_PULL * BOOTS_DRAW_SHARE);
         }
         for (dev.ryanhcode.sable.companion.SubLevelAccess access : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level,
-                new dev.ryanhcode.sable.companion.math.BoundingBox3d(entity.getBoundingBox().inflate(BOOTS_REACH)))) {
+                new dev.ryanhcode.sable.companion.math.BoundingBox3d(entity.getBoundingBox().inflate(reach)))) {
             if (!(access instanceof SubLevel ship) || ship(level, ship.getUniqueId()) != ship) {
                 continue;
             }
@@ -599,22 +621,23 @@ public final class Holds {
             // Resting on a tilted deck its upright box touches by a corner: its middle is off the deck by half its width times the tilt's sine.
             double cos = pose.transformNormal(HoldRule.axis(up)).normalize().y;
             double rise = half * Math.sqrt(Math.max(0.0, 1.0 - cos * cos));
-            if (magneticUnder(level, pose.transformPositionInverse(feet), up, BOOTS_REACH + rise, half)) {
-                return new HoldRule.Pull(ship.getUniqueId(), up, BOOTS_PULL);
+            if (magneticUnder(level, pose.transformPositionInverse(feet), up, reach + rise, half)) {
+                return new HoldRule.Pull(ship.getUniqueId(), up, BOOTS_PULL * BOOTS_DRAW_SHARE);
             }
         }
         return null;
     }
 
     /**
-     * Whether a block tagged {@code #void_reclaimer:magnetic} is just under a body's feet or {@code reach} under them along {@code up}'s
-     * down, in a frame's coordinates: under its middle, or under the sides and corners of a square {@code half} to each side of it.
+     * Whether a block tagged {@code #void_reclaimer:magnetic} is just under a body's feet or within {@code reach} under them along
+     * {@code up}'s down (looked for every block of the way), in a frame's coordinates: under its middle, or under the sides and corners
+     * of a square {@code half} to each side of it.
      */
     private static boolean magneticUnder(Level level, Vec3 feet, Direction up, double reach, double half) {
         Vec3 axis = HoldRule.axis(up);
         Vec3 one = HoldRule.axis(up.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP);
         Vec3 other = axis.cross(one);
-        for (double depth : new double[] {GROUND_PROBE, reach}) {
+        for (double depth : HoldRule.depths(GROUND_PROBE, reach)) {
             Vec3 under = feet.subtract(axis.scale(depth));
             for (int a = -1; a <= 1; a++) {
                 for (int b = -1; b <= 1; b++) {
