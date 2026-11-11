@@ -9,6 +9,7 @@
 #   tools/gametest-warm.sh swap [main|aero]           compile and swap the changed classes in, and run nothing (tools/fault.py --warm
 #                                                     puts the good code back with it)
 #   tools/gametest-warm.sh status [main|aero]         whether it is up
+#   tools/gametest-warm.sh weight [main|aero]         "light" or "heavy": which lock a run or swap would take now
 #   tools/gametest-warm.sh stop [main|aero]           end it
 #
 # `run` swaps in what a method does. A new, removed or renamed method or field (a new test too), or a changed mixin, needs
@@ -17,6 +18,12 @@
 # result that surprises is checked on a fresh server (tools/gametest.sh) before it is believed. Restart tests and benchmarks
 # do not run here. A cold run of the same suite in this checkout (tools/gametest.sh, tools/verify.sh) ends the warm server:
 # they share the world.
+#
+# It takes its own lock, so it is not wrapped in tools/heavy.sh (the owner's answer of 2026-11-11): a run or swap with nothing to
+# compile only runs tests in a server that is already up, so it takes the light lock (tools/light.sh's) and goes beside a verify
+# or a full CI run. When a source, a resource or the build file is newer than the last compile here it has to compile first, and
+# takes the heavy lock (tools/heavy.sh), as `start` does while the server comes up. Wrapped in tools/heavy.sh anyway, it does not
+# wait for the lock it is already under.
 #
 # Exit status is 0 when every test passed. The server's log is build/gametest-warm-<suite>.log.
 set -u
@@ -33,6 +40,27 @@ case "$suite" in
 esac
 log=build/gametest-warm-$suite.log
 stamp=build/gametest-warm-$suite.stamp
+light=${VR_LIGHT_LOCK:-/tmp/void-reclaimer-light.lock}
+
+# Whether anything a compile reads is newer than the last compile for this server ($stamp.at is touched just before one).
+stale() {
+    [ ! -e "$stamp.at" ] || [ -n "$(find src/main/java src/main/resources src/generated/resources build.gradle gradle.properties \
+        -newer "$stamp.at" -type f 2>/dev/null | head -1)" ]
+}
+weight() { if [ "$cmd" = start ] || stale; then echo heavy; else echo light; fi; }
+
+# Take the lock this call's weight asks for, then come back in under it (VR_WARM_LOCK says which is held).
+if [ -z "${VR_WARM_LOCK:-}" ]; then
+    case "$cmd" in
+    start|run|swap)
+        if [ "$(weight)" = light ]; then
+            flock -n "$light" true 2>/dev/null || echo "gametest-warm.sh: waiting for another light job to finish" >&2
+            VR_WARM_LOCK=light exec flock -o "$light" "$ROOT/tools/gametest-warm.sh" "$@"
+        elif [ -z "${VR_HEAVY_HELD:-}" ]; then
+            VR_WARM_LOCK=heavy exec tools/heavy.sh "$ROOT/tools/gametest-warm.sh" "$@"
+        fi ;;
+    esac
+fi
 
 # This checkout's and this suite's server JVM, as tools/gametest.sh finds it.
 pid() { ps -eo pid,args | awk -v root="$PWD/build/moddev/$run" '$2 ~ /\/bin\/java$/ && index($0, root) {print $1}'; }
@@ -58,7 +86,9 @@ start)
     rm -f "$dir/config/void_reclaimer-common.toml"
     : > "$log"
     SECONDS=0
+    touch "$stamp.at.new"
     ./gradlew classes -q || exit 1
+    mv "$stamp.at.new" "$stamp.at"
     hashes > "$stamp"
     nohup ./gradlew "$task" -PgametestWarm >> "$log" 2>&1 &
     gradle=$!
@@ -76,7 +106,14 @@ start)
 run|swap)
     warm || { echo "no warm $suite server: tools/gametest-warm.sh start $suite" >&2; exit 1; }
     SECONDS=0
-    ./gradlew classes -q || exit 1
+    if stale; then
+        if [ "${VR_WARM_LOCK:-}" = light ]; then
+            echo "a source changed while this waited for the light lock, and a compile is heavy: run it again" >&2; exit 1
+        fi
+        touch "$stamp.at.new"
+        ./gradlew classes -q || exit 1
+        mv "$stamp.at.new" "$stamp.at"
+    fi
     if [ -n "$(find src/main/resources src/generated/resources -newer "$stamp" -type f 2>/dev/null | head -1)" ]; then
         echo "note: resource files changed since the server started; data and mixin config need stop and start to apply"
     fi
@@ -128,6 +165,9 @@ run|swap)
         echo "a failure here can come from what an earlier warm run left (the mod's static state, saved level data): confirm it with tools/gametest.sh $suite before believing it"
         exit 1
     fi
+    ;;
+weight)
+    weight
     ;;
 status)
     if warm; then echo "warm $suite server up: pid $(pid), debug port $port"; else echo "no warm $suite server"; exit 1; fi
