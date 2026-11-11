@@ -31,8 +31,8 @@ import net.minecraft.world.item.ItemStack;
  *                   their thrusters only when asked (Space); every other body flies on thrusters all the time
  * @param halfOf     set on a part of a bigger body that can fly apart from it, naming the art rig it is drawn with: a body on this layout
  *                   is the sections it has, with no core section to name it, so it goes by the section in {@code coreSocket}
- * @param basicBody  the body a Remote Shell of this chassis unfolds into. The built-in chassis have theirs in code; one a datapack adds
- *                   declares it here, or its shells stay folded
+ * @param basicBody  the body a Remote Shell of this chassis unfolds into. The Mech and any chassis a datapack adds declare it here (a datapack's
+ *                   shells stay folded without one); the other built-in chassis have theirs in code
  */
 public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
                       Optional<Cockpit> cockpit, boolean walks, Optional<String> halfOf, boolean trim, Optional<BasicBody> basicBody) {
@@ -126,6 +126,11 @@ public record Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<
     public Chassis(ResourceKey<SizeClass> sizeClass, String coreSocket, List<Socket> sockets, Optional<Component> name,
                    Optional<Cockpit> cockpit) {
         this(sizeClass, coreSocket, sockets, name, cockpit, false);
+    }
+
+    /** The same chassis declaring the body its Remote Shell unfolds into. */
+    public Chassis withBasicBody(BasicBody body) {
+        return new Chassis(sizeClass, coreSocket, sockets, name, cockpit, walks, halfOf, trim, Optional.of(body));
     }
 
     /** The same chassis with legs. */

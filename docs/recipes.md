@@ -124,7 +124,7 @@ Gather 200 dust of one kind
 | `charging_pad` | Charging Pad (needs Forge Energy) | tools | 15 / 10 / 5 / 15 | 30 s |  |  |  |
 | `helper_drone` | Helper Drone | tools | 60 / 40 / 10 / 40 | 90 s |  |  |  |
 | `drone_shell_parts` | Remote Shell: Drone | tools | 115 / 65 / 0 / 5 | 120 s |  |  |  |
-| `mech_shell_parts` | Remote Shell: Mech | tools | 190 / 130 / 30 / 55 | 240 s |  |  |  |
+| `mech_shell_parts` | Remote Shell: Mech | tools | 215 / 150 / 40 / 70 | 240 s |  |  |  |
 
 ### Cutting Torch schematic
 
