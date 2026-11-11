@@ -23,6 +23,12 @@ It prints the failures, and exits:
     1  the fault was NOT caught: everything passed
     2  it was used wrongly, or the old text isn't there
     3  it proved nothing: the code didn't compile, or no test ran
+
+`--warm` as the first argument sends "main FILTER" and "aero FILTER" faults to the warm GameTest server (tools/gametest-warm.sh run),
+which has to be up: the fault is swapped into the running server, the test runs in seconds, and the good code is swapped back
+afterwards. It is for iterating on a test only: the server keeps what earlier runs left, so the fault check before a ship is run
+cold, without --warm. A warm fault can only change what a method does, in a file under src/main/java that is no mixin; anything else
+(a new method, a data file, generated JSON) is refused or proves nothing. "unit" and "restart" faults run as they always do.
 """
 import json
 import os
@@ -71,15 +77,27 @@ def worst(codes):
     return next((code for code in (1, 3) if code in codes), 0)
 
 
-def command(target):
+def command(target, warm=False):
     kind = target[0]
     if kind in ("main", "aero") and len(target) == 2:
-        return ["tools/gametest.sh", kind, target[1]]
+        return ["tools/gametest-warm.sh", "run", kind, target[1]] if warm else ["tools/gametest.sh", kind, target[1]]
     if kind == "restart" and len(target) == 3:
         return ["tools/restart-test.sh", target[1], target[2]]
     if kind == "unit" and len(target) == 2:
         return ["./gradlew", "test", "-q", "--tests", target[1]]
     fail("Run what? Use 'main FILTER', 'aero FILTER', 'restart main NAME' or 'unit FILTER'.", 2)
+
+
+def warm_suite(target, warm):
+    """The warm server a fault runs on, "main" or "aero", or None for a cold run: "unit" and "restart" faults are always cold."""
+    return target[0] if warm and target[0] in ("main", "aero") else None
+
+
+def unswappable(edits, root=None):
+    """The files of a warm fault that a running server cannot take: only a class under src/main/java that is no mixin is swapped in."""
+    java = (root or ROOT) / "src" / "main" / "java"
+    return sorted({path.name for path, _, _ in edits
+                   if java not in path.resolve().parents or path.suffix != ".java" or "mixin" in path.resolve().relative_to(java).parts})
 
 
 def plan(edits):
@@ -195,29 +213,46 @@ def main():
         else:
             print("Put the code back.")
         return
-    faults = [parse(args) for args in split(sys.argv[1:])]
+    warm = sys.argv[1:2] == ["--warm"]
+    faults = [parse(args) for args in split(sys.argv[2:] if warm else sys.argv[1:])]
     # Every fault is checked before the first runs: a typing mistake in the last one must not cost the minutes of the others.
     for target, edits in faults:
-        command(target)
+        command(target, warm)
         plan(edits)
+        suite = warm_suite(target, warm)
+        if suite and unswappable(edits):
+            fail(f"A warm server cannot take a fault in {', '.join(unswappable(edits))}: only what a method does, in a class under "
+                 "src/main/java that is no mixin. Run this one without --warm.", 2)
+        if suite and subprocess.run(["tools/gametest-warm.sh", "status", suite], cwd=ROOT, capture_output=True).returncode != 0:
+            fail(f"No warm {suite} server: tools/gametest-warm.sh start {suite}, or run without --warm.", 2)
+    if warm:
+        print("Warm: for iterating only. The fault check before a ship is run cold, without --warm.", flush=True)
     if len(faults) == 1:
-        sys.exit(one(*faults[0]))
+        sys.exit(one(*faults[0], warm))
     codes = []
     for number, (target, edits) in enumerate(faults, 1):
         print(f"== fault {number} of {len(faults)}: {' '.join(target)}, {', '.join(sorted({path.name for path, _, _ in edits}))}", flush=True)
-        codes.append(one(target, edits))
+        codes.append(one(target, edits, warm))
     caught = codes.count(0)
     print(f"== {caught} of {len(faults)} faults caught" + ("." if caught == len(faults) else
           f"; not caught: {[i for i, code in enumerate(codes, 1) if code == 1]}, proved nothing: {[i for i, code in enumerate(codes, 1) if code == 3]}."))
     sys.exit(worst(codes))
 
 
-def one(target, edits):
+def one(target, edits, warm=False):
     """Runs one fault and prints what came of it. Returns its exit status: 0 caught, 1 not caught, 3 proved nothing."""
-    run = command(target)
+    run = command(target, warm)
     changes = plan(edits)
     started = time.time()
-    output, code = run_faulted(run, changes)
+    suite = warm_suite(target, warm)
+    try:
+        output, code = run_faulted(run, changes)
+    finally:
+        # The files are back, but the running server still holds the fault until the good classes are swapped in again.
+        if suite and subprocess.run(["tools/gametest-warm.sh", "swap", suite], cwd=ROOT, capture_output=True).returncode != 0:
+            print(f"The warm {suite} server may still hold the fault: tools/gametest-warm.sh stop {suite}, then start.", file=sys.stderr, flush=True)
+    if suite and "cannot be swapped in" in output:
+        return say("Proved nothing: this fault cannot be swapped into a running server. Run it without --warm.", 3)
     failures, passed, compiled, ran = read(output)
     shown = []
     for line in failures:
