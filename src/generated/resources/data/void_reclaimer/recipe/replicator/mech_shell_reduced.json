@@ -9,10 +9,10 @@
   "type": "void_reclaimer:replicator",
   "category": "void_reclaimer:tools",
   "cost": {
-    "void_reclaimer:carbon": 40.0,
-    "void_reclaimer:ice": 20.0,
-    "void_reclaimer:metallic": 140.0,
-    "void_reclaimer:silicate": 95.0
+    "void_reclaimer:carbon": 50.0,
+    "void_reclaimer:ice": 30.0,
+    "void_reclaimer:metallic": 160.0,
+    "void_reclaimer:silicate": 110.0
   },
   "milestone": "void_reclaimer:expansion",
   "result": {

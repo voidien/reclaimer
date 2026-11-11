@@ -1,4 +1,59 @@
 {
+  "basic_body": {
+    "core": {
+      "id": "void_reclaimer:core_mk2"
+    },
+    "sections": {
+      "back": {
+        "id": "void_reclaimer:rotor_arm"
+      },
+      "head": {
+        "id": "void_reclaimer:mech_head"
+      },
+      "left_foot": {
+        "id": "void_reclaimer:mech_foot"
+      },
+      "left_forearm": {
+        "id": "void_reclaimer:mech_forearm"
+      },
+      "left_hand": {
+        "id": "void_reclaimer:mech_hand"
+      },
+      "left_shin": {
+        "id": "void_reclaimer:mech_shin"
+      },
+      "left_thigh": {
+        "id": "void_reclaimer:mech_thigh"
+      },
+      "left_upper_arm": {
+        "id": "void_reclaimer:mech_upper_arm"
+      },
+      "pelvis": {
+        "id": "void_reclaimer:mech_pelvis"
+      },
+      "right_foot": {
+        "id": "void_reclaimer:mech_foot"
+      },
+      "right_forearm": {
+        "id": "void_reclaimer:mech_forearm"
+      },
+      "right_hand": {
+        "id": "void_reclaimer:mech_hand"
+      },
+      "right_shin": {
+        "id": "void_reclaimer:mech_shin"
+      },
+      "right_thigh": {
+        "id": "void_reclaimer:mech_thigh"
+      },
+      "right_upper_arm": {
+        "id": "void_reclaimer:mech_upper_arm"
+      },
+      "torso": {
+        "id": "void_reclaimer:mech_torso"
+      }
+    }
+  },
   "core_socket": "torso",
   "size_class": "void_reclaimer:mech",
   "sockets": [

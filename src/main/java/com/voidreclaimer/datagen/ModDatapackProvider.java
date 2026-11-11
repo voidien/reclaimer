@@ -25,7 +25,8 @@ public final class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
             .add(VoidReclaimerRegistries.CASING, context -> Cosmetics.BUILTIN_CASINGS.forEach(context::register))
             .add(VoidReclaimerRegistries.TRAIL, context -> Cosmetics.BUILTIN_TRAILS.forEach(context::register))
             .add(VoidReclaimerRegistries.SIZE_CLASS, context -> BuiltinBodies.SIZE_CLASSES.forEach(context::register))
-            .add(VoidReclaimerRegistries.CHASSIS, context -> BuiltinBodies.CHASSIS.forEach(context::register))
+            .add(VoidReclaimerRegistries.CHASSIS, context -> BuiltinBodies.CHASSIS.forEach((key, chassis) ->
+                    context.register(key, key.equals(BuiltinBodies.MECH) ? chassis.withBasicBody(mechBasicBody()) : chassis)))
             .add(VoidReclaimerRegistries.HINT, context -> com.voidreclaimer.hint.BuiltinHints.ALL.forEach(context::register))
             .add(VoidReclaimerRegistries.CODEX, context -> com.voidreclaimer.codex.BuiltinCodex.ALL.forEach(context::register))
             .add(VoidReclaimerRegistries.CODEX_CATEGORY, context -> com.voidreclaimer.codex.BuiltinCodex.CATEGORIES.forEach(context::register))
@@ -42,5 +43,18 @@ public final class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
 
     public ModDatapackProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries, BUILDER, Set.of(VoidReclaimer.MOD_ID));
+    }
+
+    /**
+     * The Mech's basic body, declared in its data so a pack can change it and a pack's own chassis can do the same (the owner's
+     * answer of 2026-11-11): its basic sections, the rotor arm jetpack on its back, and a Mk II core, since Mech parts are tier 2
+     * and a Mk I core could not take its own limbs back. Built here and not in {@link BuiltinBodies}, which unit tests load
+     * without the game's registries.
+     */
+    private static com.voidreclaimer.api.body.Chassis.BasicBody mechBasicBody() {
+        java.util.Map<String, net.minecraft.world.item.ItemStack> sections = com.voidreclaimer.body.BodyMigration.basicSections(BuiltinBodies.MECH);
+        sections.put("back", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.ROTOR_ARM.get()));
+        return new com.voidreclaimer.api.body.Chassis.BasicBody(sections,
+                java.util.Optional.of(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK2.get())));
     }
 }

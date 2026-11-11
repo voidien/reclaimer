@@ -84,7 +84,7 @@ public final class Bodies {
     }
 
     /**
-     * A complete body of a built-in chassis: every socket filled with its basic section, a Mk I core, and a Mk I thruster
+     * A complete body of a built-in chassis: every socket filled with its basic section, a Mk I core (the Mech: Mk II), and a Mk I thruster
      * and storage pod on every mount that takes one. For tests and the {@code /void_reclaimer body preset} command.
      */
     public static BodyData preset(ResourceKey<Chassis> key) {
@@ -162,7 +162,7 @@ public final class Bodies {
         return new BodyData(chassis.coreSocket(), sections, modules, 0, Cosmetics.DEFAULT, List.of());
     }
 
-    /** The core module a preset carries: one the chassis' sections can be installed under (Ship and Shuttle: Mk III, Titan: Mk IV). */
+    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship and Shuttle: Mk III, Titan: Mk IV). */
     private static net.minecraft.world.item.Item presetCore(ResourceKey<Chassis> chassis, boolean full) {
         if (chassis.equals(BuiltinBodies.TITAN)) {
             return ModItems.CORE_MK4.get();
@@ -170,7 +170,8 @@ public final class Bodies {
         if (chassis.equals(BuiltinBodies.SHIP) || chassis.equals(BuiltinBodies.SHUTTLE)) {
             return ModItems.CORE_MK3.get();
         }
-        return (full ? ModItems.CORE_MK2 : ModItems.CORE_MK1).get();
+        // The Mech's own parts are tier 2; its data declares the same core (ModDatapackProvider.mechBasicBody).
+        return (full || chassis.equals(BuiltinBodies.MECH) ? ModItems.CORE_MK2 : ModItems.CORE_MK1).get();
     }
 
     public static BodyData data(LivingEntity entity) {
