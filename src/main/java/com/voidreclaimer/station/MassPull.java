@@ -112,6 +112,32 @@ public final class MassPull {
         return pull;
     }
 
+    /** Every mass block {@code level} has loaded, running or not, aboard a vessel or in the world: for {@code debug mass}. */
+    public static List<ArtificialMassBlockEntity> loaded(ServerLevel level) {
+        Loaded loaded = LEVELS.get(level);
+        List<ArtificialMassBlockEntity> blocks = new ArrayList<>();
+        if (loaded != null) {
+            for (ArtificialMassBlockEntity block : loaded.blocks) {
+                if (!block.isRemoved() && block.getLevel() == level) {
+                    blocks.add(block);
+                }
+            }
+        }
+        return blocks;
+    }
+
+    /**
+     * The gravity {@code block} stands in now, exactly as {@link #push} reads it for a block aboard {@code ship}; for one in the world
+     * ({@code ship} null), what the fields give at its place, though nothing is pushed there.
+     */
+    public static Vec3 felt(ServerLevel level, @javax.annotation.Nullable ServerSubLevel ship, ArtificialMassBlockEntity block) {
+        Vec3 local = Vec3.atCenterOf(block.getBlockPos());
+        if (ship == null) {
+            return pullAt(level, local);
+        }
+        return pullAt(level, ship, ship.logicalPose().transformPosition(local), lag(level, ship));
+    }
+
     /**
      * How far {@code ship} has moved since this tick's fields were placed, or null if it makes none. A vessel's own fields are placed
      * once a tick and it moves every physics step, so they trail it by up to a tick: at 30 blocks a second, a block and a half, which

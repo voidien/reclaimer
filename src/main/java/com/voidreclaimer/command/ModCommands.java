@@ -579,6 +579,12 @@ public final class ModCommands {
                                     lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
                                     return lines.size() / 2;
                                 }))
+                        .then(Commands.literal("mass")
+                                .executes(ctx -> {
+                                    var lines = com.voidreclaimer.debug.MassReadout.lines(ctx.getSource().getLevel());
+                                    lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return lines.size() - 1;
+                                }))
                         .then(Commands.literal("spin")
                                 .executes(ctx -> {
                                     var lines = com.voidreclaimer.debug.SpinReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition());
