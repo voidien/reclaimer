@@ -596,7 +596,7 @@ public final class CCPeripheralGameTests {
             level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             var lua = new com.voidreclaimer.compat.cc.ArtificialMassPeripheral();
             var mass = place(level, pos, ModBlocks.ARTIFICIAL_MASS.get(), com.voidreclaimer.station.ArtificialMassBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Artificial Mass", "isOnline", "isPowered", "getMass", "setMass", "getPulledMass", "getEnergy",
+            requireMethods(helper, Lookup.of(level, pos), "Artificial Mass", "isOnline", "isPowered", "getMass", "setMass", "getPulledMass", "getGravity", "getEnergy",
                     "getEnergyCapacity", "getEnergyUse");
             helper.assertTrue(!lua.isOnline(mass) && !lua.isPowered(mass) && lua.getMass(mass) == 1.0 && lua.getPulledMass(mass) == 0.0,
                     "a new block reads online " + lua.isOnline(mass) + ", mass " + lua.getMass(mass) + ", pulled " + lua.getPulledMass(mass));

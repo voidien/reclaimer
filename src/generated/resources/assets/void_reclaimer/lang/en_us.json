@@ -2259,6 +2259,8 @@
   "void_reclaimer.configuration.massFeBuffer.tooltip": "Forge Energy an Artificial Mass block holds.\nDefault: 20000",
   "void_reclaimer.configuration.massFePerMass": "Mass FE per mass",
   "void_reclaimer.configuration.massFePerMass.tooltip": "More Forge Energy a tick for an Artificial Mass block set to full mass, and that share of it for less: 40 makes a full block cost 45 a tick with the base of 5.\nDefault: 40",
+  "void_reclaimer.configuration.massKilograms": "Mass kilograms",
+  "void_reclaimer.configuration.massKilograms.tooltip": "What an Artificial Mass block set to full mass weighs to gravity fields, in the kilograms vessels are weighed in: a field pushes its vessel by this much weight at the block. It adds nothing to the vessel's own mass. 0: fields push no vessel.\nDefault: 10.0",
   "void_reclaimer.configuration.materials": "Materials",
   "void_reclaimer.configuration.materials.tooltip": "Materials from the four nebulae and the Create chains that process them. Switch off what you don't want.",
   "void_reclaimer.configuration.maxBlocks": "Max blocks",

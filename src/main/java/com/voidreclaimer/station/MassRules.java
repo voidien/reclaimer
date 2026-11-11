@@ -16,4 +16,18 @@ public final class MassRules {
     public static int fePerTick(double mass, int base, int perMass) {
         return base + (int) Math.ceil(mass(mass) * perMass - 1.0E-9);
     }
+
+    /** Turns blocks a tick each tick into blocks a second each second. */
+    public static final double TICKS_SQUARED = 400.0;
+    /** Blocks a second each second that normal gravity gives: vanilla's 0.08 a tick each tick. */
+    public static final double NORMAL_PER_SECOND = com.voidreclaimer.space.GravityField.NORMAL * TICKS_SQUARED;
+
+    /**
+     * The impulse a field's {@code pull} (blocks a tick each tick, as {@code GravityField.pull} gives it: 0.08 down for normal gravity)
+     * gives a block of {@code mass} (0 to 1) that weighs {@code kilograms} at full mass, over {@code seconds}: weight times time, in
+     * kilogram blocks a second along the world's axes. Nothing for no mass.
+     */
+    public static net.minecraft.world.phys.Vec3 impulse(net.minecraft.world.phys.Vec3 pull, double mass, double kilograms, double seconds) {
+        return pull.scale(TICKS_SQUARED * mass(mass) * Math.max(0.0, kilograms) * Math.max(0.0, seconds));
+    }
 }
