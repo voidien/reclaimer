@@ -143,13 +143,23 @@ public final class PilotHudLayer {
             // At the Helm's cap the keys add no speed, so the row says the cap holds it, not the thrusters.
             out.add(HudPiece.fitted(room, readout.atCap() ? COLOR_CAUTION : COLOR_NORMAL, true, speedForms(readout).toArray(Component[]::new)));
         }
-        // On Earth, how fast the ship climbs or sinks: there is a ground to meet there.
+        // One row for two things that never matter together. On Earth, how fast the ship climbs or sinks: there is a ground to meet
+        // there. Elsewhere, far from the world's centre, that a vessel's place is kept in coarser and coarser steps: a note first, then
+        // a warning (the owner's answer of 2026-11-11). Earth's sectors lie near its centre, and a row of its own for each would not fit
+        // the smallest screen (HudSlotsTest).
         if (readout.onShip() && player.level().dimension() == RuinedEarth.DIMENSION) {
             Vector3d way = ProgradeLayer.way(mc, player, readout, 1.0f);
             if (way != null) {
                 String vertical = Prograde.vertical(way.y);
                 out.add(HudPiece.fitted(room, COLOR_NORMAL, true, Component.translatable("hud.void_reclaimer.pilot.vertical", vertical),
                         Component.translatable("hud.void_reclaimer.pilot.vertical.short", vertical)));
+            }
+        } else if (readout.onShip()) {
+            int farOut = farOut(player.getX(), player.getY(), player.getZ(), ClientConfig.HELM_FAR_OUT_NOTE.get(), ClientConfig.HELM_FAR_OUT_WARNING.get());
+            if (farOut > 0) {
+                String key = farOut > 1 ? "hud.void_reclaimer.pilot.too_far_out" : "hud.void_reclaimer.pilot.far_out";
+                out.add(HudPiece.fitted(room, farOut > 1 ? COLOR_WARNING : COLOR_CAUTION, true, Component.translatable(key),
+                        Component.translatable(key + ".short")));
             }
         }
         // How to get up, dim, on top: Shift is heave-down here. The key as bound, in capitals like the rows under it.
@@ -194,6 +204,18 @@ public final class PilotHudLayer {
     }
 
     /** The whole percent of {@code full} that {@code now} is, rounded down: 1 while any is left, and 100 only when full. */
+    /**
+     * How far out a place is, for the pilot's far-out row: 0 near enough, 1 past {@code note}, 2 past {@code warning}. The distance is the
+     * place's largest coordinate, since each is rounded alone; a limit of 0 is switched off.
+     */
+    static int farOut(double x, double y, double z, double note, double warning) {
+        double reach = Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z)));
+        if (warning > 0.0 && reach >= warning) {
+            return 2;
+        }
+        return note > 0.0 && reach >= note ? 1 : 0;
+    }
+
     static int percent(double now, double full) {
         if (now <= 0 || full <= 0) {
             return 0;

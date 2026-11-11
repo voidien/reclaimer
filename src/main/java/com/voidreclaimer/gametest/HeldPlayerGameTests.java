@@ -777,6 +777,82 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A held player landing from a ten-block fall wakes and pushes the deck it lands on, the way it fell (the owner's answer of
+     * 2026-11-11): the deck has sat still for three seconds, so Sable has put it to sleep, and after the landing it moves along its own
+     * down. Before that, on the same deck, a landing at a jump's speed pushes nothing, and neither does a ten-block fall claimed all in
+     * one tick: the pull had no time to make that speed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_player_landing_push")
+    public static void aHardLandingWakesAndPushesTheDeckAndAJumpDoesNot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(317_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(60, () -> {
+                Vec3 down = deck.ship().logicalPose().transformNormal(new Vec3(0, -1, 0));
+                landOn(helper, deck, 1.0, 1, () -> {
+                    double afterJump = speedAlong(deck, down);
+                    landOn(helper, deck, 10.0, 60, () -> {
+                        double afterBunch = speedAlong(deck, down);
+                        landOn(helper, deck, 10.0, 1, () -> {
+                            double afterFall = speedAlong(deck, down);
+                            String facts = String.format(Locale.ROOT, "the deck's speed along its down: %.4f b/s after a 1-block landing, %.4f after a 10-block "
+                                    + "fall claimed in one tick, %.4f after a 10-block fall", afterJump, afterBunch, afterFall);
+                            deck.remove(space);
+                            helper.assertTrue(Math.abs(afterJump) < 1.0e-4, "a jump's landing pushed the deck: " + facts);
+                            helper.assertTrue(Math.abs(afterBunch) < 1.0e-4, "a fall with no time to fall pushed the deck: " + facts);
+                            helper.assertTrue(afterFall > 0.01, "a hard landing did not push the deck: " + facts);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A test player falls {@code height} blocks onto {@code deck} as its client would claim it, {@code aTick} claims each tick for 60
+     * claims, and is taken away; {@code then} runs three ticks later, once Sable has stepped.
+     */
+    private static void landOn(GameTestHelper helper, HeldDecks.Deck deck, double height, int aTick, Runnable then) {
+        ServerPlayer player = playerAt(helper, deck, deck.local(0.5, height, 0.5));
+        TestPlayers.endSpawnProtection(player);
+        player.setInvulnerable(true);
+        Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+        Vec3[] fall = {deck.local(0.5, height, 0.5), Vec3.ZERO};
+        claims(helper, deck, player, fall, 60, aTick, () -> {
+            helper.assertTrue(Holds.of(player) != null && Holds.of(player).grounded, "the test's body did not land from " + height);
+            Holds.release(player);
+            TestPlayers.remove(player);
+            helper.runAfterDelay(3, then);
+        });
+    }
+
+    private static void claims(GameTestHelper helper, HeldDecks.Deck deck, ServerPlayer player, Vec3[] fall, int left, int aTick, Runnable then) {
+        Vec3 up = new Vec3(0, 1, 0);
+        for (int i = 0; i < aTick && i < left; i++) {
+            fall[1] = HeldWalk.afterMove(fall[1], up, false, 0.6, HeldDecks.PULL);
+            fall[0] = fall[0].add(fall[1]);
+            if (fall[0].y < deck.top().y) {
+                fall[0] = new Vec3(fall[0].x, deck.top().y, fall[0].z);
+                fall[1] = Vec3.ZERO;
+            }
+            Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, fall[0], fall[1]));
+        }
+        if (left - aTick <= 0) {
+            then.run();
+        } else {
+            helper.runAfterDelay(1, () -> claims(helper, deck, player, fall, left - aTick, aTick, then));
+        }
+    }
+
+    /** {@code deck}'s speed along {@code way}, in blocks a second, from Sable's own handle. */
+    private static double speedAlong(HeldDecks.Deck deck, Vec3 way) {
+        org.joml.Vector3d speed = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getLinearVelocity(new org.joml.Vector3d());
+        return speed.x * way.x + speed.y * way.y + speed.z * way.z;
+    }
+
+    /**
      * Plan step 2.2: on a wall turning about its own up, a Mech's mouse turns its look about the wall's up, 180° of yaw that pass the
      * world's straight up (vanilla's pitch would stop there), and every tick its world yaw and pitch point where it looks in the frame,
      * so the look turns with the ship and vanilla's raycasts stay right; with the mouse still, the ship's turn alone carries the view.

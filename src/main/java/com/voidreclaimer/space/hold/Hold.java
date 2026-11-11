@@ -92,6 +92,8 @@ public final class Hold {
     public Vec3 walk = Vec3.ZERO;
     /** How far it has fallen along down since it last stood, and how far it has walked, for its steps' sounds. */
     double localFall;
+    /** The game tick it was first found off the ground since it last stood, or -1 while it stands: a landing is no faster than the pull over that time. */
+    long airSince = -1L;
     double walked;
     double nextStep = 1.0;
     /** The speed it was last given in the world: anything that changes it after (a knock, a push) is added to its speed in the frame. */

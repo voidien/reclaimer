@@ -72,6 +72,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (The reviewer's.) `Links.salvaged` raises the copy's own number by one; `Links.link` takes the highest of the copy, the list and the outbox, plus one. Using the same in `salvaged` would stop an old copy's bump ever equalling a lost newer copy's number. No route to doubled items was found today.
 - **A debug command that prints an item's tooltip as text** (for example `/void_reclaimer debug tooltip`, for the held item): checking the gyro's tooltip took a client start, an inventory screenshot to find the slot, a hover and a second screenshot. With the command it is one line in the log, for any item, and a test could read it too. Not built.
 - **The Planetary Grid could mark a waiting tower** apart from a working one. Today it shows only "at work", which a waiting tower also is.
+- From the reviewer agent (2026-11-11): a `debug landing` readout (each push's fall, speed, surface, impulse and the deck's speed change); the air ticks beside the fall in `HoldReadout`; a GameTest that adds up what a held player pushes into a deck over a climb-and-drop loop, which should come to about nothing.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -373,6 +374,13 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Colossus, one box at scale 5.** One vanilla box is 3 x 3 x 9 blocks and never turns or pitches: the arms pass through walls and a Colossus flying nose-down is longer than its box. The Mech has the same gaps, too small to see. Default: one box, as answered. Alternatives: a few boxes along the model as the big bodies have, or one box plus boxes for the arms only. On the running decisions page (`n1111h-colossus-box`).
 - **A mining drone may dig the rock a base stands on** (page row `n1111i-miner-base-rock`). Default: leave it, the player chose the mine point. Alternatives: never dig rock that touches a placed block; never dig within a few blocks of a station heart.
 - **The far-out warning's distance** (page row `n1111i-far-out-distance`): approved on 2026-11-05 with no number. Not built. My lean: one pilot HUD line from 1,000,000 blocks out (a rounding step of 1/16 block), the number in config.
+- **The far-out row's words.** Default: "FAR OUT: COARSE MOTION" / "TOO FAR OUT: MOTION IN STEPS". Say other words and they change in the lang provider.
+- **On Earth the far-out row does not show** (the vertical speed keeps the row). Default taken because Earth's sectors lie within about a thousand blocks of its centre. Alternative: on Earth the speed row takes the far-out colour.
+- **The limits are client config**, since the row is display only. Alternative: common config, if a server should set them.
+- **Walking off a ledge drives the ship.** Default: left as built, since you asked for the push. Alternative: while a body is in the air the field pulls the deck toward it by the body's mass, so a landing about cancels and only a fall from outside the ship's own field pushes.
+
+- **The slowest landing that pushes: 10 blocks a second.** Default taken so a jump (about 9) pushes nothing; otherwise jumping on a deck would drive the ship one way. Alternative: every landing pushes and the jump pushes back the other way when it leaves the deck.
+- **Players' bodies only.** Mobs and items that land push nothing: they have no mass of ours. Alternative: give them a mass by their size.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2914,6 +2922,35 @@ A bug from the 2026-11-06 review: holding roll at the scene ship's Helm did noth
 ## Docs: two questions on the running decisions page (2026-11-11)
 - The owner's fifth round on the page is in: the Colossus keeps one box plus boxes for its arms (`docs/design/hit-boxes.md`, "Colossus"), and a vessel that arrives through the portal in loose blocks keeps taking its crew along.
 - The review's suspected "a miner may eat a base's rock" is confirmed by reading `HelperDrone.findRock`: any open asteroid rock within `helper.mineRadius` of the mine point is dug, ore excepted. Not changed: what to spare is the owner's call.
+
+## The pilot HUD's far-out row (2026-11-11)
+The owner's answer on the running decisions page: two steps, a note at 1,000,000 blocks and a warning at 4,000,000.
+
+- While at a Helm on a ship, off Earth, the rows right of the hotbar gain one over the speed: amber "FAR OUT: COARSE MOTION" (short "FAR OUT") once the largest coordinate reaches 1,000,000, red "TOO FAR OUT: MOTION IN STEPS" (short "TOO FAR") from 4,000,000 (`PilotHudLayer.farOut`, pure, 0, 1 or 2).
+- Client config `helmFarOutNote` and `helmFarOutWarning` (0 to 30,000,000; 0 switches a step off).
+- The row shares its place with Earth's vertical-speed row: a row each made the pilot's stack overlap the top centre at GUI 320x240 under a boss bar (`HudSlotsTest`), so the tallest stack is as tall as before.
+- Tests: `PilotHudLayerTest.farOutIsANoteThenAWarningByTheLargestCoordinate` (fault-checked: the warning step moved, "expected: <2> but was: <1>"); the two short forms in `HudShortFormsTest`.
+- Seen in the client with the two limits lowered: the amber and the red row, short forms at that width.
+- Full CI is due: this is the fifth code merge since c252c4fd (unless the T14's Spire fix lands first and takes the run).
+
+## Docs: the owner's four answers of 2026-11-11, late (2026-11-11)
+- **CC: Tweaked track: code may start.** The owner: "Yes: build the track in the order proposed". The "do not start on code" of 2026-11-08 is lifted in `docs/design/ships-and-stations.md`; the T14 starts at item 1 (computer events).
+- **Waking a ship when a body lands on it:** "Wake it, and a landing pushes the ship by the body's mass and speed". Recorded under the ship layer's extras with what Sable offers (`javap`, signatures only): `SubLevelPhysicsSystem.get(level).getPipeline().wakeUp(body)`. Not built yet.
+- **The far-out row:** kept as built, the shared row and the words.
+
+## ship.sh: the verify's time limit is a variable (2026-11-11)
+- `tools/ship.sh` gave `tools/verify.sh` 400 s; on the T14 a verify takes about 406 s, so a ship died there with nothing failed. `SHIP_VERIFY_TIMEOUT=N` now sets the limit (default 400), and a run stopped at the limit says so instead of "failed".
+- Listed in `docs/debug-commands.md` and the script's header.
+
+## A hard landing wakes and pushes the ship (2026-11-11)
+The last but two of the ship layer's extras; the owner's answer on the running decisions page: "Wake it, and a landing pushes the ship by the body's mass and speed".
+
+- A held player's body that lands on a ship's deck after a fall wakes the ship (`PhysicsPipeline.wakeUp`, from `javap`) and pushes it the way the body fell (`ShipPush.landed`, called from `Holds.fallAndStep` on the server). The speed is the fall's, worked out from the distance the server swept (`ShipPushMath.landingSpeed`); the push uses the flying body's numbers and posts `ShipPushedEvent`.
+- Config `bodyLandSpeed` (10 blocks a second; 0 switches it off): a slower landing pushes nothing, so a jump on a deck, which lands at about 9, is no drive.
+- Tests: GameTest `HeldPlayerGameTests.aHardLandingWakesAndPushesTheDeckAndAJumpDoesNot` (a 5 x 5 deck asleep for three seconds: 2.9 b/s after a 10-block landing, nothing after a 1-block one); unit `ShipPushMathTest.aLandingIsAsFastAsItsFallAndNoFasterThanDragAllows`. Fault-checked twice: without the slowest-landing rule "a jump's landing pushed the deck ... 0.6375 b/s"; with the fall's speed zeroed "a hard landing did not push the deck".
+- The reviewer agent (once) found four things, all fixed here: a landing on world rock beside the ship pushed the ship (now only the ship's own blocks under the feet count, `Holds.onDeck`); a client could claim a path that built a fall with no time to fall (the speed is held to the pull times the ticks off the ground, `Hold.airSince`; the test's third case, fault-checked: "a fall with no time to fall pushed the deck"); a deadly landing pushed nothing (the push now comes before the damage); an addon could not tell a landing from a hit (`ShipPushedEvent.isLanding()`).
+- Known, from the review, not fixed: climbing gives the ship nothing back, so walking off a ledge of two blocks or more, over and over, drives a ship along its down. And a body that flies into a field fast and lands from half a block pushes nothing. The world-rock case and the push-before-damage order have no test of their own.
+- Known: the test cannot tell the wake from the push, since Sable cannot be asked whether a ship sleeps. Not looked at in the client.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

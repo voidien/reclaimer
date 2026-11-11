@@ -3,6 +3,7 @@
 #   commit, merge main, ./gradlew fastTest (about 5 s, before the two minutes of tools/verify.sh), tools/verify.sh, tools/land.sh.
 #
 #   tools/ship.sh "commit subject" "merge title" body.md
+#   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #
 # The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
@@ -96,7 +97,13 @@ ship() {
         exit 1
     fi
     local log=build/ship-verify.log
-    if ! timeout 400 tools/verify.sh >"$log" 2>&1; then
+    local limit=${SHIP_VERIFY_TIMEOUT:-400} status=0
+    timeout "$limit" tools/verify.sh >"$log" 2>&1 || status=$?
+    if [ "$status" -eq 124 ]; then
+        echo "tools/verify.sh was stopped after $limit s with nothing failed yet (SHIP_VERIFY_TIMEOUT=N gives it longer). Nothing was pushed." >&2
+        exit 1
+    fi
+    if [ "$status" -ne 0 ]; then
         echo "tools/verify.sh failed, see $log. Nothing was pushed:" >&2
         grep -E "FAIL|failed at" "$log" | cut -c1-200 | head -8 >&2
         exit 1
