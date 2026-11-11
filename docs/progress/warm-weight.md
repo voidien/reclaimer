@@ -8,3 +8,4 @@ The owner's answer on the "Stretch Calls 11-11" page: a warm GameTest run is lig
 - A source edited while a light run waited for the light lock ends the run with "run it again" rather than compiling under the wrong lock.
 - `tools/test_warm_weight.sh` (in `tools/verify.sh`) runs a copy of the script in a made-up checkout: what is light, what is heavy, and which lock each asks for.
 - The guard is untouched: it still refuses to start another heavy job while a warm server is up.
+- Tried on a real server (2026-11-11): `start` 13 s under the heavy lock; a run with nothing changed was light, 2 s; after a touched source it was heavy, 4 s with the compile, and light again after.
