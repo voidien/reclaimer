@@ -17,17 +17,26 @@ import net.minecraft.world.phys.Vec3;
  *                     an {@code Enter} is posted when it is held again, and none of its leaving is posted twice
  * @param exactUp      up exactly ({@link Hold#exactUp}), a unit vector; a save from before it was kept, or one with no length, loads
  *                     {@code up}'s axis
+ * @param yaw          a big body's yaw in its frame ({@link Hold#yaw}); NaN, and not written, for a body of one box
  */
 public record SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded, boolean byRule, double fall,
-        boolean leavePosted, Vec3 exactUp) {
+        boolean leavePosted, Vec3 exactUp, float yaw) {
     public SavedHold {
         exactUp = HoldRule.unitOr(exactUp, up);
+        // A yaw that is no number of degrees (a save edited by hand) is none: the body is held as one box.
+        yaw = Float.isFinite(yaw) ? yaw : Float.NaN;
     }
 
     /** A hold straight along its face {@code up}, as every plane field's is. */
     public SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded, boolean byRule, double fall,
             boolean leavePosted) {
         this(ship, up, pull, feet, velocity, grounded, byRule, fall, leavePosted, HoldRule.axis(up));
+    }
+
+    /** A hold of a body of one box, which has no yaw of its own in the frame. */
+    public SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded, boolean byRule, double fall,
+            boolean leavePosted, Vec3 exactUp) {
+        this(ship, up, pull, feet, velocity, grounded, byRule, fall, leavePosted, exactUp, Float.NaN);
     }
 
     public static final Codec<SavedHold> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -41,7 +50,9 @@ public record SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 ve
             Codec.DOUBLE.optionalFieldOf("fall", 0.0).forGetter(SavedHold::fall),
             Codec.BOOL.optionalFieldOf("leave_posted", false).forGetter(SavedHold::leavePosted),
             // Absent in a save from before 3.2, or unreadable: the compact constructor gives it up's axis.
-            Vec3.CODEC.lenientOptionalFieldOf("exact_up", Vec3.ZERO).forGetter(SavedHold::exactUp)).apply(instance, SavedHold::new));
+            Vec3.CODEC.lenientOptionalFieldOf("exact_up", Vec3.ZERO).forGetter(SavedHold::exactUp),
+            // A big body's only: absent for a body of one box, and in a save from before big bodies were held.
+            Codec.FLOAT.lenientOptionalFieldOf("yaw", Float.NaN).forGetter(SavedHold::yaw)).apply(instance, SavedHold::new));
 
     /** Ticks a body waits for a ship that isn't loaded, before it gives up and floats free: a ship near a loaded body loads in far less. */
     public static final int WAIT_UNLOADED = 600;
@@ -69,7 +80,7 @@ public record SavedHold(UUID ship, Direction up, double pull, Vec3 feet, Vec3 ve
     /** What is saved of {@code hold} now; {@code leavePosted} when its leaving has just been posted. */
     public static SavedHold of(Hold hold, boolean leavePosted) {
         return new SavedHold(hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded, hold.byRule, hold.localFall, leavePosted,
-                hold.exactUp);
+                hold.exactUp, hold.yaw);
     }
 
     /**
