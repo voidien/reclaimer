@@ -27,10 +27,6 @@
       "required": false
     },
     {
-      "id": "create:andesite_door",
-      "required": false
-    },
-    {
       "id": "create:andesite_encased_cogwheel",
       "required": false
     },
@@ -44,14 +40,6 @@
     },
     {
       "id": "create:andesite_funnel",
-      "required": false
-    },
-    {
-      "id": "create:andesite_ladder",
-      "required": false
-    },
-    {
-      "id": "create:andesite_scaffolding",
       "required": false
     },
     {
@@ -91,10 +79,6 @@
       "required": false
     },
     {
-      "id": "create:brass_door",
-      "required": false
-    },
-    {
       "id": "create:brass_encased_cogwheel",
       "required": false
     },
@@ -108,14 +92,6 @@
     },
     {
       "id": "create:brass_funnel",
-      "required": false
-    },
-    {
-      "id": "create:brass_ladder",
-      "required": false
-    },
-    {
-      "id": "create:brass_scaffolding",
       "required": false
     },
     {
@@ -176,18 +152,6 @@
     },
     {
       "id": "create:copper_backtank",
-      "required": false
-    },
-    {
-      "id": "create:copper_door",
-      "required": false
-    },
-    {
-      "id": "create:copper_ladder",
-      "required": false
-    },
-    {
-      "id": "create:copper_scaffolding",
       "required": false
     },
     {
@@ -284,10 +248,6 @@
     },
     {
       "id": "create:flywheel",
-      "required": false
-    },
-    {
-      "id": "create:framed_glass_door",
       "required": false
     },
     {
@@ -708,10 +668,6 @@
     },
     {
       "id": "create:track_station",
-      "required": false
-    },
-    {
-      "id": "create:train_door",
       "required": false
     },
     {
