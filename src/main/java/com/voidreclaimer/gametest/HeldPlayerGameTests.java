@@ -1455,6 +1455,70 @@ public final class HeldPlayerGameTests {
         });
     }
 
+    /**
+     * Held bodies 6.1b, part three: a parked Shuttle points where its frame carries it. On a tilted deck, with its view turned away
+     * since it was taken, the boxes everything else meets ({@code BodyTurning.of}) are the ones it stands by in its frame, carried out
+     * by the ship's pose; and let go, the server takes that heading as the last word heard, so it turns to its view from there.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_heading")
+    public static void aParkedShuttlePointsWhereItsDeckCarriesIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(337_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 14, new Quaterniond().rotateX(Math.toRadians(20)).rotateY(Math.toRadians(35)),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -10), 24));
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
+                var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
+                try {
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                    player.setYRot(40f);
+                    player.setYHeadRot(40f);
+                    com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                    Holds.decide(player);
+                    Hold hold = Holds.of(player);
+                    helper.assertTrue(hold != null && hold.big(), "the Shuttle was not parked");
+                    // Its view turns away: a parked body stays as it stands.
+                    player.setYRot(130f);
+                    player.setXRot(-25f);
+                    com.voidreclaimer.body.BodyView view = Bodies.view(player);
+                    com.voidreclaimer.body.BodyHeading heading = com.voidreclaimer.body.BodyTurning.of(player);
+                    List<com.voidreclaimer.body.BodyBoxes.Box> framed = com.voidreclaimer.space.hold.BigBoxes.stand(view.chassis(),
+                            socket -> !view.data().section(socket).isEmpty(), FrameLook.basis(hold.up), hold.feet, hold.yaw, view.stats().scale());
+                    List<com.voidreclaimer.body.BodyBoxes.Box> met = com.voidreclaimer.body.BodyBoxes.place(view.chassis(),
+                            socket -> !view.data().section(socket).isEmpty(), deck.world(hold.feet), heading.rotation(), view.stats().scale());
+                    double worst = 0.0;
+                    for (int i = 0; i < framed.size(); i++) {
+                        List<Vec3> there = com.voidreclaimer.body.BodyBoxes.corners(framed.get(i));
+                        List<Vec3> here = com.voidreclaimer.body.BodyBoxes.corners(met.get(i));
+                        for (int c = 0; c < there.size(); c++) {
+                            worst = Math.max(worst, deck.world(there.get(c)).distanceTo(here.get(c)));
+                        }
+                    }
+                    com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                    Holds.decide(player);
+                    com.voidreclaimer.body.BodyTurning.Heard heard = player.getData(com.voidreclaimer.registry.ModAttachments.BODY_HEARD);
+                    double off = heading.degreesTo(new com.voidreclaimer.body.BodyHeading(heard.yaw(), heard.pitch(), heard.roll()));
+                    String facts = String.format(Locale.ROOT, "%d boxes, heading yaw %.2f pitch %.2f roll %.2f, corners off by up to %.5f; let go: held %s, "
+                            + "lagging %s, %.4f degrees from where it stood", framed.size(), heading.yaw(), heading.pitch(), heading.roll(), worst,
+                            Holds.isHeld(player), heard.lagging(), off);
+                    VoidReclaimer.LOGGER.info("HOLD parked heading: {}", facts);
+                    helper.assertTrue(framed.size() > 1 && framed.size() == met.size(), "the Shuttle has no boxes to compare: " + facts);
+                    helper.assertTrue(worst < 1.0E-3, "what meets a parked Shuttle is not where it stands: " + facts);
+                    helper.assertTrue(Math.abs(heading.roll()) > 1f, "the deck's tilt is not in its heading, so this proves nothing: " + facts);
+                    helper.assertTrue(!Holds.isHeld(player) && heard.lagging() && off < 0.01, "let go, it did not keep pointing where it stood: " + facts);
+                    helper.succeed();
+                } finally {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                }
+            });
+        });
+    }
+
     /** The lowest point of a parked big body's hit boxes, along its deck's up, in the ship's coordinates. */
     private static double lowest(ServerPlayer player, Hold hold) {
         com.voidreclaimer.body.BodyView view = Bodies.view(player);
