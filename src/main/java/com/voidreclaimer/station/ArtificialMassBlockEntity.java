@@ -24,7 +24,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * gravity fields pull on. Its one setting, the mass from 0 to 1, is kept with the block and sent to clients for the goggles.
  */
 public class ArtificialMassBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider, com.voidreclaimer.api.gravity.PulledMass {
     private static final String ENERGY = "energy";
     private static final String MASS = "mass";
     /** In the update tag only: the gravity where it stands, for a client's goggles. Never saved. */
@@ -62,6 +62,7 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
     }
 
     /** The mass fields pull on now: what it is set to while it runs, nothing while it is dark or switched off. */
+    @Override
     public double pulledMass() {
         return isLit() ? mass : 0.0;
     }

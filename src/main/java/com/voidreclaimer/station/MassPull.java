@@ -2,6 +2,7 @@ package com.voidreclaimer.station;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.gravity.PulledMass;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.space.GravityFields;
@@ -16,6 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -24,8 +26,8 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
- * Gravity fields pulling on Artificial Mass blocks, and through them on the vessels that carry them (held bodies plan Track G4, the
- * owner's answers of 2026-11-10): a step of the ship layer ({@code ship/motion/ShipLayer}). After each physics step, every running mass
+ * Gravity fields pulling on Artificial Mass blocks and an addon's pulled masses ({@link PulledMass}; every block kept here is one),
+ * and through them on the vessels that carry them (held bodies plan Track G4, the owner's answers of 2026-11-10 and 2026-11-11): a step of the ship layer ({@code ship/motion/ShipLayer}). After each physics step, every running mass
  * block aboard a vessel is pushed where it stands by all the fields that reach it ({@link GravityFields#at}: every generator's, its own
  * vessel's included, big asteroids' natural gravity and Dense Cores'), added up to no more than normal gravity, by its mass as set
  * ({@link MassRules#impulse}). A push off the vessel's centre of mass turns it. A vessel with no running mass block is never touched,
@@ -34,9 +36,9 @@ import org.joml.Vector3d;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class MassPull {
     private static final class Loaded {
-        final Set<ArtificialMassBlockEntity> blocks = ConcurrentHashMap.newKeySet();
+        final Set<BlockEntity> blocks = ConcurrentHashMap.newKeySet();
         long tick = Long.MIN_VALUE;
-        Map<UUID, List<ArtificialMassBlockEntity>> byShip = Map.of();
+        Map<UUID, List<BlockEntity>> byShip = Map.of();
         /** Each vessel's push at its last physics step, as a share of normal gravity on one full mass block, for the readouts. */
         final Map<UUID, Vec3> pushed = new ConcurrentHashMap<>();
     }
@@ -46,7 +48,7 @@ public final class MassPull {
     private MassPull() {}
 
     /** A mass block came into its level on the server: placed, or its chunk loaded. */
-    static void add(ArtificialMassBlockEntity block) {
+    public static <T extends BlockEntity & PulledMass> void add(T block) {
         if (block.getLevel() instanceof ServerLevel level) {
             Loaded loaded = LEVELS.computeIfAbsent(level, key -> new Loaded());
             loaded.blocks.add(block);
@@ -55,7 +57,7 @@ public final class MassPull {
     }
 
     /** A mass block left: broken, or its chunk unloaded. */
-    static void remove(ArtificialMassBlockEntity block) {
+    public static <T extends BlockEntity & PulledMass> void remove(T block) {
         Loaded loaded = block.getLevel() == null ? null : LEVELS.get(block.getLevel());
         if (loaded != null) {
             loaded.blocks.remove(block);
@@ -112,12 +114,12 @@ public final class MassPull {
         return pull;
     }
 
-    /** Every mass block {@code level} has loaded, running or not, aboard a vessel or in the world: for {@code debug mass}. */
-    public static List<ArtificialMassBlockEntity> loaded(ServerLevel level) {
+    /** Every mass block {@code level} has loaded (each a {@link PulledMass}), running or not, aboard a vessel or in the world: for {@code debug mass}. */
+    public static List<BlockEntity> loaded(ServerLevel level) {
         Loaded loaded = LEVELS.get(level);
-        List<ArtificialMassBlockEntity> blocks = new ArrayList<>();
+        List<BlockEntity> blocks = new ArrayList<>();
         if (loaded != null) {
-            for (ArtificialMassBlockEntity block : loaded.blocks) {
+            for (BlockEntity block : loaded.blocks) {
                 if (!block.isRemoved() && block.getLevel() == level) {
                     blocks.add(block);
                 }
@@ -130,7 +132,7 @@ public final class MassPull {
      * The gravity {@code block} stands in now, exactly as {@link #push} reads it for a block aboard {@code ship}; for one in the world
      * ({@code ship} null), what the fields give at its place, though nothing is pushed there.
      */
-    public static Vec3 felt(ServerLevel level, @javax.annotation.Nullable ServerSubLevel ship, ArtificialMassBlockEntity block) {
+    public static Vec3 felt(ServerLevel level, @javax.annotation.Nullable ServerSubLevel ship, BlockEntity block) {
         Vec3 local = Vec3.atCenterOf(block.getBlockPos());
         if (ship == null) {
             return pullAt(level, local);
@@ -160,7 +162,7 @@ public final class MassPull {
         if (loaded == null || loaded.blocks.isEmpty()) {
             return;
         }
-        List<ArtificialMassBlockEntity> aboard = aboard(level, loaded).get(ship.getUniqueId());
+        List<BlockEntity> aboard = aboard(level, loaded).get(ship.getUniqueId());
         if (aboard == null) {
             loaded.pushed.remove(ship.getUniqueId());
             return;
@@ -169,8 +171,8 @@ public final class MassPull {
         Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
         Vec3 lag = lag(level, ship);
         Vec3 total = Vec3.ZERO;
-        for (ArtificialMassBlockEntity block : aboard) {
-            double mass = block.isRemoved() ? 0.0 : block.pulledMass();
+        for (BlockEntity block : aboard) {
+            double mass = block.isRemoved() ? 0.0 : held(((PulledMass) block).pulledMass());
             if (mass <= 0.0) {
                 continue;
             }
@@ -192,12 +194,17 @@ public final class MassPull {
         }
     }
 
+    /** A pulled mass as the fields take it: from 0 to 1, and nothing for a number that is none. */
+    public static double held(double asked) {
+        return Double.isNaN(asked) ? 0.0 : Math.clamp(asked, 0.0, 1.0);
+    }
+
     /** The level's mass blocks by the vessel each is on, worked out once a tick: a block never changes vessel without being loaded anew. */
-    private static Map<UUID, List<ArtificialMassBlockEntity>> aboard(ServerLevel level, Loaded loaded) {
+    private static Map<UUID, List<BlockEntity>> aboard(ServerLevel level, Loaded loaded) {
         long now = level.getGameTime();
         if (loaded.tick != now) {
-            Map<UUID, List<ArtificialMassBlockEntity>> byShip = new HashMap<>();
-            for (ArtificialMassBlockEntity block : loaded.blocks) {
+            Map<UUID, List<BlockEntity>> byShip = new HashMap<>();
+            for (BlockEntity block : loaded.blocks) {
                 if (block.isRemoved() || block.getLevel() != level) {
                     continue;
                 }
