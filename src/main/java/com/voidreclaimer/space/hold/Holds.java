@@ -474,8 +474,8 @@ public final class Holds {
      * anywhere.
      */
     public static boolean walksInFrame(net.minecraft.world.entity.player.Player player) {
-        return com.voidreclaimer.flight.FlightStats.of(player).thrust() <= 0.0 || com.voidreclaimer.body.Bodies.walks(player)
-                && !player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT).engaged();
+        return com.voidreclaimer.flight.FlightStats.of(player).thrust() <= 0.0 || com.voidreclaimer.flight.ThrusterFlight.switchedOff(player)
+                || com.voidreclaimer.body.Bodies.walks(player) && !player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT).engaged();
     }
 
     /**
@@ -534,13 +534,28 @@ public final class Holds {
         }
         boolean on = com.voidreclaimer.Config.HOLD_BODIES.get() && com.voidreclaimer.space.ModDimensions.isDeepSpace(level);
         List<com.voidreclaimer.space.GravityFields.Field> fields = on ? com.voidreclaimer.space.GravityFields.at(level, centre(entity)) : List.of();
-        boolean booted = on && bootsOn(entity);
         boolean may = on && eligible(entity);
+        // A body with hit boxes of its own is only ever parked (plan step 6.1b): by a plane field, never by boots or a spin.
+        boolean big = may && hasBoxes(entity);
+        boolean booted = on && !big && bootsOn(entity);
         if (fields.isEmpty() && hold == null && !booted && !may) {
             return;
         }
         HoldRule.Frame current = hold == null ? null : new HoldRule.Frame(hold.ship, hold.up, hold.pull);
-        HoldRule.Frame frame = may ? HoldRule.frameFor(pulls(level, fields, entity), current) : null;
+        HoldRule.Frame frame = may ? HoldRule.frameFor(big ? flat(pulls(level, fields, entity)) : pulls(level, fields, entity), current) : null;
+        double lift = 0.0;
+        if (big && frame != null) {
+            if (hold != null && !hold.big()) {
+                // Held as one box (a save from before big bodies parked): let go, and parked on a later tick if it fits.
+                frame = null;
+            } else if (hold == null || !hold.ship.equals(frame.ship()) || hold.up != frame.up()) {
+                // Taken only where it fits whole; once parked it stays while the field has it.
+                lift = parkLift(entity, frame, fields);
+                if (Double.isNaN(lift)) {
+                    frame = null;
+                }
+            }
+        }
         // Where no field holds it, its Mag Boots may (plan step 4.1): a field's own rule comes first.
         HoldRule.Pull boots = frame == null && booted ? bootsPull(entity, hold) : null;
         boolean wasBoots = hold != null && hold.boots;
@@ -553,7 +568,7 @@ public final class Holds {
         if (boots != null) {
             frame = new HoldRule.Frame(boots.ship(), boots.up(), boots.strength());
         }
-        if (frame == null && may && (hold == null || hold.fieldGrace <= 0)) {
+        if (frame == null && may && !big && (hold == null || hold.fieldGrace <= 0)) {
             // Last of the three: a field's rule, then the boots (they keep a body on a spinning deck), then a spinning ship's own pull
             // (plan Phase 5), to the rim. Asked only here, so a thing the rule can't take, or one a field holds, costs no look for ships;
             // and not while a body taken from the disk still waits for its ship's field.
@@ -594,7 +609,12 @@ public final class Holds {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
             release(entity, false);
         }
-        Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact(), false);
+        if (big && lift > 0.0) {
+            // Stood flat it would dip into the deck it hovers over: it is taken from just above, and falls onto it.
+            Vec3 up = pose.transformNormal(HoldRule.axis(frame.up())).normalize();
+            entity.setPos(entity.position().add(up.scale(lift)));
+        }
+        Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact(), big);
         taken.byRule = true;
         taken.boots = boots != null;
         taken.spin = spun;
@@ -603,6 +623,75 @@ public final class Holds {
             syncMark(entity, taken);
         }
         bootsCost(entity, boots);
+    }
+
+    /** Whether {@code entity} is a body with hit boxes of its own, a big body ({@link BodyBoxes#place}). */
+    private static boolean hasBoxes(Entity entity) {
+        if (!(entity instanceof net.minecraft.world.entity.player.Player || entity instanceof com.voidreclaimer.link.BodyHost)) {
+            return false;
+        }
+        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view((LivingEntity) entity);
+        com.voidreclaimer.body.BodyData data = view.data();
+        return !BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), Vec3.ZERO, 0.0f, 0.0f, 1.0).isEmpty();
+    }
+
+    /** The pulls straight along a face, as plane fields' are: a big body parks flat, so a point field's turning up never holds it. */
+    private static List<HoldRule.Pull> flat(List<HoldRule.Pull> pulls) {
+        return pulls.stream().filter(pull -> TurnedSweep.onAxis(pull.exact(), pull.up())).toList();
+    }
+
+    /** How far above where it is a big body may be taken from, tried in turn, so one that hovers low or leans over its deck still parks. */
+    private static final double[] PARK_LIFTS = {0.0, 0.125, 0.25, 0.5};
+
+    /**
+     * Whether a big body may be parked in {@code frame} where it is (plan step 6.1b, the page's {@code big-fit}): its size class parks
+     * aboard ({@code SizeClass.parksAboard}; the Shuttle's), and stood flat on the frame's face, pointing the way it points, every corner
+     * of its boxes is inside one of the frame's plane fields that pull it now and no box is in a block, the ship's or the world's
+     * ({@link BigBoxes#fits}). Returns how far along the face's up to lift it first (the least of {@link #PARK_LIFTS} that fits), or NaN
+     * where it doesn't fit: it stays a flyer with its thrusters off, and only feels the pull.
+     */
+    private static double parkLift(Entity entity, HoldRule.Frame frame, List<com.voidreclaimer.space.GravityFields.Field> fields) {
+        Level level = entity.level();
+        Pose3dc pose = pose(level, frame.ship());
+        if (pose == null) {
+            return Double.NaN;
+        }
+        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view((LivingEntity) entity);
+        com.voidreclaimer.api.body.SizeClass size = view.sizes().apply(view.stats().size());
+        if (size == null || !size.parksAboard()) {
+            return Double.NaN;
+        }
+        com.voidreclaimer.body.BodyData data = view.data();
+        float yaw = parkedYaw(entity, pose, frame.up());
+        Vec3 feet = pose.transformPositionInverse(entity.position());
+        Vec3 up = HoldRule.axis(frame.up());
+        java.util.function.Predicate<Vec3> inField = corner -> {
+            Vec3 world = pose.transformPosition(corner);
+            for (com.voidreclaimer.space.GravityFields.Field field : fields) {
+                Direction fieldUp = field.strength() < 0.0 ? field.facing().getOpposite() : field.facing();
+                if (field.mode() != com.voidreclaimer.space.GravityMode.POINT && frame.ship().equals(field.ship() == null ? WORLD : field.ship())
+                        && fieldUp == frame.up() && field.holds(world)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        for (double lift : PARK_LIFTS) {
+            List<BodyBoxes.Box> boxes = BigBoxes.stand(view.chassis(), socket -> !data.section(socket).isEmpty(), FrameLook.basis(frame.up()),
+                    feet.add(up.scale(lift)), yaw, view.stats().scale());
+            if (boxes.isEmpty()) {
+                return Double.NaN;
+            }
+            AABB around = bounds(boxes).inflate(0.1);
+            List<BodyBoxes.Box> blocks = new ArrayList<>(parts(level, around).stream().map(BodyBoxes.Box::of).toList());
+            if (!isWorld(frame.ship())) {
+                blocks.addAll(worldParts(level, pose, around));
+            }
+            if (BigBoxes.fits(boxes, blocks, inField)) {
+                return lift;
+            }
+        }
+        return Double.NaN;
     }
 
     /** What holding boots use this tick: only once the hold stands, so a hold an addon refused costs nothing. */
@@ -653,7 +742,7 @@ public final class Holds {
      */
     static boolean bootsOn(Entity entity) {
         return entity instanceof net.minecraft.world.entity.player.Player player && com.voidreclaimer.flight.ThrusterFlight.switchedOff(player)
-                && com.voidreclaimer.energy.Energy.canPowerSystems(player) && player.isAlive() && !player.isPassenger() && !player.isSpectator()
+                && com.voidreclaimer.flight.ThrusterFlight.hasBoots(player) && com.voidreclaimer.energy.Energy.canPowerSystems(player) && player.isAlive() && !player.isPassenger() && !player.isSpectator()
                 && !player.getAbilities().flying && !player.isSleeping() && !player.getType().is(com.voidreclaimer.registry.ModTags.NEVER_HELD)
                 && !com.voidreclaimer.api.CarriedEntities.isCarried(player);
     }

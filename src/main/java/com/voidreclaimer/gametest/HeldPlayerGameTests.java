@@ -1373,6 +1373,88 @@ public final class HeldPlayerGameTests {
         });
     }
 
+    /**
+     * The rule for a big body aboard (plan step 6.1b): a Shuttle flies in a deck's plane field while its thrusters are on; switched off
+     * (X) where two posts stand in its nacelles it is not taken, as it doesn't fit; switched off where it fits whole it is parked, falls
+     * onto the deck on its own boxes and rides; switched on again it is let go and flies. A Ship, whose size class doesn't park aboard,
+     * is never taken.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_rule")
+    public static void aSwitchedOffShuttleParksWhereItFits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(337_600, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 14, new Quaterniond().rotateX(Math.toRadians(20)), (level, top) -> {
+                HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -10), 24);
+                for (int x : new int[] {-5, 5}) {
+                    for (int y = 0; y < 2; y++) {
+                        level.setBlock(top.offset(x, y, 6), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
+                var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
+                boolean[] seen = new boolean[5];
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                player.setYRot(0f);
+                player.setYHeadRot(0f);
+                Holds.decide(player);
+                seen[0] = Holds.isHeld(player);
+                com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                // Among the posts: its nacelles would stand in them.
+                Vec3 among = deck.world(deck.local(0.0, 1.0, 5.0));
+                player.setPos(among.x, among.y, among.z);
+                Holds.decide(player);
+                seen[1] = Holds.isHeld(player);
+                Vec3 clear = deck.world(deck.local(0.0, 1.0, 0.0));
+                player.setPos(clear.x, clear.y, clear.z);
+                Holds.decide(player);
+                Hold taken = Holds.of(player);
+                seen[2] = taken != null && taken.big() && taken.byRule;
+                tick(helper, 0, 50, at -> {
+                    if (Holds.isHeld(player)) {
+                        Holds.decide(player);
+                        Holds.travel(player);
+                    }
+                }, () -> {
+                    try {
+                        Hold hold = Holds.of(player);
+                        boolean rests = hold != null && hold.big() && hold.grounded;
+                        double feet = hold == null ? Double.NaN : deck.above(player);
+                        com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                        Holds.decide(player);
+                        seen[3] = Holds.isHeld(player);
+                        boolean flies = ThrusterFlight.isActive(player);
+                        // A Ship, in the same field with its thrusters off, well over the posts.
+                        Bodies.store(player, Bodies.preset(BuiltinBodies.SHIP, true));
+                        Vec3 high = deck.world(deck.local(0.0, 6.0, 0.0));
+                        player.setPos(high.x, high.y, high.z);
+                        com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
+                        Holds.decide(player);
+                        seen[4] = Holds.isHeld(player);
+                        String facts = String.format(Locale.ROOT, "held flying %s, among the posts %s, parked where it fits %s, resting %s with its feet %.4f "
+                                + "over the deck, held switched on again %s (flying %s), a Ship held %s", seen[0], seen[1], seen[2], rests, feet, seen[3], flies, seen[4]);
+                        VoidReclaimer.LOGGER.info("HOLD park rule: {}", facts);
+                        helper.assertTrue(!seen[0], "a Shuttle with its thrusters on was held: " + facts);
+                        helper.assertTrue(!seen[1], "a Shuttle that doesn't fit was held: " + facts);
+                        helper.assertTrue(seen[2], "a switched-off Shuttle that fits was not parked: " + facts);
+                        helper.assertTrue(rests && Math.abs(feet - 0.4625) <= 0.01, "it did not come to rest on its hull: " + facts);
+                        helper.assertTrue(!seen[3] && flies, "switched on again it was not let go to fly: " + facts);
+                        helper.assertTrue(!seen[4], "a Ship, which doesn't park aboard, was held: " + facts);
+                        helper.succeed();
+                    } finally {
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                        Holds.release(player);
+                        TestPlayers.remove(player);
+                        deck.remove(space);
+                    }
+                });
+            });
+        });
+    }
+
     /** The lowest point of a parked big body's hit boxes, along its deck's up, in the ship's coordinates. */
     private static double lowest(ServerPlayer player, Hold hold) {
         com.voidreclaimer.body.BodyView view = Bodies.view(player);

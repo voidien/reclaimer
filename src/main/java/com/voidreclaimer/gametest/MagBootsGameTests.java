@@ -402,8 +402,8 @@ public final class MagBootsGameTests {
                     com.voidreclaimer.body.BodyData.Mount mount = Bodies.view(player).mounts().stream()
                             .filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.UTILITY).findFirst().orElseThrow();
                     thrusters(player, true);
-                    helper.assertTrue(!com.voidreclaimer.flight.ThrusterFlight.hasSwitch(player) && !com.voidreclaimer.flight.ThrusterFlight.switchedOff(player),
-                            "a bare Drone has a thruster switch");
+                    helper.assertTrue(com.voidreclaimer.flight.ThrusterFlight.switchedOff(player) && !com.voidreclaimer.flight.ThrusterFlight.hasBoots(player),
+                            "a bare Drone has boots, or no thruster switch");
                     Holds.decide(player);
                     helper.assertTrue(!Holds.isHeld(player), "a bare Drone was held to iron");
 

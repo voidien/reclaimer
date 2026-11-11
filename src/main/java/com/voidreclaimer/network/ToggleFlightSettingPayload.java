@@ -87,8 +87,10 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
                     return;
                 }
                 settings = settings.withThrustersOff(!settings.thrustersOff());
-                player.displayClientMessage(Component.translatable(settings.thrustersOff()
-                        ? "message.void_reclaimer.thrusters_off" : "message.void_reclaimer.thrusters_on").withStyle(ChatFormatting.AQUA), true);
+                // A body with no legs doesn't walk or jump: it is told what it does do.
+                String off = com.voidreclaimer.body.Bodies.walks(player) ? "message.void_reclaimer.thrusters_off" : "message.void_reclaimer.thrusters_off.adrift";
+                player.displayClientMessage(Component.translatable(settings.thrustersOff() ? off : "message.void_reclaimer.thrusters_on")
+                        .withStyle(ChatFormatting.AQUA), true);
             }
             case AIM_STEERING -> {
                 settings = settings.withAimSteering(!settings.aimSteering());

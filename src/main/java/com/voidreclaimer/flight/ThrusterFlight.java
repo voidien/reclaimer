@@ -65,8 +65,16 @@ public final class ThrusterFlight {
         return com.voidreclaimer.body.Bodies.walks(player);
     }
 
-    /** Whether the body has a thruster switch (X on foot): one with legs, or one carrying a Mag Boots module ({@link BootModules}). */
+    /**
+     * Whether the body has a thruster switch (X): every body has (the owner's answer of 2026-11-11; it was only one with legs or a Mag
+     * Boots module). Kept as the one place that says so.
+     */
     public static boolean hasSwitch(Player player) {
+        return true;
+    }
+
+    /** Whether the body has Mag Boots: legs, which have them built in, or a Mag Boots module ({@link BootModules}). */
+    public static boolean hasBoots(Player player) {
         return walks(player) || BootModules.of(player) != null;
     }
 
