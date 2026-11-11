@@ -73,6 +73,11 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A debug command that prints an item's tooltip as text** (for example `/void_reclaimer debug tooltip`, for the held item): checking the gyro's tooltip took a client start, an inventory screenshot to find the slot, a hover and a second screenshot. With the command it is one line in the log, for any item, and a test could read it too. Not built.
 - **The Planetary Grid could mark a waiting tower** apart from a working one. Today it shows only "at work", which a waiting tower also is.
 - From the reviewer agent (2026-11-11): a `debug landing` readout (each push's fall, speed, surface, impulse and the deck's speed change); the air ticks beside the fall in `HoldReadout`; a GameTest that adds up what a held player pushes into a deck over a climb-and-drop loop, which should come to about nothing.
+- **Docking and the Relay going dark have no event of ours** (`api.event` has none for either), though both are moments an addon would want. The CC plan adds one for each as the first half of that block's PR; they would be worth having even without CC.
+- **`debug pushes`** (the reviewer's): the last few pushes on the nearest ship: who, mass, speed, impulse, cancelled or not. Nothing in `docs/debug-commands.md` shows pushes today.
+- **A GameTest "a caged magma cube does not drive the deck"** (the reviewer's): a real size-4 magma cube, goals kept, 400 ticks on a sleeping deck; it would also catch any later mob whose jump the held-jump mixin misses.
+- **A budget of landing push per ship per second** (the reviewer's): caps any free drive, known or not, if mob farms on ships become a thing.
+- **Stop held slimes hopping along the world's up** (a mixin on `Slime.jumpFromGround`), or turn the hop to the frame's up.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -381,6 +386,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 
 - **The slowest landing that pushes: 10 blocks a second.** Default taken so a jump (about 9) pushes nothing; otherwise jumping on a deck would drive the ship one way. Alternative: every landing pushes and the jump pushes back the other way when it leaves the deck.
 - **Players' bodies only.** Mobs and items that land push nothing: they have no mass of ours. Alternative: give them a mass by their size.
+- **A mob's mass for the landing push (2026-11-11).** Default taken alone: `mobPushMass` 1.0 for each block of a mob's box, so a cow counts about like a Drone body. On the running decisions page (`n1111l-mob-mass`).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2951,6 +2957,33 @@ The last but two of the ship layer's extras; the owner's answer on the running d
 - The reviewer agent (once) found four things, all fixed here: a landing on world rock beside the ship pushed the ship (now only the ship's own blocks under the feet count, `Holds.onDeck`); a client could claim a path that built a fall with no time to fall (the speed is held to the pull times the ticks off the ground, `Hold.airSince`; the test's third case, fault-checked: "a fall with no time to fall pushed the deck"); a deadly landing pushed nothing (the push now comes before the damage); an addon could not tell a landing from a hit (`ShipPushedEvent.isLanding()`).
 - Known, from the review, not fixed: climbing gives the ship nothing back, so walking off a ledge of two blocks or more, over and over, drives a ship along its down. And a body that flies into a field fast and lands from half a block pushes nothing. The world-rock case and the push-before-damage order have no test of their own.
 - Known: the test cannot tell the wake from the push, since Sable cannot be asked whether a ship sleeps. Not looked at in the client.
+
+## Docs: the plan for CC computer events (CC track, item 1)
+- Plan only, no code in this PR (the owner's yes to building the track came on 2026-11-11, the page's row n1111j-cc-code, after it was written): `docs/design/ships-and-stations.md`, "CC: Tweaked track", item 1.
+- **The finding:** all 25 of our peripherals are CC generic sources, which are never told what computers are attached, so none can queue an event. A real `IPeripheral` would be told, but it replaces the generic peripheral whole, CC's built-in `inventory`, `energy_storage` and `fluid_storage` functions included, which seven of the event blocks have today. So the sources stay and each event block gains `listen()` and `stopListening()`; a detached computer is dropped when the next event finds it gone.
+- The plan gives: the shared classes (`ListeningComputers`, `CCEventBridge`), the event's shape, a table of 20 CC events with the event of ours each comes from, the order of eight PRs, the tests, and what the first PR has to prove.
+- **Settled by the owner on 2026-11-11 (the page's rows n1111k-cc-event-names and the `listen()` row):** event names keep the `vr_` prefix, and a script calls `listen()` once.
+- Checked against CC: Tweaked 1.120.2's API sources (`GenericSource`, `LuaFunction`, `IPeripheral`, `AttachedComputerSet`), not from memory.
+
+## Full CI green on 1996dc40 (2026-11-11)
+- Run on the T14: 1959 s, all 27 restart tests, GameTests 471 s, datagen and the Aeronautics suite passed. Two code merges since: the far-out row (9b9a974f) and the landing push (24d4c2ba).
+
+## Ships: a mob's hard landing pushes the deck too (2026-11-11)
+The owner's answer on the running decisions page ("Mobs too, with a mass by their size") to the landing push of 24d4c2ba.
+
+- `Holds.fallAndStep` hands every server-side landing on a ship's own blocks to `ShipPush.landed`, not a player's alone. A mob falls through its own tick (`Holds.travel`), so its fall is the server's own sweep and the air-time cap holds as it does for a player.
+- `ShipPush.landingMass`: a player's body its own mass; a `Mob` its box's volume in blocks (width x width x height, `ShipPushMath.mobMass`) times the new common config `mobPushMass` (1.0: a cow is 1.1, a pig 0.7, about a Drone); anything else that lives (an armour stand) nothing. `bodyPushMass` 0 still stops every push.
+- A shell or a wreck (`BodyHost`) pushes with its body's mass.
+- From the review: a mob's landing speed is held to how fast the server really moved it down (`Hold.sweptDown`), so a mob that brakes its fall (a chicken) lands softly; and a fall that something pushed up the frame since the mob last stood (`Hold.powered`: a slime's or magma cube's hop, which the held-jump mixin does not stop, or a knock) pushes nothing. Without that a caged magma cube drove a ship for ever.
+- `ShipPushedEvent` holds a `LivingEntity`: new `getEntity()`; `getPlayer()` is null for a mob's landing (documented; `docs/design/extension-points.md`).
+- Tests: GameTest `HeldPlayerGameTests.aMobsHardLandingPushesTheDeckByItsSize` (nothing from an armour stand, a cancelled cow or a cow thrown up off the deck; a calf pushes, a cow over three times harder; fault-checked: a zero mass, the mobs-only gate, the powered-fall gate, a mass that ignores size); unit `ShipPushMathTest.aMobWeighsItsBoxsVolume`.
+
+### Known issues
+- A mob that walks off a ledge of two blocks or more inside a ship pushes it as a player does (the ledge drive, asked on the running decisions page): a mob farm that drops mobs onto a deck is a small free drive along the ship's down.
+- Items, helper drones and armour stands still push nothing.
+- The reviewer ran once; its findings are fixed except these, left on purpose: an addon listener written before today that calls `getPlayer()` without a null check would throw inside a mob's tick (no addon uses the event yet; documented); a landing pushes at full strength whatever block it lands on (slime, hay), as a player's does; a rider's mass is not counted.
+- No test of its own: `Hold.sweptDown` (a braking mob), a `BodyHost`'s mass, and a held slime's real hop (the test throws a cow instead).
+- Held slimes and magma cubes still hop, along the world's up: `Slime.jumpFromGround` never calls the method `HeldLivingEntityMixin` cancels. It moves no ship now, but they hop the wrong way on a turned deck.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
