@@ -48,4 +48,13 @@ public final class HeldDownMark {
     static int length(double across, int longest) {
         return Math.max(4, (int) Math.round(across * longest));
     }
+
+    /** The label over the box: its lang key and colour. */
+    public record Label(String key, int colour) {}
+
+    /** What stands over the box: "BOOTS", bright, while the body's Mag Boots are what holds it; "DOWN", dim, otherwise. */
+    public static Label label(boolean boots) {
+        return boots ? new Label("hud.void_reclaimer.held_boots", com.voidreclaimer.client.screen.Kit.ACCENT)
+                : new Label("hud.void_reclaimer.held_down", com.voidreclaimer.client.screen.Kit.DIM);
+    }
 }

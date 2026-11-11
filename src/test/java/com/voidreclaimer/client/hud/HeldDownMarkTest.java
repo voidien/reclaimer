@@ -94,4 +94,12 @@ class HeldDownMarkTest {
         assertEquals('#', HeldDownLayer.AHEAD.get(ProgradeLayer.HALF).charAt(ProgradeLayer.HALF), "a dot on the point");
         assertTrue(!HeldDownLayer.AHEAD.equals(ProgradeLayer.RETROGRADE));
     }
+
+    @org.junit.jupiter.api.Test
+    void theLabelNamesTheBootsWhileTheyHold() {
+        org.junit.jupiter.api.Assertions.assertEquals("hud.void_reclaimer.held_boots", HeldDownMark.label(true).key());
+        org.junit.jupiter.api.Assertions.assertEquals(com.voidreclaimer.client.screen.Kit.ACCENT, HeldDownMark.label(true).colour(), "bright, so it reads as a state");
+        org.junit.jupiter.api.Assertions.assertEquals("hud.void_reclaimer.held_down", HeldDownMark.label(false).key());
+        org.junit.jupiter.api.Assertions.assertEquals(com.voidreclaimer.client.screen.Kit.DIM, HeldDownMark.label(false).colour());
+    }
 }

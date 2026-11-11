@@ -21,7 +21,8 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 /**
- * Which way is down while a frame holds the player, a ship's or the world's own (held bodies plan, steps 2.7 and 3.3): a box left of the hotbar with "DOWN" over it and
+ * Which way is down while a frame holds the player, a ship's or the world's own (held bodies plan, steps 2.7 and 3.3): a box left of the hotbar with "DOWN" over it
+ * ("BOOTS", bright, while its Mag Boots are what holds it) and
  * an arrow from the body's dot to a floor line, the frame's down as the screen shows it ({@link HeldDownMark}). Looking at the floor it
  * is a ring with a dot, looking away from it a ring crossed through, as the prograde marker's two. It takes the pilot's attitude slot,
  * which never shows at the same time: a seated player is never held. Drawn only through {@link GuiGraphics}, so it survives the
@@ -61,7 +62,7 @@ public final class HeldDownLayer {
         }
         Camera camera = mc.gameRenderer.getMainCamera();
         HeldDownMark.Mark mark = HeldDownMark.of(down, of(camera.getLookVector()), of(camera.getUpVector()), of(camera.getLeftVector()));
-        draw(graphics, mc.font, graphics.guiWidth(), graphics.guiHeight(), mark);
+        draw(graphics, mc.font, graphics.guiWidth(), graphics.guiHeight(), mark, HeldDownMark.label(boots(Holds.of(player))));
     }
 
     /** Whether the layer shows for {@code player}: held in a frame this client has (the world's own, or a ship that is here), riding nothing. */
@@ -88,6 +89,11 @@ public final class HeldDownLayer {
         return frame.orientation().transform(Ships.unit(hold.up)).negate().normalize();
     }
 
+    /** Whether the body's Mag Boots are what holds it: the server's mark. */
+    private static boolean boots(@Nullable Hold hold) {
+        return hold != null && hold.boots;
+    }
+
     private static Vector3d of(Vector3f v) {
         return new Vector3d(v.x(), v.y(), v.z());
     }
@@ -112,12 +118,12 @@ public final class HeldDownLayer {
         return 2 * HudSlots.ATTITUDE_HALF + 2;
     }
 
-    static void draw(GuiGraphics graphics, Font font, int width, int height, HeldDownMark.Mark mark) {
+    static void draw(GuiGraphics graphics, Font font, int width, int height, HeldDownMark.Mark mark, HeldDownMark.Label over) {
         int cx = centreX(width);
         int cy = centreY(height);
         graphics.fill(cx - HALF - 1, cy - HALF - 1, cx + HALF + 1, cy + HALF + 1, BOX);
-        FormattedCharSequence label = HudPiece.cut(font, Component.translatable("hud.void_reclaimer.held_down"), labelRoom());
-        graphics.drawString(font, label, cx + HALF + 1 - font.width(label), labelTop(height), Kit.DIM);
+        FormattedCharSequence label = HudPiece.cut(font, Component.translatable(over.key()), labelRoom());
+        graphics.drawString(font, label, cx + HALF + 1 - font.width(label), labelTop(height), over.colour());
         switch (mark.kind()) {
             case AHEAD -> ProgradeLayer.draw(graphics, cx, cy, AHEAD, Kit.ACCENT);
             case BEHIND -> ProgradeLayer.draw(graphics, cx, cy, ProgradeLayer.RETROGRADE, Kit.ACCENT);
