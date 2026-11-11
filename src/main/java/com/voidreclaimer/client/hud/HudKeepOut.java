@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.VoidReclaimer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -7,6 +8,10 @@ import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -16,6 +21,7 @@ import org.joml.Vector3f;
  * the box it really covers, with {@link #PAD} round its sides and bottom. A claim lasts {@link #FRESH_MS}: a piece that stops drawing
  * (hidden, empty, or a layer drawn later in the frame) lets go of its box within a few frames. Render thread only.
  */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class HudKeepOut {
     static final long FRESH_MS = 150;
     /** Half a mark's size: the marker shapes are 7 px across. */
@@ -24,6 +30,10 @@ public final class HudKeepOut {
     /** Room kept round each piece, so a label never butts against the meter's amounts and reads as part of them. */
     private static final int PAD = 3;
     private static final Map<String, Claim> CLAIMS = new HashMap<>();
+    /** A line of labels: the text's 9 px and one between. */
+    static final int LABEL_LINE = 10;
+    /** The marks' labels placed so far this frame, each {@code {x, y, width}}. */
+    private static final List<int[]> LABELS = new ArrayList<>();
 
     private record Claim(int[] rect, long at) {}
 
@@ -55,8 +65,20 @@ public final class HudKeepOut {
         return y == point.y() ? point : new ScreenProjection.Point(point.x(), y, point.onScreen());
     }
 
-    /** The top for a label {@code width} wide at {@code x, y}, moved straight down out of the top pieces. */
-    static int labelY(int x, int y, int width) {
-        return KeepOut.below(x, y, width, LABEL_HEIGHT, rects(), 1);
+    /**
+     * The top for a mark's label {@code width} wide at {@code x, y}, clear of the top pieces and of every label a marker layer has
+     * placed this frame, whichever layer it was: marks far off in one direction all land on the same stretch of the screen's edge,
+     * a station's beside a wreck's. {@code up} for a mark in the lower half, whose labels stack upwards. The place is taken until
+     * the next frame. The layers draw in the same order every frame, so a label keeps its place.
+     */
+    static int label(int x, int y, int width, boolean up) {
+        int placed = KeepOut.label(x, y, width, up, LABELS, rects(), LABEL_LINE, LABEL_HEIGHT);
+        LABELS.add(new int[] {x, placed, width});
+        return placed;
+    }
+
+    @SubscribeEvent
+    static void onFrame(RenderGuiEvent.Pre event) {
+        LABELS.clear();
     }
 }
