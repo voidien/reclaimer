@@ -11,12 +11,12 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * An Artificial Mass block's setting (the owner's answer of 2026-11-10): its mass on one row with a pair of steppers, and under it
- * whether it runs, its power and what it uses. Laid out as the Gravity Generator's screen is ({@code docs/design/ui.md}). The numbers
+ * whether it runs, the gravity where it stands (the goggles' line; the owner's answer of 2026-11-11), its power and what it uses. Laid out as the Gravity Generator's screen is ({@code docs/design/ui.md}). The numbers
  * are the client's own copy of the block entity, which the server sends on every change.
  */
 public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMassMenu> implements Kit.Framed {
     private static final int WIDTH = 176;
-    private static final int HEIGHT = 84;
+    private static final int HEIGHT = 95;
     private static final int LEFT = 8;
     private static final int TOP = 22;
     private static final int ROW = 18;
@@ -88,7 +88,8 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
         int y = TOP + ROW + 6;
         String state = mass.isLit() ? "on" : mass.isPowered() ? "switched_off" : "dark";
         graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator." + state), LEFT, y, mass.isLit() ? Kit.OK : Kit.CAUTION, false);
-        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity()), LEFT, y + 11, Kit.DIM, false);
-        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 22, Kit.DIM, false);
+        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.artificial_mass.gravity", mass.gravityPercent()), LEFT, y + 11, Kit.DIM, false);
+        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity()), LEFT, y + 22, Kit.DIM, false);
+        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
     }
 }
