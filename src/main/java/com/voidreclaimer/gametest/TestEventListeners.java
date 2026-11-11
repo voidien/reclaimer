@@ -286,7 +286,7 @@ public final class TestEventListeners {
 
     @SubscribeEvent
     static void onShipPushed(com.voidreclaimer.api.event.ShipPushedEvent event) {
-        event.setCanceled(event.getPlayer().getTags().contains(NO_SHIP_PUSH));
+        event.setCanceled(event.getEntity().getTags().contains(NO_SHIP_PUSH));
     }
 
     /** Weather does not reach this player. */

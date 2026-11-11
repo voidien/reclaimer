@@ -19,6 +19,12 @@ public final class ShipPushMath {
         return Math.min(shared(bodyMass, shipMass), Math.max(0.0, shipMass) * most);
     }
 
+    /** A mob's mass, in a body's units: its box's volume in blocks, {@code width} squared times {@code height}, times {@code aBlock}. */
+    public static double mobMass(double width, double height, double aBlock) {
+        double mass = width * width * height * aBlock;
+        return Double.isFinite(mass) && mass > 0.0 ? mass : 0.0;
+    }
+
     /** Vanilla's drag along a fall, each tick: a fall never passes {@code pull / (1 - FALL_DRAG)}. */
     private static final double FALL_DRAG = 0.98;
 

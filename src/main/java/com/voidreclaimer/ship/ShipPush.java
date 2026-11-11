@@ -11,6 +11,8 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Quaterniond;
@@ -65,34 +67,54 @@ public final class ShipPush {
 
     /**
      * A held body landing on {@code ship}'s deck after a fall (the owner's answer of 2026-11-11): the ship is woken, since a slow one
-     * sleeps, and pushed by the body's mass and speed, as a flying body's hit pushes it. {@code feet} and {@code speed} (blocks a tick, the
+     * sleeps, and pushed by the body's mass and speed, as a flying body's hit pushes it. A mob pushes too, with a mass by its size
+     * ({@link #landingMass}); anything else that lives, an armour stand say, pushes nothing. {@code feet} and {@code speed} (blocks a tick, the
      * way it fell) are in the ship's own coordinates, where the server swept the fall itself, so the speed is already the two's closing
      * speed. A landing slower than config {@code bodyLandSpeed} pushes nothing: a jump on a deck gave the ship nothing when it left.
      */
-    public static void landed(ServerPlayer player, ServerSubLevel ship, Vec3 feet, Vec3 speed) {
+    public static void landed(LivingEntity entity, ServerSubLevel ship, Vec3 feet, Vec3 speed) {
         double perSecond = FlightStats.TICKS_PER_SECOND;
         double least = Config.BODY_LAND_SPEED.get();
         if (!Double.isFinite(speed.lengthSqr()) || !Double.isFinite(feet.lengthSqr()) || least <= 0.0 || speed.length() * perSecond < least
-                || !player.isAlive() || player.isSpectator() || Config.BODY_PUSH_MASS.get() <= 0.0 || ship.getMassTracker() == null) {
+                || !entity.isAlive() || entity.isSpectator() || Config.BODY_PUSH_MASS.get() <= 0.0 || ship.getMassTracker() == null) {
+            return;
+        }
+        double mass = landingMass(entity);
+        if (!(mass > 0.0)) {
             return;
         }
         Vector3d inWorld = new Quaterniond(Ships.orientation(ship)).transform(new Vector3d(speed.x, speed.y, speed.z));
-        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(player, new Vec3(inWorld.x, inWorld.y, inWorld.z), true)).isCanceled()) {
+        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(entity, new Vec3(inWorld.x, inWorld.y, inWorld.z), true)).isCanceled()) {
             return;
         }
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body == null || !body.isValid()) {
             return;
         }
-        var physics = dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem.get(player.level());
+        var physics = dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem.get(entity.level());
         if (physics != null) {
             physics.getPipeline().wakeUp(ship);
         }
-        double impulse = ShipPushMath.pushMass(Bodies.stats(player).mass() * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass(), Config.BODY_PUSH_MOST.get()) * perSecond;
+        double impulse = ShipPushMath.pushMass(mass * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass(), Config.BODY_PUSH_MOST.get()) * perSecond;
         Vector3d inShip = new Vector3d(speed.x, speed.y, speed.z).mul(impulse);
         double spin = Config.BODY_PUSH_SPIN.get();
         body.applyLinearImpulse(new Vector3d(inShip).mul(1.0 - spin));
         body.applyImpulseAtPoint(new Vector3d(feet.x, feet.y, feet.z), new Vector3d(inShip).mul(spin));
+    }
+
+    /**
+     * What {@code entity} weighs when it lands, in a body's units of mass: a player's body, a shell or a wreck its own mass, a mob its box's volume in blocks
+     * times config {@code mobPushMass} (the owner's answer of 2026-11-11), anything else nothing.
+     */
+    static double landingMass(LivingEntity entity) {
+        if (entity instanceof ServerPlayer player) {
+            return Bodies.stats(player).mass();
+        }
+        if (entity instanceof com.voidreclaimer.link.BodyHost) {
+            // A shell or a wreck is a body, with a body's mass.
+            return Bodies.stats(entity).mass();
+        }
+        return entity instanceof Mob ? ShipPushMath.mobMass(entity.getBbWidth(), entity.getBbHeight(), Config.MOB_PUSH_MASS.get()) : 0.0;
     }
 
     /** What a hit on a ship really takes from {@code player}: {@link #closing}, and of that only what a ship of that mass could stop. Unchanged if no ship is in the way. */

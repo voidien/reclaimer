@@ -811,6 +811,78 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A mob landing from a ten-block fall pushes the deck too, with a mass by its size (the owner's answer of 2026-11-11): a cow's
+     * landing moves a sleeping deck along its own down, and a calf's, an eighth of the cow's box, far less. Before that, on the same
+     * deck, three landings push nothing: an armour stand's, since only mobs and bodies have a mass here; a cow's whose
+     * {@code ShipPushedEvent} a listener cancels; and a cow's thrown up off the deck, as a slime's hop throws it, since the deck got
+     * nothing when it left.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "held_mob_landing_push")
+    public static void aMobsHardLandingPushesTheDeckByItsSize(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(318_800, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {});
+            helper.runAfterDelay(60, () -> {
+                Vec3 down = deck.ship().logicalPose().transformNormal(new Vec3(0, -1, 0));
+                double[] after = new double[5];
+                var quiet = net.minecraft.world.entity.EntityType.COW.create(space);
+                quiet.addTag(TestEventListeners.NO_SHIP_PUSH);
+                var calf = net.minecraft.world.entity.EntityType.COW.create(space);
+                calf.setBaby(true);
+                mobLandsOn(helper, space, deck, net.minecraft.world.entity.EntityType.ARMOR_STAND.create(space), false, () -> {
+                    after[0] = speedAlong(deck, down);
+                    mobLandsOn(helper, space, deck, quiet, false, () -> {
+                        after[1] = speedAlong(deck, down);
+                        mobLandsOn(helper, space, deck, net.minecraft.world.entity.EntityType.COW.create(space), true, () -> {
+                            after[2] = speedAlong(deck, down);
+                            mobLandsOn(helper, space, deck, calf, false, () -> {
+                                after[3] = speedAlong(deck, down);
+                                mobLandsOn(helper, space, deck, net.minecraft.world.entity.EntityType.COW.create(space), false, () -> {
+                                    after[4] = speedAlong(deck, down);
+                                    double byCalf = after[3] - after[2];
+                                    double byCow = after[4] - after[3];
+                                    String facts = String.format(Locale.ROOT, "the deck's speed along its down: %.4f b/s after an armour stand's 10-block "
+                                            + "fall, %.4f after a cow's with its event cancelled, %.4f after a cow thrown up off the deck, then %.4f more "
+                                            + "from a calf's fall and %.4f more from a cow's", after[0], after[1], after[2], byCalf, byCow);
+                                    deck.remove(space);
+                                    helper.assertTrue(Math.abs(after[0]) < 1.0e-4, "an armour stand's landing pushed the deck: " + facts);
+                                    helper.assertTrue(Math.abs(after[1]) < 1.0e-4, "a cancelled landing pushed the deck: " + facts);
+                                    helper.assertTrue(Math.abs(after[2]) < 1.0e-4, "a landing after a throw off the deck pushed it: " + facts);
+                                    helper.assertTrue(byCalf > 1.0e-4, "a calf's hard landing did not push the deck: " + facts);
+                                    helper.assertTrue(byCow > 0.01 && byCow > 3.0 * byCalf, "a cow did not push far harder than a calf: " + facts);
+                                    helper.succeed();
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * {@code body} lands on {@code deck} through its own ticks and is taken away once it has landed; {@code then} runs after. It falls
+     * ten blocks, or with {@code thrown} stands on the deck and is thrown up off it at a block a tick, which lands it as fast as an
+     * eight-block fall.
+     */
+    private static void mobLandsOn(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, net.minecraft.world.entity.LivingEntity body, boolean thrown,
+            Runnable then) {
+        body.setInvulnerable(true);
+        HeldDecks.heldAt(space, deck, body, deck.local(0.5, thrown ? 0.0 : 10.0, 0.5));
+        if (thrown) {
+            helper.runAfterDelay(10, () -> body.setDeltaMovement(body.getDeltaMovement().add(deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0)))));
+            helper.runAfterDelay(16, () -> helper.assertTrue(deck.above(body) > 2.0, "the thrown " + body.getType().toShortString() + " did not leave the deck"));
+        }
+        helper.runAfterDelay(70, () -> {
+            helper.assertTrue(Holds.of(body) != null && Holds.of(body).grounded, "the test's " + body.getType().toShortString() + " did not land");
+            Holds.release(body);
+            body.discard();
+            helper.runAfterDelay(3, then);
+        });
+    }
+
+    /**
      * A test player falls {@code height} blocks onto {@code deck} as its client would claim it, {@code aTick} claims each tick for 60
      * claims, and is taken away; {@code then} runs three ticks later, once Sable has stepped.
      */
