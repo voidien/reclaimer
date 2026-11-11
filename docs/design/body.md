@@ -82,7 +82,7 @@ A new size class above the Mech, answered on the running decisions page (rows `n
 - **Build:** composed from sections like the Mech, with its own heavy sections (not a whole-model chassis).
 - **Art:** placeholder first: the Mech's model scaled up. New art later.
 - **Moving:** it walks as the Mech does, and walks a deck when it fits, as any body. It turns with weight, like the big bodies (`docs/design/hit-boxes.md`, "Turning").
-- **Hit box:** one box, as the Mech: the vanilla box, 3 wide and 9 tall at scale 5. See "Colossus" in `docs/design/hit-boxes.md` for what that means; one point there waits on the owner.
+- **Hit box:** one box, as the Mech (the vanilla box, 3 wide and 9 tall at scale 5), plus boxes for the arms only (the owner's second answer of 2026-11-11, row `n1111h-colossus-box`). See "Colossus" in `docs/design/hit-boxes.md`.
 - **Unlock:** the Starship milestone, beside the Frigate.
 - **Shell:** both a Core Kit and a remote shell.
 
