@@ -17,10 +17,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * the hold's up exactly (a point field's turns as the body goes round), a unit vector in the ship's coordinates: the receiver keeps
  * {@code up}'s axis instead of one with no length or not finite. {@code boots} and {@code spin} say what holds it where no field does: its
  * Mag Boots, or its ship's spin. A word with {@code markOnly} changes those two and the pull alone, sent when they change in a frame that stays: the
- * receiver's own player keeps its place and speed.
+ * receiver's own player keeps its place and speed. {@code yaw} is a big body's yaw in its frame ({@code Hold.yaw}), NaN for any other: a
+ * NaN is not sent.
  */
 public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded,
-        Vec3 exactUp, boolean lift, boolean boots, boolean spin, boolean markOnly) implements CustomPacketPayload {
+        Vec3 exactUp, boolean lift, boolean boots, boolean spin, boolean markOnly, float yaw) implements CustomPacketPayload {
     public static final Type<HeldStatePayload> TYPE = new Type<>(VoidReclaimer.id("held_state"));
     private static final UUID NONE = new UUID(0L, 0L);
 
@@ -31,23 +32,24 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
 
     /** A held body was let go; {@code lift} if it is lifted clear of the ship first, which a hand-off to another frame is not. */
     public static HeldStatePayload letGo(int entity, boolean lift) {
-        return new HeldStatePayload(entity, false, NONE, Direction.UP, 0.0, Vec3.ZERO, Vec3.ZERO, false, Vec3.ZERO, lift, false, false, false);
+        return new HeldStatePayload(entity, false, NONE, Direction.UP, 0.0, Vec3.ZERO, Vec3.ZERO, false, Vec3.ZERO, lift, false, false, false, Float.NaN);
     }
 
     /** A held body's frame. */
     public static HeldStatePayload held(int entity, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded, Vec3 exactUp,
-            boolean boots, boolean spin) {
-        return new HeldStatePayload(entity, true, ship, up, pull, feet, velocity, grounded, exactUp, false, boots, spin, false);
+            boolean boots, boolean spin, float yaw) {
+        return new HeldStatePayload(entity, true, ship, up, pull, feet, velocity, grounded, exactUp, false, boots, spin, false, yaw);
     }
 
     /** This word, changing only what holds the body ({@code boots}, {@code spin}). */
     public HeldStatePayload onlyMark() {
-        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, true);
+        return new HeldStatePayload(entity, held, ship, up, pull, feet, velocity, grounded, exactUp, lift, boots, spin, true, yaw);
     }
 
     private static final int BOOTS = 1;
     private static final int SPIN = 2;
     private static final int MARK_ONLY = 4;
+    private static final int BIG = 8;
 
     private static void write(FriendlyByteBuf buf, HeldStatePayload payload) {
         buf.writeVarInt(payload.entity);
@@ -62,7 +64,11 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
             buf.writeVec3(payload.velocity);
             buf.writeBoolean(payload.grounded);
             buf.writeVec3(payload.exactUp);
-            buf.writeByte((payload.boots ? BOOTS : 0) | (payload.spin ? SPIN : 0) | (payload.markOnly ? MARK_ONLY : 0));
+            buf.writeByte((payload.boots ? BOOTS : 0) | (payload.spin ? SPIN : 0) | (payload.markOnly ? MARK_ONLY : 0)
+                    | (Float.isNaN(payload.yaw) ? 0 : BIG));
+            if (!Float.isNaN(payload.yaw)) {
+                buf.writeFloat(payload.yaw);
+            }
         }
     }
 
@@ -79,7 +85,8 @@ public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up
         boolean grounded = buf.readBoolean();
         Vec3 exactUp = buf.readVec3();
         int marks = buf.readByte();
-        HeldStatePayload whole = held(entity, ship, up, pull, feet, velocity, grounded, exactUp, (marks & BOOTS) != 0, (marks & SPIN) != 0);
+        HeldStatePayload whole = held(entity, ship, up, pull, feet, velocity, grounded, exactUp, (marks & BOOTS) != 0, (marks & SPIN) != 0,
+                (marks & BIG) != 0 ? buf.readFloat() : Float.NaN);
         return (marks & MARK_ONLY) != 0 ? whole.onlyMark() : whole;
     }
 

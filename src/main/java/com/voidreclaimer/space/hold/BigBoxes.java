@@ -34,6 +34,20 @@ public final class BigBoxes {
     }
 
     /**
+     * The yaw in {@code basis} of a body that points along {@code ahead}, a way in the frame's coordinates, laid flat onto the face: the
+     * yaw {@link #turn} stands it by, so it keeps pointing where it did. 0 where {@code ahead} has no length across the face's up (a body
+     * pointing straight into or out of its deck).
+     */
+    public static float yaw(FrameLook.Basis basis, Vec3 ahead) {
+        double left = ahead.dot(basis.left());
+        double forward = ahead.dot(basis.forward());
+        if (left * left + forward * forward < 1.0E-12) {
+            return 0.0f;
+        }
+        return (float) Math.toDegrees(Math.atan2(-left, forward));
+    }
+
+    /**
      * The boxes of the sections {@code fitted} says are there, for a body standing on {@code feet} in {@code basis}, looking along
      * {@code yaw} there: all in the frame's coordinates, to be moved among its blocks as any turned box is ({@link TurnedSweep}).
      */

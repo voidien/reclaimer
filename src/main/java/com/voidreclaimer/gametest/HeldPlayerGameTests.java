@@ -1285,4 +1285,104 @@ public final class HeldPlayerGameTests {
             });
         });
     }
+
+    /**
+     * A big body aboard (plan step 6.1b): a Shuttle parked on a tilted deck falls onto its own hit boxes, its hull, and not its one
+     * small entity box; and pushed along the deck it is stopped by two posts its nacelles meet, which its entity box, its hull and its
+     * nose all pass between. It never walks: keys held the whole time move it nowhere.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_big_boxes")
+    public static void aParkedShuttleRestsAndStopsOnItsOwnBoxes(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(337_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 14, new Quaterniond().rotateX(Math.toRadians(20)), (level, top) -> {
+                for (int x : new int[] {-5, 5}) {
+                    for (int y = 0; y < 2; y++) {
+                        level.setBlock(top.offset(x, y, 6), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 2.0, 0.0));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                player.setYRot(0f);
+                player.setYHeadRot(0f);
+                player.setXRot(0f);
+                Hold taken = Holds.holdParked(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                double[] rest = new double[2];
+                double[] walked = {0.0};
+                tick(helper, 0, 110, at -> {
+                    Hold hold = Holds.of(player);
+                    // Keys held throughout: a parked body doesn't walk.
+                    player.xxa = 0.98f;
+                    if (at == 40) {
+                        rest[0] = lowest(player, hold) - deck.top().y;
+                        rest[1] = deck.above(player);
+                        walked[0] = Math.hypot(hold.feet.x - deck.top().x, hold.feet.z - deck.top().z);
+                    }
+                    if (at >= 40) {
+                        // Shoved along the deck, toward the posts.
+                        hold.velocity = new Vec3(0.0, hold.velocity.y, 0.25);
+                    }
+                    Holds.travel(player);
+                }, () -> {
+                    Hold hold = Holds.of(player);
+                    // The posts' near faces are 5.5 ahead of the deck's middle; a nacelle's front is 2.1 ahead of the Shuttle's feet.
+                    double ahead = hold.feet.z - deck.top().z;
+                    String facts = String.format(Locale.ROOT,
+                            "yaw %.2f, big %s; at rest its lowest box %.4f over the deck, its feet %.4f, %.4f from where it fell; then %.4f along, %.4f across, standing %s",
+                            taken.yaw, taken.big(), rest[0], rest[1], walked[0], ahead, hold.feet.x - deck.top().x, hold.grounded);
+                    VoidReclaimer.LOGGER.info("HOLD parked Shuttle: {}", facts);
+                    // A real player's moves reach the server as claims, which it measures with the same boxes: four back from the posts
+                    // are taken as they come, four toward them end against them, and a fifth, through them, is cut short and sent back.
+                    List<CustomPacketPayload> told = TestPlayers.record(player, HeldStatePayload.TYPE);
+                    Vec3 from = hold.feet;
+                    for (int i = 1; i <= 4; i++) {
+                        Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, from.add(0, 0, -0.175 * i), Vec3.ZERO));
+                    }
+                    double back = hold.feet.z - from.z;
+                    int backTold = told.size();
+                    boolean backStood = hold.grounded;
+                    for (int i = 1; i <= 5; i++) {
+                        Holds.acceptMove(player, new HeldMovePayload(deck.ship().getUniqueId(), Direction.UP, from.add(0, 0, -0.7 + 0.175 * i), Vec3.ZERO));
+                    }
+                    double again = hold.feet.z - from.z;
+                    int againTold = told.size() - backTold;
+                    HeldStatePayload word = told.isEmpty() ? null : (HeldStatePayload) told.get(told.size() - 1);
+                    String claims = String.format(Locale.ROOT, "four claims back took it %.4f, %d sent back, standing %s; five toward the posts left it %.4f from "
+                            + "them, %d sent back, standing %s, the word's yaw %s", back, backTold, backStood, again, againTold, hold.grounded,
+                            word == null ? "none" : word.yaw());
+                    VoidReclaimer.LOGGER.info("HOLD parked Shuttle claims: {}", claims);
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    deck.remove(space);
+                    helper.assertTrue(taken.big() && Math.abs(taken.yaw) <= 0.5, "not taken as a big body pointing along the deck: " + facts);
+                    helper.assertTrue(Math.abs(rest[0]) <= 0.01, "its boxes do not rest on the deck: " + facts);
+                    // Its hull is its lowest box, 0.23125 under its feet at scale 2.
+                    helper.assertTrue(Math.abs(rest[1] - 0.4625) <= 0.01, "its feet are not where its hull leaves them: " + facts);
+                    helper.assertTrue(walked[0] <= 0.01, "a parked body walked: " + facts);
+                    helper.assertTrue(Math.abs(ahead - 3.4) <= 0.02, "the posts did not stop its nacelles: " + facts);
+                    helper.assertTrue(hold.grounded, "it does not stand at the end: " + facts + "; " + claims);
+                    helper.assertTrue(Math.abs(back + 0.7) <= 1.0E-6 && backTold == 0 && backStood, "its claims along the deck were not taken: " + claims);
+                    helper.assertTrue(Math.abs(again) <= 0.01 && againTold == 1, "a claim through the posts was not cut short at them: " + claims);
+                    helper.assertTrue(word != null && Math.abs(word.yaw() - taken.yaw) <= 1.0E-6, "the word sent back does not say it is parked: " + claims);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** The lowest point of a parked big body's hit boxes, along its deck's up, in the ship's coordinates. */
+    private static double lowest(ServerPlayer player, Hold hold) {
+        com.voidreclaimer.body.BodyView view = Bodies.view(player);
+        double lowest = Double.MAX_VALUE;
+        for (com.voidreclaimer.body.BodyBoxes.Box box : com.voidreclaimer.space.hold.BigBoxes.stand(view.chassis(),
+                socket -> !view.data().section(socket).isEmpty(), FrameLook.basis(Direction.UP), hold.feet, hold.yaw, view.stats().scale())) {
+            for (Vec3 corner : com.voidreclaimer.body.BodyBoxes.corners(box)) {
+                lowest = Math.min(lowest, corner.y);
+            }
+        }
+        return lowest;
+    }
 }

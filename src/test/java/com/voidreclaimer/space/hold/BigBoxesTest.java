@@ -101,6 +101,22 @@ class BigBoxesTest {
     }
 
     @Test
+    void theYawOfAWayIsTheYawThatTurnsTheBodyToIt() {
+        for (Direction face : Direction.values()) {
+            FrameLook.Basis basis = FrameLook.basis(face);
+            for (float yaw : new float[] {0f, 30f, 90f, -135f, 179f}) {
+                // A body is built looking along -Z: where the turn points that is the way it looks in the frame.
+                org.joml.Vector3d ahead = BigBoxes.turn(basis, yaw).transform(new org.joml.Vector3d(0, 0, -1));
+                Vec3 way = new Vec3(ahead.x, ahead.y, ahead.z);
+                assertEquals(yaw, BigBoxes.yaw(basis, way), 1e-4, face + " " + yaw);
+                // Pitched up or down off the face, it is laid flat onto it.
+                assertEquals(yaw, BigBoxes.yaw(basis, way.add(basis.up().scale(0.7))), 1e-4, face + " " + yaw + " pitched");
+            }
+            assertEquals(0f, BigBoxes.yaw(basis, basis.up()), "straight out of the deck");
+        }
+    }
+
+    @Test
     void itFitsOnlyWholeInTheFieldAndClearOfBlocks() {
         List<Box> boxes = stand(Direction.UP, 0f);
         // It rests on a deck right under it: touching is clear.

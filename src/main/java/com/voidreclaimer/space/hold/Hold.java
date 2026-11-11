@@ -64,6 +64,17 @@ public final class Hold {
     /** Taken by the hold rule ({@link Holds#decide}), which also lets it go; a test's hold is its own to end. */
     public boolean byRule;
     /**
+     * A big body's yaw in its frame, in Minecraft's degrees about its face's up ({@link BigBoxes#turn}): fixed when it is taken, the way
+     * it pointed then, since a big body aboard is parked and rides (the owner's answer of 2026-11-10). Its hit boxes stand by it
+     * ({@link BigBoxes#stand}). NaN for a body of one box, which has none.
+     */
+    public float yaw = Float.NaN;
+
+    /** Whether this is a big body's hold: it moves by its several hit boxes, parked, and never walks. */
+    public boolean big() {
+        return !Float.isNaN(yaw);
+    }
+    /**
      * Ticks the rule still keeps this hold while no field reaches it: set when it is taken again from a {@link SavedHold}, for the ship's
      * field to come back (its generator loading after the ship), and spent by {@link Holds#decide}. Not saved.
      */

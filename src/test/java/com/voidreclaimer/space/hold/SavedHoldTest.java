@@ -57,6 +57,25 @@ class SavedHoldTest {
     }
 
     @Test
+    void aBigBodysYawComesBackAndAnOldSaveHasNone() {
+        SavedHold saved = new SavedHold(SHIP, Direction.UP, 0.5, new Vec3(2, 3, 4), Vec3.ZERO, true, true, 0.0, false, new Vec3(0, 1, 0), -72.5f);
+        assertEquals(-72.5f, roundTrip(saved).yaw());
+        assertEquals(saved, roundTrip(saved));
+        CompoundTag old = (CompoundTag) SavedHold.CODEC.encodeStart(NbtOps.INSTANCE, saved).getOrThrow();
+        old.remove("yaw");
+        org.junit.jupiter.api.Assertions.assertTrue(Float.isNaN(SavedHold.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow().yaw()), "a save from before 6.1b");
+        CompoundTag garbled = (CompoundTag) SavedHold.CODEC.encodeStart(NbtOps.INSTANCE, saved).getOrThrow();
+        garbled.putString("yaw", "north");
+        org.junit.jupiter.api.Assertions.assertTrue(Float.isNaN(SavedHold.CODEC.parse(NbtOps.INSTANCE, garbled).getOrThrow().yaw()), "an unreadable one");
+        org.junit.jupiter.api.Assertions.assertTrue(Float.isNaN(new SavedHold(SHIP, Direction.UP, 0.5, Vec3.ZERO, Vec3.ZERO, true, true, 0.0, false,
+                new Vec3(0, 1, 0), Float.POSITIVE_INFINITY).yaw()), "one that is no number of degrees");
+        SavedHold small = new SavedHold(SHIP, Direction.UP, 0.5, new Vec3(2, 3, 4), Vec3.ZERO, true, true, 0.0, false);
+        org.junit.jupiter.api.Assertions.assertFalse(((CompoundTag) SavedHold.CODEC.encodeStart(NbtOps.INSTANCE, small).getOrThrow()).contains("yaw"),
+                "a body of one box writes none");
+        org.junit.jupiter.api.Assertions.assertTrue(Float.isNaN(roundTrip(small).yaw()), "a body of one box");
+    }
+
+    @Test
     void aGoneShipOrAMovedBodyDropsAtOnce() {
         for (boolean loaded : new boolean[] {true, false}) {
             assertEquals(SavedHold.Step.DROP, SavedHold.step(true, loaded, false, 0));

@@ -83,7 +83,16 @@ public final class Holds {
 
     /** Holds {@code entity} as {@link #hold(Entity, SubLevel, Direction, double)} does, with {@code exact} its up exactly ({@link Hold#exactUp}). */
     public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull, Vec3 exact) {
-        return hold(entity, ship.getUniqueId(), ship.logicalPose(), up, pull, exact);
+        return hold(entity, ship.getUniqueId(), ship.logicalPose(), up, pull, exact, false);
+    }
+
+    /**
+     * Holds a big body parked in {@code ship}'s frame (plan step 6.1b): flat on the face {@code up}, pointing the way it points now laid
+     * onto that face ({@link Hold#yaw}), moved by its several hit boxes ({@link BigBoxes#stand}) and never walking. A body with no hit
+     * boxes of its own is held as {@link #hold(Entity, SubLevel, Direction, double)} holds it.
+     */
+    public static Hold holdParked(Entity entity, SubLevel ship, Direction up, double pull) {
+        return hold(entity, ship.getUniqueId(), ship.logicalPose(), up, pull, HoldRule.axis(up), true);
     }
 
     /**
@@ -91,11 +100,12 @@ public final class Holds {
      * {@code pull}, and {@code exact} its up exactly: among the world's blocks, standing along any of their faces.
      */
     public static Hold holdInWorld(Entity entity, Direction up, double pull, Vec3 exact) {
-        return hold(entity, WORLD, WORLD_POSE, up, pull, exact);
+        return hold(entity, WORLD, WORLD_POSE, up, pull, exact, false);
     }
 
-    private static Hold hold(Entity entity, UUID frame, Pose3dc pose, Direction up, double pull, Vec3 exact) {
+    private static Hold hold(Entity entity, UUID frame, Pose3dc pose, Direction up, double pull, Vec3 exact, boolean parked) {
         Hold hold = new Hold(frame, up, pull, pose.transformPositionInverse(entity.position()));
+        hold.yaw = parked ? parkedYaw(entity, pose, up) : Float.NaN;
         hold.exactUp = HoldRule.unitOr(exact, up);
         hold.velocity = relativeSpeed(entity, frame, pose);
         // The speed it has now is the one just taken into the frame, not a knock to add again.
@@ -104,6 +114,65 @@ public final class Holds {
         HELD.computeIfAbsent(entity.level(), key -> ConcurrentHashMap.newKeySet()).add(entity);
         sync(entity, hold, true);
         return hold;
+    }
+
+    /**
+     * The yaw a big body parks at on the face {@code up} of a frame: the way it points now, laid onto that face ({@link BigBoxes#yaw});
+     * NaN for anything with no hit boxes of its own, which is held as one box.
+     */
+    private static float parkedYaw(Entity entity, Pose3dc pose, Direction up) {
+        if (!(entity instanceof net.minecraft.world.entity.player.Player || entity instanceof com.voidreclaimer.link.BodyHost)) {
+            return Float.NaN;
+        }
+        LivingEntity body = (LivingEntity) entity;
+        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view(body);
+        com.voidreclaimer.body.BodyData data = view.data();
+        if (BodyBoxes.place(view.chassis(), socket -> !data.section(socket).isEmpty(), Vec3.ZERO, 0.0f, 0.0f, 1.0).isEmpty()) {
+            return Float.NaN;
+        }
+        // A body is built looking along -Z (BodyHeading.rotation).
+        org.joml.Vector3d ahead = com.voidreclaimer.body.BodyTurning.of(body).rotation().transform(new org.joml.Vector3d(0.0, 0.0, -1.0));
+        return BigBoxes.yaw(FrameLook.basis(up), pose.transformNormalInverse(new Vec3(ahead.x, ahead.y, ahead.z)));
+    }
+
+    /**
+     * A parked big body's hit boxes where it stands in its frame ({@link BigBoxes#stand}): flat on its face's axis, whatever the field's
+     * exact up (the owner's {@code big-tilt}). Null for a hold of one box. A body whose boxes are gone since it was taken (its sections
+     * taken off, another body put on) is parked no longer: the server takes its yaw away and says so in a whole word, so both sides go
+     * back to the rules of one box together, walking and all; a client that sees it first moves it as one box until that word comes.
+     */
+    @Nullable
+    private static List<BodyBoxes.Box> bigBody(Entity entity, Hold hold) {
+        if (!hold.big() || !(entity instanceof LivingEntity body)) {
+            return null;
+        }
+        com.voidreclaimer.body.BodyView view = com.voidreclaimer.body.Bodies.view(body);
+        com.voidreclaimer.body.BodyData data = view.data();
+        List<BodyBoxes.Box> boxes = BigBoxes.stand(view.chassis(), socket -> !data.section(socket).isEmpty(), FrameLook.basis(hold.up), hold.feet,
+                hold.yaw, view.stats().scale());
+        if (!boxes.isEmpty()) {
+            return boxes;
+        }
+        if (!entity.level().isClientSide()) {
+            hold.yaw = Float.NaN;
+            sync(entity, hold, true);
+        }
+        return null;
+    }
+
+    /** The body's boxes for a push or a probe: a parked big body's own ({@link #bigBody}), or its one box standing along {@code up}. */
+    private static List<BodyBoxes.Box> boxes(Entity entity, Hold hold, Vec3 up) {
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        return big != null ? big : List.of(TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()));
+    }
+
+    /** The bounds of all of {@code boxes}, which is not empty. */
+    private static AABB bounds(List<BodyBoxes.Box> boxes) {
+        AABB all = boxes.get(0).bounds();
+        for (int at = 1; at < boxes.size(); at++) {
+            all = all.minmax(boxes.get(at).bounds());
+        }
+        return all;
     }
 
     /**
@@ -145,7 +214,7 @@ public final class Holds {
 
     private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, Hold hold) {
         return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded,
-                hold.exactUp, hold.boots, hold.spin);
+                hold.exactUp, hold.boots, hold.spin, hold.yaw);
     }
 
     /**
@@ -200,11 +269,14 @@ public final class Holds {
                 hold.boots = payload.boots();
                 hold.spin = payload.spin();
                 hold.pull = payload.pull();
+                // Which boxes it moves by is the server's to say, in any word: one side on other boxes has every move sent back.
+                hold.yaw = payload.yaw();
             }
             return;
         }
         if (!sameFrame) {
             hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
+            hold.yaw = payload.yaw();
             hold.writtenSpeed = entity.getDeltaMovement();
             ((HeldEntity) entity).void_reclaimer$setHold(hold);
             HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
@@ -226,6 +298,7 @@ public final class Holds {
         hold.feet = payload.feet();
         hold.velocity = payload.velocity();
         hold.grounded = payload.grounded();
+        hold.yaw = payload.yaw();
     }
 
     /**
@@ -521,7 +594,7 @@ public final class Holds {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.BodyHoldEvent.Leave(entity, hold.ship, hold.up));
             release(entity, false);
         }
-        Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact());
+        Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact(), false);
         taken.byRule = true;
         taken.boots = boots != null;
         taken.spin = spun;
@@ -981,14 +1054,16 @@ public final class Holds {
             hold.forward = HeldWalk.forward(pose.transformNormalInverse(player.getViewVector(1.0f)), pose.transformNormalInverse(player.getUpVector(1.0f)), up,
                     hold.forward);
         }
-        Vec3 wish = HeldWalk.wish(hold.forward, up, player.zza, player.xxa);
+        // A parked big body doesn't walk or climb: it falls to its deck and rides.
+        boolean parked = bigBody(player, hold) != null;
+        Vec3 wish = parked ? Vec3.ZERO : HeldWalk.wish(hold.forward, up, player.zza, player.xxa);
         double friction = friction(player, hold);
         // Vanilla's speed in the air for a player who isn't flying.
         double airSpeed = player.isSprinting() ? 0.025999999 : 0.02;
         Vec3 feetBefore = hold.feet;
         boolean stoodBefore = hold.grounded;
         hold.velocity = HeldWalk.step(hold.velocity, wish, up, stoodBefore, friction, player.getSpeed(), airSpeed, hold.pull,
-                velocity -> climbSweep(player, hold, velocity, stoodBefore));
+                velocity -> parked ? sweep(player, hold, velocity, 0.0, true) : climbSweep(player, hold, velocity, stoodBefore));
         if (!player.level().isClientSide()) {
             fallAndStep(player, hold, hold.feet.subtract(feetBefore), stoodBefore);
         }
@@ -1158,7 +1233,7 @@ public final class Holds {
      */
     public static void jump(LivingEntity entity) {
         Hold hold = of(entity);
-        if (hold == null || !(entity instanceof net.minecraft.world.entity.player.Player player) || !hold.grounded) {
+        if (hold == null || !(entity instanceof net.minecraft.world.entity.player.Player player) || !hold.grounded || hold.big()) {
             return;
         }
         double power = entity.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) * jumpFactor(entity, hold)
@@ -1214,13 +1289,15 @@ public final class Holds {
             correct(player, hold);
             return;
         }
-        if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
+        // Asked once, first: a body that lost its boxes stops being parked here, before any of the move is measured.
+        boolean parked = bigBody(player, hold) != null;
+        if (!parked && !TurnedSweep.onAxis(hold.exactUp, hold.up)) {
             // The client turned its box before it moved (turnedSweep): the claim is from where that left it. It says which up it turned
             // to: the server's own exact up is from its last tick, a move behind when moves come bunched.
             turnBox(player, hold, HoldRule.claimedUp(payload.sweptUp(), hold.exactUp));
         }
         // So did its push out of the world's blocks (worldSweep): measured from where that left it too.
-        pushFromWorld(player, hold, boxUp(hold));
+        pushFromWorld(player, hold, parked ? hold.upVector() : boxUp(hold));
         Vec3 claimed = payload.feet().subtract(hold.feet);
         // Moving builds up at MOST_MOVE a tick to MOST_BANKED, so moves that come bunched after a stall are taken, and no more than that.
         long tick = player.level().getGameTime();
@@ -1250,6 +1327,15 @@ public final class Holds {
      * face is noted on the axis as well.
      */
     private static boolean stands(Entity entity, Hold hold) {
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        if (big != null) {
+            // Any one of its boxes resting is the body resting, along its face's axis.
+            Vec3 along = hold.upVector();
+            AABB near = bounds(big).inflate(GROUND_PROBE + 0.1);
+            TurnedSweep.Swept probe = TurnedSweep.sweep(along, big, parts(entity.level(), near), worldNear(entity, hold, near), along.scale(-GROUND_PROBE));
+            hold.ground = probe.ground();
+            return probe.grounded();
+        }
         boolean onAxis = TurnedSweep.onAxis(hold.exactUp, hold.up);
         Vec3 up = boxUp(hold);
         AABB around = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()).bounds().inflate(GROUND_PROBE + 0.1);
@@ -1274,7 +1360,7 @@ public final class Holds {
      * counts once.
      */
     private static void pushFromWorld(Entity entity, Hold hold, Vec3 up) {
-        AABB reach = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight()).bounds().inflate(BodyBoxes.MOST_PUSH + 0.1);
+        AABB reach = bounds(boxes(entity, hold, up)).inflate(BodyBoxes.MOST_PUSH + 0.1);
         List<BodyBoxes.Box> world = worldNear(entity, hold, reach);
         if (!world.isEmpty()) {
             pushFromWorld(entity, hold, up, world);
@@ -1282,13 +1368,14 @@ public final class Holds {
     }
 
     private static void pushFromWorld(Entity entity, Hold hold, Vec3 up, List<BodyBoxes.Box> world) {
-        BodyBoxes.Box body = TurnedSweep.bodyBox(up, hold.feet, entity.getBbWidth(), entity.getBbHeight());
-        Vec3 push = BodyBoxes.pushOut(List.of(body), world);
+        // One box for most; a parked big body's several, pushed as one.
+        List<BodyBoxes.Box> body = boxes(entity, hold, up);
+        Vec3 push = BodyBoxes.pushOut(body, world);
         if (push.lengthSqr() == 0.0) {
             return;
         }
-        List<BodyBoxes.Box> ship = parts(entity.level(), body.bounds().inflate(BodyBoxes.MOST_PUSH + 0.1)).stream().map(BodyBoxes.Box::of).toList();
-        if (!ship.isEmpty() && BodyBoxes.deepest(List.of(body.moved(push)), ship) > BodyBoxes.deepest(List.of(body), ship) + 1.0E-7) {
+        List<BodyBoxes.Box> ship = parts(entity.level(), bounds(body).inflate(BodyBoxes.MOST_PUSH + 0.1)).stream().map(BodyBoxes.Box::of).toList();
+        if (!ship.isEmpty() && BodyBoxes.deepest(TurnedSweep.shifted(body, push), ship) > BodyBoxes.deepest(body, ship) + 1.0E-7) {
             return;
         }
         hold.feet = hold.feet.add(push);
@@ -1464,6 +1551,10 @@ public final class Holds {
 
     /** {@link #sweep}; {@code claim} for a move a player's client already made, a step's climb in it ({@link TurnedSweep}). */
     private static Vec3 sweep(Entity entity, Hold hold, Vec3 velocity, double step, boolean ownMove, boolean claim) {
+        List<BodyBoxes.Box> big = bigBody(entity, hold);
+        if (big != null) {
+            return bigSweep(entity, hold, big, velocity, ownMove);
+        }
         if (!TurnedSweep.onAxis(hold.exactUp, hold.up)) {
             return turnedSweep(entity, hold, velocity, step, ownMove, claim);
         }
@@ -1486,6 +1577,32 @@ public final class Holds {
         double kept1 = keep(velocity.y, swept.move().y, swept.stepped() && hold.up.getAxis() == Direction.Axis.Y);
         double kept2 = keep(velocity.z, swept.move().z, swept.stepped() && hold.up.getAxis() == Direction.Axis.Z);
         return new Vec3(kept0, kept1, kept2);
+    }
+
+    /**
+     * {@link #sweep} for a parked big body (plan step 6.1b): its hit boxes, {@code body}, flat on its face's axis, move as one among its
+     * ship's blocks and the world's ({@link TurnedSweep}), pushed out of the world's first as any held body is. It never steps: the
+     * step is none here whatever the caller gave, on a client's own move and on the server's measure of it alike, so the two agree.
+     */
+    private static Vec3 bigSweep(Entity entity, Hold hold, List<BodyBoxes.Box> body, Vec3 velocity, boolean ownMove) {
+        Vec3 up = hold.upVector();
+        hold.sweptUp = up;
+        List<BodyBoxes.Box> world = worldNear(entity, hold, TurnedSweep.reach(bounds(body), velocity, 0.0).inflate(BodyBoxes.MOST_PUSH));
+        if (!world.isEmpty()) {
+            Vec3 before = hold.feet;
+            pushFromWorld(entity, hold, up, world);
+            body = TurnedSweep.shifted(body, hold.feet.subtract(before));
+        }
+        TurnedSweep.Swept swept = TurnedSweep.sweep(up, body, parts(entity.level(), TurnedSweep.reach(bounds(body), velocity, 0.0)), world, velocity);
+        hold.feet = hold.feet.add(swept.move());
+        if (swept.grounded() || ownMove) {
+            hold.grounded = swept.grounded();
+            hold.ground = swept.ground();
+        }
+        entity.horizontalCollision = swept.hitAcross();
+        entity.verticalCollision = swept.hitUp();
+        entity.verticalCollisionBelow = swept.grounded();
+        return swept.speed();
     }
 
     /**
@@ -1856,6 +1973,7 @@ public final class Holds {
         hold.byRule = saved.byRule();
         hold.localFall = saved.fall();
         hold.exactUp = saved.exactUp();
+        hold.yaw = saved.yaw();
         hold.fieldGrace = saved.byRule() ? SavedHold.WAIT_FIELD : 0;
         ((HeldEntity) entity).void_reclaimer$setHold(hold);
         HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
