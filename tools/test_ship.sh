@@ -36,6 +36,20 @@ grep -q "fault.py --restore" <<< "$out" || fail "a fault still in says how to pu
 [ "$(git log -1 --format=%s)" = "c" ] && fail "a fault still in was committed"
 rm .fault-backup.json c.txt
 
+# SHIP_FOLD=1 folds the notes into the same landing, after main is merged in; without it they stay.
+printf 'import pathlib\nfor f in pathlib.Path("docs/progress").glob("*.md"):\n    open("PROGRESS.md", "a").write(f.read_text()); f.unlink()\n' > tools/progress_fold.py
+mkdir -p docs/progress
+echo "## A note" > docs/progress/one.md
+out=$(bash tools/ship.sh "n" "N" ../body.md 2>&1) || fail "a ship with a note: $out"
+[ -e docs/progress/one.md ] || fail "a plain ship folded the notes"
+git checkout -q -b folds
+echo d > d.txt
+out=$(SHIP_FOLD=1 bash tools/ship.sh "d" "D" ../body.md 2>&1) || fail "a folding ship: $out"
+grep -q "landed folds" <<< "$out" || fail "a folding ship lands: $out"
+[ ! -e docs/progress/one.md ] && grep -q "A note" PROGRESS.md || fail "SHIP_FOLD=1 did not fold the note"
+[ "$(git log -1 --format=%s)" = "Fold the progress notes" ] || fail "the fold is its own commit: $(git log -1 --format=%s)"
+[ -z "$(git status --porcelain)" ] || fail "the fold left the tree dirty"
+
 # A branch that takes out what main just gained (a squash onto the wrong commit) stops, unless told the removals are meant.
 git checkout -q main && git merge -q --ff-only origin/main
 mkdir -p src/main
