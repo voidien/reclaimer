@@ -640,6 +640,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.pilot.docked.short", "Docked");
         add("hud.void_reclaimer.pilot.heading", "HDG %s");
         add("hud.void_reclaimer.held_down", "DOWN");
+        add("hud.void_reclaimer.held_boots", "BOOTS");
         add("hud.void_reclaimer.pilot.tilt", "PIT %s ROL %s");
         add(ModItems.TERRAFORMING_SPIRE.get(), "Terraforming Spire");
         add(ModItems.PLANETARY_GRID.get(), "Planetary Grid");
