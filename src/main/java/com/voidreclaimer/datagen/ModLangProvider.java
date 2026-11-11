@@ -140,6 +140,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
         add(ModItems.ARTIFICIAL_MASS.get(), "Artificial Mass");
         add("goggles.void_reclaimer.artificial_mass.mass", "Mass %s%%");
+        add("goggles.void_reclaimer.artificial_mass.gravity", "Gravity here %s%%");
         add("screen.void_reclaimer.artificial_mass.mass", "Mass");
         add("screen.void_reclaimer.artificial_mass.step", "Shift-click: 25%% at a time. At 0%% no field pulls it");
         add("gravity_mode.void_reclaimer.point", "Point");
