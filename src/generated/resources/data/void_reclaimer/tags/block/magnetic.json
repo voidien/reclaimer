@@ -10,16 +10,13 @@
     "void_reclaimer:iris_hatch",
     "void_reclaimer:relic_hull",
     "void_reclaimer:relic_casing",
-    "void_reclaimer:scaffold",
     "void_reclaimer:portal_frame",
     "minecraft:iron_block",
-    "minecraft:iron_trapdoor",
     "minecraft:heavy_weighted_pressure_plate",
     "minecraft:anvil",
     "minecraft:netherite_block",
     "void_reclaimer:viewport",
     "void_reclaimer:viewport_pane",
-    "void_reclaimer:hull_door",
     "void_reclaimer:hull_lamp",
     "void_reclaimer:light_strip",
     {
@@ -248,10 +245,6 @@
     },
     {
       "id": "create:flywheel",
-      "required": false
-    },
-    {
-      "id": "create:framed_glass_trapdoor",
       "required": false
     },
     {
@@ -668,10 +661,6 @@
     },
     {
       "id": "create:track_station",
-      "required": false
-    },
-    {
-      "id": "create:train_trapdoor",
       "required": false
     },
     {
