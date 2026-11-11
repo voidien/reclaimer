@@ -149,6 +149,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.artificial_mass.toward.west", "west");
         add("goggles.void_reclaimer.artificial_mass.toward.east", "east");
         add("screen.void_reclaimer.artificial_mass.mass", "Mass");
+        add("screen.void_reclaimer.artificial_mass.gravity_toward", "Gravity %s%%, pulling %s");
         add("screen.void_reclaimer.artificial_mass.step", "Shift-click: 25%% at a time. At 0%% no field pulls it");
         add("gravity_mode.void_reclaimer.point", "Point");
         add("gravity_mode.void_reclaimer.plane", "Plane");
@@ -1038,8 +1039,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.blocked", "Empty: the vessel would overlap the station");
         add("goggles.void_reclaimer.clamp.failed", "Empty: the last try failed");
         add("goggles.void_reclaimer.station.name", "Station: %s");
-        add("goggles.void_reclaimer.station.assembled", "Assembled: %s of up to %s blocks");
-        add("goggles.void_reclaimer.station.not_assembled", "Not a station yet: up to %s blocks");
+        add("goggles.void_reclaimer.station.assembled", "Assembled: %s of %s blocks");
+        add("goggles.void_reclaimer.station.not_assembled", "Not assembled: up to %s blocks");
         add("goggles.void_reclaimer.station.preview", "%s + %s: preview");
         add("goggles.void_reclaimer.holo.empty", "Empty: a program or a Display Link writes to it");
         add("goggles.void_reclaimer.holo.text", "Showing: %s lines of text");
@@ -1055,7 +1056,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.holo.network", "Showing: the relay network");
         add("goggles.void_reclaimer.holo.mode", "Showing: %s");
         add("goggles.void_reclaimer.holo.next", "Sneak-use: the next readout");
-        add("goggles.void_reclaimer.station.replicator", "The Replicator works %s× as fast within %s blocks");
+        add("goggles.void_reclaimer.station.replicator", "Replicator %s× within %s blocks");
         add("goggles.void_reclaimer.launch.not_assembled", "Not assembled: sneak-use it once its ring is whole");
         add("goggles.void_reclaimer.launch.waiting", "Waiting for a payload");
         add("goggles.void_reclaimer.launch.slow", "The shaft is too slow to wind it up");

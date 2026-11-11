@@ -57,7 +57,7 @@ public final class StationGameTests {
                 helper.assertTrue(moved != null && moved.ship() != null, "no assembled core named Outpost 7");
                 helper.assertTrue("Outpost 7".equals(moved.ship().getName()), "the ship is named " + moved.ship().getName());
                 String says = ClimateShieldGameTests.goggles(moved::addMachineLines);
-                helper.assertTrue(says.contains("Station: Outpost 7") && says.contains("Assembled: 4 of up to"), "the core's goggles: " + says);
+                helper.assertTrue(says.contains("Station: Outpost 7") && says.contains("Assembled: 4 of "), "the core's goggles: " + says);
                 helper.assertTrue(moved.getUpdateTag(space.registryAccess()).getCompound("goggles").getBoolean("assembled"),
                         "the client is not told the core is a station");
                 StationList list = space.getData(ModAttachments.STATIONS);
@@ -107,7 +107,7 @@ public final class StationGameTests {
                 helper.assertTrue(entry.replicatorSpeed() == com.voidreclaimer.Config.ANCHOR_REPLICATOR_SPEED.get(), "listed with speed " + entry.replicatorSpeed());
                 var moved = heartOf(space, "Waystone 2", com.voidreclaimer.station.StationAnchorBlockEntity.class);
                 String says = moved == null ? "no anchor" : ClimateShieldGameTests.goggles(moved::addMachineLines);
-                helper.assertTrue(says.contains("Station: Waystone 2") && says.contains("Assembled: 4 of up to 2000 blocks"), "the anchor's goggles: " + says);
+                helper.assertTrue(says.contains("Station: Waystone 2") && says.contains("Assembled: 4 of 2000 blocks"), "the anchor's goggles: " + says);
                 command(server, space, pos, "sable remove @e[name=Waystone 2,limit=1]");
                 helper.succeed();
             });

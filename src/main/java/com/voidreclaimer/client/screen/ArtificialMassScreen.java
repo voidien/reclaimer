@@ -88,7 +88,12 @@ public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMass
         int y = TOP + ROW + 6;
         String state = mass.isLit() ? "on" : mass.isPowered() ? "switched_off" : "dark";
         graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator." + state), LEFT, y, mass.isLit() ? Kit.OK : Kit.CAUTION, false);
-        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.artificial_mass.gravity", mass.gravityPercent()), LEFT, y + 11, Kit.DIM, false);
+        // Which way it pulls too, as the goggles say it (the owner's answer of 2026-11-11), in shorter words: the frame is 160 px inside.
+        net.minecraft.core.Direction face = mass.pullFace();
+        Component gravity = face == null ? Component.translatable("goggles.void_reclaimer.artificial_mass.gravity", mass.gravityPercent())
+                : Component.translatable(KEY + "gravity_toward", mass.gravityPercent(),
+                        Component.translatable("goggles.void_reclaimer.artificial_mass.toward." + face.getSerializedName()));
+        graphics.drawString(font, gravity, LEFT, y + 11, Kit.DIM, false);
         graphics.drawString(font, Component.translatable("goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity()), LEFT, y + 22, Kit.DIM, false);
         graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 33, Kit.DIM, false);
     }
