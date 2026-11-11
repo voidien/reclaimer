@@ -15,6 +15,18 @@ import org.junit.jupiter.api.Test;
 
 class PilotHudLayerTest {
     @Test
+    void farOutIsANoteThenAWarningByTheLargestCoordinate() {
+        assertEquals(0, PilotHudLayer.farOut(999_999.0, 64.0, -999_999.0, 1_000_000.0, 4_000_000.0), "near enough: no row");
+        assertEquals(1, PilotHudLayer.farOut(10.0, 64.0, -1_000_000.0, 1_000_000.0, 4_000_000.0), "the note, from either side of the centre");
+        assertEquals(1, PilotHudLayer.farOut(3_000_000.0, 64.0, 3_000_000.0, 1_000_000.0, 4_000_000.0),
+                "each coordinate is rounded alone: two at 3,000,000 are not past 4,000,000");
+        assertEquals(2, PilotHudLayer.farOut(-4_000_000.0, 64.0, 0.0, 1_000_000.0, 4_000_000.0), "the warning");
+        assertEquals(0, PilotHudLayer.farOut(9_000_000.0, 64.0, 0.0, 0.0, 0.0), "both limits at 0: switched off");
+        assertEquals(2, PilotHudLayer.farOut(9_000_000.0, 64.0, 0.0, 0.0, 4_000_000.0), "the warning alone");
+        assertEquals(1, PilotHudLayer.farOut(9_000_000.0, 64.0, 0.0, 1_000_000.0, 0.0), "the note alone");
+    }
+
+    @Test
     void aSupplyRunsLowUnderItsShare() {
         assertTrue(PilotHudLayer.runningLow(3000, 16000, 0.25));
         assertFalse(PilotHudLayer.runningLow(4000, 16000, 0.25), "a quarter is not under a quarter");

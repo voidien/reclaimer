@@ -32,6 +32,8 @@ public final class ConfigNames {
             Map.entry("cloudScanner", "Cloud scanner view"),
             Map.entry("signalMap", "Signal map on the HUD"),
             Map.entry("helmLowSupply", "Helm: low supply at"),
+            Map.entry("helmFarOutNote", "Helm: far out from"),
+            Map.entry("helmFarOutWarning", "Helm: too far out from"),
             Map.entry("prospectorPing", "Prospector pings faster when close"),
             Map.entry("hud", "HUD"),
             Map.entry("pinnedObjective", "Pinned objective"),
