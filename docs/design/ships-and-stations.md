@@ -65,6 +65,38 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
    - Peripherals queue CC events to their attached computers when something happens to their block: docked or undocked, crash, railgun arrival, launch, Fabricator job done, relay offline, and so on.
    - Global moments (storm warning, milestone) go through the sky sensor block (item 7).
    - Most of these already fire as our own events (`api.event`), so this is a bridge in `compat/cc`. Scripts react instead of polling.
+   - **The plan (2026-11-11, the T14; nothing built).**
+     - **What stands in the way:** every peripheral of ours is a CC generic source (`CCCompat.Sources.all()`), and a generic source is never told which computers are attached, so it has nobody to queue an event to. Only an `IPeripheral` gets `attach(IComputerAccess)` and `detach` (CC 1.120.2, `api/peripheral/IPeripheral`), and CC's `AttachedComputerSet` is made to hold them and `queueEvent` to all.
+     - **The way chosen (the owner's answer of 2026-11-11, "Keep: listen() once"): the generic sources stay, and a script asks to be told.** Each block that sends events gets one more Lua function, `listen()`, which takes the calling computer (CC hands a generic peripheral's function the `IComputerAccess` when it asks for one, as CC's own inventory `pushItems` does) and puts it on that block's list; `stopListening()` takes it off. A script calls `listen()` once after `peripheral.wrap`, then waits with `os.pullEvent`. There is no detach to hear, so a computer that was shut down, moved or cut off is found when the next event is queued to it: `queueEvent` throws `NotAttachedException`, and it is dropped then.
+     - **The other way, turned down: a real `IPeripheral` for each such block,** given through CC's block capability as the doors are. It would be told of every attach and detach, so no `listen()`. But CC's own note on `GenericSource` says a peripheral given by capability takes the place of the generic one, **all of it**: the block would lose CC's built-in `inventory`, `energy_storage` and `fluid_storage` functions (`list`, `pushItems`, `getEnergy`, `tanks`), which the Fabricator, Probe Launcher, Monolith, pylon, Spire, Relay and Launch Controller all have today through their capabilities, and which `docs/CC_PERIPHERALS.md` counts on ("its tributes come out through any inventory peripheral"). Item 6 of this track goes the other way. (The first draft of this plan chose it; reading the Monolith's row stopped that.)
+     - **Pieces, all in `compat/cc`:**
+       - `ListeningComputers`: the computers listening to each block (dimension and position), kept on the server and emptied when it stops. `listen` and `stopListening` come from CC's threads, so the map is a concurrent one.
+       - `listen()` and `stopListening()` on each event-sending source, not on the main thread (they touch only that map).
+       - `CCEventBridge`: listens to our events on the game bus, only when CC is loaded, and queues to the block each one names. Blocks and block entities learn nothing of CC.
+     - **The event's shape:** `os.pullEvent()` returns the event's name, then the peripheral's attachment name (`IComputerAccess.getAttachmentName()`, as `modem_message` gives its side), then the event's own values through `LuaValues`. Names start `vr_` (the owner's answer of 2026-11-11).
+     - **The events, and where each comes from:**
+
+       | CC event | Sent to | From | Values |
+       |---|---|---|---|
+       | `vr_fabricator_done` | the Fabricator | `FabricatorJobFinishedEvent` | recipe, items delivered |
+       | `vr_fabricator_queued` | the Fabricator | `FabricatorJobQueuedEvent`, which fires before the job is paid for, so this needs a moment after the queue first | recipe |
+       | `vr_railgun_fired` | the Railgun | `RailgunFiredEvent` | catcher x, y, z, stacks |
+       | `vr_railgun_arrived` | the catcher (a `RailgunEnd`) at the place of arrival | `RailgunArrivedEvent` | caught |
+       | `vr_probe_fired` | the Probe Launcher | `ProbeFiredEvent` | target x, y, z, payload |
+       | `vr_launch` | the Launch Controller (it fires this event) | `MassDriverLaunchEvent` | payload, satellites, trusses |
+       | `vr_pylon_charged` | the pylon | `PylonChargedEvent` | none |
+       | `vr_monolith_raised`, `vr_house_built`, `vr_villager_arrived`, `vr_tribute` | the Monolith | `MonolithRaisedEvent`, `VillageHouseBuiltEvent`, `VillagerArrivedEvent`, `VillageTributeEvent` (after it, if not cancelled) | house x, y, z and design; none; trust, items |
+       | `vr_sector_restored` | every Spire on Earth | `SectorRestoredEvent` | sector, sectors restored |
+       | `vr_ship_hit`, `vr_ship_crash` | every Helm on the ship | `ShipHitEvent`, `ShipCrashEvent` | closing speed, share; speed |
+       | `vr_ship_rested`, `vr_ship_resumed` | every Helm on the ship | `ShipRestedEvent`, `ShipResumeEvent` | none |
+       | `vr_docked`, `vr_undocked` | the Docking Clamp | **no event of ours yet** | the other vessel's name |
+       | `vr_relay_offline`, `vr_relay_online` | the Relay | **no event of ours yet** | the reason (unpowered, storm) |
+
+       Docking and the Relay need a new event each in `api.event` first (CLAUDE.md "Extensibility", rule 4), with its row in `docs/design/extension-points.md` and its GameTest; each is the first half of that block's PR pair. The Helm's pilot-override events come with item 2, the link-lost event with item 4, and storms, flares, milestones, `ClimateShieldRaisedEvent` and the Dyson tier with the sky sensor (item 7). A probe's landing names where it landed, not its launcher, so it waits for item 7 too.
+     - **PRs, in order, one block each:** (1) `ListeningComputers`, `CCEventBridge` and the Fabricator, the smallest whole slice; (2) Railgun and catcher; (3) Probe Launcher and Launch Controller; (4) pylon and Monolith; (5) Spire; (6) Helm, which needs "every Helm on this ship" from the ship's id; (7) the docking event, then the clamp; (8) the Relay's event, then the Relay.
+     - **Tests, in `CCPeripheralGameTests`:** a test computer (an `IComputerAccess` that writes down what is queued) calls `listen()` through CC's own generic peripheral, the object a real computer gets (`Lookup`), so the test also proves CC passes the computer in. The block's own moment is then made to happen through the real code, and the test reads the event's name, attachment name and values. Also: a computer that never called `listen()` gets nothing; two listeners both get it; `stopListening()` ends it; a detached computer (one whose `queueEvent` throws) is dropped; and the block still has CC's built-in functions (`list` on the Fabricator). Each is seen to fail with `tools/fault.py`.
+     - **Docs in each PR:** an "Events" table for the block in `docs/CC_PERIPHERALS.md`. No extension-point row for the bridge itself: it adds nothing an addon registers.
+     - **To check in the first PR, not known yet:** that a generic peripheral's function really is given the `IComputerAccess` (the test above; if not, the turned-down way is the only one, with the built-in functions written again by hand); that a computer on a wired modem listens under the modem's name for the block; and that `queueEvent` from the server thread is safe (CC's note says any thread).
 2. **Ship control at the Helm** (the owner's answers):
    - **Both levels:**
      - **raw input:** the six axes as a pilot has them (surge, sway, heave, roll, pitch, yaw) plus the dampener, with analog values from -1 to 1 (a pilot's keys are -1, 0 or 1);
