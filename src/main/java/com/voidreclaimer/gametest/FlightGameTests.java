@@ -55,6 +55,29 @@ public final class FlightGameTests {
         }
     }
 
+    /** {@code debug still} stops a player, remembers it is held, and lets it go again; with no word it flips. The hold itself is the client's. */
+    @GameTest(template = "empty")
+    public static void debugStillStopsAndHoldsAPlayer(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 199_500.5, 80, 0.5);
+        try {
+            var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+            player.setDeltaMovement(0.3, 0.0, 0.2);
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug still");
+            helper.assertTrue(com.voidreclaimer.debug.DebugStill.isStill(player), "debug still did not hold the player");
+            helper.assertTrue(player.getDeltaMovement().lengthSqr() == 0.0, "debug still left the player moving: " + player.getDeltaMovement());
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug still on");
+            helper.assertTrue(com.voidreclaimer.debug.DebugStill.isStill(player), "debug still on let a held player go");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug still");
+            helper.assertTrue(!com.voidreclaimer.debug.DebugStill.isStill(player), "a second debug still did not let the player go");
+            player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug still off");
+            helper.assertTrue(!com.voidreclaimer.debug.DebugStill.isStill(player), "debug still off held the player");
+            helper.succeed();
+        } finally {
+            com.voidreclaimer.debug.DebugStill.set(player, false);
+            TestPlayers.remove(player);
+        }
+    }
+
     @GameTest(template = "empty")
     public static void sunlightChargesInOpenSpace(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 20_000.5, 80, 0.5);

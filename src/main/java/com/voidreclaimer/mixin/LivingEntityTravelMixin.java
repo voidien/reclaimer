@@ -21,6 +21,12 @@ abstract class LivingEntityTravelMixin {
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
     private void void_reclaimer$thrusterTravel(Vec3 travelVector, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
+        // `debug still` holds the local player where it is: no travel of any kind.
+        if (self instanceof Player still && com.voidreclaimer.debug.DebugStill.holds(still)) {
+            still.setDeltaMovement(Vec3.ZERO);
+            ci.cancel();
+            return;
+        }
         // A body held in a ship's frame is moved there, on the side that moves it (vanilla's own gate inside travel). A player's server
         // counts as that side too, but its client moves it and the server takes the move (Holds.acceptMove): it neither walks it nor lets
         // vanilla move it.
