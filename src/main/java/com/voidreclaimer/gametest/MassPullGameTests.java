@@ -85,6 +85,16 @@ public final class MassPullGameTests {
                             mass, masses.size(), MassPull.blocks(space), pushed, gained, TICKS, expected, spin, plainSpeed, MassPull.pushed(plain.ship()));
                     VoidReclaimer.LOGGER.info("MASSPULL: {}", text);
                     helper.assertTrue(masses.size() == 2 && masses.stream().allMatch(ArtificialMassBlockEntity::isLit), "two mass blocks run aboard: " + text);
+                    // debug mass: the pulled vessel with its two blocks, each in normal gravity, and its push; the plain one is not listed.
+                    // Other tests' vessels are in the readout too: it is the whole dimension's.
+                    List<String> all = com.voidreclaimer.debug.MassReadout.lines(space);
+                    String own = pulled.ship().getUniqueId().toString().substring(0, 8);
+                    int head = java.util.stream.IntStream.range(0, all.size()).filter(i -> all.get(i).contains(" " + own + ":")).findFirst().orElse(-1);
+                    String readout = head < 0 ? "not listed: " + all : String.join(" | ", all.subList(head, Math.min(all.size(), head + 3)));
+                    helper.assertTrue(readout.contains("2 mass blocks (2 running), pushed by (0.00, -2.00, 0.00)")
+                                    && readout.split("running, mass 1.00, gravity \\(0.00, -1.00, 0.00\\) g \\(1.00\\)", -1).length == 3
+                                    && all.stream().noneMatch(line -> line.contains(plain.ship().getUniqueId().toString().substring(0, 8))),
+                            "debug mass lists the pulled vessel, its blocks' gravity and its push, and not the plain one: " + readout);
                     var gravity = new com.voidreclaimer.compat.cc.ArtificialMassPeripheral().getGravity(masses.get(0));
                     helper.assertTrue(Math.abs(gravity.get("y") + 1.0) < 0.001 && gravity.get("x") == 0.0 && gravity.get("z") == 0.0, "a computer reads normal gravity straight down at the block: " + gravity + "; " + text);
                     helper.assertTrue(Math.abs(pushed.y + 2.0) < 0.01 && Math.abs(pushed.x) < 0.01 && Math.abs(pushed.z) < 0.01, "its own field pulls two full blocks straight down: " + text);
