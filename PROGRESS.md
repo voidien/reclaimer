@@ -303,6 +303,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The volume formula is mine.** "By volume" was the answer; the two-thirds power keeps a cube level with the sphere of its width, and makes a wide, low deck cheaper than it was (16 x 4 x 16: 2.5 FE a tick over the base, was 6.4). The plain alternative is cost straight by volume, which makes big rooms far dearer than spheres. Default: the two-thirds power.
 - **Create's machines as magnetic: the list is wide.** It has shafts, cogwheels, presses, tanks and pipes, and also small things a wrench turns: nixie tubes, postboxes, valve handles, ladders, scaffolding, doors, train tracks. Default: all in. Name any kinds to take out.
 - **Aluminum and lead storage blocks** went in with the four you named. Default: in.
+- **The box cost's level point is 4 blocks** (`GravityField.BOX_LEVEL`): the size at which a box costs what it did before. Bigger makes every large room cheaper, smaller dearer. Default: 4, a constant; say if you want it in the config.
+- **Create's trapdoors and our own Hull Door and Scaffold stayed magnetic.** I read "doors, ladders and scaffolding" as Create's own. Say if trapdoors, the Hull Door or our Scaffold should go too.
+- **How does a Shuttle park?** It has no thruster switch today (X is for bodies with legs), so the hold rule has no sign that one has landed and wants to be held. My default for 6.1b: X switches any body's thrusters off; a big body switched off in a field that it fits whole is held, falls to the deck and rides; X again lets go and flies. The page's `big-move` third option (needs Mag Boots or a Docking Clamp to stay) would replace this.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2333,6 +2336,64 @@ From the page "Stretch Calls 11-10c" and the briefing after it: the slowest spin
 ## Known issues (spin numbers)
 - **A pig let go on a deck turning at 0.3 rad/s is kicked** (0.05 blocks a tick off its speed; `aStandingBodyLetGoIsLiftedClearNotKicked` passes at its own 0.15). Seen when that test was tried at 0.3; it is not the spin's pull (far too weak there), so it looks like the lift on letting go meeting a faster deck. Not looked into.
 - With the share at a quarter, no GameTest spins a deck between the two numbers any more; the share's own check is `HoldRuleTest.aSpinTakesABodyOnlyWhereItPullsEnough`.
+
+## Big bodies aboard, 6.1a: their boxes stood in a frame (2026-11-10)
+The owner's answers on the page "Next Phase Calls 11-10d" (2 of 19): Phase 6 goes first, then G4; build on, the owner flies when they can. This is the first PR of Phase 6. It changes nothing in the game.
+
+- **Finished:** `space/hold/BigBoxes` (pure). `stand` places a big body's hit boxes in a frame's own coordinates: upright along the frame's up, turned about it by the body's yaw there, never pitched or rolled. On a floor it is the turn the body flies level with. `fits` says whether a body stood so is whole inside a field and clear of blocks (touching a deck counts as clear, `CLEAR` 0.0001).
+- **Tests:** `BigBoxesTest` (6). Faults caught: the frame's turn left out; the field check left out; the block check left out.
+- **Files planned for the rest of 6.1** (rule 2, the owner being away): `Holds.eligible` and `decide` (a parked Frigate or Shuttle), `Holds.sweep` and `worldBox` (several boxes), `HeldMovePayload` only if the body's yaw has to cross, `docs/design/hit-boxes.md`, GameTests in `HeldBodyGameTests`.
+- **Known issues:** nothing calls it yet. No in-game check is possible until 6.1b.
+
+## Gravity Generator: a box field costs straight by its volume (2026-11-10)
+The owner's answer on the page "Next Phase Calls 11-10d" (`volume`: straight by volume, big rooms far dearer).
+
+- **Finished:** `GravityField.fePerTickBox` charges the volume over sixteen where it charged the volume to the two-thirds power over four. A 4-wide cube still costs what the sphere of its width does and a room 4 high costs what its floor's area did; every doubling of a side doubles the cost. A 16 x 4 x 16 deck: 6.4 FE a tick over the base (it was 2.5). A 32 x 8 x 32 hall: 51.2 (it was 10.2).
+- **Tests:** `GravityFieldTest.aBoxCostsByItsVolume`, new numbers.
+
+## Dense Core: it needs a drill (2026-11-10)
+The owner's answer on the page "Next Phase Calls 11-10d" (`core-break`: it needs a drill).
+
+- **Finished:** a new block tag `#void_reclaimer:needs_drill` (all asteroid rock and the Dense Core). `asteroid.Drilling` and the tool modules' dig speeds go by it instead of the rock tag, so a Dense Core is untouched by a bare hand, digs at a drill's, laser's or harvester's speed, costs their energy and wear, and drops itself. Helper drones and fracture still go by the rock tag, so they leave it alone as before.
+- **Extension point:** the tag is in `docs/design/extension-points.md`; a datapack can add its own blocks to it.
+- **Tests:** `MiningLaserGameTests.aDenseCoreNeedsADrillAndComesOutWhole`.
+- **Other answers on that page that need no change:** `core-field` (8 blocks at a quarter, as built), `core-old` (only test worlds exist), `preview-save` (client-only), `pull-in` (as built).
+
+## Gravity fields: addons can make them (2026-11-10)
+The owner's answer on the page "Next Phase Calls 11-10d" (`source-api`: yes, into the public API).
+
+- **`api/gravity/GravitySource`:** an interface on a block entity, with `made()` (a `Made` from the `point`, `plane` or `box` factories, or null for no field), a box's `Sides`, and the static `add`, `remove` and `changed`. It replaces `GravityFields.Source`, `Made` and `Sides`; the Gravity Generator and the Dense Core implement it, and they behave as before.
+- **Held to a generator's limits:** `GravityFields.build` holds any source's strength to -1..1 and its radius and box sides to 0..256, and reads no sides for a point field.
+- **Tests:** `GravityGameTests.anAddonsSourceMakesAFieldHeldToAGeneratorsLimits` (a test block entity, not placed, added, changed, emptied and removed through the API alone; strength 5 and radius 10,000 come out as 1 and 256). Without the strength clamp it fails.
+- **The api jar:** `GravitySource`'s static methods call `space.GravityFields` in their bodies, so it joins the `ApiReachesTest` list (method bodies only; an addon compiles fine).
+- **Row** in `docs/design/extension-points.md`.
+
+### Ideas for the owner
+- A `GravityFieldEvent` (an addon changes or cancels a field as it is built) was not added: nothing asks for it yet. Say if you want one.
+
+## Mag Boots: Create's doors, ladders and scaffolding are not magnetic (2026-11-10)
+The owner's answer on the page "Next Phase Calls 11-10d" (`magnetic-list`: take out doors, ladders and scaffolding).
+
+- **Finished:** `ModBlockTagsProvider` leaves Create's four doors, three ladders and three scaffoldings out of `#void_reclaimer:magnetic`. Create's two trapdoors stay, as the vanilla iron trapdoor does; our own Hull Door and Scaffold stay (asked for earlier).
+- **Tests:** `MagBootsGameTests.bootsHoldToMagneticBlocksAndLetGoByTheRules` now checks a door, a ladder and a scaffolding are out and a trapdoor is in.
+
+## Known issues: the ring's spin reading, narrowed (2026-11-10)
+A look in the client at the open note "`debug spin` read the ring at 1.35 rad/s against the 1.5 it was given". No code change.
+
+- On `scene boots` the ring reads 1.500 rad/s, steady, for as long as watched: with its pig aboard, after the pig is removed, and after `debug spin 1.5 z`. A Mech hovering inside it with thrusters on (not held) leaves it at 1.500 to 1.501.
+- So the earlier 1.35 came with a Mech taken onto the rim. A body pushes vessels, and a 7-block stone ring is light beside a Mech: the likely cause is the Mech's landing or standing costing the ring a tenth of its spin, which would be the physics as built, not a fault of the readout. **Not confirmed:** in this session the headless client's X key did not switch the thrusters off, so the Mech was never taken.
+- To finish it: on `scene boots`, Mech preset, survival, thrusters off, drift to the rim, and read `debug spin` before and after `debug held` says held. If the spin falls at the moment of landing and then stays, it is the push.
+- Still open beside it: a held Mech standing still on the rim reads 0.018 b/t into the floor in `debug held`.
+
+### Decisions pending (for the owner)
+- **Should a body standing in a spinning ring slow it?** Today a heavy body can (if the reading above is the push). Default: leave it as built. A held body could be made weightless to the vessel that holds it, so a ring keeps its spin whoever boards: say if you want that.
+
+## Big bodies aboard, 6.1a2: the frame's sweep moves several boxes (2026-11-10)
+Second PR of Phase 6. It changes nothing in the game: a held body still moves by its one box.
+
+- **Finished:** `space/hold/TurnedSweep` has `sweep(up, body, ...)` and `stands(up, body, ...)` for a body given as a list of boxes (what `BigBoxes.stand` gives), with and without a step, and `shifted`. The list moves, steps and lands as one. The old width-and-height calls run through the same code and build their box from the feet as before, so their numbers are the same to the last bit.
+- **Tests:** `TurnedSweepTest`, four new: a body of one box moves as the box does (records equal, at three leans and three step heights); a long body stops where its nose meets a wall; it climbs a slab as one; it stands where any box of it rests. Faults caught: a step taken from where the body began; only the first box moved; only the first box asked whether it rests.
+- **Next (6.1b), files planned:** `Holds.eligible`, `decide` (take a parked big body that `BigBoxes.fits`), `sweep`, `stands`, `pushFromWorld`, `worldBox`, `liftClear` (move by `BigBoxes.stand` where the body has boxes), `acceptMove`; GameTests; the reviewer once, as it changes the hold rule and the move claim.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
