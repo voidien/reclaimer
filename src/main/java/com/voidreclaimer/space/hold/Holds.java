@@ -145,7 +145,17 @@ public final class Holds {
 
     private static com.voidreclaimer.network.HeldStatePayload payload(Entity entity, Hold hold) {
         return com.voidreclaimer.network.HeldStatePayload.held(entity.getId(), hold.ship, hold.up, hold.pull, hold.feet, hold.velocity, hold.grounded,
-                hold.exactUp);
+                hold.exactUp, hold.boots, hold.spin);
+    }
+
+    /**
+     * Tells everyone who sees {@code entity}, and itself, what holds it now ({@link Hold#boots}, {@link Hold#spin}) and nothing else: a
+     * player keeps its own place and speed in its frame, which a whole word would set back to the server's.
+     */
+    private static void syncMark(Entity entity, Hold hold) {
+        if (!entity.level().isClientSide()) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, payload(entity, hold).onlyMark());
+        }
     }
 
     /** A player starts seeing a held body: it is told the body's frame at once. */
@@ -183,11 +193,22 @@ public final class Holds {
             return;
         }
         Pose3dc pose = pose(level, payload.ship());
-        if (hold == null || !hold.ship.equals(payload.ship()) || hold.up != payload.up()) {
+        boolean sameFrame = hold != null && hold.ship.equals(payload.ship()) && hold.up == payload.up();
+        if (payload.markOnly()) {
+            // What holds it changed, its frame didn't: a word about a frame this client doesn't have it in came late, and the next whole one says.
+            if (sameFrame) {
+                hold.boots = payload.boots();
+                hold.spin = payload.spin();
+            }
+            return;
+        }
+        if (!sameFrame) {
             hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
             hold.writtenSpeed = entity.getDeltaMovement();
             ((HeldEntity) entity).void_reclaimer$setHold(hold);
             HELD.computeIfAbsent(level, key -> ConcurrentHashMap.newKeySet()).add(entity);
+            hold.boots = payload.boots();
+            hold.spin = payload.spin();
             if (own && pose != null) {
                 hold.pull = payload.pull();
                 hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
@@ -197,6 +218,8 @@ public final class Holds {
                 return;
             }
         }
+        hold.boots = payload.boots();
+        hold.spin = payload.spin();
         hold.pull = payload.pull();
         hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
         hold.feet = payload.feet();
@@ -446,8 +469,12 @@ public final class Holds {
         HoldRule.Frame frame = may ? HoldRule.frameFor(pulls(level, fields, entity), current) : null;
         // Where no field holds it, its Mag Boots may (plan step 4.1): a field's own rule comes first.
         HoldRule.Pull boots = frame == null && booted ? bootsPull(entity, hold) : null;
+        boolean wasBoots = hold != null && hold.boots;
+        boolean wasSpin = hold != null && hold.spin;
+        boolean spun = false;
         if (hold != null) {
             hold.boots = boots != null;
+            hold.spin = false;
         }
         if (boots != null) {
             frame = new HoldRule.Frame(boots.ship(), boots.up(), boots.strength());
@@ -457,6 +484,7 @@ public final class Holds {
             // (plan Phase 5), to the rim. Asked only here, so a thing the rule can't take, or one a field holds, costs no look for ships;
             // and not while a body taken from the disk still waits for its ship's field.
             frame = HoldRule.frameFor(spinPulls(level, entity), current);
+            spun = frame != null;
         }
         if (frame == null) {
             if (hold != null && may && hold.fieldGrace > 0) {
@@ -471,6 +499,10 @@ public final class Holds {
             hold.pull = frame.pull();
             hold.exactUp = frame.exact();
             hold.fieldGrace = 0;
+            hold.spin = spun;
+            if (hold.boots != wasBoots || spun != wasSpin) {
+                syncMark(entity, hold);
+            }
             bootsCost(entity, boots);
             return;
         }
@@ -489,6 +521,11 @@ public final class Holds {
         Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact());
         taken.byRule = true;
         taken.boots = boots != null;
+        taken.spin = spun;
+        if (taken.boots || spun) {
+            // The hold's own word went out as it was made, before the rule marked it.
+            syncMark(entity, taken);
+        }
         bootsCost(entity, boots);
     }
 
@@ -803,8 +840,9 @@ public final class Holds {
                 own.add(pull);
             }
         }
-        if (own.isEmpty()) {
-            // No field of its frame reaches it: held by the ship's spin, as decide orders the three, its up is toward the axis.
+        if (own.isEmpty() && hold.spin) {
+            // Held by the ship's spin, the server says (Hold.spin): its up is toward the axis. Not for a body a field holds whose field
+            // this side misses at its edge, which keeps the up it has.
             for (HoldRule.Pull pull : spinPulls(entity.level(), entity)) {
                 if (pull.ship().equals(hold.ship) && pull.up() == hold.up) {
                     own.add(pull);
