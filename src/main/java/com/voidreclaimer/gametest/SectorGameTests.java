@@ -112,6 +112,8 @@ public final class SectorGameTests {
                 TestEventListeners.SECTORS_RESTORED.remove(Integer.valueOf(sector));
                 spire.start(8, 20, sector);
                 helper.assertFalse(SectorMap.of(earth).isRestored(sector), "restored before the pulse ended");
+                helper.assertTrue(com.voidreclaimer.terraform.Spires.claims(earth).holder(sector).filter(spirePos::equals).isPresent(),
+                        "the pulse did not claim its sector: " + com.voidreclaimer.terraform.Spires.claims(earth));
                 SpireGameTests.until(helper, 400, () -> !spire.running(), () -> {
                     try {
                         int edge = Sectors.minX(sector) + Sectors.SIZE - 1;
@@ -122,6 +124,8 @@ public final class SectorGameTests {
                         helper.assertTrue(ruinedAt(earth, edge + 3, 122, center.getZ()), "the biome crossed into the next sector");
                         SectorMap map = SectorMap.of(earth);
                         helper.assertTrue(map.isRestored(sector), "the sector was not restored");
+                        helper.assertTrue(com.voidreclaimer.terraform.Spires.claims(earth).holder(sector).isEmpty(),
+                                "the pulse ended and still holds its sector: " + com.voidreclaimer.terraform.Spires.claims(earth));
                         helper.assertTrue(SkyEra.of(earth) == SkyEra.forSectors(map.count()), "the era did not follow: " + SkyEra.of(earth));
                         helper.assertTrue(TestEventListeners.SECTORS_RESTORED.contains(sector), "no SectorRestoredEvent");
                         helper.succeed();
