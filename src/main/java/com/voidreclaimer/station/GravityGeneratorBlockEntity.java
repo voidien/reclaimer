@@ -27,7 +27,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * and a strength, are kept with the block and sent to clients, which need them to move their own player.
  */
 public class GravityGeneratorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
-        com.voidreclaimer.machine.MachineGoggles.Readout {
+        com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider {
     public static final int DEFAULT_RADIUS = 16;
     private static final String ENERGY = "energy";
     private static final String MODE = "mode";
@@ -155,16 +155,6 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         return radius;
     }
 
-    /** A sneak-click: the next radius step, then the smallest again. A box steps all three of its sides to it instead. */
-    public int stepRadius() {
-        if (isBox()) {
-            int next = GravityField.nextRadius(Math.max(width(), Math.max(height(), depth())), maxRadius());
-            setBox(next, next, next);
-            return next;
-        }
-        return setRadius(GravityField.nextRadius(radius(), maxRadius()));
-    }
-
     /** Sets the strength, kept to -1 up to 1 (negative pushes away); returns what it was set to. */
     public double setStrength(double asked) {
         double next = GravityField.strength(asked);
@@ -239,7 +229,25 @@ public class GravityGeneratorBlockEntity extends BlockEntity implements com.simi
         }
     }
 
-    /** What a right-click says: on or dark and why, the field, and the power. */
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    /** Its screen; none for a spectator, who hears vanilla's "can't open". */
+    @javax.annotation.Nullable
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory inventory, net.minecraft.world.entity.player.Player player) {
+        return player.isSpectator() ? null : new GravityGeneratorMenu(id, this);
+    }
+
+    /** Where it is, for the client's menu: written here, so every way of opening it sends it. */
+    @Override
+    public void writeClientSideData(net.minecraft.world.inventory.AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(worldPosition);
+    }
+
+    /** What a wrench's swap says: on or dark and why, the field, and the power. */
     public Component readout() {
         String state = isLit() ? "on" : isPowered() ? "switched_off" : "dark";
         return Component.translatable("message.void_reclaimer.gravity_generator." + state, modeName(), sizeName(), Math.round(strength * 100),

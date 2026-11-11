@@ -14,8 +14,6 @@ public final class GravityField {
     public static final double CENTRE = 0.5;
     /** A plane field pulls on its own side of the surface, and this far behind it, so what lies on that surface counts. */
     public static final double BEHIND = 0.25;
-    /** The radii a sneak-click steps through; a computer can set any whole number up to the configured largest. */
-    public static final int[] RADII = {4, 8, 16, 24, 32, 48, 64, 96, 128};
 
     private GravityField() {}
 
@@ -35,20 +33,6 @@ public final class GravityField {
     /** A strength a field that only pulls may have (a rock's own field), from 0 to 1. */
     public static double pullOnly(double asked) {
         return Math.max(0.0, strength(asked));
-    }
-
-    /** The radius after {@code current} on a sneak-click: the next step up to {@code max}, then the smallest again. */
-    public static int nextRadius(int current, int max) {
-        int top = Math.max(1, max);
-        for (int step : RADII) {
-            if (step > current && step <= top) {
-                return step;
-            }
-        }
-        if (current < top) {
-            return top;
-        }
-        return Math.min(RADII[0], top);
     }
 
     /** Forge Energy a tick for a field this size: a base, and more with the area of the sphere and how strong it is, pulling or pushing. */
