@@ -290,7 +290,8 @@ public final class LinkLedgerGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             BodyHost wreck = beside(player);
             wreck.die(player.serverLevel().damageSources().genericKill());
-            player.setData(ModAttachments.LINK, Links.state(player).withKnown(new LinkState.KnownShell(wreck.getUUID(), wreck.epoch(),
+            // As Links.destroyed leaves the list when a wreck is emptied: the entry gone, and the outbox the kill made gone with it.
+            player.setData(ModAttachments.LINK, Links.state(player).withoutOutbox(wreck.getUUID()).withKnown(new LinkState.KnownShell(wreck.getUUID(), wreck.epoch(),
                     new LinkState.Place(player.serverLevel().dimension(), wreck.position(), 0f, 0f), true, true)));
             wreck.interact(player, InteractionHand.MAIN_HAND);
             helper.assertTrue(player.getInventory().isEmpty(), "a wreck that is gone was salvaged again");
