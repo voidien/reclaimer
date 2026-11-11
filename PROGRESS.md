@@ -48,6 +48,14 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`debug spin <rate>`:** sets the spin of the ship you are in or looking at, and with no number reads it back with the pull where you stand. A ring station to try spin gravity in would then be two commands (`scene ship`, `debug spin 1`).
 - **`debug held` could say which rule holds a body** (a field, the boots or the spin) with the spin's pull and face; today a spin hold reads "by the hold rule". The reviewer raised it too.
 - **A hold's own mark for the spin**, sent to the client, would close the open client's-up issue and feed that readout; it is a packet change, so it waits for a yes.
+- From the review of 6.1b part one: `debug hold <targets> park` (a variant of `debug hold` that calls `Holds.holdParked`), to try a parked Shuttle in the game by hand.
+- From the same review: `debug held` (`HoldReadout`) should show a hold's yaw and "parked", and the box overlay should draw the boxes a parked body is really swept by (`BigBoxes.stand`), not its flying boxes.
+- **Space Engineers' Space Ball** (the plan asks to raise it): a small rolling ball whose virtual mass a script sets, used as a cheap adjustable mass and a toy. Our block's 0 to 1 setting covers the adjustable part; a ball that fields carry about loose (an entity, not a block) would be the new part.
+- **A pulled-mass interface in `api.gravity`**, like `GravitySource`, so an addon's block can be pulled by fields too. Small: `MassPull` would take the interface instead of our block entity.
+- **`debug mass`:** a readout of each vessel's mass blocks, the gravity at each and the push (`MassPull.pushed` is there for it), and a line in the ship overlay.
+- **A bigger deck field in `scene frames`** (radius 24), so a Shuttle fits and parks there without a `/data merge` first.
+- **A goggles line on the mass block** with the gravity it stands in, so a builder sees a drive work without a computer.
+- **An event as a gravity field is built**, so an addon can change or cancel one (a zone that switches gravity off, a suit that ignores weak fields). Nothing fires there today.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -306,6 +314,15 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The box cost's level point is 4 blocks** (`GravityField.BOX_LEVEL`): the size at which a box costs what it did before. Bigger makes every large room cheaper, smaller dearer. Default: 4, a constant; say if you want it in the config.
 - **Create's trapdoors and our own Hull Door and Scaffold stayed magnetic.** I read "doors, ladders and scaffolding" as Create's own. Say if trapdoors, the Hull Door or our Scaffold should go too.
 - **How does a Shuttle park?** It has no thruster switch today (X is for bodies with legs), so the hold rule has no sign that one has landed and wants to be held. My default for 6.1b: X switches any body's thrusters off; a big body switched off in a field that it fits whole is held, falls to the deck and rides; X again lets go and flies. The page's `big-move` third option (needs Mag Boots or a Docking Clamp to stay) would replace this.
+- **A parked big body that loses its boxes** (its sections taken off, or another body put on while it is held): my default is that it stops being parked and is held as any body of one box is, walking and all (`Holds.bigBody`). The other way would be to keep it parked and still.
+- **The mass block's power numbers:** 5 FE a tick always, plus 40 at full mass (a Gravity Generator of radius 16 uses 31). All three are config.
+- **Its price:** 120 metallic, 40, 20, 40 dust and 1 Dense Core, 2 minutes, after Starship: the generator's price with more metal.
+- **How heavy a mass block is to a field:** `massKilograms` 10, so one full block in normal gravity gives a 100-block vessel (about 370 kg) 0.86 blocks a second each second, and ten give 8.6. Is that the feel wanted, or should a drive need many more blocks?
+- **A mass block adds nothing to its vessel's own mass** (it is as heavy to push around as any block). Space Engineers' weighs 50 tonnes for real.
+- **The gravity drive works with the vessel's own generator** (the owner's answer said its own fields count), with nothing pushing back: free thrust for FE. Said here so it is a choice, not a surprise.
+- **A switched-off Drone in a field** walks in the frame as a thrustless Drone does (it is held as one box and falls to the deck); only bodies with hit boxes park. Other choice: a switched-off small body without legs just drifts through fields.
+- **A big body is only ever parked.** A thrustless Ship or Titan was held as one box before; now it is not held at all until its class parks (`parks_aboard`), and Mag Boots or a spinning ship never hold a big body. Other choice: keep the one-box hold for classes that do not park yet.
+- **A Shuttle hovering low is lifted to fit:** it is taken from up to 0.5 blocks higher than it hangs if that clears the deck (`PARK_LIFTS`). Other choice: it must fit exactly where it is, which means switching off only from clear above the deck.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2394,6 +2411,92 @@ Second PR of Phase 6. It changes nothing in the game: a held body still moves by
 - **Finished:** `space/hold/TurnedSweep` has `sweep(up, body, ...)` and `stands(up, body, ...)` for a body given as a list of boxes (what `BigBoxes.stand` gives), with and without a step, and `shifted`. The list moves, steps and lands as one. The old width-and-height calls run through the same code and build their box from the feet as before, so their numbers are the same to the last bit.
 - **Tests:** `TurnedSweepTest`, four new: a body of one box moves as the box does (records equal, at three leans and three step heights); a long body stops where its nose meets a wall; it climbs a slab as one; it stands where any box of it rests. Faults caught: a step taken from where the body began; only the first box moved; only the first box asked whether it rests.
 - **Next (6.1b), files planned:** `Holds.eligible`, `decide` (take a parked big body that `BigBoxes.fits`), `sweep`, `stands`, `pushFromWorld`, `worldBox`, `liftClear` (move by `BigBoxes.stand` where the body has boxes), `acceptMove`; GameTests; the reviewer once, as it changes the hold rule and the move claim.
+
+## Held bodies 6.1b, part one: a parked big body moves by its own boxes (2026-11-11)
+`Holds.holdParked` holds a big body flat on a face of a ship's frame, pointing the way it pointed (`Hold.yaw`, `BigBoxes.yaw`), and `Holds` then moves it by its several hit boxes (`bigSweep`, `stands`, `pushFromWorld`): no step, walk, jump or climb. The yaw is in `HeldStatePayload` (flag bit 8 and a float, only for a big body) and the saved hold (`yaw`, optional; an old save has none). Bodies of one box take the calls they took before. Nothing in the game makes such a hold yet: the rule (X for every body, a Shuttle that fits) is the next PR.
+
+Tests: `HeldPlayerGameTests.aParkedShuttleRestsAndStopsOnItsOwnBoxes` (X 337_400); `BigBoxesTest.theYawOfAWayIsTheYawThatTurnsTheBodyToIt`, `SavedHoldTest.aBigBodysYawComesBackAndAnOldSaveHasNone`, `HeldStatePayloadTest`.
+
+## Known issues: a parked big body (2026-11-11)
+- A parked big body's eyes, its place in a wall check, its lift clear at release and its boots pull still go by its one small entity box (`Holds.eyes`, `inWall`, `liftClear`, `bootsPull`), as a flying big body's entity box is that small box too.
+- Its drawn heading and its flying boxes (`BoxCollision.boxes`) do not follow the frame yet: on a turning ship the model and the boxes other bodies meet stay at its world heading while its held boxes turn with the deck. The third PR of 6.1b.
+- A held body deeper than a tick's push in a world block is pushed twice on the server for a move claim (once in `acceptMove`, once in the sweep) and once on its client, so its moves are sent back until the overlap is worked off. Not new (the one-box `worldSweep` does the same), but a big hull on a moving ship meets asteroids more often. Found by the review of this PR; its own PR.
+- A parked body's boxes are built several times a tick on the server (`Bodies.view` and `BigBoxes.stand` in the push, the sweep and the ground probe). Fine for one Shuttle; build them once per move before the Titan.
+
+## Debug: `debug thrusters on|off` (2026-11-11)
+The owner's yes of 2026-11-11. `/void_reclaimer debug thrusters on|off` sets the player's thruster switch (X on foot) without a key, so a client check or a script does not depend on a key arriving. It sets and does not toggle. Listed in `docs/debug-commands.md`; `FlightGameTests.debugThrustersSetsTheSwitch`.
+
+## G4, part one: the Artificial Mass block (2026-11-11)
+- `station/ArtificialMassBlock` and its block entity: on Forge Energy (a base of 5 FE a tick plus up to 40 more by the mass set, a 20,000 FE buffer; config `massFeBase`, `massFePerMass`, `massFeBuffer`), lit while it runs, switched off by redstone. Its mass, 0 to 1, is set by a computer (`ArtificialMassPeripheral`: `getMass`, `setMass`, `getPulledMass`, `isOnline`, `isPowered` and the energy reads). A right-click and Create's goggles read it out.
+- Printed in the Replicator after Starship for dust (120, 40, 20, 40) and 1 Dense Core: a placeholder price, by the owner's "dust and 1 Dense Core, like the generator".
+- Nothing pulls on it yet: that is part two (`pulledMass` is what it will read). Its screen is part three; until then only a computer changes the mass, and a new block is at full mass.
+- Placeholder textures: `block/artificial_mass.png`, `block/artificial_mass_lit.png` (the generator's side, darkened and brightened).
+- Tests: `CCPeripheralGameTests.theArtificialMassIsAPeripheral`, `MassRulesTest`. Faults caught: redstone ignored, mass while dark, power not by the mass set.
+
+## G4, part two: gravity fields pull a vessel by its Artificial Mass blocks (2026-11-11)
+- `station/MassPull`, a new step of the ship layer (after the test black hole's pull, before the speed limit): every running mass block aboard a vessel is pushed where it stands by all the fields that reach it (`GravityFields.at`: every generator's, its own vessel's included, big asteroids' natural gravity, Dense Cores'), added up to no more than normal gravity, by its mass as set. A push off the centre of mass turns the vessel. A vessel without a running mass block is never touched; a mass block in the world does nothing.
+- `MassRules.impulse` is the pure maths; config `massKilograms` (10) is what a full block weighs to a field. Measured: a 5 x 5 iron deck with a generator and two mass blocks is 103 kg (about 3.7 a block) and gains 6.21 blocks a second each second in its own field, exactly as worked out.
+- The peripheral gains `getGravity()`: the gravity at the block, as shares of normal gravity along the world's axes.
+- The mass blocks loaded in each level are kept by `MassPull` (the block entity's `onLoad`, `setRemoved`, `onChunkUnloaded`), grouped by vessel once a tick.
+- Tests: `MassPullGameTests.fieldsPullAVesselByItsMassBlocksAndNoOther` (X 341_000 and 341_100; the push, no turn, a vessel without stays put, no push once the mass is set to nothing, the computer's reading), `aFastVesselDoesNotOutrunItsOwnField` (X 341_200; at 29 blocks a second it is pushed every tick), `MassRulesTest.aFieldPushesByTheWeightOfTheMassSet`. Faults caught: the layer's step removed, the mass setting ignored, the impulse's scale.
+- **Client check of Held bodies 6.1b (on `fcef5561`, not noted before):** on `scene frames`' 45 degree deck a Shuttle parked (`debug held`: "held by Frames deck, face up, by the hold rule", feet 1.463 above, standing), was drawn tilted with the deck inside its hit-box overlay, and `debug thrusters on` let it go. The four-view photo was too hard to read to confirm the nose's direction from pixels; the GameTest's numbers stand for that.
+
+## Known issues
+- **A drive has no top speed of its own.** A vessel's own generator pushes its own mass blocks for as long as both have power, so only the ships' speed limit stops it. Space Engineers is the same.
+- **One odd reading, not explained:** with `massKilograms` at 1,000 (a hundred times the default) the test deck hit the speed limit in a tick, and a second later `MassPull.pushed` read zero though both blocks were lit. At the default, and at 29 blocks a second, the push is there every tick (`aFastVesselDoesNotOutrunItsOwnField`). Worth a look if anyone raises the number that far.
+- No readout in the game shows what pushes a vessel yet (the goggles show the mass only); a computer's `getGravity` does.
+- The block is not an extension point: an addon's own block can't be pulled this way (see the ideas).
+
+## G4, part three: the Artificial Mass block's screen (2026-11-11)
+- A right-click opens a screen (`station/ArtificialMassMenu`, `client/screen/ArtificialMassScreen`, menu type `artificial_mass`): the mass on one row with a minus and a plus (5% a click, 25% a shift-click, kept to 0 up to 1), and under it whether it runs, its power and what it uses. Built as the Gravity Generator's is: no slots, the numbers from the client's own block entity, a press as a menu button, never for a spectator, closed for a player out of reach (Sable's check, so it works aboard a vessel).
+- The right-click's action-bar readout and its three lang lines are gone; the goggles still read the block out.
+- With this, G4 is built by its four answers: fields (every generator's, natural gravity, Dense Cores), the setting (screen, computer, redstone off), power (a base plus by the mass) and the price (dust and 1 Dense Core).
+- Tests: `MassPullGameTests.aScreenSetsTheMass` (X 341_300), `ArtificialMassMenuTest`. Faults caught: a spectator opening it, no reach check, the big step.
+- Full CI on `a58cafc0` (the fifth code merge): green in 1037 s; written into `HANDOFF.md`.
+- **Client check (2026-11-11, on `da58eec6`):** a right-click opened the screen in the test client; two clicks on minus read 90% and "Uses 41 FE a tick", an unpowered block read "Dark" in the caution colour, and `quick.sh gui` found both buttons with no overlaps.
+
+## Known issues
+- `StationGameTests.ourScreensStayOpenAboardAStation` has neither the Gravity Generator's screen nor this one aboard its test station; both use the same reach check as the three it has.
+- The screen does not show the gravity the block stands in (the client is not sent it); a computer's `getGravity` does.
+
+## Held bodies 6.1b, part three: a parked body points where its deck carries it (2026-11-11)
+- `Holds.parkedHeading` gives a parked big body's heading in the world from its ship's pose; `BodyTurning.of` answers with it first, so `BoxCollision`'s boxes, the box overlay and the thrust axes see the body where it stands on a ship that turns or tilts, whatever its view does.
+- Drawn the same way: `HeldClient.push` turns by the whole frame and `localLook` gives the parked yaw with no pitch, for the player's own body and anyone else's.
+- Let go, it keeps pointing where it stood (`BodyTurning.resume`) and turns to its view at its own rate, on the flying client and in what the server has heard.
+- `BodyHeading.of(rotation, nearYaw)` reads a turn back as yaw, pitch and roll (pure; `partWay` uses it).
+- Tests: `HeldPlayerGameTests.aParkedShuttlePointsWhereItsDeckCarriesIt` (14 boxes, corners equal on a deck tilted 20 and turned 35 degrees; the heading is heard at release), `BodyHeadingTest.aTurnReadsBackAsTheHeadingThatMakesIt`. Faults caught: `BodyTurning.of` ignoring the parked heading, no `resume` at release, a flipped up in `BodyHeading.of`.
+
+## Known issues: a parked body's heading (2026-11-11)
+- A parked body let go while its thrusters stay off (it drifts out of the field) snaps to its view: only a flying body turns from where it stood.
+- `BodyTurning.at` (the HUD's nose mark, the photo camera) still answers by the view for a parked body; the body's drawing does not use it while parked.
+- The heading is by the ship's pose this tick; between ticks the drawing uses the drawn pose, so the two can differ by a tick's turn on a fast-spinning ship.
+
+## Held bodies 6.1b, part two: X parks a Shuttle where it fits (2026-11-11)
+- **X switches any body's thrusters off** (the owner's briefing answer of 2026-11-11). `ThrusterFlight.hasSwitch` is true for every body; what legs or a Mag Boots module give is boots (`ThrusterFlight.hasBoots`), and `Holds.bootsOn` asks that. A body without legs reads "Thrusters: OFF. You drift, and gravity sets you down." and the key is named "Toggle Thrusters".
+- **The park rule** (`Holds.decide`, `parkLift`, `flat`, `hasBoxes`): a body with hit boxes whose thrusters are off, or that has no thrust, is parked (`Holds.holdParked`'s kind of hold) in a ship's plane field when its size class says `parks_aboard` and it fits whole: clear of the ship's blocks and the world's and inside the field, where it is or up to half a block higher. It falls to the deck and rides; X again lets it go and it flies. The fit is asked only at the take.
+- **`parks_aboard`** is a new optional field of `void_reclaimer:size_class` (false by default; true for the Shuttle), so the Frigate and the Titan are a data line each when their turn comes.
+- Tests: `HeldPlayerGameTests.aSwitchedOffShuttleParksWhereItFits` (not held flying, not among posts, parked where it fits, resting, let go switched on, a Ship never held), `FlightGameTests.aMechAndADroneSwitchTheirThrustersOff`, `MagBootsGameTests` (a bare Drone switches off and has no boots). Faults caught: `parks_aboard` false in the Shuttle's JSON, `fits` given no blocks, `hasSwitch` back to legs only.
+- Extension rule 7: `parks_aboard` is covered by the built-in Shuttle (true) and Ship (false) in the rule's GameTest; the test pack has no size class of its own with it.
+
+## Known issues: the park rule (2026-11-11)
+- The drawn body and `BoxCollision.boxes` keep the world heading the body was taken with: on a ship that turns, a parked Shuttle is drawn (and hits flying things) where it pointed, not where it stands. The next PR makes the heading follow the frame.
+- No GameTest covers a body at a field's edge (`parkLift`'s "inside the frame's plane fields" check); the unit test of `BigBoxes.fits` does.
+- Not looked at in a client yet.
+
+## Known issues: a Mech on the ring does not slow it (`ring-slow`, 2026-11-10)
+The owner's answer on the page "Next Phase Calls 11-10d" (`ring-slow`: confirm first; keep it if it is the push). Checked in the headless client. No code change.
+
+- **What was done:** `scene boots`, the ring's pig removed, a Mech preset in survival put two blocks from the ring's axis, thrusters switched off. The spin pushed it out and the hold rule took it at the rim ("held by Boots ring, face west, by the ship's spin").
+- **Result: it is not the push.** `debug spin` read 1.500 rad/s before the Mech was taken, at the moment it was taken, and for a further 50 seconds with it standing there, read every 4 seconds. The 1.35 of the earlier note did not come back, so nothing here confirms that a body boarding the ring costs it spin.
+- **So the earlier 1.35 is unexplained.** It may have come from a Mech flown into the ring with thrusters on (a body pushes vessels), which this check did not do. The pending question "Should a body standing in a spinning ring slow it?" has no case behind it for now: a held body standing on the rim did not slow it.
+- **Seen beside it:** the Mech came to rest in the ring's corner, 7.7 to 7.8 blocks from the axis and 37° off the face's up, and crept toward the middle of the face by about 0.01 block a second. `debug held` still reads a speed of 0.038 b/t into the face while it stands (the open note of 2026-11-10 had 0.018).
+- **The X key is fine.** The last check blamed X. Checked again on a fresh client: with a Mech in survival, X sets `thrusters_off` in the player's flight settings and X again clears it, although "RCS lock" (at a Helm only) and vanilla's "load toolbar" share the key. Why X did nothing in the earlier session is not known; the likeliest cause is a key sent before the world had settled.
+
+### Decisions pending (for the owner)
+- **A corner of the square ring holds a body 37° off the face.** It stands and stays, but it looks odd. Default: left as built (a round ring would not have corners).
+
+### Ideas for the owner
+- A debug command `debug thrusters on|off` would let a client check or a script switch a body's thrusters without a key, and would not depend on timing.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
