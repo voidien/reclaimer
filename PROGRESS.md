@@ -61,6 +61,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **Reset hooks for test statics:** `AeronauticsGameTests.EARLIER_RUNS_CLEARED` and the factory runs' flags are per-JVM state inside tests. A small `WarmRuns.onBegin(Runnable)` that tests register with would reset them in one place. Why: the next test that keeps a static will fail warm in the same puzzling way.
 - **`tools/gametest-warm.sh run SUITE FILTER --twice`:** run a filter twice in a row and say which tests passed once and failed the second time. Why: that is exactly how the three leftovers here were found, by hand.
 - A `hud_setup.txt` state `marks` (a station, a shell and a wreck near the player, turned to put them at one edge) would let the HUD sweep check marker labels in one command; today it is set up by hand.
+- **The top centre's lines and the map at the top right** (a known issue since UI 2.5): on a narrow screen a wide line can run under the Signal Mapper's map. The band could stop short of the map as it does of the dust meter (`HudSlots.topCentreBand`), but with a meter on the left and a map on the right a long line, such as a storm warning, would then be cut at GUI 320 wide. The choice is yours: cut the line, wrap it onto a second line, or move the map down. Not built.
+- A `debug still` command (or a `quick.sh hold`) that zeroes the test player's speed and holds it, for HUD sheets that need something in the crosshair.
+- The Station Anchor's Jade lines are long ("Left Shift + Right Button shows what it would gather"); shorter text would help at every size.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -340,6 +343,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The ThinkPad T14's next work:** on the "Stretch Calls 11-11" page both "the CC track" and "the workshop addons" were ticked; which comes first? Default: the CC track first (CC is a main pillar), the workshop addons after.
 - **Space Ball:** creative and commands only, no recipe, and no weight on a vessel it lands on, unless you say otherwise.
 - Marks stay put under Jade's box and only their labels move (taken alone: a mark that leaves its target misleads, and Jade's box can reach far down a small screen). Say so if marks should move too, as they do for the dust meter.
+- The limits for both boxes, taken alone: a box may take half the GUI's width or a third of its height; the goggles readout counts as 260 px wide. Both are constants (`OverlayFit.MAX_WIDTH`, `MAX_HEIGHT`, `GogglesFit.TYPICAL_WIDTH`). Say so if you want them tighter, looser, or in the client config.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2656,6 +2660,25 @@ The owner's answer on the "Stretch Calls 11-11" page: a warm GameTest run is lig
 ## Known issues
 - A label pushed under Jade's box at GUI 427 and 320 wide can land on Create's goggles tooltip beside the crosshair, which is Create's and claims nothing.
 - A mark (the 7 px shape) can still sit on Jade's box, by choice.
+
+## HUD: Create's goggles readout shrinks on a small screen (2026-11-11)
+- The second half of the owner's ask of 2026-11-11. On a GUI under 520 px wide at GUI scale 2 or more, Create's goggles readout is drawn a whole GUI-scale step or two smaller, about the crosshair (`client/hud/GogglesFit`: a scaled pose round the `create:goggle_info` layer between NeoForge's layer events; nothing of Create's is touched). The steps are `OverlayFit`'s, as for Jade's box.
+- Seen in the test client on the eight-size sheet, wearing goggles and looking at a Station Anchor: two thirds at 427x240, half at 320x240, sharp, beside the crosshair; full size at 640 wide and up. Half size at 480x270 is by the unit test only: the limit was moved after the sheet so the readout shrinks where Jade's box does.
+- `OverlayFitTest.theGogglesReadoutShrinksUnderGui520Wide`; one fault caught (a narrower usual width).
+
+## Known issues
+- The readout's real size is not known, so a short readout shrinks on a small GUI as a long one does.
+- At GUI scale 1 nothing shrinks: there is no sharp size under it.
+
+## HUD: Jade's box shrinks on a small screen (2026-11-11)
+- The owner's ask of 2026-11-11. A Jade box over half the GUI's width or a third of its height is drawn one or two whole GUI-scale steps smaller, about its centre line (`client/hud/OverlayFit`, used by `JadeClearance`). Whole steps only: the pixel font blurs at any other size. At GUI scale 1 nothing changes.
+- Seen in the test client on the eight-size sheet, looking at a Station Anchor (a box 285 GUI px wide): full size at GUI 640 wide and up, half size at 480x270 and 320x240 (GUI scale 2), two thirds at 427x240 (scale 3). Sharp, centred, the frame round the text.
+- `OverlayFitTest` (4 tests); two faults caught (the height limit dropped; a box that never fits left at full size).
+- Full CI ran on `21ef19e8`: green in 1032 s. `HANDOFF.md` has it, and the counter starts again at 1 with this PR.
+
+## Known issues
+- Jade's own "auto scale" still applies on top; the two multiply.
+- The test client's player drifts about 1.4 blocks a second in `vrtest` whatever the dampener says, which spoils a HUD sweep that needs a block in the crosshair; a barrier box with the block as one wall holds it. The cause was not looked for.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
