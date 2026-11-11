@@ -383,4 +383,17 @@ class FlightPhysicsTest {
         assertEquals(shuttle, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, shuttle), 1e-9, "a Shuttle's whole turn rate (it was held to 90)");
         assertEquals(perTick, FlightPhysics.rollPerTick(FlightPhysics.ROLL_SPEED, 2 * shuttle), 1e-9, "gyros past the roll speed add nothing");
     }
+
+    /** A Compact Gyro's roll speed adds to a small body's roll, up to twice the roll speed; a big body still rolls as it turns. */
+    @Test
+    void rollGyrosSpeedASmallBodysRollUpToTwiceTheRollSpeed() {
+        double free = Double.POSITIVE_INFINITY;
+        assertEquals(270.0 / 20, FlightPhysics.rollPerTick(180.0, 90.0, free), 1e-9, "one Compact Gyro on a Drone");
+        assertEquals(360.0 / 20, FlightPhysics.rollPerTick(180.0, 180.0, free), 1e-9, "two of them");
+        assertEquals(360.0 / 20, FlightPhysics.rollPerTick(180.0, 900.0, free), 1e-9, "no more than twice the roll speed");
+        assertEquals(180.0 / 20, FlightPhysics.rollPerTick(180.0, -50.0, free), 1e-9, "a datapack's negative roll speed slows nothing");
+        assertEquals(FlightPhysics.rollPerTick(180.0, free), FlightPhysics.rollPerTick(180.0, 0.0, free), 1e-9, "none is the old roll");
+        double titan = 15.0 / 20;
+        assertEquals(titan, FlightPhysics.rollPerTick(180.0, 90.0, titan), 1e-9, "a Titan still rolls as it turns");
+    }
 }

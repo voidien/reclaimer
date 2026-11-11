@@ -35,11 +35,12 @@ import net.minecraft.resources.ResourceKey;
  * @param dustCapacity   extra dust storage per kind from storage modules
  * @param stability      footing on solid ground
  * @param turnRate       rotation help
+ * @param rollBoost      degrees a second its gyros add to the roll of a body that turns freely
  * @param dysonSolar     what each Dyson tier adds to {@code solarRate}, as a share of it
  */
 public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank, float mass, float massBudget, int coreTier,
                         FlightStats flight, float energyUse, float energyCapacity, float solarRate, float maxHealth,
-                        float reach, float dustIntake, int rows, float dustCapacity, float stability, float turnRate, float dysonSolar) {
+                        float reach, float dustIntake, int rows, float dustCapacity, float stability, float turnRate, float rollBoost, float dysonSolar) {
     public static final int MAX_ROWS = 3;
     /** Handling lost per unit of overload (mass/budget - 1). */
     static final double HANDLING_PENALTY = 2.0;
@@ -74,6 +75,7 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
         int rows = 0;
         float stability = 0f;
         float turnRate = 0f;
+        float rollBoost = 0f;
         for (Installed<SectionStats> installed : sections) {
             SectionStats section = installed.stats();
             float e = installed.efficiency();
@@ -127,6 +129,7 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
             }
             if (module.stabiliser().isPresent()) {
                 turnRate += module.stabiliser().get().turnRate() * e;
+                rollBoost += module.stabiliser().get().rollSpeed() * e;
             }
         }
         mass = Math.max(mass, 0.01f);
@@ -139,7 +142,7 @@ public record BodyStats(ResourceKey<SizeClass> size, double scale, int sizeRank,
                 bySize * speedFactor / FlightStats.TICKS_PER_SECOND, sideBrake * handling, sideThrust * handling);
         return new BodyStats(sizeKey, size.scale(), size.rank(), mass, budget, coreTier, flight,
                 (float) (1.0 + ENERGY_PENALTY * overload), energyCapacity, solarRate, Math.max(MIN_HEALTH, health), reach,
-                intake, Math.min(MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate, dysonSolar);
+                intake, Math.min(MAX_ROWS, rows), (float) (dustCapacity * size.storageFactor()), stability, turnRate, rollBoost, dysonSolar);
     }
 
     /** How far over the budget: 0 within budget, 0.5 at 150% of it. */

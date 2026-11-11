@@ -118,6 +118,37 @@ public final class UtilityModuleGameTests {
         });
     }
 
+    /** A Drone and a Mech take a Compact Gyro and roll faster with it; a worn section takes some of that away again. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCompactGyroRollsASmallBodyFaster(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(192_800, 300, 8);
+        NaniteGameTests.inLoadedArea(helper, origin, 2, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            ItemStack gyro = new ItemStack(ModItems.COMPACT_GYRO.get());
+            for (ResourceKey<Chassis> chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH)) {
+                Bodies.store(player, Bodies.preset(chassis));
+                BodyView bare = Bodies.view(player);
+                BodyData.Mount mount = bare.mounts().stream().filter(found -> found.kind() == ModuleKind.UTILITY).findFirst().orElseThrow();
+                BodyData empty = bare.data().withModule(mount, ItemStack.EMPTY);
+                Bodies.store(player, empty);
+                helper.assertTrue(BodyRules.canInstallModule(Bodies.view(player), mount, gyro) == BodyRules.Check.OK,
+                        chassis + " won't take it: " + BodyRules.canInstallModule(Bodies.view(player), mount, gyro));
+                helper.assertTrue(Bodies.stats(player).rollBoost() == 0f, chassis + " has a roll boost of " + Bodies.stats(player).rollBoost() + " with no gyro");
+                double before = com.voidreclaimer.flight.ThrusterFlight.rollPerTick(player);
+                BodyData fitted = empty.withModule(mount, gyro);
+                Bodies.store(player, fitted);
+                helper.assertTrue(Math.abs(Bodies.stats(player).rollBoost() - 90f) < 1e-3f, chassis + " has a roll boost of " + Bodies.stats(player).rollBoost());
+                double after = com.voidreclaimer.flight.ThrusterFlight.rollPerTick(player);
+                helper.assertTrue(Math.abs(after - before * 1.5) < 1e-6, chassis + " rolled " + before + " a tick, and " + after + " with the gyro");
+                ItemStack section = fitted.section(mount.socket());
+                Bodies.store(player, fitted.withSection(mount.socket(), com.voidreclaimer.body.Wear.withCondition(section, 0f)));
+                helper.assertTrue(Bodies.stats(player).rollBoost() < 90f, "a worn section took nothing off");
+            }
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     /** A big body turns faster with one, a worn section takes that away again, and it won't go on a Mech. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aGyroStabiliserTurnsABigBodyFaster(GameTestHelper helper) {

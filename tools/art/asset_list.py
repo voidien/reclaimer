@@ -115,6 +115,7 @@ item(G, 'ion_drive', 'slim andesite drive with a violet glow at a narrow nozzle'
 item(G, 'mining_laser', 'long andesite barrel on a brass mount with a red glow at the muzzle')
 item(G, 'repair_arm', 'jointed brass arm ending in a small welding tip with a cyan spark')
 item(G, 'ion_shield_upgrade', 'small brass ring with a cyan coil set in it and four copper contact pins')
+item(G, 'compact_gyro', 'tiny brass gimbal ring with a small steel flywheel and one cyan pin light')
 item(G, 'gyro_stabiliser', 'squat brass gimbal ring with a spinning steel flywheel in its middle')
 item(G, 'ion_shielding', 'thin brass cage around a glowing cyan coil, with a copper earth strap')
 item(G, 'signal_mapper', 'small brass slate with a glowing cyan grid and three bright dots on it')

@@ -56,6 +56,8 @@ public class ModuleItem extends Item {
                 .withStyle(ChatFormatting.GRAY)));
         stats.stabiliser().ifPresent(s -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.stabiliser", fmt(s.turnRate()))
                 .withStyle(ChatFormatting.GRAY)));
+        stats.stabiliser().filter(s -> s.rollSpeed() > 0f).ifPresent(s -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.stabiliser_roll",
+                fmt(s.rollSpeed())).withStyle(ChatFormatting.GRAY)));
         stats.ionShield().ifPresent(s -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.ion_shield", fmt(s.share() * 100f))
                 .withStyle(ChatFormatting.GRAY)));
         stats.airFilter().ifPresent(f -> tooltip.add(Component.translatable("tooltip.void_reclaimer.module.air_filter", f.secondsPerItem() / 60)

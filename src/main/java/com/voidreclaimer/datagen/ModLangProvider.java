@@ -1579,6 +1579,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_arm.nothing", "Repair Arm: nothing worn here.");
         add(ModItems.DEFLECTOR.get(), "Deflector");
         add(ModItems.GYRO_STABILISER.get(), "Gyro Stabiliser");
+        add(ModItems.COMPACT_GYRO.get(), "Compact Gyro");
         add(ModItems.ION_SHIELDING.get(), "Ion Shielding");
         add(ModItems.TOXIC_AIR_FILTER.get(), "Toxic Air Filter");
         add(ModItems.ION_SHIELD_UPGRADE.get(), "Ion Shield Upgrade");
@@ -1610,6 +1611,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.module.plating", "+%s health");
         add("tooltip.void_reclaimer.module.afterburner", "Hold sprint: top speed ×%s for %s s · cools in %s s · %s energy/s");
         add("tooltip.void_reclaimer.module.stabiliser", "Turn rate +%s");
+        add("tooltip.void_reclaimer.module.stabiliser_roll", "Roll +%s° a second on a Drone or Mech");
         add("tooltip.void_reclaimer.module.ion_shield", "Keeps %s%% of an ion storm off a link to this body");
         add("tooltip.void_reclaimer.module.air_filter", "Keeps bad air out · one filter lasts %s minutes");
         add("tooltip.void_reclaimer.module.deflector", "Stops debris rocks · %s energy each");
@@ -1999,6 +2001,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.repair_arm", "A tool that mends the most worn section of a shell of yours you point it at, or else of your own body, one a use, for what the Body tab charges. It is the only way to mend a shell's parts without flying it.");
         add("replicator.void_reclaimer.description.storm_scanner", "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.");
         add("replicator.void_reclaimer.description.deflector", "Stops debris rocks for energy, until there is none left to pay. Goes in a utility mount, on a Mech or larger, and needs a Core Mk II.");
+        add("replicator.void_reclaimer.description.compact_gyro", "A Drone or Mech rolls half as fast again. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.mag_boots", "Switch your thrusters off and the boots hold you to iron, hull and other magnetic blocks, on a moving vessel too. A jump lets go. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");

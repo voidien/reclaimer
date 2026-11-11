@@ -340,12 +340,19 @@ public record ModuleStats(ModuleKind kind, int tier, float mass, Optional<Resour
     /**
      * Helps a body turn, as a section's own turn rate does.
      *
-     * @param turnRate adds to the body's turn rate, and fades with the wear of the section holding it
+     * @param turnRate  adds to the body's turn rate, and fades with the wear of the section holding it
+     * @param rollSpeed degrees a second it adds to the roll of a body that turns freely (a Drone, a Mech), fading the same way; a big
+     *                  body rolls as it turns, so there only the turn rate counts
      */
-    public record Stabiliser(float turnRate) {
+    public record Stabiliser(float turnRate, float rollSpeed) {
         public static final Codec<Stabiliser> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.FLOAT.fieldOf("turn_rate").forGetter(Stabiliser::turnRate)
+                Codec.FLOAT.fieldOf("turn_rate").forGetter(Stabiliser::turnRate),
+                Codec.FLOAT.optionalFieldOf("roll_speed", 0f).forGetter(Stabiliser::rollSpeed)
         ).apply(instance, Stabiliser::new));
+
+        public Stabiliser(float turnRate) {
+            this(turnRate, 0f);
+        }
     }
 
     /**
