@@ -169,6 +169,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.RICH_ASTEROID_ICE.get());
                 output.accept(ModItems.RICH_ASTEROID_CARBON.get());
                 output.accept(ModItems.RICH_ASTEROID_METALLIC.get());
+                output.accept(ModItems.DENSE_CORE.get());
                 for (var material : ModMaterials.ALL) {
                     output.accept(material.item().get());
                 }

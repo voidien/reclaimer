@@ -353,6 +353,8 @@ for k, d in {'silicate': 'sandy tan', 'ice': 'pale cyan', 'carbon': 'dark grey-v
     block('rich_asteroid_' + k, 'block/rich_asteroid_%s.png' % k,
           d + ' space rock packed with bright crystal clusters of the same colour',
           notes='A rich vein: a denser, brighter cousin of asteroid_%s.' % k)
+block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
+      notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [
     ('chemical_thruster_side', 'steel thruster casing with copper fuel lines'),
     ('chemical_thruster_back', 'steel back plate with a fuel pipe inlet and four bolts'),

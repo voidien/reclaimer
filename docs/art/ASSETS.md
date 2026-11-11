@@ -90,14 +90,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 29 | 4 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 133 | 122 | 0 | 3 | 8 | 0 |
+| Blocks | 134 | 123 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
 | Body models (GeckoLib) | 54 | 0 | 0 | 49 | 5 | 0 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 |
 | Body skins (GeckoLib) | 108 | 23 | 0 | 80 | 5 | 0 |
-| Missing module models | 28 | 0 | 28 | 0 | 0 | 0 |
+| Missing module models | 29 | 0 | 29 | 0 | 0 | 0 |
 | Entity and block models (GeckoLib) | 9 | 3 | 0 | 0 | 0 | 6 |
 | Future phases | 13 | 0 | 13 | 0 | 0 | 0 |
 
@@ -281,7 +281,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (133)
+### Blocks (134)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -379,6 +379,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | rich_asteroid_ice | `block/rich_asteroid_ice.png` | 16x16 | yes | placeholder | pale cyan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_ice. |
 | rich_asteroid_carbon | `block/rich_asteroid_carbon.png` | 16x16 | yes | placeholder | dark grey-violet space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_carbon. |
 | rich_asteroid_metallic | `block/rich_asteroid_metallic.png` | 16x16 | yes | placeholder | silver-grey space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_metallic. |
+| dense_core | `block/dense_core.png` | 16x16 | yes | placeholder | very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth | The heavy heart of a big asteroid; it glows a little. |
 | chemical_thruster_side | `block/chemical_thruster_side.png` | 16x16 | no | placeholder | steel thruster casing with copper fuel lines |  |
 | chemical_thruster_back | `block/chemical_thruster_back.png` | 16x16 | no | placeholder | steel back plate with a fuel pipe inlet and four bolts |  |
 | chemical_thruster_nozzle | `block/chemical_thruster_nozzle.png` | 16x16 | no | placeholder | dark round thruster bell seen end on, an orange glow in its throat |  |
@@ -537,7 +538,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Missing module models (28)
+### Missing module models (29)
 
 | Model | File | Texture | Status | Prompt | Bones to keep |
 |---|---|---|---|---|---|
@@ -564,6 +565,7 @@ All 80 come from art drop 1 and are UV-mapped to their models. If you regenerate
 | hull_plating_mk3 | `geo/module/hull_plating_mk3.geo.json` | 64x64 tex | missing | thick dark layered armour plate with cyan seams; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | afterburner | `geo/module/afterburner.geo.json` | 64x64 tex | missing | short flared brass nozzle with an orange glow in its throat; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | uplink_module | `geo/module/uplink_module.geo.json` | 64x64 tex | missing | squat andesite box with a small brass dish on top and one cyan signal lamp; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
+| mag_boots | `geo/module/mag_boots.geo.json` | 64x64 tex | missing | mag_boots; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | landing_module | `geo/module/landing_module.geo.json` | 64x64 tex | missing | stubby andesite landing strut with a brass foot and a small downward vent; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | deflector | `geo/module/deflector.geo.json` | 64x64 tex | missing | small dished steel emitter with a cyan ring and a faint shield glow; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |
 | toxic_air_filter | `geo/module/toxic_air_filter.geo.json` | 64x64 tex | missing | small brass respirator housing with a slotted grille and a green-tinted glass eye; small module that mounts on a robot body, boxy Minecraft-style model | `<id>`, `<id>_mount`, own parts |

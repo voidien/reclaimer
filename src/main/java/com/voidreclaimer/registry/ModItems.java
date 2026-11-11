@@ -348,6 +348,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RICH_ASTEROID_ICE = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_ICE);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_CARBON = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_CARBON);
     public static final DeferredItem<BlockItem> RICH_ASTEROID_METALLIC = ITEMS.registerSimpleBlockItem(ModBlocks.RICH_ASTEROID_METALLIC);
+    public static final DeferredItem<BlockItem> DENSE_CORE = ITEMS.registerSimpleBlockItem(ModBlocks.DENSE_CORE);
     public static final DeferredItem<BlockItem> ELECTROLYZER = ITEMS.registerSimpleBlockItem(ModBlocks.ELECTROLYZER);
     public static final DeferredItem<BlockItem> SPINNER = ITEMS.registerSimpleBlockItem(ModBlocks.SPINNER);
     public static final DeferredItem<BlockItem> CLOUD_SIPHON = ITEMS.registerSimpleBlockItem(ModBlocks.CLOUD_SIPHON);

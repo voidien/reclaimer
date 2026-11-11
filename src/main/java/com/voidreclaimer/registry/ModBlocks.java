@@ -379,6 +379,11 @@ public final class ModBlocks {
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_CARBON = asteroid("rich_asteroid_carbon", DustKinds.CARBON, MapColor.COLOR_BLACK);
     public static final DeferredBlock<AsteroidBlock> RICH_ASTEROID_METALLIC = asteroid("rich_asteroid_metallic", DustKinds.METALLIC, MapColor.RAW_IRON);
 
+    /** The heavy middle of a big asteroid; placed, it makes a small field of its own. Any tool or a bare hand breaks it, slowly. */
+    public static final DeferredBlock<com.voidreclaimer.asteroid.DenseCoreBlock> DENSE_CORE = BLOCKS.registerBlock("dense_core",
+            com.voidreclaimer.asteroid.DenseCoreBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(8.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).lightLevel(state -> 3));
+
     /** SU-driven machines of the nebula chains. Their stress impact is registered in {@code MachineSetup}. */
     public static final DeferredBlock<com.voidreclaimer.machine.MachineBlock<com.voidreclaimer.machine.ElectrolyzerBlockEntity>> ELECTROLYZER =
             BLOCKS.registerBlock("electrolyzer", properties -> new com.voidreclaimer.machine.MachineBlock<>(properties,
