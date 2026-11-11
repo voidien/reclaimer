@@ -103,6 +103,12 @@ neoForge {
             // real stop, as CI does on main (GameTestChunkSaveMixin).
             systemProperty 'void_reclaimer.gametestSkipChunkSaves', (!project.hasProperty('gametestChunkSaves')).toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // ./gradlew runGameTestServer -PgametestWarm: the server waits for requests and stays up (tools/gametest-warm.sh), with a debug
+            // port so changed classes can be pushed into it. For iterating only.
+            if (project.hasProperty('gametestWarm')) {
+                systemProperty 'void_reclaimer.gametestWarm', 'true'
+                jvmArgument '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5006'
+            }
             // ./gradlew runGameTestServer -PgametestFilter=ZeroGMining (class or test name, comma-separated)
             if (project.hasProperty('gametestFilter')) {
                 systemProperty 'void_reclaimer.gametestFilter', project.property('gametestFilter')
@@ -127,6 +133,12 @@ neoForge {
             jvmArgument '-XX:+ExitOnOutOfMemoryError'
             systemProperty 'void_reclaimer.gametestSkipChunkSaves', (!project.hasProperty('gametestChunkSaves')).toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id + '_aero'
+            // ./gradlew runGameTestAeronautics -PgametestWarm: the server waits for requests and stays up (tools/gametest-warm.sh), with a debug
+            // port so changed classes can be pushed into it. For iterating only.
+            if (project.hasProperty('gametestWarm')) {
+                systemProperty 'void_reclaimer.gametestWarm', 'true'
+                jvmArgument '-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:5007'
+            }
             // ./gradlew runGameTestAeronautics -PgametestFilter=theHoldsStop (same filter as runGameTestServer)
             if (project.hasProperty('gametestFilter')) {
                 systemProperty 'void_reclaimer.gametestFilter', project.property('gametestFilter')

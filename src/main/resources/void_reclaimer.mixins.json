@@ -21,6 +21,7 @@
     "GameTestBatchChunkMixin",
     "GameTestChunkSaveMixin",
     "GameTestQuickExitMixin",
+    "GameTestWarmMixin",
     "GameTestTimeMixin",
     "InventoryLockMixin",
     "SlotLockMixin",
