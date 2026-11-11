@@ -64,4 +64,18 @@ class KeepOutTest {
         assertEquals(60, y, "under the label that is under the meter");
         assertEquals(45, label(2, 10, 70, false, List.of(), List.of(METER)), "with no labels it is the plain keep-out");
     }
+
+    @Test
+    void aLabelsOnlyBoxMovesLabelsAndLeavesMarksAlone() {
+        int[] meter = {0, 0, 80, 40};
+        int[] jade = {100, 0, 220, 60};
+        List<KeepOut.Claim> claims = List.of(new KeepOut.Claim(meter, 1000, false), new KeepOut.Claim(jade, 1000, true),
+                new KeepOut.Claim(new int[] {0, 100, 50, 150}, 800, true));
+        List<int[]> forMarks = KeepOut.fresh(claims, 1100, 150, false);
+        List<int[]> forLabels = KeepOut.fresh(claims, 1100, 150, true);
+        assertEquals(1, forMarks.size(), "a mark keeps out of the meter only");
+        assertEquals(2, forLabels.size(), "a label keeps out of Jade's box too, and of nothing that stopped drawing");
+        assertEquals(20, KeepOut.below(150, 20, 9, 9, forMarks, 1), "a mark over Jade's box stays on its target");
+        assertEquals(61, KeepOut.label(150, 20, 60, true, List.of(), forLabels, 10, 9), "its label goes under the box");
+    }
 }

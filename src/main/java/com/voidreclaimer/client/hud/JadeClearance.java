@@ -18,6 +18,8 @@ public final class JadeClearance {
             Rect2i at = rect.rect;
             int y = TopCentreLayer.below(at.getX(), at.getY(), at.getWidth(), at.getHeight(), graphics.guiWidth());
             at.setY(KeepOut.below(at.getX(), y, at.getWidth(), at.getHeight(), HudKeepOut.rects(), 2));
+            // The marks' labels go under the box in their turn; the marks stay on their targets.
+            HudKeepOut.claimForLabels("jade", graphics, at.getX(), at.getY(), at.getX() + at.getWidth(), at.getY() + at.getHeight());
             // False draws the box; true would cancel it.
             return false;
         });
