@@ -80,6 +80,10 @@ if [ -z "${VR_KEEP_WORLD:-}" ] && [ -d "$dir/world" ]; then
   find "$dir/world" -type d -name sublevels -prune -exec rm -rf {} +
   find "$dir/world" -type f \( -name 'sable_sub_level_*.dat' -o -name void_reclaimer_ship_speeds.dat -o -name aeronautics_unloaded_balloons.dat \) -delete
 fi
+# The mod's config too: a toml written under an older default keeps the old number for ever (massKilograms stayed 1000 after the default
+# became 10), and a test that failed between setting a value and putting it back left it for the next run. CI's checkout has no config,
+# so every value there is the default: the same here. A restart test's second half keeps what its first half set.
+[ -n "${VR_KEEP_WORLD:-}" ] || rm -f "$dir/config/void_reclaimer-common.toml"
 : > "$log"
 args=()
 [ -n "$filter" ] && args+=(-PgametestFilter="$filter")
