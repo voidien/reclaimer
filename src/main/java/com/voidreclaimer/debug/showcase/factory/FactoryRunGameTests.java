@@ -110,7 +110,11 @@ public final class FactoryRunGameTests {
                     DeployerApplicationRecipe recipe = (DeployerApplicationRecipe) first(site, AllRecipeTypes.DEPLOYING.getType()).value();
                     items(site, 2, 3, 2).insertItem(0, recipe.getRequiredHeldItem().getItems()[0].copyWithCount(1), false);
                 }),
-                new Run("assembly", 900, FactoryRunGameTests::startAssembly, site -> {
+                new Run("assembly", 900, site -> {
+                    // The runs are made once for a server, and a warm server runs this one again: nothing is on the new room's belt.
+                    onBelt[0] = false;
+                    startAssembly(site);
+                }, site -> {
                     SequencedAssemblyRecipe recipe = AssemblyExhibit.recipe(level(site));
                     if (!onBelt[0]) {
                         onBelt[0] = putOnBelt(site, recipe);

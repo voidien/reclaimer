@@ -95,7 +95,7 @@ abstract class GameTestWarmMixin {
             ci.cancel();
             return;
         }
-        WarmRuns.begin();
+        WarmRuns.begin(server);
         testBatches = new ArrayList<>(GameTestBatchFactory.fromTestFunction(void_reclaimer$picked, server.overworld()));
         testTracker = null;
         void_reclaimer$idle = false;

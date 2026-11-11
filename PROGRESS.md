@@ -58,6 +58,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **An event as a gravity field is built**, so an addon can change or cancel one (a zone that switches gravity off, a suit that ignores weak fields). Nothing fires there today.
 - **A reset hook for per-session static state** (`WarmRuns.onClean(Runnable)`, or reuse of whatever clears it at server stop): the three tests above would then pass warm, and the same hook would show which statics a real server restart depends on. Small; worth it only if warm false failures become a nuisance.
 - **Fault checks on the warm GameTest server** (`tools/fault.py --warm`): a baseline warm run that must pass, the fault swapped in, a run that must fail, the code swapped back; about 8 s a fault against 30 s cold, falling back to cold when the change cannot be swapped. Not built: the owner's answer keeps warm runs to iterating, and a fault check is proof for a merge. Worth a yes or no.
+- **Reset hooks for test statics:** `AeronauticsGameTests.EARLIER_RUNS_CLEARED` and the factory runs' flags are per-JVM state inside tests. A small `WarmRuns.onBegin(Runnable)` that tests register with would reset them in one place. Why: the next test that keeps a static will fail warm in the same puzzling way.
+- **`tools/gametest-warm.sh run SUITE FILTER --twice`:** run a filter twice in a row and say which tests passed once and failed the second time. Why: that is exactly how the three leftovers here were found, by hand.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -332,6 +334,10 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **GitHub is back (the owner, 2026-11-11): mirror from the forge and run CI there?** Asked mid-stretch; nothing was done, because the `reclaimer-guard` mod still refuses every command that names GitHub. Waiting on the owner: (1) lift the guard's GitHub rule; (2) how the mirror runs: the forge's own push mirror with a GitHub token (my lean), or a push step in `tools/land.sh`; (3) what is mirrored: `main` and tags only (my lean), or every branch. Before the first push, compare GitHub's `main` (stopped at #500 or #501 on 2026-11-03) with ours and say if it must be forced. If the repo is private, mind the Actions minutes: three jobs a run. Once green there, rule 8's local full CI every fifth merge could go, `tools/ci-local.sh` staying as the fallback. The memory `github-suspended-2026-11-03` and `HANDOFF.md`'s "no GitHub calls" stay as they are until the guard is lifted.
 - **The T14's part** (asked with it): my estimate was 10 to 15% from GitHub CI alone, and up to about 1.5 times the throughput if the T14 runs its own track with its own decisions page, rather than acting as a test runner for this machine. The owner has not answered.
 - **The mass block's goggles line shows strength only** ("Gravity here 100%"), not which way it pulls, and on a client it is up to a second old. Default taken: strength only; the direction is in `debug mass` and CC's `getGravity`. The block's screen does not show it. Say if the screen should, or if the line should name a direction.
+- **The event fires every tick for every source, on both sides, and nothing is remembered between ticks.** Fields are already built anew each tick, so this was the smallest change, and with no listener it costs one empty post a source. If addons turn out to do slow work in it, the answer could be asked once a second and kept, as `ShipSpeedLimitEvent` is. Natural asteroid gravity fires no event; say if it should.
+- **An addon's pulled mass is held to 0..1 of an Artificial Mass block** (`MassPull.held`), as the block's own setting is, so one addon block can never outweigh ours; a heavier pull takes more blocks. Say if an addon block should be allowed more (a config cap, for example).
+- **The ThinkPad T14's next work:** on the "Stretch Calls 11-11" page both "the CC track" and "the workshop addons" were ticked; which comes first? Default: the CC track first (CC is a main pillar), the workshop addons after.
+- **Space Ball:** creative and commands only, no recipe, and no weight on a vessel it lands on, unless you say otherwise.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2553,6 +2559,82 @@ The third of three debug aids the owner asked for on 2026-11-11. The two decks' 
 
 ## Goggles: the gravity an Artificial Mass block stands in (2026-11-11)
 The second of three debug aids the owner asked for on 2026-11-11. The mass block's goggles (and Jade) gain a line, "Gravity here 100%": how strong the gravity where it stands is, as a share of normal gravity, whether it runs or not, so a builder sees a gravity drive work without a computer. The server reads it exactly as the pull does (`MassPull.felt`) and sends it in the block's update tag (`gravity`, in hundredths), once a second and only when it or the stored energy changed; it is never saved. Tested inside `fieldsPullAVesselByItsMassBlocksAndNoOther` (the line reads 100% on a deck in its own field, a client-side copy loaded from the update tag has 100, the saved tag has no `gravity`). Two faults caught (the tag sent with 0, the line drawn with 0). Seen in the client: a mass block set in the world inside `scene frames`' tilted deck field reads "Gravity here 100%" in the goggles and in Jade, and `debug mass` lists it with gravity (0.00, -0.71, -0.71), which is also the first look at `debug mass` in a client. Full CI ran before this PR: green on `cdce6b7d` in 1038 s.
+
+## `debug hold <targets> park` (2026-11-11)
+The owner's yes on the "Stretch Calls 11-11" page: a debug command that parks a body without the thruster switch or a deck's field.
+
+- `ModCommands`: `debug hold <targets> park` calls `Holds.holdParked` in the nearest ship's frame, up being the ship's up, at normal gravity. It says "Parked N".
+- It does not ask whether the size class parks or whether the body fits, so a Ship or Titan can be seen parked before the rule allows it.
+- `HeldPlayerGameTests.debugHoldParkParksABigBody`; fault-checked by sending `park` down the plain hold.
+- Listed in `docs/debug-commands.md`.
+- This is the fifth code merge since the last full CI: the full run on `main` follows it.
+
+## `tools/fault.py --warm` (2026-11-11)
+The owner's yes on the "Stretch Calls 11-11" page: a fault check on the warm GameTest server, for iterating only.
+
+- `tools/fault.py --warm "main FILTER" FILE OLD NEW ...` sends `main` and `aero` faults to `tools/gametest-warm.sh run`; `unit` and `restart` faults in the same list run cold as before.
+- It refuses, before anything runs, when no warm server is up or when a fault is not a class under `src/main/java` (a mixin, a data file, generated JSON): a running server takes only a changed method body. A fault the server then cannot swap in "proved nothing" (exit 3).
+- After each fault the files are put back as always, and `tools/gametest-warm.sh swap` (new: compile and swap, run nothing) puts the good classes back into the server. If that fails it says to stop and start the server.
+- It prints that the fault check before a ship is run cold. `tools/ship.sh` and `tools/verify.sh` are unchanged.
+- `tools/test_fault.py` covers which faults go warm and which files are refused.
+- Tried on a real warm server (2026-11-11): a doubled `MassRules.impulse` was caught by two `MassPull` tests in seconds, and the next warm run of the class passed again, so the swap back works.
+
+## `GravityFieldEvent`: an addon can change or cancel a gravity field (2026-11-11)
+The owner's yes on the "Stretch Calls 11-11" page: an event fired as a gravity field is built.
+
+- `api.event.GravityFieldEvent` (cancellable): level, source block entity, ship id or null, and the field as `GravitySource.Made`, which `setMade` replaces. Posted from `GravityFields.build` for every source that makes a field, after the checks that its ship is there; the result is held to a generator's limits as before.
+- A handler that throws is logged once per place thrown and the source keeps its own field.
+- `GravityGameTests.aListenerChangesOrCancelsAFieldAsItIsMade` with a listener in `TestEventListeners` (it answers only for the source at `FIELD_AT`).
+- `docs/design/extension-points.md` has the row.
+
+## `api.gravity.PulledMass`: an addon's block can be a pulled mass (2026-11-11)
+The owner's yes on the "Stretch Calls 11-11" page: a pulled-mass interface in `api.gravity`, like `GravitySource`.
+
+- `api.gravity.PulledMass`: `pulledMass()` plus the static `add` and `remove`. `MassPull` keeps and pushes any block entity that implements it; `ArtificialMassBlockEntity` is now one of them and nothing else about it changed.
+- `debug mass` lists an addon's mass with its pulled mass ("running" while it has any).
+- `MassPullGameTests.anAddonsPulledMassPullsItsVesselHeldToOneBlock`: an unplaced test block entity aboard a deck, through the API alone.
+- `docs/design/extension-points.md` has the row; `station.MassPull` joins the classes the api reaches (in method bodies only, so an addon compiles).
+
+## The Artificial Mass screen shows "Gravity here N%" (2026-11-11)
+The owner's answer on the "Stretch Calls 11-11" page: the goggles' line is on the block's own screen too.
+
+- `ArtificialMassScreen`: a fourth line under the state, from the same synced `gravityPercent()` and the same lang key as the goggles; the panel is 11 pixels taller (95).
+- Like the goggles' line it can be up to a second old on a client.
+- Client-only; seen in the test client inside a deck's field in `scene frames` ("Gravity here 100%", the same as the goggles' panel beside it); the panel has no overlaps (`quick.sh gui`). No automated test: the number's sync is covered by `MassPullGameTests`.
+
+## Artificial Mass costs two Dense Cores (2026-11-11)
+The owner's answer on the "Stretch Calls 11-11" page: the Artificial Mass block's Replicator recipe takes two Dense Cores, not one.
+Its dust (120 / 40 / 20 / 40), time and milestone are unchanged. The Replicator's description says "two Dense Cores".
+
+- `ModRecipeProvider` (`replicator/artificial_mass`), the generated recipe and `docs/recipes.md`.
+- `ArtificialMassRecipeTest` reads the generated recipe; fault-checked by putting the count back to 1 in the generated JSON.
+- `docs/design/world-and-dust.md` states the price.
+
+## The warm server resets what a stop resets (2026-11-11)
+The owner's yes on the "Stretch Calls 11-11" page: make the three tests that failed on a second warm run pass. All three do, and both whole suites now pass run after run on one warm server (main twice, 149 s and 133 s; aero three times; before, aero failed four tests on its second run).
+
+- **Per-session state:** as each warm run begins, `WarmRuns.reset` calls every listener of the server's stop in the mod (the 15 classes in `WarmRuns.SESSION_STATE`: `Outboxes`, `Links`, `Stations`, `ShipCrash` and the rest) with an event made on the spot. The event is never posted, so Sable and Create hear of no stop. `WarmRunsTest.everyListenerOfTheServersStopIsResetBetweenWarmRuns` fails when a class gains such a listener and is not listed. This is what `anOutboxLoadsTheChunkItsShellIsIn` needed (`Outboxes.SETTLED`); checked with `tools/fault.py --warm`: without the call the test fails on its second run.
+- **Ships left unloaded:** a ship whose chunks unloaded before its run ended was not there to be removed, and Sable brought it back with its chunks in the next run, where it shaded a player (`aShipsHullShadesABodyFromTheSun`, "no sun in the open") or held another test's ship name. `WarmRuns` now marks each ship with the run it was first seen in and removes one from an earlier run as soon as it is back. `aShipsHullShadesABodyFromTheSun` also removes its hull at its end, as every ship test should.
+- **`factory_run_assembly`** failed for a reason of its own: a flag in its generator's closure, set once for the server. The run now clears it when it starts.
+- No production code changed: `WarmRuns`, its mixin's one call, two tests and the docs (`gametest` skill, `docs/testing.md`, `docs/debug-commands.md`).
+
+## Known issues: the warm GameTest server (2026-11-11)
+- A ship from an earlier run can be in the world for one tick before it is removed; a test that looks for ships in that tick could see it. Not seen in seven whole-suite runs.
+- Statics with no stop listener, saved level data and a test's own statics are still not reset. A warm failure is still confirmed cold.
+
+## Space Ball: a plan (2026-11-11)
+The owner's "Yes, plan it" ("Just a small test toy and debug tool"): the plan is at the end of `docs/design/plans.md`, in three steps (the entity, `debug ball`, GameTests). Nothing is built.
+
+## The warm server's weight (2026-11-11)
+The owner's answer on the "Stretch Calls 11-11" page: a warm GameTest run is light while it only runs tests, heavy when it has to compile first.
+
+- `tools/gametest-warm.sh` takes its own lock. `run` and `swap` take the light lock (`tools/light.sh`'s) when no source, resource or build file is newer than the last compile for that server, and skip Gradle; otherwise they take the heavy lock (`tools/heavy.sh`) and compile. `start` takes the heavy lock while the server comes up; the lock is free again once it waits for requests.
+- `tools/gametest-warm.sh weight [main|aero]` prints which lock a run would take now.
+- `tools/heavy.sh` gives its command `VR_HEAVY_HELD=1`, so the script wrapped in it does not wait for the lock it is under.
+- A source edited while a light run waited for the light lock ends the run with "run it again" rather than compiling under the wrong lock.
+- `tools/test_warm_weight.sh` (in `tools/verify.sh`) runs a copy of the script in a made-up checkout: what is light, what is heavy, and which lock each asks for.
+- The guard is untouched: it still refuses to start another heavy job while a warm server is up.
+- Tried on a real server (2026-11-11): `start` 13 s under the heavy lock; a run with nothing changed was light, 2 s; after a touched source it was heavy, 4 s with the compile, and light again after.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
