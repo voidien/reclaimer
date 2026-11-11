@@ -29,6 +29,8 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
     private static final String MASS = "mass";
     /** In the update tag only: the gravity where it stands, for a client's goggles. Never saved. */
     private static final String GRAVITY = "gravity";
+    /** In the update tag only: which of the block's faces the gravity pulls toward, for a client's goggles. Never saved. */
+    private static final String PULL_FACE = "pull_face";
 
     private final IEnergyStorage energy = new Energy();
     private int stored;
@@ -37,6 +39,8 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
     private int sent = -1;
     /** On a client, the gravity where it stands as last sent, in hundredths of normal gravity. */
     private int gravitySent;
+    /** On a client, the face the gravity pulls toward as last sent (a {@link net.minecraft.core.Direction} index), or -1 for none. */
+    private int faceSent = -1;
 
     public ArtificialMassBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ARTIFICIAL_MASS.get(), pos, state);
@@ -90,6 +94,29 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         return gravitySent;
     }
 
+    /**
+     * Which of the block's own faces the gravity where it stands pulls toward (the owner's answer of 2026-11-11: the goggles say which
+     * way it pulls), or null where it is too weak to show as 1%. Aboard a vessel that is a face in the vessel's own grid, since the
+     * reader stands on its deck; in the world it is the compass. On a client, what the server last sent.
+     */
+    @javax.annotation.Nullable
+    public net.minecraft.core.Direction pullFace() {
+        if (!(level instanceof ServerLevel server)) {
+            return faceSent < 0 ? null : net.minecraft.core.Direction.from3DDataValue(faceSent);
+        }
+        var ship = Ships.shipAt(server, worldPosition);
+        net.minecraft.world.phys.Vec3 pull = MassPull.felt(server, ship, this);
+        if (pull.length() / com.voidreclaimer.space.GravityField.NORMAL < 0.005) {
+            return null;
+        }
+        if (ship != null) {
+            // Turned into the vessel's grid by its pose: the difference of two places a pull apart.
+            net.minecraft.world.phys.Vec3 at = ship.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.atCenterOf(worldPosition));
+            pull = ship.logicalPose().transformPositionInverse(at.add(pull)).subtract(ship.logicalPose().transformPositionInverse(at));
+        }
+        return net.minecraft.core.Direction.getNearest(pull.x, pull.y, pull.z);
+    }
+
     /** Sets the mass, kept to 0 up to 1; returns what it was set to. */
     public double setMass(double asked) {
         double next = MassRules.mass(asked);
@@ -128,8 +155,9 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
             level.setBlock(pos, state.setValue(ArtificialMassBlock.LIT, runs), Block.UPDATE_ALL);
         }
         if (level.getGameTime() % 20 == 0 && !Ships.lingering((ServerLevel) level, pos)) {
-            // The stored energy in hundreds and the gravity in hundredths, as one number: either changing sends the block again.
-            int shown = mass.stored / 100 * 1000 + mass.gravityPercent();
+            // The stored energy in hundreds, the gravity in hundredths and the face it pulls toward, as one number: any changing sends the block again.
+            net.minecraft.core.Direction face = mass.pullFace();
+            int shown = (mass.stored / 100 * 1000 + mass.gravityPercent()) * 7 + (face == null ? 6 : face.get3DDataValue());
             if (shown != mass.sent) {
                 mass.sent = shown;
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
@@ -193,13 +221,16 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         lines.addAll(all.subList(1, all.size()));
     }
 
-    /** A title, on or dark and why, the mass, the gravity where it stands, the power and its use. */
+    /** A title, on or dark and why, the mass, the gravity where it stands and which way it pulls, the power and its use. */
     public List<Component> goggleLines() {
+        net.minecraft.core.Direction face = pullFace();
         return new ArrayList<>(List.of(
                 Component.translatable("block.void_reclaimer.artificial_mass"),
                 Component.translatable("goggles.void_reclaimer.gravity_generator." + stateName()).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
                 Component.translatable("goggles.void_reclaimer.artificial_mass.mass", Math.round(mass * 100)).withStyle(ChatFormatting.GRAY),
-                Component.translatable("goggles.void_reclaimer.artificial_mass.gravity", gravityPercent()).withStyle(ChatFormatting.GRAY),
+                (face == null ? Component.translatable("goggles.void_reclaimer.artificial_mass.gravity", gravityPercent())
+                        : Component.translatable("goggles.void_reclaimer.artificial_mass.gravity_toward", gravityPercent(),
+                                Component.translatable("goggles.void_reclaimer.artificial_mass.toward." + face.getSerializedName()))).withStyle(ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.gravity_generator.use", energyPerTick()).withStyle(ChatFormatting.GRAY)));
     }
@@ -208,6 +239,8 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveCustomOnly(registries);
         tag.putInt(GRAVITY, gravityPercent());
+        net.minecraft.core.Direction face = pullFace();
+        tag.putInt(PULL_FACE, face == null ? -1 : face.get3DDataValue());
         return tag;
     }
 
@@ -229,6 +262,7 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         stored = Math.max(0, tag.getInt(ENERGY));
         mass = tag.contains(MASS) ? MassRules.mass(tag.getDouble(MASS)) : 1.0;
         gravitySent = Math.max(0, tag.getInt(GRAVITY));
+        faceSent = tag.contains(PULL_FACE) ? Math.max(-1, Math.min(5, tag.getInt(PULL_FACE))) : -1;
     }
 
     /** Takes energy up to the configured buffer; gives none back. */

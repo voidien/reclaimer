@@ -773,10 +773,10 @@ public final class Config {
         GRAVITY_FE_PER_RADIUS_SQUARED = BUILDER.comment("More Forge Energy a tick for each square block of its radius, times its strength: 0.1 makes a full-strength field of 16 cost 26 more, and one of 64 cost 410 more.")
                 .defineInRange("gravityFePerRadiusSquared", 0.1, 0.0, 1000.0);
         GRAVITY_FE_BUFFER = BUILDER.comment("Forge Energy a Gravity Generator holds.").defineInRange("gravityFeBuffer", 20_000, 1, 100_000_000);
-        MASS_FE_BASE = BUILDER.comment("Forge Energy an Artificial Mass block uses each tick it runs, whatever its mass is set to (the owner's answer of 2026-11-10: a base plus more by the mass set).")
-                .defineInRange("massFeBase", 5, 0, 1_000_000);
-        MASS_FE_PER_MASS = BUILDER.comment("More Forge Energy a tick for an Artificial Mass block set to full mass, and that share of it for less: 40 makes a full block cost 45 a tick with the base of 5.")
-                .defineInRange("massFePerMass", 40, 0, 1_000_000);
+        MASS_FE_BASE = BUILDER.comment("Forge Energy an Artificial Mass block uses each tick it runs, whatever its mass is set to (the owner's answer of 2026-11-10: a base plus more by the mass set; dearer to run since the answer of 2026-11-11, it was 5).")
+                .defineInRange("massFeBase", 10, 0, 1_000_000);
+        MASS_FE_PER_MASS = BUILDER.comment("More Forge Energy a tick for an Artificial Mass block set to full mass, and that share of it for less: 80 makes a full block cost 90 a tick with the base of 10 (it was 40 until 2026-11-11).")
+                .defineInRange("massFePerMass", 80, 0, 1_000_000);
         MASS_FE_BUFFER = BUILDER.comment("Forge Energy an Artificial Mass block holds.").defineInRange("massFeBuffer", 20_000, 1, 100_000_000);
         MASS_KILOGRAMS = BUILDER.comment("What an Artificial Mass block set to full mass weighs to gravity fields, in the kilograms vessels are weighed in: a field pushes its vessel by this much weight at the block. It adds nothing to the vessel's own mass. 0: fields push no vessel.")
                 .defineInRange("massKilograms", 10.0, 0.0, 1.0E9);

@@ -102,8 +102,10 @@ public final class MassPullGameTests {
                     String goggles = first.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
                     ArtificialMassBlockEntity seen = new ArtificialMassBlockEntity(first.getBlockPos(), first.getBlockState());
                     seen.loadWithComponents(first.getUpdateTag(space.registryAccess()), space.registryAccess());
-                    helper.assertTrue(goggles.contains("Gravity here 100%") && seen.gravityPercent() == 100 && !first.saveWithoutMetadata(space.registryAccess()).contains("gravity"),
-                            "the goggles show normal gravity at the block, a client is sent it and it is not saved: " + goggles + "; a client has " + seen.gravityPercent());
+                    String seenLines = seen.goggleLines().stream().map(net.minecraft.network.chat.Component::getString).toList().toString();
+                    helper.assertTrue(goggles.contains("Gravity here 100%, pulling down") && seenLines.contains("Gravity here 100%, pulling down")
+                                    && !first.saveWithoutMetadata(space.registryAccess()).contains("pull_face") && seen.gravityPercent() == 100 && !first.saveWithoutMetadata(space.registryAccess()).contains("gravity"),
+                            "the goggles show normal gravity at the block and which way it pulls, a client is sent both and neither is saved: " + goggles + "; a client has " + seenLines);
                     helper.assertTrue(Math.abs(pushed.y + 2.0) < 0.01 && Math.abs(pushed.x) < 0.01 && Math.abs(pushed.z) < 0.01, "its own field pulls two full blocks straight down: " + text);
                     helper.assertTrue(Math.abs(gained.y + expected) < expected * 0.1 && Math.abs(gained.x) < expected * 0.02 && Math.abs(gained.z) < expected * 0.02,
                             "a vessel with mass blocks is pushed down its field by their weight: " + text);
