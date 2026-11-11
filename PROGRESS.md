@@ -370,6 +370,8 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The new size class above the Mech:** 14 questions on the running decisions page (rows `n1111g-*`). Default until answered: nothing is built, and the Titan is untouched.
 - **A crossing that can't be assembled:** the crew follows the blocks and is told in chat. The other way would be to check first and refuse the crossing, but the only check is the assembly itself, after the blocks have moved. Default until answered: as built.
 - **Colossus, one box at scale 5.** One vanilla box is 3 x 3 x 9 blocks and never turns or pitches: the arms pass through walls and a Colossus flying nose-down is longer than its box. The Mech has the same gaps, too small to see. Default: one box, as answered. Alternatives: a few boxes along the model as the big bodies have, or one box plus boxes for the arms only. On the running decisions page (`n1111h-colossus-box`).
+- **A mining drone may dig the rock a base stands on** (page row `n1111i-miner-base-rock`). Default: leave it, the player chose the mine point. Alternatives: never dig rock that touches a placed block; never dig within a few blocks of a station heart.
+- **The far-out warning's distance** (page row `n1111i-far-out-distance`): approved on 2026-11-05 with no number. Not built. My lean: one pilot HUD line from 1,000,000 blocks out (a rounding step of 1/16 block), the number in config.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2898,6 +2900,10 @@ A bug from the 2026-11-06 review: holding roll at the scene ship's Helm did noth
 - **Seen in the test client:** holding E at the Helm, `debug helm` read roll 89.9 degrees a second, authority pitch 83, yaw 77, roll 140.
 - Docs, riding along: the owner's second Colossus answer (one box, plus boxes for the arms only) in `docs/design/body.md` and `docs/design/hit-boxes.md`.
 - `HANDOFF.md`: the bug is off the review list; code merges since full CI: 4.
+
+## Docs: two questions on the running decisions page (2026-11-11)
+- The owner's fifth round on the page is in: the Colossus keeps one box plus boxes for its arms (`docs/design/hit-boxes.md`, "Colossus"), and a vessel that arrives through the portal in loose blocks keeps taking its crew along.
+- The review's suspected "a miner may eat a base's rock" is confirmed by reading `HelperDrone.findRock`: any open asteroid rock within `helper.mineRadius` of the mine point is dug, ore excepted. Not changed: what to spare is the owner's call.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
