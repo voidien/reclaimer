@@ -799,4 +799,71 @@ public final class GravityGameTests {
                     .thenSucceed();
         });
     }
+
+    /** A source an addon might write: a block entity, not placed, that makes whatever field the test sets. */
+    private static final class TestSource extends net.minecraft.world.level.block.entity.BlockEntity implements com.voidreclaimer.api.gravity.GravitySource {
+        private Made made;
+
+        private TestSource(ServerLevel level, BlockPos pos) {
+            super(com.voidreclaimer.registry.ModBlockEntities.DENSE_CORE.get(), pos, ModBlocks.DENSE_CORE.get().defaultBlockState());
+            setLevel(level);
+        }
+
+        @Override
+        public Made made() {
+            return made;
+        }
+    }
+
+    /**
+     * The extension point {@code api.gravity.GravitySource} (the owner's answer of 2026-11-10): a block entity an addon wrote makes a
+     * field through the API alone. It comes with {@code add}, follows {@code changed}, makes none while {@code made} is null, goes
+     * with {@code remove}, and numbers past a generator's limits are held to them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAddonsSourceMakesAFieldHeldToAGeneratorsLimits(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(337_200, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 10);
+            Vec3 middle = Vec3.atCenterOf(pos);
+            Vec3 inside = middle.add(3.0, 0.0, 0.0);
+            Vec3 outside = middle.add(9.0, 0.0, 0.0);
+            java.util.function.Supplier<Vec3> pull = () -> com.voidreclaimer.space.GravityFields.pull(level, inside);
+            helper.assertTrue(pull.get().lengthSqr() == 0.0, "something pulls at " + inside + " before the source is added");
+            TestSource source = new TestSource(level, pos);
+            int before = com.voidreclaimer.space.GravityFields.generators(level);
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.point(8.0, 0.5);
+            com.voidreclaimer.api.gravity.GravitySource.add(source);
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.generators(level) == before + 1, "the added source is not listed");
+            Vec3 half = new Vec3(-0.5 * GravityField.NORMAL, 0.0, 0.0);
+            helper.assertTrue(pull.get().distanceTo(half) < 1.0E-9, "an added source at 0.5 pulls " + pull.get() + ", not " + half);
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, outside).lengthSqr() == 0.0, "past its radius the source pulls");
+
+            // Past a generator's limits: a strength of 5 is 1, a radius of 10,000 is the most a field reaches.
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.point(10_000.0, 5.0);
+            com.voidreclaimer.api.gravity.GravitySource.changed(level);
+            var fields = com.voidreclaimer.space.GravityFields.fields(level).stream().filter(field -> field.centre().distanceTo(middle) < 0.01).toList();
+            helper.assertTrue(fields.size() == 1, "the source makes " + fields.size() + " fields, not one");
+            helper.assertTrue(fields.get(0).strength() == 1.0 && fields.get(0).radius() == com.voidreclaimer.space.GravityFields.MOST_REACH,
+                    "a source asking for strength 5 and radius 10,000 got " + fields.get(0).strength() + " and " + fields.get(0).radius());
+
+            // A push, a plane field, and none at all.
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.plane(Direction.WEST, 8.0, -0.25);
+            com.voidreclaimer.api.gravity.GravitySource.changed(level);
+            Vec3 west = middle.add(-3.0, 0.0, 0.0);
+            Vec3 pushed = com.voidreclaimer.space.GravityFields.pull(level, west);
+            helper.assertTrue(pushed.distanceTo(new Vec3(-0.25 * GravityField.NORMAL, 0.0, 0.0)) < 1.0E-9, "a plane source at -0.25 facing west pulls " + pushed + " on its west side");
+            source.made = null;
+            com.voidreclaimer.api.gravity.GravitySource.changed(level);
+            helper.assertTrue(com.voidreclaimer.space.GravityFields.pull(level, west).lengthSqr() == 0.0, "a source that makes nothing still pulls");
+
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.point(8.0, 0.5);
+            com.voidreclaimer.api.gravity.GravitySource.changed(level);
+            helper.assertTrue(pull.get().distanceTo(half) < 1.0E-9, "the source set anew pulls " + pull.get());
+            com.voidreclaimer.api.gravity.GravitySource.remove(source);
+            helper.assertTrue(pull.get().lengthSqr() == 0.0 && com.voidreclaimer.space.GravityFields.generators(level) == before, "the field stayed after its source was removed");
+            helper.succeed();
+        });
+    }
 }

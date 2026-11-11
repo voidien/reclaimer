@@ -48,24 +48,8 @@ public final class GravityFields {
         }
     }
 
-    /** A block entity that makes a field: a Gravity Generator, a Dense Core. */
-    public interface Source {
-        /** The field it makes now, or null while it makes none: switched off, out of power. */
-        @javax.annotation.Nullable
-        Made made();
-    }
-
-    /**
-     * A field as its block makes it, in the block's own coordinates.
-     *
-     * @param facing the face the block stands on points this way: a plane field's up
-     * @param radius a sphere's radius; not read for a box
-     * @param sides  a box's width, height and depth, or null for a sphere
-     */
-    public record Made(GravityMode mode, Direction facing, double radius, double strength, @javax.annotation.Nullable Sides sides) {}
-
-    /** A box field's sides: width and depth across the face its block stands on, height out of it. */
-    public record Sides(double width, double height, double depth) {}
+    /** The most a source's radius or a box's side may be, whoever made it: the config's own ceiling for a generator's radius. */
+    public static final double MOST_REACH = 256.0;
 
     private static final class Loaded {
         final Set<BlockEntity> generators = ConcurrentHashMap.newKeySet();
@@ -80,7 +64,7 @@ public final class GravityFields {
     private GravityFields() {}
 
     /** A generator came into its level: placed, or its chunk loaded. */
-    public static <T extends BlockEntity & Source> void add(T generator) {
+    public static <T extends BlockEntity & com.voidreclaimer.api.gravity.GravitySource> void add(T generator) {
         Level level = generator.getLevel();
         // Fields are only read in deep space; a level elsewhere, or one never unloaded (Ponder's, Create's render worlds), keeps none.
         if (level != null && ModDimensions.isDeepSpace(level)) {
@@ -91,7 +75,7 @@ public final class GravityFields {
     }
 
     /** A generator left: broken, or its chunk unloaded. */
-    public static <T extends BlockEntity & Source> void remove(T generator) {
+    public static <T extends BlockEntity & com.voidreclaimer.api.gravity.GravitySource> void remove(T generator) {
         Level level = generator.getLevel();
         Loaded loaded = level == null ? null : LEVELS.get(level);
         if (loaded != null) {
@@ -164,10 +148,13 @@ public final class GravityFields {
             if (generator.isRemoved() || generator.getLevel() != level) {
                 continue;
             }
-            Made made = ((Source) generator).made();
+            com.voidreclaimer.api.gravity.GravitySource.Made made = ((com.voidreclaimer.api.gravity.GravitySource) generator).made();
             if (made == null) {
                 continue;
             }
+            // An addon's numbers are held to what a generator's may be (api.gravity.GravitySource); our own are within them already.
+            double strength = GravityField.strength(made.strength());
+            com.voidreclaimer.api.gravity.GravitySource.Sides sides = made.point() ? null : made.sides();
             BlockPos pos = generator.getBlockPos();
             Direction facing = made.facing();
             Vec3 centre = Vec3.atCenterOf(pos);
@@ -177,7 +164,7 @@ public final class GravityFields {
             if (ship != null && ship.isRemoved()) {
                 continue;
             }
-            Vec3[] axes = made.sides() != null ? GravityField.boxAxes(facing) : null;
+            Vec3[] axes = sides != null ? GravityField.boxAxes(facing) : null;
             if (ship != null) {
                 centre = ship.logicalPose().transformPosition(centre);
                 up = ship.logicalPose().transformNormal(up).normalize();
@@ -187,11 +174,16 @@ public final class GravityFields {
             } else if (Ships.inPlots(level, pos)) {
                 continue;
             }
-            GravityField.Box box = axes == null ? null : new GravityField.Box(axes[0], axes[1], made.sides().width(), made.sides().height(), made.sides().depth());
-            double reach = box == null ? made.radius() : GravityField.boxReach(box.width(), box.height(), box.depth());
-            out.add(new Field(made.mode(), centre, up, reach, made.strength(), ship == null ? null : ship.getUniqueId(), facing, localCentre, box));
+            GravityField.Box box = axes == null ? null : new GravityField.Box(axes[0], axes[1], side(sides.width()), side(sides.height()), side(sides.depth()));
+            double reach = box == null ? side(made.radius()) : GravityField.boxReach(box.width(), box.height(), box.depth());
+            out.add(new Field(made.point() ? GravityMode.POINT : GravityMode.PLANE, centre, up, reach, strength, ship == null ? null : ship.getUniqueId(), facing, localCentre, box));
         }
         return List.copyOf(out);
+    }
+
+    /** A radius or a box's side as a field may have it: from 0 to {@link #MOST_REACH}, and 0 for a number that is none. */
+    static double side(double asked) {
+        return Double.isNaN(asked) ? 0.0 : Math.max(0.0, Math.min(MOST_REACH, asked));
     }
 
     @SubscribeEvent

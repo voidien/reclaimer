@@ -4,9 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.space.GravityField;
 import com.voidreclaimer.space.GravityFields;
-import com.voidreclaimer.space.GravityMode;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -15,16 +13,16 @@ import net.minecraft.world.level.block.state.BlockState;
  * ({@code gravity.denseCoreRadius}, {@code gravity.denseCoreStrength}). It keeps nothing: the block entity is only there so the level
  * knows where its Dense Cores are, on both sides ({@link GravityFields}).
  */
-public class DenseCoreBlockEntity extends BlockEntity implements GravityFields.Source {
+public class DenseCoreBlockEntity extends BlockEntity implements com.voidreclaimer.api.gravity.GravitySource {
     public DenseCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DENSE_CORE.get(), pos, state);
     }
 
     @Override
-    public GravityFields.Made made() {
+    public Made made() {
         double radius = Config.DENSE_CORE_RADIUS.get();
         double strength = GravityField.pullOnly(Config.DENSE_CORE_STRENGTH.get());
-        return radius <= 0.0 || strength <= 0.0 ? null : new GravityFields.Made(GravityMode.POINT, Direction.UP, radius, strength, null);
+        return radius <= 0.0 || strength <= 0.0 ? null : Made.point(radius, strength);
     }
 
     @Override
