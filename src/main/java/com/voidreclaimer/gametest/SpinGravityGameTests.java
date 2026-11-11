@@ -161,7 +161,8 @@ public final class SpinGravityGameTests {
                 };
                 helper.runAfterDelay(5, () -> {
                     boolean heldAtRest = com.voidreclaimer.space.hold.Holds.isHeld(pig);
-                    HeldDecks.setMoving(deck, 1.5, Vec3.ZERO);
+                    // 2.5 rad/s: two blocks out that pulls 39% of normal, over the quarter that takes a body.
+                    HeldDecks.setMoving(deck, 2.5, Vec3.ZERO);
                     helper.runAfterDelay(100, () -> {
                         com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(pig);
                         String facts = hold == null ? "not held, at " + deck.ship().logicalPose().transformPositionInverse(pig.position())
