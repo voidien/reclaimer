@@ -70,6 +70,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - (The reviewer's.) `/void_reclaimer link shells` shows only the list's link number. With each shell's outbox (number, saved, made) and the loaded copy's number and role beside it, every crash bug in this area could be read in one command.
 - (The reviewer's.) One helper, say `Wrecks.finish`, for "this is a wreck now, or its items changed: new generation, outbox", used by scrap, salvage and die, so the next path cannot forget it as `die` did.
 - (The reviewer's.) `Links.salvaged` raises the copy's own number by one; `Links.link` takes the highest of the copy, the list and the outbox, plus one. Using the same in `salvaged` would stop an old copy's bump ever equalling a lost newer copy's number. No route to doubled items was found today.
+- **A debug command that prints an item's tooltip as text** (for example `/void_reclaimer debug tooltip`, for the held item): checking the gyro's tooltip took a client start, an inventory screenshot to find the slot, a hover and a second screenshot. With the command it is one line in the log, for any item, and a test could read it too. Not built.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -366,6 +367,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **"Approved ideas live in docs/approved-ideas.md"** was the only line ticked on the housekeeping row, which asked for what to change: a yes or a change? Asked back (`n1111d-ideas-file`). Default: they stay in `docs/approved-ideas.md`.
 - Should a shell's wreck that a crash brings back keep still, as it was? Default taken: left drifting, as wrecks salvaged in part already did; changing it needs the outbox to say whose wreck it is (a save field).
 - **The Compact Gyro's numbers, all taken alone:** name "Compact Gyro"; +90 degrees a second (270 with one; a Drone or Mech has one utility mount); the cap at twice the roll speed; mass 0.15; price 30 / 25 / 0 / 10 dust and 60 ticks; unlocked at First Structure; it fits big bodies too, where it adds a turn rate of 0.05 (a quarter of a Gyro Stabiliser). Default until answered: as built.
+- **The new size class above the Mech:** 14 questions on the running decisions page (rows `n1111g-*`). Default until answered: nothing is built, and the Titan is untouched.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2863,6 +2865,10 @@ The owner's answer on the running decisions page (third round, row `n1111c-roll`
 
 ## Known issues
 - Not seen in the client: the tooltip line and the feel of a 270 degree roll.
+
+## Compact Gyro: the tooltip seen in the client; the new size class waits on its questions (2026-11-11)
+- **Seen in the headless client:** the Compact Gyro's tooltip reads "Utility module · Tier 1 · Mass 0.15", "Turn rate +0.05", "Roll +90° a second on a Drone or Mech". That closes the tooltip half of the gyro entry's known issue; the feel of a 270 degree roll is still the owner's to try.
+- **A new size class above the Mech** (the owner's answer of 2026-11-11, row `n1111d-titan-mech`: "A new class above the Mech instead, and the Titan stays a ship"): no code. Its 14 questions (name, size, role, rank, how the body is made, art, walking, turning, hit box, decks, unlock, shell and Core Kit, the Titan, when) are the second section of the running decisions page, rows `n1111g-*`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
