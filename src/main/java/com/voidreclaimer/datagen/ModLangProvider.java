@@ -674,6 +674,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.spire.no_profile", "No terraform profile is loaded; is the datapack disabled?");
         add("message.void_reclaimer.spire.off_planet", "The tower stands outside the planet's sectors: there is no ground here to restore.");
         add("message.void_reclaimer.spire.sector_restored", "This sector is already restored. Raise a tower in another one.");
+        add("message.void_reclaimer.spire.sector_busy", "Another Spire is restoring this sector. One tower at a time works a sector.");
         add("message.void_reclaimer.spire.not_assembled", "The tower is not assembled. Sneak-use the Spire once its frame stands.");
         add("message.void_reclaimer.spire.assembled", "Spire tower assembled.");
         add("message.void_reclaimer.spire.disassembled", "Spire tower set down.");
@@ -1078,6 +1079,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.spire.not_assembled", "Not assembled: sneak-use it once its frame stands");
         add("goggles.void_reclaimer.spire.off_planet", "Outside the planet's sectors");
         add("goggles.void_reclaimer.spire.sector_restored", "This sector is already restored");
+        add("goggles.void_reclaimer.spire.sector_busy", "Another Spire is restoring this sector");
+        add("goggles.void_reclaimer.spire.waiting", "Charged: waiting while another Spire restores this sector");
         add("goggles.void_reclaimer.spire.no_profile", "No terraform profile is loaded");
         add("goggles.void_reclaimer.spire.no_catalyst", "It needs an Atmospheric Catalyst Core");
         add("goggles.void_reclaimer.spire.no_water", "It needs more Purified Water");

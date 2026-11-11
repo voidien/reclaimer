@@ -72,6 +72,7 @@ print(("tier %d, shell %.0f%%"):format(s.tier, s.shellProgress * 100))
 | `disassemble()` | sets it down: `disassembled`, `not_assembled` or `failed` |
 | `getSpeed()` | shaft speed in RPM |
 | `isCharging()` | whether the tower is charging for a pulse |
+| `isWaiting()` | whether the charge is full and held while another tower in the same sector pulses; it pays when that pulse ends, or never if that pulse restored the sector |
 | `getCharge()` | how far the charge has come, 0 to 1 (0 when none is under way) |
 | `getCost()` | what one pulse burns: `catalysts`, and `water` and `slurry` in mB |
 | `getStock()` | what is loaded: `catalysts`, and `water` and `slurry` in mB |
@@ -82,7 +83,7 @@ print(("tier %d, shell %.0f%%"):format(s.tier, s.shellProgress * 100))
 | `getSector()` | this tower's sector: `column` and `row` (1 to 4 from the north-west) and `restored`; nil off the planet or in another dimension |
 | `getSectors()` | 16 booleans, row by row from the north-west: which sectors are restored, read from any dimension |
 | `getRestoredCount()` | how many sectors are restored, 0 to 16 |
-| `pulse()` | charges and fires the Genesis Pulse like a right-click or redstone pulse: `true` when the charge starts, or `false` and a reason: `"busy"`, `"wrong_world"` (only on ruined Earth), `"not_assembled"`, `"off_planet"`, `"sector_restored"`, `"no_profile"` (also when its biome is missing), `"no_catalyst"`, `"no_water"`, `"no_slurry"`, `"no_rotation"` |
+| `pulse()` | charges and fires the Genesis Pulse like a right-click or redstone pulse: `true` when the charge starts, or `false` and a reason: `"busy"`, `"wrong_world"` (only on ruined Earth), `"not_assembled"`, `"off_planet"`, `"sector_restored"`, `"no_profile"` (also when its biome is missing), `"no_catalyst"`, `"no_water"`, `"no_slurry"`, `"no_rotation"`, `"sector_busy"` (another tower in the sector is charging or pulsing) |
 
 ```lua
 local spire = peripheral.find("void_reclaimer:terraforming_spire")

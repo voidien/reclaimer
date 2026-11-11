@@ -37,7 +37,8 @@ public final class Spires {
         BlockPos pos = spire.getBlockPos();
         int sector = spire.sector();
         SpireList list = of(level);
-        if (!spire.assembled() || sector == Sectors.NONE) {
+        // A pulse carries on when its frame falls, so a pulsing tower stays listed: other towers in the sector must still see it.
+        if (!spire.assembled() && !spire.running() || sector == Sectors.NONE) {
             if (list.at(pos).isPresent()) {
                 level.setData(ModAttachments.SPIRES, list.without(pos));
             }
