@@ -670,7 +670,8 @@ public final class Links {
      * {@code wreck} has been salvaged in part. The items that left are in a player file, which is saved now, and the wreck's chunk is not, so a
      * crash would bring back a copy with them still in it, whether from the outbox or from the chunk's last save. So a salvage makes a new
      * generation of the wreck: a chunk's copy is older than the outbox, and the outbox holds what's left. The body stays with it, for the size
-     * and the look, marked as made, or making a wreck of it again would count the parts twice.
+     * and the look, marked as made, or making a wreck of it again would count the parts twice. A shell scrapped by its owner is the same
+     * case the other way round: the list that says wreck is saved at once, and the chunk still holds the shell.
      */
     static void salvaged(BodyHost wreck) {
         ServerPlayer owner = owner(wreck);
