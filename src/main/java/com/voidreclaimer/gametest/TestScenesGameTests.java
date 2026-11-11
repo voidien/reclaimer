@@ -478,6 +478,61 @@ public final class TestScenesGameTests {
     }
 
     /**
+     * The boots scene builds its deck, its wall and its ring, twice over still three; the deck has its stone strip, Viewport and iron
+     * where the scene says; the ring keeps its spin, and with holding on its pig drifts out to the rim and is held there by the spin.
+     */
+    @GameTest(template = "empty", timeoutTicks = 800, batch = "scene_boots")
+    public static void theBootsSceneSpinsItsRing(GameTestHelper helper) {
+        BlockPos origin = TestScenes.origin(TestScenes.Scene.BOOTS);
+        BlockPos ringAt = origin.offset(com.voidreclaimer.debug.BootsScene.RING_OFFSET, 0, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, origin, 2, () -> NaniteGameTests.inEntityTickingArea(helper, space,
+                origin.offset(com.voidreclaimer.debug.BootsScene.WALL_OFFSET, 0, 0), 2, () -> NaniteGameTests.inEntityTickingArea(helper, space, ringAt, 2, () -> {
+            TestScenes.build(space, TestScenes.Scene.BOOTS, null);
+            TestScenes.build(space, TestScenes.Scene.BOOTS, null);
+            helper.runAfterDelay(300, () -> {
+                var ships = com.voidreclaimer.debug.BootsScene.ships(space);
+                var ring = ships.stream().filter(ship -> ship.getName().endsWith("ring")).findFirst().orElse(null);
+                var deck = ships.stream().filter(ship -> ship.getName().endsWith("deck")).findFirst().orElse(null);
+                double spin = ring == null ? 0.0 : dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ring).getAngularVelocity(new org.joml.Vector3d()).length();
+                var pigs = space.getEntities((net.minecraft.world.entity.Entity) null, new AABB(ringAt).inflate(40),
+                        e -> e.getTags().contains(com.voidreclaimer.debug.BootsScene.TAG));
+                var hold = pigs.size() == 1 ? com.voidreclaimer.space.hold.Holds.of(pigs.get(0)) : null;
+                String pigFacts = pigs.size() + " pigs; " + (hold == null ? "not held" : "spin " + hold.spin + ", standing " + hold.grounded + ", up " + hold.up + ", feet " + hold.feet)
+                        + (pigs.isEmpty() ? "" : ", at " + pigs.get(0).position().subtract(net.minecraft.world.phys.Vec3.atCenterOf(ringAt)));
+                long magnetic = 0;
+                long stone = 0;
+                boolean viewport = false;
+                if (deck != null) {
+                    // The deck's blocks as the ship has them, found from where its middle was built.
+                    net.minecraft.world.phys.Vec3 middle = deck.logicalPose().transformPositionInverse(net.minecraft.world.phys.Vec3.atCenterOf(origin));
+                    for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(middle.add(-4, 0, -4)), BlockPos.containing(middle.add(4, 0, 4)))) {
+                        var state = space.getBlockState(at);
+                        magnetic += state.is(com.voidreclaimer.registry.ModTags.MAGNETIC) ? 1 : 0;
+                        stone += state.is(net.minecraft.world.level.block.Blocks.SMOOTH_STONE) ? 1 : 0;
+                        viewport |= state.is(com.voidreclaimer.registry.ModBlocks.VIEWPORT.get());
+                    }
+                }
+                String deckFacts = magnetic + " magnetic, " + stone + " stone, viewport " + viewport;
+                com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                pigs.forEach(pig -> {
+                    com.voidreclaimer.space.hold.Holds.release(pig);
+                    pig.discard();
+                });
+                var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space);
+                ships.forEach(ship -> container.removeSubLevel(ship, dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason.REMOVED));
+                helper.assertTrue(ships.size() == 3, "the scene built twice has " + ships.size() + " ships, not 3");
+                helper.assertTrue(stone == 9 && viewport && magnetic >= 71, "the deck is not hull with a stone strip and a Viewport: " + deckFacts);
+                helper.assertTrue(Math.abs(spin - com.voidreclaimer.debug.BootsScene.RING_SPIN) < 0.1, "the ring turns at " + spin + " rad/s");
+                helper.assertTrue(hold != null && hold.spin && hold.grounded && ring != null && hold.ship.equals(ring.getUniqueId()),
+                        "the ring's spin does not stand its pig on the rim: " + pigFacts);
+                helper.succeed();
+            });
+        })));
+    }
+
+    /**
      * With the mouse turning a big body itself (client config {@code camera.craftMouseTurn}, the {@code direct_turn} attachment), a
      * Titan whose view turns just under its rate each tick points where its view does, tick by tick; eased, as with the option off, it
      * trails that view by several degrees.

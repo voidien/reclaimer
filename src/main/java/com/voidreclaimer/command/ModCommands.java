@@ -373,7 +373,7 @@ public final class ModCommands {
         var view = com.voidreclaimer.debug.TestScenes.build(space, scene.get(), player.getUUID());
         player.teleportTo(space, view.at().x, view.at().y, view.at().z, view.yaw(), view.pitch());
         source.sendSuccess(() -> Component.translatable("commands.void_reclaimer.scene.built", name), true);
-        if (scene.get() == com.voidreclaimer.debug.TestScenes.Scene.FRAMES && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
+        if ((scene.get() == com.voidreclaimer.debug.TestScenes.Scene.FRAMES || scene.get() == com.voidreclaimer.debug.TestScenes.Scene.BOOTS) && !com.voidreclaimer.Config.HOLD_BODIES.get()) {
             source.sendSuccess(() -> Component.literal("Holding bodies is off: /void_reclaimer debug holdbodies on"), false);
         }
         return 1;
