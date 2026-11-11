@@ -184,6 +184,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 6. Blueprints and the projector, then antenna reach, then the Mag Clamp.
 7. Block wear and repair, then the watch drone, then oxygen.
 8. Late: drifting asteroids, lightning, the modular body, the jump drive.
+9. After the approved work (the owner, 2026-11-11): the Colossus, a size class above the Mech (`docs/design/body.md`, "Colossus").
 
 Fill-ins at any time: ion weak in air, richer veins, the rover test, the walker exhibit. The survival route (on paper it reaches Starship since the Solar Tracker, 2026-11-08: `docs/progression.md` and `docs/reachability.md`) does not jump ahead, by the owner's call.
 
