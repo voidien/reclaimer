@@ -7,3 +7,4 @@ The owner's yes on the "Stretch Calls 11-11" page: a fault check on the warm Gam
 - After each fault the files are put back as always, and `tools/gametest-warm.sh swap` (new: compile and swap, run nothing) puts the good classes back into the server. If that fails it says to stop and start the server.
 - It prints that the fault check before a ship is run cold. `tools/ship.sh` and `tools/verify.sh` are unchanged.
 - `tools/test_fault.py` covers which faults go warm and which files are refused.
+- Tried on a real warm server (2026-11-11): a doubled `MassRules.impulse` was caught by two `MassPull` tests in seconds, and the next warm run of the class passed again, so the swap back works.
