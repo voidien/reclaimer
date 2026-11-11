@@ -36,6 +36,9 @@ class ShipPushMathTest {
         assertEquals(0.0, ShipPushMath.landingSpeed(0.0, 0.08), 1e-9);
         assertEquals(0.0, ShipPushMath.landingSpeed(5.0, 0.0), 1e-9, "no pull, no fall");
         assertEquals(0.0, ShipPushMath.landingSpeed(Double.NaN, 0.08), 1e-9);
+        assertEquals(0.5, ShipPushMath.landingSpeed(1.0, 0.08, 0.3), 1e-9, "begun at 0.3: the squares add");
+        assertEquals(0.4, ShipPushMath.landingSpeed(1.0, 0.08, Double.NaN), 1e-9);
+        assertEquals(5.0, ShipPushMath.landingSpeed(100.0, 0.08, 5.0), 1e-9, "a body that came faster than drag allows is not sped up");
     }
 
     @Test
