@@ -28,7 +28,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | 4 | First Structure | A first base: make a Backup Core and place 10 blocks for its platform. The core takes all four dusts, so this comes once they are gathered | Tether Anchor, Brass Trim |
 | 5 | Expansion | Gather 200 of one kind of dust | The Mech, Mk II parts, Mining Laser, Prospector, Uplink Seat. Storms begin |
 | Any time | Schematics | Used from wrecks | Six old parts and four paints |
-| 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, Gravity Generator, Launch Controller, Spire |
+| 6 | Starship (locked) | Expansion, and hold one of each nebula chain's four items | Ship, Shuttle, Core Mk III, stations, Gravity Generator (it takes a Dense Core, dug from the middle of a big asteroid), Launch Controller, Spire |
 | 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III |
 | 7a | Earthfall (locked) | Step onto ruined Earth | Aeronautics, airship kit, Monolith |
 | 7b | Dyson tier 3 (locked) | 50 trusses launched | Titan, Core Mk IV |

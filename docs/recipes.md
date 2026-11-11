@@ -182,7 +182,7 @@ Reach Expansion, and make a Coolant Frame Plate, a Carbon Composite Plate, a Hig
 |---|---|---|---|---|---|---|---|
 | `chemical_thruster` | Chemical Thruster | blocks | 60 / 40 / 30 / 40 | 40 s |  |  |  |
 | `docking_clamp` | Docking Clamp | blocks | 40 / 30 / 10 / 60 | 60 s |  |  |  |
-| `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s |  |  |  |
+| `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |
 | `helm` | Helm | blocks | 40 / 30 / 20 / 50 | 60 s |  |  |  |
 | `ion_thruster` | Ion Thruster | blocks | 50 / 50 / 40 / 30 | 40 s |  |  |  |
 | `launch_controller` | Launch Controller (needs 64 RPM and payloads) | blocks | 90 / 65 / 20 / 70 | 60 s |  |  |  |
