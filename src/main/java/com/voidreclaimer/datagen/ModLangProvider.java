@@ -159,6 +159,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.gravity_generator.strength", "Strength");
         add("screen.void_reclaimer.gravity_generator.blocks", "%s blocks");
         add("screen.void_reclaimer.gravity_generator.percent", "%s%%");
+        add("screen.void_reclaimer.gravity_generator.preview.show", "Show field");
+        add("screen.void_reclaimer.gravity_generator.preview.hide", "Hide field");
+        add("screen.void_reclaimer.gravity_generator.preview.tooltip", "Draws the field's edge in the world as phantom blocks, for you only: violet where it pulls, amber where it pushes");
         add("screen.void_reclaimer.gravity_generator.step.size", "Shift-click: 8 blocks at a time");
         add("screen.void_reclaimer.gravity_generator.step.strength", "Shift-click: 50%% at a time. Under 0 it pushes away");
         add("narrator.void_reclaimer.gravity_generator.less", "%s: less");

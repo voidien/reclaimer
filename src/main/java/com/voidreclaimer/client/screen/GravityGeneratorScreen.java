@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.screen;
 
+import com.voidreclaimer.client.render.GravityPreviewRenderer;
 import com.voidreclaimer.space.GravityMode;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.GravityGeneratorMenu;
@@ -13,7 +14,8 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * A Gravity Generator's settings (the owner's answer of 2026-11-10): which way it pulls, its shape, a sphere's radius or a box's three
- * sides, and its strength, each on a row with a button or a pair of steppers; under them, what it uses and whether it runs. The numbers
+ * sides, and its strength, each on a row with a button or a pair of steppers; under them, what it uses and whether it runs, and a button that
+ * shows the field in the world as phantom blocks ({@link GravityPreviewRenderer}). The numbers
  * are the client's own copy of the block entity, which the server sends on every change.
  */
 public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGeneratorMenu> implements Kit.Framed {
@@ -27,11 +29,15 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
     private static final int LESS_X = 88;
     private static final int MORE_X = 152;
     private static final int STEP_WIDTH = 16;
+    /** The field preview's button, right of the line that says what the generator uses. */
+    private static final int PREVIEW_X = 104;
+    private static final int PREVIEW_Y = TOP + 6 * ROW + 13;
     private static final String KEY = "screen.void_reclaimer.gravity_generator.";
 
     private Button mode;
     private Button shape;
     private Tooltip pointIsRound;
+    private Button preview;
     private final Button[][] steppers = new Button[GravityGeneratorMenu.STRENGTH + 1][];
 
     public GravityGeneratorScreen(GravityGeneratorMenu menu, Inventory inventory, Component title) {
@@ -76,6 +82,14 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
         mode = addRenderableWidget(KitButton.of(Component.empty(), button -> press(GravityGeneratorMenu.MODE), leftPos + LESS_X, topPos + TOP, wide, BUTTON_HEIGHT));
         shape = addRenderableWidget(KitButton.of(Component.empty(), button -> press(GravityGeneratorMenu.SHAPE), leftPos + LESS_X, topPos + TOP + ROW, wide, BUTTON_HEIGHT));
         pointIsRound = Tooltip.create(Component.translatable(KEY + "shape.point"));
+        // Client-only: which generators' fields this client draws in the world is nothing the server knows.
+        preview = addRenderableWidget(Button.builder(Component.empty(), button -> {
+            GravityGeneratorBlockEntity generator = generator();
+            if (generator != null) {
+                GravityPreviewRenderer.toggle(generator);
+            }
+        }).bounds(leftPos + PREVIEW_X, topPos + PREVIEW_Y, imageWidth - LEFT - PREVIEW_X, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable(KEY + "preview.tooltip"))).build(KitButton::new));
         for (int setting = GravityGeneratorMenu.RADIUS; setting <= GravityGeneratorMenu.STRENGTH; setting++) {
             int which = setting;
             int y = topPos + TOP + row(setting) * ROW;
@@ -105,6 +119,7 @@ public class GravityGeneratorScreen extends AbstractContainerScreen<GravityGener
             shape.setMessage(Component.translatable(KEY + "shape." + (generator.isBox() ? "box" : "sphere")));
             shape.active = !point;
             shape.setTooltip(point ? pointIsRound : null);
+            preview.setMessage(Component.translatable(KEY + (GravityPreviewRenderer.shown(generator) ? "preview.hide" : "preview.show")));
             for (int setting = GravityGeneratorMenu.RADIUS; setting <= GravityGeneratorMenu.STRENGTH; setting++) {
                 for (Button button : steppers[setting]) {
                     button.visible = shows(setting, generator.isBox());
