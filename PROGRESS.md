@@ -339,6 +339,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **An addon's pulled mass is held to 0..1 of an Artificial Mass block** (`MassPull.held`), as the block's own setting is, so one addon block can never outweigh ours; a heavier pull takes more blocks. Say if an addon block should be allowed more (a config cap, for example).
 - **The ThinkPad T14's next work:** on the "Stretch Calls 11-11" page both "the CC track" and "the workshop addons" were ticked; which comes first? Default: the CC track first (CC is a main pillar), the workshop addons after.
 - **Space Ball:** creative and commands only, no recipe, and no weight on a vessel it lands on, unless you say otherwise.
+- Marks stay put under Jade's box and only their labels move (taken alone: a mark that leaves its target misleads, and Jade's box can reach far down a small screen). Say so if marks should move too, as they do for the dust meter.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2646,6 +2647,15 @@ The owner's answer on the "Stretch Calls 11-11" page: a warm GameTest run is lig
 - Marker labels can still draw over Jade's box at GUI 427 and 320 wide: the placer does not know that box (`JadeClearance` is separate).
 - The "Anchor Hadar" label over a distance number was not shot again; it is the same kind of overlap and should be gone.
 - Three or more marks on one spot give a stack of labels with the marks themselves still on top of each other.
+
+## HUD: marker labels go under Jade's box (2026-11-11)
+- `JadeClearance` claims Jade's box each frame as a labels-only box (`HudKeepOut.claimForLabels`), and `HudKeepOut.label` keeps labels out of it as it does out of the top pieces. Marks themselves stay on their targets: only the text moves. This closes the known issue the label fix before it left open.
+- The filter is the pure `KeepOut.fresh` (`KeepOutTest.aLabelsOnlyBoxMovesLabelsAndLeavesMarksAlone`; two faults caught, one each way).
+- Seen in the test client at all eight GUI sizes, looking at a Station Anchor with three far marks behind the box: no label on the box.
+
+## Known issues
+- A label pushed under Jade's box at GUI 427 and 320 wide can land on Create's goggles tooltip beside the crosshair, which is Create's and claims nothing.
+- A mark (the 7 px shape) can still sit on Jade's box, by choice.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
