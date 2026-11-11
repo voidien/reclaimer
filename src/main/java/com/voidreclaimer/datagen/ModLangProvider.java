@@ -141,6 +141,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.ARTIFICIAL_MASS.get(), "Artificial Mass");
         add("goggles.void_reclaimer.artificial_mass.mass", "Mass %s%%");
         add("goggles.void_reclaimer.artificial_mass.gravity", "Gravity here %s%%");
+        add("goggles.void_reclaimer.artificial_mass.gravity_toward", "Gravity here %s%%, pulling %s");
+        add("goggles.void_reclaimer.artificial_mass.toward.down", "down");
+        add("goggles.void_reclaimer.artificial_mass.toward.up", "up");
+        add("goggles.void_reclaimer.artificial_mass.toward.north", "north");
+        add("goggles.void_reclaimer.artificial_mass.toward.south", "south");
+        add("goggles.void_reclaimer.artificial_mass.toward.west", "west");
+        add("goggles.void_reclaimer.artificial_mass.toward.east", "east");
         add("screen.void_reclaimer.artificial_mass.mass", "Mass");
         add("screen.void_reclaimer.artificial_mass.step", "Shift-click: 25%% at a time. At 0%% no field pulls it");
         add("gravity_mode.void_reclaimer.point", "Point");
