@@ -187,7 +187,7 @@ All start with `/vrphoto`, and they run on the client.
 ### In the running game: `tools/client-test/quick.sh`
 | Command | What it does |
 |---|---|
-| `start [world]` | Starts the headless client and returns when the world has loaded |
+| `start [world]` | Starts the headless client and returns when the world has loaded. Works in any worktree, a branch's own included: a worktree without the world copies it and `options.txt` from a checkout that has them, and it refuses while another checkout's test client runs |
 | `window [world]` | Your own game in a real window |
 | `swap` | Compiles and replaces changed classes in the running game, in about 3 s |
 | `reload` | Copies changed assets and lang in, with no screen open |

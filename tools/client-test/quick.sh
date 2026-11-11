@@ -52,6 +52,27 @@ PORT=5005
 # Only this checkout's game: another worktree may be running its own at the same time.
 pid() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -F "$ROOT/build/" | grep -E "clientRunVmArgs" | grep -v grep | awk '{print $1}'; }
 
+# Any checkout's test client: they share the display :99 and the debug port, so only one runs at a time.
+other() { ps -eo pid,args | grep "java -Dfml.modFolders" | grep -E "clientRunVmArgs" | grep -v grep | grep -vF "$ROOT/build/" | sed -E 's/^ *([0-9]+) .*@(.*)\/build\/moddev\/clientRunVmArgs.*/\1 in \2/' | head -1; }
+
+# A worktree that never ran the client has no test world and no options (GUI scale 3, which gclick counts on): take them from a
+# checkout that has, so a branch's visuals can be checked in its own worktree before it merges.
+seed() {
+    local world=$1 from
+    [ -d "run/saves/$world" ] && return 0
+    while IFS= read -r from; do
+        if [ "$from" != "$ROOT" ] && [ -d "$from/run/saves/$world" ]; then
+            mkdir -p run/saves
+            cp -r "$from/run/saves/$world" run/saves/ && rm -f "run/saves/$world/session.lock"
+            [ -e run/options.txt ] || cp "$from/run/options.txt" run/options.txt 2>/dev/null
+            echo "copied the world $world from $from"
+            return 0
+        fi
+    done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
+    echo "no checkout has the world $world: a first run needs tools/client-test/bootstrap_world.sh" >&2
+    return 1
+}
+
 # Hashes of the compiled classes: a recompile that changes nothing must not count as a change.
 hashes() { find build/classes/java/main -name '*.class' -exec md5sum {} + | LC_ALL=C sort; }
 
@@ -85,6 +106,8 @@ case "${1:-}" in
 start)
     world=${2:-vrtest}
     [ -z "$(pid)" ] || { echo "already running: $(pid)"; exit 0; }
+    [ -z "$(other)" ] || { echo "another checkout's test client is running (pid $(other)): stop it there first" >&2; exit 1; }
+    seed "$world" || exit 1
     pgrep -x Xvfb >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p build "$SHOTS"
     : > "$LOG"
