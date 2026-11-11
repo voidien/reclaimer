@@ -1274,6 +1274,7 @@
   "message.void_reclaimer.ship_portal.docked": "Release what is docked before the vessel can cross.",
   "message.void_reclaimer.ship_portal.no_way_back": "The portal leads nowhere for a vessel.",
   "message.void_reclaimer.ship_portal.too_big": "The vessel does not fit through the gate.",
+  "message.void_reclaimer.ship_portal.unassembled": "The vessel came through the portal in loose blocks. Assemble it again.",
   "message.void_reclaimer.signal_map_off": "Signal map off",
   "message.void_reclaimer.signal_map_on": "Signal map on",
   "message.void_reclaimer.solar_panel.state": "Solar Panel: making %s FE a tick, holding %s of %s FE",

@@ -116,6 +116,77 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A ship the far side can't assemble still takes its pilot along: its blocks are through and the ship here is gone, so a pilot
+     * left behind would float a dimension away from them. The blocks stand loose on ruined Earth, chest and all.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "ship_portal_loose")
+    public static void aShipTheFarSideCantAssembleTakesItsPilotAlong(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(118_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        // The loose hull is plain blocks in Earth's chunks, which nothing else holds: an unloaded one comes back as generated.
+        force(earth, new BlockPos(0, 0, com.voidreclaimer.earth.PortalTravel.GATE_Z));
+        // A run that failed leaves its loose hull where every ship arrives.
+        clearLooseHull(earth);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + x + " " + y + " " + (z - 1) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:helm[facing=south]");
+            command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + (z - 1) + " minecraft:chest");
+            ((Container) space.getBlockEntity(ship.above().north())).setItem(0, new ItemStack(Items.DIAMOND, 7));
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                HelmBlockEntity helm = helmOf(space, body);
+                helper.assertTrue(helm != null, "no Helm aboard");
+                Vec3 where = body.logicalPose().transformPosition(Vec3.atBottomCenterOf(helm.getBlockPos()));
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x, where.y + 1, where.z);
+                ServerPlayer pilot = server.getPlayerList().getPlayer(player.getUUID());
+                helper.assertTrue(pilot != null && helm.seat(pilot), "the pilot could not sit");
+                com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.add(name);
+                RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+                helper.runAfterDelay(CROSS_TICKS, () -> {
+                    com.voidreclaimer.earth.ShipPortalTravel.UNASSEMBLED_FOR_TESTS.remove(name);
+                    ServerSubLevel left = StationGameTests.shipNamed(space, name);
+                    ServerSubLevel arrived = StationGameTests.shipNamed(earth, name);
+                    ServerPlayer now = server.getPlayerList().getPlayer(player.getUUID());
+                    boolean onEarth = now != null && now.level() == earth;
+                    BlockPos at = now == null ? BlockPos.ZERO : now.blockPosition();
+                    int[] loose = clearLooseHull(earth);
+                    int stones = loose[0], helms = loose[1], diamonds = loose[2];
+                    boolean withTheHull = onEarth && loose[3] == 1 && at.distManhattan(new BlockPos(loose[4], loose[5], loose[6])) <= 3;
+                    String report = "left=" + (left != null) + " arrived=" + (arrived != null) + " pilot in "
+                            + (now == null ? "nowhere" : now.level().dimension().location() + " at " + at.toShortString())
+                            + " stones=" + stones + " helms=" + helms + " diamonds=" + diamonds
+                            + " gate " + earth.getData(com.voidreclaimer.registry.ModAttachments.PORTAL_LINKS).gate().map(g -> g.rect().centerBottom().toString()).orElse("none");
+                    TestPlayers.remove(player);
+                    if (arrived != null) {
+                        command(server, earth, BlockPos.containing(arrived.logicalPose().position().x(), arrived.logicalPose().position().y(), arrived.logicalPose().position().z()),
+                                "sable remove @e[name=" + name + ",limit=1]");
+                    }
+                    if (left != null) {
+                        command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+                    }
+                    helper.assertTrue(left == null && arrived == null, "the ship should be gone here and loose blocks there: " + report);
+                    helper.assertTrue(onEarth, "the pilot stayed behind: " + report);
+                    helper.assertTrue(stones == 3 && helms == 1 && diamonds == 7, "the hull did not come through whole: " + report);
+                    helper.assertTrue(withTheHull, "the pilot is not at the loose Helm: " + report);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A ship holding a visitor stays behind: its clamp's record of the visitor's blocks would mean nothing on the far side. Earth's way home
      * stays as it was.
      */
@@ -204,6 +275,38 @@ public final class ShipPortalGameTests {
     }
 
     /** Runs {@code then} once the chunk at {@code pos} is loaded, polling each tick up to {@code budget} ticks (then fails). */
+    /**
+     * Takes away what a ship that came through unassembled left before Earth's gate (stone, a Helm, a chest and what is in it), and
+     * says what was there: stones, Helms, diamonds, then whether a Helm was found and where.
+     */
+    private static int[] clearLooseHull(ServerLevel earth) {
+        int[] found = new int[7];
+        var gate = earth.getData(com.voidreclaimer.registry.ModAttachments.PORTAL_LINKS).gate();
+        if (gate.isEmpty()) {
+            return found;
+        }
+        BlockPos base = BlockPos.containing(gate.get().rect().centerBottom());
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-6, 1, 1), base.offset(6, 8, 20))) {
+            net.minecraft.world.level.block.entity.BlockEntity entity = earth.getBlockEntity(p);
+            if (earth.getBlockState(p).is(Blocks.STONE)) {
+                found[0]++;
+            } else if (entity instanceof HelmBlockEntity) {
+                found[1]++;
+                found[3] = 1;
+                found[4] = p.getX();
+                found[5] = p.getY();
+                found[6] = p.getZ();
+            } else if (entity instanceof Container chest) {
+                found[2] += chest.countItem(Items.DIAMOND);
+                chest.clearContent();
+            } else {
+                continue;
+            }
+            earth.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 2);
+        }
+        return found;
+    }
+
     private static void whenLoaded(GameTestHelper helper, ServerLevel level, BlockPos pos, int budget, Runnable then) {
         if (level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4) && level.isLoaded(pos)) {
             helper.runAfterDelay(2, then);
