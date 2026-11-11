@@ -99,11 +99,31 @@ public final class CCPeripheralGameTests {
          * only), so it is reached by reflection; this is test code and fails loudly if CC changes it.
          */
         static Lookup of(ServerLevel level, BlockPos pos) {
+            return of(level, pos, false);
+        }
+
+        /**
+         * The peripheral a computer really gets: CC's own provider, which adds its built-in inventory, energy and fluid functions for
+         * the block's capabilities to ours. {@link #of(ServerLevel, BlockPos)} asks a provider of its own with none of those, so it
+         * lists our functions alone.
+         */
+        static Lookup whole(ServerLevel level, BlockPos pos) {
+            return of(level, pos, true);
+        }
+
+        private static Lookup of(ServerLevel level, BlockPos pos, boolean whole) {
             try {
-                Class<?> provider = Class.forName("dan200.computercraft.shared.peripheral.generic.GenericPeripheralProvider");
-                Object instance = provider.getConstructor().newInstance();
-                Object peripheral = provider.getMethod("getPeripheral", ServerLevel.class, BlockPos.class, Direction.class, BlockEntity.class)
-                        .invoke(instance, level, pos, Direction.UP, level.getBlockEntity(pos));
+                Object peripheral;
+                if (whole) {
+                    peripheral = Class.forName("dan200.computercraft.impl.Peripherals")
+                            .getMethod("getGenericPeripheral", ServerLevel.class, BlockPos.class, Direction.class, BlockEntity.class)
+                            .invoke(null, level, pos, Direction.UP, level.getBlockEntity(pos));
+                } else {
+                    Class<?> provider = Class.forName("dan200.computercraft.shared.peripheral.generic.GenericPeripheralProvider");
+                    Object instance = provider.getConstructor().newInstance();
+                    peripheral = provider.getMethod("getPeripheral", ServerLevel.class, BlockPos.class, Direction.class, BlockEntity.class)
+                            .invoke(instance, level, pos, Direction.UP, level.getBlockEntity(pos));
+                }
                 if (peripheral == null) {
                     return new Lookup(null, Set.of());
                 }
@@ -915,7 +935,7 @@ public final class CCPeripheralGameTests {
             level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             var fabricator = place(level, pos, ModBlocks.FABRICATOR.get(), com.voidreclaimer.fabricator.FabricatorBlockEntity.class);
-            Lookup lookup = Lookup.of(level, pos);
+            Lookup lookup = Lookup.whole(level, pos);
             requireMethods(helper, lookup, "Fabricator", "listen", "stopListening", "getJobs", "list", "pushItems");
             TestComputer beside = new TestComputer("left");
             TestComputer wired = new TestComputer("void_reclaimer:fabricator_0");
