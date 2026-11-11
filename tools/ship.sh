@@ -3,6 +3,7 @@
 #   commit, merge main, ./gradlew fastTest (about 5 s, before the two minutes of tools/verify.sh), tools/verify.sh, tools/land.sh.
 #
 #   tools/ship.sh "commit subject" "merge title" body.md
+#   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
 #
 # The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
 # It commits under the owner's name with no model name (HANDOFF.md). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
@@ -78,6 +79,17 @@ ship() {
     if [ "$before" != "$(git hash-object tools/ship.sh)" ]; then
         echo "main has a newer tools/ship.sh: running that one" >&2
         exec bash tools/ship.sh "$subject" "$title" "$body"
+    fi
+    # A phase's last code PR carries the fold of the notes (SHIP_FOLD=1), with no docs-only PR after it. It folds here, after main
+    # is merged in, so it writes onto main's PROGRESS.md and cannot conflict with it.
+    if [ -n "${SHIP_FOLD:-}" ]; then
+        python3 tools/progress_fold.py >/dev/null || { echo "the fold failed: run python3 tools/progress_fold.py to see it. Nothing was pushed." >&2; exit 1; }
+        git add -A
+        if [ -n "$(git diff --cached --name-only)" ]; then
+            commit "Fold the progress notes" || exit 1
+        fi
+        # The checks below run this script's own test, which must not inherit the request.
+        unset SHIP_FOLD
     fi
     if ! ./gradlew fastTest -q >/dev/null 2>&1; then
         echo "fastTest failed: run ./gradlew fastTest to see it. Nothing was pushed." >&2

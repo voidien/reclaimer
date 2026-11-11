@@ -56,6 +56,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A bigger deck field in `scene frames`** (radius 24), so a Shuttle fits and parks there without a `/data merge` first.
 - **A goggles line on the mass block** with the gravity it stands in, so a builder sees a drive work without a computer.
 - **An event as a gravity field is built**, so an addon can change or cancel one (a zone that switches gravity off, a suit that ignores weak fields). Nothing fires there today.
+- **A reset hook for per-session static state** (`WarmRuns.onClean(Runnable)`, or reuse of whatever clears it at server stop): the three tests above would then pass warm, and the same hook would show which statics a real server restart depends on. Small; worth it only if warm false failures become a nuisance.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -323,6 +324,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **A switched-off Drone in a field** walks in the frame as a thrustless Drone does (it is held as one box and falls to the deck); only bodies with hit boxes park. Other choice: a switched-off small body without legs just drifts through fields.
 - **A big body is only ever parked.** A thrustless Ship or Titan was held as one box before; now it is not held at all until its class parks (`parks_aboard`), and Mag Boots or a spinning ship never hold a big body. Other choice: keep the one-box hold for classes that do not park yet.
 - **A Shuttle hovering low is lifted to fit:** it is taken from up to 0.5 blocks higher than it hangs if that clears the deck (`PARK_LIFTS`). Other choice: it must fit exactly where it is, which means switching off only from clear above the deck.
+- **The guard and the new tools.** The `reclaimer-guard` mod lets `tools/light.sh` start beside a heavy job, but it still refuses to *start* a heavy job while a light Gradle run or a warm GameTest server is going, because it counts any Gradle client or game JVM as a heavy job outside the lock. Teach it that `light.sh` jobs and an idle warm server are allowed? **Default taken: the guard is untouched** (it is the owner's safety rule and lives outside the repo). A light job lasts seconds, and a warm server is stopped before a ship.
+- **Is a warm run (`tools/gametest-warm.sh run`) light or heavy?** It compiles and uses a server that is already up. **Default taken: heavy**, as the owner's list of light jobs named only the compiles and `fastTest`.
+- **Does a tools-only or docs-only PR count toward "every fifth code merge"?** **Default taken: no**; only a PR that changes `src/` counts (the warm server did: it added mixins).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2506,6 +2510,32 @@ The owner's answer on the page "Next Phase Calls 11-10d" (`ring-slow`: confirm f
 ## Known issues
 - A turn within the tick is not made up for: a vessel spinning very fast reads its own field a tick's turn off.
 - Held bodies and mobs aboard a fast vessel read its fields the same once-a-tick way; that is their own code (`space/hold`) and was not looked at here.
+
+## Tooling: the test client runs in a branch's own worktree (2026-11-11)
+The owner's ask of 2026-11-11 (#2 of the speed-up ideas): visuals are checked before a merge, not on `main` after it. `tools/client-test/quick.sh` was never tied to `reclaimer-main` in code, only by habit and by which worktrees had the `vrtest` world. `start` now copies the world and `options.txt` (GUI scale 3, which `gclick` counts on) from any checkout that has them when the worktree has none, and refuses, naming the checkout, while another checkout's test client is up: they share display :99 and debug port 5005. Checked by hand in `reclaimer-w2` with its world moved away: copied, in the world after 22 s, a shot taken.
+
+## Tooling: the fold rides in a phase's last code PR (2026-11-11)
+The owner's ask of 2026-11-11 (#4 of the speed-up ideas): no separate docs-only PR, with its own verify and landing, just to fold the notes. `SHIP_FOLD=1 tools/ship.sh ...` runs `tools/progress_fold.py` after merging `main` and commits it as "Fold the progress notes" before the checks, so it writes onto `main`'s `PROGRESS.md` and cannot conflict. Workflow rule 6, `HANDOFF.md` and `docs/progress/README.md` say so; only a phase's last PR folds. `tools/test_ship.sh` checks that a plain ship leaves the notes and a folding one folds them in its own commit. Nothing in `ship.sh`'s deletion guard had to change: it counts lines under `src/main` only, and a fold never needed `SHIP_DELETIONS_MEANT=1` (the session notes that said so were wrong). This PR was itself shipped with `SHIP_FOLD=1`.
+
+## Tooling: a GameTest run starts with the config's defaults (2026-11-11)
+The owner's ask of 2026-11-11 (#3 of the speed-up ideas). `tools/gametest.sh` deletes the run directory's `void_reclaimer-common.toml` at the start (`run/config`, `run-aero/config`), as it clears entities and ships, so every value is the code's default, as on CI. Before, a toml written under an older default kept the old number (`massKilograms` stayed 1000 after the default became 10, and cost an hour on 2026-11-11), and a test that failed between `Config.X.set` and putting it back left its value for later runs. A restart test's second half (`VR_KEEP_WORLD`) keeps the file; `tools/gametest-warm.sh start` resets it too. A direct `./gradlew` run does not. Checked: a toml edited to `massKilograms = 1000.0` came back as 10 and `MassPullGameTests` passed; both whole suites pass on defaults (1082 and 126).
+
+## Tooling: light jobs beside a heavy one (2026-11-11)
+The owner's answer of 2026-11-11: `compileJava`, `compileTestJava` and `fastTest` get a lock of their own and may run beside one heavy job. `tools/light.sh ./gradlew TASKS` holds `/tmp/void-reclaimer-light.lock` (one light job at a time), never waits for the heavy lock, and refuses anything but those tasks, `classes` and `testClasses`: a property, an unknown task, a bare `./gradlew` or a script. `tools/test_light.sh` (run by `tools/verify.sh` when either file changes) checks what passes, what is refused, that two light jobs take turns and that a held heavy lock does not hold one back. `docs/machine.md` has the rule.
+
+## Tooling: a warm GameTest server (2026-11-11)
+The owner's ask of 2026-11-11 ("implement your ideas, start with #5"). `tools/gametest-warm.sh start|run|status|stop [main|aero] [filter]` keeps one GameTest server up between runs, for iterating only: `tools/verify.sh`, `tools/ship.sh`, `tools/fault.py` and CI still start a fresh server (the owner's answer).
+
+- `-PgametestWarm` (`build.gradle`, both GameTest run configs) sets `void_reclaimer.gametestWarm` and opens a debug port (5006 main, 5007 aero; the client keeps 5005).
+- `GameTestWarmMixin` starts the server idle, takes a request file (`<run dir>/warm/request`, one line: the filter), runs the matching registered tests through the server's own `startTests`, prints the usual summary and goes idle where a normal server halts. `GameTestQuickExitMixin` leaves a warm server alone. Nothing changes without the property.
+- `WarmRuns` picks tests by filter (it notes each test's class at registration, as a test function carries none), and between runs removes test players, loaded entities, forced chunks and ships, then waits for the chunk count to hold for 10 ticks. An entity an earlier run left in an unloaded chunk is refused when it loads (each entity is marked with its run's number).
+- `run` compiles, swaps changed classes in through `jdb` as `quick.sh swap` does, and says when a change needs a restart (a new or renamed method or field, a mixin).
+- Measured on the Omen: start 13 s; `MassPullGameTests` 1.5 s warm, 3 to 5 s with a swap, against about 30 s cold; `StationGameTests` 6 s; the whole main suite 149 s (no gain: use it for a class or a test).
+- Checked by hand: the same class twice; a method body broken (`MassRules.impulse`), caught without a restart, restored, green again; a filter matching nothing; both suites. Unit tests: `WarmRunsTest`.
+
+## Known issues: the warm GameTest server
+- The mod's static state and saved level data are not reset between warm runs. Run twice, the whole main suite failed 2 of 1082 the second time and `StationGameTests` 1 of 28: `anOutboxLoadsTheChunkItsShellIsIn` (a shell is looked for once a session), `factory_run_assembly` and `aShipsHullShadesABodyFromTheSun` ("no sun in the open"), each time on every later run. The tool says to confirm a failure cold. The last two have no known cause yet.
+- `git checkout` is refused in a worktree while its warm server runs (the guard hook): stop it first.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
