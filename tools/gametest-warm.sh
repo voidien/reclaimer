@@ -38,7 +38,8 @@ twice=0
 # --twice may stand where the filter does (every test) or after it.
 if [ "$filter" = --twice ]; then twice=1; filter=; fi
 if [ "${4:-}" = --twice ]; then twice=1; fi
-width=${4:-300}
+width=300
+if [ -n "${4:-}" ] && [ "$4" != --twice ]; then width=$4; fi
 case "$suite" in
   main) task=runGameTestServer; run=gameTestServer; dir=run; port=5006 ;;
   aero) task=runGameTestAeronautics; run=gameTestAeronautics; dir=run-aero; port=5007 ;;
