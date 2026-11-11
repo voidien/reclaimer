@@ -64,6 +64,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **The top centre's lines and the map at the top right** (a known issue since UI 2.5): on a narrow screen a wide line can run under the Signal Mapper's map. The band could stop short of the map as it does of the dust meter (`HudSlots.topCentreBand`), but with a meter on the left and a map on the right a long line, such as a storm warning, would then be cut at GUI 320 wide. The choice is yours: cut the line, wrap it onto a second line, or move the map down. Not built.
 - A `debug still` command (or a `quick.sh hold`) that zeroes the test player's speed and holds it, for HUD sheets that need something in the crosshair.
 - The Station Anchor's Jade lines are long ("Left Shift + Right Button shows what it would gather"); shorter text would help at every size.
+- **`body fit` into a named mount (2026-11-11):** `body fit <player> <module>` takes the first mount and replaces what is there, so a Signal Mapper and a Storm Scanner can't be on the test Mech together and the map beside a long storm line could not be seen in the client. A `body fit <player> <module> <socket> <index>` form, or a `map` state for the HUD sweep, would show it.
+- **The "Mech preset's core can't run its own arms" idea above is done** (2026-11-11, `79b8bdfd`): remove it.
+- **A debug command that opens a block's screen (2026-11-11):** the Artificial Mass block's new screen line was shipped unseen because reaching it needs a powered block in a field and a click. `debug screen <pos>` would open any of our block screens for the test client.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -355,6 +358,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
   that fits a Drone or Mech (none does today); letting a big body roll faster than it turns (its boxes would lag its view).
 - **How a line wraps.** Default taken: up to three rows, and the Dust Sensor's title is still cut. Other choices: two rows at most;
   wrap the title too.
+- **The shortened words** above are mine; say other words if these read wrong.
+- **The Titan as a bigger Mech (the owner's note of 2026-11-11):** "I may want to change the titan from a big ship like entity to being a bigger mech". Nothing changed; asked back on the running decisions page (`n1111d-titan-mech`). Default: the Titan stays as it is and its art stays out of any redo list.
+- **"Approved ideas live in docs/approved-ideas.md"** was the only line ticked on the housekeeping row, which asked for what to change: a yes or a change? Asked back (`n1111d-ideas-file`). Default: they stay in `docs/approved-ideas.md`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2804,6 +2810,23 @@ Two ideas the owner said yes to on the running decisions page (`i1111-warm-twice
 - `tools/gametest-warm.sh run [main|aero] [FILTER] --twice` runs the same tests two times over on the one server and then lists which passed once and failed the second time (they lean on what their own first run left), which failed once only, and which failed both times.
 - `WarmRuns.onBegin(reset)`: a test class registers a reset for its own statics from its static initializer; every reset runs as each warm run begins (`WarmRuns.resetTests`, one that throws is logged and the rest run). The two "once per run" flags (`EARLIER_RUNS_CLEARED` in `AeronauticsGameTests` and `RuinedEarthShipGameTests`) use it. Unit test `aTestsOwnResetRunsAsEachWarmRunBegins`.
 - `docs/debug-commands.md` and the `gametest` skill say so.
+
+## The mass block's screen says which way it pulls; shorter station lines (2026-11-11)
+The owner's second round of answers on the running decisions page.
+
+- **`n1111b-pull-words`: "Show the direction on the screen too."** The Artificial Mass block's screen reads "Gravity 100%, pulling
+  down" (`screen.void_reclaimer.artificial_mass.gravity_toward`, shorter than the goggles' line so it fits the 160 px frame), from
+  the face the server already sends for the goggles (`ArtificialMassBlockEntity.pullFace`).
+- **`n1111b-anchor-line`: "Shorten the others too."** No words were given, so these are mine: "Assembled: 4 of 2000 blocks" (was
+  "of up to"), "Not assembled: up to 2000 blocks" (was "Not a station yet: ..."), "Replicator 1.5× within 8 blocks" (was "The
+  Replicator works 1.5× as fast within 8 blocks"). The Station Core shares the lines, so its readout is shorter too.
+
+## Known issues
+- The mass block's screen line was not looked at in the test client: by the font's widths "Gravity 100%, pulling south" is about
+  140 px in a 160 px frame. Open the screen in a field and read it.
+
+## The second round of running-decisions answers (2026-11-11)
+The owner answered the last 19 rows of the running decisions page. Two asked for changes, both landed (`5d1cd269`); two are asked back above; the rest keep what is built. The page now holds six open rows, all from this stretch. Full CI was green on `e4c9ead7` in 1037 s.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
