@@ -255,10 +255,9 @@ public final class ThrusterFlight {
         return new FlightAttitude(heading.yaw(), heading.pitch(), roll);
     }
 
-    /** The most a flying body rolls in a tick, in degrees: the config's roll rate, and no faster than a big body turns. */
+    /** The most a flying body rolls in a tick, in degrees ({@link FlightPhysics#rollPerTick}), by the config's roll speed. */
     public static double rollPerTick(Player player) {
-        return Math.min(Config.FLIGHT_ROLL_RATE.get() / FlightStats.TICKS_PER_SECOND,
-                com.voidreclaimer.body.BodyTurning.degreesPerTick(player));
+        return FlightPhysics.rollPerTick(Config.FLIGHT_ROLL_RATE.get(), com.voidreclaimer.body.BodyTurning.degreesPerTick(player));
     }
 
     /** The thrust an input asks for, a vector of up to unit length per axis, along the body's rolled axes ({@link #attitude}). */

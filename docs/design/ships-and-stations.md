@@ -59,7 +59,7 @@ In the code and here a ship built from blocks is a "ship"; every text the player
   - **Door groups (decided by the owner, 2026-11-04):** touching Sliding Hatches facing the same way, and Iris segments in a square, join into one door that opens and closes together, up to 16 x 16, so a shuttle can fly through; one call on any block moves the whole door.
 
 **CC: Tweaked track (approved by the owner 2026-11-08; planned, nothing built)**
-The owner approved all eight ideas below and CC control of ships, alongside Create: Avionics. **Docs only for now ("do not start on code").** Each item is its own small PR, in this order unless the owner changes it. Each follows the standing rule above: a row in `docs/CC_PERIPHERALS.md`, a test in `CCPeripheralGameTests`, and `docs/design/extension-points.md` for any new extension point.
+The owner approved all eight ideas below and CC control of ships, alongside Create: Avionics. **Docs only for now ("do not start on code").** Each item is its own small PR, in this order: the owner confirmed the list's order, 1 to 18, on 2026-11-11, and the ThinkPad T14 runs this track first, then the workshop addons. Each follows the standing rule above: a row in `docs/CC_PERIPHERALS.md`, a test in `CCPeripheralGameTests`, and `docs/design/extension-points.md` for any new extension point.
 
 1. **Computer events.**
    - Peripherals queue CC events to their attached computers when something happens to their block: docked or undocked, crash, railgun arrival, launch, Fabricator job done, relay offline, and so on.
@@ -73,7 +73,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
    - **The player wins:** while a player sits at the Helm, the player flies and the script's input is ignored. The computer gets a **pilot-override event** when a player takes the seat, and another when they leave.
    - **Wired in only:** the computer must be on the vessel, attached to the Helm directly or through a wired modem. No direct remote Helm.
    - **Remote ships go through the Relay modem** (item 4): a station's computer sends messages over the Relay network to a computer on the vessel, which flies it. Range is the relay chain's, so an ion storm or a dark relay cuts the link.
-   - **Lean, not asked:** when the script's computer stops, detaches or loses power, the Helm drops script input. Whether the dampener then holds the ship or it coasts is a question for that PR.
+   - **Lean, not asked:** when the script's computer stops, detaches or loses power, the Helm drops script input. What happens next is **a setting on the Helm** (the owner's answer of 2026-11-11): the dampener holds the ship, or it coasts.
    - **This touches flight logic and server networking, so it gets the reviewer agent** (CLAUDE.md rule 9).
 3. **Turtle upgrades**, one PR each:
    - the **Mechanical Drill** first: asteroid rock only breaks to drill-type tools, so turtles can't mine asteroids today;
@@ -119,7 +119,7 @@ The earlier AIs left code behind. Wrecks hold programs they wrote, **and the pro
 - **Always readable and editable:** copy them to a computer, read them, change them. A found script is a working start, not a black box.
 - **Every shipped script gets a test that runs it**, so "functions well" stays true as the mod changes. Unfinished: how to run Lua in our tests; see the questions below.
 - **Without CC**, the carrier item still drops and reads as lore, as now.
-- **Questions for the owner before it starts:** what carries the programs, whether any found script is broken on purpose, and where it sits in the order. Saved in `docs/progress/cc-plan-more.md`.
+- **The owner's answers (2026-11-11):** both our data cores and shards and CC's own treasure disks carry the programs; a few found scripts are broken on purpose, to fix; it sits where the list puts it. Shipped Lua is tested both ways: a GameTest with a real computer and a unit test on CC's Lua VM with stand-in peripherals.
 
 **Ship and station blocks (planned; the owner's answers of 2026-11-04, after the Fabricator)**
 - All four families (hull plating, viewports, deck grating and lights; frames and trusses; doors and hatches; markings and decor), about thirty blocks at once, in every shape and working with Create's copycats. Basic ones from the Replicator, the rest from the Fabricator and Create machines; salvaged ones later.
