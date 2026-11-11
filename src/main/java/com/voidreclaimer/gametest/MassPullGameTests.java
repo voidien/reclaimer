@@ -245,15 +245,13 @@ public final class MassPullGameTests {
         ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         BlockPos at = new BlockPos(341_400, 230, 5_000);
         NaniteGameTests.inEntityTickingArea(helper, space, at, 2, () -> {
-            BlockPos[] plot = new BlockPos[1];
-            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> {
-                HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8);
-                plot[0] = top.offset(0, 1, 0);
-            });
+            HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> HeldDecks.generatorOn(level, top, BlockPos.ZERO, 8));
+            // In the deck's own plot, the block over its generator: a place aboard, where assembly moved the deck's blocks to.
+            BlockPos plot = BlockPos.containing(deck.top().add(0.0, 1.5, 0.0));
             helper.runAfterDelay(10, () -> {
                 int loaded = MassPull.blocks(space);
                 Vec3 idle = MassPull.pushed(deck.ship());
-                TestMass mass = new TestMass(space, plot[0]);
+                TestMass mass = new TestMass(space, plot);
                 mass.pulled = 1.0;
                 com.voidreclaimer.api.gravity.PulledMass.add(mass);
                 int added = MassPull.blocks(space);
