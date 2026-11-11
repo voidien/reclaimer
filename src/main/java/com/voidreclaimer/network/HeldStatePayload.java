@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * updates. Sent when a hold starts or ends, every few ticks while it lasts, and when a player starts seeing the entity. {@code exactUp} is
  * the hold's up exactly (a point field's turns as the body goes round), a unit vector in the ship's coordinates: the receiver keeps
  * {@code up}'s axis instead of one with no length or not finite. {@code boots} and {@code spin} say what holds it where no field does: its
- * Mag Boots, or its ship's spin. A word with {@code markOnly} changes those two alone, sent when they change in a frame that stays: the
+ * Mag Boots, or its ship's spin. A word with {@code markOnly} changes those two and the pull alone, sent when they change in a frame that stays: the
  * receiver's own player keeps its place and speed.
  */
 public record HeldStatePayload(int entity, boolean held, UUID ship, Direction up, double pull, Vec3 feet, Vec3 velocity, boolean grounded,

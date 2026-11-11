@@ -201,4 +201,23 @@ public final class HoldRule {
         Matrix3d columns = new Matrix3d(left.x, left.y, left.z, u.x, u.y, u.z, forward.x, forward.y, forward.z);
         return new Quaterniond(orientation).mul(new Quaterniond().setFromNormalized(columns));
     }
+
+    /**
+     * How far a body's Mag Boots reach to draw it in: {@code drone}, the reach of a Drone's, by {@code size}, the body's scale over a
+     * Drone's (a smaller body reaches as a Drone does); at least {@code least}, the reach with no pull-in, and at most {@code most}.
+     */
+    public static double bootsDraw(double drone, double size, double least, double most) {
+        return Math.min(most, Math.max(least, drone * Math.max(1.0, size)));
+    }
+
+    /** The depths to look for a block at under a body's feet: {@code first}, then every block of the way down to {@code reach}, then {@code reach}. */
+    public static double[] depths(double first, double reach) {
+        int steps = (int) Math.ceil(Math.max(0.0, reach - first));
+        double[] out = new double[steps + 1];
+        for (int i = 0; i < steps; i++) {
+            out[i] = first + i;
+        }
+        out[steps] = Math.max(first, reach);
+        return out;
+    }
 }

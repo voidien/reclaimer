@@ -212,4 +212,24 @@ class HoldRuleTest {
         assertEquals(exact, HoldRule.claimedUp(new Vec3(Double.NaN, 1, 0), exact), "NaN");
         assertEquals(exact, HoldRule.claimedUp(new Vec3(0, Double.POSITIVE_INFINITY, 0), exact), "infinity");
     }
+
+    @Test
+    void bootsReachFurtherForABiggerBody() {
+        assertEquals(1.25, HoldRule.bootsDraw(1.25, 1.0, 0.35, 16.0), 1e-12, "a Drone");
+        assertEquals(3.75, HoldRule.bootsDraw(1.25, 3.0, 0.35, 16.0), 1e-12, "a Mech, three times a Drone");
+        assertEquals(1.25, HoldRule.bootsDraw(1.25, 0.5, 0.35, 16.0), 1e-12, "a body smaller than a Drone reaches as one");
+        assertEquals(0.35, HoldRule.bootsDraw(0.0, 3.0, 0.35, 16.0), 1e-12, "with no pull-in the old reach stays");
+        assertEquals(16.0, HoldRule.bootsDraw(1.25, 40.0, 0.35, 16.0), 1e-12, "a Titan's is capped");
+    }
+
+    @Test
+    void theWayDownIsLookedAtEveryBlock() {
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new double[] {0.01, 0.35}, HoldRule.depths(0.01, 0.35), 1e-12);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new double[] {0.01, 1.01, 2.01, 3.01, 3.75}, HoldRule.depths(0.01, 3.75), 1e-12);
+        double[] far = HoldRule.depths(0.01, 16.0);
+        for (int i = 1; i < far.length; i++) {
+            org.junit.jupiter.api.Assertions.assertTrue(far[i] - far[i - 1] <= 1.0 + 1e-12, "a gap a block could hide in");
+        }
+        assertEquals(16.0, far[far.length - 1], 1e-12);
+    }
 }
