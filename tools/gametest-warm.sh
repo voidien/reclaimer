@@ -6,6 +6,8 @@
 #   tools/gametest-warm.sh start [main|aero]          start the server and return when it waits for requests
 #   tools/gametest-warm.sh run [main|aero] [FILTER]   compile, swap the changed classes in, run the tests whose class or name
 #                                                     contains a term (comma-separated; none means all), print the summary
+#   tools/gametest-warm.sh swap [main|aero]           compile and swap the changed classes in, and run nothing (tools/fault.py --warm
+#                                                     puts the good code back with it)
 #   tools/gametest-warm.sh status [main|aero]         whether it is up
 #   tools/gametest-warm.sh stop [main|aero]           end it
 #
@@ -71,7 +73,7 @@ start)
     done
     echo "warm $suite server ready after ${SECONDS}s"
     ;;
-run)
+run|swap)
     warm || { echo "no warm $suite server: tools/gametest-warm.sh start $suite" >&2; exit 1; }
     SECONDS=0
     ./gradlew classes -q || exit 1
@@ -103,6 +105,7 @@ run)
         echo "swapped $(wc -l <<< "$changed") classes"
     fi
     mv "$stamp.new" "$stamp"
+    [ "$cmd" = run ] || exit 0
     from=$(($(stat -c %s "$log") + 1))
     mkdir -p "$dir/warm"
     printf '%s\n' "$filter" > "$dir/warm/request.tmp" && mv "$dir/warm/request.tmp" "$dir/warm/request"

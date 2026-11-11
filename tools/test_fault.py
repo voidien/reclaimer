@@ -89,4 +89,23 @@ assert target == ['unit', '*T'] and [(path.name, old, new) for path, old, new in
 assert fault.worst([0, 0]) == 0, 'all caught'
 assert fault.worst([0, 3, 0]) == 3, 'one proved nothing'
 assert fault.worst([3, 1, 0]) == 1, 'one not caught outweighs the rest'
+
+# --warm: Game tests go to the warm server; unit and restart faults stay cold.
+assert fault.command(['main', 'aTest']) == ['tools/gametest.sh', 'main', 'aTest'], 'a cold run'
+assert fault.command(['main', 'aTest'], warm=True) == ['tools/gametest-warm.sh', 'run', 'main', 'aTest'], 'a warm run'
+assert fault.command(['aero', 'aTest'], warm=True) == ['tools/gametest-warm.sh', 'run', 'aero', 'aTest'], 'a warm aero run'
+assert fault.command(['unit', '*T'], warm=True) == fault.command(['unit', '*T']), 'a unit fault is never warm'
+assert fault.command(['restart', 'main', 'aTest'], warm=True) == ['tools/restart-test.sh', 'main', 'aTest'], 'a restart fault is never warm'
+assert fault.warm_suite(['main', 'aTest'], True) == 'main' and fault.warm_suite(['aero', 'aTest'], True) == 'aero'
+assert fault.warm_suite(['main', 'aTest'], False) is None and fault.warm_suite(['unit', '*T'], True) is None
+# A running server takes only a changed method body: a class under src/main/java that is no mixin.
+with tempfile.TemporaryDirectory() as root:
+    root = pathlib.Path(root).resolve()
+    java = root / 'src' / 'main' / 'java' / 'com' / 'voidreclaimer'
+    edit = lambda path: (path, 'old', 'new')
+    assert fault.unswappable([edit(java / 'station' / 'MassPull.java')], root) == [], 'a class is swapped in'
+    assert fault.unswappable([edit(java / 'mixin' / 'SomeMixin.java')], root) == ['SomeMixin.java'], 'a mixin is not'
+    assert fault.unswappable([edit(root / 'src' / 'generated' / 'resources' / 'recipe.json')], root) == ['recipe.json'], 'generated data is not'
+    assert fault.unswappable([edit(root / 'src' / 'test' / 'java' / 'ATest.java')], root) == ['ATest.java'], 'a unit test is not'
+    assert fault.unswappable([edit(root / 'src' / 'main' / 'java' / 'data.json')], root) == ['data.json'], 'only Java'
 print('ok fault.py')
