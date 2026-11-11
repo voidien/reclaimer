@@ -277,4 +277,44 @@ public final class SpireCostGameTests {
             }
         }));
     }
+
+    /**
+     * A pulse carries on when its tower's frame falls, so that tower still holds its sector: a second tower there is refused until the
+     * pulse is gone (the reviewer's finding on the one-tower rule: the fallen tower left the list, and the second one paid as well).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPulsingTowerWhoseFrameFellStillHoldsItsSector(GameTestHelper helper) {
+        ServerLevel earth = SpireGameTests.earth(helper);
+        BlockPos firstPos = new BlockPos(20, 200, 460);
+        BlockPos secondPos = new BlockPos(52, 200, 460);
+        SpireGameTests.forceChunks(earth, firstPos, 8, true);
+        SpireGameTests.forceChunks(earth, secondPos, 8, true);
+        helper.runAfterDelay(5, () -> NaniteGameTests.whenEntitiesTick(helper, earth, firstPos, () -> {
+            try {
+                SpireTowerGameTests.clear(earth, firstPos);
+                SpireTowerGameTests.clear(earth, secondPos);
+                SpireBlockEntity first = SpireTowerGameTests.build(helper, earth, firstPos);
+                SpireBlockEntity second = SpireTowerGameTests.build(helper, earth, secondPos);
+                load(second);
+                second.setSpeed(64f);
+                first.start(1, 1_000, first.sector());
+                Spires.note(first);
+                SpireAssembly.disassemble(first);
+                // The tower's own tick writes its row; written here, so the wave never takes a step toward the ground.
+                Spires.note(first);
+                helper.assertTrue(first.running() && !first.assembled(), "the pulse did not carry on without its frame");
+                helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.SECTOR_BUSY, "a second tower started under a pulse whose frame fell");
+                // A debug pulse that names no sector restores nothing, and holds nothing.
+                first.start(1, 1_000);
+                Spires.note(first);
+                helper.assertTrue(second.tryStart() == SpireBlockEntity.Start.STARTED, "a pulse with no sector held the sector");
+                helper.succeed();
+            } finally {
+                SpireTowerGameTests.clear(earth, firstPos);
+                SpireTowerGameTests.clear(earth, secondPos);
+                SpireGameTests.forceChunks(earth, firstPos, 8, false);
+                SpireGameTests.forceChunks(earth, secondPos, 8, false);
+            }
+        }));
+    }
 }
