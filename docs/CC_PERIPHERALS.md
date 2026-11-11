@@ -227,6 +227,18 @@ Its field is on while it has power and no redstone signal switches it off. A scr
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick it runs, for its field as set now |
 
+## Artificial Mass (`ArtificialMassPeripheral`)
+It has mass while it has power and no redstone signal switches it off: gravity fields then pull on it, and on its ship.
+
+| Function | Returns |
+|---|---|
+| `isOnline()` | whether it has mass now |
+| `isPowered()` | whether a redstone signal switches it off, which a script can't override |
+| `getMass()`, `setMass(share)` | the mass set, kept to 0 up to 1; the setter returns what it set. Less mass is pulled less and uses less power |
+| `getPulledMass()` | the mass fields pull on now: what is set while it runs, 0 while it is dark or switched off |
+| `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
+| `getEnergyUse()` | Forge Energy it uses each tick it runs, for its mass as set now (config `massFeBase` plus the set share of `massFePerMass`) |
+
 ## Hull Door and Hull Hatch (`DoorPeripheral`)
 A plain block, found through the peripheral capability; a door answers from either half. A script moves it as a hand would, but never against a redstone signal that holds it.
 

@@ -251,6 +251,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> UPLINK_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.UPLINK_SEAT);
     public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
     public static final DeferredItem<BlockItem> GRAVITY_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.GRAVITY_GENERATOR);
+    public static final DeferredItem<BlockItem> ARTIFICIAL_MASS = ITEMS.registerSimpleBlockItem(ModBlocks.ARTIFICIAL_MASS);
     public static final DeferredItem<BlockItem> CHARGING_PAD = ITEMS.registerSimpleBlockItem(ModBlocks.CHARGING_PAD);
     public static final DeferredItem<BlockItem> HEATER = ITEMS.registerSimpleBlockItem(ModBlocks.HEATER);
     public static final DeferredItem<BlockItem> FABRICATOR = ITEMS.registerSimpleBlockItem(ModBlocks.FABRICATOR);

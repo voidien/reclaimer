@@ -89,6 +89,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.asteroid.DenseCoreBlockEntity::new, ModBlocks.DENSE_CORE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.GravityGeneratorBlockEntity>> GRAVITY_GENERATOR = BLOCK_ENTITIES.register("gravity_generator",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.GravityGeneratorBlockEntity::new, ModBlocks.GRAVITY_GENERATOR.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.station.ArtificialMassBlockEntity>> ARTIFICIAL_MASS = BLOCK_ENTITIES.register("artificial_mass",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.station.ArtificialMassBlockEntity::new, ModBlocks.ARTIFICIAL_MASS.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.RelayBlockEntity>> RELAY = BLOCK_ENTITIES.register("relay",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.RelayBlockEntity::new, ModBlocks.RELAY.get()).build(null));
 

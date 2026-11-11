@@ -138,6 +138,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HOLO_PROJECTOR.get(), "Holo Projector");
         add(ModItems.DOCKING_CLAMP.get(), "Docking Clamp");
         add(ModItems.GRAVITY_GENERATOR.get(), "Gravity Generator");
+        add(ModItems.ARTIFICIAL_MASS.get(), "Artificial Mass");
+        add("message.void_reclaimer.artificial_mass.on", "Artificial Mass on: mass %s%%. %s / %s FE, uses %s FE/t");
+        add("message.void_reclaimer.artificial_mass.dark", "Artificial Mass dark: mass %s%%. %s / %s FE, needs %s FE/t");
+        add("message.void_reclaimer.artificial_mass.switched_off", "Artificial Mass switched off by redstone: mass %s%%. %s / %s FE, uses %s FE/t");
+        add("goggles.void_reclaimer.artificial_mass.mass", "Mass %s%%");
         add("gravity_mode.void_reclaimer.point", "Point");
         add("gravity_mode.void_reclaimer.plane", "Plane");
         add("gravity_size.void_reclaimer.radius", "radius %s");
@@ -1850,6 +1855,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.fabricator", "Crafts from what you carry, on body energy: there's no crafting table in space. Each job takes a moment; funnels can empty it.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
+        add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round a Dense Core.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it.");
         add("replicator.void_reclaimer.description.drone_shell_cheap", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");

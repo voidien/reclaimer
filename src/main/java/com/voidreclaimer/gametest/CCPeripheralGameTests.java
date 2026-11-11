@@ -584,6 +584,50 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /**
+     * The Artificial Mass block is a peripheral, and runs as its rules say: a script reads it and sets its mass, kept to 0 up to 1; it
+     * has mass only while it has power; more mass uses more power; and a redstone signal switches it off.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theArtificialMassIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(291_700, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var lua = new com.voidreclaimer.compat.cc.ArtificialMassPeripheral();
+            var mass = place(level, pos, ModBlocks.ARTIFICIAL_MASS.get(), com.voidreclaimer.station.ArtificialMassBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Artificial Mass", "isOnline", "isPowered", "getMass", "setMass", "getPulledMass", "getEnergy",
+                    "getEnergyCapacity", "getEnergyUse");
+            helper.assertTrue(!lua.isOnline(mass) && !lua.isPowered(mass) && lua.getMass(mass) == 1.0 && lua.getPulledMass(mass) == 0.0,
+                    "a new block reads online " + lua.isOnline(mass) + ", mass " + lua.getMass(mass) + ", pulled " + lua.getPulledMass(mass));
+            int full = lua.getEnergyUse(mass);
+            helper.assertTrue(lua.setMass(mass, 0.25) == 0.25 && lua.getEnergyUse(mass) < full && lua.getEnergyUse(mass) > com.voidreclaimer.Config.MASS_FE_BASE.get(),
+                    "a quarter mass uses " + lua.getEnergyUse(mass) + " FE/t, a full one " + full);
+            helper.assertTrue(lua.setMass(mass, 9) == 1.0 && lua.setMass(mass, -3) == 0.0 && lua.setMass(mass, 0.5) == 0.5, "setMass out of range gave " + lua.getMass(mass));
+            helper.assertTrue(level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, pos, null) != null, "it takes no Forge Energy");
+            mass.energy().receiveEnergy(lua.getEnergyCapacity(mass), false);
+            helper.runAfterDelay(5, () -> {
+                var lit = (com.voidreclaimer.station.ArtificialMassBlockEntity) level.getBlockEntity(pos);
+                boolean on = lua.isOnline(lit);
+                double pulled = lua.getPulledMass(lit);
+                int left = lua.getEnergy(lit);
+                level.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                helper.runAfterDelay(5, () -> {
+                    var off = (com.voidreclaimer.station.ArtificialMassBlockEntity) level.getBlockEntity(pos);
+                    String facts = "with power: online " + on + ", pulled " + pulled + ", " + left + " FE left of " + lua.getEnergyCapacity(off)
+                            + "; under redstone: online " + lua.isOnline(off) + ", powered " + lua.isPowered(off) + ", pulled " + lua.getPulledMass(off);
+                    boolean ran = on && pulled == 0.5 && left < lua.getEnergyCapacity(off);
+                    boolean switchedOff = !lua.isOnline(off) && lua.isPowered(off) && lua.getPulledMass(off) == 0.0 && lua.getMass(off) == 0.5;
+                    level.removeBlock(pos.above(), false);
+                    level.removeBlock(pos, false);
+                    helper.assertTrue(ran, "it did not run on its power: " + facts);
+                    helper.assertTrue(switchedOff, "redstone did not switch it off: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** A Hull Hatch (and so a Hull Door) is a peripheral: a script opens, shuts and toggles it, but not against redstone. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHullDoorIsAPeripheral(GameTestHelper helper) {

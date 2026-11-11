@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 29 | 4 | 0 | 0 | 25 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 |
 | Fluid buckets | 7 | 1 | 0 | 0 | 6 | 0 |
-| Blocks | 134 | 123 | 0 | 3 | 8 | 0 |
+| Blocks | 136 | 125 | 0 | 3 | 8 | 0 |
 | HUD & GUI | 16 | 5 | 2 | 4 | 0 | 5 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -281,7 +281,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 
-### Blocks (134)
+### Blocks (136)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -336,6 +336,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | gravity_generator_face_lit | `block/gravity_generator_face_lit.png` | 16x16 | no | placeholder | the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it |  |
 | gravity_generator_side | `block/gravity_generator_side.png` | 16x16 | no | placeholder | side of a heavy steel machine casing with a band of violet coil windings across the middle |  |
 | gravity_generator_back | `block/gravity_generator_back.png` | 16x16 | no | placeholder | the plain steel back plate of the same casing, four bolts, where it is fixed to a floor or wall |  |
+| artificial_mass | `block/artificial_mass.png` | 16x16 | no | placeholder | a heavy dark steel cube casing with a dense core seen through a round violet-black window, unlit, brass corner clamps |  |
+| artificial_mass_lit | `block/artificial_mass_lit.png` | 16x16 | no | placeholder | the same casing running: the window glows deep violet with a pale ring, as if something very heavy sits inside |  |
 | hull_lamp | `block/hull_lamp.png` | 16x16 | yes | placeholder | a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel |  |
 | hull_lamp_on | `block/hull_lamp_on.png` | 16x16 | yes | placeholder | the same ship lamp lit: the panel glows pale cyan-white |  |
 | light_strip | `block/light_strip.png` | 16x16 | yes | placeholder | a thin ship light panel, dark: steel plate with a dim band across the middle |  |

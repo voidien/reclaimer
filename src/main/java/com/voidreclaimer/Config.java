@@ -216,6 +216,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue GRAVITY_FE_BASE;
     public static final ModConfigSpec.DoubleValue GRAVITY_FE_PER_RADIUS_SQUARED;
     public static final ModConfigSpec.IntValue GRAVITY_FE_BUFFER;
+    public static final ModConfigSpec.IntValue MASS_FE_BASE;
+    public static final ModConfigSpec.IntValue MASS_FE_PER_MASS;
+    public static final ModConfigSpec.IntValue MASS_FE_BUFFER;
     public static final ModConfigSpec.IntValue GRAVITY_MAX_RADIUS;
     public static final ModConfigSpec.IntValue GRAVITY_STAND_ANGLE;
     public static final ModConfigSpec.IntValue NATURAL_GRAVITY_MIN_BLOCKS;
@@ -769,6 +772,11 @@ public final class Config {
         GRAVITY_FE_PER_RADIUS_SQUARED = BUILDER.comment("More Forge Energy a tick for each square block of its radius, times its strength: 0.1 makes a full-strength field of 16 cost 26 more, and one of 64 cost 410 more.")
                 .defineInRange("gravityFePerRadiusSquared", 0.1, 0.0, 1000.0);
         GRAVITY_FE_BUFFER = BUILDER.comment("Forge Energy a Gravity Generator holds.").defineInRange("gravityFeBuffer", 20_000, 1, 100_000_000);
+        MASS_FE_BASE = BUILDER.comment("Forge Energy an Artificial Mass block uses each tick it runs, whatever its mass is set to (the owner's answer of 2026-11-10: a base plus more by the mass set).")
+                .defineInRange("massFeBase", 5, 0, 1_000_000);
+        MASS_FE_PER_MASS = BUILDER.comment("More Forge Energy a tick for an Artificial Mass block set to full mass, and that share of it for less: 40 makes a full block cost 45 a tick with the base of 5.")
+                .defineInRange("massFePerMass", 40, 0, 1_000_000);
+        MASS_FE_BUFFER = BUILDER.comment("Forge Energy an Artificial Mass block holds.").defineInRange("massFeBuffer", 20_000, 1, 100_000_000);
         GRAVITY_MAX_RADIUS = BUILDER.comment("The largest radius a Gravity Generator's field may have, in blocks.").defineInRange("gravityMaxRadius", 64, 1, 256);
         GRAVITY_STAND_ANGLE = BUILDER.comment("How far from straight down, in degrees, a field's pull may be and still let bodies and mobs stand and walk as on a planet. Any other pull holds them to a surface: standing is always world-upright on Sable.")
                 .defineInRange("gravityStandAngle", 30, 0, 89);

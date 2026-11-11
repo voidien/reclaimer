@@ -102,6 +102,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var gravityLit = models().cubeBottomTop("gravity_generator_lit", modLoc("block/gravity_generator_side"), modLoc("block/gravity_generator_back"), modLoc("block/gravity_generator_face_lit"));
         directionalBlock(ModBlocks.GRAVITY_GENERATOR.get(), state -> state.getValue(com.voidreclaimer.station.GravityGeneratorBlock.LIT) ? gravityLit : gravity);
         simpleBlockItem(ModBlocks.GRAVITY_GENERATOR.get(), gravity);
+        var mass = models().cubeAll("artificial_mass", modLoc("block/artificial_mass"));
+        var massLit = models().cubeAll("artificial_mass_lit", modLoc("block/artificial_mass_lit"));
+        getVariantBuilder(ModBlocks.ARTIFICIAL_MASS.get()).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? massLit : mass).build(), com.voidreclaimer.station.ArtificialMassBlock.POWERED);
+        simpleBlockItem(ModBlocks.ARTIFICIAL_MASS.get(), mass);
         var uplinkSeat = models().cubeBottomTop("uplink_seat", modLoc("block/station_core_side"), modLoc("block/station_core_bottom"), modLoc("block/station_core_top"));
         simpleBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockItem(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
