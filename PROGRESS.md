@@ -81,6 +81,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **The Planetary Grid could mark a claimed sector as "at work"** even when its tower's chunk is unloaded: the saved claim (`spire_claims`) now knows which Spire is pulsing over each sector and where. Today a far sector shows no tower (your answer of 2026-11-07), so a player whose second tower reads "Another Spire is restoring this sector" has to remember where the first one stands. Why: the claim makes a far tower matter, and the grid is where a player would look for it.
 - **`debug spires` (approved idea i166) could list the claims too**, with a way to clear one (`debug spires claims [clear <sector>]`): a stuck claim is otherwise invisible.
 - **"Another Spire is restoring this sector" could say where**: the claim knows the holder's spot, so the message and CC's `pulse()` answer could give its x and z. Why: the holder may be 250 blocks off in an unloaded chunk, and the player has to find it to free the sector.
+- **`/void_reclaimer debug cc events`**: a debug command that lists which blocks have listening computers and queues a test event on one. Why: CC events can otherwise only be seen by building a computer, writing a script and making the block's moment happen; the list would show at once whether `listen()` took.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -3002,6 +3003,26 @@ The owner's answer on the running decisions page ("Mobs too, with a mass by thei
 
 ## Known issues
 - **A crash can lose a claim** (the reviewer's finding 3). A level attachment is saved only at an autosave or a stop, a chunk whenever it unloads. A pulse that paid after the last autosave, in a chunk that then unloaded, has no claim after a crash until its chunk loads again (`onLoad` puts it back). A second tower started in that sector in between pays too. It needs a crash inside one autosave interval and a second tower straight after; closing it would mean saving the level's data whenever a claim changes.
+
+## CC events, PR 1: the bridge and the Fabricator (CC track, item 1)
+- The owner's yes to building the CC track came on 2026-11-11 (the page's row n1111j-cc-code). This is the first code of it.
+- **`compat/cc/ListeningComputers`:** the computers that asked for a block's events, by dimension and position. `listen` and `stop` are called from CC's threads and `queue` from the server's, so it is a concurrent map of concurrent sets. A computer no longer attached is found when the next event is queued to it (`NotAttachedException`) and dropped. Emptied when the server stops (it is in `WarmRuns.SESSION_STATE`); never saved.
+- **`compat/cc/CCEventBridge`:** on the game bus only while CC: Tweaked is loaded (`CCCompat.Sources.register`). `FabricatorJobFinishedEvent` becomes `vr_fabricator_done`: the block's name on that computer, the recipe's id, and what went into the output as a list of `{name, count}`.
+- **The Fabricator** (`FabricatorPeripheral`) gains `listen()` and `stopListening()`. Neither runs on the main thread: they touch only the map.
+- Not in this PR: `vr_fabricator_queued`. `FabricatorJobQueuedEvent` fires before the job is paid for and can be cancelled, so it is not yet "a job was queued"; it needs its own moment after the queue.
+- No new extension point: the bridge listens to events that are already listed, and nothing registers with it.
+- Docs: `docs/CC_PERIPHERALS.md` (a new "Events" section, the Fabricator's two functions and its event), `docs/design/ships-and-stations.md` (the CC track's item 1).
+- Tests: GameTest `CCPeripheralGameTests.aListeningComputerHearsAFabricatorFinish`. A test computer calls `listen()` through CC's own generic peripheral object, the one a real computer calls, so the test proves CC passes the computer in. A real stick job then runs to its end: two listening computers each get one event with their own name for the block, the recipe and 4 sticks; one that never asked, one that stopped and one that was cut off get nothing, and the one cut off is dropped from the list. It also holds that the Fabricator still has CC's built-in `list` and `pushItems`: `Lookup.whole` asks CC's real provider (`impl.Peripherals.getGenericPeripheral`), since `Lookup.of` builds a provider of its own that lists our functions alone.
+- Fault checks (`tools/fault.py`, cold), each caught: the bridge not registered; a cut-off computer kept; `stop` not removing; the attachment name fixed to "left"; `listen` always answering true. `CCPeripheralGameTests` and `FabricatorGameTests` pass whole.
+- No reviewer agent (rule 9): no saved data, no networking, no new extension point, and the threading is one concurrent map.
+- **In-game check still to do** (needs the client): a real computer beside a Fabricator and one on a wired modem, each running the script in `docs/CC_PERIPHERALS.md`.
+
+## Tools: a restart test deletes its world when it ends
+- `tools/restart-test.sh` deleted the suite's world only before a run. A restart test saves its chunks for real, so one whose second half failed before its cleanup left what it built on disk for the next plain run.
+- Seen on 2026-11-11 (T14): the fault check on `aPulseHoldsItsSectorOverARestart` made the second half fail, as it should; the pulsing Spire it left at (20, 200, 300) claimed sector 14 when its chunk loaded, and five `SpireCostGameTests` failed in the next `tools/verify.sh` ("did not start", `SECTOR_BUSY`). Deleting `run/world` made them pass.
+- Now the world is deleted when the run ends too, pass or fail, and the script exits with the second half's result. `VR_KEEP_RESTART_WORLD=1` keeps the world, to look at what a failed run left.
+- The `gametest` skill said the next plain run "starts on a fresh world too"; that is now true. `docs/debug-commands.md` says the same.
+- Tests: `bash -n`; a restart test run by hand leaves no `run/world` and exits 0.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
