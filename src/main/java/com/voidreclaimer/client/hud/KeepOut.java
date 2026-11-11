@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -9,6 +10,20 @@ import java.util.List;
  */
 final class KeepOut {
     private KeepOut() {}
+
+    /** A piece's box as it drew at {@code at} (ms). {@code labelsOnly}: marks stay put under it and only their labels move, as for Jade's box. */
+    record Claim(int[] rect, long at, boolean labelsOnly) {}
+
+    /** The boxes claimed within {@code freshMs} of {@code now}: the pieces every mark keeps out of, and with {@code forLabels} the labels-only ones too. */
+    static List<int[]> fresh(Iterable<Claim> claims, long now, long freshMs, boolean forLabels) {
+        List<int[]> out = new ArrayList<>();
+        for (Claim claim : claims) {
+            if (now - claim.at() <= freshMs && (forLabels || !claim.labelsOnly())) {
+                out.add(claim.rect());
+            }
+        }
+        return out;
+    }
 
     /**
      * The top for a box {@code w} by {@code h} at {@code x, y} so that it touches none of {@code rects} (each {@code {x1, y1, x2, y2}}, the
