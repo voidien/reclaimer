@@ -472,7 +472,7 @@ public final class GravityGameTests {
             generator.setBoxShape(true);
             generator.setBox(4, 6, 12);
             helper.assertTrue(generator.isBox() && generator.width() == 4 && generator.height() == 6 && generator.depth() == 12, "the box was not set");
-            helper.assertTrue(generator.energyPerTick() == com.voidreclaimer.space.GravityField.fePerTickBox(4, 12, 1.0,
+            helper.assertTrue(generator.energyPerTick() == com.voidreclaimer.space.GravityField.fePerTickBox(4, 6, 12, 1.0,
                     com.voidreclaimer.Config.GRAVITY_FE_BASE.get(), com.voidreclaimer.Config.GRAVITY_FE_PER_RADIUS_SQUARED.get()), "a box costs " + generator.energyPerTick());
             BlockState state = level.getBlockState(pos);
             for (var tag : java.util.List.of(generator.saveWithoutMetadata(level.registryAccess()), generator.getUpdateTag(level.registryAccess()))) {
