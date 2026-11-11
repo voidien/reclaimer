@@ -64,11 +64,16 @@ class HoloRenderersTest {
     }
 
     @Test
-    void aSecondRendererForAModeIsRefused() {
+    void aSecondRendererForAModeReplacesTheFirst() {
         HoloProjectorRenderer.builtIns(HoloRenderers::register);
+        HoloModeRenderer builtIn = HoloRenderers.get(HoloDisplay.Mode.GLOBE);
         HoloModeRenderer other = (picture, pose, buffers) -> { };
-        assertThrows(IllegalStateException.class, () -> HoloRenderers.register(HoloDisplay.Mode.GLOBE, other));
-        assertThrows(IllegalStateException.class, () -> HoloRenderers.register(VoidReclaimer.id("map"), other));
+        HoloModeRenderer last = (picture, pose, buffers) -> { };
+        assertSame(builtIn, HoloRenderers.register(HoloDisplay.Mode.GLOBE, other), "it hands back the built-in picture it replaced");
+        assertSame(other, HoloRenderers.get(HoloDisplay.Mode.GLOBE), "an addon redraws a built-in mode");
+        assertSame(other, HoloRenderers.register(HoloDisplay.Mode.GLOBE, last));
+        assertSame(last, HoloRenderers.get(VoidReclaimer.id("globe")), "the last one wins");
+        assertThrows(IllegalArgumentException.class, () -> HoloRenderers.register(HoloDisplay.Mode.GLOBE, null));
     }
 
     /** An addon's picture that wraps ours, say: a built-in renderer draws its lines instead of failing on a cast. */

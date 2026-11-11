@@ -25,14 +25,21 @@ public final class HoloRenderers {
         ModLoader.postEvent(new RegisterHoloRenderersEvent(HoloRenderers::register));
     }
 
-    /** Adds a mode's renderer; a second one for the same mode is refused, so two addons can't silently fight over a picture. */
-    static void register(ResourceLocation mode, HoloModeRenderer renderer) {
+    /**
+     * Sets a mode's renderer. A second one for the same mode replaces the first, so an addon can redraw a built-in mode (the owner's
+     * answer of 2026-11-11; it was an error): the last one wins, and the log says so, so two addons can't silently fight over a picture.
+     * Returns the renderer it replaced, or null.
+     */
+    @Nullable
+    static HoloModeRenderer register(ResourceLocation mode, HoloModeRenderer renderer) {
         if (mode == null || renderer == null) {
             throw new IllegalArgumentException("a holo renderer needs a mode and a renderer");
         }
-        if (BY_MODE.putIfAbsent(mode, renderer) != null) {
-            throw new IllegalStateException("holo mode " + mode + " already has a renderer");
+        HoloModeRenderer before = BY_MODE.put(mode, renderer);
+        if (before != null) {
+            com.voidreclaimer.VoidReclaimer.LOGGER.info("Holo mode {}: its renderer {} was replaced by {}", mode, before.getClass().getName(), renderer.getClass().getName());
         }
+        return before;
     }
 
     /** The mode's renderer, or null when this client has none. */

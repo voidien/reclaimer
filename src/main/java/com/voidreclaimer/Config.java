@@ -525,7 +525,7 @@ public final class Config {
                 .defineInRange("morePast", 150.0, 1.0, 10_000.0);
         BUILDER.pop();
 
-        BUILDER.comment("Vessels.").push("ship");
+        BUILDER.comment("The Helm.").push("ship");
         HELM_SPEED_CAP = BUILDER.comment("Top speed of a vessel flown from a Helm, in blocks a second. Keys stop adding speed here and the thrusters hold it down. A vessel on redstone has no cap.")
                 .defineInRange("helmSpeedCap", 100.0, 1.0, 10_000.0);
         HELM_MATCH_RANGE = BUILDER.comment("How far from another vessel, in blocks between the hulls, a Helm can start matching speed with it. The match is kept to one and a half times this. 0 turns matching off.")
@@ -851,7 +851,7 @@ public final class Config {
         RELIC_SCAN_COOLDOWN = BUILDER.comment("Seconds between a Relic Scanner's pings. Its marks last as long.").defineInRange("scanCooldown", 60, 1, 3_600);
         BUILDER.pop();
 
-        BUILDER.comment("Vessel thrusters.").push("ships");
+        BUILDER.comment("Vessel thrusters and physics.").push("ships");
         toggle("chemicalThruster", "The Chemical Thruster pushes vessels.");
         CHEMICAL_THRUST = BUILDER.comment("Force of a Chemical Thruster at full throttle, full spin (64 RPM) and a fuel of thrust 1.")
                 .defineInRange("chemicalThrust", 400.0, 0.0, 1_000_000.0);
