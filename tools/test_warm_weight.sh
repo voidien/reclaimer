@@ -8,6 +8,8 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0
 check() { if [ "$2" = "$3" ]; then echo "ok: $1"; else echo "FAIL: $1 (expected $2, got $3)"; fails=$((fails + 1)); fi; }
 export VR_LIGHT_LOCK=$tmp/light.lock
+# tools/verify.sh may itself run under tools/heavy.sh: the script under test must not see that.
+unset VR_HEAVY_HELD VR_WARM_LOCK
 mkdir -p "$tmp/tools" "$tmp/build" "$tmp/src/main/java" "$tmp/src/main/resources" "$tmp/src/test/java"
 cp tools/gametest-warm.sh "$tmp/tools/"
 # A stand-in for tools/heavy.sh: it notes that the heavy lock was asked for and runs the command as the real one does.
