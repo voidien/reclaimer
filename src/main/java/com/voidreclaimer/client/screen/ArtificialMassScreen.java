@@ -1,0 +1,94 @@
+package com.voidreclaimer.client.screen;
+
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import com.voidreclaimer.station.ArtificialMassMenu;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+/**
+ * An Artificial Mass block's setting (the owner's answer of 2026-11-10): its mass on one row with a pair of steppers, and under it
+ * whether it runs, its power and what it uses. Laid out as the Gravity Generator's screen is ({@code docs/design/ui.md}). The numbers
+ * are the client's own copy of the block entity, which the server sends on every change.
+ */
+public class ArtificialMassScreen extends AbstractContainerScreen<ArtificialMassMenu> implements Kit.Framed {
+    private static final int WIDTH = 176;
+    private static final int HEIGHT = 84;
+    private static final int LEFT = 8;
+    private static final int TOP = 22;
+    private static final int ROW = 18;
+    private static final int BUTTON_HEIGHT = 16;
+    private static final int LESS_X = 88;
+    private static final int MORE_X = 152;
+    private static final int STEP_WIDTH = 16;
+    private static final String KEY = "screen.void_reclaimer.artificial_mass.";
+
+    public ArtificialMassScreen(ArtificialMassMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        imageWidth = WIDTH;
+        imageHeight = HEIGHT;
+    }
+
+    @javax.annotation.Nullable
+    private ArtificialMassBlockEntity mass() {
+        return minecraft.level != null && minecraft.level.getBlockEntity(menu.pos()) instanceof ArtificialMassBlockEntity found ? found : null;
+    }
+
+    private void press(int button) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        Component label = Component.translatable(KEY + "mass");
+        Tooltip big = Tooltip.create(Component.translatable(KEY + "step"));
+        addRenderableWidget(Button.builder(Component.literal("-"), button -> press(ArtificialMassMenu.button(false, hasShiftDown())))
+                .bounds(leftPos + LESS_X, topPos + TOP, STEP_WIDTH, BUTTON_HEIGHT).tooltip(big)
+                .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.less", label)).build(KitButton::new));
+        addRenderableWidget(Button.builder(Component.literal("+"), button -> press(ArtificialMassMenu.button(true, hasShiftDown())))
+                .bounds(leftPos + MORE_X, topPos + TOP, STEP_WIDTH, BUTTON_HEIGHT).tooltip(big)
+                .createNarration(said -> Component.translatable("narrator.void_reclaimer.gravity_generator.more", label)).build(KitButton::new));
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    private int margin() {
+        return Kit.margin(imageWidth, imageHeight, width, height);
+    }
+
+    @Override
+    public net.minecraft.client.renderer.Rect2i frameArea() {
+        return Kit.area(leftPos, topPos, imageWidth, imageHeight, margin());
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        Kit.frame(graphics, leftPos, topPos, imageWidth, imageHeight, margin());
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, title, LEFT, 6, Kit.ACCENT, false);
+        ArtificialMassBlockEntity mass = mass();
+        if (mass == null) {
+            return;
+        }
+        graphics.drawString(font, Component.translatable(KEY + "mass"), LEFT, TOP + 4, Kit.DIM, false);
+        Component value = Component.translatable("screen.void_reclaimer.gravity_generator.percent", Math.round(mass.mass() * 100));
+        int middle = (LESS_X + STEP_WIDTH + MORE_X) / 2;
+        graphics.drawString(font, value, middle - font.width(value) / 2, TOP + 4, Kit.TEXT, false);
+        int y = TOP + ROW + 6;
+        String state = mass.isLit() ? "on" : mass.isPowered() ? "switched_off" : "dark";
+        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator." + state), LEFT, y, mass.isLit() ? Kit.OK : Kit.CAUTION, false);
+        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.energy", mass.storedEnergy(), mass.energyCapacity()), LEFT, y + 11, Kit.DIM, false);
+        graphics.drawString(font, Component.translatable("goggles.void_reclaimer.gravity_generator.use", mass.energyPerTick()), LEFT, y + 22, Kit.DIM, false);
+    }
+}
