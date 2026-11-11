@@ -196,6 +196,52 @@ public final class SpinGravityGameTests {
         });
     }
 
+    /**
+     * {@code debug spin}: sets a tilted deck turning about its own up, whatever it turned at before, and about another of its axes;
+     * reads the rate and the pull where you stand as {@code SpinFields} gives it; takes the nearest vessel when you are in none, and
+     * none from too far.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void debugSpinSetsAndReadsAShipsSpin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_000, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond().rotateZ(Math.toRadians(25)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 aboard = deck.world(deck.local(3.0, 0.5, 0.0));
+                Vec3 beside = deck.world(deck.local(0.0, 30.0, 0.0));
+                Vec3 far = deck.world(deck.local(0.0, 200.0, 0.0));
+                String atRest = String.join(" | ", com.voidreclaimer.debug.SpinReadout.lines(space, aboard));
+                boolean nearest = com.voidreclaimer.debug.SpinReadout.pick(space, beside) == deck.ship();
+                boolean tooFar = com.voidreclaimer.debug.SpinReadout.pick(space, far) == null;
+                HeldDecks.setMoving(deck, 0.3, Vec3.ZERO);
+                boolean set = com.voidreclaimer.debug.SpinReadout.set(space, aboard, 0.6, net.minecraft.core.Direction.Axis.Y) == deck.ship();
+                helper.runAfterDelay(5, () -> {
+                    var handle = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship());
+                    org.joml.Vector3d real = handle.getAngularVelocity(new org.joml.Vector3d());
+                    Vec3 up = deck.ship().logicalPose().transformNormal(new Vec3(0, 1, 0)).normalize();
+                    Vec3 here = deck.world(deck.local(3.0, 0.5, 0.0));
+                    double pull = com.voidreclaimer.space.SpinFields.pull(space, here).length();
+                    String turning = String.join(" | ", com.voidreclaimer.debug.SpinReadout.lines(space, here));
+                    com.voidreclaimer.debug.SpinReadout.set(space, here, -0.4, net.minecraft.core.Direction.Axis.X);
+                    helper.runAfterDelay(5, () -> {
+                        org.joml.Vector3d other = handle.getAngularVelocity(new org.joml.Vector3d());
+                        Vec3 side = deck.ship().logicalPose().transformNormal(new Vec3(1, 0, 0)).normalize();
+                        deck.remove(space);
+                        VoidReclaimer.LOGGER.info("debug spin: {} / {}", atRest, turning);
+                        helper.assertTrue(atRest.contains("not turning"), "a deck at rest read: " + atRest);
+                        helper.assertTrue(nearest && tooFar, "the nearest vessel was not taken from 30 blocks, or one was from 200: " + nearest + ", " + tooFar);
+                        helper.assertTrue(set && new Vec3(real.x, real.y, real.z).distanceTo(up.scale(0.6)) < 0.03, "set to 0.6 about its up, it turns at " + real + ", up " + up);
+                        helper.assertTrue(pull > 0.0 && turning.contains("turning 0.6") && turning.contains(String.format(java.util.Locale.ROOT, "pull %.4f", pull)),
+                                "the readout does not give the rate and the pull " + pull + ": " + turning);
+                        helper.assertTrue(new Vec3(other.x, other.y, other.z).distanceTo(side.scale(-0.4)) < 0.03, "set to -0.4 about its x, it turns at " + other + ", x " + side);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Watches the ships near {@code player} for {@code ticks} ticks, as a body's own tick does, then runs {@code then}. */
     private static void watch(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player, int ticks, Runnable then) {
         com.voidreclaimer.body.ShipMotion.watch(player);
