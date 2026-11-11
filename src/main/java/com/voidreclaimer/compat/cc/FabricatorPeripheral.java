@@ -7,6 +7,7 @@ import com.voidreclaimer.fabricator.FabricatorJob;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,13 +15,29 @@ import java.util.Map;
 
 /**
  * Lua functions of the Fabricator (CC: Tweaked generic peripheral). A job is paid from a body, so only a player queues one; a computer
- * reads the queue and the output, and can cancel a job, whose items go into the output. What it makes leaves through pipes and funnels.
+ * reads the queue and the output, can cancel a job, whose items go into the output, and can ask to be told when a job finishes
+ * ({@link #listen}). What it makes leaves through pipes and funnels.
  * Queuing from Lua waits for storage links (step 3), which give a computer something to pay from.
  */
 public final class FabricatorPeripheral implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("fabricator").toString();
+    }
+
+    /**
+     * Asks for this Fabricator's events on the calling computer: {@code vr_fabricator_done} when a job finishes ({@link CCEventBridge}).
+     * False if it was listening already. Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(FabricatorBlockEntity fabricator, IComputerAccess computer) {
+        return fabricator.getLevel() != null && ListeningComputers.listen(fabricator.getLevel(), fabricator.getBlockPos(), computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(FabricatorBlockEntity fabricator, IComputerAccess computer) {
+        return fabricator.getLevel() != null && ListeningComputers.stop(fabricator.getLevel(), fabricator.getBlockPos(), computer);
     }
 
     /** The queue, the job being worked first: one {recipe, name, count, progress} each, progress from 0 to 1. */

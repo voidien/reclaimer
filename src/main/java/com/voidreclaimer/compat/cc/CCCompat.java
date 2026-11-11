@@ -58,6 +58,8 @@ public final class CCCompat {
         }
 
         static void register() {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(ListeningComputers.class);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.register(CCEventBridge.class);
             for (var source : all()) {
                 dan200.computercraft.api.ComputerCraftAPI.registerGenericSource(source);
             }
