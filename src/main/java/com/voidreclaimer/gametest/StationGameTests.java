@@ -1542,8 +1542,16 @@ public final class StationGameTests {
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x(), where.y() + 3.0, where.z());
                 helper.assertTrue(com.voidreclaimer.ship.HelmSeats.sitNearest(player, 16.0), "debug sit found no Helm");
                 helper.assertTrue(player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat, "debug sit left the player on " + player.getVehicle());
-                TestPlayers.remove(player);
-                helper.succeed();
+                var helm = aboard.stream().filter(com.voidreclaimer.ship.HelmBlockEntity.class::isInstance)
+                        .map(com.voidreclaimer.ship.HelmBlockEntity.class::cast).findFirst().orElseThrow();
+                // A ship to fly turns every way: its jets must give the Helm some pitch, yaw and roll (the scene once had no roll at all).
+                helper.runAfterDelay(10, () -> {
+                    double[] authority = helm.trace().authority();
+                    TestPlayers.remove(player);
+                    helper.assertTrue(authority[0] > 1.0 && authority[1] > 1.0 && authority[2] > 1.0,
+                            "the scene's ship can't turn every way: pitch, yaw and roll authority " + java.util.Arrays.toString(authority));
+                    helper.succeed();
+                });
             });
         });
     }
