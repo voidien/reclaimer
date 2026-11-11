@@ -81,17 +81,6 @@ class GravityFieldTest {
     }
 
     @Test
-    void aSneakClickStepsThroughTheRadii() {
-        assertEquals(8, GravityField.nextRadius(4, 64));
-        assertEquals(24, GravityField.nextRadius(20, 64), "a radius set by computer steps to the next one up");
-        assertEquals(4, GravityField.nextRadius(64, 64), "past the largest it starts again");
-        assertEquals(40, GravityField.nextRadius(32, 40), "a largest between steps is a step");
-        assertEquals(4, GravityField.nextRadius(40, 40));
-        assertEquals(2, GravityField.nextRadius(1, 2), "a largest below every step");
-        assertEquals(2, GravityField.nextRadius(2, 2));
-    }
-
-    @Test
     void aBiggerFieldCostsMore() {
         assertEquals(5 + 26, GravityField.fePerTick(16, 1.0, 5, 0.1));
         assertEquals(5 + 13, GravityField.fePerTick(16, 0.5, 5, 0.1), "half strength, half the field's share");

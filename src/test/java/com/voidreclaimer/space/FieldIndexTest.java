@@ -11,6 +11,8 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class FieldIndexTest {
+    private static final int[] RADII = {4, 8, 16, 24, 32, 48, 64, 96, 128};
+
     private static GravityFields.Field field(Vec3 centre, double radius) {
         return new GravityFields.Field(GravityMode.POINT, centre, new Vec3(0, 1, 0), radius, 1.0, null, Direction.UP, centre, null);
     }
@@ -31,7 +33,7 @@ class FieldIndexTest {
         List<GravityFields.Field> fields = new ArrayList<>();
         for (int i = 0; i < 300; i++) {
             Vec3 centre = new Vec3(random.nextDouble() * 800 - 400, random.nextDouble() * 800 - 400, random.nextDouble() * 800 - 400);
-            fields.add(field(centre, GravityField.RADII[random.nextInt(GravityField.RADII.length)]));
+            fields.add(field(centre, RADII[random.nextInt(RADII.length)]));
         }
         FieldIndex index = FieldIndex.of(fields);
         int reached = 0;

@@ -97,7 +97,7 @@ public final class GravityGameTests {
         });
     }
 
-    /** It goes on the face it is placed against; a sneak-click steps its radius, a wrench swaps its mode, and a bigger field costs more. */
+    /** It goes on the face it is placed against; a click sets nothing by itself, a wrench swaps its mode, and a bigger field costs more. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aGravityGeneratorIsSetByHand(GameTestHelper helper) {
         BlockPos pos = new BlockPos(290_400, 80, 0);
@@ -116,14 +116,16 @@ public final class GravityGameTests {
                     "a new generator is " + generator.mode() + ", radius " + generator.radius() + ", strength " + generator.strength());
             int small = generator.energyPerTick();
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            player.setShiftKeyDown(true);
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-            level.getBlockState(pos).useWithoutItem(level, player, hit);
-            helper.assertTrue(generator.radius() == 24, "a sneak-click stepped the radius to " + generator.radius());
+            // A click, sneaking or not, opens the screen and sets nothing (the screen's own test is aScreenSetsTheGenerator).
+            for (boolean sneaking : new boolean[] {true, false}) {
+                player.setShiftKeyDown(sneaking);
+                level.getBlockState(pos).useWithoutItem(level, player, hit);
+                helper.assertTrue(generator.radius() == GravityGeneratorBlockEntity.DEFAULT_RADIUS, "a click changed the radius to " + generator.radius());
+                player.closeContainer();
+            }
+            generator.setRadius(24);
             helper.assertTrue(generator.energyPerTick() > small, "a bigger field costs " + generator.energyPerTick() + " FE/t, a smaller " + small);
-            player.setShiftKeyDown(false);
-            level.getBlockState(pos).useWithoutItem(level, player, hit);
-            helper.assertTrue(generator.radius() == 24, "a plain click changed the radius to " + generator.radius());
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.simibubi.create.AllItems.WRENCH.get()));
             BlockState state = level.getBlockState(pos);
@@ -460,7 +462,7 @@ public final class GravityGameTests {
     /**
      * Track G2: a plane field set to a box pulls what is inside its sides and leaves alone what is past its width or over its height,
      * though the sphere it had would have reached it. The shape and sides last through a save and reach the client; a point field
-     * stays a sphere; a box costs by its floor; and a sneak-click steps all three sides.
+     * stays a sphere; and a box costs by its volume.
      */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aBoxFieldPullsOnlyInsideItsBox(GameTestHelper helper) {
@@ -513,8 +515,6 @@ public final class GravityGameTests {
                 double deepFell = pos.getY() + 3.0 - deep.getY();
                 double wideMoved = wide.position().distanceTo(wideStart);
                 double highMoved = high.position().distanceTo(highStart);
-                int stepped = generator.stepRadius();
-                boolean cube = generator.width() == stepped && generator.height() == stepped && generator.depth() == stepped;
                 for (var entity : java.util.List.of(inside, deep, wide, high)) {
                     entity.discard();
                 }
@@ -522,7 +522,6 @@ public final class GravityGameTests {
                 helper.assertTrue(fell > 0.5 && deepFell > 0.5, "items inside the box fell " + fell + " and " + deepFell);
                 helper.assertTrue(wideMoved < 0.01, "an item past the box's width moved " + wideMoved);
                 helper.assertTrue(highMoved < 0.01, "an item over the box's height moved " + highMoved);
-                helper.assertTrue(cube && stepped == 16, "a sneak-click stepped the box to " + stepped + ", all sides: " + cube);
                 helper.succeed();
             });
         });
@@ -532,6 +531,75 @@ public final class GravityGameTests {
      * A pig that has drifted down a long way through zero-G (vanilla counts every move down as falling) enters a floor field and lands:
      * only the fall inside the field hurts it, not the forty blocks before.
      */
+    /**
+     * The screen (the owner's answer of 2026-11-10): a right-click opens it, never for a spectator; its buttons swap the shape and the
+     * mode and step the radius, each side of a box and the strength, by one or by a shift-click's big step, each kept in its range;
+     * a button it does not have changes nothing; it closes for a player who has gone; and a sneaking wrench picks the block up.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aScreenSetsTheGenerator(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_600, 230, 3_000);
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 4);
+            GravityGeneratorBlockEntity generator = running(level, pos, Direction.UP, GravityMode.PLANE, 12, 1.0);
+            generator.setBox(4, 6, 12);
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            try {
+                var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                boolean spectator = player.openMenu(generator).isPresent();
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                level.getBlockState(pos).useWithoutItem(level, player, hit);
+                helper.assertTrue(!spectator && player.containerMenu instanceof com.voidreclaimer.station.GravityGeneratorMenu && player.containerMenu.stillValid(player),
+                        "a right-click did not open the screen, or a spectator opened it (" + spectator + "): " + player.containerMenu);
+                var menu = (com.voidreclaimer.station.GravityGeneratorMenu) player.containerMenu;
+                var written = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+                generator.writeClientSideData(menu, written);
+                helper.assertTrue(written.readBlockPos().equals(pos), "the client's menu is not told where the generator is");
+                java.util.function.IntConsumer press = button -> helper.assertTrue(menu.clickMenuButton(player, button), "button " + button + " did nothing");
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.SHAPE);
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.WIDTH, true, false));
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.HEIGHT, false, true));
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.DEPTH, true, true));
+                helper.assertTrue(generator.isBox() && generator.width() == 5 && generator.height() == 1 && generator.depth() == 20,
+                        "the box's buttons left it " + generator.boxShape() + " " + generator.width() + " " + generator.height() + " " + generator.depth());
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.RADIUS, false, false));
+                int down = com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.STRENGTH, false, false);
+                int downBig = com.voidreclaimer.station.GravityGeneratorMenu.button(com.voidreclaimer.station.GravityGeneratorMenu.STRENGTH, false, true);
+                press.accept(downBig);
+                press.accept(downBig);
+                boolean zero = generator.strength() == 0.0;
+                press.accept(down);
+                press.accept(down);
+                press.accept(down);
+                double pushes = generator.strength();
+                press.accept(downBig);
+                press.accept(downBig);
+                helper.assertTrue(generator.radius() == 11 && zero && Math.abs(pushes + 0.3) < 1.0E-9 && generator.strength() == -1.0,
+                        "radius " + generator.radius() + "; strength reached zero " + zero + ", then " + pushes + ", then " + generator.strength());
+                press.accept(com.voidreclaimer.station.GravityGeneratorMenu.MODE);
+                helper.assertTrue(generator.mode() == GravityMode.POINT && !generator.isBox(), "the mode button left " + generator.mode());
+                var before = generator.saveWithoutMetadata(level.registryAccess());
+                helper.assertTrue(!menu.clickMenuButton(player, 99) && !menu.clickMenuButton(player, -1) && before.equals(generator.saveWithoutMetadata(level.registryAccess())),
+                        "a button the screen does not have changed the generator");
+                player.teleportTo(pos.getX() + 40.5, pos.getY() + 2, pos.getZ() + 0.5);
+                helper.assertTrue(!menu.stillValid(player), "the screen stays open for a player 40 blocks away");
+                player.teleportTo(pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+                player.closeContainer();
+                // No shape swap on a sneaking wrench any more: it picks the block up, as Create's wrench does everywhere.
+                ((com.simibubi.create.content.equipment.wrench.IWrenchable) level.getBlockState(pos).getBlock()).onSneakWrenched(level.getBlockState(pos),
+                        new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+                boolean carried = player.getInventory().contains(new net.minecraft.world.item.ItemStack(ModBlocks.GRAVITY_GENERATOR.get()));
+                helper.assertTrue(level.getBlockState(pos).isAir() && carried, "a sneaking wrench did not pick the generator up: " + level.getBlockState(pos) + ", carried " + carried);
+            } finally {
+                TestPlayers.remove(player);
+                level.removeBlock(pos, false);
+            }
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aFallFromZeroGIsNotChargedInAField(GameTestHelper helper) {
         BlockPos pos = new BlockPos(291_600, 80, 0);

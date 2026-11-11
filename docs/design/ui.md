@@ -58,6 +58,7 @@ Built on `docs/art/style.json` (its GUI rules: cyan for active, selected and ene
 **Screens**
 - Every screen is a kit panel (72 px nine-slice, 24 px border) with 8 px inner margins and its title on a plate at the top left. The AI's screens share the one tab bar.
 - The primary action sits at the bottom left and the secondary at the bottom right, as in the Replicator.
+- A block's settings are rows on one panel: the name dim on the left, and on the right a button that says the choice, or a minus and a plus round the number (a shift-click steps further, said in the tooltip; the narrator reads "Radius: less"). The Gravity Generator's screen is the first (`GravityGeneratorScreen`).
 - One accent, AI cyan. Dust colours mean dust only, never a state. Purple is retired from the Monolith and Probe: it breaks "cyan is the AI's" and reads as Carbon dust.
 - Every icon and bar has a tooltip. Cut text ends in "…" and shows in full on hover.
 - Every string is in the lang file with 40% room to grow.
