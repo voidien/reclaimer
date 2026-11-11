@@ -108,6 +108,8 @@ jobs:
           - aFabricatorJobSurvivesACrashLikeAChest
           - aSalvagedSavedWreckIsNotDoubled
           - aSalvagedOldWreckIsNotDoubled
+          - aScrappedShellStaysAWreckAfterACrash
+          - aKilledShellStaysAWreckAfterACrash
           - anOldShellGoesAfterACrash
           - aNewerShellWinsAClash
           - anOldCopyIsRecovered

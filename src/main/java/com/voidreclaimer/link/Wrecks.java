@@ -72,6 +72,10 @@ public final class Wrecks {
             return;
         }
         make(shell);
+        // The list is saved now and the shell's chunk is not: a crash would bring the chunk's shell back whole under a list that
+        // says wreck. So the wreck is a new generation with its copy in the outbox, as after a salvage: the chunk's shell is then an old copy,
+        // and goes when the wreck is rebuilt (BodyHost.restore) or at its own next check (Links.replaced).
+        Links.salvaged(shell);
         player.displayClientMessage(Component.translatable("message.void_reclaimer.shell.scrapped"), true);
         Links.saveNow(player.getServer());
     }
