@@ -33,7 +33,7 @@ Every new extension point is added here in the same change. `ExtensionPointsList
 | `void_reclaimer:log_decoded` | Milestone criterion | A relic log: reached once `order` logs of `kind` are decoded, with its text as the milestone's log text |
 | `void_reclaimer:archive_complete` | Milestone criterion | Every relic log has been decoded |
 | `RailgunFiredEvent` | Event (`api.event`, cancellable) | A Cargo Railgun is about to fire. Cancelled, nothing is spent and it reports `refused` |
-| `RailgunArrivedEvent` | Event (`api.event`) | A crate has been caught, or has come down beside its Catcher |
+| `RailgunArrivedEvent` | Event (`api.event`) | A crate has been caught, or has come down beside its Catcher or adrift on the way. `catcher()` is the block it was sent to (a ship's own blocks when the Catcher is on one), `place()` where in the world it ended |
 | `ProbeFiredEvent` | Event (`api.event`, cancellable) | A Probe Launcher is about to fire. Cancelled, nothing is spent and it reports `refused` |
 | `ProbeLandedEvent` | Event (`api.event`) | A probe has put its payload out |
 | `RelicLogDecodedEvent` | Event (`api.event`, cancellable) | A Monolith has finished decoding a log. Cancelled, the core or shards stay |

@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
@@ -32,6 +33,16 @@ public final class ListeningComputers {
             return into;
         });
         return added[0];
+    }
+
+    /** {@link #listen(Level, BlockPos, IComputerAccess)} for a block entity: what a source's {@code listen()} answers. */
+    public static boolean listen(BlockEntity block, IComputerAccess computer) {
+        return block.getLevel() != null && listen(block.getLevel(), block.getBlockPos(), computer);
+    }
+
+    /** {@link #stop(Level, BlockPos, IComputerAccess)} for a block entity: what a source's {@code stopListening()} answers. */
+    public static boolean stop(BlockEntity block, IComputerAccess computer) {
+        return block.getLevel() != null && stop(block.getLevel(), block.getBlockPos(), computer);
     }
 
     /** Takes {@code computer} off the block's list; false if it was not on it. */
