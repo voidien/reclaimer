@@ -99,14 +99,18 @@ public final class GravityField {
         return Math.sqrt(width * width / 4.0 + depth * depth / 4.0 + out * out);
     }
 
+    /** The height of the room, and the width of the cube, whose box field costs what its floor's area or its sphere would. */
+    public static final double BOX_LEVEL = 4.0;
+
     /**
-     * Forge Energy a tick for a box field: a base, and more with its volume and how strong it is (the owner's answer of 2026-11-10: by
-     * volume, so a tall box costs more). A cube as wide as a sphere's diameter costs what that sphere does, and a box of any shape what
-     * the cube of its volume does: the volume to the power two thirds, over four, stands where the sphere's radius squared does.
+     * Forge Energy a tick for a box field: a base, and more straight with its volume and how strong it is (the owner's answers of
+     * 2026-11-10: by volume, then straight by volume, so big rooms are far dearer). The volume over four times {@link #BOX_LEVEL} stands
+     * where the sphere's radius squared does: a room {@link #BOX_LEVEL} high costs what its floor did when a box cost by its floor, a
+     * cube that wide what the sphere of its width does, and every doubling of a side doubles the cost.
      */
     public static int fePerTickBox(int width, int height, int depth, double strength, int base, double perRadiusSquared) {
         double volume = Math.max(0, width) * (double) Math.max(0, height) * Math.max(0, depth);
-        return Math.max(0, base) + (int) Math.ceil(Math.max(0.0, perRadiusSquared) * Math.pow(volume, 2.0 / 3.0) / 4.0 * Math.abs(strength(strength)) - 1.0E-9);
+        return Math.max(0, base) + (int) Math.ceil(Math.max(0.0, perRadiusSquared) * volume / (4.0 * BOX_LEVEL) * Math.abs(strength(strength)) - 1.0E-9);
     }
 
     /**

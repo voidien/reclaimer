@@ -133,15 +133,18 @@ class GravityFieldTest {
 
     @Test
     void aBoxCostsByItsVolume() {
-        for (int radius : new int[] {1, 4, 16, 64}) {
-            assertEquals(GravityField.fePerTick(radius, 1.0, 5, 0.1), GravityField.fePerTickBox(2 * radius, 2 * radius, 2 * radius, 1.0, 5, 0.1),
-                    "a cube as wide as a sphere of radius " + radius + " costs the same");
-        }
+        // Straight by volume (the owner's answer of 2026-11-10): the 4-wide cube costs what the sphere of its width does, and from there
+        // a cube twice as wide costs eight times as much where the sphere costs four.
+        assertEquals(GravityField.fePerTick(2, 1.0, 5, 10.0), GravityField.fePerTickBox(4, 4, 4, 1.0, 5, 10.0));
+        assertEquals(5 + 8 * 40, GravityField.fePerTickBox(8, 8, 8, 1.0, 5, 10.0));
+        assertEquals(5 + 4 * 40, GravityField.fePerTick(4, 1.0, 5, 10.0));
+        // A room 4 high costs what its floor's area did; the deck of the owner's page, 16 x 4 x 16 at 0.1, costs 6.4 over the base.
+        assertEquals(5 + 7, GravityField.fePerTickBox(16, 4, 16, 1.0, 5, 0.1));
         assertEquals(GravityField.fePerTickBox(8, 8, 8, 1.0, 5, 10.0), GravityField.fePerTickBox(4, 8, 16, 1.0, 5, 10.0), "the same volume, the same cost");
-        assertEquals(5 + 26, GravityField.fePerTickBox(8, 8, 8, 1.0, 5, 1.6));
-        assertEquals(5 + 41, GravityField.fePerTickBox(8, 16, 8, 1.0, 5, 1.6), "twice as tall costs more, by two to the power two thirds");
-        assertEquals(5 + 17, GravityField.fePerTickBox(8, 4, 8, 1.0, 5, 1.6), "and a low room less");
-        assertEquals(5 + 13, GravityField.fePerTickBox(8, 8, 8, -0.5, 5, 1.6), "by the strength's size");
+        assertEquals(5 + 52, GravityField.fePerTickBox(8, 8, 8, 1.0, 5, 1.6));
+        assertEquals(5 + 103, GravityField.fePerTickBox(8, 16, 8, 1.0, 5, 1.6), "twice as tall costs twice as much");
+        assertEquals(5 + 26, GravityField.fePerTickBox(8, 4, 8, 1.0, 5, 1.6), "and a room half as high half");
+        assertEquals(5 + 26, GravityField.fePerTickBox(8, 8, 8, -0.5, 5, 1.6), "by the strength's size");
         assertEquals(5, GravityField.fePerTickBox(8, 8, 8, 0.0, 5, 1.6));
     }
 
