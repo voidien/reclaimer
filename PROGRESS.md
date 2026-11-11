@@ -369,6 +369,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The Compact Gyro's numbers, all taken alone:** name "Compact Gyro"; +90 degrees a second (270 with one; a Drone or Mech has one utility mount); the cap at twice the roll speed; mass 0.15; price 30 / 25 / 0 / 10 dust and 60 ticks; unlocked at First Structure; it fits big bodies too, where it adds a turn rate of 0.05 (a quarter of a Gyro Stabiliser). Default until answered: as built.
 - **The new size class above the Mech:** 14 questions on the running decisions page (rows `n1111g-*`). Default until answered: nothing is built, and the Titan is untouched.
 - **A crossing that can't be assembled:** the crew follows the blocks and is told in chat. The other way would be to check first and refuse the crossing, but the only check is the assembly itself, after the blocks have moved. Default until answered: as built.
+- **Colossus, one box at scale 5.** One vanilla box is 3 x 3 x 9 blocks and never turns or pitches: the arms pass through walls and a Colossus flying nose-down is longer than its box. The Mech has the same gaps, too small to see. Default: one box, as answered. Alternatives: a few boxes along the model as the big bodies have, or one box plus boxes for the arms only. On the running decisions page (`n1111h-colossus-box`).
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2881,6 +2882,13 @@ A bug from the mod review of 2026-11-06 (`ShipPortalTravel`, after a failed asse
 ## Known issues
 - Whether Sable's assembler ever refuses a ship that fits is not known; the fix covers it if it does.
 - A crew member standing on the hull lands on loose blocks under Earth's gravity; not seen in a client.
+
+## HUD: top-centre lines wrap onto two rows at most (2026-11-11)
+The owner's answer on the running decisions page (`n1111c-top-wrap`): two rows at most, not three.
+- `HudPiece.centredIn` wraps a weather or Ore Prospector line onto a second centred row; a line that would need a third is cut with "..." as before the wrap (`HudPiece.MAX_CENTRED_ROWS`). Right of the hotbar a line still wraps onto three (`MAX_ROWS`): the answer was about the top centre.
+- Unit test `HudShortFormsTest.aTopCentreLineWrapsOntoTwoRowsAtMostAndIsCutPastThat`, fault-checked.
+- Docs, riding along: the owner's Colossus answers (the size class above the Mech) in `docs/design/body.md`, `docs/design/hit-boxes.md` and the build order in `docs/design/plans.md`. No code: it is built after the approved work.
+- `HANDOFF.md`: code merges since full CI: 3.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

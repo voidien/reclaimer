@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.hud;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -147,6 +148,16 @@ public class HudShortFormsTest {
         assertEquals(0, HudPiece.firstFitting(62, 62, 40), "a form exactly as wide as the room fits");
         assertEquals(1, HudPiece.firstFitting(62, 80, 58), "the short form when the full one doesn't");
         assertEquals(2, HudPiece.firstFitting(62, 100, 80, 70), "the last when none fits, to be wrapped");
+    }
+
+    @Test
+    void aTopCentreLineWrapsOntoTwoRowsAtMostAndIsCutPastThat() {
+        assertFalse(HudPiece.wraps(0, HudPiece.MAX_CENTRED_ROWS), "a line that fits is not wrapped");
+        assertFalse(HudPiece.wraps(1, HudPiece.MAX_CENTRED_ROWS));
+        assertTrue(HudPiece.wraps(2, HudPiece.MAX_CENTRED_ROWS), "two rows: wrapped");
+        assertFalse(HudPiece.wraps(3, HudPiece.MAX_CENTRED_ROWS), "three rows at the top centre: cut instead (the owner's answer of 2026-11-11)");
+        assertTrue(HudPiece.wraps(3, HudPiece.MAX_ROWS), "right of the hotbar a line still wraps onto three");
+        assertFalse(HudPiece.wraps(4, HudPiece.MAX_ROWS));
     }
 
     /** {@code text}'s width in the game's font, for the characters the short forms use; anything else fails the test. */

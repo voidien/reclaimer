@@ -94,5 +94,11 @@ On `Socket`, so a removed section loses its boxes, and the chassis is already sy
 - **If collision costs too much:** merge the Ship's tiny boxes first. 10 of its 29 are hardpoints and cargo bays, at the cost of a removed part keeping its box. Measure with real timings before doing this.
 - **Titan separation:** boxes follow sockets, so they split cleanly, except the hull's three, which live on `neck` because the rig's `root` does. The drive half needs those to go with it.
 
+## Colossus (planned, 2026-11-11)
+The owner's answers for the Colossus (`docs/design/body.md`, "Colossus"): **one box, as the Mech**, and **turns with weight, like the big bodies**. Nothing is built. What the two answers mean together, to settle before the build:
+- **One box** is the vanilla box at scale 5: 3 blocks wide and deep, 9 tall, upright and axis-aligned. It never turns, pitches or rolls, so it needs no box list, no `BoxCollision` pass and no server overlap check, and vanilla walking, step-up and deck riding work as they do for the Mech.
+- **Turning with weight** today lives in `body/BodyTurning`, which runs for bodies with a box list. A one-box Colossus needs the lagging heading without the boxes: the heading steps toward the view at a rate from its stats, and nothing pushes back, since a square upright box sweeps nothing when it yaws.
+- **What one box misses at this size:** the arms and anything held out past 1.5 blocks from the centre pass through walls, and in zero-g the box stays upright while the model pitches with the view, so a Colossus flying nose-down is 9 blocks of model along its path inside a 3-block-deep box. The Mech has both gaps already; at 2.16 blocks tall they are not seen, at 9 they may be. Asked on the running decisions page (`n1111h-colossus-box`); the default until answered is the owner's one box.
+
 ## Not confirmed
 What `OrientedBoundingBox3d.sat` returns, jitter on a deck, `MergedMassTracker`, how `ShipOverlay` is wired in, and timings for the full collision pass.

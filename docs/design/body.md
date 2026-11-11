@@ -74,6 +74,18 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Debug:** `/void_reclaimer body preset <player> drone|mech|ship|titan [full]`; the Mech preset carries the Mk II core, the Ship and Titan presets the Mk III and Mk IV cores.
 - **Not here:** Titan module models (the module art is 4 px, so it would be small at scale 8, but visible), a way to play `bay_open`, Titan-only materials, first person.
 
+**Colossus (planned, the owner's answers of 2026-11-11; no code yet)**
+A new size class above the Mech, answered on the running decisions page (rows `n1111g-*`). It is built **after the approved work** (`HANDOFF.md`, "Next, in the owner's order"), with the usual questions-then-file-list step first.
+- **Name and size:** Colossus, size class `colossus`, scale 5: the Mech's shape at about 9 blocks tall. The Titan is untouched.
+- **Role:** all three the owner ticked: a heavy worker (mining, ramming, long reach), a hauler on legs (big storage), and a builder (long reach, more tool mounts).
+- **Rank:** 2, beside the Ship and Shuttle, so it takes Mech parts and Frigate-grade parts.
+- **Build:** composed from sections like the Mech, with its own heavy sections (not a whole-model chassis).
+- **Art:** placeholder first: the Mech's model scaled up. New art later.
+- **Moving:** it walks as the Mech does, and walks a deck when it fits, as any body. It turns with weight, like the big bodies (`docs/design/hit-boxes.md`, "Turning").
+- **Hit box:** one box, as the Mech: the vanilla box, 3 wide and 9 tall at scale 5. See "Colossus" in `docs/design/hit-boxes.md` for what that means; one point there waits on the owner.
+- **Unlock:** the Starship milestone, beside the Frigate.
+- **Shell:** both a Core Kit and a remote shell.
+
 **Shuttle layout and the probe skin on the Drone (2026-10-29, owner's choices)**
 - **Shuttle:** a second chassis next to the Ship, in its own size class at the Ship's rank (scale 2 since 2026-10-31, so the model is about 17 blocks long). Chassis `shuttle`, core socket `body`; sockets (ids are the art rig's bones): `nose`, `windshield`, `dome`, `ridge`, `aft`, `strut_l`, `strut_l2`, `strut_r`, `strut_r2`, `nacelle_l`, `nacelle_r`. Tier-3 section items `shuttle_hull` (core section, names chassis `shuttle`), `shuttle_nose`, `shuttle_windshield`, `shuttle_dome`, `shuttle_ridge`, `shuttle_aft`, `shuttle_strut` and `shuttle_nacelle`. Which core section you install decides the layout (keel = Ship, hull = Shuttle); both need a Core Mk III. Recipes cost a little less than the Ship's, unlock with the Starship milestone, and there is a Shuttle Core Kit (hull, windshield, nose).
 - **Shuttle rig:** whole-model spec `body_rigs/shuttle.json` over the owner's RD shuttlecraft (`geo/entity/shuttle`); `engines_firing` is the thrust animation, there is no idle animation (it hovers still), `hatch_open` and `hatch_ramp` are not used yet. Sockets hide their bones (an empty nacelle socket also hides its exhaust and flames).
