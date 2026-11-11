@@ -365,6 +365,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **The Titan as a bigger Mech (the owner's note of 2026-11-11):** "I may want to change the titan from a big ship like entity to being a bigger mech". Nothing changed; asked back on the running decisions page (`n1111d-titan-mech`). Default: the Titan stays as it is and its art stays out of any redo list.
 - **"Approved ideas live in docs/approved-ideas.md"** was the only line ticked on the housekeeping row, which asked for what to change: a yes or a change? Asked back (`n1111d-ideas-file`). Default: they stay in `docs/approved-ideas.md`.
 - Should a shell's wreck that a crash brings back keep still, as it was? Default taken: left drifting, as wrecks salvaged in part already did; changing it needs the outbox to say whose wreck it is (a save field).
+- **The Compact Gyro's numbers, all taken alone:** name "Compact Gyro"; +90 degrees a second (270 with one; a Drone or Mech has one utility mount); the cap at twice the roll speed; mass 0.15; price 30 / 25 / 0 / 10 dust and 60 ticks; unlocked at First Structure; it fits big bodies too, where it adds a turn rate of 0.05 (a quarter of a Gyro Stabiliser). Default until answered: as built.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2845,6 +2846,23 @@ The last open link bug of the 2026-11-06 review. `Wrecks.scrap` saved the owner'
 - A shell's wreck rebuilt from its outbox after a crash drifts (`Outboxes.rebuild` calls `Wrecks.setDrifting` for every made outbox), though a scrapped shell's wreck otherwise stays still. It was already so for a wreck salvaged in part; now any scrap followed by a crash does it. The outbox does not say whose wreck it was or how it moved. Left as it is.
 - If the owner's snapshot can't be written (`Links.saved` returns null), a scrap is as before this fix, and the log line says "stays where they are", which is wrong for a scrap.
 - Of the 2026-11-06 review's link and helper bugs, still open after this: helper drones serving chests on ships or in another dimension (a design call), a miner that may eat a base's rock (suspected), and the death card bypassing the signal (a design call).
+
+## Compact Gyro: a utility module that speeds a Drone's or Mech's roll (2026-11-11)
+The owner's answer on the running decisions page (third round, row `n1111c-roll`): "A gyro module for the Drone and Mech too (new part)".
+
+- **Item `compact_gyro`, "Compact Gyro":** a utility module, tier 1, mass 0.15, no minimum size, `Stabiliser(turn_rate 0.05, roll_speed 90)`. Replicator recipe beside the Mag Boots.
+- **`roll_speed`** is a new optional field of the module component's `stabiliser` spec (default 0, so every existing module and datapack reads as before). `BodyStats.rollBoost` sums it over the worn modules, fading with the wear of each one's section, as `turn_rate` does.
+- **Roll:** `FlightPhysics.rollPerTick(rollSpeed, rollBoost, turnPerTick)` is `min(min(rollSpeed + rollBoost, 2 x rollSpeed) / 20, turnPerTick)`. A Drone or Mech with one gyro rolls at 270 degrees a second instead of 180. A big body still rolls no faster than it turns, so there only the gyro's small turn rate counts.
+- A new field rather than `turn_rate`: the Rotor Arm already has a turn rate, so reusing it would have changed every Drone's roll.
+- The roll runs on the client and is neither saved nor synced (the server checks only speed), so there is no server check to change.
+- The tooltip says "Roll +90° a second on a Drone or Mech" under the turn-rate line.
+- Datagen put it in the `artifact_bases` item tag by itself, as every module is.
+- Tests: `FlightPhysicsTest.rollGyrosSpeedASmallBodysRollUpToTwiceTheRollSpeed`, GameTest `aCompactGyroRollsASmallBodyFaster` (a Drone and a Mech take it, the boost is 90, the roll is half as fast again, a worn section gives less). Fault checks: dropping the boost from `rollPerTick`, and dropping the `rollBoost` sum from `BodyStats`.
+
+**Placeholder art:** `textures/item/compact_gyro.png` is a copy of the Gyro Stabiliser's icon; it has no body model (listed under "Missing module models").
+
+## Known issues
+- Not seen in the client: the tooltip line and the feel of a 270 degree roll.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
