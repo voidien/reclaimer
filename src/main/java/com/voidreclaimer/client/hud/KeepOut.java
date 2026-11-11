@@ -30,4 +30,33 @@ final class KeepOut {
         }
         return y;
     }
+
+    /**
+     * The top for a mark's label {@code w} wide at {@code x, y} so that it touches none of this frame's {@code labels} (each
+     * {@code {x, y, width}}, a {@code line} apart at least) and none of {@code pieces} (as in {@link #below}). It steps a line at a time
+     * away from the screen's edge: up when {@code up}, as for a mark in the lower half, else down. A top piece only ever moves it down,
+     * and from then on it goes down past labels too, so the two can't push it to and fro.
+     */
+    static int label(int x, int y, int w, boolean up, List<int[]> labels, List<int[]> pieces, int line, int height) {
+        // Each move goes one way, past a label or a piece it was not past before: twice round them all is the most there can be.
+        for (int round = 0; round <= 2 * (labels.size() + pieces.size()) + 1; round++) {
+            boolean moved = false;
+            for (int[] taken : labels) {
+                if (x < taken[0] + taken[2] && taken[0] < x + w && Math.abs(y - taken[1]) < line) {
+                    y = up ? taken[1] - line : taken[1] + line;
+                    moved = true;
+                }
+            }
+            int clear = below(x, y, w, height, pieces, 1);
+            if (clear != y) {
+                y = clear;
+                up = false;
+                moved = true;
+            }
+            if (!moved) {
+                break;
+            }
+        }
+        return y;
+    }
 }

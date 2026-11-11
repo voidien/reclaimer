@@ -47,8 +47,8 @@ public final class StationMarkerLayer {
             MarkerShape.STATION.draw(graphics, point.x(), point.y(), COLOR);
             int textWidth = station.labelWidth();
             int textX = Mth.clamp(point.x() - textWidth / 2, 2, width - textWidth - 2);
-            int textY = point.y() + (point.y() > height / 2 ? -12 : 5);
-            textY = HudKeepOut.labelY(textX, textY, textWidth);
+            boolean up = point.y() > height / 2;
+            int textY = HudKeepOut.label(textX, point.y() + (up ? -12 : 5), textWidth, up);
             graphics.drawString(font, station.label(), textX, textY, COLOR);
         }
     }
