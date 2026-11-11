@@ -344,6 +344,17 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Space Ball:** creative and commands only, no recipe, and no weight on a vessel it lands on, unless you say otherwise.
 - Marks stay put under Jade's box and only their labels move (taken alone: a mark that leaves its target misleads, and Jade's box can reach far down a small screen). Say so if marks should move too, as they do for the dust meter.
 - The limits for both boxes, taken alone: a box may take half the GUI's width or a third of its height; the goggles readout counts as 260 px wide. Both are constants (`OverlayFit.MAX_WIDTH`, `MAX_HEIGHT`, `GogglesFit.TYPICAL_WIDTH`). Say so if you want them tighter, looser, or in the client config.
+- **`debug still` ends at logout** and is not saved (taken alone): a debug hold that outlives a restart would look like a bug in a later session.
+- **The tenth is a constant** (`NaturalGravity.END_SHARE`), not config (taken alone): the answer gave the number.
+- **How much dearer** (taken alone): twice, 10 + 80 FE a tick. The buffer stays 20,000 FE, so a full block now runs 11 seconds on it.
+- **The direction's words** (taken alone): down, up, north, south, west, east, and aboard a vessel they are the vessel's own grid, not the compass, since the reader stands on its deck. The screen still shows the strength only.
+- **The Mech shell's price rose with its core** (numbers above). Default taken: raise it, since a shell scrapped gives its parts back.
+  The other choice is to leave the old price and accept a small discount on a Mk II core.
+- **Only the Anchor's one long line was shortened** (taken alone): its other lines ("Station: name", "Assembled: n of up to m blocks") are already short.
+- **The numbers.** Default taken: 180 for bodies that turn freely; big bodies as they turn. Other choices: 360; a gyro module
+  that fits a Drone or Mech (none does today); letting a big body roll faster than it turns (its boxes would lag its view).
+- **How a line wraps.** Default taken: up to three rows, and the Dust Sensor's title is still cut. Other choices: two rows at most;
+  wrap the title too.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2679,6 +2690,120 @@ The owner's answer on the "Stretch Calls 11-11" page: a warm GameTest run is lig
 ## Known issues
 - Jade's own "auto scale" still applies on top; the two multiply.
 - The test client's player drifts about 1.4 blocks a second in `vrtest` whatever the dampener says, which spoils a HUD sweep that needs a block in the crosshair; a barrier box with the block as one wall holds it. The cause was not looked for.
+
+## Debug: `debug still` holds the test player where it is (2026-11-11)
+The owner's yes of 2026-11-11 to an idea from the HUD work: the `vrtest` player drifts about 1.4 blocks a second, which spoiled HUD sheets and needed a barrier box.
+
+- `/void_reclaimer debug still`, `debug still on|off` (`debug/DebugStill`): the server keeps who is held and tells the client (`DebugStillPayload`); the client skips the held player's travel at the head of `LivingEntityTravelMixin`, so there is no thrust, drift, fall or walking, whatever body it wears. A `/tp` still moves a held player. A login tells the client how things are, and a logout lets go.
+- GameTest `debugStillStopsAndHoldsAPlayer` (the command flips, stops the player, `on` and `off`); fault-checked.
+- Seen in the test client: a Mech thrusting at about 0.5 b/s stopped dead on `debug still on`, did not move with W held for two seconds, and flew again after `off`.
+- Listed in `docs/debug-commands.md`. `HANDOFF.md` gets the running decisions page's link.
+
+## Known issues
+- The drift itself is not explained: in this session the bare test player did not drift at all in two four-second readings, before any body preset. It may come with a scene or a body; `debug still` hides it either way.
+
+## Natural gravity: under a tenth of a rock left, its field ends (2026-11-11)
+The owner's answer on the running decisions page (`g-hollow-rock`): "Under a tenth left, the field ends". Before, a rock mined down to its core still counted as a field at 1/128 of its pull.
+
+- `NaturalGravity.left`: a share under `END_SHARE` (0.1) is 0, so the field ends and a body walking on the rock floats free. Blocks put back past a tenth start it again. A rock seen less than half keeps what it had, an ended one too (it used to come back at 1/128).
+- Unit tests in `NaturalGravityTest` (a bare core, 12 and 13 of 128 samples, an ended rock on half a look); fault-checked.
+
+## Holo displays: an addon may replace a built-in picture (2026-11-11)
+The owner's answer on the running decisions page (`v-holo-api`): "Let an addon replace a built-in picture (last one wins, with a log line)".
+
+- `HoloRenderers.register`: a second renderer for a mode id replaces the one before it instead of failing the load, and logs which class replaced which. It holds for an addon's own modes too.
+- Unit test `aSecondRendererForAModeReplacesTheFirst`; fault-checked. `docs/design/extension-points.md` and the event's Javadoc say so.
+- The client-only API types stay in `com.voidreclaimer.api` (that box was not ticked).
+
+## Mag Boots: no trapdoors, Hull Door or Scaffold in the magnetic list (2026-11-11)
+The owner's answer on the running decisions page (`b-magnetic`, 2026-11-11): "Take out trapdoors, the Hull Door and our Scaffold".
+
+- `#void_reclaimer:magnetic` (`ModBlockTagsProvider`) no longer holds the iron trapdoor, Create's trapdoors (`framed_glass_trapdoor`, `train_trapdoor`), our Hull Door or our Scaffold. Our hatches stay: the answer named trapdoors, and the page listed hatches apart.
+- GameTest `bootsHoldToMagneticBlocksAndLetGoByTheRules` reads the four; fault-checked by putting the iron trapdoor back in the generated tag.
+- `docs/design/extension-points.md` says so.
+
+## Artificial Mass: dearer to run, and the goggles say which way it pulls (2026-11-11)
+Two of the owner's answers on the running decisions page (`m-cost` "Dearer to run", `m-goggles` "Add which way it pulls").
+
+- **Cost:** `massFeBase` 5 to 10 and `massFePerMass` 40 to 80 FE a tick, so a full block uses 90 (was 45). Config defaults only: an install that already wrote its config keeps the old numbers.
+- **Goggles and Jade:** "Gravity here 100%, pulling down" (`ArtificialMassBlockEntity.pullFace`): the nearest of the block's six faces to the pull it feels; no direction under half a percent. The face rides in the update tag beside the strength and is never saved.
+- GameTest `fieldsPullAVesselByItsMassBlocksAndNoOther` reads the line on the server and on a client's copy; fault-checked (the tag sending no face).
+
+## The Mech's basic body is in its data, with a Mk II core (2026-11-11)
+The owner's answer on the running decisions page (`h-mech-preset`, option c): the plain Mech preset's Mk I core could not run its
+own tier 2 limbs, so a limb taken off would not go back on, in a Mech Remote Shell too.
+
+- `Chassis.withBasicBody`; datagen (`ModDatapackProvider.mechBasicBody`) gives the Mech chassis a `basic_body`: its basic sections,
+  the rotor arm on `back`, and a Mk II core. A Mech shell unfolds from that data (`RemoteShellItem.bodyOf`), so a datapack can
+  change it. `BuiltinBodies` stays free of item stacks (unit tests load it without registries).
+- `Bodies.presetCore` gives the Mech a Mk II core, so `body preset mech` and the data agree.
+- GameTest `RemoteShellGameTests.theMechsBasicBodyIsInItsDataAndTakesItsLimbsBack`: the data's body, the shell's body and the preset
+  are the same, and every limb taken off may go back on.
+- The Mech shell's price went up by the difference between a Mk II and a Mk I core, so scrapping a shell gives no gain:
+  parts 190/130/30/55 to 215/150/40/70, reduced 140/95/20/40 to 160/110/30/50, premium 235/160/35/65 to 265/185/50/85; cheap unchanged.
+
+## Wordings from the running decisions page (2026-11-11)
+Two small text changes the owner asked for on the running decisions page, in one PR since both are one line of lang.
+
+- **Config screen** (`v-config-names`): the `ship` section reads "Helm" and `ships` reads "Vessel physics" (were "Vessel" and "Vessels"); their comments say "The Helm." and "Vessel thrusters and physics.". The keys in the file do not change.
+- **Station Anchor** (`i1111-anchor-jade`, "Shorten them"): its sneak-use line reads "Left Shift + Right Button: preview" (was "... shows what it would gather"), so Jade's box and the goggles readout are narrower.
+
+## Held bodies: the player's lap round an asteroid, and the look kept over an edge (2026-11-11)
+The lap test the plan's step 3.2e still owed, with a player. Writing it found a fault, fixed here.
+
+- **GameTest** `HeldWorldGameTests.aPlayerWalkingRoundAnAsteroidKeepsItsLook` (batch `held_world_player_lap`, X 333,400): a Mech on foot on a rock seven blocks across, a point field at its middle, looks east and level and holds forward. It walks over the edge, down the east face, under the rock, up the west face and back onto the top. Every tick its look is level across its box's up within 1°, and at the end it is within 1° of east laid across its up (0.006° measured).
+- **The fault:** going over to another face makes a new hold, and the new hold began with no look in the frame. The world view stood still for that tick while the box turned (1.9° at each edge at walking pace, so about 7° a lap), and on the server the look stayed lost. `Holds.keepLook` hands the old hold's look to the new one, measured about the new face, in the server's rule and in the client's handling of the server's word. Another frame's hold still starts with none.
+- Fault-checked two ways: without `keepLook` ("lost its look going over an edge"), and without the carry after a move ("did not stay level").
+- `HANDOFF.md` and the plan now say 3.2d, 3.2e and 3.3 are on main; next is 3.4, which waits for the owner.
+
+## Known issues
+- The client's side of `keepLook` is the same helper but no test drives it: a lap walked in the game is still worth a look (the camera should not hitch at a rock's edge).
+
+## Roll speed: 180 degrees a second, and by the gyros (2026-11-11)
+The owner's answer on the running decisions page (`h-roll-rate`): faster, as Space Engineers feels, and scaled by the body's gyros.
+
+- `FlightPhysics.ROLL_SPEED` is 180 degrees a second (was 90); `FlightPhysics.rollPerTick` is the pure rule: the roll speed, and no
+  faster than the body turns. A big body's turn is its turn rate (its Gyro Stabilisers) over its mass, so its gyros set its roll
+  as they set its turn: a Shuttle now rolls at its full 120 (was held to 90), a Frigate at 45, a Titan at 15.
+- The config key is `flight.rollSpeed` (was `rollRate`), so a config file written under the old default takes the new one.
+- Space Engineers, looked up: a small grid may spin at up to 360 degrees a second and a large one at 180, reached by gyro torque
+  against mass. We differ: no spin-up, so the lower number.
+- Unit test `FlightPhysicsTest.aBodyRollsAtTheRollSpeedAndNoFasterThanItTurns`.
+
+## Known issues
+- Not felt in the game yet: the roll keys want a hand on them. Fly a Drone and a Shuttle and roll.
+
+## CC track: the owner's answers, in the plan (docs only, 2026-11-11)
+`docs/design/ships-and-stations.md` now records the owner's CC answers from the running decisions page: the list's order 1 to 18, the
+T14 runs the track first; both our data cores and shards and CC's treasure disks carry old scripts; a few are broken on purpose;
+shipped Lua is tested by a GameTest with a real computer and by a unit test on CC's Lua VM; and what a Helm does when its flying
+script stops (the dampener holds, or it coasts) is a setting on the Helm. No code.
+
+## The top-centre stack keeps left of the map, and its lines wrap (2026-11-11)
+The owner's answer on the running decisions page (`i1111-top-centre-map`): wrap the line.
+
+- `HudSlots.topCentreBand` takes where the top right corner starts (the signal bars, the Signal Mapper's map; `width(mc)` on each
+  layer, at the corner's HUD scale): the band moves left just enough to clear it, and sits between the meter and the map when it
+  can clear only one.
+- `HudPiece.centredIn`: a weather or Ore Prospector line wider than the band wraps onto up to three centred rows; past that it is
+  cut as before. The pieces are still made once a tick, now also keyed by the band's room.
+- Unit test `HudSlotsTest.theTopCentreKeepsLeftOfTheTopRightCorner`. Seen in the test client at all eight GUI sizes, with a
+  pretend 70 px map to force the wrap at 320 x 240: two centred rows, Jade's box moved under them.
+- **`hud NAME marks`**: a new state in `tools/client-test/hud_setup.txt`: the station scene, a full Mech, a Mech shell, `debug still`
+  and a fixed place, so marks and labels stay put across the sweep's eight sizes (`docs/debug-commands.md`).
+
+## Known issues
+- **A mark's label can sit on the goggles readout.** The `marks` sweep shows "WRECK 97269 b" drawn over the goggles' box at the
+  small GUI sizes: labels move out from under Jade's box, not from under the goggles readout. Open since 11-07 (marker-label overlaps).
+- A real map beside a long storm line was not seen together in the client: the Signal Mapper and the Storm Scanner share the Mech's
+  one sensor mount, so `body fit` puts on one or the other.
+
+## Warm GameTest server: `--twice`, and a reset hook for tests' own statics (2026-11-11)
+Two ideas the owner said yes to on the running decisions page (`i1111-warm-twice`, `i1111-warm-hook`).
+
+- `tools/gametest-warm.sh run [main|aero] [FILTER] --twice` runs the same tests two times over on the one server and then lists which passed once and failed the second time (they lean on what their own first run left), which failed once only, and which failed both times.
+- `WarmRuns.onBegin(reset)`: a test class registers a reset for its own statics from its static initializer; every reset runs as each warm run begins (`WarmRuns.resetTests`, one that throws is logged and the rest run). The two "once per run" flags (`EARLIER_RUNS_CLEARED` in `AeronauticsGameTests` and `RuinedEarthShipGameTests`) use it. Unit test `aTestsOwnResetRunsAsEachWarmRunBegins`.
+- `docs/debug-commands.md` and the `gametest` skill say so.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

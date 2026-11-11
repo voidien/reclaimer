@@ -105,6 +105,21 @@ class HudSlotsTest {
         assertEquals(320 - HudSlots.EDGE, full.left() + full.room(), "too wide to fit: the band runs from the meter to the edge");
     }
 
+    /** The stack keeps left of the signal bars and the map at the top right: moved left while it fits, narrowed when it can't. */
+    @Test
+    void theTopCentreKeepsLeftOfTheTopRightCorner() {
+        int meter = DustMeterLayer.right(METER_AMOUNT);
+        assertEquals(HudSlots.topCentreBand(960, 300, meter), HudSlots.topCentreBand(960, 300, meter, 960), "nothing at the top right: as before");
+        assertEquals(480, HudSlots.topCentreBand(960, 300, meter, 880).centre(), "a wide screen: still centred");
+        HudSlots.Band moved = HudSlots.topCentreBand(427, 150, 0, 270);
+        assertTrue(moved.centre() < 427 / 2 && moved.centre() + 75 <= 270 - HudSlots.BESIDE_METER, "moved left of the map, whole: " + moved);
+        HudSlots.Band tight = HudSlots.topCentreBand(320, 1000, meter, 240);
+        assertEquals(meter + HudSlots.BESIDE_METER, tight.left(), "too wide: from the meter");
+        assertTrue(tight.left() + tight.room() <= 240 - HudSlots.BESIDE_METER && tight.room() >= 240 - 2 * HudSlots.BESIDE_METER - meter - 1,
+                "to the map and no further: " + tight);
+        assertEquals(0, HudSlots.topCentreBand(200, 100, 150, 120).room(), "no room between the two: nothing, never a negative width");
+    }
+
     @Test
     void nothingOverlapsAtAnyWidth() {
         for (int[] screen : SCREENS) {

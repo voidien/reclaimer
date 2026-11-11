@@ -18,7 +18,8 @@ import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 /**
  * The stack at the top centre (docs/design/ui.md, "HUD slots"), top first: the Dust Sensor's lines, the ore the Ore Prospector follows,
  * then the weather. It starts under any boss bars, each piece sits under the one before whatever shows, and it moves right of the dust
- * meter at the top left where its widest line would reach it ({@link HudSlots#topCentreBand}); a line wider than its band is cut. It notes
+ * meter at the top left, and left of the signal bars and the map at the top right, where its widest line would reach them
+ * ({@link HudSlots#topCentreBand}); a text line wider than its band wraps onto up to three rows, and past that is cut. It notes
  * where it ended and started this frame for the pinned objective at the top left, which goes under it when the two would meet on a narrow
  * screen; so it is registered to draw before that layer (VoidReclaimerClient).
  */
@@ -50,23 +51,26 @@ public final class TopCentreLayer {
             return;
         }
         Entity camera = mc.getCameraEntity();
-        List<HudPiece> pieces = PIECES.get(camera, () -> {
+        // The meter is drawn at the HUD corners' size (HudCorners), and so are the signal bars and the map at the top right.
+        int meterRight = camera instanceof Player player ? HudCorners.topLeftScale().guiFar(DustMeterLayer.right(mc.font, player)) : 0;
+        int cornerLeft = graphics.guiWidth() - HudCorners.topRightScale().guiFar(Math.max(SignalBarsLayer.width(mc), SignalMapperLayer.width(mc)));
+        // The most room a line can have: one wider wraps to it (HudPiece.centredIn).
+        int most = HudSlots.topCentreBand(graphics.guiWidth(), graphics.guiWidth(), meterRight, cornerLeft).room();
+        List<HudPiece> pieces = PIECES.get(camera, most, () -> {
             List<HudPiece> out = new ArrayList<>(6);
             if (camera instanceof Player player) {
                 DustSensorLayer.pieces(mc, player, out);
             }
-            OreProspectorLayer.piece(mc, out);
-            WeatherLayer.piece(mc, out);
+            OreProspectorLayer.piece(mc, most, out);
+            WeatherLayer.piece(mc, most, out);
             return out;
         });
-        // The meter is drawn at the HUD corners' size (HudCorners).
-        int meterRight = camera instanceof Player player ? HudCorners.topLeftScale().guiFar(DustMeterLayer.right(mc.font, player)) : 0;
         if (pieces.isEmpty()) {
             return;
         }
         int[] heights = pieces.stream().mapToInt(HudPiece::height).toArray();
         int[] tops = HudSlots.down(HudSlots.topCentreTop(boss), heights);
-        HudSlots.Band band = HudSlots.topCentreBand(graphics.guiWidth(), pieces.stream().mapToInt(HudPiece::width).max().orElse(0), meterRight);
+        HudSlots.Band band = HudSlots.topCentreBand(graphics.guiWidth(), pieces.stream().mapToInt(HudPiece::width).max().orElse(0), meterRight, cornerLeft);
         for (int i = 0; i < pieces.size(); i++) {
             HudPiece piece = pieces.get(i);
             piece.drawer().draw(graphics, band.left(), tops[i], band.room());

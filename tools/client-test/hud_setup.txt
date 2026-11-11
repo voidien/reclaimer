@@ -20,3 +20,12 @@
 # Calm again: the storm ended.
 [calm]
 /void_reclaimer weather stop
+
+# Marks in the world: the test station's mark and a Mech shell's, with the full Mech's sensors on, held still so the marks
+# stay where they are from one GUI size to the next. Best from a fresh world, since it moves you to the station scene.
+[marks]
+/void_reclaimer scene station
+/void_reclaimer body preset @s mech full
+/void_reclaimer link spawn mech
+/void_reclaimer debug still on
+/tp @s 21536 206 19986 135 0
