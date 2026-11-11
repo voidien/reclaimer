@@ -73,6 +73,11 @@ public final class BodyTurning {
 
     /** Where {@code player}'s body points: its own turn on the client that flies it, what the server heard anywhere else. */
     public static BodyHeading of(Player player) {
+        // Parked in a ship's frame it points where the frame carries it, whatever its view does.
+        BodyHeading parked = com.voidreclaimer.space.hold.Holds.parkedHeading(player);
+        if (parked != null) {
+            return parked;
+        }
         State state = player.getData(ModAttachments.BODY_TURN);
         if (live(player, state)) {
             return state.now();
@@ -88,7 +93,28 @@ public final class BodyTurning {
 
     /** Where any body points: a player's as {@link #of(Player)}, anything else's along its view. */
     public static BodyHeading of(LivingEntity entity) {
-        return entity instanceof Player player ? of(player) : new BodyHeading(entity.getYRot(), entity.getXRot());
+        if (entity instanceof Player player) {
+            return of(player);
+        }
+        BodyHeading parked = com.voidreclaimer.space.hold.Holds.parkedHeading(entity);
+        return parked != null ? parked : new BodyHeading(entity.getYRot(), entity.getXRot());
+    }
+
+    /**
+     * A big body let go by the frame it was parked in keeps pointing where it stood ({@code heading}) and turns to its view from there
+     * at its own rate, so its boxes don't jump: on the client that flies it its turn starts there, and the server takes it as the last
+     * word heard, which holds the client's next words to the body's rate. A body that doesn't fly on drops back to its view, as any does.
+     */
+    public static void resume(Player player, BodyHeading heading) {
+        BodyView body = Bodies.view(player);
+        if (Double.isInfinite(rate(body.stats()))) {
+            return;
+        }
+        if (player instanceof ServerPlayer server) {
+            player.setData(ModAttachments.BODY_HEARD, new Heard(true, heading.yaw(), heading.pitch(), heading.roll(), server.getServer().getTickCount()));
+        } else if (player.isLocalPlayer()) {
+            player.setData(ModAttachments.BODY_TURN, new State(heading, heading, player.tickCount, player.level().dimension(), body.chassis(), player.position()));
+        }
     }
 
     /** Where a heavy body points between ticks, for drawing it; null for a body that points at its view. */

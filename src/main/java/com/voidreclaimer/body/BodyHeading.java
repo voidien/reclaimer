@@ -104,12 +104,19 @@ public record BodyHeading(float yaw, float pitch, float roll) {
 
     /** {@code share} of the shortest rotation to {@code to}, with the yaw nearest this one's (never wrapped). */
     private BodyHeading partWay(BodyHeading to, double share) {
-        Quaterniond turned = rotation().slerp(to.rotation(), share);
+        return of(rotation().slerp(to.rotation(), share), yaw);
+    }
+
+    /**
+     * The heading whose {@link #rotation} is {@code turned}: a body stood some other way (parked in a ship's frame) as the yaw, pitch
+     * and roll it flies by. Where it points straight up or down any yaw would do, and it takes the one nearest {@code nearYaw}.
+     */
+    public static BodyHeading of(org.joml.Quaterniondc turned, float nearYaw) {
         Vector3d forward = turned.transform(new Vector3d(0.0, 0.0, -1.0));
         Vector3d up = turned.transform(new Vector3d(0.0, 1.0, 0.0));
         Vec3 f = new Vec3(forward.x, forward.y, forward.z);
         Vec3 u = new Vec3(up.x, up.y, up.z);
-        FlightAttitude at = FlightAttitude.of(new FlightAttitude.Basis(f, u, f.cross(u)), yaw);
+        FlightAttitude at = FlightAttitude.of(new FlightAttitude.Basis(f, u, f.cross(u)), nearYaw);
         return new BodyHeading(at.yaw(), at.pitch(), at.roll());
     }
 

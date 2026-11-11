@@ -76,6 +76,22 @@ public final class Holds {
         return new Vec3(up.x, up.y, up.z);
     }
 
+    /**
+     * Where a parked big body points in the world, by its ship's pose this tick: the turn its boxes stand by in the frame
+     * ({@link BigBoxes#turn}) carried out by the ship's own, as the heading a flying body has. Null for anything not parked, or whose
+     * ship isn't here. What draws it and what collides with it ask this, so both see it where it stands on a ship that turns.
+     */
+    @Nullable
+    public static com.voidreclaimer.body.BodyHeading parkedHeading(Entity entity) {
+        Hold hold = of(entity);
+        Pose3dc pose = hold == null || !hold.big() ? null : pose(entity.level(), hold.ship);
+        if (pose == null) {
+            return null;
+        }
+        return com.voidreclaimer.body.BodyHeading.of(new org.joml.Quaterniond(pose.orientation()).mul(BigBoxes.turn(FrameLook.basis(hold.up), hold.yaw)),
+                entity.getYRot());
+    }
+
     /** Holds {@code entity} in {@code ship}'s frame with {@code up} as up there, pulled toward the surface by {@code pull}. */
     public static Hold hold(Entity entity, SubLevel ship, Direction up, double pull) {
         return hold(entity, ship, up, pull, HoldRule.axis(up));
@@ -356,7 +372,11 @@ public final class Holds {
         if (pose != null) {
             liftClear(entity, hold, pose);
         }
+        com.voidreclaimer.body.BodyHeading parked = parkedHeading(entity);
         ((HeldEntity) entity).void_reclaimer$setHold(null);
+        if (parked != null && entity instanceof net.minecraft.world.entity.player.Player player) {
+            com.voidreclaimer.body.BodyTurning.resume(player, parked);
+        }
         // Its box was turned with the frame: it is world-upright again from here.
         entity.setPos(entity.getX(), entity.getY(), entity.getZ());
         Set<Entity> held = HELD.get(entity.level());

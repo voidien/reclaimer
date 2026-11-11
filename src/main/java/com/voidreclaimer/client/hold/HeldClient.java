@@ -86,7 +86,7 @@ public final class HeldClient {
             return false;
         }
         // A body walking in its frame turns by the whole frame and then by its local look; any other only stands along the frame's up.
-        Quaternionf turn = new Quaternionf(localLook(entity, partial) != null ? HoldRule.frameTurn(drawn.orientation(), Holds.drawnBasis(entity, hold, partial)) : Holds.drawnTurn(entity, drawn, partial));
+        Quaternionf turn = new Quaternionf(hold.big() ? HoldRule.frameTurn(drawn.orientation(), hold.up) : localLook(entity, partial) != null ? HoldRule.frameTurn(drawn.orientation(), Holds.drawnBasis(entity, hold, partial)) : Holds.drawnTurn(entity, drawn, partial));
         Vec3 there = drawn.transformPosition(hold.feet);
         Vec3 here = entity.getPosition(partial);
         pose.pushPose();
@@ -103,6 +103,11 @@ public final class HeldClient {
     @Nullable
     public static FrameLook.Angles localLook(net.minecraft.world.entity.Entity entity, float partial) {
         Hold hold = Holds.of(entity);
+        // A parked big body stands flat on its face by the yaw it was taken with, whoever's it is and wherever its view turns.
+        if (hold != null && hold.big()) {
+            return com.voidreclaimer.client.render.body.BodyRenderer.posed() || drawnPose(entity.level(), hold, partial) == null ? null
+                    : new FrameLook.Angles(hold.yaw, 0f);
+        }
         if (hold == null || hold.look == null || !(entity instanceof Player player) || !Holds.walksInFrame(player)
                 || com.voidreclaimer.client.render.body.BodyRenderer.posed() || drawnPose(entity.level(), hold, partial) == null) {
             return null;

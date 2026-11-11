@@ -34,6 +34,19 @@ class BodyHeadingTest {
     }
 
     @Test
+    void aTurnReadsBackAsTheHeadingThatMakesIt() {
+        for (BodyHeading heading : List.of(new BodyHeading(0f, 0f), new BodyHeading(135f, -40f, 25f), new BodyHeading(-170f, 60f, -110f),
+                new BodyHeading(40f, 10f, 179f))) {
+            BodyHeading back = BodyHeading.of(heading.rotation(), 0f);
+            assertTrue(heading.degreesTo(back) < 1e-3, heading + " came back as " + back);
+            assertEquals(heading.roll(), back.roll(), 1e-2, "roll of " + back);
+        }
+        // A deck tilted 20 degrees about X under a body that faces along its yaw 0: its nose dips, and the tilt shows as pitch.
+        Quaterniond tilted = new Quaterniond().rotateX(Math.toRadians(20)).mul(new BodyHeading(0f, 0f).rotation());
+        assertEquals(20.0, BodyHeading.of(tilted, 0f).pitch(), 1e-3);
+    }
+
+    @Test
     void aDroneAndAMechFollowTheViewExactly() {
         assertEquals(Double.POSITIVE_INFINITY, degreesPerTick(0, 2.2f, 0.08f));
         assertEquals(Double.POSITIVE_INFINITY, degreesPerTick(1, 4.4f, 0.02f));
