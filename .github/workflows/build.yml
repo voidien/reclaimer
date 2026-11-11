@@ -90,6 +90,7 @@ jobs:
           - aCrashKeepsOnlyWhatWasSaved
           - aLinkOutlivesACrash
           - aRelayListOutlivesARestart
+          - aPulseHoldsItsSectorOverARestart
           - aProbeOutlivesARestart
           - aShotOutlivesACrash
           - aCrateInFlightOutlivesACrash
