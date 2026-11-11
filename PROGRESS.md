@@ -299,6 +299,10 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **X away from the Helm no longer toggles the RCS lock.** It did, from anywhere; now it is the thruster switch there (bodies with legs only) and the RCS lock only while seated. Default taken: split by seat, as the plan says. Say if the RCS lock should stay reachable on foot under another key.
 - **How hard a spin must pull to hold a body:** `gravity.spinHoldShare` is 0.1 of normal gravity (my default). At one turn in 8 seconds that is 5 blocks from the axis; a ship turning to steer stays far under it. Lower, and gentle rings hold; higher, and only fast ones do.
 - **The kept face, 55 degrees:** how far "toward the axis" may lean before a body on a spinning ship changes face (my default).
+- **Boots pull-in, two numbers of mine.** The gentle pull is 0.3 of normal gravity, and the reach grows straight with the body's scale (Drone 1.25 blocks, Mech 3.75, capped at 16). Default: as built; `gravity.bootsDrawReach` sets the Drone's reach.
+- **The volume formula is mine.** "By volume" was the answer; the two-thirds power keeps a cube level with the sphere of its width, and makes a wide, low deck cheaper than it was (16 x 4 x 16: 2.5 FE a tick over the base, was 6.4). The plain alternative is cost straight by volume, which makes big rooms far dearer than spheres. Default: the two-thirds power.
+- **Create's machines as magnetic: the list is wide.** It has shafts, cogwheels, presses, tanks and pipes, and also small things a wrench turns: nixie tubes, postboxes, valve handles, ladders, scaffolding, doors, train tracks. Default: all in. Name any kinds to take out.
+- **Aluminum and lead storage blocks** went in with the four you named. Default: in.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -2198,6 +2202,137 @@ Held bodies plan, Phase 5, the last part: where no field and no boots hold a bod
 - A body at rest in the world is taken with the speed it has, so it slides round the rim against the spin until a wall or friction stops it. True to physics, but a ring with no walls across it may feel like a treadmill.
 - Off the middle of a flat wall the exact up tilts toward the axis, so a body's box meets the wall corner first and it stands a few hundredths of a block over it (0.06 in the test at 0.35 aside); the test allows half the body's width by the tilt and 0.05.
 - A hold by the spin cannot be told from a field's in `debug held`.
+
+## HUD: BOOTS over the held-down box (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (boots-hud): a small BOOTS mark while Mag Boots hold.
+
+- The held-down box left of the hotbar reads "BOOTS" in the accent colour, in place of the dim "DOWN", while the body's Mag Boots are what holds it (`client/hud/HeldDownLayer`, `HeldDownMark.label`). Nothing new is sent: the hold's boots mark already reaches the client.
+- Files: `client/hud/HeldDownLayer.java`, `HeldDownMark.java`, `datagen/ModLangProvider.java` and the generated lang (`hud.void_reclaimer.held_boots`), `HeldDownMarkTest.theLabelNamesTheBootsWhileTheyHold`, `docs/design/ui.md`.
+- **Seen in the client** on `scene boots`: a Mech with Mag Boots fitted (`body fit @s void_reclaimer:mag_boots`), thrusters off over the hull deck, reads BOOTS in the accent colour.
+- **In-game check:** `/void_reclaimer scene boots`, a Mech in survival, thrusters off (X) on the hull deck: the box reads BOOTS; inside a Gravity Generator's field it reads DOWN.
+
+## Mag Boots: the pull-in (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (boots-draw): a gentle pull from about 1.25 blocks for the Drone, scaled up for the Mech and bigger.
+
+- **Reach:** `Holds.bootsDraw`: config `gravity.bootsDrawReach` (1.25, 0 to 16; 0 turns the pull-in off) times the body's scale over the Drone's (0.4), never under the old 0.35 and at most 16. A Mech (scale 1.2) reaches 3.75 blocks. The pure rule is `HoldRule.bootsDraw`.
+- **The pull:** a free body with a magnetic block within that reach under its feet is taken into the frame at once and drawn down at 0.3 of the normal pull (`Holds.BOOTS_DRAW_SHARE`); once it stands the pull is whole. An airborne booted hold lasts while the block is within the draw reach. `magneticUnder` now looks at every block of the way down (`HoldRule.depths`), not only the two ends.
+- **The client:** the body's own client moves it, so a change of a booted hold's pull is sent in the marks-only word (`HeldStatePayload.onlyMark`), which now sets the pull too.
+- Files: `Config.java`, `space/hold/Holds.java`, `space/hold/HoldRule.java`, `network/HeldStatePayload.java` (comment), `MagBootsGameTests.bootsDrawABodyInFromAsFarAsItsSizeReaches`, `HoldRuleTest`, `docs/design/ships-and-stations.md`, the generated config names.
+
+## Gravity Generator: a box field costs by its volume (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (box-cost: by volume, a tall box costs more). `GravityField.fePerTickBox` now takes the height: the volume to the power two thirds, over four, stands where a sphere's radius squared does. A cube as wide as a sphere costs what the sphere does; any box costs what the cube of its volume does.
+
+- With the default numbers (0.1 FE per radius squared): 8 x 8 x 8 costs 1.6 over the base, 8 x 16 x 8 costs 2.5 (was 1.6), 16 x 4 x 16 costs 2.5 (was 6.4), 32 cubed 25.6 as before.
+- Files: `space/GravityField.java`, `station/GravityGeneratorBlockEntity.java`, `GravityFieldTest.aBoxCostsByItsVolume`, `GravityGameTests.aBoxFieldPullsOnlyInsideItsBox`, `docs/design/world-and-dust.md`.
+
+## Debug: `debug spin` (2026-11-10)
+The owner's yes on the page "Stretch Calls 11-10c" (read and set). `debug spin` reads the spin of the vessel you are in, or the nearest within 64 blocks, and the spin gravity where you stand; `debug spin <rate> [x|y|z]` sets it turning about one of its own axes (its up when none is named), replacing whatever spin it had and leaving its drift.
+
+- `debug/SpinReadout` (`pick`, `lines`, `set`), the command in `ModCommands`, the row in `docs/debug-commands.md`.
+- Test: `SpinGravityGameTests.debugSpinSetsAndReadsAShipsSpin` (X 336_000): a deck at rest reads "not turning"; set to 0.6 over a spin of 0.3 it turns at 0.6 about its own up; the readout's pull is `SpinFields.pull`'s; set about x it turns about x; the nearest vessel is taken from 30 blocks and none from 200. Faults caught, two of two (a set that adds to the old spin; a nearest with no limit).
+- No saved data, no packet, no extension point.
+
+## Gravity Generator: built round a Dense Core (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (aitu) and at the briefing: the plain Gravity Generator needs ONE Dense Core added to today's cost.
+
+- **Recipe:** the Replicator's Gravity Generator now takes 1 Dense Core with its 90 / 60 / 30 / 60 dust and 120 s, still at Starship. No other price changed.
+- **Where a Dense Core comes from:** the middle of a big asteroid generated since the Dense Core landed. `tools/reachability.py` counts it among what deep space gives; `docs/reachability.md` is unchanged, `docs/recipes.md` shows the new input, `docs/progression.md` names it in the Starship row.
+- **Text:** the Replicator's description line for the generator says it is built round a Dense Core and where one is found.
+- Files: `datagen/ModRecipeProvider.java`, `datagen/ModLangProvider.java` and the generated recipe and lang, `tools/reachability.py`, `GravityGeneratorRecipeTest` (new), `docs/progression.md`, `docs/recipes.md`, `docs/design/world-and-dust.md`.
+- **In-game check:** at Starship, open the Replicator's Blocks tab: the Gravity Generator lists 1 Dense Core and cannot be queued without one; with one carried it builds and the core is used up. JEI shows the same input.
+
+### Decisions pending (for the owner)
+- **A world made before the Dense Core has none in the rocks already generated**, so there a first Gravity Generator means flying to rocks in chunks nobody has loaded yet (or the one-time swap offered in the Dense Core note). Default: leave it; say if old worlds should get the swap.
+
+## Dense Core: the block (2026-11-10)
+The owner's answers on "Stretch Calls 11-10c" (dense-core) and at the briefing: a visible Dense Core block at the middle of each big rock; placed, it makes a small free field.
+
+- **The block** (`void_reclaimer:dense_core`, `asteroid/DenseCoreBlock`): dark violet, glows a little, drops itself. A bare hand or any tool breaks it, slowly (hardness 8). It is not in `#void_reclaimer:asteroid_blocks`, so helper drones don't mine it and rock fracture leaves it.
+- **In rocks:** every rock big enough to pull (`naturalGravityMinBlocks`, natural gravity on) is generated with one for the block at its middle. The rock's pull still ends when that block is gone, as before. **Old chunks keep plain rock at the middle** and pull as before; only newly generated rocks have a Dense Core to take.
+- **Placed:** a sphere of 8 blocks pulling to the block at a quarter of normal gravity, always on, no power (`gravity.denseCoreRadius`, `gravity.denseCoreStrength`). It works on a ship, turns nothing (a point field has no up) and holds bodies by the same rule as a Gravity Generator's point field.
+- **How:** `GravityFields` now lists any block entity that is a `GravityFields.Source` (`made()` gives its field or null); the Gravity Generator and the Dense Core are the two. No data, save or packet change: the Dense Core's block entity keeps nothing.
+- **No computer peripheral:** it has no state and no actions. **No recipe:** it is found, not made; the Gravity Generator's recipe takes one in the next PR.
+- **Placeholder texture:** `block/dense_core.png` (listed in `docs/art/ASSETS.md`).
+- Files: `asteroid/DenseCoreBlock.java`, `DenseCoreBlockEntity.java` (new), `asteroid/AsteroidChunkGenerator.java`, `space/GravityFields.java`, `space/NaturalGravity.java`, `station/GravityGeneratorBlockEntity.java`, `Config.java`, `registry/ModBlocks.java`, `ModItems.java`, `ModBlockEntities.java`, `ModCreativeTabs.java`, datagen (block state, loot, tags, lang) and generated data, `GravityGameTests.aDenseCoreMakesASmallFieldOfItsOwn`, `NaturalGravityGameTests.aBigRockIsGeneratedWithADenseCoreAtItsMiddle`, `docs/design/world-and-dust.md`.
+- **Checks:** the four gravity suites, 100 tests green on a fresh world; two faults caught (a Dense Core making no field; the generator not placing one). **Seen in the client:** in newly generated chunks the middle of a giant rock (`asteroid locate giant`, `debug rockwear`) is a Dense Core with its block entity; one placed in open space drew an item in from five blocks.
+- A new block entity is listed on the level's next tick, so a placed Dense Core (like a generator) starts pulling one tick after it is set. Also: `docs/ponder-catalog.md` lists it as not worth a scene, and `tools/art/asset_list.py` lists its texture.
+- **In-game check:** in a new world fly to a big rock, `debug rockwear` for its core block, dig to it: a Dense Core. Take it and the rock's pull ends. Place it in open space and drop an item beside it: the item drifts in.
+
+### Decisions pending (for the owner)
+- **The free field's numbers:** 8 blocks, a quarter of normal gravity. Mine; both are config. Default: keep.
+- **Any hand breaks a Dense Core** (slowly), where rock needs a drill. Default: keep; say if it should need the drill or a later tool.
+- **Old worlds have no Dense Cores** in rocks already generated. Default: leave them (the rocks still pull). A one-time swap of the middle block when a rock is first measured is possible: say if you want it.
+- **A rock's Dense Core also makes its own small field** inside the rock, on top of the rock's pull (never over normal gravity). Default: keep, it is one rule for every Dense Core.
+
+### Ideas for the owner
+- `GravityFields.Source` could move to the public API so an addon block can make a gravity field. Not done: it is inside `space/` for now.
+
+## Gravity Generator: the field preview (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (box-cost) and at the briefing: a toggle for a 3D preview of the field, not in the GUI but as phantom blocks in the world, the way the Monolith's ghost print shows.
+
+- **"Show field" / "Hide field"** on the generator's screen, right of the FE line. Shown, the field's skin stands in the world as small translucent blocks: violet where it pulls, amber where it pushes. It follows every change of the settings, and aboard a ship it turns with the ship.
+- **What is drawn** (`client/render/FieldPreview`, pure): the cells whose middle is in the field with a neighbour that is not, by the same rules the field pulls by (`FieldPreviewTest.insideIsWhereTheFieldPulls` holds the two together). Over about 3,000 cells the skin is thinned to a cage of lines, doubling the spacing until it fits; a box keeps its twelve edges whole. A field wider than 129 blocks (a raised `gravityMaxRadius`) is sampled every few blocks.
+- **Client-only** (`GravityPreviewRenderer`, a block entity renderer): which generators show is this client's own set, nothing saved or sent, off after a restart. No server, save or network change.
+- Files: `client/render/FieldPreview.java` (new), `GravityPreviewRenderer.java` (new), `client/screen/GravityGeneratorScreen.java`, `VoidReclaimerClient.java`, `datagen/ModLangProvider.java` and the generated lang, `FieldPreviewTest` (new), `docs/design/world-and-dust.md`.
+- **Seen in the client:** a violet half sphere over a floor generator, an amber box of 20 x 6 x 12 at -50%, and a 64-block sphere as a cage of lines from 100 blocks off; the button fits beside the FE line.
+- **One fault caught:** `inside` for a box without its floor check fails `insideIsWhereTheFieldPulls` and `aSmallFieldShowsItsWholeSkinAndNothingInside`.
+- **In-game check:** place a Gravity Generator, open its screen, press "Show field": a violet half sphere over its face; swap to Box and step the sides, and the cage follows; take the strength under 0 and it turns amber; "Hide field" takes it away.
+
+### Decisions pending (for the owner)
+- **The preview is forgotten on a restart, and is yours alone.** It is a client-side toggle for each generator. Default: keep. Saving it on the block (so a computer could switch it, and it survives a restart) would be a small server change: say if you want it.
+- **The preview shows the skin as small blocks on a cage of lines**, not every block of the volume: a 64-block sphere is over 70,000 skin cells. Default: keep; the look (size of the blocks, colours, how dense) is easy to change.
+
+## Gravity Generator: one screen (2026-11-10)
+The owner's answers on "Stretch Calls 11-10c" (box-sides, box-wrench, strength-hand) and at the briefing: one screen on a right-click.
+
+- **The screen** (`client/screen/GravityGeneratorScreen`): a kit panel with no slots. Rows: Pulls (To itself / Onto its face), Shape (Sphere / Box; greyed with a tooltip while it pulls to itself, since that field is always a sphere), Radius for a sphere or Width, Height and Depth for a box, and Strength from -100% to 100%. Each number has a minus and a plus: a click steps 1 block or 10%, a shift-click 8 blocks or 50%. Under them: On, Dark or Switched off, and the FE it uses a tick.
+- **How it talks** (`station/GravityGeneratorMenu`, menu type `void_reclaimer:gravity_generator`): no new packet. The client reads its own copy of the block entity, which the server already sends on every change; a press is a vanilla menu button, so the server checks the player still stands by the block (Sable's reach check, so it works on a ship) and every setter keeps its range. A spectator can't open it.
+- **Gone:** the sneak-click that stepped the radius (`stepRadius`, `GravityField.nextRadius`, `RADII`) and the sneaking wrench's shape swap. A sneaking wrench now picks the block up, as Create's does everywhere. The plain wrench still swaps the mode, and the computer API is unchanged.
+- **Mine, not asked:** the mode is on the screen too, since a box needs "onto its face" and the shape row has to say why it is greyed.
+- Files: `station/GravityGeneratorMenu.java` (new), `client/screen/GravityGeneratorScreen.java` (new), `station/GravityGeneratorBlock.java`, `GravityGeneratorBlockEntity.java`, `registry/ModMenus.java`, `VoidReclaimerClient.java`, `space/GravityField.java`, `datagen/ModLangProvider.java` and the generated lang, `GravityGameTests.aScreenSetsTheGenerator`, `GravityGeneratorMenuTest`, `GravityFieldTest`, `docs/design/world-and-dust.md`, `docs/design/ui.md`.
+- **In-game check:** place a Gravity Generator, right-click it; swap the shape to Box and step the sides; shift-click a minus; take the strength under 0 and see loose items pushed away; sneak-use a wrench on it and it is back in the inventory.
+- **Seen in the client** at GUI scales 2, 3 and 4: the rows line up, a shift-click steps 8, the strength goes to -60%, the Shape button greys with its tooltip. Fixed there: the state and the FE use met on one line, so the use has its own line under the state. A field at full strength can pull you out of reach of the block, and the screen then closes, as any block's does.
+- **Next:** the phantom-block preview in the world, with its toggle on this screen.
+
+## Mag Boots: the wider magnetic tag (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (boots-magnetic). `#void_reclaimer:magnetic` now also has: the storage blocks of copper, gold, brass and zinc (and aluminum and lead, by the same "every metal storage block"); our Viewport, Viewport Pane, Hull Door, Hull Lamp and Light Strip; and Create's machines.
+
+- **Our own materials, checked as asked:** every `hull/` recipe result not already in the tag was read. All five have hull plating in the recipe, directly or through the Viewport or the lamp, so all five went in. Nothing of ours with glass in it is left out.
+- **Create's machines** have no tag of their own, so datagen lists every Create block a wrench turns (`IWrenchable`), one by one, about 190 optional entries, less the cloth and wood ones (sails, belts, water wheels, windmill parts, table cloths, copycats). A datapack can take any out. A later Create's new blocks are not in until the data is generated again.
+- Files: `datagen/ModBlockTagsProvider.java`, the generated `tags/block/magnetic.json`, `MagBootsGameTests.bootsHoldToMagneticBlocksAndLetGoByTheRules` (one fault caught, in the generated JSON), `docs/design/extension-points.md`.
+
+## Debug: `scene boots`, and spin gravity seen in a client (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (scene-boots: yes, with a spinning ring). `/void_reclaimer scene boots` builds three ships (`debug/BootsScene`): a hull deck with a stone strip on its east edge (boots let go there), a Viewport and an iron block set in it; the same deck rolled 90 degrees; and a square stone ring, nothing magnetic in it, turning at 1.5 rad/s with a pig inside. The command says when `gravity.holdBodies` is off, as it does for `frames`.
+
+- Files: `debug/BootsScene.java` (new), `debug/TestScenes.java` (`Scene.BOOTS`), `ModCommands` (the hint), `docs/debug-commands.md`, `TestScenesGameTests.theBootsSceneSpinsItsRing` (one fault caught: a ring that doesn't spin).
+
+**Client check of spin gravity (the first time it was seen in a client), on this scene:** the pig drifts out and stands on a wall of the ring, `debug held` says "by the ship's spin". A Mech put inside with its thrusters on is not taken (as designed: flyers fly); thrusters off (X), it is on the rim within a few seconds, the HUD shows the gravity arrow and "GRAV 0.28 g", the camera stands along the rim's up, and it walks along the rim and round a corner onto the next face, still held. A jump comes back down.
+
+## Known issues (scene boots, spin in a client)
+- **A config file written before 2026-11-10 keeps the old spin numbers** (0.1 rad/s and a tenth): a changed default doesn't reach a value already in `void_reclaimer-common.toml`. The test client's file had them (set to 0.25 by hand in the `reclaimer-main` worktree). The owner's own run directory may too: see "Decisions pending".
+- `debug spin` read the ring at 1.35 rad/s in the client, steady, against the 1.5 it was given (the GameTest reads it within 0.1 of 1.5 at 300 ticks). Not looked into; the pig or the Mech being taken along may cost the ring some spin, or the first seconds do.
+- A held Mech standing still on the rim reads a speed of 0.018 b/t into the floor in `debug held`. It does not move; not looked into.
+
+## ModuleStats: the utility specs split off (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (specs-split). `ModuleStats`'s codec was full at sixteen fields, so the next module spec had nowhere to go. The seven utility specs (afterburner, lander, deflector, air filter, ion shield, stabiliser, Mag Boots) are now one nested record, `ModuleStats.Utility`, read and written by a map codec: in data each is still a key of the module itself, so no datapack, item or save changes. `ModuleStats` keeps `afterburner()` and the rest, so no caller changed. Room now: nine more utility specs, six more fields on the module.
+
+- Files: `api/body/ModuleStats.java`, `BodyStatsTest.utilitySpecsStayKeysOfTheModuleItself`, `docs/design/extension-points.md`.
+- No new GameTest: the module GameTests (Mag Boots, afterburner, lander and the rest) read their specs from data through this codec.
+
+## Spin gravity: the spin mark reaches the client (2026-11-10)
+The owner's answer on "Stretch Calls 11-10c" (spin-mark: yes). A hold the ship's spin holds is marked on the server (`Hold.spin`, set by `Holds.decide` beside `Hold.boots`), and both marks now travel in `HeldStatePayload` (one more byte). When a mark changes in a frame that stays, a word of the marks alone goes out (`Holds.syncMark`, `HeldStatePayload.onlyMark`), so a player's own place and speed are not set back. `Holds.refreshUp` takes a hold's up from the spin only with the mark, which closes the reviewer's open finding from 5.2b (a field-held body on a client that misses the field at its edge). `debug held` says "by the ship's spin". The client now also hears `Hold.boots`, which the BOOTS HUD mark will read.
+
+- Files: `space/hold/Hold.java`, `Holds.java`, `HoldReadout.java`, `network/HeldStatePayload.java`, `HeldStatePayloadTest`, `SpinGravityGameTests.aBodyTheSpinHoldsIsMarkedAndItsClientsTold` (X 336_200), `docs/design/world-and-dust.md`.
+- Four faults caught (the mark never set; `refreshUp` ignoring it; no mark-only word; the spin bit not written). Gravity, Held, MagBoots and SpinGravity pass, 96. No reviewer run: one byte and one early return.
+
+## Spin gravity: the owner's numbers (2026-11-10)
+From the page "Stretch Calls 11-10c" and the briefing after it: the slowest spin that pushes loose things is 0.25 rad/s "for now" (was 0.1), and a spin takes a body onto the rim from a quarter of normal gravity (was a tenth). Both are config defaults (`gravity.spinThreshold`, `gravity.spinHoldShare`); "every spinning ship pulls" and the corners stay as built, to be looked at again after testing.
+
+- `Config`, the lang file, `docs/design/world-and-dust.md`. `aSpinningShipHoldsAPigToItsRim` now spins its deck at 2.5 rad/s (two blocks out that is 39% of normal). The Gravity, Held, MagBoots and SpinGravity GameTests pass, 95.
+
+## Known issues (spin numbers)
+- **A pig let go on a deck turning at 0.3 rad/s is kicked** (0.05 blocks a tick off its speed; `aStandingBodyLetGoIsLiftedClearNotKicked` passes at its own 0.15). Seen when that test was tried at 0.3; it is not the spin's pull (far too weak there), so it looks like the lift on letting go meeting a faster deck. Not looked into.
+- With the share at a quarter, no GameTest spins a deck between the two numbers any more; the share's own check is `HoldRuleTest.aSpinTakesABodyOnlyWhereItPullsEnough`.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
