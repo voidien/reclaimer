@@ -90,13 +90,16 @@ public final class NaturalGravity {
 
     /**
      * The share left of a rock, from a look at it (the owner's answer of 2026-11-10: the field weakens as the rock is mined and ends
-     * when the core block is gone).
+     * when the core block is gone; the answer of 2026-11-11: under a tenth of the rock left, {@link #END_SHARE}, the field ends too).
      *
      * @param solid  how many of the {@code seen} sample blocks are still there
      * @param seen   how many sample blocks lay in loaded chunks, of {@code samples}
      * @param core   whether the block at its middle is still there, or null when its chunk is not loaded
      * @param before the share it had: kept wherever too little was seen to say
      */
+    /** Under this share of a rock left its field ends, core or no core (the owner's answer of 2026-11-11). */
+    public static final float END_SHARE = 0.1f;
+
     public static float left(int solid, int seen, int samples, @javax.annotation.Nullable Boolean core, float before) {
         if (core == null) {
             // Nothing is known of the core: a rock ended by its core stays ended, and no other is ended or measured by half a look.
@@ -106,10 +109,11 @@ public final class NaturalGravity {
             return 0.0f;
         }
         if (samples <= 0 || seen * 2 < samples) {
-            // The core is there: a rock that had ended pulls again, at the least a look can tell (one sample's worth) until more is seen.
-            return before > 0.0f ? before : 1.0f / SAMPLES;
+            // Too little is seen to measure it: what it had, so a rock mined hollow stays ended until a fuller look says otherwise.
+            return before;
         }
-        return Math.max(1.0f / SAMPLES, solid / (float) seen);
+        float share = solid / (float) seen;
+        return share < END_SHARE ? 0.0f : share;
     }
 
     /** {@code field} with {@code left} of its rock: itself for a whole rock, null for one that pulls no more. */
