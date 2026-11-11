@@ -198,6 +198,81 @@ public final class SpinGravityGameTests {
     }
 
     /**
+     * The spin mark: a pig the spin stands on the rim is marked so on the server, a player who sees it is told (a word of the mark alone
+     * among them), {@code debug held} names the spin, and only a marked hold takes its up from the spin ({@code Holds.refreshUp}): with
+     * the mark off, a hold no field of its frame reaches keeps the up it has.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aBodyTheSpinHoldsIsMarkedAndItsClientsTold(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_200, 230, 3_000);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 4, new Quaterniond(), (level, top) -> {
+                for (int side : new int[] {-4, 4}) {
+                    for (BlockPos at : BlockPos.betweenClosed(top.offset(side, 0, -4), top.offset(side, 3, 4))) {
+                        level.setBlock(at.immutable(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                    for (BlockPos at : BlockPos.betweenClosed(top.offset(-3, 0, side), top.offset(3, 3, side))) {
+                        level.setBlock(at.immutable(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }
+            });
+            net.minecraft.server.level.ServerPlayer near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 12.0, pos.getZ() + 0.5);
+            java.util.List<net.minecraft.network.protocol.common.custom.CustomPacketPayload> told = TestPlayers.record(near, com.voidreclaimer.network.HeldStatePayload.TYPE);
+            helper.runAfterDelay(5, () -> {
+                Vec3 start = deck.world(deck.local(2.0, 1.5, 0.0));
+                var pig = net.minecraft.world.entity.EntityType.PIG.create(space);
+                pig.moveTo(start.x, start.y, start.z, 0f, 0f);
+                pig.goalSelector.removeAllGoals(goal -> true);
+                space.addFreshEntity(pig);
+                helper.runAfterDelay(5, () -> {
+                    HeldDecks.setMoving(deck, 2.5, Vec3.ZERO);
+                    helper.runAfterDelay(100, () -> {
+                        com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(pig);
+                        java.util.List<com.voidreclaimer.network.HeldStatePayload> about = told.stream().map(com.voidreclaimer.network.HeldStatePayload.class::cast)
+                                .filter(payload -> payload.entity() == pig.getId()).toList();
+                        com.voidreclaimer.network.HeldStatePayload last = about.isEmpty() ? null : about.get(about.size() - 1);
+                        boolean marked = hold != null && hold.spin && !hold.boots;
+                        boolean markTold = about.stream().anyMatch(payload -> payload.markOnly() && payload.spin());
+                        boolean lastSays = last != null && last.held() && last.spin() && !last.boots();
+                        String read = String.join(" | ", com.voidreclaimer.space.hold.HoldReadout.lines(pig));
+                        // Only a marked hold takes its up from the spin. In its corner the pig's exact up is well off its face's axis.
+                        Vec3 axis = hold == null ? Vec3.ZERO : hold.upVector();
+                        Vec3 exact = hold == null ? Vec3.ZERO : hold.exactUp;
+                        Vec3 unmarked = Vec3.ZERO;
+                        Vec3 again = Vec3.ZERO;
+                        if (hold != null) {
+                            hold.spin = false;
+                            hold.exactUp = axis;
+                            com.voidreclaimer.space.hold.Holds.refreshUp(pig, hold);
+                            unmarked = hold.exactUp;
+                            hold.spin = true;
+                            com.voidreclaimer.space.hold.Holds.refreshUp(pig, hold);
+                            again = hold.exactUp;
+                        }
+                        String facts = "hold " + (hold == null ? "none" : "spin " + hold.spin + ", boots " + hold.boots + ", exact up " + exact + ", face " + axis)
+                                + "; " + about.size() + " told, last " + last + "; unmarked up " + unmarked + ", marked up " + again;
+                        com.voidreclaimer.Config.HOLD_BODIES.set(com.voidreclaimer.Config.HOLD_BODIES.getDefault());
+                        com.voidreclaimer.space.hold.Holds.release(pig);
+                        pig.discard();
+                        TestPlayers.remove(near);
+                        deck.remove(space);
+                        helper.assertTrue(marked, "the pig the spin holds is not marked so: " + facts);
+                        helper.assertTrue(markTold, "no word of the mark alone reached the player: " + facts);
+                        helper.assertTrue(lastSays, "the last word to the player does not say the spin holds it: " + facts);
+                        helper.assertTrue(read.contains("by the ship's spin"), "debug held does not name the spin: " + read);
+                        helper.assertTrue(exact.distanceTo(axis) > 0.05, "the pig's up is along its face, so the test shows nothing: " + facts);
+                        helper.assertTrue(unmarked.distanceTo(axis) < 1.0E-9, "an unmarked hold took its up from the spin: " + facts);
+                        helper.assertTrue(again.distanceTo(exact) < 0.05, "a marked hold did not take its up from the spin: " + facts);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * {@code debug spin}: sets a tilted deck turning about its own up, whatever it turned at before, and about another of its axes;
      * reads the rate and the pull where you stand as {@code SpinFields} gives it; takes the nearest vessel when you are in none, and
      * none from too far.
