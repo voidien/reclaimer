@@ -1531,4 +1531,39 @@ public final class HeldPlayerGameTests {
         }
         return lowest;
     }
+
+    /**
+     * {@code debug hold <targets> park} (the owner's answer of 2026-11-11): a Shuttle over a deck is held parked, as a big body, in that
+     * deck's frame, with its thrusters still on; plain {@code debug hold} then holds it as a small body is held, and {@code release}
+     * lets it go.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "held_big_park_command")
+    public static void debugHoldParkParksABigBody(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(338_000, 230, 3_000);
+        ServerLevel space = space(helper);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 14, new Quaterniond().rotateX(Math.toRadians(20)), (level, top) -> { });
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 2.0, 0.0));
+                Bodies.store(player, Bodies.preset(BuiltinBodies.SHUTTLE, true));
+                var source = player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS).withSuppressedOutput();
+                String name = player.getGameProfile().getName();
+                player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug hold " + name + " park");
+                Hold parked = Holds.of(player);
+                String first = parked == null ? "not held" : "big " + parked.big() + ", ship " + parked.ship + ", up " + parked.up;
+                player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug hold " + name);
+                Hold plain = Holds.of(player);
+                String second = plain == null ? "not held" : "big " + plain.big();
+                player.server.getCommands().performPrefixedCommand(source, "void_reclaimer debug hold " + name + " release");
+                boolean let = !Holds.isHeld(player);
+                TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(parked != null && parked.big() && parked.ship.equals(deck.ship().getUniqueId()) && parked.up == Direction.UP,
+                        "debug hold park did not park the Shuttle on the deck: " + first);
+                helper.assertTrue(plain != null && !plain.big(), "plain debug hold after park did not hold it as a small body: " + second);
+                helper.assertTrue(let, "debug hold release left it held");
+                helper.succeed();
+            });
+        });
+    }
 }

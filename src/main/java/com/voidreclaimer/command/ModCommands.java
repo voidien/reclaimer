@@ -391,7 +391,13 @@ public final class ModCommands {
     }
 
     /** Holds each target in the frame of the ship nearest it, with {@code up} as up in that ship's own coordinates; or lets it go. */
-    private static int hold(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets, @javax.annotation.Nullable net.minecraft.core.Direction up) {
+    /**
+     * {@code debug hold <targets> [up|release|park]}: holds each target in the nearest ship's frame, lets it go ({@code up} null), or
+     * with {@code parked} holds it as a big body is parked ({@code Holds.holdParked}): on its own hit boxes, never walking, whatever its
+     * thruster switch or size class says.
+     */
+    private static int hold(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets, @javax.annotation.Nullable net.minecraft.core.Direction up,
+            boolean parked) {
         int done = 0;
         for (net.minecraft.world.entity.Entity target : targets) {
             if (up == null) {
@@ -407,12 +413,16 @@ public final class ModCommands {
             var ship = com.voidreclaimer.debug.ShipSpeed.nearest(level, target.position());
             if (ship.isPresent()) {
                 com.voidreclaimer.space.hold.Holds.release(target);
-                com.voidreclaimer.space.hold.Holds.hold(target, ship.get(), up, com.voidreclaimer.space.GravityField.NORMAL);
+                if (parked) {
+                    com.voidreclaimer.space.hold.Holds.holdParked(target, ship.get(), up, com.voidreclaimer.space.GravityField.NORMAL);
+                } else {
+                    com.voidreclaimer.space.hold.Holds.hold(target, ship.get(), up, com.voidreclaimer.space.GravityField.NORMAL);
+                }
                 done++;
             }
         }
         int count = done;
-        source.sendSuccess(() -> Component.literal((up == null ? "Let go of " : "Held ") + count + (up == null ? "" : " in the nearest ship's frame, up " + up.getName())), false);
+        source.sendSuccess(() -> Component.literal((up == null ? "Let go of " : parked ? "Parked " : "Held ") + count + (up == null ? "" : " in the nearest ship's frame, up " + up.getName())), false);
         return count;
     }
 
@@ -539,9 +549,11 @@ public final class ModCommands {
                                                                 DoubleArgumentType.getDouble(ctx, "y"), DoubleArgumentType.getDouble(ctx, "z"))))))))
                         .then(Commands.literal("hold")
                                 .then(Commands.argument("targets", EntityArgument.entities())
-                                        .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), net.minecraft.core.Direction.UP))
+                                        .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), net.minecraft.core.Direction.UP, false))
                                         .then(Commands.literal("release")
-                                                .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), null)))
+                                                .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), null, false)))
+                                        .then(Commands.literal("park")
+                                                .executes(ctx -> hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), net.minecraft.core.Direction.UP, true)))
                                         .then(Commands.argument("up", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(net.minecraft.core.Direction.values()).map(net.minecraft.core.Direction::getName), builder))
                                                 .executes(ctx -> {
@@ -550,7 +562,7 @@ public final class ModCommands {
                                                         ctx.getSource().sendFailure(Component.literal("Not a direction: up, down, north, south, east or west"));
                                                         return 0;
                                                     }
-                                                    return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up);
+                                                    return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up, false);
                                                 }))))
                         .then(Commands.literal("held")
                                 .executes(ctx -> held(ctx.getSource(), java.util.List.of(ctx.getSource().getEntityOrException())))
