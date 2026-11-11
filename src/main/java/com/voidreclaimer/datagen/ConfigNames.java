@@ -51,8 +51,8 @@ public final class ConfigNames {
             Map.entry("sound", "Sound"),
             Map.entry("thrusterVolume", "Thruster volume"),
             // Block ships read as vessels (docs/design/ui.md, "Names"); the option keys keep "ship".
-            Map.entry("ship", "Vessel"),
-            Map.entry("ships", "Vessels"),
+            Map.entry("ship", "Helm"),
+            Map.entry("ships", "Vessel physics"),
             Map.entry("shipBlocks", "Vessel blocks"),
             Map.entry("shipBlockRecipes", "Vessel block recipes"),
             Map.entry("shipFrameRange", "Vessel frame range"),
