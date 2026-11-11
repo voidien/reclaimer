@@ -18,13 +18,13 @@ public final class WeatherLayer {
 
     private WeatherLayer() {}
 
-    static void piece(Minecraft mc, List<HudPiece> out) {
+    static void piece(Minecraft mc, int room, List<HudPiece> out) {
         WeatherState state = mc.level.getData(ModAttachments.WEATHER);
         // An ion storm blinds a Storm Scanner like any other sensor.
         boolean scanner = mc.player != null && StormScanner.has(mc.player) && WeatherScramble.of(mc.level) == 0f;
         if (state.weather().isEmpty()) {
             if (scanner) {
-                StormScanner.forming(state).ifPresent(line -> out.add(HudPiece.centred(line, OPAQUE | FORMING)));
+                StormScanner.forming(state).ifPresent(line -> out.add(HudPiece.centredIn(room, line, OPAQUE | FORMING)));
             }
             return;
         }
@@ -35,6 +35,6 @@ public final class WeatherLayer {
         Component name = weather.get().name().orElse(Component.translatable("hud.void_reclaimer.weather.unnamed"));
         Component line = state.warning() ? Component.translatable("hud.void_reclaimer.weather.warning", name, state.warningLeft())
                 : Component.translatable("hud.void_reclaimer.weather.active", name, state.activeLeft());
-        out.add(HudPiece.centred(scanner ? StormScanner.withStrength(line, state) : line, OPAQUE | weather.get().color()));
+        out.add(HudPiece.centredIn(room, scanner ? StormScanner.withStrength(line, state) : line, OPAQUE | weather.get().color()));
     }
 }

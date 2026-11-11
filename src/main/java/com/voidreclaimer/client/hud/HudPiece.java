@@ -39,6 +39,24 @@ public record HudPiece(int width, int height, Drawer drawer) {
         return new HudPiece(font.width(text), ROW, (graphics, x, y, room) -> graphics.drawCenteredString(font, cut(font, text, room), x + room / 2, y, colour));
     }
 
+    /**
+     * A line of text centred in the slot; wider than {@code room}, it wraps onto as many rows as it needs, each centred, up to
+     * {@link #MAX_ROWS}, rather than being cut; past that it is cut.
+     */
+    public static HudPiece centredIn(int room, Component text, int colour) {
+        Font font = Minecraft.getInstance().font;
+        List<FormattedCharSequence> rows = font.width(text) <= room ? List.of() : font.split(text, Math.max(1, room));
+        if (rows.size() < 2 || rows.size() > MAX_ROWS) {
+            return centred(text, colour);
+        }
+        int width = rows.stream().mapToInt(font::width).max().orElse(0);
+        return new HudPiece(width, ROW * rows.size(), (graphics, x, y, slotRoom) -> {
+            for (int i = 0; i < rows.size(); i++) {
+                graphics.drawCenteredString(font, rows.get(i), x + slotRoom / 2, y + i * ROW, colour);
+            }
+        });
+    }
+
     /** A line of text against the slot's right edge, with a shadow, cut where it runs out of room. */
     public static HudPiece right(Component text, int colour) {
         Font font = Minecraft.getInstance().font;

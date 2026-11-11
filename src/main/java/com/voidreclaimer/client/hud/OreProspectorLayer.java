@@ -93,9 +93,9 @@ public final class OreProspectorLayer {
     }
 
     /** The ore the ping follows, a line in the stack at the top centre ({@link TopCentreLayer}) under the Dust Sensor's. */
-    static void piece(Minecraft mc, List<HudPiece> out) {
+    static void piece(Minecraft mc, int room, List<HudPiece> out) {
         if (followed != null && showing(mc)) {
-            out.add(HudPiece.centred(Component.translatable("hud.void_reclaimer.ore_prospector.following", followed.getName()), FOLLOWING));
+            out.add(HudPiece.centredIn(room, Component.translatable("hud.void_reclaimer.ore_prospector.following", followed.getName()), FOLLOWING));
         }
     }
 
