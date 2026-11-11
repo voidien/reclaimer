@@ -62,7 +62,18 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .add(net.minecraft.world.level.block.Blocks.IRON_BLOCK, net.minecraft.world.level.block.Blocks.IRON_TRAPDOOR,
                         net.minecraft.world.level.block.Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE, net.minecraft.world.level.block.Blocks.ANVIL,
                         net.minecraft.world.level.block.Blocks.NETHERITE_BLOCK);
-        for (String metal : java.util.List.of("iron", "steel", "nickel", "cast_iron")) {
+        // The owner's answer of 2026-11-10: our own windows and lights too, whose recipes have hull plating in them (no other mod's glass).
+        magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
+        // And Create's machines: every block of Create's a wrench turns (shafts, gearboxes, presses, tanks, pipes), listed one by one so
+        // a datapack can take any out; not its sails, belts, water wheels,
+        // table cloths and the like, which are cloth and wood (its casings are added below). The list is as of the Create this was generated with.
+        net.minecraft.core.registries.BuiltInRegistries.BLOCK.entrySet().stream()
+                .filter(entry -> entry.getKey().location().getNamespace().equals("create")
+                        && entry.getValue() instanceof com.simibubi.create.content.equipment.wrench.IWrenchable)
+                .map(entry -> entry.getKey().location())
+                .filter(id -> java.util.stream.Stream.of("sail", "belt", "water_wheel", "windmill", "wooden", "rope", "seat", "table_cloth", "clipboard", "copycat", "_casing").noneMatch(id.getPath()::contains))
+                .sorted().forEach(magnetic::addOptional);
+        for (String metal : java.util.List.of("iron", "steel", "nickel", "cast_iron", "copper", "gold", "brass", "zinc", "aluminum", "lead")) {
             magnetic.addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/" + metal));
         }
         for (String casing : java.util.List.of("andesite_casing", "brass_casing", "copper_casing", "railway_casing", "shadow_steel_casing",

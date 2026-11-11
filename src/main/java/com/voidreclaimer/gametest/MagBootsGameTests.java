@@ -204,6 +204,17 @@ public final class MagBootsGameTests {
                     thrusters(player, true);
                     helper.assertTrue(!Blocks.STONE.defaultBlockState().is(ModTags.MAGNETIC) && Blocks.IRON_BLOCK.defaultBlockState().is(ModTags.MAGNETIC),
                             "the magnetic tag does not have iron in and stone out");
+                    // The wider tag (owner, 2026-11-10): metal storage blocks, our own windows, Create's machines; no plain glass, no sails.
+                    java.util.function.Function<String, net.minecraft.world.level.block.Block> create = path -> net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                            .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", path));
+                    String wider = "copper " + Blocks.COPPER_BLOCK.defaultBlockState().is(ModTags.MAGNETIC) + ", gold " + Blocks.GOLD_BLOCK.defaultBlockState().is(ModTags.MAGNETIC)
+                            + ", brass " + create.apply("brass_block").defaultBlockState().is(ModTags.MAGNETIC) + ", zinc " + create.apply("zinc_block").defaultBlockState().is(ModTags.MAGNETIC)
+                            + ", viewport " + com.voidreclaimer.registry.ModBlocks.VIEWPORT.get().defaultBlockState().is(ModTags.MAGNETIC)
+                            + ", shaft " + create.apply("shaft").defaultBlockState().is(ModTags.MAGNETIC) + ", press " + create.apply("mechanical_press").defaultBlockState().is(ModTags.MAGNETIC)
+                            + "; glass " + Blocks.GLASS.defaultBlockState().is(ModTags.MAGNETIC) + ", sail " + create.apply("white_sail").defaultBlockState().is(ModTags.MAGNETIC)
+                            + " (" + create.apply("white_sail") + ")";
+                    helper.assertTrue(wider.startsWith("copper true, gold true, brass true, zinc true, viewport true, shaft true, press true; glass false, sail false (Block{create:white_sail})"),
+                            "the magnetic tag is not as the owner asked: " + wider);
                     Holds.decide(player);
                     helper.assertTrue(!Holds.isHeld(player), "boots held to stone");
                     space.setBlock(pos, Blocks.IRON_BLOCK.defaultBlockState(), 3);
