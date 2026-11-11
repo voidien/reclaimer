@@ -30,4 +30,13 @@ class OverlayFitTest {
         assertEquals(2f / 3f, OverlayFit.factorFor(3, 285, 427));
         assertEquals(0.5f, OverlayFit.factorFor(2, 285, 320));
     }
+
+    @Test
+    void theGogglesReadoutShrinksUnderGui520Wide() {
+        assertEquals(1f, OverlayFit.factorFor(2, GogglesFit.TYPICAL_WIDTH, 640), "640 wide: a usual readout is under half of it");
+        assertEquals(0.5f, OverlayFit.factorFor(2, GogglesFit.TYPICAL_WIDTH, 480), "1080p at 4, as Jade's box there");
+        assertEquals(1f, OverlayFit.factorFor(1, GogglesFit.TYPICAL_WIDTH, 320), "GUI scale 1 has nothing smaller");
+        assertEquals(2f / 3f, OverlayFit.factorFor(3, GogglesFit.TYPICAL_WIDTH, 427), "720p at 3");
+        assertEquals(0.5f, OverlayFit.factorFor(2, GogglesFit.TYPICAL_WIDTH, 320), "the smallest GUI");
+    }
 }
