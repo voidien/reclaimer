@@ -27,12 +27,16 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         com.voidreclaimer.machine.MachineGoggles.Readout, net.minecraft.world.MenuProvider {
     private static final String ENERGY = "energy";
     private static final String MASS = "mass";
+    /** In the update tag only: the gravity where it stands, for a client's goggles. Never saved. */
+    private static final String GRAVITY = "gravity";
 
     private final IEnergyStorage energy = new Energy();
     private int stored;
     private double mass = 1.0;
     /** What the client was last sent for the goggles, so an unchanged block sends nothing. */
     private int sent = -1;
+    /** On a client, the gravity where it stands as last sent, in hundredths of normal gravity. */
+    private int gravitySent;
 
     public ArtificialMassBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ARTIFICIAL_MASS.get(), pos, state);
@@ -74,6 +78,17 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         return at == null ? net.minecraft.world.phys.Vec3.ZERO : MassPull.pullAt(server, at).scale(1.0 / com.voidreclaimer.space.GravityField.NORMAL);
     }
 
+    /**
+     * How strong the gravity where it stands is, whether it runs or not, in hundredths of normal gravity: on the server exactly what
+     * {@link MassPull#push} reads for it, on a client what the server last sent, which is up to a second old.
+     */
+    public int gravityPercent() {
+        if (level instanceof ServerLevel server) {
+            return (int) Math.round(MassPull.felt(server, Ships.shipAt(server, worldPosition), this).length() / com.voidreclaimer.space.GravityField.NORMAL * 100.0);
+        }
+        return gravitySent;
+    }
+
     /** Sets the mass, kept to 0 up to 1; returns what it was set to. */
     public double setMass(double asked) {
         double next = MassRules.mass(asked);
@@ -112,7 +127,8 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
             level.setBlock(pos, state.setValue(ArtificialMassBlock.LIT, runs), Block.UPDATE_ALL);
         }
         if (level.getGameTime() % 20 == 0 && !Ships.lingering((ServerLevel) level, pos)) {
-            int shown = mass.stored / 100;
+            // The stored energy in hundreds and the gravity in hundredths, as one number: either changing sends the block again.
+            int shown = mass.stored / 100 * 1000 + mass.gravityPercent();
             if (shown != mass.sent) {
                 mass.sent = shown;
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
@@ -176,19 +192,22 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         lines.addAll(all.subList(1, all.size()));
     }
 
-    /** A title, on or dark and why, the mass, the power and its use. */
+    /** A title, on or dark and why, the mass, the gravity where it stands, the power and its use. */
     public List<Component> goggleLines() {
         return new ArrayList<>(List.of(
                 Component.translatable("block.void_reclaimer.artificial_mass"),
                 Component.translatable("goggles.void_reclaimer.gravity_generator." + stateName()).withStyle(isLit() ? ChatFormatting.AQUA : ChatFormatting.RED),
                 Component.translatable("goggles.void_reclaimer.artificial_mass.mass", Math.round(mass * 100)).withStyle(ChatFormatting.GRAY),
+                Component.translatable("goggles.void_reclaimer.artificial_mass.gravity", gravityPercent()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.energy", stored, energyCapacity()).withStyle(ChatFormatting.GRAY),
                 Component.translatable("goggles.void_reclaimer.gravity_generator.use", energyPerTick()).withStyle(ChatFormatting.GRAY)));
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.putInt(GRAVITY, gravityPercent());
+        return tag;
     }
 
     @Override
@@ -208,6 +227,7 @@ public class ArtificialMassBlockEntity extends BlockEntity implements com.simibu
         super.loadAdditional(tag, registries);
         stored = Math.max(0, tag.getInt(ENERGY));
         mass = tag.contains(MASS) ? MassRules.mass(tag.getDouble(MASS)) : 1.0;
+        gravitySent = Math.max(0, tag.getInt(GRAVITY));
     }
 
     /** Takes energy up to the configured buffer; gives none back. */

@@ -427,6 +427,7 @@
   "fluid_type.void_reclaimer.purified_water": "Purified Water",
   "gamerule.voidReclaimerStarterNebula": "Void Reclaimer: starter nebula",
   "gamerule.voidReclaimerStarterNebula.description": "Places a small cloud of every dust kind near spawn. Only read when the world is created.",
+  "goggles.void_reclaimer.artificial_mass.gravity": "Gravity here %s%%",
   "goggles.void_reclaimer.artificial_mass.mass": "Mass %s%%",
   "goggles.void_reclaimer.backup_core.charges": "Charges: %s of %s",
   "goggles.void_reclaimer.backup_core.sun": "Sunlight towards the next: %s%%",
