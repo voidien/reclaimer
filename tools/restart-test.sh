@@ -32,3 +32,11 @@ elif [ "$first" -ne 0 ]; then
 fi
 echo "== ${name}AfterRestart"
 VR_KEEP_WORLD=1 tools/gametest.sh "$suite" "${name}AfterRestart"
+second=$?
+# The world goes afterwards too, so the next plain run starts fresh: a restart test saves its chunks for real, and one whose second
+# half failed before its cleanup left a pulsing Spire on disk that held its sector against a whole verify run (2026-11-11).
+# VR_KEEP_RESTART_WORLD=1 keeps it, to look at what a failed run left.
+if [ -z "${VR_KEEP_RESTART_WORLD:-}" ]; then
+    (flock 9; rm -rf "$dir/world") 9>"build/gametest-$suite.lock"
+fi
+exit "$second"
