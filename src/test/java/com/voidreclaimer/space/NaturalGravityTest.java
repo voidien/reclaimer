@@ -117,7 +117,10 @@ class NaturalGravityTest {
         assertEquals(0.75f, NaturalGravity.left(0, 128, 128, null, 0.75f), "its core not loaded: what it had");
         assertEquals(0.0f, NaturalGravity.left(128, 128, 128, null, 0.0f), "a rock ended by its core stays ended while the core is unseen");
         assertEquals(1.0f, NaturalGravity.left(128, 128, 128, true, 0.0f), "a core put back, the rock pulls again");
-        assertTrue(NaturalGravity.left(0, 128, 128, true, 1.0f) > 0.0f, "a shell round a core still pulls a little");
+        assertEquals(0.0f, NaturalGravity.left(0, 128, 128, true, 1.0f), "a bare core holds no field");
+        assertEquals(0.0f, NaturalGravity.left(12, 128, 128, true, 1.0f), "under a tenth left, the field ends");
+        assertEquals(13 / 128.0f, NaturalGravity.left(13, 128, 128, true, 1.0f), "just over a tenth still pulls");
+        assertEquals(0.0f, NaturalGravity.left(30, 60, 128, true, 0.0f), "a rock that ended stays ended on half a look");
     }
 
     @Test
