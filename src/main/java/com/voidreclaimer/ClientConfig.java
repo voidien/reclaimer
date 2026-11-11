@@ -16,6 +16,8 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue SIGNAL_MAP;
     public static final ModConfigSpec.BooleanValue PROSPECTOR_PING;
     public static final ModConfigSpec.DoubleValue HELM_LOW_SUPPLY;
+    public static final ModConfigSpec.DoubleValue HELM_FAR_OUT_NOTE;
+    public static final ModConfigSpec.DoubleValue HELM_FAR_OUT_WARNING;
     public static final ModConfigSpec.BooleanValue COCKPIT_CAMERA;
     public static final ModConfigSpec.IntValue BODY_MIN_LIGHT;
     public static final ModConfigSpec.BooleanValue PINNED_OBJECTIVE;
@@ -55,6 +57,14 @@ public final class ClientConfig {
         HELM_LOW_SUPPLY = BUILDER
                 .comment("Helm HUD: the share of a vessel's energy or fuel under which its row turns amber and says LOW.")
                 .defineInRange("helmLowSupply", 0.25, 0.0, 1.0);
+        HELM_FAR_OUT_NOTE = BUILDER
+                .comment("Helm HUD: how far from the world's centre, in blocks, the pilot's rows first say FAR OUT. Out there a vessel's place",
+                        "is kept in steps of about 1/16 block, and the steps grow with the distance. 0 never shows it.")
+                .defineInRange("helmFarOutNote", 1_000_000.0, 0.0, 30_000_000.0);
+        HELM_FAR_OUT_WARNING = BUILDER
+                .comment("Helm HUD: how far from the world's centre, in blocks, the row turns into the red TOO FAR OUT (steps of 1/4 block and more).",
+                        "0 never shows it.")
+                .defineInRange("helmFarOutWarning", 4_000_000.0, 0.0, 30_000_000.0);
         PROSPECTOR_PING = BUILDER
                 .comment("Ore Prospector: ping faster as a vein comes closer.")
                 .define("prospectorPing", true);

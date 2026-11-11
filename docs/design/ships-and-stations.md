@@ -238,7 +238,7 @@ The earlier AIs left code behind. Wrecks hold programs they wrote, **and the pro
   - then the extras the owner chose:
     - (done 2026-11-09, "Done, the parking hold" below) a Helm switch for dampeners on empty ships;
     - the Mag Clamp lock: rock, ships and wrecks, pulled gently together;
-    - a far-out warning;
+    - (done 2026-11-11) a far-out warning: a pilot HUD row, a note from 1,000,000 blocks and a warning from 4,000,000 (the owner's answer of 2026-11-11; `PilotHudLayer.farOut`, `docs/design/ui.md` "HUD slots"). It only tells: the corrector keeps the true path, but the steps a place is stored in stay, and only the shelved Sable 64 trial would remove them;
     - asteroid pull on ships;
     - waking a ship when a body lands on it.
 

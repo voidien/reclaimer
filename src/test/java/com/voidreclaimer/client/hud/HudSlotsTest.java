@@ -28,7 +28,8 @@ class HudSlotsTest {
             ModuleHudLayer.HEIGHT};
     /**
      * Right of the hotbar while piloting, at its tallest: both axis rows on two rows (words up to two, then codes), the thrusters,
-     * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth and the Leave Seat line wrapped into two,
+     * energy, fuel, the two holds, the steering mode, the speed, the vertical speed on Earth (off Earth the far-out row has its
+     * place) and the Leave Seat line wrapped into two,
      * then the tether and the tool module.
      */
     private static final int[] PILOTING = {HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW, HudPiece.ROW,
