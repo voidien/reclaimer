@@ -866,4 +866,55 @@ public final class GravityGameTests {
             helper.succeed();
         });
     }
+
+    /**
+     * The extension point {@code GravityFieldEvent} (the owner's answer of 2026-11-11): as a source's field is made, a listener gives
+     * it another (half the strength and radius), cancels it (no field), asks for more than a generator may have (held to the limits),
+     * or throws (the source keeps its own field); and left alone, the source's own field stands.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListenerChangesOrCancelsAFieldAsItIsMade(GameTestHelper helper) {
+        BlockPos pos = TestEventListeners.FIELD_AT;
+        NaniteGameTests.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, pos, 10);
+            Vec3 middle = Vec3.atCenterOf(pos);
+            Vec3 near = middle.add(3.0, 0.0, 0.0);
+            Vec3 far = middle.add(6.0, 0.0, 0.0);
+            java.util.function.Function<String, Vec3[]> pulls = answer -> {
+                TestEventListeners.fieldAnswer = answer;
+                com.voidreclaimer.api.gravity.GravitySource.changed(level);
+                return new Vec3[] {com.voidreclaimer.space.GravityFields.pull(level, near), com.voidreclaimer.space.GravityFields.pull(level, far)};
+            };
+            TestSource source = new TestSource(level, pos);
+            source.made = com.voidreclaimer.api.gravity.GravitySource.Made.point(8.0, 0.5);
+            com.voidreclaimer.api.gravity.GravitySource.add(source);
+            try {
+                int before = TestEventListeners.FIELD_ASKS.get();
+                Vec3[] own = pulls.apply(TestEventListeners.FIELD_NONE);
+                int asked = TestEventListeners.FIELD_ASKS.get() - before;
+                Vec3[] halved = pulls.apply(TestEventListeners.FIELD_HALVE);
+                Vec3[] cancelled = pulls.apply(TestEventListeners.FIELD_CANCEL);
+                pulls.apply(TestEventListeners.FIELD_TOO_MUCH);
+                var most = com.voidreclaimer.space.GravityFields.fields(level).stream().filter(field -> field.centre().distanceTo(middle) < 0.01).toList();
+                Vec3[] thrown = pulls.apply(TestEventListeners.FIELD_THROW);
+                Vec3[] again = pulls.apply(TestEventListeners.FIELD_NONE);
+                Vec3 half = new Vec3(-0.5 * GravityField.NORMAL, 0.0, 0.0);
+                Vec3 quarter = new Vec3(-0.25 * GravityField.NORMAL, 0.0, 0.0);
+                String text = "own " + own[0] + " and " + own[1] + " (asked " + asked + " times); halved " + halved[0] + " and " + halved[1] + "; cancelled " + cancelled[0]
+                        + "; too much made " + most + "; thrown " + thrown[0] + "; left alone again " + again[0];
+                helper.assertTrue(asked >= 1 && own[0].distanceTo(half) < 1.0E-9 && own[1].distanceTo(half) < 1.0E-9, "a listener that does nothing changed the field, or was not asked: " + text);
+                helper.assertTrue(halved[0].distanceTo(quarter) < 1.0E-9 && halved[1].lengthSqr() == 0.0, "a listener's field of half the strength and radius was not made: " + text);
+                helper.assertTrue(cancelled[0].lengthSqr() == 0.0, "a cancelled field still pulls: " + text);
+                helper.assertTrue(most.size() == 1 && most.get(0).strength() == 1.0 && most.get(0).radius() == com.voidreclaimer.space.GravityFields.MOST_REACH,
+                        "a listener's strength of 5 and radius of 10,000 were not held to a generator's limits: " + text);
+                helper.assertTrue(thrown[0].distanceTo(half) < 1.0E-9, "a listener that throws did not leave the source its own field: " + text);
+                helper.assertTrue(again[0].distanceTo(half) < 1.0E-9, "the source's own field did not come back: " + text);
+            } finally {
+                TestEventListeners.fieldAnswer = TestEventListeners.FIELD_NONE;
+                com.voidreclaimer.api.gravity.GravitySource.remove(source);
+            }
+            helper.succeed();
+        });
+    }
 }

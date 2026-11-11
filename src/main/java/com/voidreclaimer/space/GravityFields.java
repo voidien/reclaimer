@@ -152,18 +152,22 @@ public final class GravityFields {
             if (made == null) {
                 continue;
             }
+            BlockPos pos = generator.getBlockPos();
+            SubLevel ship = Ships.shipAt(level, pos);
+            if (ship != null && ship.isRemoved() || ship == null && Ships.inPlots(level, pos)) {
+                continue;
+            }
+            made = asked(level, generator, ship, made);
+            if (made == null) {
+                continue;
+            }
             // An addon's numbers are held to what a generator's may be (api.gravity.GravitySource); our own are within them already.
             double strength = GravityField.strength(made.strength());
             com.voidreclaimer.api.gravity.GravitySource.Sides sides = made.point() ? null : made.sides();
-            BlockPos pos = generator.getBlockPos();
-            Direction facing = made.facing();
+            Direction facing = made.facing() == null ? Direction.UP : made.facing();
             Vec3 centre = Vec3.atCenterOf(pos);
             Vec3 localCentre = centre;
             Vec3 up = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-            SubLevel ship = Ships.shipAt(level, pos);
-            if (ship != null && ship.isRemoved()) {
-                continue;
-            }
             Vec3[] axes = sides != null ? GravityField.boxAxes(facing) : null;
             if (ship != null) {
                 centre = ship.logicalPose().transformPosition(centre);
@@ -171,14 +175,35 @@ public final class GravityFields {
                 if (axes != null) {
                     axes = new Vec3[] {ship.logicalPose().transformNormal(axes[0]).normalize(), ship.logicalPose().transformNormal(axes[1]).normalize()};
                 }
-            } else if (Ships.inPlots(level, pos)) {
-                continue;
             }
             GravityField.Box box = axes == null ? null : new GravityField.Box(axes[0], axes[1], side(sides.width()), side(sides.height()), side(sides.depth()));
             double reach = box == null ? side(made.radius()) : GravityField.boxReach(box.width(), box.height(), box.depth());
             out.add(new Field(made.point() ? GravityMode.POINT : GravityMode.PLANE, centre, up, reach, strength, ship == null ? null : ship.getUniqueId(), facing, localCentre, box));
         }
         return List.copyOf(out);
+    }
+
+    /** Where the handlers' exceptions already logged were thrown: one that throws every tick must not fill the log. */
+    private static final Set<String> THROWN = ConcurrentHashMap.newKeySet();
+
+    /**
+     * The field {@code source} makes once addons have had their say ({@link com.voidreclaimer.api.event.GravityFieldEvent}): its own,
+     * another, or null for none. A handler that throws is logged once and the source keeps its own field.
+     */
+    @javax.annotation.Nullable
+    private static com.voidreclaimer.api.gravity.GravitySource.Made asked(Level level, BlockEntity source, @javax.annotation.Nullable SubLevel ship,
+            com.voidreclaimer.api.gravity.GravitySource.Made made) {
+        var event = new com.voidreclaimer.api.event.GravityFieldEvent(level, source, ship == null ? null : ship.getUniqueId(), made);
+        try {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
+        } catch (RuntimeException | LinkageError | StackOverflowError thrown) {
+            StackTraceElement[] trace = thrown.getStackTrace();
+            if (THROWN.add(thrown.getClass().getName() + " at " + (trace.length == 0 ? "?" : trace[0].toString()))) {
+                com.voidreclaimer.VoidReclaimer.LOGGER.error("A handler of GravityFieldEvent threw; the source at {} keeps its own field", source.getBlockPos(), thrown);
+            }
+            return made;
+        }
+        return event.isCanceled() ? null : event.getMade();
     }
 
     /** A radius or a box's side as a field may have it: from 0 to {@link #MOST_REACH}, and 0 for a number that is none. */
