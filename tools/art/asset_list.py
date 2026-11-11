@@ -312,6 +312,8 @@ block('gravity_generator_face', 'block/gravity_generator_face.png', 'the emitter
 block('gravity_generator_face_lit', 'block/gravity_generator_face_lit.png', 'the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it', tile='no')
 block('gravity_generator_side', 'block/gravity_generator_side.png', 'side of a heavy steel machine casing with a band of violet coil windings across the middle', tile='no')
 block('gravity_generator_back', 'block/gravity_generator_back.png', 'the plain steel back plate of the same casing, four bolts, where it is fixed to a floor or wall', tile='no')
+block('artificial_mass', 'block/artificial_mass.png', 'a heavy dark steel cube casing with a dense core seen through a round violet-black window, unlit, brass corner clamps', tile='no')
+block('artificial_mass_lit', 'block/artificial_mass_lit.png', 'the same casing running: the window glows deep violet with a pale ring, as if something very heavy sits inside', tile='no')
 block('hull_lamp', 'block/hull_lamp.png', 'a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel', tile='yes')
 block('hull_lamp_on', 'block/hull_lamp_on.png', 'the same ship lamp lit: the panel glows pale cyan-white', tile='yes')
 block('light_strip', 'block/light_strip.png', 'a thin ship light panel, dark: steel plate with a dim band across the middle', tile='yes')

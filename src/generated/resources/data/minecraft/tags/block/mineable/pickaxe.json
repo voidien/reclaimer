@@ -13,6 +13,7 @@
     "void_reclaimer:relay",
     "void_reclaimer:gravity_generator",
     "void_reclaimer:charging_pad",
+    "void_reclaimer:artificial_mass",
     "void_reclaimer:helm",
     "void_reclaimer:helm_top",
     "void_reclaimer:station_core",

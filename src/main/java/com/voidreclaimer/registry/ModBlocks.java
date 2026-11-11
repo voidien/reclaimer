@@ -201,6 +201,11 @@ public final class ModBlocks {
             com.voidreclaimer.station.GravityGeneratorBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0f, 8.0f).sound(SoundType.COPPER)
                     .lightLevel(state -> state.getValue(com.voidreclaimer.station.GravityGeneratorBlock.LIT) ? 9 : 0));
+    /** Artificial Mass: on Forge Energy, gravity fields pull on it and so on its ship (Track G4). */
+    public static final DeferredBlock<com.voidreclaimer.station.ArtificialMassBlock> ARTIFICIAL_MASS = BLOCKS.registerBlock("artificial_mass",
+            com.voidreclaimer.station.ArtificialMassBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0f, 8.0f).sound(SoundType.COPPER)
+                    .lightLevel(state -> state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? 6 : 0));
     /** Passes an Uplink Seat's signal on, on Forge Energy. */
     public static final DeferredBlock<com.voidreclaimer.link.RelayBlock> RELAY = BLOCKS.registerBlock("relay",
             com.voidreclaimer.link.RelayBlock::new,
