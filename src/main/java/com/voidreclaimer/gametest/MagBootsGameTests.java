@@ -281,6 +281,101 @@ public final class MagBootsGameTests {
     }
 
     /**
+     * The pull-in (the owner's answer of 2026-11-10): a Mech's boots reach iron three blocks under its feet (a Drone's 1.25 by its
+     * scale, 3.75) and not five; they draw it down gently, at {@code Holds.BOOTS_DRAW_SHARE} of their pull, and hold it fully once it
+     * stands. A Drone with the module is taken from one block and not from three. With config {@code gravity.bootsDrawReach} at 0
+     * nothing is drawn in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "mag_boots")
+    public static void bootsDrawABodyInFromAsFarAsItsSizeReaches(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(336_400, 230, 3_000);
+        ServerLevel space = space(helper);
+        Config.HOLD_BODIES.set(true);
+        NaniteGameTests.inEntityTickingArea(helper, space, pos, 2, () -> {
+            for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-3, -2, -3), pos.offset(3, 8, 3))) {
+                space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+            }
+            for (BlockPos iron : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
+                space.setBlock(iron, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            }
+            helper.runAfterDelay(3, () -> {
+                double top = pos.getY() + 1.0;
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, top + 5.0, pos.getZ() + 0.5);
+                Runnable clean = () -> {
+                    Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                    Config.BOOTS_DRAW_REACH.set(Config.BOOTS_DRAW_REACH.getDefault());
+                    Holds.release(player);
+                    TestPlayers.remove(player);
+                    for (BlockPos clear : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
+                        space.setBlock(clear, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                };
+                try {
+                    // A Drone with the module first: one block yes, three no.
+                    Bodies.store(player, Bodies.starter());
+                    com.voidreclaimer.body.BodyData.Mount mount = Bodies.view(player).mounts().stream()
+                            .filter(found -> found.kind() == com.voidreclaimer.api.body.ModuleKind.UTILITY).findFirst().orElseThrow();
+                    Bodies.store(player, Bodies.view(player).data().withModule(mount, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.MAG_BOOTS.get())));
+                    thrusters(player, true);
+                    player.setDeltaMovement(Vec3.ZERO);
+                    player.setPos(pos.getX() + 0.5, top + 3.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    boolean droneFar = Holds.isHeld(player);
+                    player.setPos(pos.getX() + 0.5, top + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    Hold drone = Holds.of(player);
+                    String droneFacts = "from three blocks " + droneFar + "; from one " + (drone == null ? "not held" : "boots " + drone.boots + ", pull " + drone.pull)
+                            + "; reach " + Holds.bootsDraw(player);
+                    helper.assertTrue(!droneFar && drone != null && drone.boots, "a Drone's boots reach about 1.25 blocks: " + droneFacts);
+                    Holds.release(player);
+
+                    Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true));
+                    thrusters(player, true);
+                    player.setDeltaMovement(Vec3.ZERO);
+                    Config.BOOTS_DRAW_REACH.set(0.0);
+                    player.setPos(pos.getX() + 0.5, top + 1.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    boolean withNone = Holds.isHeld(player);
+                    Config.BOOTS_DRAW_REACH.set(Config.BOOTS_DRAW_REACH.getDefault());
+                    player.setPos(pos.getX() + 0.5, top + 5.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    boolean mechFar = Holds.isHeld(player);
+                    player.setPos(pos.getX() + 0.5, top + 3.0, pos.getZ() + 0.5);
+                    Holds.decide(player);
+                    Hold hold = Holds.of(player);
+                    String mechFacts = "with no reach, from one block " + withNone + "; from five " + mechFar + "; from three "
+                            + (hold == null ? "not held" : "boots " + hold.boots + ", pull " + hold.pull) + "; reach " + Holds.bootsDraw(player);
+                    helper.assertTrue(!withNone && !mechFar && hold != null && hold.boots && Holds.isWorld(hold.ship)
+                            && Math.abs(hold.pull - Holds.BOOTS_PULL * Holds.BOOTS_DRAW_SHARE) < 1.0E-9, "a Mech's boots reach 3.75 blocks and draw gently: " + mechFacts);
+                } catch (RuntimeException | Error failed) {
+                    clean.run();
+                    throw failed;
+                }
+                int[] landed = {-1};
+                tick(helper, 0, 200, at -> {
+                    if (landed[0] < 0) {
+                        step(player);
+                        Hold now = Holds.of(player);
+                        if (now != null && now.grounded) {
+                            landed[0] = at;
+                        }
+                    }
+                }, () -> {
+                    Holds.decide(player);
+                    Hold end = Holds.of(player);
+                    String facts = "landed at tick " + landed[0] + "; " + (end == null ? "not held, at " + player.position() : "boots " + end.boots + ", standing " + end.grounded
+                            + ", pull " + end.pull + ", feet " + end.feet);
+                    clean.run();
+                    helper.assertTrue(landed[0] > 10, "the Mech was not drawn down gently onto the iron (free fall under the full pull takes 9 ticks): " + facts);
+                    helper.assertTrue(end != null && end.boots && end.grounded && Math.abs(end.feet.y - top) < 0.02 && Math.abs(end.pull - Holds.BOOTS_PULL) < 1.0E-9,
+                            "standing, the Mech is not held fully on the iron: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * Plan step 4.2, the Mag Boots module: a Drone has no thruster switch and no boots; with the module in a utility mount it has both,
      * and is held to the world's iron with its thrusters off; the hold costs the module's own share of the boots' energy, read from the
      * stack's component and not from the item; and with the module out again it is let go.

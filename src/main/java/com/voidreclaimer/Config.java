@@ -223,6 +223,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue NATURAL_GRAVITY_REACH;
     public static final ModConfigSpec.BooleanValue HOLD_BODIES;
     public static final ModConfigSpec.DoubleValue BOOTS_ENERGY_COST;
+    public static final ModConfigSpec.DoubleValue BOOTS_DRAW_REACH;
     public static final ModConfigSpec.DoubleValue SPIN_GRAVITY_THRESHOLD;
     public static final ModConfigSpec.DoubleValue SPIN_HOLD_SHARE;
     public static final ModConfigSpec.BooleanValue SHIP_PRECISION;
@@ -730,6 +731,8 @@ public final class Config {
                 .define("holdBodies", true);
         BOOTS_ENERGY_COST = BUILDER.comment("Energy per second a body's Mag Boots use while they hold it to a magnetic block (#void_reclaimer:magnetic) where no field does. 0: they use none.")
                 .defineInRange("bootsEnergyCost", 0.25, 0.0, 1000.0);
+        BOOTS_DRAW_REACH = BUILDER.comment("How far under a Drone's feet, in blocks, its Mag Boots reach a magnetic block and draw the body gently down onto it. A bigger body reaches further, by its size: a Mech three times as far. 0: no pull-in, boots take hold only a third of a block from the surface.")
+                .defineInRange("bootsDrawReach", 1.25, 0.0, 16.0);
         SPIN_GRAVITY_THRESHOLD = BUILDER.comment("Spin gravity: a vessel turning faster than this, in radians a second, throws the loose things inside its bounds outward from its axis, harder the faster it turns and the further out they are, up to normal gravity. 0.25 is about one turn in 25 seconds, more than a vessel turns to steer. 1000: no vessel is ever that fast, so it is off.")
                 .defineInRange("spinThreshold", 0.25, 0.0, 1000.0);
         SPIN_HOLD_SHARE = BUILDER.comment("Spin gravity: a spinning vessel takes a body into its frame, to stand on its rim, only where its pull is at least this share of normal gravity. Under it the pull only pushes, so a vessel that is merely steering does not take hold of its crew. 0.25 is a quarter of normal gravity, so only a fast ring holds.")
