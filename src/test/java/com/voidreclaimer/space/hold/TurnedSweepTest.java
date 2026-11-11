@@ -306,4 +306,79 @@ class TurnedSweepTest {
         }
         assertTrue(stepped > 50, "steps were taken often enough to show anything: " + stepped);
     }
+
+    /** A hull box over the feet and a nose box ahead of it toward +X, each 1 across and 0.5 tall, standing on the deck at y = 1. */
+    private static List<BodyBoxes.Box> longBody(double x) {
+        Vector3d half = new Vector3d(0.5, 0.25, 0.5);
+        return List.of(new BodyBoxes.Box("hull", new Vector3d(x, 1.25, 0.5), half, new org.joml.Quaterniond()),
+                new BodyBoxes.Box("nose", new Vector3d(x + 2.0, 1.25, 0.5), half, new org.joml.Quaterniond()));
+    }
+
+    @Test
+    void aBodyOfOneBoxMovesAsTheBoxDoes() {
+        // The list's sweep is the same sweep: the body's one box by its width and height, to the last bit, with a step and without.
+        List<AABB> blocks = deckWithStep(1);
+        for (double degrees : new double[] {0.0, 20.0, -20.0}) {
+            Vec3 up = leaning(degrees);
+            Vec3 feet = standing(blocks, degrees, 1.2);
+            for (double step : new double[] {0.0, 0.6, 1.1}) {
+                TurnedSweep.Swept one = TurnedSweep.sweep(up, feet, WIDTH, HEIGHT, blocks, List.of(), WALK, step, UP, false);
+                TurnedSweep.Swept many = TurnedSweep.sweep(up, List.of(TurnedSweep.bodyBox(up, feet, WIDTH, HEIGHT)), blocks, List.of(), WALK, step,
+                        UP, false);
+                assertEquals(one, many, degrees + " degrees, step " + step);
+            }
+        }
+    }
+
+    @Test
+    void aLongBodyStopsWhereItsNoseMeetsAWall() {
+        // The hull is at x = -1.5; the nose, 2 ahead, reaches x = 1; the wall is at x = 2. So the body moves 1 and no further.
+        List<AABB> blocks = deckWithStep(2);
+        List<BodyBoxes.Box> body = longBody(-1.5);
+        Vec3 moved = Vec3.ZERO;
+        boolean hit = false;
+        for (int tick = 0; tick < 12; tick++) {
+            TurnedSweep.Swept swept = TurnedSweep.sweep(UP, TurnedSweep.shifted(body, moved), blocks, List.of(), WALK, 0.0, UP, false);
+            moved = moved.add(swept.move());
+            hit |= swept.hitAcross();
+            assertTrue(swept.grounded(), "it stays on the deck");
+        }
+        assertEquals(1.0, moved.x, 1.0E-6);
+        assertEquals(0.0, moved.y, 1.0E-6);
+        assertTrue(hit);
+        // The hull alone walks on under where the nose was stopped.
+        TurnedSweep.Swept hull = TurnedSweep.sweep(UP, TurnedSweep.shifted(body.subList(0, 1), moved), blocks, List.of(), WALK, 0.0, UP, false);
+        assertEquals(WALK.x, hull.move().x, EPS);
+    }
+
+    @Test
+    void aLongBodyClimbsAStepAsOne() {
+        // A slab-high step: the whole body rises with its nose, and ends standing on the step and the deck's level above it.
+        List<AABB> blocks = deck();
+        for (int z = -4; z <= 4; z++) {
+            blocks.add(new AABB(2, 1, z, 5, 1.5, z + 1));
+        }
+        List<BodyBoxes.Box> body = longBody(-1.5);
+        Vec3 moved = Vec3.ZERO;
+        Vec3 stood = UP;
+        for (int tick = 0; tick < 12; tick++) {
+            TurnedSweep.Swept swept = TurnedSweep.sweep(UP, TurnedSweep.shifted(body, moved), blocks, List.of(), WALK, 0.6, stood, false);
+            moved = moved.add(swept.move());
+            stood = swept.ground();
+        }
+        assertEquals(0.5, moved.y, 1.0E-6);
+        assertTrue(moved.x > 2.0, "it went on over the step: " + moved.x);
+        // With no step allowed it stops at the slab as at a wall.
+        TurnedSweep.Swept flat = TurnedSweep.sweep(UP, TurnedSweep.shifted(body, new Vec3(1.0, 0.0, 0.0)), blocks, List.of(), WALK, 0.0, UP, false);
+        assertEquals(0.0, flat.move().x, 1.0E-6);
+    }
+
+    @Test
+    void aLongBodyStandsWhereAnyBoxOfItRests() {
+        // Hull past the deck's edge at x = 5, nose... the other way round: the hull is over the void, the nose still over the deck.
+        List<BodyBoxes.Box> body = List.of(longBody(6.0).get(0), longBody(2.0).get(1));
+        assertTrue(TurnedSweep.stands(UP, body, deck(), 0.05));
+        assertFalse(TurnedSweep.stands(UP, body.subList(0, 1), deck(), 0.05));
+        assertFalse(TurnedSweep.stands(UP, TurnedSweep.shifted(body, new Vec3(0.0, 0.5, 0.0)), deck(), 0.05));
+    }
 }
