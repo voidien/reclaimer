@@ -189,6 +189,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A second test world for the headless client** (`quick.sh world NAME`): leaving one world and joining another is the only way to see a cross-world leak, and `/vrclient statics` is made for exactly that check.
 - **Find why the client hung after closing:** if it happens again, a thread dump (`jstack PID`) taken by `stop` before the kill would name the thread that kept the JVM alive.
 - **A chosen swatch that has the keyboard's ring shows only the ring** (the cyan ring sits where the white "chosen" outline is). A second, inner outline for "chosen" would show both.
+- **i161 (one label placer for every marker layer) reads as built too:** every marker layer has placed its label through `HudKeepOut.label` since 2026-11-11. If nothing more was meant by it, it can come off `docs/approved-ideas.md`.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -4347,6 +4348,10 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - Seen in the headless client: `/vrclient statics` lists the five, each 0.
 - **Not seen:** any of them emptied across two worlds (the headless client has one).
 - i102 is done and off `docs/approved-ideas.md`.
+
+## The Anchor label over a distance number is gone (i184, 2026-11-12)
+- Nothing to build: the shared label placer of 2026-11-11 (`HudKeepOut.label`) already fixed it, and the entry only waited for a shot. Shot now with `quick.sh hud anchorlabel marks`: at all eight GUI sizes the three Anchor labels ("Anchor Omega 112 b", "Algol Anchor 113 b", "Anchor Mintaka 113 b") stack a line apart, and none sits over another's distance. i184 is off `docs/approved-ideas.md`.
+- Still as the known issue says: at GUI 427 x 240 the top label comes right up under Jade's box.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
