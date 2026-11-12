@@ -1,9 +1,13 @@
 package com.voidreclaimer.client.debug;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.body.BodyInventoryMenu;
 import com.voidreclaimer.client.screen.ArtificialMassScreen;
+import com.voidreclaimer.client.screen.AssemblyScreen;
+import com.voidreclaimer.client.screen.BodyInventoryScreen;
 import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
+import com.voidreclaimer.client.screen.ReplicatorScreen;
 import com.voidreclaimer.client.screen.ShellPickerScreen;
 import com.voidreclaimer.client.screen.StationAnchorScreen;
 import com.voidreclaimer.client.screen.StationCoreScreen;
@@ -45,7 +49,9 @@ import net.minecraft.world.item.Items;
 
 /**
  * {@code /vrphoto screen NAME}: opens one of our screens with made-up numbers (i072), so its layout can be looked at, shot and sized
- * with no raised Monolith, no seat with shells and no scene to build first. Client-only and a picture: a menu made here is not the
+ * with no raised Monolith, no seat with shells and no scene to build first. The screens of the AI's own state (the Replicator and its tabs,
+ * the Assembly view, the body inventory) show what the player really has instead: they need no block, and a made-up body would only hide
+ * what the real one looks like. Client-only and a picture: a menu made here is not the
  * server's, and its container id stands above the 1 to 100 a server counts its menus by, so a click in it never reaches a real one (the
  * client leaves its own menu alone, and says so in the log). A screen's buttons that send an order, such as the Shell Picker's, still
  * send it, for a shell that does not exist, and the server turns it down as it does anything a client sends.
@@ -68,7 +74,15 @@ public final class DebugScreens {
                     DebugScreens::stationAnchor),
             new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
             new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
-            new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass));
+            new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass),
+            new Entry("replicator", "the Replicator on its first recipe tab, with the recipes, items and dust the player really has",
+                    mc -> new ReplicatorScreen(ReplicatorScreen.Start.RECIPES)),
+            new Entry("journal", "the Codex at its Journal tab, with the logs the player has really read", mc -> new ReplicatorScreen(ReplicatorScreen.Start.JOURNAL)),
+            new Entry("codex", "the Codex where the player left it last", mc -> new ReplicatorScreen(ReplicatorScreen.Start.CODEX)),
+            new Entry("body", "the Replicator's Body tab, with the body the player really has (body preset @s mech full gives a test player one)",
+                    mc -> new ReplicatorScreen(ReplicatorScreen.Start.BODY)),
+            new Entry("assembly", "the Assembly view of the body the player really has", mc -> new AssemblyScreen()),
+            new Entry("body_inventory", "the body inventory, a survival player's inventory screen, with the slots the body locks", DebugScreens::bodyInventory));
 
     private DebugScreens() {}
 
@@ -240,6 +254,12 @@ public final class DebugScreens {
         mass.loadWithComponents(tag, registries);
         ArtificialMassMenu menu = new ArtificialMassMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
         return ArtificialMassScreen.picture(menu, mc.player.getInventory(), ModBlocks.ARTIFICIAL_MASS.get().getName(), mass);
+    }
+
+    /** The body inventory over the player's own slots: a menu of the client's, as the others, so its break-down button reaches no real one. */
+    private static Screen bodyInventory(Minecraft mc) {
+        BodyInventoryMenu menu = new BodyInventoryMenu(FAKE_ID, mc.player.getInventory());
+        return new BodyInventoryScreen(menu, mc.player.getInventory(), Component.translatable("menu.void_reclaimer.inventory"));
     }
 
     /** What the server writes after a block's menu opens: where the block is, which a client menu reads and a made-up one does not use. */
