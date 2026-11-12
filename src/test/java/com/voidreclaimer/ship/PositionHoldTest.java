@@ -1,0 +1,98 @@
+package com.voidreclaimer.ship;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.ship.PositionHold.Rules;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+import org.junit.jupiter.api.Test;
+
+/** Keeping a vessel at a spot: the speed it should have toward it. */
+class PositionHoldTest {
+    private static final double EPS = 1e-9;
+    private static final Rules RULES = Rules.DEFAULT;
+
+    @Test
+    void theWantedSpeedPointsAtTheSpotAndFallsWithTheDistance() {
+        // Strong thrusters: the closing rule decides, a block a second for each block.
+        assertEquals(4.0, PositionHold.axis(4, 100, 100, RULES), EPS);
+        assertEquals(-4.0, PositionHold.axis(-4, 100, 100, RULES), EPS);
+        assertEquals(0.5, PositionHold.axis(0.5, 100, 100, RULES), EPS);
+        assertEquals(-0.02, PositionHold.axis(-0.02, 100, 100, RULES), EPS);
+    }
+
+    @Test
+    void itIsNeverMoreThanTheShipCanStopFrom() {
+        // Half of a brake of 0.5 stops 1 block a second in 2 blocks: from 4 blocks away, the square root of 2.
+        assertEquals(Math.sqrt(2.0), PositionHold.axis(4, 0.5, 9, RULES), EPS);
+        // The other way the other brake counts.
+        assertEquals(-Math.sqrt(2.0), PositionHold.axis(-4, 9, 0.5, RULES), EPS);
+        for (double brake : new double[] {0.01, 0.3, 2, 40}) {
+            for (double distance : new double[] {0.02, 0.7, 5, 300, 1e6}) {
+                double speed = PositionHold.axis(distance, brake, 1, RULES);
+                assertTrue(speed > 0, "no speed toward a spot " + distance + " away");
+                assertTrue(speed * speed / (2 * brake) <= distance * RULES.braking() + EPS, "from " + speed + " a brake of " + brake + " does not stop in " + distance);
+                assertTrue(speed <= RULES.topSpeed());
+            }
+        }
+        assertEquals(RULES.topSpeed(), PositionHold.axis(1e6, 1e6, 1e6, RULES), EPS);
+    }
+
+    @Test
+    void anAxisTheShipCannotPushAlongBothWaysIsLeftAlone() {
+        // Nothing to stop with there.
+        assertEquals(0.0, PositionHold.axis(4, 0, 9, RULES), EPS);
+        // Nothing to go there with.
+        assertEquals(0.0, PositionHold.axis(4, 9, 0, RULES), EPS);
+        assertEquals(0.0, PositionHold.axis(-4, 0, 9, RULES), EPS);
+        assertEquals(0.0, PositionHold.axis(-4, 9, 0, RULES), EPS);
+    }
+
+    @Test
+    void atTheSpotOrNowhereNothingIsAsked() {
+        assertEquals(0.0, PositionHold.axis(0, 9, 9, RULES), EPS);
+        assertEquals(0.0, PositionHold.axis(RULES.arrived() / 2, 9, 9, RULES), EPS);
+        assertEquals(0.0, PositionHold.axis(Double.NaN, 9, 9, RULES), EPS);
+        assertEquals(0.0, PositionHold.axis(Double.POSITIVE_INFINITY, 9, 9, RULES), EPS);
+        assertEquals(0.0, PositionHold.axis(4, Double.NaN, 9, RULES), EPS);
+    }
+
+    @Test
+    void eachAxisGoesByItsOwnThrusters() {
+        Vector3d wanted = PositionHold.wanted(new Vector3d(3, -2, 0.5), new Vector3d(100, 100, 100), new Vector3d(100, 0, 100), RULES);
+        // No thruster stops a motion down the second axis: it is left alone.
+        assertEquals(new Vector3d(3, 0, 0.5), wanted);
+    }
+
+    @Test
+    void theCommandAsksForAVelocityInTheWorldWhateverWayTheShipIsTurned() {
+        // A ship turned a quarter left about up: its own -z (the nose) points west. It has thrusters along its nose only.
+        Quaterniond turned = new Quaterniond().rotateY(Math.toRadians(90));
+        Autopilot.HoldPosition hold = new Autopilot.HoldPosition(10, 64, 20);
+        assertEquals("holdPosition", hold.name());
+        Vector3d noseOnly = new Vector3d(0, 0, 100);
+        Autopilot.Situation west = new Autopilot.Situation(new Vector3d(13, 64, 20), new Vector3d(), turned, noseOnly, noseOnly);
+        Vector3d wanted = hold.velocity(west);
+        assertEquals(-3.0, wanted.x, EPS);
+        assertEquals(0.0, wanted.y, EPS);
+        assertEquals(0.0, wanted.z, EPS);
+        // A spot off to its side, where it has no thruster: nothing, and nothing asked of the heading either.
+        Autopilot.Situation north = new Autopilot.Situation(new Vector3d(10, 64, 26), new Vector3d(), turned, noseOnly, noseOnly);
+        assertEquals(0.0, hold.velocity(north).length(), EPS);
+        assertNull(hold.facing(north));
+        // The other commands name no velocity.
+        assertNull(new Autopilot.FaceVelocity().velocity(west));
+        assertNull(Autopilot.FaceDirection.of(1, 0, 0).velocity(west));
+    }
+
+    @Test
+    void aSpotThatIsNotANumberIsRefused() {
+        assertEquals("bad argument #2 (number expected, got nan)",
+                assertThrows(IllegalArgumentException.class, () -> new Autopilot.HoldPosition(0, Double.NaN, 0)).getMessage());
+        assertEquals("bad argument #3 (number expected, got inf)",
+                assertThrows(IllegalArgumentException.class, () -> new Autopilot.HoldPosition(0, 0, Double.NEGATIVE_INFINITY)).getMessage());
+    }
+}

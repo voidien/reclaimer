@@ -1,6 +1,8 @@
 package com.voidreclaimer.ship;
 
 import javax.annotation.Nullable;
+import org.joml.Quaterniond;
+import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
@@ -8,21 +10,46 @@ import org.joml.Vector3dc;
  * A command a script gives the Helm in place of flying every axis itself (CC item 2, "The autopilot"): each tick it says what the Helm
  * should bring the vessel to, and the Helm's own steering does it with the real thrusters. Pure, so the numbers can be unit-tested.
  *
- * <p>This first part is the way to face. An axis the script holds itself ({@link PilotAxes}) wins on that axis, as a key wins over a
- * hold. The commands are the Helm's Lua functions, one each, so the set is closed: a new one is a new function.
+ * <p>A command names a way to face, a velocity to hold, or both. An axis the script holds itself ({@link PilotAxes}) wins on that
+ * axis, as a key wins over a hold. The commands are the Helm's Lua functions, one each, so the set is closed: a new one is a new
+ * function.
  */
-public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.FaceVelocity {
+public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.FaceVelocity, Autopilot.HoldPosition {
+    /**
+     * What a command is told of the vessel each tick.
+     *
+     * @param position      where the Helm is in the world
+     * @param velocity      the vessel's velocity in the world, blocks a second
+     * @param orientation   turns the ship's frame into the world's
+     * @param stopsPositive what the thrusters can take off a motion along each of the ship's axes, its positive way, blocks a second each
+     *                      second; the ship's frame
+     * @param stopsNegative the same for a motion along each axis's negative way
+     */
+    record Situation(Vector3dc position, Vector3dc velocity, Quaterniondc orientation, Vector3dc stopsPositive, Vector3dc stopsNegative) {
+        /** A vessel of which only the velocity matters. */
+        static Situation moving(Vector3dc velocity) {
+            return new Situation(new Vector3d(), velocity, new Quaterniond(), new Vector3d(), new Vector3d());
+        }
+    }
+
     /** The command's name, as the Lua function that gives it. */
     String name();
 
     /**
      * The way the nose should point this tick: a unit vector in the world, or null when the command has no wish now (the script's own
      * RCS lock then decides, as with no command).
-     *
-     * @param velocity the vessel's velocity in the world, blocks a second
      */
     @Nullable
-    Vector3d facing(Vector3dc velocity);
+    Vector3d facing(Situation vessel);
+
+    /**
+     * The velocity the vessel should have this tick, in the world, or null when the command has no wish (the script's own dampener
+     * then decides, as with no command). The Helm's dampener brings the vessel to it, whatever the script set its dampener to.
+     */
+    @Nullable
+    default Vector3d velocity(Situation vessel) {
+        return null;
+    }
 
     /** Hold the nose along a way in the world, given as a unit vector. */
     record FaceDirection(double x, double y, double z) implements Autopilot {
@@ -63,7 +90,7 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
         }
 
         @Override
-        public Vector3d facing(Vector3dc velocity) {
+        public Vector3d facing(Situation vessel) {
             return new Vector3d(x, y, z);
         }
     }
@@ -80,9 +107,44 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
 
         @Nullable
         @Override
-        public Vector3d facing(Vector3dc velocity) {
-            double speed = velocity.length();
-            return Double.isFinite(speed) && speed >= SLOWEST ? new Vector3d(velocity).div(speed) : null;
+        public Vector3d facing(Situation vessel) {
+            double speed = vessel.velocity().length();
+            return Double.isFinite(speed) && speed >= SLOWEST ? new Vector3d(vessel.velocity()).div(speed) : null;
+        }
+    }
+
+    /**
+     * Keep the Helm at a spot in the world: go there, no faster than the thrusters can stop from, and stay ({@link PositionHold}).
+     * It never ends. It asks nothing of the heading: the script's RCS lock holds that, or another axis the script flies.
+     */
+    record HoldPosition(double x, double y, double z) implements Autopilot {
+        /** @throws IllegalArgumentException for a part that is not a finite number, named as the Lua side's own errors name it */
+        public HoldPosition {
+            double[] parts = {x, y, z};
+            for (int i = 0; i < parts.length; i++) {
+                if (!Double.isFinite(parts[i])) {
+                    throw new IllegalArgumentException("bad argument #" + (i + 1) + " (number expected, got " + (Double.isNaN(parts[i]) ? "nan" : "inf") + ")");
+                }
+            }
+        }
+
+        @Override
+        public String name() {
+            return "holdPosition";
+        }
+
+        @Nullable
+        @Override
+        public Vector3d facing(Situation vessel) {
+            return null;
+        }
+
+        @Override
+        public Vector3d velocity(Situation vessel) {
+            Quaterniond toShip = new Quaterniond(vessel.orientation()).conjugate();
+            Vector3d offset = toShip.transform(new Vector3d(x, y, z).sub(vessel.position()));
+            Vector3d wanted = PositionHold.wanted(offset, vessel.stopsPositive(), vessel.stopsNegative(), PositionHold.Rules.DEFAULT);
+            return vessel.orientation().transform(wanted);
         }
     }
 }

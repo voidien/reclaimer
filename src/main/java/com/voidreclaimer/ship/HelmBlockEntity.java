@@ -61,6 +61,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
      * with every thruster shut.
      */
     static final double TAKE_OFF_BAND = 2 * HOLD_DEADBAND;
+    /** A speed no vessel has, blocks a second: asked what it could take off this, a ship answers with all its thrusters can give. */
+    private static final double FASTER_THAN_ANY = 1.0e9;
     public static final String SIT_ANIMATION = "turn_180";
     /** In the data clients get, never in the save: the chair follows whoever is sitting, and that is worked out every tick. */
     public static final String CHAIR_TURNED = "chair_turned";
@@ -115,11 +117,12 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
 
         /**
-         * What the steering is told for this script: its two holds, never creative thrusters, and the nose swung toward a way only
-         * while its autopilot names one ({@code facing}).
+         * What the steering is told for this script: its two holds, never creative thrusters, the nose swung toward a way only
+         * while its autopilot names one ({@code facing}), and the dampener on whatever the script set while its autopilot names a
+         * velocity ({@code moving}): the dampener is what brings the vessel to it.
          */
-        FlightSettings settings(boolean facing) {
-            return new FlightSettings(dampener, false, rcsLock, facing);
+        FlightSettings settings(boolean facing, boolean moving) {
+            return new FlightSettings(dampener || moving, false, rcsLock, facing);
         }
 
         /** The same script with nothing asked of the vessel: no axis and no command, its two holds as they were. */
@@ -724,28 +727,37 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // The ship's velocity and spin are in the world; the frame is the ship's own, so they are turned into it first.
         Vector3d velocity = new Vector3d();
         Vector3d spin = new Vector3d();
-        // What the dampener stops: the drift from the vessel this Helm matches speed with, or with none, the velocity itself.
+        // What the dampener stops: the drift from the velocity the script's command wants, or from the vessel this Helm matches
+        // speed with, or with neither, the velocity itself. A command's velocity wins over a matched vessel's.
         Vector3d drift = velocity;
         Vector3d matchedSpeed = null;
         // Where the script's command wants the nose, in the ship's frame; null with no command, or one with no wish this tick.
         Vector3d facing = null;
+        // Whether the command names a velocity this tick: the dampener is then on for it.
+        boolean moving = false;
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
             Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
-            Vector3d wanted = script == null || script.autopilot() == null ? null : script.autopilot().facing(body.getLinearVelocity(new Vector3d()));
+            Autopilot.Situation vessel = script == null || script.autopilot() == null ? null : helm.situation(ship, body, model);
+            Vector3d wanted = vessel == null ? null : script.autopilot().facing(vessel);
             if (wanted != null) {
                 facing = toShip.transform(wanted);
             }
-            ServerSubLevel other = helm.docked ? null : helm.matchedVessel();
+            Vector3d wantedSpeed = vessel == null ? null : script.autopilot().velocity(vessel);
+            ServerSubLevel other = helm.docked || wantedSpeed != null ? null : helm.matchedVessel();
             RigidBodyHandle otherBody = other == null ? null : RigidBodyHandle.of(other);
-            if (otherBody != null && otherBody.isValid()) {
+            if (wantedSpeed != null) {
+                moving = true;
+                matchedSpeed = wantedSpeed;
+                drift = toShip.transform(SpeedMatch.drift(body.getLinearVelocity(new Vector3d()), matchedSpeed));
+            } else if (otherBody != null && otherBody.isValid()) {
                 matchedSpeed = otherBody.getLinearVelocity(new Vector3d());
                 drift = toShip.transform(SpeedMatch.drift(body.getLinearVelocity(new Vector3d()), matchedSpeed));
             }
             toShip.transform(body.getLinearVelocity(velocity));
             toShip.transform(body.getAngularVelocity(spin));
         }
-        FlightSettings settings = parking ? PARKED : script != null ? script.settings(facing != null) : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
+        FlightSettings settings = parking ? PARKED : script != null ? script.settings(facing != null, moving) : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
         // Holding the ship still. The holds stop pushing inside their dead band, and Sable's sleep used to stop what was left; the
         // ship layer keeps a sleeping slow ship moving, and its corrector keeps a drifting one awake. So the keeper is told this
         // one rests, and each axis slower than the take-off band has its drift taken off here, as far as the ship's working
@@ -824,6 +836,27 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         mouseHeld = false;
         lastMouse = now;
         return now;
+    }
+
+    /** Where this Helm is in the world: on a ship, where the ship has carried it. Null in a ship's plot with the ship gone. */
+    @Nullable
+    public Vec3 worldSpot() {
+        return level == null ? null : Ships.worldCentre(level, worldPosition);
+    }
+
+    /** What a script's command is told of the vessel this tick. */
+    private Autopilot.Situation situation(ServerSubLevel ship, RigidBodyHandle body, List<ThrustAllocator.Thruster> model) {
+        Vec3 at = worldSpot();
+        double mass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
+        // What a second of every thruster against a motion takes off it, each axis and each way: more than any real speed, so the
+        // answer is the thrusters' limit and not the motion's.
+        Vector3d stopsPositive = new Vector3d(), stopsNegative = new Vector3d();
+        if (mass > 0.0) {
+            stopsPositive = ThrustAllocator.stoppable(model, new Vector3d(FASTER_THAN_ANY), mass, 1.0).negate();
+            stopsNegative = ThrustAllocator.stoppable(model, new Vector3d(-FASTER_THAN_ANY), mass, 1.0);
+        }
+        return new Autopilot.Situation(at == null ? new Vector3d() : new Vector3d(at.x, at.y, at.z), body.getLinearVelocity(new Vector3d()),
+                new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative);
     }
 
     /** The torque the pilot's steering asks for, in the ship's frame, each axis -1 to 1. */
