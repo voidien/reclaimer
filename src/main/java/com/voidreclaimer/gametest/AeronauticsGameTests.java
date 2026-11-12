@@ -726,6 +726,126 @@ public final class AeronauticsGameTests {
         }));
     }
 
+    /** What the game bus was told of the pilots of the Helms on {@code ship}, in order: "seated NAME" or "left NAME". */
+    private static List<String> pilotsTold(java.util.UUID ship) {
+        return TestEventListeners.HELM_PILOTS.stream().filter(event -> ship.equals(event.getShip()))
+                .map(event -> (event instanceof com.voidreclaimer.api.event.HelmPilotEvent.Seated ? "seated " : "left ") + event.getPilotName()).toList();
+    }
+
+    /**
+     * A Helm tells the game bus of its pilot ({@code HelmPilotEvent}): once when a player takes the chair, with their id and name, the
+     * Helm and its ship; once when they get up; and not again for a pilot who is still seated when the Helm is read back from what it
+     * saved, as it is when its vessel docks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHelmTellsOfItsPilot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(346_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                java.util.UUID ship = shipNamed(space, pos).getUniqueId();
+                helper.assertTrue(pilotsTold(ship).isEmpty(), "an empty Helm told of " + pilotsTold(ship));
+                ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+                String name = player.getGameProfile().getName();
+                helper.runAfterDelay(5, () -> {
+                    List<String> seated = pilotsTold(ship);
+                    var first = TestEventListeners.HELM_PILOTS.stream().filter(event -> ship.equals(event.getShip())).findFirst().orElse(null);
+                    boolean whole = first != null && first.getPilot().equals(player.getUUID()) && first.getHelm().equals(helm.getBlockPos()) && first.getLevel() == space;
+                    // Read back from what it saves, as a docking does to it, the Helm knows whom it told of.
+                    // It is first made to forget (read from a copy with nobody in it), so the name comes from the tag and not from memory.
+                    var saved = helm.saveWithoutMetadata(space.registryAccess());
+                    var nobody = saved.copy();
+                    nobody.remove("told_pilot");
+                    nobody.remove("told_pilot_name");
+                    helm.loadWithComponents(nobody, space.registryAccess());
+                    helm.loadWithComponents(saved, space.registryAccess());
+                    helper.runAfterDelay(5, () -> {
+                        List<String> readBack = pilotsTold(ship);
+                        player.stopRiding();
+                        helper.runAfterDelay(5, () -> {
+                            List<String> left = pilotsTold(ship);
+                            boolean forgot = !helm.saveWithoutMetadata(space.registryAccess()).contains("told_pilot");
+                            // A second pilot, and the Helm is broken under them: the seat tells of them as gone.
+                            ServerPlayer second = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+                            String secondName = second.getGameProfile().getName();
+                            helper.runAfterDelay(5, () -> {
+                                space.removeBlock(helm.getBlockPos(), false);
+                                helper.runAfterDelay(5, () -> {
+                            List<String> broken = pilotsTold(ship);
+                            TestPlayers.remove(second);
+                            removeShip(server, space, pos);
+                            TestPlayers.remove(player);
+                            TestEventListeners.HELM_PILOTS.removeIf(event -> ship.equals(event.getShip()));
+                            if (!seated.equals(List.of("seated " + name)) || !whole) {
+                                helper.fail("a pilot sat down and the bus was told " + seated + ", whole " + whole);
+                            } else if (!saved.hasUUID("told_pilot") || !readBack.equals(seated)) {
+                                helper.fail("read back with its pilot seated (saved " + saved + ") the Helm told " + readBack);
+                            } else if (!left.equals(List.of("seated " + name, "left " + name)) || !forgot) {
+                                helper.fail("the pilot got up and the bus was told " + left + "; the Helm forgot them " + forgot);
+                            } else if (!broken.equals(List.of("seated " + name, "left " + name, "seated " + secondName, "left " + secondName))) {
+                                helper.fail("the Helm was broken under " + secondName + " and the bus was told " + broken);
+                            } else {
+                                helper.succeed();
+                            }
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        }));
+    }
+
+    /**
+     * CC item 2, PR E: a computer listening to a Helm hears its pilot come and go ({@code vr_pilot_seated}, {@code vr_pilot_left}, each
+     * with the player's name), so a script knows when its input stopped counting and when to set it again. A computer that is not
+     * listening hears nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aListeningComputerHearsItsPilot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(347_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        var deaf = new CCPeripheralGameTests.TestComputer("left");
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                helper.assertTrue(peripheral.listen(helm, computer), "listen() answered false");
+                // The deaf one flies the Helm, and still hears nothing: events go to those who asked.
+                scriptInput(helper, helm, deaf, 0, 0, 0, 0, 0, 0);
+                ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+                String name = player.getGameProfile().getName();
+                helper.runAfterDelay(5, () -> {
+                    List<Object[]> seated = List.copyOf(computer.events);
+                    player.stopRiding();
+                    helper.runAfterDelay(5, () -> {
+                        List<Object[]> left = List.copyOf(computer.events);
+                        peripheral.stopListening(helm, computer);
+                        removeShip(server, space, pos);
+                        TestPlayers.remove(player);
+                        boolean names = "vr_pilot_seated".equals(com.voidreclaimer.compat.cc.CCEventBridge.PILOT_SEATED)
+                                && "vr_pilot_left".equals(com.voidreclaimer.compat.cc.CCEventBridge.PILOT_LEFT);
+                        if (seated.size() != 1 || !reads(seated.get(0), "vr_pilot_seated", name)) {
+                            helper.fail("a pilot sat down and the computer heard " + CCPeripheralGameTests.describe(computer));
+                        } else if (left.size() != 2 || !reads(left.get(1), "vr_pilot_left", name)) {
+                            helper.fail("the pilot got up and the computer heard " + CCPeripheralGameTests.describe(computer));
+                        } else if (!deaf.events.isEmpty() || !names) {
+                            helper.fail("a computer that never listened heard " + CCPeripheralGameTests.describe(deaf) + "; names kept " + names);
+                        } else {
+                            helper.succeed();
+                        }
+                    });
+                });
+            });
+        }));
+    }
+
     /** W at the Helm opens the stern thruster: the ship moves the way the chair faces (north, -Z). */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aSeatedPilotPressingForwardMovesTheShipAhead(GameTestHelper helper) {
@@ -2413,6 +2533,7 @@ public final class AeronauticsGameTests {
     /**
      * CC item 2, PR F: {@code faceVelocity} keeps the nose along the way the ship goes. The ship faces north and is shoved east with
      * the script's dampener off, so it coasts: the Helm turns the nose east. Then a pilot takes the seat, and the command is gone.
+     * The shove is a slow one: the rig holds the chunks north and south of the ship, and this one goes east, a dozen blocks in all.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aScriptsFaceVelocityTurnsTheShipTheWayItGoes(GameTestHelper helper) {
@@ -2424,7 +2545,7 @@ public final class AeronauticsGameTests {
         ServerPlayer[] second = new ServerPlayer[1];
         boolean[] ended = new boolean[1];
         autopilotShip(helper, pos, (ship, helm) -> dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship)
-                .addLinearAndAngularVelocity(new org.joml.Vector3d(3, 0, 0), new org.joml.Vector3d()), (helm, computer) -> {
+                .addLinearAndAngularVelocity(new org.joml.Vector3d(1.2, 0, 0), new org.joml.Vector3d()), (helm, computer) -> {
             peripheral.setDampener(helm, computer, false);
             boolean kept = peripheral.faceVelocity(helm, computer);
             said[0] = String.valueOf(peripheral.getAutopilot(helm));
@@ -2446,7 +2567,7 @@ public final class AeronauticsGameTests {
                 helper.fail("the ship was never read");
             } else if (!"{command=faceVelocity}".equals(said[0])) {
                 helper.fail("getAutopilot said " + said[0]);
-            } else if (read[1].x < 2.5) {
+            } else if (read[1].x < 1.0) {
                 helper.fail("the ship did not coast east with its script's dampener off: " + read[1]);
             } else if (read[0].x < Math.cos(Math.toRadians(1.0))) {
                 helper.fail("going east, 150 ticks on the nose points " + read[0] + ", " + Math.toDegrees(Math.acos(Math.min(1.0, read[0].x))) + " degrees off");
