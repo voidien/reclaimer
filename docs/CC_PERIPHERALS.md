@@ -61,6 +61,7 @@ The Launch Complex fires on its own once wound up; a program can assemble or set
 | | `hasPayload()` | whether a payload is loaded |
 | | `getItems()` | its two payload slots: `{ [slot] = { name, count } }` |
 | | `getSphere()` | the Dyson Sphere (below) |
+| | `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
 | Kinetic Drive Base (old, inert) | `isAssembled()` | whether the Payload Chamber and Barrel Nozzle sit on top of it |
 | | `getProgress()` | wind-up of the next launch, 0 to 1 |
 | | `getLaunches()` | payloads this driver has fired |
@@ -71,6 +72,12 @@ The Launch Complex fires on its own once wound up; a program can assemble or set
 | Sub-Light Quantum Receiver | `getSpeed()` | the speed it turns the network at (RPM), 0 before any truss is launched |
 | | `getStressCapacity()` | the stress capacity it adds, in SU |
 | | `getSphere()` | the Dyson Sphere (below) |
+
+The Launch Controller's events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_launch` | the payload as `{name, count}`; how many satellites and how many trusses it counted for (both 0 when something stopped the launch from counting: the payload is still used) | the mass driver fires a payload |
 
 `getSphere()` returns `{ satellites, trusses, shellTotal, tier, shellProgress, sunlight }`: launches so far, the sky tier
 (0 to 4), how much of the shell is built (0 to 1) and how much of the star's light still reaches deep space (1 to 0).
@@ -347,6 +354,13 @@ end
 | `getHeading()` | which way it faces: `compass` from 0 for north clockwise, and `elevation`, in degrees |
 | `canFire()` | `true`, or `false` and why not: `no_payload`, `no_casing`, `no_target`, `out_of_range`, `no_rotation`, `no_energy` or `no_owner` (a shell, and nobody has placed or opened the launcher) |
 | `fire()` | fires: `true`, or `false` and why not, which can also be `refused` |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_probe_fired` | the target's `x`, `y` and `z`; the payload as `{name, count}` | it fires. A shot that was stopped or `refused` sends nothing |
 
 ## Charging Pad (`ChargingPadPeripheral`)
 Read-only: a pad does nothing but run, and it pays only for the drones it charges.
@@ -371,6 +385,28 @@ Read-only. Its tributes come out through any inventory peripheral.
 | `getLogsDecoded()` | how many relic logs have been decoded, for the whole world |
 | `isDecoding()` | whether it is decoding a log now |
 | `getEnergyUse()` | Forge Energy it uses each tick while it runs |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_monolith_raised` | none | the last block of its shape goes in and it starts to call villagers |
+| `vr_house_built` | the house's corner `x`, `y` and `z`; its design's id | villagers finish a house, a repair included |
+| `vr_villager_arrived` | none | a survivor comes to the village |
+| `vr_tribute` | the trust the tribute was sized by; the items as a list of `{name, count}` | the village gives its tribute. What the Monolith has no room for stays in the village, so empty it first |
+
+```lua
+-- Empties the Monolith into a chest each time the village gives.
+local monolith = peripheral.wrap("top")
+monolith.listen()
+while true do
+  os.pullEvent("vr_tribute")
+  for slot in pairs(monolith.list()) do
+    monolith.pushItems("bottom", slot)
+  end
+end
+```
 
 ## Heater (`HeaterPeripheral`)
 Read-only: fuel goes in through funnels and hoppers, power through Forge Energy cables.
@@ -446,6 +482,13 @@ Read-only.
 | `getCharge()` | how far its charge has come, from 0 to 1 |
 | `getSector()` | the corner sector it stands in, numbered from 0 |
 | `isReceiverDriven()` | whether a Quantum Receiver turns it; another generator turns it but charges nothing |
+| `listen()`, `stopListening()` | starts and ends this computer's events from it (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_pylon_charged` | none | its charge is full, once |
 
 ## Holo Projector (`HoloPeripheral`)
 Lines count from 1. Writing text switches the projector to text and `setSource` to a readout: the last writer wins.

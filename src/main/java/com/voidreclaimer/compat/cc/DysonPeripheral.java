@@ -10,6 +10,7 @@ import com.voidreclaimer.machine.PayloadChamberBlockEntity;
 import com.voidreclaimer.machine.QuantumReceiverBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -40,6 +41,21 @@ public final class DysonPeripheral implements GenericPeripheral {
     }
 
     // ---- Launch Controller (the launch complex) ---------------------------------------------------------------------
+
+    /**
+     * Asks for this block's events on the calling computer: {@code vr_launch} ({@link CCEventBridge}). False if it was listening already.
+     * Not kept over a restart of the computer or the server.
+     */
+    @LuaFunction
+    public final boolean listen(LaunchControllerBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.listen(block, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(LaunchControllerBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.stop(block, computer);
+    }
 
     /** Whether the ring is complete and the pad filled. */
     @LuaFunction(mainThread = true)

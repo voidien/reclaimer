@@ -855,8 +855,8 @@ public final class CCPeripheralGameTests {
     }
 
     /** A computer in a test: it writes down the events queued on it, and can be cut off as a real one is when its block goes. */
-    private static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
-        private final String name;
+    static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
+        final String name;
         final List<Object[]> events = new java.util.ArrayList<>();
         boolean attached = true;
 
@@ -1074,7 +1074,61 @@ public final class CCPeripheralGameTests {
         });
     }
 
-    private static String describe(TestComputer computer) {
+    /**
+     * CC events, PR 3: a computer listening to a Probe Launcher gets vr_probe_fired when it fires, with the target and the payload. A
+     * shot an addon refused queues nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aListeningComputerHearsAProbeFired(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(276_800, 80, 0);
+        NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            var launcher = place(level, pos, ModBlocks.PROBE_LAUNCHER.get(), com.voidreclaimer.probe.ProbeLauncherBlockEntity.class);
+            Lookup lookup = Lookup.whole(level, pos);
+            requireMethods(helper, lookup, "Probe Launcher", "listen", "stopListening", "fire");
+            TestComputer beside = new TestComputer("back");
+            TestComputer silent = new TestComputer("right");
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "listen")[0]) && Boolean.FALSE.equals(lookup.call(beside, "listen")[0]), "listen() answered wrongly");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            BlockPos near = pos.offset(0, 0, 60);
+            launcher.setOwner(java.util.UUID.randomUUID());
+            launcher.payload().setStackInSlot(0, new ItemStack(com.voidreclaimer.registry.ModItems.DRONE_SHELL.get()));
+            launcher.casings().setStackInSlot(0, new ItemStack(com.voidreclaimer.registry.ModItems.PROBE_CASING.get(), 2));
+            launcher.energy().receiveEnergy(Integer.MAX_VALUE, false);
+            launcher.setSpeed(com.voidreclaimer.Config.PROBE_MIN_RPM.get());
+            launcher.setTarget(pos.above(TestEventListeners.REFUSED_PROBE_RISE));
+            String refused = launcher.fire(null);
+            helper.assertTrue("refused".equals(refused), "the test's listener did not refuse the shot: " + refused);
+            helper.assertTrue(beside.events.isEmpty(), "a refused shot was told as fired: " + describe(beside));
+            launcher.setTarget(near);
+            String answer = launcher.fire(null);
+            helper.assertTrue(answer == null, "the launcher answered " + answer);
+            helper.assertTrue(beside.events.size() == 1 && silent.events.isEmpty(), "the computers got " + describe(beside) + describe(silent));
+            Object[] fired = beside.events.get(0);
+            helper.assertTrue(fired.length == 6 && com.voidreclaimer.compat.cc.CCEventBridge.PROBE_FIRED.equals(fired[0]) && "vr_probe_fired".equals(fired[0])
+                    && "back".equals(fired[1]) && Integer.valueOf(near.getX()).equals(fired[2]) && Integer.valueOf(near.getY()).equals(fired[3])
+                    && Integer.valueOf(near.getZ()).equals(fired[4]) && fired[5] instanceof Map<?, ?> payload
+                    && "void_reclaimer:drone_shell".equals(payload.get("name")) && Integer.valueOf(1).equals(payload.get("count")), "the event reads " + describe(beside));
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "stopListening")[0]), "stopListening() did not answer true");
+            } catch (LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            helper.assertTrue(com.voidreclaimer.compat.cc.ListeningComputers.count(level, pos) == 0, "the list was not emptied");
+            com.voidreclaimer.probe.ProbeFlights.forget(level, near);
+            launcher.payload().setStackInSlot(0, ItemStack.EMPTY);
+            launcher.casings().setStackInSlot(0, ItemStack.EMPTY);
+            level.removeBlock(pos, false);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    static String describe(TestComputer computer) {
         return computer.events.stream().map(Arrays::deepToString).toList().toString();
     }
 

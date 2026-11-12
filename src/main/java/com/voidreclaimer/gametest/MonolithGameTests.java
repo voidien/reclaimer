@@ -261,6 +261,12 @@ public final class MonolithGameTests {
 
     /** A raised Monolith, dark so that only this test moves its village on, with the planet's chunks round it held. */
     private static void villageAt(GameTestHelper helper, int sector, java.util.function.BiConsumer<ServerLevel, MonolithBlockEntity> test) {
+        villageAt(helper, sector, (earth, monolith) -> {}, test);
+    }
+
+    /** As above, with {@code placed} run once the Monolith's block stands, before its shape is filled and it rises. */
+    private static void villageAt(GameTestHelper helper, int sector, java.util.function.BiConsumer<ServerLevel, MonolithBlockEntity> placed,
+            java.util.function.BiConsumer<ServerLevel, MonolithBlockEntity> test) {
         ServerLevel earth = earth(helper);
         BlockPos above = spot(sector, 0);
         SpireGameTests.forceChunks(earth, above, 64, true);
@@ -269,6 +275,7 @@ public final class MonolithGameTests {
             BlockPos pos = above.atY(earth.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, above.getX(), above.getZ()));
             earth.setBlock(pos, ModBlocks.DATA_MONOLITH.get().defaultBlockState(), 3);
             MonolithBlockEntity monolith = (MonolithBlockEntity) earth.getBlockEntity(pos);
+            placed.accept(earth, monolith);
             Monoliths.shape(earth).cells().forEach(cell -> earth.setBlock(pos.offset(cell), ModBlocks.MONOLITH_STONE.get().defaultBlockState(), 3));
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(monolith.raised(), "it did not rise"))
@@ -716,6 +723,77 @@ public final class MonolithGameTests {
             // Thirty days away: the next day's still falls on its day, and only a week of them is made up.
             com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + 33 * day);
             helper.assertTrue(monolith.village().nextTributeAt() == now + 34 * day, "the days lost their step: " + monolith.village().nextTributeAt());
+            clearHouse(earth, house, designOf(earth, house));
+        });
+    }
+
+    /**
+     * CC events, PR 4: a computer listening to a Data Monolith hears it rise, a house finished, a survivor come and a tribute given, in
+     * that order, and nothing for a tribute an addon stopped. Here with the village's rig; the other CC event tests are in
+     * {@link CCPeripheralGameTests}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aListeningComputerHearsItsVillage(GameTestHelper helper) {
+        var beside = new CCPeripheralGameTests.TestComputer("top");
+        var silent = new CCPeripheralGameTests.TestComputer("right");
+        villageAt(helper, 4, (earth, monolith) -> {
+            CCPeripheralGameTests.Lookup lookup = CCPeripheralGameTests.Lookup.whole(earth, monolith.getBlockPos());
+            try {
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "listen")[0]) && Boolean.FALSE.equals(lookup.call(beside, "listen")[0]), "listen() answered wrongly");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+        }, (earth, monolith) -> {
+            java.util.function.Supplier<String> heard = () -> CCPeripheralGameTests.describe(beside);
+            helper.assertTrue(beside.events.size() == 1 && beside.events.get(0).length == 2 && com.voidreclaimer.compat.cc.CCEventBridge.MONOLITH_RAISED.equals(beside.events.get(0)[0])
+                    && "vr_monolith_raised".equals(beside.events.get(0)[0]) && "top".equals(beside.events.get(0)[1]), "after it rose the computer had " + heard.get());
+
+            long now = earth.getGameTime();
+            long day = Config.MONOLITH_TRIBUTE_TICKS.get();
+            monolith.setVillage(monolith.village().nextAt(now).tributeAt(now + day));
+            VillageBuilder.tick(earth, monolith, now);
+            helper.assertTrue(beside.events.size() == 1, "a house only begun was told as built: " + heard.get());
+            VillageBuilder.tick(earth, monolith, now);
+            Village.House house = monolith.village().houses().get(0);
+            helper.assertTrue(house.finished(), "the house did not go up");
+            helper.assertTrue(beside.events.size() == 2, "after the house the computer had " + heard.get());
+            Object[] built = beside.events.get(1);
+            helper.assertTrue(built.length == 6 && "vr_house_built".equals(built[0]) && "top".equals(built[1]) && Integer.valueOf(house.corner().getX()).equals(built[2])
+                    && Integer.valueOf(house.corner().getY()).equals(built[3]) && Integer.valueOf(house.corner().getZ()).equals(built[4])
+                    && house.design().toString().equals(built[5]), "the house's event reads " + heard.get() + " for " + house);
+
+            Villagers.tick(earth, monolith, now, true);
+            helper.assertTrue(Villagers.around(earth, monolith).size() == 1, "nobody came");
+            helper.assertTrue(beside.events.size() == 3 && beside.events.get(2).length == 2 && "vr_villager_arrived".equals(beside.events.get(2)[0])
+                    && "top".equals(beside.events.get(2)[1]), "after she came the computer had " + heard.get());
+
+            TestEventListeners.NO_TRIBUTES.add(monolith.getBlockPos());
+            com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + day);
+            TestEventListeners.NO_TRIBUTES.remove(monolith.getBlockPos());
+            helper.assertTrue(held(monolith) == 0 && beside.events.size() == 3, "a tribute an addon stopped was told: " + heard.get());
+            com.voidreclaimer.monolith.Tributes.tick(earth, monolith, now + 2 * day);
+            int given = held(monolith);
+            helper.assertTrue(given > 0, "no tribute on the day");
+            helper.assertTrue(beside.events.size() == 4, "after the tribute the computer had " + heard.get());
+            Object[] tribute = beside.events.get(3);
+            int told = tribute.length == 4 && tribute[3] instanceof java.util.List<?> items
+                    ? items.stream().mapToInt(item -> item instanceof java.util.Map<?, ?> map && map.get("name") instanceof String && map.get("count") instanceof Integer count ? count : -1_000).sum()
+                    : -1;
+            helper.assertTrue("vr_tribute".equals(tribute[0]) && "top".equals(tribute[1]) && Integer.valueOf(monolith.trust()).equals(tribute[2]) && told == given,
+                    "the tribute's event reads " + heard.get() + " for " + given + " items at trust " + monolith.trust());
+            helper.assertTrue(silent.events.isEmpty(), "a computer that never listened heard " + CCPeripheralGameTests.describe(silent));
+
+            try {
+                CCPeripheralGameTests.Lookup lookup = CCPeripheralGameTests.Lookup.whole(earth, monolith.getBlockPos());
+                helper.assertTrue(Boolean.TRUE.equals(lookup.call(beside, "stopListening")[0]), "stopListening() did not answer true");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("Lua error: " + e.getMessage());
+            }
+            helper.assertTrue(com.voidreclaimer.compat.cc.ListeningComputers.count(earth, monolith.getBlockPos()) == 0, "the list was not emptied");
+            Villagers.around(earth, monolith).forEach(net.minecraft.world.entity.Entity::discard);
+            for (int slot = 0; slot < monolith.tributes().getSlots(); slot++) {
+                monolith.tributes().setStackInSlot(slot, ItemStack.EMPTY);
+            }
             clearHouse(earth, house, designOf(earth, house));
         });
     }
