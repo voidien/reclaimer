@@ -4,4 +4,5 @@ The owner's yes to idea i145 (the reviewer's idea; `docs/approved-ideas.md`, "Te
 - `BodyData.withUnread` is left out by name: replacing them is its job.
 - A third test proves the check can fail, with a stand-in record whose one bad method drops the list.
 - The Fabricator is not covered: it keeps its unread lists in the block entity's own fields, not in a value that methods rebuild.
+- It boots the game, so it is on `fastTest`'s exclude list in `build.gradle` and runs in `./gradlew test`.
 - No change to the game.
