@@ -234,6 +234,7 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A `probe_blind` and a `probe_no_casing` entry**, one per state, in the idea the Backup Core note already gave (one `/vrphoto screen` name per state).
 - **`tools/fault.py` could run a Python test** (a mode such as `py tools/art/test_art_page.py`), so the Python tools' tests are fault-checked by the same tool, restore and all, in place of the scratch script this PR used.
 - **The page could say when it was built** ("Built from 541 rows on 2026-11-12"), so the owner sees at a glance whether the page is behind the list.
+- **A `/vrphoto screen` entry per state**, as the Backup Core and Probe notes said: the Fabricator idle, waiting for room, and with an empty Grid.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -642,6 +643,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **`ProbeMenu`'s three slot starts are public.** Default taken, so the picture fills the payload, casing and coil slots by name. The other way is the numbers 0, 1 and 2 written in the picture, which a change to the menu would break without a failing test.
 - **The builder is in the repo.** Default taken: moved (i188 is in "Build it"). The copy in `~/Projects/reclaimer-scratch/artpage/` is left as it is: it builds the same page, and it is not mine to delete.
 - **The art page at https://claude.ai/artifact/TkNAvQeh65PSQAYCdrAK2s is not re-published.** Default taken: left alone, since it is the owner's page. Building it from today's list gives 541 rows; `python3 tools/art/art_page.py OUT.html` makes the file.
+- **How the made-up Fabricator looks.** Default taken: at work, as the other pictures show their widest lines: a full queue, the front job 60% done on Forge Energy (so the status column carries both its lines), the output part full, and a pickaxe on the Grid. A Fabricator that is idle, or done and waiting for room in the output ("Output full"), has no picture of its own.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4743,6 +4745,21 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 ## Known issues
 - The stub page draws what the script writes when it loads. Clicks are not run (ticking rows, the style buttons, Copy), so the commands for ticked rows are still checked through `pick_command` (the first PR's note), not as the script builds them.
 - The stub is not a browser: layout, the copy button and the saved choices (`localStorage`) are not looked at.
+
+## The Fabricator screen opens with made-up data in /vrphoto screen (2026-11-12, i072 part 3, PR D)
+- `/vrphoto screen fabricator` opens the Fabricator screen on its recipe list, and `fabricator_grid` on its Grid. They are the 17th and 18th names, over the 12th of our 14 screens, and the last screen the command could open: i072 is done. The two with no opener are the photo tool, which `/vrphoto` itself opens, and the module wheel, which closes itself unless the player holds the wheel key.
+- `FabricatorScreen.picture(menu, inventory, title, pattern, jobs, showGrid)`. The screen read the block at its menu's place in four spots; they are now two helpers, `pattern()` and `jobs()`, the only two places it reads the block, and a picture hands them its own. A per-screen `gridOn` (set from the static `grid` that remembers the last choice) is what the screen draws by, so a picture never changes which one the next real Fabricator opens as; the toggle button still does, as it always did. `QUEUE_CELLS` (three rows of three) names the nine the screen draws, which the literal 9 did in five places.
+- The picture: a queue as full as the config gives (`Queue 8/8` by default; the first try showed 9/8, a state no Fabricator can be in, since the config's range is 1 to 9), the front job 60% done on Forge Energy (36 of 60, powered, not waiting), a different result in every job with the counts a cell's corner number has to fit (a stack of 64 among them), five stacks in the output with four cells free, and on the Grid an iron pickaxe laid out (three ingots over two sticks, its name and result showing). The recipe list is the viewer's own, as the Replicator pictures show what the player really has.
+- `DebugScreensTest` (17 tests, 3 new): the numbers fill every data slot the menu has; the front job is partway, on energy and not waiting, and every number fits the 16 bits of a data slot; the queue is as full as the config gives and never more than the nine cells; and the Fabricator's reason for having no opener is gone, so the scan now fails if the opener goes.
+- Docs: the `screen` row of `docs/debug-commands.md` (a test keeps it listing every name), "Screens with made-up data" in `docs/design/ui.md`, and the (i072) line of `docs/approved-ideas.md`, which is gone.
+- Fault-checked: 8 of 8 faults caught, each by the assertion meant for it (none by a compile error): a queue that ignores the config (nine jobs for eight places), the total missing from the numbers (caught by the data-slot test and the midway test), the front job at 0%, the front job waiting for room, the powered line off, the opener gone (the scan names `FabricatorScreen`), an entry name that is not one lower-case word, and the docs row without `fabricator_grid`.
+- Seen in a game (the headless client at 427 x 240): both pictures, `gui` listing the widgets with "No overlaps" in each (the list's rows and scroll bar, the Grid's nine ghost cells, result, Make and Clear, and the eight job cells), the status column reading "Working: 60%" over "4x faster", and clicks on Make, a queue cell and the List toggle: the toggle switched the picture to the list, it stayed open each time, and the log stayed clean.
+
+## Known issues
+- The change to `FabricatorScreen` (`gridOn`, `pattern()`, `jobs()`, `picture`) is client-only logic that no unit test reaches: the client check covers it, and it was not fault-run.
+- The pictures were seen at 427 x 240 only; a smaller GUI was not tried (the screen is 248 x 224, so it already fills 240 pixels of height).
+- The recipe list is the real one, so what the picture shows changes with what the viewer carries and has unlocked.
+- The idle state, the "Output full" line and an empty Grid have no picture.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
