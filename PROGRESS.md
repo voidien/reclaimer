@@ -561,6 +561,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
   anything.
 - **The ranges of the five hold numbers (n1112l).** Closing 0.05 to 10, top speed 0.1 to 1,000, braking share 0.05 to 1, arrival 0.001 to 1 block, damping 0.5 to 64. Wide on purpose; a closing speed far above 1, or a damping far below 4, can make a ship overshoot. Say if any should be narrower.
 - **The Replicate key is Ctrl+Enter, not R.** The idea offered both; R already opens and closes the Replicator, so R on a row would make closing the screen depend on where the focus is. Say if you want another key, or a rebindable one.
+- **`quick.sh safe` is its own step; `start` does not run it.** The idea offered either. Default taken: a separate step, because making `start` move the player would change every existing check that relies on the saved place. Say "in start" to have `start` do it unless told `start WORLD keep`.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4255,6 +4256,11 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 - **What:** leaving a world now also empties the relic, wreck and ore marks on the HUD, the relic beacons in the sky, the Dust Sensor's echo and hum target, and the holo projector's ship meshes. None was cleared before: the marks went stale by game time, the beacons and meshes stayed until the next world's first payload or eight newer ships.
 - **How:** each registers with `client/ClientResets` from its static initializer; `/vrclient statics` lists twelve kinds once a holo projector has drawn a ship. **Seen in the client:** eleven listed in a world with no projector, all 0 but the dust meter. Not seen across two worlds (the headless client has one).
 - **Left of i102** (the line in `docs/approved-ideas.md`): the Leave Shell confirm, pilot and flight input state, the boot layer, the hint card, the death screen's cards, the signal map's texture.
+
+## `quick.sh safe` (i133, 2026-11-12)
+- **What:** `tools/client-test/quick.sh safe` puts the test player in creative mode at the arena scene, so a client check is not lost to whatever the copied `vrtest` world was left as. `start` itself is unchanged: checks that depend on where the world left the player keep working.
+- **Seen in the client:** creative, standing in the arena. The world keeps the game mode when it saves, and the row says so.
+- Rows in `docs/debug-commands.md` and the `client-test` skill.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
