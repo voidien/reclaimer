@@ -549,6 +549,9 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **A script hears its own `clearAutopilot()` as `vr_autopilot_done ... cleared`.** The assignment said every end. If that is noise for scripts, the default to fall back to is: told on the game bus, not queued to the computer that made the call.
 - **A renewal is not an end.** `faceDirection` or `holdPosition` given again with new numbers by the same computer tells nothing, and so does `matchVelocity` given again even when it picks another vessel. The other choice, an end whenever the numbers change, would tell `replaced` every time a script renews `holdPosition()`.
 - **A command that goes with its Helm (block broken, chunk unloaded) is still not told.** The script is not saved, so an unload ends the command silently, as before. Telling it would need the Helm's removal to tell breaking from unloading.
+- **Where `debug layers` lives (i156):** the idea called it `debug layers`; layers exist only on the client, so it is
+  `/vrphoto layers`, with the other client debug commands. Default taken: as built.
+- **Seen in the headless client (2026-11-12):** `/vrphoto layers` listed 60 layers in the log, ours, vanilla's, Create's and its addons', none hidden. A hidden layer's "(hidden)" is held by `LayerCensusTest` only.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4130,6 +4133,14 @@ CC: Tweaked is optional, and a dev run without it died on start: outside product
   does not tell them apart.
 - **Tests:** `ShipLogTest` (the words). Seen in a real GameTest run's log.
 - i020 is done and off `docs/approved-ideas.md`.
+
+## Debug: `/vrphoto layers` lists every HUD layer (i156)
+- **The command.** `/vrphoto layers` prints every HUD layer of the next frame, ours, vanilla's and other mods', numbered in
+  the order drawn, in chat and the log (`[layers]`), with "(hidden)" after one whose drawing was cancelled: by the client
+  config's `hud.hiddenLayers`, by the goggles rule at a Helm, or by another mod. The ids are the ones `hiddenLayers` takes.
+- **How.** `client/debug/LayerCensus` listens to NeoForge's layer event last of all, cancelled ones included, for one frame
+  when asked, and prints at the frame's end. It reads no private field of the game. `lines` is pure (`LayerCensusTest`).
+- `docs/debug-commands.md` lists it; `docs/design/ui.md` ("Hiding a layer") points to it.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
