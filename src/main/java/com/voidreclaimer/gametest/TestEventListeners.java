@@ -296,9 +296,16 @@ public final class TestEventListeners {
 
     /** This player's body can't push a ship. */
     public static final String NO_SHIP_PUSH = "vr_test_no_ship_push";
+    /** This entity's pushes are written down. */
+    public static final String LOG_SHIP_PUSH = "vr_test_log_ship_push";
+    /** Each push by an entity tagged {@link #LOG_SHIP_PUSH}: the pushing speed, the landing speed, and 1 for a landing. */
+    static final java.util.List<double[]> SHIP_PUSH_LOG = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @SubscribeEvent
     static void onShipPushed(com.voidreclaimer.api.event.ShipPushedEvent event) {
+        if (event.getEntity().getTags().contains(LOG_SHIP_PUSH)) {
+            SHIP_PUSH_LOG.add(new double[] {event.getSpeed().length(), event.getLandingSpeed().length(), event.isLanding() ? 1.0 : 0.0});
+        }
         event.setCanceled(event.getEntity().getTags().contains(NO_SHIP_PUSH));
     }
 
