@@ -123,7 +123,10 @@ public final class DebugReadout {
             for (int slot = 0; slot < items.getSlots(); slot++) {
                 used += items.getStackInSlot(slot).isEmpty() ? 0 : 1;
             }
-            lines.add("  items " + used + " of " + items.getSlots() + " slots used");
+            // A growing chest has every slot it can ever have; only some are open.
+            lines.add(blockEntity instanceof com.voidreclaimer.station.PagedChestMenu.Host chest
+                    ? "  items " + used + " of " + chest.chestSlots() + " open slots used, " + items.getSlots() + " in all"
+                    : "  items " + used + " of " + items.getSlots() + " slots used");
         }
         IFluidHandler fluids = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
         if (fluids != null) {
