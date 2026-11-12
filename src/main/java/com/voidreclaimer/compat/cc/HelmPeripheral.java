@@ -6,6 +6,7 @@ import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -19,6 +20,22 @@ public final class HelmPeripheral implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("helm").toString();
+    }
+
+    /**
+     * Asks for the events of this Helm's ship on the calling computer: {@code vr_ship_hit}, {@code vr_ship_crash}, {@code vr_ship_rested}
+     * and {@code vr_ship_resumed} ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or
+     * the server. A Helm that is not built into a ship hears nothing.
+     */
+    @LuaFunction
+    public final boolean listen(HelmBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.listen(block, computer);
+    }
+
+    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    @LuaFunction
+    public final boolean stopListening(HelmBlockEntity block, IComputerAccess computer) {
+        return ListeningComputers.stop(block, computer);
     }
 
     /** Whether the Helm is built into a ship. */

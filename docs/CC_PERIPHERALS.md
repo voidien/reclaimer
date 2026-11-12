@@ -179,6 +179,28 @@ A computer cannot take the stick; it can set the parking hold and the speed matc
 | `getVesselName()` | the vessel's name, or nil; while docked still the vessel's, not the station's |
 | `isDocked()` | whether a station's Docking Clamp holds the vessel |
 | `getDockedTo()` | the name of the station holding it, or nil when not docked or the station has no name |
+| `listen()`, `stopListening()` | starts and ends this computer's events from the Helm's ship (see "Events" at the top) |
+
+Events, after `listen()`, for the ship the Helm is built into (a Helm on no ship hears nothing):
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_ship_hit` | how fast the two were closing, in blocks a second; the share of the stop this ship takes, 0 to 1 (1 against the world's blocks) | the ship meets the world's blocks or another ship at 1 block a second or more. Both ships' Helms are told |
+| `vr_ship_crash` | how fast the first block was hit, in blocks a second | a hit breaks blocks of this ship. Once a tick, however many blocks go |
+| `vr_ship_rested` | none | the ship, which was moving, has come to rest |
+| `vr_ship_resumed` | none | the ship came back (its chunks loaded again) and was given the speeds it left with |
+
+```lua
+-- Sounds a redstone alarm when the ship is hit hard.
+local helm = peripheral.find("void_reclaimer:helm")
+helm.listen()
+while true do
+  local event, side, speed = os.pullEvent()
+  if event == "vr_ship_crash" or (event == "vr_ship_hit" and speed > 5) then
+    redstone.setOutput("top", true) sleep(2) redstone.setOutput("top", false)
+  end
+end
+```
 
 ## Station Core (`StationPeripheral`)
 What a player can do at the core by hand.

@@ -73,6 +73,118 @@ public final class AeronauticsGameTests {
         helper.succeed();
     }
 
+    /**
+     * CC events, PR 6: a computer listening to a Helm hears its own ship's events and no other ship's: a hit from either side with this
+     * ship's share, a crash once a tick, coming to rest, and coming back. The events are posted here as the ship layer posts them, so no
+     * collision has to be staged; what each says is the ship layer's own tests' business.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aListeningComputerHearsItsShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(197_200, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            for (int z = 0; z <= 2; z++) {
+                space.setBlock(pos.south(z), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            }
+            space.setBlock(pos.above(), com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState(), 3);
+            helper.runAfterDelay(10, () -> {
+                var gathered = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.gatherConnectedBlocks(pos, space, 64, null);
+                var ship = dev.ryanhcode.sable.api.SubLevelAssemblyHelper.assembleBlocks(space, pos, gathered.blocks(), gathered.boundingBox());
+                helper.assertTrue(ship != null, "it did not assemble: " + gathered.assemblyState());
+                ship.setName("vr_test_" + pos.getX());
+                BlockPos helm = null;
+                BlockPos hull = null;
+                for (BlockPos at : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                    if (space.getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity) {
+                        helm = at.immutable();
+                    } else if (space.getBlockState(at).is(net.minecraft.world.level.block.Blocks.IRON_BLOCK)) {
+                        hull = at.immutable();
+                    }
+                }
+                helper.assertTrue(helm != null && hull != null, "the ship has no Helm or no hull: " + helm + ", " + hull);
+                // A Helm in the world, on no ship, with a computer listening: it hears nothing of any ship.
+                BlockPos ashore = pos.east(8);
+                space.setBlock(ashore, com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState(), 3);
+                var aboard = new CCPeripheralGameTests.TestComputer("back");
+                var onShore = new CCPeripheralGameTests.TestComputer("left");
+                java.util.UUID id = ship.getUniqueId();
+                java.util.UUID stranger = java.util.UUID.randomUUID();
+                var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+                try {
+                    CCPeripheralGameTests.Lookup lookup = CCPeripheralGameTests.Lookup.whole(space, helm);
+                    helper.assertTrue(Boolean.TRUE.equals(lookup.call(aboard, "listen")[0]) && Boolean.FALSE.equals(lookup.call(aboard, "listen")[0]), "listen() answered wrongly");
+                    helper.assertTrue(Boolean.TRUE.equals(CCPeripheralGameTests.Lookup.whole(space, ashore).call(onShore, "listen")[0]), "the Helm ashore would not listen");
+
+                    bus.post(new com.voidreclaimer.api.event.ShipRestedEvent(space, stranger, Vec3.ZERO, Vec3.ZERO));
+                    helper.assertTrue(aboard.events.isEmpty(), "another ship's rest was told: " + CCPeripheralGameTests.describe(aboard));
+                    bus.post(new com.voidreclaimer.api.event.ShipRestedEvent(space, id, Vec3.ZERO, Vec3.ZERO));
+                    var resume = new com.voidreclaimer.api.event.ShipResumeEvent(space, id, Vec3.ZERO, Vec3.ZERO);
+                    resume.setCanceled(true);
+                    bus.post(resume);
+                    helper.assertTrue(aboard.events.size() == 1, "after a rest and a cancelled return: " + CCPeripheralGameTests.describe(aboard));
+                    bus.post(new com.voidreclaimer.api.event.ShipResumeEvent(space, id, Vec3.ZERO, Vec3.ZERO));
+                    // Against the world it takes the whole stop; hit by a heavier ship that takes a quarter, it takes the rest.
+                    bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, id, null, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 3.0, 10.0, Double.POSITIVE_INFINITY, 1.0));
+                    bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, stranger, id, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 4.0, 30.0, 10.0, 0.25));
+                    bus.post(new com.voidreclaimer.api.event.ShipHitEvent(space, stranger, null, Vec3.atCenterOf(pos), new Vec3(1, 0, 0), 9.0, 30.0, Double.POSITIVE_INFINITY, 1.0));
+                    // Two blocks of one hit in one tick are one event; a block that an addon keeps is none; a block of the world is nobody's.
+                    var kept = new com.voidreclaimer.api.event.ShipCrashEvent(space, hull, 7.0);
+                    kept.setCanceled(true);
+                    bus.post(kept);
+                    bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, hull, 5.0));
+                    bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, helm, 6.0));
+                    bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, ashore, 8.0));
+
+                    String heard = CCPeripheralGameTests.describe(aboard);
+                    helper.assertTrue(aboard.events.size() == 5, "the Helm's computer got " + heard);
+                    helper.assertTrue(reads(aboard.events.get(0), "vr_ship_rested") && reads(aboard.events.get(1), "vr_ship_resumed")
+                            && reads(aboard.events.get(2), "vr_ship_hit", 3.0, 1.0) && reads(aboard.events.get(3), "vr_ship_hit", 4.0, 0.75)
+                            && reads(aboard.events.get(4), "vr_ship_crash", 5.0), "the events read " + heard);
+                    helper.assertTrue(com.voidreclaimer.compat.cc.CCEventBridge.SHIP_HIT.equals(aboard.events.get(2)[0]) && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_CRASH.equals(aboard.events.get(4)[0])
+                            && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_RESTED.equals(aboard.events.get(0)[0]) && com.voidreclaimer.compat.cc.CCEventBridge.SHIP_RESUMED.equals(aboard.events.get(1)[0]), "the names changed");
+                    helper.assertTrue(onShore.events.isEmpty(), "a Helm on no ship heard " + CCPeripheralGameTests.describe(onShore));
+                    helper.assertTrue(Boolean.TRUE.equals(lookup.call(aboard, "stopListening")[0]), "stopListening() did not answer true");
+                    bus.post(new com.voidreclaimer.api.event.ShipRestedEvent(space, id, Vec3.ZERO, Vec3.ZERO));
+                    helper.assertTrue(aboard.events.size() == 5, "it heard on after it stopped listening");
+                    // The next tick, the same ship's crash is told again.
+                    BlockPos helmAt = helm;
+                    BlockPos hullAt = hull;
+                    lookup.call(aboard, "listen");
+                    helper.runAfterDelay(2, () -> {
+                        bus.post(new com.voidreclaimer.api.event.ShipCrashEvent(space, hullAt, 2.5));
+                        boolean again = aboard.events.size() == 6 && reads(aboard.events.get(5), "vr_ship_crash", 2.5);
+                        com.voidreclaimer.compat.cc.ListeningComputers.stop(space, helmAt, aboard);
+                        com.voidreclaimer.compat.cc.ListeningComputers.stop(space, ashore, onShore);
+                        space.setBlock(ashore, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        removeShip(server, space, pos);
+                        helper.assertTrue(again, "a later tick's crash read " + CCPeripheralGameTests.describe(aboard));
+                        helper.succeed();
+                    });
+                } catch (dan200.computercraft.api.lua.LuaException | RuntimeException e) {
+                    space.setBlock(ashore, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    removeShip(server, space, pos);
+                    throw e instanceof RuntimeException thrown ? thrown : new IllegalStateException("Lua error: " + e.getMessage());
+                }
+            });
+        });
+    }
+
+    /** Whether a CC event is {@code name}, from the side "back", with exactly {@code values}. */
+    private static boolean reads(Object[] event, String name, Object... values) {
+        if (event.length != values.length + 2 || !name.equals(event[0]) || !"back".equals(event[1])) {
+            return false;
+        }
+        for (int i = 0; i < values.length; i++) {
+            if (!values[i].equals(event[i + 2])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** The search finds a long ship's far end: it used to stop 8 chunks from the plot's centre, where a Helm lost its seat at a portal and a thruster went dark. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aLongShipsFarEndIsFound(GameTestHelper helper) {
