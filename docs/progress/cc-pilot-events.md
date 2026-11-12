@@ -4,6 +4,7 @@
 - This closes the loop of the "player wins" rule (PR B): a seated pilot zeroes the script's input, and `vr_pilot_left` is the script's cue to set it again.
 - Docs: `docs/CC_PERIPHERALS.md` (the Helm's event table), `docs/design/ships-and-stations.md` (the event table).
 - Test: `AeronauticsGameTests.aListeningComputerHearsItsPilot` (aero suite, X 347,000): a real test player sits and gets up; the listening computer hears one of each with the name; a computer that flies the Helm without listening hears nothing.
+- **Fault checks** (`tools/fault.py`, 2026-11-11): 4 of 4 faults caught (the wrong event name, the name left out of each, `vr_pilot_seated` not sent). `AeronauticsGameTests` passes whole.
 - **Not in this PR:** `debug helm` naming who flies (the plan put it in C, then here). `debug helm` finds its Helm through a seated player, so a Helm under a script has nobody to find it by; it needs a way to name a Helm with no pilot, which is a small design choice of its own. Left as an idea below.
 - **No reviewer agent** (rule 9): the bridge only queues; no saved data, no networking, no new extension point.
 
