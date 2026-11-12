@@ -181,7 +181,7 @@ public final class MiningLaserGameTests {
     /** A Mech and up: a Drone can't carry one. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDroneCantCarryALaser(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(189_200, 300, 0);
+        BlockPos origin = new BlockPos(189_232, 300, 0);
         NaniteGameTests.inLoadedArea(helper, origin, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             var view = Bodies.view(player);

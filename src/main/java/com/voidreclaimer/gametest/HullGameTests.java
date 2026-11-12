@@ -76,7 +76,7 @@ public class HullGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void viewportsAndGratingAreLightAndSeeThrough(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(275_804, 80, 0);
+        BlockPos pos = new BlockPos(275_940, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             double plate = mass(level, pos, ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState());
@@ -304,7 +304,7 @@ public class HullGameTests {
     /** The paints are paint only: each weighs and breaks as a Hull Plate does, in every shape, and eight plates and a dye make eight. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void paintedPlatesAreHullPlatesInColour(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(275_832, 80, 0);
+        BlockPos pos = new BlockPos(275_920, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var standard = ModBlocks.HULL.get(HullGrade.STANDARD.name());

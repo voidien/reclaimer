@@ -238,7 +238,7 @@ public final class CCPeripheralGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSolarTrackerIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(325_008, 80, 8);
+        BlockPos pos = new BlockPos(325_104, 80, 8);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             com.voidreclaimer.compat.cc.SolarTrackerPeripheral lua = new com.voidreclaimer.compat.cc.SolarTrackerPeripheral();
@@ -282,7 +282,7 @@ public final class CCPeripheralGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSteamTurbineIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(329_008, 80, 8);
+        BlockPos pos = new BlockPos(329_104, 80, 8);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             com.voidreclaimer.compat.cc.SteamTurbinePeripheral lua = new com.voidreclaimer.compat.cc.SteamTurbinePeripheral();
@@ -574,7 +574,7 @@ public final class CCPeripheralGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theRelayIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(60_400, 80, 0);
+        BlockPos pos = new BlockPos(60_432, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.RelayPeripheral();
@@ -672,7 +672,7 @@ public final class CCPeripheralGameTests {
     /** A Hull Hatch (and so a Hull Door) is a peripheral: a script opens, shuts and toggles it, but not against redstone. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHullDoorIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(275_840, 80, 0);
+        BlockPos pos = new BlockPos(276_160, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             level.setBlock(pos, ModBlocks.HULL_HATCH.get().defaultBlockState(), 3);
@@ -740,7 +740,7 @@ public final class CCPeripheralGameTests {
     /** A 2 x 2 Iris Hatch is one peripheral: its size, partway, a speed kept in range, and open and shut. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theIrisHatchIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(275_860, 80, 0);
+        BlockPos pos = new BlockPos(276_204, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             for (int x = 0; x < 2; x++) {
@@ -774,7 +774,7 @@ public final class CCPeripheralGameTests {
     /** A ship light reads its power and state, and a script switches it off and on. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theShipLightIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(275_824, 80, 0);
+        BlockPos pos = new BlockPos(276_176, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.ShipLightPeripheral();
@@ -1134,7 +1134,7 @@ public final class CCPeripheralGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theChargingPadIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(60_904, 80, 0);
+        BlockPos pos = new BlockPos(60_936, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ChargingPadPeripheral lua = new ChargingPadPeripheral();
@@ -1271,7 +1271,7 @@ public final class CCPeripheralGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHoloProjectorIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(60_900, 80, 0);
+        BlockPos pos = new BlockPos(60_868, 80, 0);
         NaniteGameTests.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HoloPeripheral lua = new HoloPeripheral();

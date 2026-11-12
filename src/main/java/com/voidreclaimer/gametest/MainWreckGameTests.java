@@ -361,7 +361,7 @@ public final class MainWreckGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aStarterPartFitsOnlyTheMainBody(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(222_400, 300, 0);
+        BlockPos origin = new BlockPos(222_432, 300, 0);
         NaniteGameTests.inEntityTickingArea(helper, origin, 1, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             Bodies.store(player, Bodies.starter());
