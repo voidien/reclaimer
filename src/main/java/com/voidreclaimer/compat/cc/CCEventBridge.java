@@ -7,13 +7,16 @@ import com.voidreclaimer.api.event.ProbeFiredEvent;
 import com.voidreclaimer.api.event.PylonChargedEvent;
 import com.voidreclaimer.api.event.RailgunArrivedEvent;
 import com.voidreclaimer.api.event.RailgunFiredEvent;
+import com.voidreclaimer.api.event.SectorRestoredEvent;
 import com.voidreclaimer.api.event.VillageHouseBuiltEvent;
 import com.voidreclaimer.api.event.VillageTributeEvent;
 import com.voidreclaimer.api.event.VillagerArrivedEvent;
+import com.voidreclaimer.terraform.SpireBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -48,6 +51,9 @@ public final class CCEventBridge {
     public static final String VILLAGER_ARRIVED = "vr_villager_arrived";
     /** A village gave its tribute: the trust it was sized by, then the items as a list of {name, count}. */
     public static final String TRIBUTE = "vr_tribute";
+
+    /** A sector of ruined Earth was restored, told to every Terraforming Spire on the planet: the sector, then how many are restored now. */
+    public static final String SECTOR_RESTORED = "vr_sector_restored";
 
     private CCEventBridge() {}
 
@@ -118,6 +124,17 @@ public final class CCEventBridge {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onTribute(VillageTributeEvent event) {
         ListeningComputers.queue(event.getLevel(), event.getMonolith(), TRIBUTE, event.getTrust(), items(event.getItems()));
+    }
+
+    /**
+     * To every Spire on the planet that a computer listens to, whichever tower restored the sector: a script watching one tower sees the
+     * planet's count move. A Spire in a chunk that is not loaded is left alone; its computer is not running either.
+     */
+    @SubscribeEvent
+    static void onSectorRestored(SectorRestoredEvent event) {
+        ServerLevel level = event.getLevel();
+        ListeningComputers.queueWhere(level, pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof SpireBlockEntity, SECTOR_RESTORED,
+                event.getSector(), event.getRestored());
     }
 
     private static List<Map<String, Object>> items(List<ItemStack> stacks) {

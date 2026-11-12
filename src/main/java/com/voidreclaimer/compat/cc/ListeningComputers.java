@@ -5,6 +5,7 @@ import dan200.computercraft.api.peripheral.NotAttachedException;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.level.Level;
@@ -78,6 +79,20 @@ public final class ListeningComputers {
             return set.isEmpty() ? null : set;
         });
         return sent[0];
+    }
+
+    /**
+     * {@link #queue} for every listened-to block of {@code level} that {@code which} picks: an event that belongs to no one block, such
+     * as a sector restored, which every Spire on the planet is told. Returns how many computers it went to.
+     */
+    public static int queueWhere(Level level, Predicate<BlockPos> which, String event, Object... values) {
+        int sent = 0;
+        for (GlobalPos place : LISTENERS.keySet()) {
+            if (place.dimension().equals(level.dimension()) && which.test(place.pos())) {
+                sent += queue(level, place.pos(), event, values);
+            }
+        }
+        return sent;
     }
 
     /** How many computers are listening to the block at {@code pos}, counting any not yet found gone. */
