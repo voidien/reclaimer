@@ -1,8 +1,12 @@
 package com.voidreclaimer.client.debug;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.screen.ArtificialMassScreen;
+import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
 import com.voidreclaimer.client.screen.ShellPickerScreen;
+import com.voidreclaimer.client.screen.StationAnchorScreen;
+import com.voidreclaimer.client.screen.StationCoreScreen;
 import com.voidreclaimer.link.ShellRow;
 import com.voidreclaimer.monolith.MonolithBlockEntity;
 import com.voidreclaimer.monolith.MonolithMenu;
@@ -10,6 +14,17 @@ import com.voidreclaimer.network.ShellListPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.relic.Archives;
+import com.voidreclaimer.space.GravityMode;
+import com.voidreclaimer.station.AnchorRules;
+import com.voidreclaimer.station.ArtificialMassBlock;
+import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import com.voidreclaimer.station.ArtificialMassMenu;
+import com.voidreclaimer.station.GravityGeneratorBlock;
+import com.voidreclaimer.station.GravityGeneratorBlockEntity;
+import com.voidreclaimer.station.GravityGeneratorMenu;
+import com.voidreclaimer.station.PagedChestMenu;
+import com.voidreclaimer.station.StationAnchorMenu;
+import com.voidreclaimer.station.StationCoreMenu;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,8 +34,12 @@ import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -42,7 +61,14 @@ public final class DebugScreens {
     public static final List<Entry> ENTRIES = List.of(
             new Entry("shell_picker", "the Uplink Seat's list: eleven shells over two pages, ready, out of range, a wreck, an old copy and another dimension",
                     DebugScreens::shellPicker),
-            new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive", DebugScreens::monolith));
+            new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive", DebugScreens::monolith),
+            new Entry("station_core", "the Station Core's chest on its last page: 512 slots over 19 pages, a long name and a closed slot that still holds something",
+                    DebugScreens::stationCore),
+            new Entry("station_anchor", "the Station Anchor holding, with a nine-digit reserve, a long name and a closed slot that still holds something",
+                    DebugScreens::stationAnchor),
+            new Entry("gravity_generator", "a Gravity Generator with a box field at the largest size and full push strength", mc -> gravityGenerator(mc, true)),
+            new Entry("gravity_sphere", "a Gravity Generator pulling to itself: a sphere, its shape button locked", mc -> gravityGenerator(mc, false)),
+            new Entry("artificial_mass", "an Artificial Mass block at 65%, gravity here and the face it pulls toward", DebugScreens::artificialMass));
 
     private DebugScreens() {}
 
@@ -118,9 +144,7 @@ public final class DebugScreens {
 
     private static Screen monolith(Minecraft mc) {
         MonolithMenu menu = new MonolithMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
-        for (int[] number : MONOLITH_NUMBERS) {
-            menu.setData(number[0], number[1]);
-        }
+        setNumbers(menu, MONOLITH_NUMBERS);
         ItemStack[] tributes = {new ItemStack(Items.EMERALD, 64), new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.BREAD, 16),
                 new ItemStack(Items.IRON_INGOT, 32), new ItemStack(Items.WHEAT, 3)};
         for (int slot = 0; slot < tributes.length && slot < MonolithBlockEntity.SLOTS; slot++) {
@@ -128,6 +152,94 @@ public final class DebugScreens {
         }
         menu.getSlot(menu.slots.size() - 1).set(new ItemStack(ModItems.DATA_CORE.get()));
         return new MonolithScreen(menu, mc.player.getInventory(), ModBlocks.DATA_MONOLITH.get().getName());
+    }
+
+    /** A station's name long enough to be cut: the screens fit a player's own name to the room beside their buttons. */
+    private static final String STATION_NAME = "Hadar Deep Orbital Foundry Complex";
+    /** The widest a chest can grow: a Core's 512 slots (the config's largest) on 19 pages of 27, the last page open for 26 of them. */
+    static final int CORE_SLOTS = 512;
+    /** An Anchor's reserve and capacity: the config lets the capacity reach nine digits, which is what the line has to carry. */
+    static final int ANCHOR_RESERVE = 98_765_432;
+    static final int ANCHOR_CAPACITY = 100_000_000;
+    static final int ANCHOR_SLOTS = 128;
+    static final int ANCHOR_UPKEEP = 1234;
+    static final int ANCHOR_MAX_BLOCKS = 4096;
+
+    /** A Core's numbers as its menu's client side holds them: the chest on the last page. */
+    static final int[][] STATION_CORE_NUMBERS = {
+            {PagedChestMenu.PAGE, PagedChestMenu.pages(CORE_SLOTS, 0) - 1}, {PagedChestMenu.OPEN, CORE_SLOTS},
+            {PagedChestMenu.PAGES, PagedChestMenu.pages(CORE_SLOTS, 0)}};
+
+    /** An Anchor's: the same paging for its own chest, then the reserve, what it is doing and its switch. Two halves for what is over 16 bits. */
+    static final int[][] STATION_ANCHOR_NUMBERS = {
+            {PagedChestMenu.PAGE, PagedChestMenu.pages(ANCHOR_SLOTS, 0) - 1}, {PagedChestMenu.OPEN, ANCHOR_SLOTS},
+            {PagedChestMenu.PAGES, PagedChestMenu.pages(ANCHOR_SLOTS, 0)},
+            {StationAnchorMenu.RESERVE_LOW, StationAnchorMenu.low(ANCHOR_RESERVE)}, {StationAnchorMenu.RESERVE_HIGH, StationAnchorMenu.high(ANCHOR_RESERVE)},
+            {StationAnchorMenu.CAPACITY_LOW, StationAnchorMenu.low(ANCHOR_CAPACITY)}, {StationAnchorMenu.CAPACITY_HIGH, StationAnchorMenu.high(ANCHOR_CAPACITY)},
+            {StationAnchorMenu.UPKEEP, ANCHOR_UPKEEP}, {StationAnchorMenu.STATE, AnchorRules.HOLDING},
+            {StationAnchorMenu.MAX_LOW, StationAnchorMenu.low(ANCHOR_MAX_BLOCKS)}, {StationAnchorMenu.MAX_HIGH, StationAnchorMenu.high(ANCHOR_MAX_BLOCKS)},
+            {StationAnchorMenu.SWITCH, 1}};
+
+    private static void setNumbers(AbstractContainerMenu menu, int[][] numbers) {
+        for (int[] number : numbers) {
+            menu.setData(number[0], number[1]);
+        }
+    }
+
+    /** Some stacks into the chest's first {@code count} slots, so the slot frames show with things in them, and one into {@code closed}, a closed slot. */
+    private static void stock(PagedChestMenu menu, int count, int closed) {
+        ItemStack[] pool = {new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.COPPER_INGOT, 48), new ItemStack(Items.REDSTONE, 37),
+                new ItemStack(ModItems.DATA_SHARD.get(), 12), new ItemStack(Items.OAK_LOG, 7), new ItemStack(Items.BREAD, 1)};
+        for (int slot = 0; slot < count; slot++) {
+            menu.getSlot(slot).set(pool[slot % pool.length].copy());
+        }
+        menu.getSlot(closed).set(new ItemStack(Items.GOLD_INGOT, 5));
+    }
+
+    private static Screen stationCore(Minecraft mc) {
+        StationCoreMenu menu = new StationCoreMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, STATION_CORE_NUMBERS);
+        // The last page of 512: 26 slots open, the 27th closed.
+        stock(menu, 14, PagedChestMenu.PAGE_SLOTS - 1);
+        return new StationCoreScreen(menu, mc.player.getInventory(), Component.literal(STATION_NAME));
+    }
+
+    private static Screen stationAnchor(Minecraft mc) {
+        StationAnchorMenu menu = new StationAnchorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        setNumbers(menu, STATION_ANCHOR_NUMBERS);
+        // The last page of 128: 20 slots open, the rest closed.
+        stock(menu, 10, 22);
+        return new StationAnchorScreen(menu, mc.player.getInventory(), Component.literal(STATION_NAME));
+    }
+
+    /** A generator that stands in no world, set the way the picture wants it: the screen is shown it in place of one at the menu's place. */
+    private static Screen gravityGenerator(Minecraft mc, boolean box) {
+        GravityGeneratorBlockEntity generator = new GravityGeneratorBlockEntity(BlockPos.ZERO,
+                ModBlocks.GRAVITY_GENERATOR.get().defaultBlockState().setValue(GravityGeneratorBlock.LIT, true));
+        generator.setMode(box ? GravityMode.PLANE : GravityMode.POINT);
+        generator.setBoxShape(box);
+        int largest = GravityGeneratorBlockEntity.maxRadius();
+        generator.setBox(largest, largest, largest);
+        generator.setRadius(largest);
+        generator.setStrength(-1.0);
+        generator.energy().receiveEnergy(generator.energyCapacity(), false);
+        GravityGeneratorMenu menu = new GravityGeneratorMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return GravityGeneratorScreen.picture(menu, mc.player.getInventory(), ModBlocks.GRAVITY_GENERATOR.get().getName(), generator);
+    }
+
+    private static Screen artificialMass(Minecraft mc) {
+        ArtificialMassBlockEntity mass = new ArtificialMassBlockEntity(BlockPos.ZERO,
+                ModBlocks.ARTIFICIAL_MASS.get().defaultBlockState().setValue(ArtificialMassBlock.LIT, true));
+        mass.setMass(0.65);
+        mass.energy().receiveEnergy(mass.energyCapacity() * 3 / 4, false);
+        // The gravity where it stands and which way it pulls reach a client in the update tag, as the server sends them.
+        HolderLookup.Provider registries = mc.level.registryAccess();
+        CompoundTag tag = mass.saveCustomOnly(registries);
+        tag.putInt(ArtificialMassBlockEntity.GRAVITY, 100);
+        tag.putInt(ArtificialMassBlockEntity.PULL_FACE, Direction.SOUTH.get3DDataValue());
+        mass.loadWithComponents(tag, registries);
+        ArtificialMassMenu menu = new ArtificialMassMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
+        return ArtificialMassScreen.picture(menu, mc.player.getInventory(), ModBlocks.ARTIFICIAL_MASS.get().getName(), mass);
     }
 
     /** What the server writes after a block's menu opens: where the block is, which a client menu reads and a made-up one does not use. */
