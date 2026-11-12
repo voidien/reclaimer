@@ -4324,6 +4324,9 @@ Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` 
 ## Full CI on faa391d4 (2026-11-12)
 - `tools/ci-local.sh` on `main` at faa391d4: green in 1158 s, on the Omen. `HANDOFF.md` has the line and the counter is back at 0.
 
+## The rule for agents' models (2026-11-12)
+- The owner's rule, in `HANDOFF.md` under the standing rules: every agent, reviewers included, runs on Opus at high effort; only a hard issue may be escalated to Fable 5.2 at medium effort.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
