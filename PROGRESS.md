@@ -84,6 +84,10 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **`/void_reclaimer debug cc events`**: a debug command that lists which blocks have listening computers and queues a test event on one. Why: CC events can otherwise only be seen by building a computer, writing a script and making the block's moment happen; the list would show at once whether `listen()` took.
 - **Landing facts in the hold readout** (the reviewer's): the speed brought in, the ticks in the air and the last landing (speed, the part that pushed, woke or not) in `debug hold`. Drives through a gap or a face change would show at once.
 - **A GameTest for the gap drive** (the reviewer's): two stacked fields on one deck with a gap; a cow walks off the upper ledge again and again and the deck must not gain speed.
+- An event that lets an addon change what a stop costs (armour, a better Anchor), beside the two told-only events.
+- A `debug anchor` readout: the reserve, the last stop's cost, the FE paid in the last second and how far the station has shifted since it took hold.
+- (the reviewer) CC events for the Anchor, `vr_anchor_held` and `vr_anchor_let_go` through `listen()`, as the Railgun just got: a script could sound an alarm when the reserve runs dry.
+- (the reviewer) A broken Anchor keeps its charge on the item, as it keeps its name; breaking a full one now loses up to 100,000 FE.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -396,6 +400,12 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **A pulse in an unloaded chunk holds its sector until you go back to it.** The pulse does not run while its chunk is unloaded, so a second tower in that sector waits (its charge held, nothing paid) until the first tower's chunk loads and its pulse finishes. Default taken: hold, as you asked ("a pulsing tower in an unloaded chunk still holds its sector"). The alternatives: let the claim lapse after a time, or keep a pulsing tower's chunks loaded so the pulse always finishes.
 - **Should a landing that only wakes the ship post an event? (2026-11-11)** Default taken alone: no; `ShipPushedEvent` is posted only when something pushes. The other way: post it with a zero push and the full landing speed, so an addon can react to any deck impact (a thud, deck damage).
 - **Two fields with a gap on one ship still make a ledge drive (2026-11-11).** Default taken alone: left as it is, since it needs a ship built for it. The fix is known (carry the speed brought in across a new hold on the same ship).
+- **The Anchor's four numbers are mine:** reserve 100,000 FE, upkeep 10 FE a tick (a full reserve holds for about 8 minutes with nothing coming in), 10 FE for each unit of a hit's energy (a 100-mass deck stopped from 2 blocks a second: 2,020 FE), and over the block limit the upkeep times one plus four times the share over (twice the limit: five times). Default: keep them as placeholders until you have tried it.
+- **A held station still shifts a little under a hit** (one physics step of the hit's speed, 0.05 blocks in the test) and is not put back. Default: leave it; putting it back means teleporting the ship each step.
+- **Thrusters on a held station drain the reserve** instead of moving it. Default: leave it; the switch is how you fly a station.
+- **What a steady push costs a held station.** By energy, as you answered for hits, a steady push is nearly free (see the known issues). The other way is to price by the push itself (mass times the speed taken away), which costs the same however the steps fall and makes a thruster a real drain. Default: by energy, with the small parts carried over.
+- **An Anchor on a ship that is no station of its own** (a Helm ship, a docked visitor) holds that ship too. Default: leave it, since the switch lets it go; the other way is to hold only the station the Anchor assembled.
+- **Two Anchors on one station each pay the full upkeep.** Default: leave it; the other way is to share one upkeep.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3048,6 +3058,66 @@ The owner's answer on the running decisions page to the ledge drive: "While a bo
 
 ## Tools: the folding ship's copy of the body is cleaned up (2026-11-12)
 The first landing with the body copy (2aed1922) ended with "kept: unbound variable": the exit trap named a local that was gone by then, so the copy stayed in the temp directory. The landing itself was whole. The trap now carries the path, and `tools/test_ship.sh` fails on that message.
+
+## Station Anchor A2, part one: the reserve and the hold (2026-11-12)
+The owner's go of 2026-11-12 ("Go, all three"), from the answers of 2026-11-05. The Station Anchor now runs on Forge Energy and holds its station still.
+
+- **Reserve:** `StationAnchorBlockEntity` takes FE on any face (the energy capability, `MachineSetup`), up to `station.anchorFeBuffer` (100,000); nothing comes out. Saved with its switch and the station it holds.
+- **Hold:** `station/AnchorHold`, a new step of the ship layer after `MassPull` and before the speed limit. An Anchor that is assembled, switched to hold and charged takes its station's speeds away after every physics step and tells the keeper (`ShipKeeper.letRest`). Each stop costs by the motion's energy (`AnchorRules.energy`, `cost`: `station.anchorFePerEnergy`, 10 FE a unit, rounded down, the part dropped carried to the station's next stop, so a steady push is paid for bit by bit). A reserve that can't pay pays what it has, and the station keeps the speed of the energy left (`AnchorRules.left`). Empty, it drifts; charged again, it takes hold on its own.
+- **Upkeep:** `station.anchorFeUpkeep` (10 FE a tick) while it holds, times one plus `station.anchorOverDrain` (4) times the share over `station.anchorMaxBlocks`.
+- **Switch:** hold or drift, on by default; only CC can turn it until the screen lands (`getHold`, `setHold`; also `getEnergy`, `getEnergyCapacity`, `getEnergyUse`, `isHolding`).
+- **Events:** `ShipAnchoredEvent` and `ShipLetGoEvent` (`isEmpty`), told only, posted through `ShipEvents.ask` (now public). A broken Anchor, or a station set down, lets go as the block goes (`StationAnchorBlock.onRemove`).
+- **Tests:** `AnchorRulesTest`; `AnchorHoldGameTests.aChargedAnchorHoldsItsStationStill` and `anAnchorGivesWayToAHitItsReserveCannotPay` (X 5_200 and 5_400), fault-checked four ways: no stop, no give-way, no payment, no let-go event; and `aSteadyPushIsPaidForBitByBit` (X 5_600), fault-checked by dropping the carried part. The CC and save tests cover the new functions and fields.
+- **Review (the reviewer agent, once):** nine findings, seven fixed here. A broken Anchor's let-go no longer swallows another Anchor's on the same station (the memory is by the Anchor's own id, and ends when that Anchor takes hold again). A stop's cost under one FE is carried, not dropped: a steady push under about 1.8 blocks a second squared on the test deck was held for nothing. A listener that switches or breaks the Anchor as it takes hold is obeyed in that step. The upkeep reads only the cached block count (it built the station's name every tick). A reserve over a buffer made smaller in the config is cut to it. Energy that is no number costs nothing and energy without end is never free. The events' docs say where they really come from.
+- **Measured:** a deck of 25 iron blocks and the Anchor has a mass of 101, so a stop from 2 blocks a second costs 2,020 FE; a hit moved the held deck 0.05 blocks before it was stopped.
+
+## Known issues: Station Anchor A2, the hold
+- A held station is stopped after the physics step that moved it, so each hit shifts it by one step of the hit's speed, and it is never put back where it was.
+- Thrusters firing on a held station burn its reserve, but little: a stop costs by energy, and a steady push arrives in small steps (a push of 1 block a second squared on a 100-mass deck: about 12 FE a second, beside 200 of upkeep), and the price changes with how many physics steps a tick has.
+- An Anchor built into any ship holds it, not only a station it assembled itself (a Helm ship with a charged Anchor aboard stands still).
+- If Sable unloads the Anchor's own chunk while its ship stays loaded, the hold ends with no let-go event (not seen; Sable's side was not read).
+- The reserve, the switch and whether it holds show only through CC until the screen (part three); the goggles say nothing of them yet.
+- No restart test: the reserve and switch are covered by the save test only.
+- No test of a broken Anchor's let-go, of a station set down, of two Anchors on one station, or of the upkeep over the block limit in the game (the unit test covers the number).
+
+## CC events, PR 3: the Probe Launcher and the Launch Controller (CC track, item 1)
+- **`vr_probe_fired`** goes to the computers listening to a Probe Launcher: the target's x, y and z, then the payload as `{name, count}`. `ProbeFiredEvent` comes before the shot and can be cancelled, so the bridge hears it at the lowest priority, as it does the railgun's.
+- **`vr_launch`** goes to the computers listening to a Launch Controller: the payload as `{name, count}`, then the satellites and the trusses it counted for. Heard at the lowest priority, so the counts are what the listeners left (`MassDriverLaunchEvent` lets them change). A cancelled launch still uses its payload and raises the controller's launches, so it is sent too (`receiveCanceled`), with both counts 0.
+- `listen()` and `stopListening()` on `ProbeLauncherPeripheral` and, for the Launch Controller, on `DysonPeripheral`.
+- `CCPeripheralGameTests.TestComputer` and `describe` are open to the package, so a test can stand with its block's rig.
+- Docs: `docs/CC_PERIPHERALS.md` (both blocks' functions and events), `docs/design/ships-and-stations.md` (the "Done, PR 3" line).
+- Tests: GameTests `CCPeripheralGameTests.aListeningComputerHearsAProbeFired` (a refused shot queues nothing; a real shot gives one event with the target and the drone shell) and `LaunchComplexGameTests.aListeningComputerHearsALaunch` (one truss launched gives one event reading 0 satellites, 1 truss).
+- **Not tested:** the two zeros of a cancelled launch (the test listener cancels by the controller's x, which `cancelledLaunchStillUsesThePayload` owns).
+- **In-game check still to do** (needs the client): a real computer on each block.
+- **Fault checks (`tools/fault.py`), each caught by its test:** the probe's handler at the highest priority (it then tells of a refused shot); the target's x sent as 0; the Probe Launcher's `listen` answering `false`; the trusses sent as 0; the launch queued one block above the controller; the Launch Controller's `listen` answering `false`.
+- `CCPeripheralGameTests`, `LaunchComplexGameTests` and `ProbeLauncherGameTests` pass whole.
+- **No reviewer agent** (rule 9): no saved data, no networking and no new extension point.
+
+## CC events, PR 2: the Cargo Railgun and its Catcher (CC track, item 1)
+- **`vr_railgun_fired`** goes to the computers listening to a Cargo Railgun: its Catcher's x, y and z, then how many stacks went. `RailgunFiredEvent` fires before the shot and can be cancelled, and nothing else stops the shot after it, so `CCEventBridge` hears it at the lowest priority, where a cancelled one never comes. A listener that cancels at the lowest priority after ours would still make a false event; none of ours does.
+- **`vr_railgun_arrived`** goes to the computers listening to the Railgun Catcher a crate was sent to: `true` if it was caught, `false` if it came down beside the Catcher or was knocked off course on the way (`RailgunFlights.adrift` posts the same event).
+- **API addition:** `RailgunArrivedEvent.catcher()`, the block the crate was sent to. `place()` is a point in the world (a ship's centre when the Catcher is on a ship), which does not name the block. The constructor gained the argument; only `RailgunFlights` makes the event. `docs/design/extension-points.md` says so.
+- **`ListeningComputers.listen(BlockEntity, computer)` and `stop(BlockEntity, computer)`:** what every source's `listen()` and `stopListening()` answer. `FabricatorPeripheral` uses them now, and `RailgunPeripheral` has both functions for either end (`RailgunEnd`).
+- Docs: `docs/CC_PERIPHERALS.md` (the railgun's two functions, its events and a dispatcher script), `docs/design/ships-and-stations.md` (the "Done, PR 2" line).
+- Tests: GameTest `CCPeripheralGameTests.listeningComputersHearARailgunShotAndItsArrival`: a shot the test listener refuses queues nothing; a real shot gives the railgun's computer one `vr_railgun_fired` with the Catcher's place and 2 stacks; the Catcher's computer gets one `vr_railgun_arrived` with `true` when the crate is caught; neither hears the other's event, and a computer that never listened hears nothing.
+- **In-game check still to do** (needs the client): the dispatcher script on a real computer.
+- **Not tested:** the `false` a Catcher is told for a crate knocked off course (it needs a storm to cross the flight); the handler is the same one line.
+- **Fault checks (`tools/fault.py`), each caught by the test:** the bridge hearing `RailgunFiredEvent` at the highest priority (it then tells of a refused shot); the stacks sent as 0; `caught` sent as `false`; the event's catcher as `BlockPos.ZERO`; `listen` answering `false`.
+- `CCPeripheralGameTests` and the Railgun classes pass whole (49 tests).
+- **No reviewer agent** (rule 9): no saved data, no networking and no new extension point; the one API change is a getter added to an existing event.
+
+## CC events, PR 4: the Shield Pylon and the Data Monolith (CC track, item 1)
+- **`vr_pylon_charged`** goes to the computers listening to a Climate Shield pylon, once, when its charge is full. No values.
+- **The Data Monolith's four events**, to the computers listening to it: `vr_monolith_raised` (no values) when its shape is filled; `vr_house_built` (the house's corner x, y and z, then its design's id) for each house finished, a repair included; `vr_villager_arrived` (no values) for each survivor who comes; `vr_tribute` (the trust it was sized by, then the items as a list of `{name, count}`) for each tribute.
+- `VillageTributeEvent` can be cancelled and its listeners may change the items, so `CCEventBridge` hears it at the lowest priority: a stopped tribute sends nothing, and the items are what the listeners left. They are what the village gave; what the Monolith's slots had no room for stayed in the village, and the event does not say how much fitted.
+- `listen()` and `stopListening()` on `PylonPeripheral` and `MonolithPeripheral`. A doc comment in `PylonPeripheral` that had slipped onto the wrong function is back on `isRaised`.
+- `MonolithGameTests.villageAt` takes an optional step run when the Monolith's block stands, before it rises, so a test can listen in time for `vr_monolith_raised`.
+- Docs: `docs/CC_PERIPHERALS.md` (both blocks' functions and events, and a script that empties the Monolith on each tribute), `docs/design/ships-and-stations.md` (the "Done, PR 4" line).
+- Tests: GameTests `ClimateShieldGameTests.aListeningComputerHearsAPylonCharged` (nothing after one tick's charge, one event when full) and `MonolithGameTests.aListeningComputerHearsItsVillage` (the four events in order with their values; a house only begun and a tribute the test listener stops tell nothing; a computer that never listened hears nothing).
+- **In-game check still to do** (needs the client): a real computer on each block.
+- **No reviewer agent** (rule 9): no saved data, no networking, no new extension point.
+- **Fault checks (`tools/fault.py`), each caught by its test:** the pylon's event queued one block above it; the pylon's `listen` answering `false`; the Monolith's rise queued one block above; the house's design sent as an empty string; the villager's arrival queued one block above; the tribute's handler at the highest priority (it then tells of a stopped tribute); the tribute's items sent empty.
+- `ClimateShieldGameTests`, `MonolithGameTests` and `CCPeripheralGameTests` pass whole.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
