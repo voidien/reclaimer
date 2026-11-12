@@ -611,7 +611,7 @@ public final class AeronauticsGameTests {
                     // Beyond the range is held to it.
                     scriptInput(helper, helm, computer, 7, 0, 0, 0, 0, 0);
                     var said = peripheral.getInput(helm);
-                    helper.assertTrue(said != null && said.get("surge").equals(1.0) && said.get("yaw").equals(0.0) && said.get("dampener").equals(true), "getInput says " + said);
+                    helper.assertTrue(said != null && said.get("surge").equals(1.0) && said.get("yaw").equals(0.0) && said.get("dampener").equals(true) && said.get("rcsLock").equals(true), "getInput says " + said);
                     Vec3 first = shipPosition(server, space, pos);
                     helper.runAfterDelay(SAMPLE_TICKS, () -> {
                         Vec3 second = shipPosition(server, space, pos);
@@ -626,6 +626,13 @@ public final class AeronauticsGameTests {
                         // Another computer takes the Helm, with its own dampener; the first no longer flies and cannot let go for it.
                         peripheral.setDampener(helm, other, false);
                         var taken = peripheral.getInput(helm);
+                        // Its RCS lock is its own to set too, and neither hold touches the other or an axis.
+                        peripheral.setRcsLock(helm, other, false);
+                        var unlocked = peripheral.getInput(helm);
+                        peripheral.setDampener(helm, other, true);
+                        var both = peripheral.getInput(helm);
+                        boolean holds = unlocked.get("rcsLock").equals(false) && unlocked.get("dampener").equals(false) && both.get("rcsLock").equals(false)
+                                && both.get("dampener").equals(true) && both.get("surge").equals(0.0);
                         boolean others = peripheral.hasControl(helm, other) && !peripheral.hasControl(helm, computer) && !peripheral.clearInput(helm, computer);
                         boolean letGo = peripheral.clearInput(helm, other) && peripheral.getInput(helm) == null && !peripheral.hasControl(helm, other);
                         helper.runAfterDelay(3, () -> {
@@ -639,8 +646,10 @@ public final class AeronauticsGameTests {
                                 helper.fail("all of surge opened the stern engine to " + full);
                             } else if (refused == null || !refused.contains("#1")) {
                                 helper.fail("not a number was taken: " + refused);
-                            } else if (taken == null || !taken.get("surge").equals(0.0) || !taken.get("dampener").equals(false) || !others) {
+                            } else if (taken == null || !taken.get("surge").equals(0.0) || !taken.get("dampener").equals(false) || !taken.get("rcsLock").equals(true) || !others) {
                                 helper.fail("a second computer did not take the Helm: " + taken + ", " + others);
+                            } else if (!holds) {
+                                helper.fail("the script's two holds read " + unlocked + ", then " + both);
                             } else if (!letGo) {
                                 helper.fail("clearInput did not empty the Helm");
                             } else if (after != 0.0) {

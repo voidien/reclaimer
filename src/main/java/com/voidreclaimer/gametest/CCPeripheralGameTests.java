@@ -1345,7 +1345,7 @@ public final class CCPeripheralGameTests {
             HelmBlockEntity helm = place(level, pos, ModBlocks.HELM.get(), HelmBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Helm", "isOnShip", "getPilot", "getThrusterCount", "getTranslation", "getRotation", "getSupplies",
                     "getVelocity", "getSpin", "getAttitude", "getVesselName", "isDocked", "getDockedTo", "getApproach", "isParked", "setParked", "getMatchedVessel", "matchNearestVessel", "clearMatchedVessel",
-                    "setInput", "setDampener", "clearInput", "getInput", "hasControl");
+                    "setInput", "setDampener", "setRcsLock", "clearInput", "getInput", "hasControl");
             helper.assertTrue(!lua.isOnShip(helm) && lua.getPilot(helm) == null && lua.getThrusterCount(helm) == 0, "a Helm in the world reads as a ship");
             helper.assertTrue(lua.getApproach(helm) == null, "a Helm in the world sees a clamp");
             helper.assertTrue(lua.getVesselName(helm) == null && !lua.isDocked(helm) && lua.getDockedTo(helm) == null, "a Helm in the world names a vessel");

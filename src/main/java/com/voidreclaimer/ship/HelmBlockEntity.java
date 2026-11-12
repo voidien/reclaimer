@@ -76,8 +76,6 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** What a parked Helm holds with: the dampener and the RCS lock, steered by nothing. */
     private static final FlightSettings PARKED = new FlightSettings(true, false, true, false);
     private static final String PARKED_TAG = "parked";
-    /** What a script flies with when it turned its dampener off: the RCS lock alone. With it on, a script's settings are {@link #PARKED}. */
-    private static final FlightSettings SCRIPT_FREE = new FlightSettings(false, false, true, false);
     private static final RawAnimation SIT = RawAnimation.begin().thenPlayAndHold("animation.void_reclaimer.helm." + SIT_ANIMATION);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -98,11 +96,21 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     @Nullable
     private java.util.UUID matched;
     /**
-     * The script flying this Helm (server only, not saved), or null: a computer's six axes and its dampener, used only while nobody sits
-     * here and no clamp holds the vessel. {@code computer} is whatever the computer side knows its computer by, compared with
+     * The script flying this Helm (server only, not saved), or null: a computer's six axes, its dampener and its RCS lock, used only
+     * while nobody sits here and no clamp holds the vessel. Both holds are on for a computer new to the Helm. {@code computer} is whatever the computer side knows its computer by, compared with
      * {@code equals}; this class learns nothing more of it.
      */
-    public record Script(Object computer, PilotAxes axes, boolean dampener) {}
+    public record Script(Object computer, PilotAxes axes, boolean dampener, boolean rcsLock) {
+        /** {@code computer} new to a Helm: no axis touched, both holds on. */
+        static Script fresh(Object computer) {
+            return new Script(computer, PilotAxes.NONE, true, true);
+        }
+
+        /** What the steering is told for this script: its two holds, and never aim steering or creative thrusters. */
+        FlightSettings settings() {
+            return new FlightSettings(dampener, false, rcsLock, false);
+        }
+    }
 
     @Nullable
     private Script script;
@@ -292,16 +300,30 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     }
 
     /**
-     * {@code computer} takes this Helm with these axes, in place of any other script. Its dampener stays as it set it, and is on for a
-     * computer new to the Helm. While a pilot sits or a clamp holds the vessel the axes are not kept ({@link #scriptFlies}).
+     * {@code computer} takes this Helm with these axes, in place of any other script. Its dampener and RCS lock stay as it set them,
+     * and are on for a computer new to the Helm. While a pilot sits or a clamp holds the vessel the axes are not kept
+     * ({@link #scriptFlies}).
      */
     public void scriptInput(Object computer, PilotAxes axes) {
-        script = new Script(computer, scriptCanFly() ? axes : PilotAxes.NONE, script == null || !script.computer().equals(computer) || script.dampener());
+        Script mine = scriptOf(computer);
+        script = new Script(computer, scriptCanFly() ? axes : PilotAxes.NONE, mine.dampener(), mine.rcsLock());
     }
 
     /** {@code computer} sets its dampener, taking this Helm (with no axis touched) if it was not its script already. */
     public void scriptDampener(Object computer, boolean dampener) {
-        script = new Script(computer, script != null && script.computer().equals(computer) ? script.axes() : PilotAxes.NONE, dampener);
+        Script mine = scriptOf(computer);
+        script = new Script(computer, mine.axes(), dampener, mine.rcsLock());
+    }
+
+    /** {@code computer} sets its RCS lock, taking this Helm (with no axis touched) if it was not its script already. */
+    public void scriptRcsLock(Object computer, boolean rcsLock) {
+        Script mine = scriptOf(computer);
+        script = new Script(computer, mine.axes(), mine.dampener(), rcsLock);
+    }
+
+    /** What {@code computer} has set at this Helm, or what a computer new to it starts with. */
+    private Script scriptOf(Object computer) {
+        return script != null && script.computer().equals(computer) ? script : Script.fresh(computer);
     }
 
     /** {@code computer} lets go of this Helm: true if it was its script. The Helm is then empty, or parked. */
@@ -501,7 +523,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // A script's input is not kept while it cannot fly: the vessel must not lurch under an old order when the pilot gets up or the
         // clamp lets go. The script is still the Helm's, and sets its input again.
         if (helm.script != null && helm.script.axes().isActive() && !helm.scriptCanFly()) {
-            helm.script = new Script(helm.script.computer(), PilotAxes.NONE, helm.script.dampener());
+            helm.script = new Script(helm.script.computer(), PilotAxes.NONE, helm.script.dampener(), helm.script.rcsLock());
         }
         // A script flies an empty Helm as a pilot would, with its own six axes; the parking hold is for a Helm with neither.
         Script script = ship != null && helm.scriptCanFly() ? helm.script : null;
@@ -560,7 +582,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             toShip.transform(body.getLinearVelocity(velocity));
             toShip.transform(body.getAngularVelocity(spin));
         }
-        FlightSettings settings = parking ? PARKED : script != null ? (script.dampener() ? PARKED : SCRIPT_FREE) : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
+        FlightSettings settings = parking ? PARKED : script != null ? script.settings() : pilot instanceof ServerPlayer p ? p.getData(ModAttachments.FLIGHT_SETTINGS) : FlightSettings.DEFAULT;
         // Holding the ship still. The holds stop pushing inside their dead band, and Sable's sleep used to stop what was left; the
         // ship layer keeps a sleeping slow ship moving, and its corrector keeps a drifting one awake. So the keeper is told this
         // one rests, and each axis slower than the take-off band has its drift taken off here, as far as the ship's working

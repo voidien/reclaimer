@@ -180,9 +180,10 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `isDocked()` | whether a station's Docking Clamp holds the vessel |
 | `getDockedTo()` | the name of the station holding it, or nil when not docked or the station has no name |
 | `setInput(surge, sway, heave, roll, pitch, yaw)` | flies the vessel: each axis from -1 to 1 (a value outside is held to the range; not a number is an error). Positive is forward, right, up, roll right, nose up, turn left. This computer becomes the Helm's script, in place of any other, and the input stands until it sets another or lets go |
-| `setDampener(on)` | the script's dampener: on, the Helm stops the drift along every axis left at 0; off, the vessel coasts. On when a computer first takes the Helm. Takes the Helm too, with no axis touched. A script's RCS lock is always on: a turn axis left at 0 is held still |
+| `setDampener(on)` | the script's dampener: on, the Helm stops the drift along every axis left at 0; off, the vessel coasts. On when a computer first takes the Helm. Takes the Helm too, with no axis touched |
+| `setRcsLock(on)` | the script's RCS lock: on, the Helm stops the spin about every turn axis left at 0 and holds the heading; off, the vessel keeps its spin. On when a computer first takes the Helm. Takes the Helm too, with no axis touched |
 | `clearInput()` | lets go of the Helm; true if this computer was its script. The Helm is then empty, or parked |
-| `getInput()` | what the Helm's script last set: `{ surge, sway, heave, roll, pitch, yaw, dampener }`, or nil with no script |
+| `getInput()` | what the Helm's script last set: `{ surge, sway, heave, roll, pitch, yaw, dampener, rcsLock }`, or nil with no script |
 | `hasControl()` | whether this computer's input flies the vessel now: false when it is not the Helm's script, while a player sits at the Helm, while docked, and on no ship |
 | `listen()`, `stopListening()` | starts and ends this computer's events from the Helm's ship (see "Events" at the top) |
 
