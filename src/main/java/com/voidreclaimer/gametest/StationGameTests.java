@@ -1187,6 +1187,8 @@ public final class StationGameTests {
                             var held = ((com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos())).readout();
                             helper.assertTrue(held.docked() && "DockSeat".equals(held.dockedTo()) && vessel.equals(held.vessel()),
                                     "a docked Helm reads docked " + held.docked() + " to '" + held.dockedTo() + "' as '" + held.vessel() + "'");
+                            helper.assertTrue(held.approach() == null, "a docked Helm still shows an approach, to '"
+                                    + (held.approach() == null ? "" : held.approach().station()) + "'");
                             var dockedHelm = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(seat.helmPos());
                             String helmSays = ClimateShieldGameTests.goggles(dockedHelm::addMachineLines);
                             helper.assertTrue(helmSays.contains("Pilot: " + pilot.getName().getString()) && helmSays.contains("Vessel: " + vessel)
