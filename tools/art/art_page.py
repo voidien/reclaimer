@@ -166,7 +166,10 @@ def selection(rows, command):
         parser.add_argument(flag, action='append')
     parser.add_argument('--model-style')  # changes the price, not the rows
     parser.add_argument('--dry-run', action='store_true')
-    args, rest = parser.parse_known_args(words[2:])
+    try:
+        args, rest = parser.parse_known_args(words[2:])
+    except argparse.ArgumentError as e:
+        raise ValueError('%s in: %s' % (e, command))
     if rest:
         raise ValueError('a flag the check does not know (%s) in: %s' % (' '.join(rest), command))
     args.limit = None

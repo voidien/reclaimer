@@ -3,16 +3,21 @@
 Offline: the real list (docs/art/assets.csv) and small made-up lists.
 Run: python3 tools/art/test_art_page.py
 """
+import json
 import os
 import re
 import shlex
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import art_page as page  # noqa: E402
 import rd_generate as rd  # noqa: E402
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 PLACEHOLDERS = ('__DATA__', '__GROUPS__', '__COMMANDS__', '__TOTAL__', '__ANIMS__')
 
 
@@ -120,7 +125,7 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.keys(' --method 3d'), self.keys(' --method 3d --model-style blocky_lite'))
 
     def test_a_command_it_cannot_read_is_refused_not_guessed(self):
-        for bad in (' --verbose', ' --promote stone=1', ' stone'):
+        for bad in (' --verbose', ' --promote stone=1', ' stone', ' --group', ' --method 3d --model-style'):  # the last two have no value
             with self.assertRaises(ValueError, msg=bad):
                 self.keys(bad)
         with self.assertRaises(ValueError):
@@ -168,6 +173,50 @@ class Mismatches(unittest.TestCase):
         rows, data, groups = listing(fake('Blocks', 'furnace'), fake('Blocks', 'furnace_side', asset='furnace'))
         problems = page.mismatches(rows, data, groups)
         self.assertTrue(any(p.startswith('row furnace (image)') and 'furnace_side' in p for p in problems), problems)
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is not installed, so the page script is not run')
+class PageScript(unittest.TestCase):
+    """The page's own script, run in node against a stub DOM (art_page_dom.js): what it draws is what a reader copies."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = rd.load_rows()
+        text, _ = page.render(cls.rows)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'art.html')
+            with open(path, 'w') as f:
+                f.write(text)
+            run = subprocess.run(['node', os.path.join(HERE, 'art_page_dom.js'), path], capture_output=True, text=True, timeout=60)
+        if run.returncode != 0:
+            raise AssertionError('the page script failed in node: ' + run.stderr[-800:])
+        cls.drawn = [tuple(c) for c in json.loads(run.stdout)['commands']]
+
+    def test_every_command_the_page_draws_picks_the_number_of_rows_it_says(self):
+        jobs = [d for d in page.table(self.rows) if d['kd']]
+        self.assertTrue(self.drawn, 'the script drew no command')
+        for label, command in self.drawn:
+            got = len(page.selection(self.rows, command))
+            if label:  # "All 66 rows" or "Only the 52 still needing art"
+                said = re.match(r'(?:All|Only the) (\d+) ', label)
+                self.assertIsNotNone(said, label)
+                self.assertEqual(int(said.group(1)), got, '%s: %s' % (label, command))
+            elif '--status' in command:  # the two for the whole list say nothing, so they are compared with the rows themselves
+                self.assertEqual(sum(1 for d in jobs if page.needs(d['s'])), got, command)
+            else:
+                self.assertEqual(len(jobs), got, command)
+
+    def test_the_page_draws_the_whole_list_commands_and_both_of_each_section_it_runs(self):
+        commands = [c for _, c in self.drawn]
+
+        def drawn(base):  # the page adds --model-style to a command for rows with a 3D model
+            return any(c == base or c.startswith(base + ' --model-style ') for c in commands)
+
+        for base in page.commands():
+            self.assertTrue(drawn(base), base)
+        for g in page.sections(page.table(self.rows)):
+            if g['run']:
+                self.assertTrue(drawn(g['all']), g['all'])
 
 
 if __name__ == '__main__':
