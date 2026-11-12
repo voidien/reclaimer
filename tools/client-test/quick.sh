@@ -179,6 +179,13 @@ cmd)
     # What it said, if anything: `data get`, a debug readout or an error comes back as the answer.
     tail -c +"$((mark + 1))" "$LOG" | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //' || true
     ;;
+safe)
+    # Somewhere nothing kills the player (i133, 2026-11-12): a copied world can hold whatever the last check left.
+    send "/gamemode creative" || exit 1
+    send "/void_reclaimer scene arena" || exit 1
+    sleep 1
+    echo "creative, at the arena"
+    ;;
 photo)
     shots=run/screenshots
     mkdir -p "$SHOTS"
