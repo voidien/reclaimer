@@ -1,5 +1,6 @@
 package com.voidreclaimer.client.hud;
 
+import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.link.SignalMath;
 import com.voidreclaimer.registry.ModAttachments;
 import net.minecraft.client.DeltaTracker;
@@ -10,7 +11,8 @@ import net.minecraft.util.RandomSource;
 
 /**
  * Static across the view as a link nears the edge of its signal: more dashes the weaker it is, changing every tick, or still with less
- * flashing ({@link Flashing}). A lost signal also counts down.
+ * flashing ({@link Flashing}). A lost signal also counts down, and before that a weak one says so, steadily, with its strength
+ * (i023, 2026-11-12: time to put a stack down before the forced swap).
  */
 public final class StaticLayer {
     private static final int MOST_DASHES = 400;
@@ -20,6 +22,7 @@ public final class StaticLayer {
     private static final int SEED_STEP = 31;
     private static final int HALF_SECOND = 10;
     private static final int WARNING = 0xFFFF5555;
+    private static final int WEAK = 0xFFFFAA33;
 
     private StaticLayer() {}
 
@@ -49,6 +52,13 @@ public final class StaticLayer {
         if (left > 0 && Flashing.shown(steady, minecraft.player.tickCount, HALF_SECOND)) {
             Component text = Component.translatable("hud.void_reclaimer.link.losing", left);
             graphics.drawCenteredString(minecraft.font, text, width / 2, height / 3, WARNING);
+        }
+        // Only with a link: the main body's dust storage is what says the mind is away (SignalBarsLayer).
+        double signal = minecraft.player.getData(ModAttachments.LINK_SIGNAL);
+        if (left <= 0 && !minecraft.options.hideGui && minecraft.player.getData(ModAttachments.HOME_DUST_CAPACITY) >= 0f
+                && SignalMath.weak(signal, ClientConfig.SIGNAL_WARN_BELOW.get())) {
+            Component text = Component.translatable("hud.void_reclaimer.link.weak", Math.max(1, (int) Math.round(signal * 100)));
+            graphics.drawCenteredString(minecraft.font, text, width / 2, height / 3, WEAK);
         }
     }
 }
