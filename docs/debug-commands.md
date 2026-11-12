@@ -35,6 +35,7 @@ Socket names and module kinds tab-complete.
 | `dust get <player>`, `dust set <player> <kind> <amount>` | Reads or sets dust of one kind |
 | `core list <player>` | The player's Backup Core list as the server keeps it: each listed core (name, position, dimension, charges, id, the selected one marked), the waiting line in order, and the ticks until waiting cores are next offered a slot |
 | `core charge <player>` | Fills every Backup Core the player owns |
+| `fabricator unreadable <pos> [id\|component]` | Gives the Fabricator at `pos` an item it can't read, kept with its output as a gone mod's would be: one whose id names nothing (`id`, the default) or a stick with a component that names nothing (`component`). To see the unread count, the break warning and the save; returns what the Fabricator now holds unread |
 | `replicator unreadable <player>` | Queues a job whose result can't be read back and that took nothing, behind what is queued: the queue marks it, and it is given back when it reaches the front |
 | `replicator unread <player>` | How many queued jobs and output items the player's Replicator keeps that can't be read, as saved: above none, an addon is missing |
 | `systems list <player>` | The player's log of systems that came online (`online_systems`, the Journal's rows), oldest first: kind and id (`debug/SystemsReadout`) |

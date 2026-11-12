@@ -192,8 +192,11 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         return true;
     }
 
-    /** Keeps items that can't be read, as saved, with the output: a cancelled or finished job's, to wait for their mod. */
-    void keepUnread(List<Tag> items) {
+    /**
+     * Keeps items that can't be read, as saved, with the output: a cancelled or finished job's, to wait for their mod (and the
+     * debug command's, {@code fabricator unreadable}).
+     */
+    public void keepUnread(List<Tag> items) {
         if (!items.isEmpty()) {
             items.forEach(item -> unreadOutput.add(item.copy()));
             setChanged();
