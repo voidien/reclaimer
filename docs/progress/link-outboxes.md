@@ -7,5 +7,5 @@ its chunk's entities are loaded, whether the shell is in the loaded world and at
 
 It reads only: `Outboxes.rows(player)` loads no chunk and changes no state. No saved data changes.
 
-Tests: `OutboxesReadoutTest` (3), `LinkOutboxGameTests.theOutboxReadoutSeesTheShellComeAndGo` (main suite, at 79,950). Fault check:
-FAULT_LINE
+Tests: `OutboxesReadoutTest` (3), `LinkOutboxGameTests.theOutboxReadoutSeesTheShellComeAndGo` (main suite, at 79,950). Fault check, caught:
+a row that reads a missing shell as there ("a discarded shell reads ...").
