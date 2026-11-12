@@ -30,8 +30,9 @@ public final class HelmPeripheral implements GenericPeripheral {
 
     /**
      * Asks for the events of this Helm's ship on the calling computer: {@code vr_ship_hit}, {@code vr_ship_crash}, {@code vr_ship_rested}
-     * and {@code vr_ship_resumed} ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or
-     * the server. A Helm that is not built into a ship hears nothing.
+     * and {@code vr_ship_resumed}, and for the Helm's own {@code vr_pilot_seated} and {@code vr_pilot_left} ({@link CCEventBridge}).
+     * False if it was listening already. Not kept over a restart of the computer or the server. A Helm that is not built into a ship
+     * hears nothing of a ship.
      */
     @LuaFunction
     public final boolean listen(HelmBlockEntity block, IComputerAccess computer) {

@@ -190,7 +190,7 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getScriptTimeout()` | the dead man's switch, in seconds (5 unless the server's `helmScriptTimeout` says otherwise; 0 when it is off): a script that calls none of `setInput`, `setDampener` and `setRcsLock` for this long has lost the Helm, exactly as if its computer had gone, so a program that crashed or ended does not fly on. A script that only holds the vessel renews too: call `setDampener(true)` every few seconds |
 | `listen()`, `stopListening()` | starts and ends this computer's events from the Helm's ship (see "Events" at the top) |
 
-Events, after `listen()`, for the ship the Helm is built into (a Helm on no ship hears nothing):
+Events, after `listen()`, for the ship the Helm is built into and for its own chair (a Helm on no ship hears only of its pilot):
 
 | Event | Values after the block's name | When |
 |---|---|---|
@@ -198,6 +198,8 @@ Events, after `listen()`, for the ship the Helm is built into (a Helm on no ship
 | `vr_ship_crash` | how fast the first block was hit, in blocks a second; how many blocks broke that tick | a hit breaks blocks of this ship. Once a tick, as the tick ends, however many blocks go |
 | `vr_ship_rested` | none | the ship, which was moving, has come to rest |
 | `vr_ship_resumed` | none | the ship came back (its chunks loaded again) and was given the speeds it left with |
+| `vr_pilot_seated` | the player's name | a player took this Helm's chair: the Helm flies by their keys, and a script's input is no longer kept. Told to this Helm only, on a ship or not |
+| `vr_pilot_left` | the player's name | the player is gone from this Helm's chair (got up, logged out, died). A script that wants the Helm sets its input again |
 
 ```lua
 -- Sounds a redstone alarm when the ship is hit hard.

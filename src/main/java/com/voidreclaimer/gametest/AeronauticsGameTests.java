@@ -799,6 +799,53 @@ public final class AeronauticsGameTests {
         }));
     }
 
+    /**
+     * CC item 2, PR E: a computer listening to a Helm hears its pilot come and go ({@code vr_pilot_seated}, {@code vr_pilot_left}, each
+     * with the player's name), so a script knows when its input stopped counting and when to set it again. A computer that is not
+     * listening hears nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aListeningComputerHearsItsPilot(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(347_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        var peripheral = new com.voidreclaimer.compat.cc.HelmPeripheral();
+        var computer = new CCPeripheralGameTests.TestComputer("back");
+        var deaf = new CCPeripheralGameTests.TestComputer("left");
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            whenAboardTicks(helper, space, pos, SETTLE_TICKS, () -> {
+                var helm = helmOf(helper, space, pos);
+                helper.assertTrue(peripheral.listen(helm, computer), "listen() answered false");
+                // The deaf one flies the Helm, and still hears nothing: events go to those who asked.
+                scriptInput(helper, helm, deaf, 0, 0, 0, 0, 0, 0);
+                ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+                String name = player.getGameProfile().getName();
+                helper.runAfterDelay(5, () -> {
+                    List<Object[]> seated = List.copyOf(computer.events);
+                    player.stopRiding();
+                    helper.runAfterDelay(5, () -> {
+                        List<Object[]> left = List.copyOf(computer.events);
+                        peripheral.stopListening(helm, computer);
+                        removeShip(server, space, pos);
+                        TestPlayers.remove(player);
+                        boolean names = "vr_pilot_seated".equals(com.voidreclaimer.compat.cc.CCEventBridge.PILOT_SEATED)
+                                && "vr_pilot_left".equals(com.voidreclaimer.compat.cc.CCEventBridge.PILOT_LEFT);
+                        if (seated.size() != 1 || !reads(seated.get(0), "vr_pilot_seated", name)) {
+                            helper.fail("a pilot sat down and the computer heard " + CCPeripheralGameTests.describe(computer));
+                        } else if (left.size() != 2 || !reads(left.get(1), "vr_pilot_left", name)) {
+                            helper.fail("the pilot got up and the computer heard " + CCPeripheralGameTests.describe(computer));
+                        } else if (!deaf.events.isEmpty() || !names) {
+                            helper.fail("a computer that never listened heard " + CCPeripheralGameTests.describe(deaf) + "; names kept " + names);
+                        } else {
+                            helper.succeed();
+                        }
+                    });
+                });
+            });
+        }));
+    }
+
     /** W at the Helm opens the stern thruster: the ship moves the way the chair faces (north, -Z). */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aSeatedPilotPressingForwardMovesTheShipAhead(GameTestHelper helper) {

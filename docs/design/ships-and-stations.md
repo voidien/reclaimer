@@ -89,6 +89,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        | `vr_sector_restored` | every Spire on Earth | `SectorRestoredEvent` | sector, sectors restored |
        | `vr_ship_hit`, `vr_ship_crash` | every Helm on the ship | `ShipHitEvent`, `ShipCrashEvent` | closing speed, share; speed, blocks broken |
        | `vr_ship_rested`, `vr_ship_resumed` | every Helm on the ship | `ShipRestedEvent`, `ShipResumeEvent` | none |
+       | `vr_pilot_seated`, `vr_pilot_left` | that Helm | `HelmPilotEvent.Seated`, `.Left` (item 2, PR E) | the player's name |
        | `vr_docked`, `vr_undocked` | the Docking Clamp | `ShipDockedEvent`, `ShipUndockedEvent` (new with PR 7) | the other vessel's name |
        | `vr_relay_offline`, `vr_relay_online` | the Relay | `RelayPowerEvent` (new with PR 8) | the reason, always `unpowered` (the owner's answer of 2026-11-11: a storm thins links and darkens no Relay); none |
 
@@ -157,7 +158,7 @@ The owner approved all eight ideas below and CC control of ships, alongside Crea
        - **B.** The script as a third source in `serverTick`: `setInput`, `setDampener`, `setRcsLock`, `clearInput`, `getInput`, `hasControl`; the pilot wins and zeroes the script's axes; docked ignored. **Done, 2026-11-11** (tests `aScriptAtTheHelmFliesTheShip`, `aSeatedPilotWinsOverTheScript`; a docked vessel under a script has no GameTest yet). No loss handling yet: nothing is saved, and a lost computer's input is dropped by `clearInput` only, so this PR lands with the next and neither is in a release alone.
        - **C.** The loss: the once-a-second question, `setOnScriptLoss` and `getOnScriptLoss`, the two saved values, the goggles line, and the dead man's switch (`helmScriptTimeout`, `getScriptTimeout`). **Done, 2026-11-11** (tests `aHelmThatLostItsScriptHoldsItsShip`, `aHelmSetToCoastLetsItsShipGoWhenItsScriptIsLost`, `aScriptThatStopsRenewingLosesTheHelm`; the setting is a boolean saved as `script_loss_coast`, the hold as `script_loss_hold`). Not built: `debug helm` naming who flies, which needs a way to name a Helm with no pilot (an idea for the owner); the restart test for the saved flag.
        - **D.** `HelmPilotEvent` in `api.event`. **Done, 2026-11-11** (test `aHelmTellsOfItsPilot`; a Helm taken away under its pilot is told of by the seat, `HelmSeat.tellOfLostHelm`).
-       - **E.** `vr_pilot_seated` and `vr_pilot_left` on the bridge.
+       - **E.** `vr_pilot_seated` and `vr_pilot_left` on the bridge. **Done, 2026-11-11** (test `aListeningComputerHearsItsPilot`).
        - **F.** The autopilot's frame (a wanted velocity and facing in the tick, `getAutopilot`, `clearAutopilot`, `vr_autopilot_done`) with `faceDirection` and `faceVelocity`.
        - **G.** `holdPosition` and `PositionHold`.
        - **H.** `matchVelocity` under a script.
