@@ -26,7 +26,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3d;
@@ -265,8 +264,15 @@ public final class ShipCrash {
         }
     }
 
-    private static void breakBlock(ServerLevel level, BlockPos pos, double speed) {
-        if (!NeoForge.EVENT_BUS.post(new ShipCrashEvent(level, pos, speed)).isCanceled()) {
+    /**
+     * Breaks {@code pos}, hit at {@code speed}, unless an addon keeps it. Asked through {@link com.voidreclaimer.ship.motion.ShipEvents}:
+     * an addon's handler that throws is logged and the block breaks as if none had answered, so one bad handler can't end the tick
+     * that works out the crash. Public for the tests.
+     */
+    public static void breakBlock(ServerLevel level, BlockPos pos, double speed) {
+        ShipCrashEvent asked = com.voidreclaimer.ship.motion.ShipEvents.ask(new ShipCrashEvent(level, pos, speed),
+                "the block breaks as if no addon had answered");
+        if (asked == null || !asked.isCanceled()) {
             level.destroyBlock(pos, true);
         }
     }

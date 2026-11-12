@@ -30,6 +30,14 @@ public final class PositionHold {
      */
     public record Rules(double closing, double topSpeed, double braking, double arrived, double damping) {
         public static final Rules DEFAULT = new Rules(1.0, 8.0, 0.5, 0.01, 4.0 * HelmBlockEntity.HOLD_RAMP);
+
+        /**
+         * The rules a server sets: its config's {@code ship.helmHoldClosing}, {@code helmHoldTopSpeed}, {@code helmHoldBraking},
+         * {@code helmHoldArrived} and {@code helmHoldDamping}, in that order (the owner's answer of 2026-11-12: all five).
+         */
+        public static Rules of(double closing, double topSpeed, double braking, double arrived, double damping) {
+            return new Rules(closing, topSpeed, braking, arrived, damping);
+        }
     }
 
     /**

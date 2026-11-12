@@ -76,6 +76,14 @@ class RecipeRowsTest {
     }
 
     @Test
+    void ctrlEnterIsTheReplicateKey() {
+        assertTrue(RecipeRows.replicateKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, true));
+        assertTrue(RecipeRows.replicateKey(org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER, true), "the keypad's Enter too");
+        assertFalse(RecipeRows.replicateKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, false), "plain Enter only chooses");
+        assertFalse(RecipeRows.replicateKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R, true), "R closes the screen");
+    }
+
+    @Test
     void theFocusMovesWithItsRecipeWhenTheListSortsAgain() {
         // Six rows show of thirty: the Fabricator's list.
         assertEquals(new RecipeRows.Place(8, 2), RecipeRows.follow(10, 2, 6, 30), "the same row, the list scrolled under it");

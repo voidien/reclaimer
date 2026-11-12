@@ -20,11 +20,9 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 
 ### Debug tools
 
-- (i002) **Row widgets named by their title (2026-11-07):** a list row's widget carries no message, so `quick.sh gui` and F6 print it without a name. Giving each row its title as the widget message would make every screen check read by name, and narration would get it too.
 - (i019) **A "lookup trap" debug tool:** a test-only mixin that logs who makes the chunk lookup remember Sable's empty chunk, with the caller. In one passing run it found `HelmSeat.follow` and Create Propulsion's raycast, with no failure needed.
 - (i036) **Pin a readout to a block,** and art for the globes (from the holo-displays work).
 - (i048) **Steering feel on screen:** a debug readout of the wanted turn, the real spin and the thrusters' authority per axis would make tuning `maxRate`, `stopSeconds` and `settle` quick once the Helm uses this.
-- (i061) **`debug shipspeed` reads as a crash:** `ShipCrash` sees 0 to 100 in one tick as a 100 b/s hit. It broke nothing in empty space, but a ship next to something could lose blocks.
 - (i072) **A debug command that opens any of our screens** (`/void_reclaimer debug screen monolith|shell_picker|...`). The Monolith and Shell Picker screens need a raised Monolith or a seat with shells, so tonight they were checked in code only.
 - (i111) **Debug readouts:** `core list` (each Backup Core row against what is really there), `debug clamp` (docked positions and whether they are in the station's plot), outboxes in `link status`, a speed-check counter (`/vr flight stats`).
 - (i143) **`link census` counting kept entries** (the reviewer's idea): `ItemCensus.add(BodyData)` could count a body's kept-unread entries by id, so the census shows a gone mod's parts instead of quietly leaving them out.
@@ -64,7 +62,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i118) **Probe payloads and drone cargo as raw tags**, as `BodyHost` keeps its items, so a removed mod's item waits instead of vanishing.
 - (i144) **One shared helper for "a list of stacks kept as saved"** (the reviewer's idea): the body, a wreck's salvage and the Cargo Crate each keep unreadable stacks their own way; one helper in `ModCodecs` would keep them alike.
 - (i146) **Unreadable jobs could wait instead of being given back** (the reviewer's idea): now that the codec keeps a gone result, a job whose results are all from a gone mod could wait at the back of the queue and finish when its mod returns, at the cost of a queue slot. Today it is given back when it reaches the front.
-- (i153) **The same guard for `ShipCrashEvent` and `ShipPushedEvent`** (`ship/ShipCrash.java`, `ship/ShipPush.java`), which post outside `ship/motion`: `ShipEvents` would move to `ship/` and go public. Left out to keep this PR to the physics step.
 - (i186) **A per-job id** on `ReplicatorJob` (an int, 0 by default in the codec so saves load) would let a cancel or move name the exact job: no same-recipe limit and no pause. A saved-data change, so its own PR. (From the reviewer.)
 - (i189) **Put api types in front of the four leaked ones (2026-11-07).** For example, a `BodyView` interface in `api.body` that `BodyData` implements, used by `BodyChangedEvent`/`BodyStatsEvent`, and likewise for `DustData` and `OnlineSystems.Kind`. Then an addon can handle every api event against the api jar alone. Why: those events are the ones an addon most wants. It's a small refactor, but it touches gameplay classes, so it waits for your yes.
 
@@ -123,18 +120,15 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i164) A miner's mine radius drawn as a faint sphere around its mine point, so the player sees which rocks it will take.
 - (i165) A mark for a low battery while still working ("✓ Working, low"), before the drone turns for home.
 - (i172) **Batch a flood of milestone toasts:** a `showcase kit` that grants many milestones at once queues about 20 toasts (a join no longer does: "Fix: reached milestones no longer toast again at every join"). One "N logs recovered" toast, with R opening the Journal, would say the same in a few seconds.
-- (i173) The Replicator could take a **Replicate key** (Ctrl+Enter or R on a focused row), so a design can be found, chosen and made with the keyboard alone. Today Tab has to go on to the Replicate button.
 - (i184) The "Anchor Hadar" label sits over a distance number.
 
 ### Workflow and tools
 
-- (i076) **`quick.sh`'s `e` key closes Ponder and then opens the inventory** (Ponder's close key is E): a retry tonight. Escape closes it cleanly.
 - (i120) **A "Helm controls" client-test scene** (sit, item in hand, press Q and E).
 - (i129) **The phone mod's `send` reports an error after it has sent.** `~/.claude/mods/phone/hooks/register.ts:474` returns `result: {sent, topic}`, an object, where the tool's result must be a string, a list or nothing. So the message goes out, and then the call fails with "does not match its output shape". Line 453 returns an object too. Dropping `result`, or making it a string, would fix it. Not changed: it is your mod.
 - (i131) **A decision-page template in one place,** such as a small skill under `.claude/skills/`. Sessions now copy whichever old page they find first.
 - (i133) **`quick.sh start` could put the player somewhere safe.** A copy of the `vrtest` world from another worktree killed the player within seconds of `/gamemode survival`. Starting in creative at the arena, or a `quick.sh safe` step, would stop a check from being lost to the world's state.
 - (i135) **Handoffs should take the commit footer from `HANDOFF.md`,** not from the harness's attribution reminder. The handoff for this session copied the model line in, and I followed it.
-- (i157) **The HUD sweep could keep the chat fresh:** a `chat` option for `quick.sh hud` that says a few lines just before each size's shot, so every sheet shows where the chat sits at all eight sizes. Today the chat fades (10 s) before the small sizes, which are the ones it crowds.
 
 ## Later
 

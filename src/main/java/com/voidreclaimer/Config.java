@@ -2,6 +2,7 @@ package com.voidreclaimer;
 
 import com.voidreclaimer.link.ShellPrices;
 import com.voidreclaimer.ship.DockingApproach;
+import com.voidreclaimer.ship.PositionHold;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -19,6 +20,11 @@ public final class Config {
 
     public static final ModConfigSpec.DoubleValue HELM_SPEED_CAP;
     public static final ModConfigSpec.DoubleValue HELM_MATCH_RANGE;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_CLOSING;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_TOP_SPEED;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_BRAKING;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_ARRIVED;
+    public static final ModConfigSpec.DoubleValue HELM_HOLD_DAMPING;
     public static final ModConfigSpec.IntValue HELM_SCRIPT_TIMEOUT;
     public static final ModConfigSpec.DoubleValue DOCKING_RANGE;
     public static final ModConfigSpec.BooleanValue WEATHER_ENABLED;
@@ -547,6 +553,16 @@ public final class Config {
                 .defineInRange("helmScriptTimeout", 100, 0, 72_000);
         HELM_MATCH_RANGE = BUILDER.comment("How far from another vessel, in blocks between the hulls, a Helm can start matching speed with it. The match is kept to one and a half times this. 0 turns matching off.")
                 .defineInRange("helmMatchRange", 128.0, 0.0, 512.0);
+        HELM_HOLD_CLOSING = BUILDER.comment("How fast a Helm's holdPosition and approachDock (a computer's autopilot) close on their spot: the speed asked for each block of distance left, in blocks a second. 1 closes four blocks at 4 blocks a second and half a block at a half. Higher arrives sooner and overshoots more easily; a vessel with weak thrusters is held below this whatever it says.")
+                .defineInRange("helmHoldClosing", PositionHold.Rules.DEFAULT.closing(), 0.05, 10.0);
+        HELM_HOLD_TOP_SPEED = BUILDER.comment("The most speed a Helm's holdPosition and approachDock ever ask for, in blocks a second. helmSpeedCap still holds above it.")
+                .defineInRange("helmHoldTopSpeed", PositionHold.Rules.DEFAULT.topSpeed(), 0.1, 1_000.0);
+        HELM_HOLD_BRAKING = BUILDER.comment("The share of its thrusters' braking a Helm's holdPosition and approachDock count on when they pick a speed to come in at, 0.05 to 1: the rest is in hand. 1 comes in as fast as the thrusters could just stop from, with nothing to spare.")
+                .defineInRange("helmHoldBraking", PositionHold.Rules.DEFAULT.braking(), 0.05, 1.0);
+        HELM_HOLD_ARRIVED = BUILDER.comment("How near its spot, in blocks along each of the vessel's axes, a Helm's holdPosition and approachDock count as there and ask for no more speed. Smaller holds tighter and may never rest; larger lets the vessel sit that far off.")
+                .defineInRange("helmHoldArrived", PositionHold.Rules.DEFAULT.arrived(), 0.001, 1.0);
+        HELM_HOLD_DAMPING = BUILDER.comment("How gently a Helm's holdPosition and approachDock close on an axis with weak thrusters: for each block left, no faster than that axis's weaker thrust (blocks a second each second) over this number. 4 keeps the hold from swinging past its spot; lower closes faster and can swing, higher is slower and steadier.")
+                .defineInRange("helmHoldDamping", PositionHold.Rules.DEFAULT.damping(), 0.5, 64.0);
         DOCKING_RANGE = BUILDER.comment("How far from a free Docking Clamp on another vessel, in blocks from the hull, a Helm starts docking mode: the HUD's target and rows and CC's getApproach().")
                 .defineInRange("dockingRange", DockingApproach.DEFAULT_RANGE, 1.0, 512.0);
         BUILDER.pop();

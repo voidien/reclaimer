@@ -276,11 +276,17 @@ hud)
         "1280x720 3 720p at 3"
         "640x480 2 the smallest GUI"
     )
-    [ -n "${2:-}" ] || { echo "usage: quick.sh hud NAME [STATE]" >&2; exit 2; }
+    [ -n "${2:-}" ] || { echo "usage: quick.sh hud NAME [STATE] [chat]" >&2; exit 2; }
     [ -n "$(pid)" ] || { echo "no game running: use start" >&2; exit 1; }
-    if [ -n "${3:-}" ]; then
-        setup=$(awk -v want="[$3]" '/^\[/ { on = ($0 == want); next } on && /^\// { print }' tools/client-test/hud_setup.txt)
-        [ -n "$setup" ] || { echo "no state [$3] in tools/client-test/hud_setup.txt" >&2; exit 2; }
+    # "chat" as the last word says three lines before each size's shot, so every sheet shows where the chat sits: left alone it
+    # fades after 10 s, before the small sizes it crowds (i157, 2026-11-12).
+    state=${3:-}
+    chat=${4:-}
+    if [ "$state" = chat ]; then state=; chat=chat; fi
+    [ -z "$chat" ] || [ "$chat" = chat ] || { echo "usage: quick.sh hud NAME [STATE] [chat]" >&2; exit 2; }
+    if [ -n "$state" ]; then
+        setup=$(awk -v want="[$state]" '/^\[/ { on = ($0 == want); next } on && /^\// { print }' tools/client-test/hud_setup.txt)
+        [ -n "$setup" ] || { echo "no state [$state] in tools/client-test/hud_setup.txt" >&2; exit 2; }
         while IFS= read -r line; do send "$line" || exit 1; sleep 0.3; done <<< "$setup"
         sleep 1
     fi
@@ -299,6 +305,14 @@ hud)
         h=${size#*x}
         xdotool windowsize "$win" "$w" "$h"
         send "/vrphoto scale $s" || exit 1
+        if [ -n "$chat" ]; then
+            # F3+D clears the chat first, so every size shows the same three lines and not the sizes before it.
+            $XT key F3+d
+            sleep 0.2
+            for line in "Signal from the Relay: the deck is clear." "Helper Drone 3 is waiting at the Charging Pad." "Dust reserves low."; do
+                send "/tellraw @s \"$line\"" || exit 1
+            done
+        fi
         # A resize rebuilds the frame buffers, and a headless client draws slowly: give it two seconds to settle.
         sleep 2
         n=$((n + 1))

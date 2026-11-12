@@ -183,6 +183,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **The script's state as a pure class with a table-driven unit test** (already in "Ideas for the owner"; the review adds weight): ends are now told from about ten places, and both older bugs found were "the match goes with the command" transitions such a test would have caught.
 - **`DockingAutopilots.flying` prunes its map on every call**, now for every Helm under any command: fine today, worth one prune a tick if scripted fleets grow.
 - **`getAutopilot()` could say how the last command ended** (`lastEnd = { command, reason }`), for a script that polls and does not listen. Small, server only.
+- Name the Replicate key where the player looks: in the Codex's Controls page, or as a small "Ctrl+Enter" hint beside the Replicate button when the keyboard was the last input.
+- The first sheet with chat shows that at the smallest GUI (640x480 at 2) three chat lines sit right over the boots readout and reach the far-left signal markers' height; a full chat (ten lines) covers the markers on the left half. Worth a look when the HUD is next tuned: the chat could be narrowed there, or the markers drawn over it.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -552,6 +554,11 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **Where `debug layers` lives (i156):** the idea called it `debug layers`; layers exist only on the client, so it is
   `/vrphoto layers`, with the other client debug commands. Default taken: as built.
 - **Seen in the headless client (2026-11-12):** `/vrphoto layers` listed 60 layers in the log, ours, vanilla's, Create's and its addons', none hidden. A hidden layer's "(hidden)" is held by `LayerCensusTest` only.
+- **i061 dropped as already answered.** Default taken: no "a set speed is no crash" switch for `debug shipspeed`; a ship
+  set flying into a block that touches it still breaks blocks, as a real hit. Say so if the command should never break
+  anything.
+- **The ranges of the five hold numbers (n1112l).** Closing 0.05 to 10, top speed 0.1 to 1,000, braking share 0.05 to 1, arrival 0.001 to 1 block, damping 0.5 to 64. Wide on purpose; a closing speed far above 1, or a damping far below 4, can make a ship overshoot. Say if any should be narrower.
+- **The Replicate key is Ctrl+Enter, not R.** The idea offered both; R already opens and closes the Replicator, so R on a row would make closing the screen depend on where the focus is. Say if you want another key, or a rebindable one.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4141,6 +4148,69 @@ CC: Tweaked is optional, and a dev run without it died on start: outside product
 - **How.** `client/debug/LayerCensus` listens to NeoForge's layer event last of all, cancelled ones included, for one frame
   when asked, and prints at the frame's end. It reads no private field of the game. `lines` is pure (`LayerCensusTest`).
 - `docs/debug-commands.md` lists it; `docs/design/ui.md` ("Hiding a layer") points to it.
+
+## A throwing addon handler no longer breaks a crash or a push (i153)
+- **What changed.** `ShipCrashEvent` (`ship/ShipCrash.breakBlock`) and `ShipPushedEvent` (both posts in `ship/ShipPush`) now
+  go through `ShipEvents.ask`, as the ship layer's own events do: a handler that throws is logged once for each place it
+  throws, and the block breaks, or the push goes on, as if no addon had answered. Before, the throw ended the server tick
+  or the entity's tick it ran in.
+- **`ShipEvents` stays in `ship/motion`.** The idea said to move it to `ship/` and make it public; it is public already and
+  `station/` uses it from there, so nothing moved (the owner, 2026-11-12, the running page: keep it where it is).
+- **Tests:** `ExtensionGameTests.aThrowingCrashListenerCostsOnlyItself` (a block whose listener throws breaks; one whose
+  listener cancels stays; fault caught); `HeldPlayerGameTests.aMobsHardLandingPushesTheDeckByItsSize`, whose last cow's listener now
+  throws and still pushes (fault caught). `ShipCrash.breakBlock` is public for the first.
+- `docs/design/extension-points.md`: the two events' rows say it.
+- **i061 (`debug shipspeed` reads as a crash) is off the list, unbuilt.** The "real stop only" rule answers it since
+  2026-11-06: a ship whose speed is set breaks something only if it closes on it
+  (`ShipCrashGameTests.aShipSpeedingAwayFromABlockBreaksNothing`), and a ship set flying into a block beside it really
+  does hit it.
+
+## List rows have names in the GUI debug list (i002)
+- **What changed.** `quick.sh gui` and F6's `debug/gui.txt` listed a list row as a bare box, since a row draws itself and
+  carries no message. A widget with no message is now listed by the title it gives the narrator, cut to 60 characters
+  (`GuiLayout.name`, pure; `client/debug/GuiDebug.narrated` asks the widget). Every row on every screen gets it, rows
+  written later too, with no change to any widget.
+- **Not done as the idea worded it:** the rows' own messages stay empty. Each row already gives the narrator its own
+  title (`RecipeRows`), so narration gained nothing from a message, and a row's content changes as the list scrolls.
+- **Tests:** `GuiLayoutTest` (a button keeps its words, a row goes by its narration, a long one is cut). Seen in the
+  headless client: the Replicator's rows read "Body Blueprint, 2 Metallic, 3 Silicate, 10 seconds. Desig..." and so on.
+
+## CC: the position hold's numbers are server config (n1112l, 2026-11-12)
+`holdPosition` and `approachDock` closed on their spot by five numbers fixed in code (`PositionHold.Rules.DEFAULT`). They are now the server's, in the `ship` section of the config:
+
+- `helmHoldClosing` (1.0; 0.05 to 10): the speed asked for each block of distance left, blocks a second.
+- `helmHoldTopSpeed` (8.0; 0.1 to 1,000): the most the hold ever asks for. `helmSpeedCap` still holds above it.
+- `helmHoldBraking` (0.5; 0.05 to 1): the share of the thrusters' braking the approach counts on.
+- `helmHoldArrived` (0.01; 0.001 to 1): how near its spot, in blocks along each axis, the vessel counts as there.
+- `helmHoldDamping` (4; 0.5 to 64): how gently an axis with weak thrusters closes: for each block left, no faster than its weaker thrust over this.
+
+The last two were first left in code; **the owner's answer of 2026-11-12, "Make arrival and damping config too"**, put them in.
+
+The defaults are the old numbers, so nothing flies differently. `Autopilot` and `PositionHold` stay pure: the Helm's tick builds a `PositionHold.Rules` from `Config` (`Rules.of`) and hands it to the command on its `Autopilot.Situation` (a new last part, `hold`; the older constructors give the code's defaults). The damping's default is four times the dampener's ramp: a much lower value can swing a weak ship past its spot, and the config's tooltip says so.
+
+Docs: `docs/design/ships-and-stations.md` (item 2, G), `docs/CC_PERIPHERALS.md` (`holdPosition`); the five config names and tooltips are generated (`en_us.json`).
+
+**Tests:** unit `PositionHoldTest.aServersNumbersChangeHowTheHoldCloses` (all five numbers) and `theConfigsDefaultsAreTheCodesOwn`; GameTest `AeronauticsGameTests.theServersTopSpeedHoldsAScriptsHoldPositionDown` (aero, X 366_000, a batch of its own since it sets a config value every Helm reads).
+
+**Seen to fail** (`tools/fault.py`): six faults, six caught (the last two for the arrival distance and the damping: `Rules.of` dropping each, the unit test). The Helm handing the autopilot the code's own numbers instead of the config's (the GameTest: "with the hold's top speed at 0.5 the ship went 5.69 blocks a second on its way"); `HoldPosition` ignoring the vessel's numbers; `ApproachDock` ignoring them; `Rules.of` dropping the braking share (the unit tests).
+
+## Known issues
+- No GameTest sets `helmHoldArrived` or `helmHoldDamping` in a running server: the Helm handing them over is one line beside the three that are tested, and the maths is in the unit test.
+
+## Ctrl+Enter replicates the focused design (i173, 2026-11-12)
+- **What:** on a focused row of the Replicator's design list, Ctrl+Enter (the keypad's Enter too) chooses the design and queues it, so a design can be found, chosen and made with the keyboard alone. Plain Enter still only chooses. A design that can't be queued (locked, queue full, too little dust, an input missing) is chosen and nothing is sent, so the detail box says why in amber.
+- **How:** `RecipeRows.replicateKey` (pure, `RecipeRowsTest.ctrlEnterIsTheReplicateKey`); `ReplicatorScreen.RecipeRow.keyPressed`; the button's test moved to `canReplicate`, which the button and the key both ask. Client only.
+- **Seen in the client:** `showcase kit`, R, Tab to the first row, Ctrl+Enter twice: the Body Blueprint row was chosen and the dust fell by two blueprints' cost (4 Metallic, 6 Silicate).
+
+## Known issues
+- Nothing on the screen or in the narrator names the key: the focused row still reads vanilla's "Press Enter to activate". A line for it needs a new lang key and a rule for naming a fixed key (`BoundKeysInTextTest`).
+
+## Tools: the HUD sweep can keep the chat fresh (i157, 2026-11-12)
+- **What:** `tools/client-test/quick.sh hud NAME [STATE] chat` clears the chat (F3+D) and says three lines before each size's shot, so all eight sizes on the sheet show where the chat sits. Without the word nothing changes. Tools and docs only.
+- **Seen in the client:** `quick.sh hud chatcheck calm chat`: each of the eight frames shows the same three lines above the hotbar's left end.
+
+## Docs: closing Ponder in the test client (i076, 2026-11-12)
+- `quick.sh ponder` already closes its scene with Escape; the `client-test` skill now says to use `key Escape` and not `key e` by hand, since E closes Ponder and opens the inventory in one press. Nothing in the tool changed for this, so i076 is off the list.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

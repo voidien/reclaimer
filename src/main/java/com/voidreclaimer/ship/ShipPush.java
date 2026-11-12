@@ -14,7 +14,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -49,7 +48,7 @@ public final class ShipPush {
         if (push.lengthSqr() == 0.0) {
             return;
         }
-        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(player, push)).isCanceled()) {
+        if (canceled(new ShipPushedEvent(player, push))) {
             return;
         }
         double impulse = ShipPushMath.pushMass(Bodies.stats(player).mass() * Config.BODY_PUSH_MASS.get(), ship.getMassTracker().getMass(), Config.BODY_PUSH_MOST.get()) * perSecond;
@@ -97,7 +96,7 @@ public final class ShipPush {
         Quaterniond turn = new Quaterniond(Ships.orientation(ship));
         Vector3d inWorld = turn.transform(new Vector3d(push.x, push.y, push.z));
         Vector3d fell = turn.transform(new Vector3d(speed.x, speed.y, speed.z));
-        if (NeoForge.EVENT_BUS.post(new ShipPushedEvent(entity, new Vec3(inWorld.x, inWorld.y, inWorld.z), new Vec3(fell.x, fell.y, fell.z))).isCanceled()
+        if (canceled(new ShipPushedEvent(entity, new Vec3(inWorld.x, inWorld.y, inWorld.z), new Vec3(fell.x, fell.y, fell.z)))
                 || !(pushes > 0.0)) {
             return;
         }
@@ -163,5 +162,14 @@ public final class ShipPush {
         Vector3d arm = new Vector3d(point.x - centre.x, point.y - centre.y, point.z - centre.z);
         spin.cross(arm);
         return new Vec3(speed.x + spin.x, speed.y + spin.y, speed.z + spin.z);
+    }
+
+    /**
+     * Whether an addon cancelled {@code event}. A handler that throws is logged ({@link com.voidreclaimer.ship.motion.ShipEvents}) and
+     * the push goes on as if no addon had answered: this runs inside a body's or a mob's own tick, which a throw would end.
+     */
+    private static boolean canceled(ShipPushedEvent event) {
+        ShipPushedEvent asked = com.voidreclaimer.ship.motion.ShipEvents.ask(event, "the push goes on as if no addon had answered");
+        return asked != null && asked.isCanceled();
     }
 }
