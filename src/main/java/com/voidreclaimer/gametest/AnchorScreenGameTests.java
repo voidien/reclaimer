@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.network.NoticePayload;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAnchorMenu;
@@ -11,8 +12,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -24,11 +24,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class AnchorScreenGameTests {
     private AnchorScreenGameTests() {}
 
-    private static final String WARNINGS = "message.void_reclaimer.station_anchor.";
+    private static final String WARNINGS = "toast.void_reclaimer.station_anchor.";
 
     /** The Anchor's warnings among {@code sent}, by the end of their keys: "low" or "empty". */
-    private static List<String> warnings(List<Packet<?>> sent) {
-        return sent.stream().map(packet -> ((ClientboundSystemChatPacket) packet).content().getContents())
+    private static List<String> warnings(List<CustomPacketPayload> sent) {
+        return sent.stream().map(payload -> ((NoticePayload) payload).body().getContents())
                 .filter(contents -> contents instanceof TranslatableContents told && told.getKey().startsWith(WARNINGS))
                 .map(contents -> ((TranslatableContents) contents).getKey().substring(WARNINGS.length())).toList();
     }
@@ -56,7 +56,7 @@ public final class AnchorScreenGameTests {
             int capacity = anchor.energyCapacity();
             int lowLine = (int) (Config.ANCHOR_LOW_RESERVE.get() * capacity);
             anchor.energy().receiveEnergy(capacity, false);
-            List<Packet<?>> sent = TestPlayers.recordPackets(owner, ClientboundSystemChatPacket.class);
+            List<CustomPacketPayload> sent = TestPlayers.record(owner, NoticePayload.TYPE);
             Runnable end = () -> {
                 TestPlayers.stopRecording(owner);
                 TestPlayers.remove(owner);
