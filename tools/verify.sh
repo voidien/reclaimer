@@ -90,6 +90,9 @@ fi
 if [ "${1:-}" = "all" ] || touches '^tools/(gametest-warm|heavy|test_warm_weight)'; then
     run warm-weight bash tools/test_warm_weight.sh
 fi
+if [ "${1:-}" = "all" ] || touches '^tools/(ci-lanes|test_ci_lanes|ci-local)'; then
+    run ci-lanes bash tools/test_ci_lanes.sh
+fi
 if [ "${1:-}" = "all" ] || touches '^tools/(fault|test_fault)'; then
     run fault python3 tools/test_fault.py
 fi

@@ -91,7 +91,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i031) **`gametest.sh` and a stopped wrapper:** a JVM whose wrapper is stopped keeps running outside the test lock, and one in OutOfMemoryError never ends: it costs 9 cores until someone kills it. A watchdog on the JVM itself would end it.
 - (i047) **From earlier reviews:** a wire-order replay test helper; a Helm cap indicator on the HUD; turn rate on the assembly screen; rams shattering rock is one tag line.
 - (i049) **The GameTest retry loops could go the same way:** the two loops in `build.yml` retry a run over the timeout, for the same start-up hang. From `main`'s logs, 12 of 306 GameTest jobs hit one before the fix and 0 of 130 after.
-- (i071) **`tools/ci-local.sh` could run the 22 restart tests two at a time** where `tools/test-slots.sh` says there is room. They take about 10 of its 14 minutes.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
 - (i115) **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
 - (i180) `tools/client-test/quick.sh start` does not take the heavy lock, so a client can start beside a CI run; a `heavy.sh --hold` (or quick.sh taking the lock until `stop`) would keep the machine from running out of memory.

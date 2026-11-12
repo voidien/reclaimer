@@ -267,7 +267,8 @@ Behind it: `xt.py` (raw X events), `client.sh` (helpers to source), `bootstrap_w
 | `tools/test_land.sh` | Tests `land.sh` against a local bare repository |
 | `tools/rule-files.txt` | The files the unit tests read (the `CLAUDE.md` files, `HANDOFF.md`, the skills, the lists), as one regex: `tools/verify.sh` runs `fastTest` for a docs-only branch that touches one, and `tools/land.sh` won't land it unchecked |
 | `tools/test_ship.sh` | Tests that `ship.sh` stops a branch that undoes main, hands over to main's newer copy of itself after merging main, and lands a folding ship whose body is one of the folded notes |
-| `tools/ci-local.sh [--no-restart] [COMMIT]` | What CI ran on `main`, here, in the `reclaimer-ci` worktree with no run folders: build, tool tests, both suites with real saves, datagen up to date, and every restart test from `build.yml` (about an hour; `--no-restart` skips them) |
+| `tools/ci-local.sh [--no-restart] [COMMIT]` | What CI ran on `main`, here, in the `reclaimer-ci` worktree with no run folders: build, tool tests, both suites with real saves, datagen up to date, and every restart test from `build.yml`, in two lanes side by side where `tools/test-slots.sh` has room (the second lane in a `reclaimer-ci2` worktree, which the run makes itself; `VR_CI_LANES=1` runs them in a row; `--no-restart` skips the main ones) |
+| `tools/ci-lanes.sh [--aero-only] LANES LANE [WORKFLOW]` | The restart tests of `build.yml` (Aeronautics steps first, then the main matrix) and one lane's share of them, as `suite name` lines: every LANES-th test, so the lanes hold each once. `tools/ci-local.sh` runs on it; `tools/test_ci_lanes.sh` tests it |
 | `tools/timed.sh SECONDS PATTERN command...` | Runs a command with a time limit and a thread dump on a hang |
 
 ### Looking things up
