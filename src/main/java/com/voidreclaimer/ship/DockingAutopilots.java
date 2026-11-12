@@ -18,8 +18,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 /**
  * Tells of the end a Helm cannot tell of itself: the Docking Clamp its script's {@code approachDock} flew in to took the vessel. The
  * vessel's blocks are the station's from then, the Helm that flew it is gone from its plot and the one on the station knows nothing of
- * a script. So each Helm under that command says so here every tick, and a vessel docked within {@link #FRESH} ticks of saying so ends
- * the command {@link Autopilot#DOCKED}.
+ * a script. So each Helm under that command says so here every tick, and a vessel docked within {@link #FRESH} ticks of saying so, its
+ * Helm's script still holding the command, ends the command {@link Autopilot#DOCKED}.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class DockingAutopilots {

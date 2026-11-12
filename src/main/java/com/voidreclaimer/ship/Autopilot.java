@@ -51,13 +51,13 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
     /**
      * The way in to a Docking Clamp, as {@link DockingApproach} sees it; everything in the world's frame.
      *
-     * @param toFace       from the point of the vessel's hull nearest the clamp to the middle of the cell in front of the clamp's face, blocks
+     * @param toFace       from the face, toward the clamp, of the vessel's block nearest the clamp ({@link DockingApproach#hullBlock}) to the middle of the cell in front of the clamp's face, blocks
      * @param normal       the face's outward normal, a unit vector: from the clamp to that cell
      * @param faceVelocity the station's velocity at that cell, its spin counted, blocks a second
      * @param station      turns the station's frame into the world's
      * @param nose         the way the vessel's nose points, a unit vector
-     * @param ready        whether the clamp would take the vessel if it touched now ({@link DockingApproach#ready})
-     * @param refused      whether the clamp turned the vessel away in the last two seconds
+     * @param ready        whether to go in: the clamp would take the vessel if it touched now, with a margin ({@link DockingApproach#readyToSeat})
+     * @param refused      whether the clamp turned the vessel away for good ({@link DockingApproach#turnedAway})
      */
     record Dock(Vector3dc toFace, Vector3dc normal, Vector3dc faceVelocity, Quaterniondc station, Vector3dc nose, boolean ready, boolean refused) {}
 

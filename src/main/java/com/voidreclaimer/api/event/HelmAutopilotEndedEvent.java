@@ -18,7 +18,7 @@ import net.neoforged.bus.api.Event;
  * {@code ShipDockedEvent}). Told only, nothing to change.
  */
 public class HelmAutopilotEndedEvent extends Event {
-    /** A reason: the vessel the command kept pace with is too far off or gone, or no Docking Clamp is in range any more. */
+    /** A reason: the vessel the command kept pace with is too far off or gone, or the Docking Clamp it flew in to is out of range, gone or took another vessel. */
     public static final String OUT_OF_RANGE = "out_of_range";
     /**
      * A reason: the Docking Clamp {@code approachDock} flew in to took the vessel. The vessel is then no more, its blocks the station's:
