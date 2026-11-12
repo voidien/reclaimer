@@ -3043,6 +3043,9 @@ The owner's answer on the running decisions page to the ledge drive: "While a bo
 - The reviewer ran once; fixed from it: a player's first claim brings no more speed than the claim itself moved it down, the event's docs, and the bunched-claims case of the test (it could no longer fail). Left: a body that comes in faster than drag allows is counted at the speed it came with.
 - No test that the wake alone happens for a fall from rest.
 
+## Tools: a folding ship may use a note as its body (2026-11-12)
+`SHIP_FOLD=1 tools/ship.sh "subject" "title" docs/progress/<slug>.md` used to pass the whole verify and then stop in `tools/land.sh` with "no file docs/progress/<slug>.md": the fold had removed the body (the T14's report). `tools/ship.sh` now copies the body outside the tree before the fold and hands `tools/land.sh` the copy. `tools/test_ship.sh` has the case (it fails with "no file" on the old script).
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
