@@ -192,7 +192,8 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **i161 (one label placer for every marker layer) reads as built too:** every marker layer has placed its label through `HudKeepOut.label` since 2026-11-11. If nothing more was meant by it, it can come off `docs/approved-ideas.md`.
 - A debug command that sets the link's signal for a minute (`link signal <player> <0..1>`) would make the static, the bars,
   this warning and the countdown checkable in seconds; finding the range edge by teleport took most of this item's time.
-- (Corrected the same day.) The seat's picker shows eight shells a page and has a next-page button (`ShellPickerScreen`), which I missed in the test client: a `link spawn` shell was most likely on a later page. Nothing to fix; the test world's list is long with old wrecks, and a `link forget-wrecks` debug command would shorten it.
+- `link spawn` shells did not appear in the seat's picker (eight rows, no scroll seen), so a fresh seat could not link to one.
+  Worth a look: either the picker cuts its list at eight or a spawned shell is not on the player's list.
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
