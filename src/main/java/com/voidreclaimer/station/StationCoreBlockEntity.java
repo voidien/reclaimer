@@ -42,9 +42,7 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
     private final StationGoggles goggles = new StationGoggles();
     /** The chest as hoppers, Helper Drones and its screen see it: it asks {@link #canPlaceItem}, so closed slots take nothing. */
     private final net.neoforged.neoforge.items.wrapper.InvWrapper chest = new net.neoforged.neoforge.items.wrapper.InvWrapper(this);
-    /** {@link #chestSlots} as last worked out, and the game tick it was for: a hopper at a full chest asks for every closed slot, every tick. */
-    private int open;
-    private long openAt = -1;
+    private final OpenSlots open = new OpenSlots();
 
     public StationCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STATION_CORE.get(), pos, state);
@@ -97,14 +95,11 @@ public class StationCoreBlockEntity extends BaseContainerBlockEntity implements 
      */
     @Override
     public int chestSlots() {
-        long now = level == null ? -1 : level.getGameTime();
-        if (now < 0 || now != openAt) {
+        return open.get(level, () -> {
             int max = Math.min(SLOTS, com.voidreclaimer.Config.CORE_CHEST_MAX_SLOTS.get());
-            open = AnchorRules.chestSlots(goggles.blocks(this), Math.min(max, com.voidreclaimer.Config.CORE_CHEST_SLOTS.get()), max,
+            return AnchorRules.chestSlots(goggles.blocks(this), Math.min(max, com.voidreclaimer.Config.CORE_CHEST_SLOTS.get()), max,
                     com.voidreclaimer.Config.CORE_CHEST_BLOCKS_PER_SLOT.get());
-            openAt = now;
-        }
-        return open;
+        });
     }
 
     /** One more than the last slot that holds anything, so a screen can reach what a shrunken chest still holds. */
