@@ -1668,6 +1668,128 @@ public final class StationGameTests {
         });
     }
 
+    /**
+     * A waiting Backup Core aboard a ship that is unloaded keeps its place in line when a slot is offered: nothing can be read there,
+     * which says nothing about the core. It joins once its ship is back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aWaitingBackupCoreKeepsItsPlaceWhileItsShipIsUnloaded(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(361_000, 200, 3_000);
+        String name = "vr_test_" + pos.getX();
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        int chunkX = pos.getX() >> 4, chunkZ = pos.getZ() >> 4;
+        space.setChunkForced(chunkX, chunkZ, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            command(server, space, pos, "fill " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + pos.getX() + " " + pos.getY() + " " + (pos.getZ() + 2) + " minecraft:stone");
+            command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos.south());
+                var ship = shipNamed(space, name);
+                helper.assertTrue(ship != null, "the ship was not built");
+                BlockPos corePos = StationAssembly.blocksOf(space, ship).get(0).above();
+                var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 2_000.5);
+                var state = ModBlocks.BACKUP_CORE.get().defaultBlockState();
+                space.setBlock(corePos, state, 3);
+                state.getBlock().setPlacedBy(space, corePos, state, player, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.BACKUP_CORE.get()));
+                var where = net.minecraft.core.GlobalPos.of(space.dimension(), corePos);
+                var entry = com.voidreclaimer.core.BackupCores.list(player).get(where).orElse(null);
+                helper.assertTrue(entry != null, "the core aboard was not listed when placed");
+                space.setChunkForced(chunkX, chunkZ, false);
+                whenShip(helper, space, name, false, 80, () -> {
+                    // The line as an old save can leave it: the core aboard waits, and the list has room. Set while the ship is unloaded,
+                    // so the core's own tick cannot list it first.
+                    player.setData(com.voidreclaimer.registry.ModAttachments.BACKUP_CORES,
+                            com.voidreclaimer.core.BackupCores.list(player).without(where).waiting(entry));
+                    com.voidreclaimer.core.BackupCores.refresh(player);
+                    var unloaded = com.voidreclaimer.core.BackupCores.list(player);
+                    space.setChunkForced(chunkX, chunkZ, true);
+                    whenShip(helper, space, name, true, 80, () -> {
+                        com.voidreclaimer.core.BackupCores.refresh(player);
+                        var back = com.voidreclaimer.core.BackupCores.list(player);
+                        TestPlayers.remove(player);
+                        remove(server, space, pos, name);
+                        helper.assertTrue(unloaded.isWaiting(entry) && unloaded.waiting().size() == 1, "the waiting core left the line while its ship was unloaded: " + unloaded);
+                        helper.assertTrue(unloaded.cores().isEmpty(), "a core that could not be read was listed: " + unloaded);
+                        helper.assertTrue(back.get(where).isPresent() && back.waiting().isEmpty(), "the waiting core did not join once its ship was back: " + back);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * A listed Backup Core built into a station and set down again keeps its slot each time while a fourth core waits: the wait before a
+     * waiting core is offered a freed slot ({@code BackupCores.ADMIT_DELAY_TICKS}) covers a real Sable assembly and a real set-down, in
+     * which the core's old block goes before the new one lists itself. The line still moves when a listed core is really broken.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aWaitingCoreDoesNotTakeTheSlotOfACoreBuiltIntoAStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(360_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        int wait = com.voidreclaimer.core.BackupCores.ADMIT_DELAY_TICKS + 10;
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            hull(server, space, pos);
+            var player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 2.5, pos.getY() + 1, pos.getZ() + 1.5);
+            var state = ModBlocks.BACKUP_CORE.get().defaultBlockState();
+            var item = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.BACKUP_CORE.get());
+            // One core on the hull's end, two beside the hull and not touching it: a full list.
+            BlockPos built = pos.south(4);
+            BlockPos beside = pos.offset(6, 0, 0);
+            for (BlockPos at : List.of(built, beside, pos.offset(6, 0, 3))) {
+                space.setBlock(at, state, 3);
+                state.getBlock().setPlacedBy(space, at, state, player, item);
+            }
+            java.util.UUID id = ((com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(built)).id();
+            // A fourth of the player's, as an old save can hold: it finds the list full and waits.
+            BlockPos fourth = pos.offset(6, 0, 6);
+            space.setBlock(fourth, state, 3);
+            var extra = (com.voidreclaimer.core.BackupCoreBlockEntity) space.getBlockEntity(fourth);
+            var tag = extra.saveWithoutMetadata(space.registryAccess());
+            tag.putUUID("owner", player.getUUID());
+            tag.putString("name", "Spare");
+            extra.loadWithComponents(tag, space.registryAccess());
+            var spare = net.minecraft.core.GlobalPos.of(space.dimension(), fourth);
+            // The slot of the core with that id: listed, aboard a ship or not as asked, with the fourth still in line.
+            java.util.function.BiFunction<Boolean, String, String> wrong = (aboard, when) -> {
+                var list = com.voidreclaimer.core.BackupCores.list(player);
+                boolean kept = list.cores().stream().anyMatch(entry -> entry.core().filter(id::equals).isPresent()
+                        && com.voidreclaimer.ship.Ships.inPlots(space, entry.pos().pos()) == aboard);
+                boolean waits = list.get(spare).isEmpty() && list.waiting().stream().anyMatch(entry -> entry.pos().equals(spare));
+                return kept && waits && list.cores().size() == com.voidreclaimer.core.BackupCoreList.MAX_CORES ? null
+                        : when + ": " + (kept ? "" : "the core lost its slot; ") + (waits ? "" : "the fourth core is not waiting; ") + list;
+            };
+            helper.runAfterDelay(30, () -> {
+                String before = wrong.apply(false, "before the station is built");
+                helper.assertTrue(before == null, before);
+                StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+                core.setStationName("CoreLine");
+                helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "assembly failed");
+                helper.runAfterDelay(wait, () -> {
+                    String lifted = wrong.apply(true, "built into the station");
+                    helper.assertTrue(lifted == null, lifted);
+                    helper.assertTrue(StationAssembly.disassemble(coreOf(space, "CoreLine")) == StationAssembly.Result.DISASSEMBLED, "setting down failed");
+                    helper.runAfterDelay(wait, () -> {
+                        String setDown = wrong.apply(false, "set down again");
+                        helper.assertTrue(setDown == null, setDown);
+                        space.destroyBlock(beside, false);
+                        helper.runAfterDelay(wait, () -> {
+                            var list = com.voidreclaimer.core.BackupCores.list(player);
+                            TestPlayers.remove(player);
+                            helper.assertTrue(list.get(spare).isPresent() && list.waiting().isEmpty(), "the fourth core did not join once a core was broken: " + list);
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
     /** Runs {@code then} once the named ship is loaded or not, as asked, looking every 5 ticks. */
     static void whenShip(GameTestHelper helper, ServerLevel space, String name, boolean loaded, int looks, Runnable then) {
         if ((shipNamed(space, name) != null) == loaded) {
