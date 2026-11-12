@@ -193,7 +193,7 @@ Events, after `listen()`, for the ship the Helm is built into (a Helm on no ship
 | Event | Values after the block's name | When |
 |---|---|---|
 | `vr_ship_hit` | how fast the two were closing, in blocks a second; the share of the stop this ship takes, 0 to 1 (1 against the world's blocks) | the ship meets the world's blocks or another ship at 1 block a second or more. Both ships' Helms are told |
-| `vr_ship_crash` | how fast the first block was hit, in blocks a second | a hit breaks blocks of this ship. Once a tick, however many blocks go |
+| `vr_ship_crash` | how fast the first block was hit, in blocks a second; how many blocks broke that tick | a hit breaks blocks of this ship. Once a tick, as the tick ends, however many blocks go |
 | `vr_ship_rested` | none | the ship, which was moving, has come to rest |
 | `vr_ship_resumed` | none | the ship came back (its chunks loaded again) and was given the speeds it left with |
 
