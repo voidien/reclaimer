@@ -2838,6 +2838,47 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * n1112m: a clamp with no redstone signal never takes the vessel, and {@code approachDock} does not wait for ever: 600 ticks
+     * of waiting off the clamp and it ends {@code not_ready}, once, the script keeping the Helm. Not before: a tick counts only
+     * with the hull at its waiting spot, so the end comes no sooner than 600 ticks after the command, and within 650 of the first
+     * tick the rig read the ship as waiting.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockGivesUpOnAClampThatStaysNotReady(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(369_000, 200, 3_000);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        int[] tick = new int[1];
+        int[] waitsFrom = {-1};
+        int[] endedAt = {-1};
+        String[] after = new String[1];
+        approachDock(helper, pos, false, 800, said, kept, (rig, clamp) -> {
+            tick[0]++;
+            if (waitsFrom[0] < 0 && said[1] != null && said[1].startsWith("waits")) {
+                waitsFrom[0] = tick[0];
+            }
+            if (endedAt[0] < 0 && !rig.ended().isEmpty()) {
+                endedAt[0] = tick[0];
+                after[0] = rig.reads();
+            }
+        }, (docked, ended) -> {
+            if (!kept[1] || docked) {
+                helper.fail("beside a clamp with no signal approachDock was kept " + kept[1] + ", docked " + docked + "; " + said[1]);
+            } else if (waitsFrom[0] < 0) {
+                helper.fail("the ship never waited off the clamp; " + said[1]);
+            } else if (!ended.equals(List.of("approachDock not_ready"))) {
+                helper.fail("waiting from tick " + waitsFrom[0] + " off a clamp with no signal, the game bus was told " + ended + "; " + said[1]);
+            } else if (endedAt[0] < 600 || endedAt[0] > waitsFrom[0] + 650) {
+                helper.fail("the command ended at tick " + endedAt[0] + ", waiting from " + waitsFrom[0] + ": not after 600 ticks of waiting");
+            } else if (!"null true".equals(after[0])) {
+                helper.fail("ended not_ready, the Helm read " + after[0] + " (no command, the script's still)");
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * CC item 2, PR I: the station gone while the vessel waits off its clamp, {@code approachDock} ends {@code out_of_range},
      * once, and the script keeps the Helm.
      */
@@ -3001,6 +3042,13 @@ public final class AeronauticsGameTests {
     private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, String[] said, boolean[] kept,
                                      @javax.annotation.Nullable java.util.function.BiConsumer<DockRig, com.voidreclaimer.station.DockingClampBlockEntity> each,
                                      java.util.function.BiConsumer<Boolean, List<String>> check) {
+        approachDock(helper, pos, powered, 480, said, kept, each, check);
+    }
+
+    /** The same, watched for {@code watch} ticks (480 as a rule) and checked 20 ticks after. */
+    private static void approachDock(GameTestHelper helper, BlockPos pos, boolean powered, int watch, String[] said, boolean[] kept,
+                                     @javax.annotation.Nullable java.util.function.BiConsumer<DockRig, com.voidreclaimer.station.DockingClampBlockEntity> each,
+                                     java.util.function.BiConsumer<Boolean, List<String>> check) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         String station = "vr_test_" + pos.getX() + "_dock";
@@ -3011,7 +3059,7 @@ public final class AeronauticsGameTests {
         boolean[] docked = new boolean[1];
         String[] gone = new String[1];
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-        holdShip(helper, pos, false, 8000, 500, (player, ship) -> {
+        holdShip(helper, pos, false, 8000, watch + 20, (player, ship) -> {
             var seat = (com.voidreclaimer.ship.HelmSeat) player.getVehicle();
             var helm = (com.voidreclaimer.ship.HelmBlockEntity) player.level().getBlockEntity(seat.helmPos());
             id[0] = ship.getUniqueId();
@@ -3040,7 +3088,7 @@ public final class AeronauticsGameTests {
                 // Every tick: the script speaks every 60 for the dead man's switch, until the clamp has the ship and the Helm is no more.
                 int[] tick = new int[1];
                 var rig = new DockRig(server, space, pos, station, peripheral, computer, helm, ship, said);
-                eachTick(helper, 480, () -> {
+                eachTick(helper, watch, () -> {
                     var clamp = StationGameTests.clampOf(space, station);
                     if (each != null) {
                         each.accept(rig, clamp);

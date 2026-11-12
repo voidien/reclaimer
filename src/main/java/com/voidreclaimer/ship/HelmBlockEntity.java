@@ -188,6 +188,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     /** A script's {@code approachDock}: the game time it was given, and whether it is sending the hull in to the face (server only, not saved). */
     private long approachSince;
     private boolean approachSeating;
+    /** For how many ticks the command's vessel has now waited off its clamp ({@link Autopilot.ApproachDock#waiting}); none once the clamp would take it. */
+    private int approachWaited;
     /** The block of the ship that command brings to the clamp's cell, in the ship's plot, and the game time it was picked. */
     @Nullable
     private BlockPos approachHull;
@@ -502,6 +504,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         approachSince = level.getGameTime();
         approachSeating = false;
         approachHull = null;
+        approachWaited = 0;
         // A hull already in a powered clamp's cell can be taken before this Helm ticks again: the command says it stands as it is given.
         return scriptAutopilot(computer, new Autopilot.ApproachDock());
     }
@@ -1169,7 +1172,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         if (approachHull == null) {
             return null;
         }
-        return DockingApproach.dock(server, ship, frame, approachClamp, approach, approachHull, approachSeating, approach.turnedAway(server.getGameTime() - approachSince));
+        Autopilot.Dock dock = DockingApproach.dock(server, ship, frame, approachClamp, approach, approachHull, approachSeating, approach.turnedAway(server.getGameTime() - approachSince));
+        if (dock == null) {
+            return null;
+        }
+        // The wait is the command's, not a renewal's: the same command given again keeps its count.
+        approachWaited = dock.ready() ? 0 : Autopilot.ApproachDock.waiting(dock) ? approachWaited + 1 : approachWaited;
+        return dock.waited(approachWaited);
     }
 
     /**

@@ -21,6 +21,8 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
     String DOCKED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.DOCKED;
     /** How a command ends when the Docking Clamp it flew in to turned the vessel away. */
     String REFUSED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.REFUSED;
+    /** How {@code approachDock} ends after waiting too long off a clamp that would not take the vessel. */
+    String NOT_READY = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.NOT_READY;
     /** How a command ends when its script ends it, lets go of the Helm, or ends the match it kept pace with. */
     String CLEARED = com.voidreclaimer.api.event.HelmAutopilotEndedEvent.CLEARED;
     /** How a command ends when a command of another name, or another computer, takes its place. */
@@ -66,8 +68,20 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
      * @param nose         the way the vessel's nose points, a unit vector
      * @param ready        whether to go in: the clamp would take the vessel if it touched now, with a margin ({@link DockingApproach#readyToSeat})
      * @param refused      whether the clamp turned the vessel away for good ({@link DockingApproach#turnedAway})
+     * @param waited       for how many ticks the vessel has now waited off the clamp ({@link ApproachDock#waiting}), as the Helm counts
+     *                     them: back to none whenever the clamp would take it
      */
-    record Dock(Vector3dc toFace, Vector3dc normal, Vector3dc faceVelocity, Quaterniondc station, Vector3dc nose, boolean ready, boolean refused) {}
+    record Dock(Vector3dc toFace, Vector3dc normal, Vector3dc faceVelocity, Quaterniondc station, Vector3dc nose, boolean ready, boolean refused, int waited) {
+        /** A way in the vessel has not waited on. */
+        Dock(Vector3dc toFace, Vector3dc normal, Vector3dc faceVelocity, Quaterniondc station, Vector3dc nose, boolean ready, boolean refused) {
+            this(toFace, normal, faceVelocity, station, nose, ready, refused, 0);
+        }
+
+        /** The same way in, waited on for {@code ticks}. */
+        Dock waited(int ticks) {
+            return new Dock(toFace, normal, faceVelocity, station, nose, ready, refused, ticks);
+        }
+    }
 
     /** The command's name, as the Lua function that gives it. */
     String name();
@@ -140,7 +154,7 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
      * Fly in to the Docking Clamp the Helm shows the approach to, until it takes the vessel: the nose to the nearest quarter turn of
      * the station, the up to the station's, the velocity the station's own at the clamp plus a closing speed that falls with the
      * distance ({@link PositionHold}). While the clamp would not take the vessel (not powered, its face blocked, the vessel not yet
-     * lined up) it waits {@link #STAND_OFF} blocks out. It ends {@link #OUT_OF_RANGE} with no clamp in range and {@link #REFUSED} when
+     * lined up) it waits {@link #STAND_OFF} blocks out. It ends {@link #OUT_OF_RANGE} with no clamp in range, {@link #NOT_READY} after {@link #NOT_READY_TICKS} waiting, and {@link #REFUSED} when
      * the clamp turns the vessel away; the clamp taking it ends it too ({@link #DOCKED}), which the Helm tells, since the vessel
      * is then no more.
      */
@@ -149,6 +163,18 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
         static final double STAND_OFF = 3.0;
         /** How far past the middle of that cell the hull is sent: to the clamp's own face, so a block of the hull fills the cell. */
         static final double SEAT = 0.5;
+        /** How long the vessel waits off a clamp that would not take it before the command ends {@link #NOT_READY}, ticks: 30 seconds. */
+        static final int NOT_READY_TICKS = 600;
+        /** How near its waiting spot the hull counts as waiting, blocks: a vessel still on its way there is not kept waiting yet. */
+        static final double WAITING_WITHIN = 1.0;
+
+        /**
+         * Whether the vessel waits this tick: the clamp would not take it, and the hull is at the spot it waits at,
+         * {@link #STAND_OFF} blocks out. The Helm counts these ticks ({@link Dock#waited}).
+         */
+        static boolean waiting(Dock dock) {
+            return !dock.ready() && new Vector3d(dock.normal()).mul(STAND_OFF).add(dock.toFace()).length() <= WAITING_WITHIN;
+        }
 
         @Override
         public String name() {
@@ -190,7 +216,8 @@ public sealed interface Autopilot permits Autopilot.ApproachDock, Autopilot.Face
         @Nullable
         @Override
         public String ended(Situation vessel) {
-            return vessel.dock() == null ? OUT_OF_RANGE : vessel.dock().refused() ? REFUSED : null;
+            Dock dock = vessel.dock();
+            return dock == null ? OUT_OF_RANGE : dock.refused() ? REFUSED : dock.waited() >= NOT_READY_TICKS ? NOT_READY : null;
         }
     }
 

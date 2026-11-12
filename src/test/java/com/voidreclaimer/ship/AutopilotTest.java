@@ -195,6 +195,28 @@ class AutopilotTest {
         assertEquals(false, command.keepsPace());
     }
 
+    @Test
+    void approachDockGivesUpAfterWaitingThirtySecondsOffAClampThatWouldNotTakeIt() {
+        Autopilot.ApproachDock command = new Autopilot.ApproachDock();
+        org.joml.Quaterniond square = new org.joml.Quaterniond();
+        Vector3d north = new Vector3d(0, 0, -1);
+        // At the waiting spot, three blocks out from the cell, and the clamp not ready: waiting.
+        Autopilot.Dock atSpot = new Autopilot.Dock(new Vector3d(0, 0, -3), new Vector3d(0, 0, 1), new Vector3d(), square, north, false, false);
+        assertEquals(true, Autopilot.ApproachDock.waiting(atSpot));
+        // Half a block off the spot still is; on its way there from five blocks out and two to the side is not, and neither is a ready clamp.
+        assertEquals(true, Autopilot.ApproachDock.waiting(new Autopilot.Dock(new Vector3d(0.5, 0, -3), new Vector3d(0, 0, 1), new Vector3d(), square, north, false, false)));
+        assertEquals(false, Autopilot.ApproachDock.waiting(dock(square, north, 5, false, false)));
+        assertEquals(false, Autopilot.ApproachDock.waiting(new Autopilot.Dock(new Vector3d(0, 0, -3), new Vector3d(0, 0, 1), new Vector3d(), square, north, true, false)));
+        // The Helm counts the ticks: one short of 600 the command stands, at 600 it ends.
+        assertEquals(0, atSpot.waited());
+        assertEquals(600, Autopilot.ApproachDock.NOT_READY_TICKS);
+        assertNull(command.ended(docking(atSpot.waited(599))));
+        assertEquals("not_ready", command.ended(docking(atSpot.waited(600))));
+        assertEquals("not_ready", com.voidreclaimer.api.event.HelmAutopilotEndedEvent.NOT_READY);
+        // A refusal for good is told as that, however long the wait.
+        assertEquals("refused", command.ended(docking(new Autopilot.Dock(new Vector3d(0, 0, -3), new Vector3d(0, 0, 1), new Vector3d(), square, north, false, true, 900))));
+    }
+
     /**
      * How a script's approach reads the clamp: it goes in only lined up within half the clamp's tolerance and stays going in up to
      * the whole of it; a clamp that just turned the ship away is backed off from; and only a taken landing cell, told to a command
