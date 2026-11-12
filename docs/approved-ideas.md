@@ -116,7 +116,6 @@ The owner answered the ideas page on 2026-11-07 (164 ideas). What is still to bu
 - (i071) **`tools/ci-local.sh` could run the 22 restart tests two at a time** where `tools/test-slots.sh` says there is room. They take about 10 of its 14 minutes.
 - (i081) **`aSignalMapperShowsTheSeatAndTheRelays` still depends on order:** run with `tools/gametest.sh main Relay` it fails on `main` ("the seat's reach is not on the map: radius 29261, seat range 1024"); alone and in the full suite it passes. It has its own batch since `signal-map-batch`, so a row another relay test leaves in the level's list reaches it in a filtered run; each relay test removing its rows would close it.
 - (i088) Sable spike: run `tools/gametest.sh main bench` weekly, like the old slow-chunks job, so a change that makes ships costly shows up as a number.
-- (i106) **`everyBlockThatHoldsItemsDropsThemWhenBroken`:** the twin of `StationGameTests.HOLDERS`, filling and breaking every item-holding block.
 - (i115) **A railgun restart pair** for "crate crashed beside a Catcher, Catcher then charged, reload".
 - (i119) **`WindDrift` may keep Earth ships from ever sleeping**, so `ShipRestedEvent` may never fire there: a GameTest with a landed ship would settle it.
 - (i123) **A `Chassis` codec test for `basic_body`:** the codec refuses a section for an unknown socket and a basic body with nothing in its core socket, but only a GameTest can read item stacks, so that check has no test yet.
