@@ -119,6 +119,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_SLOTS;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_MAX_SLOTS;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_BLOCKS_PER_SLOT;
+    public static final ModConfigSpec.IntValue CORE_CHEST_SLOTS;
+    public static final ModConfigSpec.IntValue CORE_CHEST_MAX_SLOTS;
+    public static final ModConfigSpec.IntValue CORE_CHEST_BLOCKS_PER_SLOT;
     public static final ModConfigSpec.DoubleValue CLOUD_SPEED_PENALTY;
     public static final ModConfigSpec.DoubleValue PULSE_ENERGY_COST;
     public static final ModConfigSpec.IntValue PULSE_COOLDOWN_SECONDS;
@@ -576,6 +579,12 @@ public final class Config {
                 .defineInRange("anchorChestMaxSlots", 128, 1, 128);
         ANCHOR_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Anchor's chest gains (16: the most slots at 2,000 blocks). Placeholder.")
                 .defineInRange("anchorChestBlocksPerSlot", 16, 1, 100_000);
+        CORE_CHEST_SLOTS = BUILDER.comment("Slots in a Station Core's chest before its station has grown (27: the chest it always had). Placeholder.")
+                .defineInRange("coreChestSlots", 27, 1, 256);
+        CORE_CHEST_MAX_SLOTS = BUILDER.comment("The most slots a Station Core's chest grows to (the owner's answer of 2026-11-12). Lowering it loses nothing: what sits in a closed slot can still be taken out.")
+                .defineInRange("coreChestMaxSlots", 256, 1, 256);
+        CORE_CHEST_BLOCKS_PER_SLOT = BUILDER.comment("Blocks of station for each slot a Station Core's chest gains (16: the most slots at 3,664 blocks). Placeholder.")
+                .defineInRange("coreChestBlocksPerSlot", 16, 1, 100_000);
         BUILDER.pop();
 
         BUILDER.comment("Ruined Earth.").push("earth");
