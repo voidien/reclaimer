@@ -118,6 +118,9 @@ Debug tools and recommendations noted during unattended stretches (`CLAUDE.md` r
 - **A script that only holds costs a full walk of the thrusters each tick;** the parking hold has a shortcut for a ship at rest that a holding script could share, so a station held by a computer costs what a parked one does. Not built.
 - **The goggles say "A computer has the Helm" while a pilot sits or the vessel is docked too** (PR C's line); "A computer waits for the Helm" would say why the script does nothing. Not built.
 - **A public way for another mod to fly a Helm** (`api`): the script seam is already there. Not built: say if addons should have it.
+- **`clearInput()` could end the hold after a loss, or `setParked(false)` could** (the reviewer's). Today the only way out from Lua without changing the saved setting is to take the Helm again (`setDampener(false)`), then `clearInput()`. Not built.
+- A check at the start of a GameTest run (or in `tools/verify.sh`) that warns when a run directory's config file differs from the defaults: a stale file turns a changed default into a red test on one machine only. (The reviewer's idea.)
+- Give a Core placed from a pick-block copy a fresh station id and no owner, so creative testing cannot make two Cores of one station. (The reviewer's idea.)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -449,6 +452,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **`faceVelocity()` (CC item 2).** One command more than the four the owner named (face a direction, hold position, match velocity, approach a dock); it is `Prograde` with no new maths. Default taken: it is in the plan, in PR F, and is dropped on a no.
 - **The Station Core's chest starts at 27 slots, not 9** (page row `n1112i-core-start`). My page row said the Core's storage was "not built"; it already had a plain 27-slot chest, so "start 9" would close 18 slots of every Core already placed (nothing lost, but nothing more goes in until the station has 288 blocks). Default taken: start 27 (`station.coreChestSlots`), cap 256 as answered. Say "9" and it is one config default.
 - **One more slot per 16 blocks, as the Anchor** (page row `n1112i-core-step`): 256 slots at 3,664 blocks. A placeholder (`station.coreChestBlocksPerSlot`).
+- **Old config files:** should the mod move an install's old 27 and 256 to 16 and 512 by itself (for example by renaming the two config keys, which resets them for everyone)? Default taken: no; the defaults changed and an existing file is left alone.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -3437,6 +3441,47 @@ Two things the reviewer raised on the Station Core's chest (26e252b6).
 - `station/OpenSlots`: how many slots of a growing chest are open, worked out at most once a game tick. The Core had this inline; the Station Anchor's chest now has it too. A hopper at a chest whose open slots are full asks about every closed slot every tick, and each ask was three config reads and a ship lookup.
 - `debug` readouts (`DebugReadout`): a growing chest reads "items N of M open slots used, 256 in all" in place of "N of 256 slots used", which read as 256 open slots. Any other block's line is unchanged.
 - Test: `DebugReadoutGameTests` reads a Station Core's line. The Anchor's and the Core's chest tests pass unchanged.
+
+## CC item 2, PR C: a Helm that loses its script (2026-11-11)
+The third PR of ship control at the Helm (`docs/design/ships-and-stations.md`, CC: Tweaked track, item 2, "The plan"; the owner's answer of 2026-11-11: what happens next is a setting on the Helm).
+
+- **The Helm asks.** A CC generic source is never told that a computer detached, so once a second (`SCRIPT_TICKS`) the Helm asks its script's computer whether it is still attached (`IComputerAccess.getAttachmentName()`, which throws `NotAttachedException` when it is not). The ship package still knows nothing of CC: it sees a `HelmBlockEntity.Computer` with one question, `attached()`.
+- **Lost, the script's input is dropped and the setting acts:** `hold`, the default, holds the vessel as the parking hold would (the dampener and the RCS lock, no input) until a pilot sits or a script takes the Helm again; `coast` leaves an empty Helm. The parking hold's own switch is not touched.
+- **The dead man's switch (the owner's answer of 2026-11-11, relayed by reclaimer from the Running Decisions page; the first plan let the last input stand).** A script that calls none of `setInput`, `setDampener` and `setRcsLock` for `helmScriptTimeout` ticks has lost the Helm exactly as if its computer had gone: a program that crashed or ended does not fly on. The number is config (`Config.HELM_SCRIPT_TIMEOUT`, 100 ticks = 5 seconds, 0 turns the switch off); `getScriptTimeout()` reads it in seconds. **The 5 seconds are mine to pick, the owner said: say if it should be another number.** A script that only holds a vessel must renew too (`setDampener(true)` every few seconds).
+- **New Lua functions:** `setOnScriptLoss("hold" | "coast")`, `getOnScriptLoss()`, `isHoldingAfterScriptLoss()`, `getScriptTimeout()`.
+- **Saved on the Helm** (new, both optional, so an older Helm reads as "hold" and not holding): `script_loss_coast`, and `script_loss_hold`, which is also written while a script flies a Helm set to hold. A computer forgets its hold on the Helm over a restart, so a vessel saved under a script comes back held (or coasting, by its setting) until the computer's startup script takes it again.
+- **Goggles:** "A computer has the Helm" and "Its computer was lost: holding still".
+
+**Known limits**
+- A Helm is written out and read back when its vessel docks or is let go (it moves between plots), so docking takes the Helm from its script as a loss does: after the clamp lets go, a Helm set to hold holds until the script sets its input again. `hasControl()` says so.
+- `debug helm` does not name who flies (the plan had it here): the goggles line does. It needs a way to name a Helm with no pilot: an idea in PR E's note.
+- **Not tested:** that a pilot taking the seat ends the hold after a loss (two lines in the tick); the saved flag over a real restart (the plan asked for a restart test; the tag's write and read are tested in one run).
+
+**Tests** (`AeronauticsGameTests`, the aero suite, on the parking hold's rig): `aHelmThatLostItsScriptHoldsItsShip` (a shoved, spinning ship under a script with its dampener off; the computer goes; the Helm stops the ship, says so on its goggles and in Lua, leaves the parking switch alone; the saved tag says hold while the script flies and reads back as holding; told to coast it lets go; a new script ends the hold) and `aHelmSetToCoastLetsItsShipGoWhenItsScriptIsLost` (the same ship keeps its speed and its spin, the script's RCS lock being off; a mode that is neither is refused; what is saved), and `aScriptThatStopsRenewingLosesTheHelm` (a script that speaks again at 60 ticks still has the Helm 105 ticks after it took it; 105 ticks after it last spoke the Helm has no script and holds). The goggles are read as the state the client is sent, since the rig's ship is gone by then. `theHelmIsAPeripheral` lists the new functions.
+
+**Fault checks** (`tools/fault.py`, 2026-11-11): 10 of 10 faults caught. The first run caught 9: with the once-a-second question taken out, the dead man's switch found the lost computer in time and the test passed, so `lostScriptShip` now also asks that the script is gone 25 ticks after its computer. `AeronauticsGameTests` passes whole, and `theHelmIsAPeripheral` in the main suite.
+
+**Reviewer agent** (rule 9; Opus, on B, C and D together): no blocking bug in this PR. It read CC's own classes: a shut-down computer does detach, beside the Helm and through a wired modem, and one computer's calls by one route carry the same `IComputerAccess`, so the Helm knows its script's computer; a computer rebooted beside the Helm is attached again as the same object (the dead man's switch covers that).
+
+**Still owed in the game:** a computer broken in flight under each setting; a script that errors, to see the switch take the ship.
+
+## Station Core: its chest starts at 16 slots and grows to 512 (2026-11-12)
+The owner's note on `n1112i-core-start`, "Start with 16, cap at 512", and the answer to `n1112i-core-step`, "One slot per 16 blocks, like the Anchor".
+- `station.coreChestSlots` is 16 (was 27), `station.coreChestMaxSlots` 512 (was 256), both with a range up to 512; the step stays 16 blocks a slot, so the chest is full-grown at 7,936 blocks.
+- `StationCoreBlockEntity.SLOTS` is 512. A plain container's save holds 256 slots (the slot is one byte), so slots 0 to 255 are saved as before under `Items` and slots 256 to 511 under the Core's own list `more_items` (an int `slot` and the `item`). A save with 27 slots, or with 256, loads with every item in its slot.
+- The item's container component refuses more than 256 stacks: `collectImplicitComponents` gives it the first 256 slots only. Nothing we ship copies that component to the item; the chest drops when the Core breaks, all 512 slots.
+- The reviewer agent read the diff (saved data) and found one bug before it shipped: placing a Core item that carries a chest (a creative pick-block copy) loaded slots 256 to 511 from the item's block entity data and then emptied them, because the container component clears every slot past its own. `applyImplicitComponents` now puts those slots back. It found no loss or duplication in the chunk save, `/data merge`, `/clone` or structure templates.
+- Three fault checks caught their breaks: the put-back removed, `more_items` not saved, the component given all 512 slots.
+- Seen in the client: a fresh Core reads "Chest: 16 slots" with 16 open slots.
+- Tests: `CoreChestGameTests.theCoresChestOpensOnlyItsSlotsAndTurnsItsPages` (slots 255, 256 and 511 through a save; saves of 27 and of 256 slots; the component; a placed copy; the drop), `StationGameTests.everyBlockThatHoldsItemsKeepsThemOnceAboardAStation` (the Core's items ride in slot 511), `DebugReadoutGameTests` ("1 of 16 open slots used, 512 in all").
+
+## Known issues
+- **A config file written before this change keeps its old numbers.** The defaults changed, but NeoForge leaves a value already in the file alone: a world or install that has `coreChestSlots = 27` and `coreChestMaxSlots = 256` in its config keeps them until the two lines are deleted or edited.
+- A Core placed when the start was 27 has 11 slots closed until its station passes 176 blocks. What they hold stays and can be taken out; nothing goes in.
+- A hopper or Helper Drone at a Core whose open slots are full now asks about up to 496 closed slots a tick (the open count itself is worked out once a tick).
+- An item whose id no longer exists is dropped from `more_items` on load, as a plain container drops it from `Items`.
+- A creative pick-block copy of a Core carries the original's `station_id` and owner, so placing it makes two Cores with one station id (it did before this change too).
+- While an item's components are collected the Core hands out a copy of its first 256 slots; every caller found runs on the server thread. Whether Sable or Aeronautics collect components from another thread was not checked (their source is not read).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
