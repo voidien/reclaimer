@@ -850,7 +850,10 @@ public final class ModCommands {
                 .then(Commands.literal("replicator")
                         .then(Commands.literal("unreadable")
                                 .then(Commands.argument("player", EntityArgument.player())
-                                        .executes(ctx -> queueUnreadable(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
+                                        .executes(ctx -> queueUnreadable(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("unread")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> replicatorUnread(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("core")
                         .then(Commands.literal("list")
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -1232,6 +1235,8 @@ public final class ModCommands {
                 Component.translatable("body." + stats.size().location().getNamespace() + ".size." + stats.size().location().getPath()),
                 format(stats.mass()), format(stats.massBudget()), stats.inventorySlots(),
                 format((float) (stats.flight().maxSpeed() * 20))), false);
+        String unread = com.voidreclaimer.debug.UnreadReadout.body(Bodies.data(player).unread());
+        source.sendSuccess(() -> Component.literal(unread), false);
         return stats.inventorySlots();
     }
 
@@ -1279,6 +1284,14 @@ public final class ModCommands {
         Replicator.store(player, data.withJobs(jobs));
         source.sendSuccess(() -> Component.literal("Queued a job that can't be read back for " + player.getScoreboardName()), true);
         return 1;
+    }
+
+    /** How many queued jobs and output items the player's Replicator keeps that can't be read. Returns their count. */
+    private static int replicatorUnread(CommandSourceStack source, ServerPlayer player) {
+        ReplicatorData data = Replicator.data(player);
+        String line = com.voidreclaimer.debug.UnreadReadout.replicator(data.unreadJobs(), data.unreadItems());
+        source.sendSuccess(() -> Component.literal(line), false);
+        return data.unreadJobs().size() + data.unreadItems().size();
     }
 
     private static int chargeCores(CommandSourceStack source, ServerPlayer player) {

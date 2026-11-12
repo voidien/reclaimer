@@ -23,7 +23,7 @@ All start with `/void_reclaimer`.
 | `body remove <player> <socket>` | Takes a section off into the inventory, with its modules and child sections |
 | `body remove <player> <socket> <kind> <index>` | Takes one module off, such as `rotor_front_left thruster 0` |
 | `body reset <player>` | Back to the starter Drone, issued as a new one as a death would (the next starter issue number, so parts of the old body no longer fit) |
-| `body get <player>` | Size, mass, inventory slots and top speed |
+| `body get <player>` | Size, mass, inventory slots and top speed, then how many saved sections, modules and handed-back items the body keeps that can't be read (`debug/UnreadReadout`): above none, an addon is missing |
 | `wear <player> <condition>` | Sets every section's condition, 1 new and 0 spent |
 
 Socket names and module kinds tab-complete.
@@ -36,6 +36,7 @@ Socket names and module kinds tab-complete.
 | `core list <player>` | The player's Backup Core list as the server keeps it: each listed core (name, position, dimension, charges, id, the selected one marked), the waiting line in order, and the ticks until waiting cores are next offered a slot |
 | `core charge <player>` | Fills every Backup Core the player owns |
 | `replicator unreadable <player>` | Queues a job whose result can't be read back and that took nothing, behind what is queued: the queue marks it, and it is given back when it reaches the front |
+| `replicator unread <player>` | How many queued jobs and output items the player's Replicator keeps that can't be read, as saved: above none, an addon is missing |
 
 ### Move progress
 | Command | What it does |
