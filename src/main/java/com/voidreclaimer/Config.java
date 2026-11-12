@@ -115,6 +115,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue ANCHOR_FE_UPKEEP;
     public static final ModConfigSpec.DoubleValue ANCHOR_OVER_DRAIN;
     public static final ModConfigSpec.DoubleValue ANCHOR_FE_PER_ENERGY;
+    public static final ModConfigSpec.DoubleValue ANCHOR_LOW_RESERVE;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_SLOTS;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_MAX_SLOTS;
     public static final ModConfigSpec.IntValue ANCHOR_CHEST_BLOCKS_PER_SLOT;
@@ -567,6 +568,8 @@ public final class Config {
                 .defineInRange("anchorOverDrain", 4.0, 0.0, 1_000.0);
         ANCHOR_FE_PER_ENERGY = BUILDER.comment("Forge Energy a Station Anchor pays to stop its station, for each unit of the motion's energy (half the station's mass times its speed in blocks a second, squared, and the same of its turning): a hit twice as fast costs four times as much. Placeholder.")
                 .defineInRange("anchorFePerEnergy", 10.0, 0.0, 1_000_000.0);
+        ANCHOR_LOW_RESERVE = BUILDER.comment("The share of its reserve below which a holding Station Anchor warns its owner in chat, once each time it falls that low. 0 never warns. Placeholder.")
+                .defineInRange("anchorLowReserve", 0.25, 0.0, 1.0);
         ANCHOR_CHEST_SLOTS = BUILDER.comment("Slots in a Station Anchor's chest before its station has grown (the owner's answer of 2026-11-06: it starts small, 1 to 5). Placeholder.")
                 .defineInRange("anchorChestSlots", 3, 1, 128);
         ANCHOR_CHEST_MAX_SLOTS = BUILDER.comment("The most slots a Station Anchor's chest grows to. Lowering it loses nothing: what sits in a closed slot can still be taken out.")

@@ -31,14 +31,30 @@ public class StationAnchorMenu extends AbstractContainerMenu {
     public static final int OPEN = 1;
     /** How many pages there are: enough for the open slots and for anything a closed slot still holds. */
     public static final int PAGES = 2;
-    public static final int DATA = 3;
+    /** The reserve and its capacity in Forge Energy, each in two halves: a menu's numbers travel as 16 bits ({@link #join}). */
+    public static final int RESERVE_LOW = 3;
+    public static final int RESERVE_HIGH = 4;
+    public static final int CAPACITY_LOW = 5;
+    public static final int CAPACITY_HIGH = 6;
+    /** Forge Energy a tick it uses while it holds, cut to what 15 bits carry. */
+    public static final int UPKEEP = 7;
+    /** What it is doing: {@link AnchorRules#state}. */
+    public static final int STATE = 8;
+    /** The station's most blocks, in two halves. */
+    public static final int MAX_LOW = 9;
+    public static final int MAX_HIGH = 10;
+    /** The hold switch: 1 for hold. */
+    public static final int SWITCH = 11;
+    public static final int DATA = 12;
     /** The buttons. */
     public static final int PREVIOUS = 0;
     public static final int NEXT = 1;
+    /** Flips the hold switch. */
+    public static final int HOLD = 2;
     public static final int SLOT_X = 8;
-    public static final int CHEST_Y = 30;
-    public static final int INVENTORY_Y = 98;
-    public static final int HOTBAR_Y = 156;
+    public static final int CHEST_Y = 57;
+    public static final int INVENTORY_Y = 125;
+    public static final int HOTBAR_Y = 183;
     public static final int STEP = 18;
     private static final int INVENTORY_END = PAGE_SLOTS + 36;
     /** How far past their own reach a player may stand: Sable's check, so it works on a ship too. */
@@ -73,6 +89,15 @@ public class StationAnchorMenu extends AbstractContainerMenu {
                     case PAGE -> page();
                     case OPEN -> anchor.chestSlots();
                     case PAGES -> pages(anchor.chestSlots(), anchor.chestFilled());
+                    case RESERVE_LOW -> low(anchor.storedEnergy());
+                    case RESERVE_HIGH -> high(anchor.storedEnergy());
+                    case CAPACITY_LOW -> low(anchor.energyCapacity());
+                    case CAPACITY_HIGH -> high(anchor.energyCapacity());
+                    case UPKEEP -> Math.max(0, Math.min(Short.MAX_VALUE, anchor.energyPerTick()));
+                    case STATE -> anchor.state();
+                    case MAX_LOW -> low(anchor.maxBlocks());
+                    case MAX_HIGH -> high(anchor.maxBlocks());
+                    case SWITCH -> anchor.holdSwitch() ? 1 : 0;
                     default -> 0;
                 };
             }
@@ -100,6 +125,47 @@ public class StationAnchorMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, col, SLOT_X + col * STEP, HOTBAR_Y));
         }
         addDataSlots(data);
+    }
+
+    /** The low 16 bits of {@code value}, as a menu's number carries them. */
+    public static int low(int value) {
+        return (short) value;
+    }
+
+    /** The high 16 bits of {@code value}. */
+    public static int high(int value) {
+        return (short) (value >>> 16);
+    }
+
+    /** A value from its two halves, whatever sign the wire gave them. */
+    public static int join(int low, int high) {
+        return (high & 0xFFFF) << 16 | (low & 0xFFFF);
+    }
+
+    public int reserve() {
+        return join(data.get(RESERVE_LOW), data.get(RESERVE_HIGH));
+    }
+
+    public int capacity() {
+        return join(data.get(CAPACITY_LOW), data.get(CAPACITY_HIGH));
+    }
+
+    /** Forge Energy a tick while it holds. */
+    public int upkeep() {
+        return data.get(UPKEEP);
+    }
+
+    /** What the Anchor is doing: {@link AnchorRules#state}. */
+    public int state() {
+        return data.get(STATE);
+    }
+
+    public boolean holdSwitch() {
+        return data.get(SWITCH) != 0;
+    }
+
+    public int maxBlocks() {
+        return join(data.get(MAX_LOW), data.get(MAX_HIGH));
     }
 
     /** Pages for a chest with {@code open} slots open whose last filled slot is before {@code filled}: at least one. */
@@ -237,8 +303,12 @@ public class StationAnchorMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (anchor == null || anchor.isRemoved() || (id != PREVIOUS && id != NEXT)) {
+        if (anchor == null || anchor.isRemoved() || (id != PREVIOUS && id != NEXT && id != HOLD)) {
             return false;
+        }
+        if (id == HOLD) {
+            anchor.setHoldSwitch(!anchor.holdSwitch());
+            return true;
         }
         settlePage();
         page = pageAfter(page, pages(anchor.chestSlots(), anchor.chestFilled()), id);
