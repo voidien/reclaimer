@@ -1870,7 +1870,7 @@
   "screen.void_reclaimer.station_core.slots_paged": "Chest: %1$s slots, page %2$s of %3$s",
   "screen.void_reclaimer.uplink.confirm_recover": "Click again: anything newer is lost",
   "screen.void_reclaimer.uplink.elsewhere": "Shell %s, in %s",
-  "screen.void_reclaimer.uplink.here": "Shell %s, %s blocks off",
+  "screen.void_reclaimer.uplink.here": "Shell %s, %s blocks",
   "screen.void_reclaimer.uplink.next": "More",
   "screen.void_reclaimer.uplink.old_copy": "old copy, recover?",
   "screen.void_reclaimer.uplink.order.come_back": "Come back to me, near enough to join",
