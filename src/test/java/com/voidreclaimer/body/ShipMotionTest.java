@@ -105,4 +105,33 @@ class ShipMotionTest {
         ship.moveTo(50.2);
         assertEquals(0.2, motion.perTick(ship, 500L, POINT).x, 1e-9, "a ship seen long ago starts again");
     }
+
+    /** A ship that has gone, or is far from every body, is dropped once its poses are older than anything reads (i055). */
+    @Test
+    void aShipNotSeenForTheWindowIsForgotten() {
+        Ship gone = new Ship();
+        Ship near = new Ship();
+        ShipMotion motion = new ShipMotion();
+        motion.see(gone, 100L);
+        motion.see(near, 100L);
+        for (long tick = 101L; tick <= 120L; tick++) {
+            motion.see(near, tick);
+            motion.forget(tick);
+        }
+        assertEquals(2, motion.kept(), "a ship seen 20 ticks ago is still inside the window");
+        motion.see(near, 121L);
+        motion.forget(121L);
+        assertEquals(1, motion.kept());
+        near.moveTo(0.2);
+        assertEquals(0.2 / 5, motion.perTick(near, 122L, POINT).x, 1e-9, "the ship still near keeps its history");
+    }
+
+    /** Poses from a world left in this session, whose game time was ahead of this one's, go at once. */
+    @Test
+    void aShipSeenInAnotherWorldsFutureIsForgotten() {
+        ShipMotion motion = new ShipMotion();
+        motion.see(new Ship(), 5_000L);
+        motion.forget(100L);
+        assertEquals(0, motion.kept());
+    }
 }
