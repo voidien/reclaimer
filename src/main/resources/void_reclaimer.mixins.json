@@ -18,6 +18,7 @@
     "LevelChunkSectionAccessor",
     "MinecraftServerStorageAccessor",
     "GameTestRegistryMixin",
+    "GameTestHoldersMixin",
     "GameTestBatchChunkMixin",
     "GameTestChunkSaveMixin",
     "GameTestQuickExitMixin",
