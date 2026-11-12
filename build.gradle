@@ -99,6 +99,11 @@ neoForge {
             jvmArgument "-Xmx${project.findProperty('gametestHeap') ?: '8G'}"
             // Out of memory, a server thrashes for hours holding the world and the CPU: end it, and the run fails where it can be seen.
             jvmArgument '-XX:+ExitOnOutOfMemoryError'
+            // A server that outlives its wrapper (stopped, killed, a closed terminal) ends itself after this many seconds, after a thread dump
+            // (GameTestWatchdog). tools/gametest.sh passes its own bound plus 300 s; 0 is no limit. A warm server stays up on purpose.
+            if (!project.hasProperty('gametestWarm')) {
+                systemProperty 'void_reclaimer.gametestMaxSeconds', (project.findProperty('gametestMaxSeconds') ?: '1800').toString()
+            }
             // No chunk is written and the run ends after its summary, for twice the speed. -PgametestChunkSaves runs real saves and a
             // real stop, as CI does on main (GameTestChunkSaveMixin).
             systemProperty 'void_reclaimer.gametestSkipChunkSaves', (!project.hasProperty('gametestChunkSaves')).toString()
@@ -131,6 +136,11 @@ neoForge {
             jvmArgument "-Xmx${project.findProperty('gametestHeap') ?: '8G'}"
             // Out of memory, a server thrashes for hours holding the world and the CPU: end it, and the run fails where it can be seen.
             jvmArgument '-XX:+ExitOnOutOfMemoryError'
+            // A server that outlives its wrapper (stopped, killed, a closed terminal) ends itself after this many seconds, after a thread dump
+            // (GameTestWatchdog). tools/gametest.sh passes its own bound plus 300 s; 0 is no limit. A warm server stays up on purpose.
+            if (!project.hasProperty('gametestWarm')) {
+                systemProperty 'void_reclaimer.gametestMaxSeconds', (project.findProperty('gametestMaxSeconds') ?: '1800').toString()
+            }
             systemProperty 'void_reclaimer.gametestSkipChunkSaves', (!project.hasProperty('gametestChunkSaves')).toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id + '_aero'
             // ./gradlew runGameTestAeronautics -PgametestWarm: the server waits for requests and stays up (tools/gametest-warm.sh), with a debug
