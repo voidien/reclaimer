@@ -65,6 +65,36 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
         return null;
     }
 
+    /**
+     * Whether the velocity the command names is another vessel's and not of its own making. The Helm then takes the last of a slow
+     * drift from it off exactly, as it does for a pilot who matches speed; a velocity a command works out is held by the thrusters
+     * alone ({@link #atRest}).
+     */
+    default boolean keepsPace() {
+        return false;
+    }
+
+    /**
+     * The axes on which the Helm may take the last of a slow drift off for nothing, under a command that names a velocity:
+     * {@code slow} (the drift on the axes slow enough, the ship's frame) on the axes where the command wants no speed, and nothing on
+     * the others. Toward a speed that is not zero the thrusters must do the work: a wanted speed that changes a little each tick would
+     * otherwise carry the ship with it, braking and speeding up with every thruster shut.
+     */
+    static Vector3d atRest(Vector3dc slow, Vector3dc wantedShipFrame) {
+        return new Vector3d(wantedShipFrame.x() == 0.0 ? slow.x() : 0.0, wantedShipFrame.y() == 0.0 ? slow.y() : 0.0,
+                wantedShipFrame.z() == 0.0 ? slow.z() : 0.0);
+    }
+
+    /**
+     * {@code wanted}, a command's velocity, no faster than a Helm's speed cap lets a vessel go without the cap's own brake working
+     * against the command: {@code ramp} under the cap, or half a cap smaller than two ramps. A cap of 0 or less is no cap.
+     */
+    static Vector3d underCap(Vector3d wanted, double cap, double ramp) {
+        double most = cap > 2.0 * ramp ? cap - ramp : cap / 2.0;
+        double speed = wanted.length();
+        return cap > 0.0 && speed > most ? wanted.mul(most / speed) : wanted;
+    }
+
     /** Hold the nose along a way in the world, given as a unit vector. */
     record FaceDirection(double x, double y, double z) implements Autopilot {
         /** @throws IllegalArgumentException for a part that is not a finite number: such a way would reach the steering as it is */
@@ -188,6 +218,11 @@ public sealed interface Autopilot permits Autopilot.FaceDirection, Autopilot.Fac
         @Override
         public String ended(Situation vessel) {
             return vessel.matched() == null ? OUT_OF_RANGE : null;
+        }
+
+        @Override
+        public boolean keepsPace() {
+            return true;
         }
     }
 }

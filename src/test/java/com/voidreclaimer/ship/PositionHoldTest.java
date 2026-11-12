@@ -26,10 +26,10 @@ class PositionHoldTest {
 
     @Test
     void itIsNeverMoreThanTheShipCanStopFrom() {
-        // Half of a brake of 0.5 stops 1 block a second in 2 blocks: from 4 blocks away, the square root of 2.
-        assertEquals(Math.sqrt(2.0), PositionHold.axis(4, 0.5, 9, RULES), EPS);
+        // Half of a brake of 4 stops 6 blocks a second in 9 blocks.
+        assertEquals(6.0, PositionHold.axis(9, 4, 9, RULES), EPS);
         // The other way the other brake counts.
-        assertEquals(-Math.sqrt(2.0), PositionHold.axis(-4, 9, 0.5, RULES), EPS);
+        assertEquals(-6.0, PositionHold.axis(-9, 9, 4, RULES), EPS);
         for (double brake : new double[] {0.01, 0.3, 2, 40}) {
             for (double distance : new double[] {0.02, 0.7, 5, 300, 1e6}) {
                 double speed = PositionHold.axis(distance, brake, 1, RULES);
@@ -39,6 +39,18 @@ class PositionHoldTest {
             }
         }
         assertEquals(RULES.topSpeed(), PositionHold.axis(1e6, 1e6, 1e6, RULES), EPS);
+    }
+
+    @Test
+    void aWeakAxisClosesGentlySoTheDampenerCanFollow() {
+        // A brake of 0.5: an eighth of a block a second for each block, not one. The square root rule alone would say 1.41.
+        assertEquals(0.5, PositionHold.axis(4, 0.5, 9, RULES), EPS);
+        // The weaker of the two thrusts counts, whichever way it is.
+        assertEquals(0.5, PositionHold.axis(4, 9, 0.5, RULES), EPS);
+        assertEquals(-0.5, PositionHold.axis(-4, 0.5, 9, RULES), EPS);
+        // A thrust of 4 or more closes a block a second for each block, and no more.
+        assertEquals(2.0, PositionHold.axis(2, 4, 4, RULES), EPS);
+        assertEquals(2.0, PositionHold.axis(2, 400, 400, RULES), EPS);
     }
 
     @Test
@@ -81,6 +93,8 @@ class PositionHoldTest {
         assertEquals(0.0, wanted.z, EPS);
         // A spot off to its side, where it has no thruster: nothing, and nothing asked of the heading either.
         Autopilot.Situation north = new Autopilot.Situation(new Vector3d(10, 64, 26), new Vector3d(), turned, noseOnly, noseOnly, null);
+        // The spot is in the world, not at the origin: the same ship elsewhere is asked for another speed.
+        assertEquals(-5.0, hold.velocity(new Autopilot.Situation(new Vector3d(15, 64, 20), new Vector3d(), turned, noseOnly, noseOnly, null)).x, EPS);
         assertEquals(0.0, hold.velocity(north).length(), EPS);
         assertNull(hold.facing(north));
         // The other commands name no velocity.

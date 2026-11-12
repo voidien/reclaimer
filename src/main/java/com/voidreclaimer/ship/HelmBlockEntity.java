@@ -754,6 +754,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         Vector3d facing = null;
         // Whether the command names a velocity this tick: the dampener is then on for it.
         boolean moving = false;
+        // That velocity in the ship's frame, or null: toward a speed that is not zero nothing is taken off for nothing.
+        Vector3d wantedShip = null;
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         if (body != null && body.isValid()) {
             Quaterniond toShip = new Quaterniond(Ships.orientation(ship)).conjugate();
@@ -779,7 +781,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             Vector3d wantedSpeed = vessel == null ? null : command.velocity(vessel);
             if (wantedSpeed != null) {
                 moving = true;
-                matchedSpeed = wantedSpeed;
+                matchedSpeed = Autopilot.underCap(wantedSpeed, Config.HELM_SPEED_CAP.get(), HOLD_RAMP);
+                wantedShip = command.keepsPace() ? null : toShip.transform(new Vector3d(matchedSpeed));
                 drift = toShip.transform(SpeedMatch.drift(body.getLinearVelocity(new Vector3d()), matchedSpeed));
             } else if (otherBody != null) {
                 matchedSpeed = otherBody.getLinearVelocity(new Vector3d());
@@ -799,6 +802,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         // A vessel keeping pace with another is not coming to rest.
         ShipKeeper.letRest(ship, holdDrift && matchedSpeed == null, holdTurn);
         Vector3d slow = ThrustAllocator.slowAxes(drift, TAKE_OFF_BAND);
+        if (wantedShip != null) {
+            slow = Autopilot.atRest(slow, wantedShip);
+        }
         if (holdDrift && body != null && body.isValid() && ship.getMassTracker() != null && slow.lengthSquared() > 0.0) {
             Vector3d change = ThrustAllocator.stoppable(model, slow, ship.getMassTracker().getMass(), 1.0 / 20.0);
             if (change.equals(new Vector3d(drift).negate())) {
@@ -875,9 +881,13 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return level == null ? null : Ships.worldCentre(level, worldPosition);
     }
 
-    /** What a script's command is told of the vessel this tick. */
+    /** What a script's command is told of the vessel this tick; null when the Helm has no place in the world, and the command then asks nothing. */
+    @Nullable
     private Autopilot.Situation situation(ServerSubLevel ship, RigidBodyHandle body, List<ThrustAllocator.Thruster> model, @Nullable Vector3d matchedSpeed) {
         Vec3 at = worldSpot();
+        if (at == null) {
+            return null;
+        }
         double mass = ship.getMassTracker() == null ? 0.0 : ship.getMassTracker().getMass();
         // What a second of every thruster against a motion takes off it, each axis and each way: more than any real speed, so the
         // answer is the thrusters' limit and not the motion's.
@@ -886,7 +896,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             stopsPositive = ThrustAllocator.stoppable(model, new Vector3d(FASTER_THAN_ANY), mass, 1.0).negate();
             stopsNegative = ThrustAllocator.stoppable(model, new Vector3d(-FASTER_THAN_ANY), mass, 1.0);
         }
-        return new Autopilot.Situation(at == null ? new Vector3d() : new Vector3d(at.x, at.y, at.z), body.getLinearVelocity(new Vector3d()),
+        return new Autopilot.Situation(new Vector3d(at.x, at.y, at.z), body.getLinearVelocity(new Vector3d()),
                 new Quaterniond(Ships.orientation(ship)), stopsPositive, stopsNegative, matchedSpeed);
     }
 

@@ -116,7 +116,8 @@ public final class HelmPeripheral implements GenericPeripheral {
      * Autopilot: keeps the Helm at a spot in the world. With no argument the spot is where the Helm is now; with three it is
      * {@code (x, y, z)}, as {@link #getPosition} reads it. The vessel goes there, no faster than its thrusters can stop from, and
      * stays: shoved, it comes back. The Helm's dampener does it, whatever the script set its own to, each of the ship's axes on its
-     * own: an axis with no thruster both ways is left alone. The heading is the script's (its RCS lock, its axes). A move axis the
+     * own: an axis with no thruster both ways is not flown, only held still. Given again with no numbers it holds where the Helm is
+     * then, so a script renews it with a hold setting or the three numbers. The heading is the script's (its RCS lock, its axes). A move axis the
      * script sets with {@link #setInput} is the script's while it is set. It never ends by itself; it stands and is renewed as
      * {@link #faceDirection} is, and answers false as it does.
      */

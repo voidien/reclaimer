@@ -75,6 +75,9 @@ class AutopilotTest {
     void matchVelocityAsksForTheMatchedVesselsVelocityAndEndsWithoutOne() {
         Autopilot.MatchVelocity match = new Autopilot.MatchVelocity();
         assertEquals("matchVelocity", match.name());
+        // Another vessel's velocity, kept exactly; a command's own is the thrusters' work.
+        assertEquals(true, match.keepsPace());
+        assertEquals(false, new Autopilot.HoldPosition(0, 0, 0).keepsPace());
         Vector3d none = new Vector3d();
         Autopilot.Situation beside = new Autopilot.Situation(none, new Vector3d(5, 0, 0), new org.joml.Quaterniond(), none, none, new Vector3d(0, 1, -2));
         assertWay(0, 1, -2, match.velocity(beside));
@@ -105,5 +108,25 @@ class AutopilotTest {
         // A yaw the script holds itself wins on that axis.
         AimController.Request held = new AimController.Request(new PilotAxes(0, 0, 0, 0, 0, 1), 0, 0, east, new Vector3d(), true, new AimController.Authority(1, 1, 1), Math.toRadians(90));
         assertEquals(1.0, AimController.Aimed.DEFAULT.torque(frame, held).y, EPS);
+    }
+
+    @Test
+    void theLastOfADriftIsTakenOffOnlyWhereTheCommandWantsNoSpeed() {
+        Vector3d slow = new Vector3d(0.04, -0.03, 0.02);
+        // The command wants speed along x and z: there the thrusters do the work.
+        assertEquals(new Vector3d(0, -0.03, 0), Autopilot.atRest(slow, new Vector3d(0.5, 0, -0.001)));
+        // At its spot it wants none: every slow axis.
+        assertEquals(slow, Autopilot.atRest(slow, new Vector3d()));
+    }
+
+    @Test
+    void aCommandsVelocityStaysUnderTheHelmsCap() {
+        // A cap of 5 and a ramp of 1: 4, the same way.
+        assertWay(0, 2.4, -3.2, Autopilot.underCap(new Vector3d(0, 4.8, -6.4), 5, 1));
+        assertWay(0, 3, 0, Autopilot.underCap(new Vector3d(0, 3, 0), 5, 1));
+        // A cap as small as the ramp: half of it.
+        assertWay(0.5, 0, 0, Autopilot.underCap(new Vector3d(8, 0, 0), 1, 1));
+        // No cap.
+        assertWay(8, 0, 0, Autopilot.underCap(new Vector3d(8, 0, 0), 0, 1));
     }
 }
