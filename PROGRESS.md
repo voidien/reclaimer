@@ -591,6 +591,7 @@ Made by the T14 on `reclaimer`'s brief, 2026-11-07:
 - **i023, the tone comes again only after the signal is 10 points clear of the line** (or lost, or the link ended), so a body
   drifting along the line does not chime every second. The other way: once a link, whatever happens.
 - **i119, the fix for a landed hull that never sleeps (2026-11-12).** Default taken: nothing changed in the game; the cause is written up. Proposed, as two small PRs: (1) the corrector stands down for a ship while what holds it back is steady (the gap points against its speed for several steps running), and takes its place as the truth again when it moves off; (2) the wind stops pushing a ship that has stayed nearly still for two seconds while the wind asked it to move (something holds it), and starts again once it moves. Other ways: the wind skips only ships touching ground (needs a contact check we do not have yet), or leave it (a landed ship stays awake; costs physics time only).
+- **i159 (2026-11-12): with Reduce flashing on, all four built-in patterns hold steady too, the slow Pulse and Beacon included, and the player's own body as well as others'.** Default taken alone: the simplest rule. Other ways: steady only patterns with steps shorter than a quarter second (Double Flash and datapack strobes), or only other players' bodies.
 
 ## Fix: two box tests built their tilted stick with JOML's broken rotationX (2026-11-07)
 - In JOML 1.10.5 (Minecraft's), `Quaterniond.rotationX` sets z where it should set w: a half turn about a tilted axis, not a turn about X (checked in jshell: `rotationX(-45°)` gives x -0.383, y 0, z 0.924, w 0). `BodyBoxesTest.aGapOnlyACrossOfTwoEdgesShows` and its twin in `BodyBoxesResolveTest` used it for a stick "tilted 45°", so they checked a different stick from the one they described. Both now use `rotateX`, which is right, and still pass: the gap really is along the cross of the two sticks, as the comment says.
@@ -4465,6 +4466,12 @@ Found, not fixed: the fix is a change to `ship/motion` and to how the wind treat
 - **The wind** (`earth/WindDrift`): it adds a push to every Earth ship every tick, moving or not. The ground's friction cancels it, but a body that is pushed every tick is never put to sleep.
 - So on Earth `ShipRestedEvent` never fires for a landed ship, and a landed ship costs physics time for as long as it is loaded.
 - Not measured: a heavier or larger hull; a hull on a slope; the same drop inside a gravity field in deep space; whether a ship held by a Station Anchor on Earth sleeps.
+
+## Reduce flashing also steadies Running Lights (i159, 2026-11-12)
+- With the client option `hud.reduceFlashing` on, every body's Running Lights hold their pattern's brightest step instead of blinking (`Flashing.light`, `LightPattern.brightest()`; `BodyPartsLayer.accent`). A pattern comes from data, so a datapack's could strobe. Off, nothing changes. Client only: what other players or the server see is untouched.
+- The option's tooltip, its config comment and `docs/design/ui.md` ("Config") say so.
+- Test: `FlashingTest.lessFlashingHoldsRunningLightsAtTheirBrightest`.
+- Not seen in the game: the lights held steady on a body. Unit-tested only.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

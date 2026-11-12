@@ -23,6 +23,17 @@ class FlashingTest {
     }
 
     @Test
+    void lessFlashingHoldsRunningLightsAtTheirBrightest() {
+        var strobe = new com.voidreclaimer.api.body.LightPattern("strobe", java.util.List.of(0.1f, 0.8f, 0f), 0.05f);
+        assertEquals(0.1f, Flashing.light(false, strobe, 0.0));
+        assertEquals(0f, Flashing.light(false, strobe, 0.12));
+        for (double seconds = 0.0; seconds < 1.0; seconds += 0.05) {
+            assertEquals(0.8f, Flashing.light(true, strobe, seconds));
+        }
+        assertEquals(1f, Flashing.light(true, com.voidreclaimer.api.body.LightPattern.BEACON, 1.5));
+    }
+
+    @Test
     void lessFlashingKeepsTheStaticStill() {
         assertEquals(Flashing.staticSeed(true, 3, 31), Flashing.staticSeed(true, 4, 31), "one pattern every tick");
         assertTrue(Flashing.staticSeed(false, 3, 31) != Flashing.staticSeed(false, 4, 31), "a new pattern each tick");

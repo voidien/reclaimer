@@ -2511,7 +2511,7 @@
   "void_reclaimer.configuration.receiverRpm": "Receiver RPM",
   "void_reclaimer.configuration.receiverRpm.tooltip": "Rotation speed the Quantum Receiver outputs.\nDefault: 128",
   "void_reclaimer.configuration.reduceFlashing": "Reduce flashing",
-  "void_reclaimer.configuration.reduceFlashing.tooltip": "Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells at low power, the lost signal's countdown, and the static of a weak link or a storm.",
+  "void_reclaimer.configuration.reduceFlashing.tooltip": "Steady warnings instead of blinking ones, and still static instead of crawling: the low health bar, the empty energy cells at low power, the lost signal's countdown, the static of a weak link or a storm, and a body's Running Lights, which hold their brightest.",
   "void_reclaimer.configuration.refreshTicks": "Refresh ticks",
   "void_reclaimer.configuration.refreshTicks.tooltip": "Ticks between refreshes of a projector showing a readout.\nDefault: 10",
   "void_reclaimer.configuration.region": "Region",

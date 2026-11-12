@@ -39,6 +39,15 @@ public record LightPattern(String name, List<Float> steps, float stepSeconds) {
         return steps.get(Math.floorMod(step, steps.size()));
     }
 
+    /** The brightest step of this pattern: what its lights hold when they must not blink. */
+    public float brightest() {
+        float most = 0f;
+        for (float step : steps) {
+            most = Math.max(most, step);
+        }
+        return most;
+    }
+
     /** The next in {@link #ROUND} after this one; the first for one that isn't in it. */
     public LightPattern next() {
         return ROUND.get((ROUND.indexOf(this) + 1) % ROUND.size());
