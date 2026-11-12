@@ -99,6 +99,55 @@ public final class SystemsLogGameTests {
         helper.succeed();
     }
 
+    /**
+     * {@code /void_reclaimer systems forget} takes one entry out and {@code clear} takes them all; the look after each logs what the body
+     * still has again, with its event, as the first time. {@code list} returns how many the log holds.
+     */
+    @GameTest(template = "empty")
+    public static void theSystemsCommandsForgetAndClearTheLog(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 405_000.5, 80, 0.5);
+        Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+        ResourceLocation drone = BuiltinBodies.DRONE_SIZE.location();
+        ResourceLocation mech = BuiltinBodies.MECH_SIZE.location();
+        player.setData(ModAttachments.ONLINE_SYSTEMS, new OnlineSystems(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.FRAME, mech),
+                new Entry(Kind.SENSOR, GONE))));
+        TestEventListeners.ONLINE.remove(player.getUUID());
+        var source = player.createCommandSourceStack().withSuppressedOutput().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS);
+        var commands = player.getServer().getCommands();
+        String name = player.getScoreboardName();
+        int[] result = new int[1];
+        var counting = source.withCallback((success, value) -> result[0] = value);
+
+        commands.performPrefixedCommand(counting, "void_reclaimer systems list " + name);
+        helper.assertTrue(result[0] == 3, "list returned " + result[0] + " for a log of 3");
+
+        result[0] = -1;
+        commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + GONE);
+        helper.assertTrue(result[0] == 1, "forgetting a logged id returned " + result[0]);
+        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, drone), new Entry(Kind.FRAME, mech))),
+                "forget left " + SystemsLog.data(player));
+        commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + GONE);
+        helper.assertTrue(result[0] == 0, "forgetting an id the log does not hold returned " + result[0]);
+
+        // The body's own frame, forgotten, is logged again by the next look, at the end, with its event.
+        commands.performPrefixedCommand(counting, "void_reclaimer systems forget " + name + " " + drone);
+        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, mech))), "forget left " + SystemsLog.data(player));
+        SystemsLog.check(player);
+        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, mech), new Entry(Kind.FRAME, drone))),
+                "the look after a forget gave " + SystemsLog.data(player));
+        helper.assertTrue(List.of("frame " + drone).equals(TestEventListeners.ONLINE.get(player.getUUID())),
+                "the events after a forget were " + TestEventListeners.ONLINE.get(player.getUUID()));
+
+        commands.performPrefixedCommand(counting, "void_reclaimer systems clear " + name);
+        helper.assertTrue(result[0] == 2, "clear returned " + result[0] + " for a log of 2");
+        helper.assertTrue(SystemsLog.data(player).online().isEmpty(), "clear left " + SystemsLog.data(player));
+        SystemsLog.check(player);
+        helper.assertTrue(SystemsLog.data(player).online().equals(List.of(new Entry(Kind.FRAME, drone))),
+                "the look after a clear gave " + SystemsLog.data(player));
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
     /** Fits {@code sensor} on the first sensor mount that takes it, as {@code /void_reclaimer body fit} does. */
     private static void fitSensor(GameTestHelper helper, ServerPlayer player, Item sensor) {
         BodyView view = Bodies.view(player);

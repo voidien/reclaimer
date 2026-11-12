@@ -84,6 +84,15 @@ public record OnlineSystems(List<Entry> online) {
         return more.size() == online.size() ? this : new OnlineSystems(more);
     }
 
+    /**
+     * This log without any entry whose id is {@code id}, frame or sensor ({@code /void_reclaimer systems forget}): the next look logs it
+     * again if the body still has it, as the first time. The same log when nothing has that id.
+     */
+    public OnlineSystems without(ResourceLocation id) {
+        List<Entry> kept = online.stream().filter(entry -> !entry.id().equals(id)).toList();
+        return kept.size() == online.size() ? this : new OnlineSystems(kept);
+    }
+
     private static void add(List<Entry> list, Entry entry) {
         if (!list.contains(entry)) {
             list.add(entry);

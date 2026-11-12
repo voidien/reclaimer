@@ -77,4 +77,14 @@ class OnlineSystemsTest {
         OnlineSystems.STREAM_CODEC.encode(buf, log);
         assertEquals(log, OnlineSystems.STREAM_CODEC.decode(buf));
     }
+
+    @Test
+    void forgettingAnIdTakesItsEntriesAndKeepsTheOrderOfTheRest() {
+        OnlineSystems log = OnlineSystems.EMPTY.after(DRONE, List.of(RELIC_SCANNER, DUST_SENSOR));
+        assertEquals(List.of(new Entry(Kind.FRAME, DRONE), new Entry(Kind.SENSOR, DUST_SENSOR)), log.without(RELIC_SCANNER).online());
+        assertSame(log, log.without(GONE));
+        // What was forgotten is logged again by the next look, at the end, as the first time.
+        assertEquals(List.of(new Entry(Kind.SENSOR, RELIC_SCANNER), new Entry(Kind.SENSOR, DUST_SENSOR), new Entry(Kind.FRAME, DRONE)),
+                log.without(DRONE).after(DRONE, List.of()).online());
+    }
 }
