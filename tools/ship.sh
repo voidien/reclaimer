@@ -5,6 +5,7 @@
 #   tools/ship.sh "commit subject" "merge title" body.md
 #   SHIP_VERIFY_TIMEOUT=600 tools/ship.sh ...   gives tools/verify.sh longer than the 400 s it gets (the T14 takes about 406 s)
 #   SHIP_FOLD=1 tools/ship.sh ...     also folds docs/progress/*.md into PROGRESS.md (tools/progress_fold.py), for a phase's last PR
+#                                     (the body may be one of those notes: it is copied before the fold removes it)
 #
 # The forge takes no pull requests from here: the title and body go into the merge commit on main (tools/land.sh).
 # It commits under the owner's name with no model name (HANDOFF.md). $CLAUDE_SESSION_URL, if set, goes at the end of the commit and the merge.
@@ -84,6 +85,12 @@ ship() {
     # A phase's last code PR carries the fold of the notes (SHIP_FOLD=1), with no docs-only PR after it. It folds here, after main
     # is merged in, so it writes onto main's PROGRESS.md and cannot conflict with it.
     if [ -n "${SHIP_FOLD:-}" ]; then
+        # The body may be one of the notes the fold removes (docs/progress/<slug>.md): tools/land.sh reads a copy kept outside the tree.
+        local kept
+        kept=$(mktemp) && cp "$body" "$kept" || { echo "could not copy $body. Nothing was pushed." >&2; exit 1; }
+        # The path is written into the trap now: kept is local, and gone by the time the script exits.
+        trap "rm -f '$kept'" EXIT
+        body=$kept
         python3 tools/progress_fold.py >/dev/null || { echo "the fold failed: run python3 tools/progress_fold.py to see it. Nothing was pushed." >&2; exit 1; }
         git add -A
         if [ -n "$(git diff --cached --name-only)" ]; then
